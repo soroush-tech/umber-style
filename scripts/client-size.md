@@ -1,0 +1,69 @@
+# client-size.mjs
+
+## What it does
+
+The pure part of the client-size check of `smoke-packed.mjs`, with no file access of its own:
+
+- `readRelativeImports(source)`: the relative specifiers (`./styled.mjs`) that the lines of a built ES
+  module import or re-export from, in either quote.
+- `measureReachable(entry, read)`: the bytes of `entry` and of every file of its package it reaches
+  through those imports, each file counted once, as `{ bytes, files }`.
+
+## Why it exists
+
+Next.js gives the code that a root layout and its client components share a chunk of its own when
+its estimated size passes 50,000 bytes, and that chunk is one more `<script>` on every page. The
+estimate is made from the code before the final minification and rounded in large steps. The client
+entry of the React binding is most of that shared code: in 0.8.0 and 0.9.0 it crossed the line, and a
+design system's Next.js 16.4.6 app loaded 11 and 10 scripts on its two pages against 10 and 9 on
+0.7.0 ([#102](https://github.com/soroush-tech/umber-style/issues/102)). 0.9.1 ships the binding's
+JavaScript without its JSDoc (`outputOptions: { comments: { jsdoc: false } }` in its
+`tsdown.config.ts`), which brought it back to 10 and 9.
+
+A commit that grows the binding past the line again would not fail any test: #84's fix was undone
+that way by a later commit of 0.9.0 and found weeks later in the app. So `pnpm smoke:packed` measures
+the client entry of the packed `@umber-style/react` with this module and fails above
+`REACT_CLIENT_LIMIT` (55,000 bytes). `client-size.test.mjs` tests it at 100% (`pnpm test:scripts`).
+
+## The logic
+
+```mermaid
+flowchart TD
+  entry["measureReachable(entry, read)"] --> pop{"a file left to read?"}
+  pop -->|no| result["return bytes and files"]
+  pop -->|yes| seenCheck{"read already?"}
+  seenCheck -->|yes| pop
+  seenCheck -->|no| count["add its bytes"]
+  count --> lines["readRelativeImports: each line with ' from ' or starting 'import ', a quoted specifier starting '.'"]
+  lines --> push["queue each specifier, resolved against the file's folder"]
+  push --> pop
+```
+
+## The data
+
+- `source` is the text of a built `.mjs` file: the bundler writes one import or re-export per line,
+  with the specifier quoted (`import { a } from "./a.mjs";`, `import "./b.mjs";`).
+- A package import (`@umber-style/core`, `react`) is not followed: the core is in another chunk of
+  the page, and the limit is about the binding.
+- Bytes are UTF-8 bytes of the text, not characters.
+
+## Decisions
+
+- **The limit, 55,000 bytes.** Measured with the design system's app and the binding of 0.9.1 padded
+  with code: 45,691 bytes (0.9.1) and 57,149 bytes gave 10 and 9 scripts, 61,149 bytes gave 11 and 10.
+  55,000 leaves about 9,000 bytes of growth and stays under the largest size seen to be safe.
+- **Raising it is a decision, not a fix.** When a feature needs more, either the page's extra script
+  is accepted (and the docs of Next.js say so) or code moves out of the client entry.
+- Only the client entry (`index.mjs`) is measured: the server entry and the Next.js registry do not
+  reach the shared client chunk.
+
+## Limits
+
+- It is an approximation of Next.js's estimate, not that estimate: Turbopack measures its own
+  generated code, and the line was found on one app. Another app, or another version of Next.js, can
+  draw it elsewhere.
+- Measured with the JSDoc left out. With comments kept, the same check reads more bytes than
+  Turbopack counts (0.9.0's entry measured 71,342 bytes with them), so the limit only holds for this
+  build setting.
+- The reader follows only imports written one per line, as the bundler writes them; a hand-written
+  module with an import over several lines is not read.

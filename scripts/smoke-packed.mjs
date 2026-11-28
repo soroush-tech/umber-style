@@ -45,11 +45,16 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { measureReachable } from './client-size.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const shouldKeep = process.argv.includes('--keep')
 // Where each package lives, in the order they are published.
+// The most bytes the React binding's client entry and its imports may take before minification
+// (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
+const REACT_CLIENT_LIMIT = 55_000
+
 const PACKAGES = [
   { dir: 'core', name: '@umber-style/core' },
   { dir: 'cache', name: '@umber-style/cache' },
@@ -402,6 +407,18 @@ try {
       minified.length === 0,
       `${name}: no shared chunk exports a name renamed to a minified one${found}`
     )
+    // The client entry of the React binding and the files it imports, before minification: past
+    // about 57,000 bytes the code a root layout and its client components share gets a chunk of its
+    // own on Next.js, one more script on every page (#102).
+    if (name === '@umber-style/react') {
+      const { bytes } = measureReachable(join(root, 'dist', 'index.mjs'), (file) =>
+        readFileSync(file, 'utf8')
+      )
+      check(
+        bytes <= REACT_CLIENT_LIMIT,
+        `${name}: the client entry and its imports are ${bytes} bytes, at most ${REACT_CLIENT_LIMIT}`
+      )
+    }
   }
 
   // 2. A consumer outside the workspace: the tarballs, resolving each other, and their peers.
