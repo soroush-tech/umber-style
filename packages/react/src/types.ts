@@ -1,5 +1,7 @@
 import type {
   ComponentProps,
+  ComponentPropsWithRef,
+  ComponentType,
   Context,
   CSSProperties,
   ElementType,
@@ -38,10 +40,13 @@ import type {
   StyleTypeOptions,
   TemplateValue,
   Theme as CoreTheme,
+  ThemedEntries,
+  ThemedEntry,
   ThemeInput,
   ThemeKey,
   WebStyleObject,
 } from '@umber-style/core'
+import type { PropsTaking, WrapperOwnStatics } from '@umber-style/core/internal'
 
 /** The style types of the core that an app annotates with or uses `satisfies` with. */
 export type {
@@ -68,6 +73,8 @@ export type {
   StateName,
   StyleObject,
   StyleTypeOptions,
+  ThemedEntries,
+  ThemedEntry,
   ThemeInput,
   ThemeKey,
   WebNested,
@@ -178,12 +185,27 @@ export interface StyledStatics {
  */
 export type StyleProp =
   | SheetEntry
+  | ThemedEntry
   | WebStyleObject
   | ElementStyle
   | false
   | null
   | undefined
   | readonly StyleProp[]
+
+/**
+ * What a `style` prop that takes sheet entries only takes: an entry (of `StyleSheet.create`, or a `css()`
+ * value), a handle of a sheet made from a function of the theme (`sheet.card`), `false`, `null`,
+ * `undefined`, and lists of them, nested. A plain style object and a string are type errors. It is a
+ * part of `StyleProp`, so such a prop is given to the `style` of a styled component as it is.
+ */
+export type SheetStyleProp =
+  | SheetEntry
+  | ThemedEntry
+  | false
+  | null
+  | undefined
+  | readonly SheetStyleProp[]
 
 /**
  * React's `CSSProperties` by default: an interface, which has no index signature and so is not a
@@ -430,6 +452,29 @@ export interface WebThemeProviderProps<T> extends ThemeProviderProps<T> {
   readonly as?: string
 }
 
+/** The props of a component that `withTheme` and `withStyle` take, made in the core. */
+export type { PropsTaking }
+
+/**
+ * A component that `withTheme` or `withStyle` made from the component `C`: it takes the props of `C` and
+ * its `ref` (the instance of a class component), without `Name` (`theme` or `styles`), which it gives
+ * itself, and it has the statics of `C` that are not React's.
+ */
+export type WrappedComponent<C extends ElementType, Name extends string> = FunctionComponent<
+  Omit<ComponentPropsWithRef<C>, Name>
+> &
+  Omit<C, WrapperOwnStatics>
+
+/**
+ * What `withStyle(sheet)` returns: it wraps a component whose `styles` prop takes `Styles`, the entries
+ * that `useStyle(sheet)` returns.
+ */
+export type StyleWrapper<Styles> = <
+  C extends ComponentType<PropsTaking<ComponentProps<C>, 'styles', Styles>>,
+>(
+  component: C
+) => WrappedComponent<C, 'styles'>
+
 /**
  * What every platform's styling has, with `E` the entry of a sheet (a class name on the web, a style
  * object on React Native): the exports of the binding of the same names.
@@ -441,14 +486,35 @@ export interface Style<T, E> {
   StyleSheet: {
     /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
     create<K extends string>(styles: ObjectSheet<K>): { readonly [P in K]: E }
-    /** A sheet given as a function of the theme is for `useStyle`, which resolves it against the theme. */
+    /**
+     * A sheet given as a function of the theme: `useStyle` resolves it against the theme, and each name
+     * is a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
+     */
     create<K extends string>(
       styles: (theme: T) => Record<K, WebStyleObject>
-    ): SheetDefinition<Record<K, WebStyleObject>, E>
+    ): SheetDefinition<Record<K, WebStyleObject>, E> & ThemedEntries<K>
   }
   /** The entries of a sheet; an object sheet is its own entries and is returned as it is. */
   useStyle<K extends string>(sheet: { readonly [P in K]: E }): { readonly [P in K]: E }
+  useStyle<K extends string>(
+    sheet: SheetDefinition<Record<K, WebStyleObject>, E> & ThemedEntries<K>
+  ): { [P in K]: E }
   useStyle<S extends SheetStyles>(sheet: SheetDefinition<S, E>): { [K in keyof S]: E }
+  /**
+   * Wraps a component, a class component too, so that it renders with `styles` set to `useStyle(sheet)`,
+   * read in the wrapper's render: `withStyle(sheet)(Card)`. The sheet is made once, at module level. The
+   * wrapper takes the props of the component without `styles`, forwards `ref`, keeps the statics and is
+   * named `withStyle(Card)`.
+   */
+  withStyle<K extends string>(sheet: { readonly [P in K]: E }): StyleWrapper<{
+    readonly [P in K]: E
+  }>
+  withStyle<K extends string>(
+    sheet: SheetDefinition<Record<K, WebStyleObject>, E> & ThemedEntries<K>
+  ): StyleWrapper<{ [P in K]: E }>
+  withStyle<S extends SheetStyles>(
+    sheet: SheetDefinition<S, E>
+  ): StyleWrapper<{ [K in keyof S]: E }>
   /** Gives the subtree below it its theme, merged over the theme above. */
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /**
@@ -457,6 +523,15 @@ export interface Style<T, E> {
    * components build): the base theme, the same in every render, else an empty object.
    */
   useTheme(): T
+  /**
+   * Wraps a component, a class component too, so that it renders with `theme` set to `useTheme()`, read
+   * in the wrapper's render: the nearest provider in a client component, the base theme in a server
+   * component. The wrapper takes the props of the component without `theme`, forwards `ref`, keeps the
+   * statics and is named `withTheme(Card)`.
+   */
+  withTheme<C extends ComponentType<PropsTaking<ComponentProps<C>, 'theme', T>>>(
+    component: C
+  ): WrappedComponent<C, 'theme'>
   /** The class that declares the variables of `theme`; '' on React Native. */
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
   /** A style key for "the nearest theme is this theme": `{ [when(dark)]: { border: ... } }`. On the web it needs `@scope`; on React Native it matches the theme object of the nearest provider. */

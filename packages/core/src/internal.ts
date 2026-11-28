@@ -3,6 +3,12 @@ export { assertAlphaInput, toRgba } from './alpha'
 export { createStyleSelector } from './cache'
 export { findCache } from './cacheRegistry'
 export {
+  createComponentWrappers,
+  type ComponentWrapperOptions,
+  type PropsTaking,
+  type WrapperOwnStatics,
+} from './createComponentWrappers'
+export {
   createComponentSelector,
   createCssEntry,
   readStaticTemplate,
@@ -30,14 +36,16 @@ export {
   type Condition,
 } from './scope'
 export { readSharedState } from './sharedState'
-export {
-  createSheetEntry,
-  flattenStyle,
-  readEntrySource,
-  type EntryRole,
-  type EntrySource,
-} from './sheetEntry'
+export { flattenStyle } from './flattenStyle'
+export { createSheetEntry, readEntrySource, type EntryRole, type EntrySource } from './sheetEntry'
 export { callCheckedStyle } from './styleBase'
+export {
+  createThemedSheet,
+  readThemedSource,
+  rejectThemedEntries,
+  type ThemedSheetOptions,
+  type ThemedSource,
+} from './themedEntry'
 export { withTagShorthands } from './tagShorthands'
 export { isTemplateStrings, parseKeyframesTemplate, parseStyleTemplate } from './templateStyle'
 export {

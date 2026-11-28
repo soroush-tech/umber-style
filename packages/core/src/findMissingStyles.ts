@@ -1,5 +1,4 @@
-// This file imports nothing at run time: the end-to-end tests send its compiled text into a page, so
-// the checker that they run is the one that the development mode runs.
+import { readName } from './cssName'
 
 /** What `findMissingStyles` can find. */
 export type StyleProblemKind =
@@ -28,8 +27,6 @@ export interface FindMissingStylesOptions {
 }
 
 const STATE_PATTERN = /:(hover|focus|active|focus-visible|focus-within)\b/
-/** What an escape whose code point is not a character stands for. */
-const REPLACEMENT = 0xfffd
 /** A selector that names the root element or the body: `html`, `body` or `:root` as a whole word. */
 const ROOT_PATTERN = /(?:^|[\s>+~(,])(?:html|body)(?![\w-])|:root(?![\w-])/
 /** The prefix named by the first style element of an engine in `page`, or undefined. */
@@ -50,88 +47,6 @@ function collectStyleRules(list: CSSRuleList, found: CSSStyleRule[]): CSSStyleRu
     else if ('cssRules' in rule) collectStyleRules((rule as CSSGroupingRule).cssRules, found)
   }
   return found
-}
-
-// The name readers below (`isNameCode`, `isHexCode`, `isWhiteSpace`, `isCharacter`, `readCode`,
-// `readEscape`, `readName`) are a copy of `cssName.ts`, which the engine uses: this file imports nothing,
-// so it cannot import it. Change them together.
-
-/**
- * Whether the UTF-16 unit `code` can be in a name of CSS (an identifier) as it is: a letter of either
- * case, a digit, `-`, `_`, or any unit past ASCII (each half of a pair is). The labels of the classes
- * carry the names of components, so upper-case letters are common.
- */
-function isNameCode(code: number): boolean {
-  return (
-    (code >= 0x61 && code <= 0x7a) ||
-    (code >= 0x41 && code <= 0x5a) ||
-    (code >= 0x30 && code <= 0x39) ||
-    code === 0x2d ||
-    code === 0x5f ||
-    code >= 0x80
-  )
-}
-
-/** Whether `code` is a hex digit. */
-function isHexCode(code: number): boolean {
-  return (
-    (code >= 0x30 && code <= 0x39) ||
-    (code >= 0x61 && code <= 0x66) ||
-    (code >= 0x41 && code <= 0x46)
-  )
-}
-
-/** Whether `code` is white space, which ends the hex digits of an escape. */
-function isWhiteSpace(code: number): boolean {
-  return code === 0x20 || code === 0x09 || code === 0x0a
-}
-
-/** Whether `code`, from the hex digits of an escape, is a character: not zero, not half of a pair, not past the last one. */
-function isCharacter(code: number): boolean {
-  return code !== 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
-}
-
-/**
- * The code point at `at` of `text`; NaN past the end, so that every test of a code is false. Written
- * here, not imported, because this file imports nothing at run time (see the top of the file).
- */
-function readCode(text: string, at: number): number {
-  return text.codePointAt(at) ?? Number.NaN
-}
-
-/**
- * The character of the escape whose backslash is right before `at` in `text`, and the index after the
- * escape: up to six hex digits and one white space after them, else the next unit as it is.
- */
-function readEscape(text: string, at: number): [character: string, end: number] {
-  let end = at
-  while (end < at + 6 && isHexCode(readCode(text, end))) end++
-  if (end === at) return [text.charAt(at), at + 1]
-  const code = Number.parseInt(text.slice(at, end), 16)
-  if (isWhiteSpace(readCode(text, end))) end++
-  return [String.fromCodePoint(isCharacter(code) ? code : REPLACEMENT), end]
-}
-
-/**
- * The name (an identifier of CSS) that starts at `from` in `text`, with its escapes read, as the name
- * of a class on an element or of a variable is written; and the index after it. A browser writes an
- * escape in the text of a rule for a character that a name cannot hold as it is.
- */
-function readName(text: string, from: number): [name: string, end: number] {
-  let name = ''
-  let end = from
-  while (end < text.length) {
-    const code = readCode(text, end)
-    if (code === 0x5c) {
-      const [character, after] = readEscape(text, end + 1)
-      name += character
-      end = after
-    } else if (isNameCode(code)) {
-      name += text[end]
-      end++
-    } else break
-  }
-  return [name, end]
 }
 
 /** The classes that start with `start` in `selector`. */
@@ -192,6 +107,10 @@ function collectRules(page: Document, prefix: string) {
 
 type EngineRule = ReturnType<typeof collectRules>[number]
 
+/** What the warning of a class that no rule names adds: a class name passed as text, from a server component to a client one, carries no rule. */
+const CLASS_NAME_FIX =
+  ': if it is the class of a sheet entry passed as text (String(entry), entry.className), use the entry itself where the style is used, importing its sheet there: a class name carries no rule'
+
 /** The classes of the engine on the element called `label` that no rule names. */
 function findClassProblems(
   label: string,
@@ -201,7 +120,7 @@ function findClassProblems(
 ): void {
   for (const name of classes) {
     if (named.has(name)) continue
-    const message = `${label} has the class ${name}, which no rule names`
+    const message = `${label} has the class ${name}, which no rule names${CLASS_NAME_FIX}`
     problems.push({
       kind: 'class-without-rule',
       name,

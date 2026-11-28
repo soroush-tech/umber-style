@@ -1,10 +1,10 @@
 import type { Cache } from './cache'
 import type { StyleObject } from './serialize'
-import type { WebStyleObject } from './webStyle'
+import { createThemedEntryError, isThemedEntry } from './themedEntry'
 
 const BRAND = Symbol.for('umber-style.sheet-entry')
 const SOURCE = Symbol.for('umber-style.sheet-entry-source')
-const ENTRY_KEY_PREFIX = '--umber-entry-'
+export const ENTRY_KEY_PREFIX = '--umber-entry-'
 
 /** The two ways an entry is used: on its own (a plain element, `apply`), or given to a styled component through `style`. */
 export type EntryRole = 'components' | 'overrides'
@@ -76,9 +76,11 @@ export function findEntryCache(values: readonly unknown[]): Cache | undefined {
 /**
  * The style of `value` when it is a sheet entry, else `value` as it is: for a place that takes a style
  * object and so also an entry. Throws a `TypeError`, that names `caller`, for an entry that is only a class
- * name (one that no cache made), whose style is not known.
+ * name (one that no cache made), whose style is not known, and for a handle of a sheet made from a
+ * function of the theme, which has no theme there.
  */
 export function readEntryStyle(value: unknown, caller: string): unknown {
+  if (isThemedEntry(value)) throw createThemedEntryError(`${caller}()`)
   if (!isSheetEntry(value)) return value
   const source = readEntrySource(value)
   if (!source) {
@@ -87,41 +89,4 @@ export function readEntryStyle(value: unknown, caller: string): unknown {
     )
   }
   return source.style
-}
-
-/**
- * What a `style` prop holds, as a flat list in order, for the cache to merge into one class: sheet
- * entries and plain style objects, with arrays flattened and what is empty dropped. An object in which a
- * framework merged entries and plain keys (Vue does) is split back into its entries, then the rest; an
- * entry is looked up by its class name with `findEntry` (a cache's `findEntry`), else it is only the name.
- * A string is an error: a text style cannot be merged into a class.
- */
-export function flattenStyle(
-  style: unknown,
-  findEntry?: (className: string) => SheetEntry | undefined
-): (SheetEntry | WebStyleObject)[] {
-  const flat: (SheetEntry | WebStyleObject)[] = []
-  const visit = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      value.forEach(visit)
-    } else if (typeof value === 'string' && value) {
-      throw new Error(
-        'A style given as a string cannot be merged into a class: use a sheet entry or an object.'
-      )
-    } else if (isSheetEntry(value) && readEntrySource(value)) {
-      // A spread copies the brand but not the source, so what has a source is a whole entry.
-      flat.push(value)
-    } else if (typeof value === 'object' && value !== null) {
-      const rest: StyleObject = {}
-      for (const [key, item] of Object.entries(value)) {
-        if (key.startsWith(ENTRY_KEY_PREFIX)) {
-          const name = key.slice(ENTRY_KEY_PREFIX.length)
-          flat.push(findEntry?.(name) ?? createSheetEntry(name))
-        } else rest[key] = item
-      }
-      if (Object.keys(rest).length > 0) flat.push(rest as WebStyleObject)
-    }
-  }
-  visit(style)
-  return flat
 }
