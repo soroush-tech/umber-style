@@ -46,6 +46,7 @@ import type {
   ThemeKey,
   WebStyleObject,
 } from '@umber-style/core'
+import type { PropsTaking, WrapperOwnStatics } from '@umber-style/core/internal'
 
 /** The style types of the core that an app annotates with or uses `satisfies` with. */
 export type {
@@ -451,26 +452,8 @@ export interface WebThemeProviderProps<T> extends ThemeProviderProps<T> {
   readonly as?: string
 }
 
-/**
- * The props `P` of a component, with the prop `Name` replaced by `Value` where it does not take `Value`:
- * a component is one that `withTheme` or `withStyle` takes when its props are these, so a component whose
- * `theme` (or `styles`) is of another type is a type error.
- */
-export type PropsTaking<P, Name extends string, Value> = {
-  [K in keyof P]: K extends Name ? (Value extends P[K] ? P[K] : Value) : P[K]
-}
-
-/** The statics that a wrapper of `withTheme` or `withStyle` does not take from the component it wraps. */
-type OwnStatics =
-  | 'childContextTypes'
-  | 'contextType'
-  | 'contextTypes'
-  | 'defaultProps'
-  | 'displayName'
-  | 'getDerivedStateFromError'
-  | 'getDerivedStateFromProps'
-  | 'propTypes'
-  | 'prototype'
+/** The props of a component that `withTheme` and `withStyle` take, made in the core. */
+export type { PropsTaking }
 
 /**
  * A component that `withTheme` or `withStyle` made from the component `C`: it takes the props of `C` and
@@ -480,7 +463,7 @@ type OwnStatics =
 export type WrappedComponent<C extends ElementType, Name extends string> = FunctionComponent<
   Omit<ComponentPropsWithRef<C>, Name>
 > &
-  Omit<C, OwnStatics>
+  Omit<C, WrapperOwnStatics>
 
 /**
  * What `withStyle(sheet)` returns: it wraps a component whose `styles` prop takes `Styles`, the entries

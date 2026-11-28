@@ -6,7 +6,8 @@ Types only: the public shapes of the React Native binding. The main one is `Nati
 `createStyle` and the default style return. The rest are the options (`StyleOptions`, `StyledOptions`), the
 props of the components (`ThemeProviderProps`, `CacheProviderProps`, `ThemeScopeProps`, `GlobalProps`), the
 `styled` and `css` types, `NativeStyleSheet`, and the wrappers of `withTheme` and `withStyle`
-(`WrappedComponent`, `StyleWrapper`, `PropsTaking`, the same types as in the React binding). It also holds the contract between the binding and its
+(`WrappedComponent` and `StyleWrapper`, the same types as in the React binding, and `PropsTaking`,
+re-exported from `@umber-style/core/internal`). It also holds the contract between the binding and its
 animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`. There is no run-time
 code.
 
@@ -38,7 +39,8 @@ flowchart TD
 
 - `withTheme` takes a component whose `theme` takes `NativeTheme<T>`, and `withStyle` has the three
   overloads of `useStyle`, each returning a `StyleWrapper` of `NativeSheetEntry` entries; the wrapper is
-  `WrappedComponent<C, Name>`, the props of `C` with its `ref`, minus `Name`, and its statics but React's.
+  `WrappedComponent<C, Name>`, the props of `C` with its `ref`, minus `Name`, and its statics but React's
+  (`WrapperOwnStatics` of the core, which also holds `PropsTaking`: `createComponentWrappers.md`).
 - `StyleOptions<T>` extends the core's `BindingOptions<T>` with `remBase` (default 16) and `animated`.
   Only `remBase`, `lengthKeys` and `animated` are used; any other option is ignored with a development
   warning.

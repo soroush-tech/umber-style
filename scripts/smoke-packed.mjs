@@ -106,6 +106,7 @@ const CORE_INTERNAL_EXPORTS = [
   'assertAlphaInput',
   'callCheckedStyle',
   'createComponentSelector',
+  'createComponentWrappers',
   'createCssEntry',
   'createDeferredObject',
   'createDeferredRecord',

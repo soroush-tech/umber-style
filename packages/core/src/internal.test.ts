@@ -9,6 +9,7 @@ describe('the internal entry', () => {
       'assertAlphaInput',
       'callCheckedStyle',
       'createComponentSelector',
+      'createComponentWrappers',
       'createCssEntry',
       'createDeferredObject',
       'createDeferredRecord',

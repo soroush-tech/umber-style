@@ -9,7 +9,8 @@ whether a code point can be in a name as it is, and `readName(text, from)` retur
 ## Why it exists
 
 The browser cache learns which rules a server already wrote by scanning the text of the server's style
-elements (`scanStyleText.ts`). The name it records for a class must be the name the cache keys that class
+elements (`scanStyleText.ts`), and the development checker reads the names of a page's rules
+(`findMissingStyles.ts`). The name it records for a class must be the name the cache keys that class
 by. The first reader accepted only `a-z`, digits, `-` and `_`, so `.soroush-Typography-1p2bgvv` was read as
 `soroush-` and never recorded: after hydration every class with an upper-case letter in its label was
 written a second time. One reader, here, is what the scanners share.
@@ -63,8 +64,8 @@ flowchart LR
 
 ## Decisions
 
-- `findMissingStyles.ts` keeps its own copy of these readers: it imports nothing at run time, because the
-  end-to-end tests send its compiled text into a page. A comment there points here; change them together.
+- `findMissingStyles.ts` imports `readName` from here, like the scanners: the end-to-end tests bundle it
+  with its imports before they send it into a page, so it needs no copy.
 - `serialize.ts` has an `isNameCode` of its own for reading units. It is a different job and is left alone.
 - A backslash at the very end of the text is an escape of nothing: the index goes one past the text.
 

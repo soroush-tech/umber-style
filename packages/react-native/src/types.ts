@@ -17,6 +17,7 @@ import type {
   ThemeInput,
   ThemeKey,
 } from '@umber-style/core'
+import type { PropsTaking, WrapperOwnStatics } from '@umber-style/core/internal'
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import type {
   NativeObjectSheet,
@@ -216,46 +217,27 @@ export type NativeStyleSheet<T> = Omit<typeof platformStyleSheet, 'create'> & {
     ThemedEntries<K, 'resolve' | 'prepare'>
 }
 
-/**
- * The props `P` of a component, with the prop `Name` replaced by `Value` where it does not take `Value`:
- * a component is one that `withTheme` or `withStyle` takes when its props are these, so a component whose
- * `theme` (or `styles`) is of another type is a type error.
- */
-export type PropsTaking<P, Name extends string, Value> = {
-  [K in keyof P]: K extends Name ? (Value extends P[K] ? P[K] : Value) : P[K]
-}
-
-/** The statics that a wrapper of `withTheme` or `withStyle` does not take from the component it wraps. */
-type OwnStatics =
-  | 'childContextTypes'
-  | 'contextType'
-  | 'contextTypes'
-  | 'defaultProps'
-  | 'displayName'
-  | 'getDerivedStateFromError'
-  | 'getDerivedStateFromProps'
-  | 'propTypes'
-  | 'prototype'
+/** The props of a component that `withTheme` and `withStyle` take, made in the core. */
+export type { PropsTaking }
 
 /**
- * A component that `withTheme` or `withStyle` made from the component `C`: it takes the props of `C` and
- * its `ref` (the instance of a class component), without `Name` (`theme` or `styles`), which it gives
- * itself, and it has the statics of `C` that are not React's.
- */
-export type WrappedComponent<C extends ElementType, Name extends string> = FunctionComponent<
-  Omit<ComponentPropsWithRef<C>, Name>
-> &
-  Omit<C, OwnStatics>
-
-/**
- * What `withStyle(sheet)` returns: it wraps a component whose `styles` prop takes `Styles`, the entries
- * that `useStyle(sheet)` returns.
+ * What `withStyle(sheet)` returns: it wraps a component whose `styles` prop takes `Styles`, the native
+ * style objects that `useStyle(sheet)` returns.
  */
 export type StyleWrapper<Styles> = <
   C extends ComponentType<PropsTaking<ComponentProps<C>, 'styles', Styles>>,
 >(
   component: C
 ) => WrappedComponent<C, 'styles'>
+
+/**
+ * A component that `withTheme` or `withStyle` made from the component `C`: the props of `C` and its `ref`
+ * without `Name`, which it gives itself, and the statics of `C` that are not React's.
+ */
+export type WrappedComponent<C extends ElementType, Name extends string> = FunctionComponent<
+  Omit<ComponentPropsWithRef<C>, Name>
+> &
+  Omit<C, WrapperOwnStatics>
 
 /**
  * The styling of the theme shape `T` on React Native. What reads the theme (`useTheme`, a style function,

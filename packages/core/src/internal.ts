@@ -3,6 +3,12 @@ export { assertAlphaInput, toRgba } from './alpha'
 export { createStyleSelector } from './cache'
 export { findCache } from './cacheRegistry'
 export {
+  createComponentWrappers,
+  type ComponentWrapperOptions,
+  type PropsTaking,
+  type WrapperOwnStatics,
+} from './createComponentWrappers'
+export {
   createComponentSelector,
   createCssEntry,
   readStaticTemplate,

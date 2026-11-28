@@ -16,10 +16,10 @@ the engine's own style elements from the document and compares them with the ele
 style. It is run by the dev checker of a cache (`devChecks.ts`), by the end-to-end tests
 (`e2e/helpers/rules.ts` and the dev tests), and exported by `index.ts` for anyone who wants it.
 
-The first lines of the file say it imports nothing at run time: the end-to-end tests send its compiled text
-into a page, so the checker they run is the one the development mode runs. For the same reason its name
-readers (`isNameCode`, `readEscape`, `readName`) are a copy of `cssName.ts`, which the engine uses; they
-are changed together.
+The end-to-end tests run this file in the page, the checker that the development mode runs: they bundle
+it with what it imports (`readName` of `cssName.ts`) into one script and send that script into the page
+(`e2e/helpers/rules.ts`). So it imports like any module of the core, and the name reader it uses is the
+one the engine uses.
 
 ## The logic
 
@@ -46,6 +46,8 @@ variables it uses without a fallback (`var(--prefix-x)`) and whether its selecto
 `:focus`, `:active`, `:focus-visible`, `:focus-within`). Rules for states are never checked.
 
 ### How a name is read
+
+`readName` of `cssName.ts` reads each name; this is what it does with the text of a rule.
 
 The classes that a rule names, and the variables that it uses, are read from the text of the rule
 (`selectorText`, `cssText`), from the dot (or `var(`) to the first unit that a name of CSS cannot hold. A

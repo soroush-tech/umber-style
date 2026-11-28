@@ -22,6 +22,9 @@ and an app never does:
 - what React Native shares: `toRgba` and `assertAlphaInput` (`alpha.ts`), `readKeyframesSteps`
   (`keyframes.ts`), and its development checks, `createThemeGuard` (`referenceKeys.ts`) and
   `callCheckedStyle` (`styleBase.ts`);
+- what the React and React Native bindings share for class components: `createComponentWrappers`, which
+  makes `withTheme` and `withStyle` with the `createElement` a binding gives it, and the types
+  `ComponentWrapperOptions`, `PropsTaking` and `WrapperOwnStatics` (`createComponentWrappers.ts`);
 - `readSharedState` (`sharedState.ts`) and `hashString` (`hash.ts`).
 
 ## Why it exists
@@ -57,6 +60,7 @@ flowchart LR
   live["liveValue.ts: create, declare, write"] --> entry
   page["cache.ts, cacheRegistry.ts, extractStyles.ts, nonceSource.ts, documentNonce.ts, scanHtml.ts"] --> entry
   native["alpha.ts, keyframes.ts, referenceKeys.ts, styleBase.ts"] --> entry
+  wrappers["createComponentWrappers.ts: withTheme, withStyle"] --> entry
   shared["sharedState.ts, hash.ts"] --> entry
   entry --> bindings["react, react-native, vue"]
   entry --> family["css, cache, server"]

@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { stripTypeScriptTypes } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CDPSession, Page } from '@playwright/test'
+import { build } from 'rolldown'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -246,13 +245,24 @@ async function findIgnoreReason(
   return undefined
 }
 
-/** The compiled text of the core's checker: the one file that the development mode runs too. */
-let checkerSource: string | undefined
-function readCheckerSource(): string {
-  if (checkerSource === undefined) {
-    const file = join(here, '..', '..', 'packages', 'core', 'src', 'findMissingStyles.ts')
-    checkerSource = stripTypeScriptTypes(readFileSync(file, 'utf8'))
-  }
+/** The global name of the checker's bundle in the page. */
+const CHECKER_NAME = '__umberChecker'
+
+/**
+ * The core's checker, the one module that the development mode runs too, bundled with what it imports
+ * into one script that sets `CHECKER_NAME` to its exports. Bundled once for each worker.
+ */
+let checkerSource: Promise<string> | undefined
+function readCheckerSource(): Promise<string> {
+  checkerSource ??= (async () => {
+    const input = join(here, '..', '..', 'packages', 'core', 'src', 'findMissingStyles.ts')
+    const { output } = await build({
+      input,
+      write: false,
+      output: { format: 'iife', name: CHECKER_NAME },
+    })
+    return output[0].code
+  })()
   return checkerSource
 }
 
@@ -273,7 +283,7 @@ export interface MissingStyle {
 /**
  * `findMissingStyles` of `@umber-style/core`, run in the page on the elements under `root`: every
  * engine class has a rule, and every variable that a matched rule uses has a value. The function is
- * not imported into the page: its source is sent to it, so the test and the development warning
+ * not imported into the page: its bundle is sent to it, so the test and the development warning
  * share one implementation.
  */
 export async function findMissingStyles(
@@ -282,8 +292,8 @@ export async function findMissingStyles(
 ): Promise<MissingStyle[]> {
   await page.addScriptTag({
     type: 'module',
-    content: `${readCheckerSource()}
-window.__findMissingStyles = findMissingStyles`,
+    content: `${await readCheckerSource()}
+window.__findMissingStyles = ${CHECKER_NAME}.findMissingStyles`,
   })
   await page.waitForFunction(() => '__findMissingStyles' in window)
   return page.evaluate((selector) => {
