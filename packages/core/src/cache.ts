@@ -1,3 +1,4 @@
+import { sortClassValues, splitClassNames } from './classValues'
 import { joinPageCheck, registerCache } from './cacheRegistry'
 import { createContentMemo, readStableStyle, type ContentMemo } from './contentMemo'
 import { hashString } from './hash'
@@ -34,7 +35,6 @@ import {
   type StyleObject,
 } from './serialize'
 import { createThemeRule, ROOT_SELECTOR, toDeclarationText } from './theme'
-import { createThemedEntryError, isThemedEntry } from './themedEntry'
 import { scanVariables } from './variables'
 import type { WebStyleObject } from './webStyle'
 
@@ -840,26 +840,6 @@ function readServerStamp(page: Document, prefix: string): string | undefined {
   return element?.dataset.options ?? element?.getAttribute('content') ?? undefined
 }
 
-/** The class names in `value`, a class string or a sheet entry. */
-function splitClassNames(value: string | SheetEntry): string[] {
-  const names = typeof value === 'string' ? value : value.className
-  return names.split(/\s+/).filter(Boolean)
-}
-
-/** Sorts the class names of a class string or sheet entry: a registered class is a style to merge, the rest pass through. */
-function sortClassNames(
-  value: string | SheetEntry,
-  registered: ReadonlyMap<string, StyleObject>,
-  styles: StyleObject[],
-  rawClasses: string[]
-): void {
-  for (const name of splitClassNames(value)) {
-    const style = registered.get(name)
-    if (style) styles.push(style)
-    else rawClasses.push(name)
-  }
-}
-
 /**
  * The CSS text of the style of an entry from its rules compiled for `&`: the body of the rule of its
  * declarations, then the other rules as they are (`&:hover{...}`, `@media (...){&{...}}`).
@@ -906,80 +886,6 @@ function addThemeReferences(
       }
     }
   }
-}
-
-/** What `sortClassValues` finds: the styles to merge, the class names to pass through, and the entries. */
-interface SortedValues {
-  styles: StyleObject[]
-  rawClasses: string[]
-  /** The source of the last entry among the values. */
-  entry: EntrySource | undefined
-  /** The entry when the one style is its own, set once every value is read. */
-  sole: EntrySource | undefined
-  /** Told about each value that is left out because it is not a style. */
-  report: ((value: unknown) => void) | undefined
-}
-
-/** Whether `value` is not a style, a class name or an entry (a number, `true`, a function): it is left out, and `report` is told. */
-function isLeftOut(value: unknown, report: ((value: unknown) => void) | undefined): boolean {
-  if (typeof value === 'string' || isSheetEntry(value)) return false
-  report?.(value)
-  return true
-}
-
-/** Adds `items` to `sorted`, in order, a list read item by item (see `sortClassValues`). */
-function addClassValues(
-  items: readonly ClassValue[],
-  registered: ReadonlyMap<string, StyleObject>,
-  adopt: (entry: SheetEntry) => SheetEntry,
-  sorted: SortedValues
-): void {
-  for (const value of items) {
-    if (!value) continue
-    if (Array.isArray(value)) {
-      addClassValues(value as readonly ClassValue[], registered, adopt, sorted)
-      continue
-    }
-    if (typeof value === 'object' && !isSheetEntry(value)) {
-      if (isThemedEntry(value)) {
-        throw createThemedEntryError('A class (apply, css(), the styles of styled)')
-      }
-      sorted.styles.push(value as StyleObject)
-      continue
-    }
-    if (isLeftOut(value, sorted.report)) continue
-    const source = typeof value === 'string' ? undefined : readEntrySource(adopt(value))
-    if (source) {
-      sorted.styles.push(source.style)
-      sorted.entry = source
-      continue
-    }
-    sortClassNames(value, registered, sorted.styles, sorted.rawClasses)
-  }
-}
-
-/**
- * Splits `values` into the styles to merge (the style of an entry a cache made, registered classes
- * resolved back) and the class names to pass through; a list among them is read in order, as if its items
- * were given one by one. `sole` is the entry when the one style is its own; an entry of another cache is
- * first made this cache's own with `adopt`.
- */
-function sortClassValues(
-  values: readonly ClassValue[],
-  registered: ReadonlyMap<string, StyleObject>,
-  adopt: (entry: SheetEntry) => SheetEntry,
-  report?: (value: unknown) => void
-): SortedValues {
-  const sorted: SortedValues = {
-    styles: [],
-    rawClasses: [],
-    entry: undefined,
-    sole: undefined,
-    report,
-  }
-  addClassValues(values, registered, adopt, sorted)
-  if (sorted.styles.length === 1) sorted.sole = sorted.entry
-  return sorted
 }
 
 /** The document a cache serves: that of its sheet, else the global one where there is one. */

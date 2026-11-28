@@ -33,7 +33,7 @@ flowchart TD
   names -->|yes| memo{"a merge of these names remembered, each name with the same style, its class written?"}
   memo -->|yes| again["registered.set(name, the merged style of then); return what it returned"]
   memo -->|no| sort
-  names -->|no| sort["sortClassValues: styles, raw class names, entries; a handle is a TypeError"]
+  names -->|no| sort["sortClassValues (classValues.ts): styles, raw class names, entries; a handle is a TypeError"]
   sort --> sole{"one entry only, and no 'after'?"}
   sole -->|yes| use["entry.use(layer): its class, written if new"]
   sole -->|no| prep["prepareClass: merge styles, compile to rules for '&', name = prefix-label-hash"]

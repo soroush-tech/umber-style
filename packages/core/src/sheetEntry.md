@@ -6,8 +6,8 @@ Makes and reads sheet entries, the objects a sheet holds for each name. `createS
 source?)` returns a frozen object that prints as its class name. `isSheetEntry` knows one,
 `readEntrySource` gives what a cache made it with, `findEntryCache` finds the cache of the first entry in a
 list, `readEntryStyle` gives the style of an entry, and `flattenStyle` turns a `style` prop into a flat
-list of entries and plain style objects; handles of a sheet made from a function of the theme are resolved
-there.
+list of entries and plain style objects. `flattenStyle` lives in `flattenStyle.ts`, which imports the
+entry functions from here (its model and graph are in `flattenStyle.md`).
 
 ## Why it exists
 
@@ -15,8 +15,8 @@ A sheet entry has to work in three places at once: as a class name on a plain el
 `style` prop of a styled component, and as a style to merge into another class. A framework may copy,
 spread or merge it on the way (Vue merges the objects of an array). The entry therefore has a branded
 shape, one enumerable key that survives a merge, and a hidden source that a cache fills in so that the
-rule is written when the entry is used, not when it is made. `flattenStyle` reads a `style` prop back into
-entries after such a merge. Importers: `cache.ts`, `createEngine.ts`, `css.ts`, `globalStyles.ts`,
+rule is written when the entry is used, not when it is made. `flattenStyle` (`flattenStyle.ts`) reads a
+`style` prop back into entries after such a merge. Importers: `cache.ts`, `createEngine.ts`, `css.ts`, `globalStyles.ts`,
 `templateStyle.ts`, `styleTypes.ts`, `types.ts`, and the bindings (`createStyle.ts`, `styledParts.ts`,
 `styled.ts`).
 
@@ -30,26 +30,6 @@ flowchart TD
   src -->|yes| extra["add source symbol, name, and a lazy styles getter"]
   src -->|no| frozen
   extra --> frozen["Object.freeze"]
-  flat["flattenStyle(style, findEntry, cache?)"] --> visit{"value is"}
-  visit -->|array| rec["visit each item"]
-  visit -->|"non-empty string"| err["throw: a string cannot be merged"]
-  visit -->|"a handle"| handle{"cache given (a styled component)?"}
-  handle -->|yes| readH["push source.read(): the binding's useStyle(sheet)[key]"]
-  handle -->|no| typeErr["TypeError of css()"]
-  visit -->|"entry with a source"| keep["push the entry"]
-  visit -->|"other object"| split["split keys"]
-  split --> k{"key"}
-  k -->|"--umber-entry-NAME"| left1{"cache, no findEntry, no brand, and the only key?"}
-  left1 -->|yes| warn1["warnLeftover: once a key, in development"] --> look
-  left1 -->|no| look["findEntry(NAME) or a name-only entry"]
-  k -->|"--umber-themed-ID"| merges{"findEntry given (Vue)?"}
-  merges -->|yes| merged["the handle of ID: same as a handle above"]
-  merges -->|no| left2{"cache, and the only key?"}
-  left2 -->|yes| warn2["warnLeftover; nothing pushed"]
-  left2 -->|no| dropped["nothing pushed"]
-  k -->|other| rest["collect into one plain object"]
-  rest --> pushR["push the object if it has keys"]
-  visit -->|"anything else"| drop["dropped"]
 ```
 
 Reading `className` or the string form calls `source.use('components')`, which writes the rule the first
@@ -89,7 +69,7 @@ a handle as `{ '--umber-themed-<id>': null }`, plain objects with no brand and n
 - The brand and the source are `Symbol.for` symbols, so two copies of the packages recognise each other's
   entries.
 - A spread copies the brand but not the source (the source is non-enumerable), so an entry with a source is
-  taken to be whole, and a spread copy falls back to its key (comment inside `flattenStyle`).
+  taken to be whole, and a spread copy falls back to its key (comment inside `visitStyle` of `flattenStyle.ts`).
 - A style given as a string is an error: a text style cannot be merged into a class.
 - The CSS of a style does not cross from a server component to a client component (decision 3 of #88 was
   withdrawn): a client component imports the sheet and is given a plain value that chooses the style. The

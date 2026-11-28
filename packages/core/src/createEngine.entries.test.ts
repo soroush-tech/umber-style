@@ -1,7 +1,8 @@
 import { createCache, createDomSheet, createMemorySheet, type CacheOptions } from './cache'
 import { createStyleTag } from './extractStyles'
 import { createEngine, createLazyEngine, isThemedSheet } from './createEngine'
-import { createSheetEntry, flattenStyle, isSheetEntry, readEntrySource } from './sheetEntry'
+import { flattenStyle } from './flattenStyle'
+import { createSheetEntry, isSheetEntry, readEntrySource } from './sheetEntry'
 import type { SerializedStyles } from './styleTypes'
 
 const theme = { palette: { primary: '#0000ff' } }

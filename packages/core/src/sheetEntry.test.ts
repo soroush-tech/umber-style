@@ -1,4 +1,5 @@
-import { createSheetEntry, flattenStyle, isSheetEntry } from './sheetEntry'
+import { flattenStyle } from './flattenStyle'
+import { createSheetEntry, isSheetEntry } from './sheetEntry'
 
 describe('createSheetEntry', () => {
   it('makes a frozen object with the class name, that prints as it', () => {

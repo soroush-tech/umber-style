@@ -1,7 +1,8 @@
 import { createCache, createMemorySheet } from './cache'
 import { createEngine } from './createEngine'
 import { globalStyles } from './globalStyles'
-import { createSheetEntry, flattenStyle, isSheetEntry } from './sheetEntry'
+import { flattenStyle } from './flattenStyle'
+import { createSheetEntry, isSheetEntry } from './sheetEntry'
 import {
   createThemedEntryError,
   createThemedSheet,

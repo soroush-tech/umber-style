@@ -30,13 +30,8 @@ export {
   type Condition,
 } from './scope'
 export { readSharedState } from './sharedState'
-export {
-  createSheetEntry,
-  flattenStyle,
-  readEntrySource,
-  type EntryRole,
-  type EntrySource,
-} from './sheetEntry'
+export { flattenStyle } from './flattenStyle'
+export { createSheetEntry, readEntrySource, type EntryRole, type EntrySource } from './sheetEntry'
 export { callCheckedStyle } from './styleBase'
 export {
   createThemedSheet,
