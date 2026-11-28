@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'fixtures/*'
+  - 'fixtures/register-bridge/*'
   - 'e2e'
   - 'bench'
 

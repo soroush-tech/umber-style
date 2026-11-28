@@ -15,7 +15,10 @@
 //   - the bindings and the umbrella share one copy of the core;
 //   - a styled React component renders on the server with a class and its CSS;
 //   - TypeScript resolves the declarations of every entry under `moduleResolution` bundler and
-//     node16, with `skipLibCheck` off, including a styled component with a typed theme.
+//     node16, with `skipLibCheck` off, including a styled component with a typed theme;
+//   - a library that merges its own registry into `Register` of the React binding (the bridge of
+//     fixtures/register-bridge), and an app that fills that registry, get a typed `useTheme` from the
+//     declarations of the packed tarballs.
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -42,11 +45,16 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { measureReachable } from './client-size.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const shouldKeep = process.argv.includes('--keep')
 // Where each package lives, in the order they are published.
+// The most bytes the React binding's client entry and its imports may take before minification
+// (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
+const REACT_CLIENT_LIMIT = 55_000
+
 const PACKAGES = [
   { dir: 'core', name: '@umber-style/core' },
   { dir: 'cache', name: '@umber-style/cache' },
@@ -399,6 +407,18 @@ try {
       minified.length === 0,
       `${name}: no shared chunk exports a name renamed to a minified one${found}`
     )
+    // The client entry of the React binding and the files it imports, before minification: past
+    // about 57,000 bytes the code a root layout and its client components share gets a chunk of its
+    // own on Next.js, one more script on every page (#102).
+    if (name === '@umber-style/react') {
+      const { bytes } = measureReachable(join(root, 'dist', 'index.mjs'), (file) =>
+        readFileSync(file, 'utf8')
+      )
+      check(
+        bytes <= REACT_CLIENT_LIMIT,
+        `${name}: the client entry and its imports are ${bytes} bytes, at most ${REACT_CLIENT_LIMIT}`
+      )
+    }
   }
 
   // 2. A consumer outside the workspace: the tarballs, resolving each other, and their peers.
@@ -904,6 +924,78 @@ const inline: CSSProperties = { marginTop: 4 }
 // @ts-expect-error with the strict switch, the style prop takes no CSSProperties
 export const inlineStyle: ComponentProps<typeof Box>['style'] = inline
 `
+  // The bridge of fixtures/register-bridge, from the packed declarations: a library merges its registry
+  // into `Register` of the binding, and an app fills the registry of the library.
+  const bridgeLibrary = `
+export { StyleSheet, styled, useTheme, withTheme } from '@umber-style/react'
+export interface LibraryRegister {}
+declare module '@umber-style/react' {
+  interface Register extends LibraryRegister {}
+}
+`
+  const bridgeApp = `
+import { StyleSheet, styled, useTheme, withTheme } from './lib'
+
+const light = { palette: { primary: '#0000ff' }, onlyLight: 'light' }
+const dark = { palette: { primary: '#ffffff' }, onlyDark: 'dark' }
+const themes = { light, dark }
+
+declare module './lib' {
+  interface LibraryRegister {
+    themes: typeof themes
+  }
+}
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
+const isTheme = <T>(_ok: Same<T, typeof light | typeof dark>) => {}
+
+export function read() {
+  const theme = useTheme()
+  isTheme<typeof theme>(true)
+  // @ts-expect-error a key that only one of the themes has
+  return theme.onlyDark
+}
+export const Box = styled('div')(({ theme }) => {
+  isTheme<typeof theme>(true)
+  return { color: theme.palette.primary }
+})
+export const sheet = StyleSheet.create((theme) => {
+  isTheme<typeof theme>(true)
+  return { box: { color: theme.palette.primary } }
+})
+export const Themed = withTheme((props: { theme: typeof light | typeof dark }) => props.theme.palette.primary)
+`
+  // The registry filled in the core, for every binding and the umbrella, from the packed declarations.
+  const registered = `
+import { useTheme as useReactTheme } from '@umber-style/react'
+import { useTheme as useNativeTheme } from '@umber-style/react-native'
+import { useTheme as useVueTheme } from '@umber-style/vue'
+import { useTheme as useSharedTheme } from 'umber-style/react'
+
+const light = { palette: { primary: '#0000ff' }, onlyLight: 'light' }
+const dark = { palette: { primary: '#ffffff' }, onlyDark: 'dark' }
+const themes = { light, dark }
+
+declare module '@umber-style/core' {
+  interface Register {
+    themes: typeof themes
+  }
+}
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
+const isTheme = <T>(_ok: Same<T, typeof light | typeof dark>) => {}
+
+export const react = useReactTheme()
+isTheme<typeof react>(true)
+export const shared = useSharedTheme()
+isTheme<typeof shared>(true)
+export const vue = useVueTheme().value
+isTheme<typeof vue>(true)
+export const native = useNativeTheme()
+// @ts-expect-error a key that only one of the themes has
+export const missing = native.onlyDark
+export const primary: string = native.palette.primary
+`
   // A CommonJS file of a library: the entries with a default export, imported by name.
   const library = `
 import { createCache } from '@umber-style/cache'
@@ -924,6 +1016,10 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
   writeFileSync(join(ts, 'server.ts'), server)
   writeFileSync(join(ts, 'strict.ts'), strict)
   writeFileSync(join(ts, 'library.cts'), library)
+  mkdirSync(join(ts, 'bridge'))
+  writeFileSync(join(ts, 'bridge', 'lib.d.ts'), bridgeLibrary)
+  writeFileSync(join(ts, 'bridge', 'app.ts'), bridgeApp)
+  writeFileSync(join(ts, 'registered.ts'), registered)
   writeFileSync(
     join(ts, 'next.ts'),
     `
@@ -977,6 +1073,18 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
       { ...options, module: 'esnext', moduleResolution: 'bundler' },
       ['ts/strict.ts'],
       'the strict switch, through the StyleTypeOptions of @umber-style/react',
+    ],
+    [
+      'tsconfig.bridge.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler' },
+      ['ts/bridge/app.ts'],
+      'the bridge: a library registers its themes into Register of @umber-style/react, an app fills them',
+    ],
+    [
+      'tsconfig.registered.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler' },
+      ['ts/registered.ts'],
+      'Register of the core types the theme of every binding and of the umbrella',
     ],
   ]) {
     writeFileSync(join(consumer, file), JSON.stringify({ compilerOptions, include }, null, 2))

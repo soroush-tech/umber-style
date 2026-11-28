@@ -74,6 +74,7 @@ flowchart TD
 
 ## Decisions
 
+- `AppTheme` is `ResolvedTheme<Theme>` (the themes of `Register`, else the React binding's `Theme`), declared here and used by `shared.ts` and `shared.server.ts` for every name that reads the theme of the default style: the declarations of this file are written, so they are printed as they are and an app's `Register` reaches them. `Register` and `AppTheme` are exported with `Theme`.
 - The sheet in object form carries `{ call?: never }`, so a function is not accepted by the object
   overload (the comment: the compiler tries the object form first).
 - `css` puts the styles argument last in its overload list, so that a mistake in a style object is

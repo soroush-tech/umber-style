@@ -5,7 +5,7 @@
 Exports `styled` of `@umber-style/react` as the default export of `@umber-style/styled`, and by the name
 `styled` too, and re-exports the
 types a styled component's code names (`CreateStyled`, `StyledComponent`, `StyledOptions`, `StyleProp`,
-`Theme`, `CSSObject`, `Interpolation`, and the others in the file). It holds no code of its own.
+`Theme`, `Register`, `CSSObject`, `Interpolation`, and the others in the file). It holds no code of its own.
 
 ## Why it exists
 

@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  // One program for each case: a module augmentation is global to the program, so the three cases
+  // cannot be compiled together. `#case` is the file of the case that the program is for.
+  "compilerOptions": { "paths": { "#case": ["./register/case.ts"] } },
+  "include": ["register/augment.ts", "check.ts", "*.types.test.ts", "*.types.test.tsx"],
+  "exclude": []
+}

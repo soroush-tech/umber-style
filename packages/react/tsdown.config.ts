@@ -8,4 +8,8 @@ export default defineConfig({
   dts: true,
   unbundle: true,
   clean: true,
+  // The JavaScript ships without the JSDoc, which the declarations keep: Next.js estimates the size
+  // of a shared chunk from code before minification, and the comments alone put the code the root
+  // layout and the client components share past the size at which it merges that chunk (#102).
+  outputOptions: { comments: { jsdoc: false } },
 })

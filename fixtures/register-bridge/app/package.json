@@ -1,0 +1,16 @@
+{
+  "name": "@umber-fixtures/register-bridge-app",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@umber-fixtures/register-bridge-lib": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

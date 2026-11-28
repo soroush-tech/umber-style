@@ -178,6 +178,22 @@ importers:
         specifier: ~7.0.2
         version: 7.0.2
 
+  fixtures/register-bridge/app:
+    dependencies:
+      '@umber-fixtures/register-bridge-lib':
+        specifier: workspace:*
+        version: link:../lib
+    devDependencies:
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
+  fixtures/register-bridge/lib:
+    dependencies:
+      '@umber-style/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+
   fixtures/shared:
     dependencies:
       '@umber-style/core':

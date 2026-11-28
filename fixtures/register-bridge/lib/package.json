@@ -1,0 +1,16 @@
+{
+  "name": "@umber-fixtures/register-bridge-lib",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    }
+  },
+  "dependencies": {
+    "@umber-style/react": "workspace:*"
+  }
+}

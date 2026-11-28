@@ -18,6 +18,7 @@ export type {
   CSSObject,
   Interpolation,
   Keyframes,
+  Register,
   SerializedStyles,
   StyleTypeOptions,
   Theme,

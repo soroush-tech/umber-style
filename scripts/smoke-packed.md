@@ -52,7 +52,9 @@ and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or 
 as `^<its version>`; nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
-`shared-exports.mjs`, #84). Step 3 loads every key of
+`shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
+it imports take at most `REACT_CLIENT_LIMIT` bytes (55,000) before minification (`measureReachable` of
+`client-size.mjs`, #102: past about 57,000 a Next.js page loads one more script). Step 3 loads every key of
 `ENTRIES` and also checks that each entry of `NAMED_DEFAULTS` exports its default by name, the same
 function, that the bindings and the umbrella hand out the very functions of one core,
 that each prop filter answers for its platform, that `@umber-style/is-prop-valid` has no root entry, that

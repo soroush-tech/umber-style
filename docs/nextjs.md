@@ -514,7 +514,18 @@ A root layout with `export const runtime = 'edge'` renders every page below it o
 
 **The registry.** On pages of the same content, the server time of a request was about 0.25 to 0.3 ms longer with `StyleRegistry` than with the styles in place (median 2.38 against 2.15 ms, 1000 requests each, two runs, the server on one CPU). A page with one `useServerInsertedHTML` callback that inserts nothing costs the same: Next.js renders the callbacks once for each flush of the stream (12 for these pages) even when they return nothing, and the registry's own work is about 10 microseconds. The HTML is a little smaller with the registry: 21,058 bytes against 21,696 for the fixture's home page, 30,788 against 31,524 for the page with three boundaries. The figures are in the Limits of [Server rendering](server-rendering.md#limits).
 
-**The client chunk.** On 0.8.0 a page of a Next.js app could load one more script in its first HTML than on 0.7.0. The code that the entries of `@umber-style/core` share was exported under minified names and re-exported renamed; Turbopack adds a module for each renamed name a binding imports, and those modules pushed the chunk of the React binding past the size at which Next.js merges chunks. 0.9.0 keeps the names (`minifyInternalExports: false` in the `tsdown.config.ts` of `core` and `is-prop-valid`), and the code is the same. On a design system's Next.js 16.4.6 App Router app, its two pages load 10 and 9 scripts again, against 11 and 10 on 0.8.0 (release notes of `@umber-style/core` 0.9.0, #84). `pnpm smoke:packed` fails when a shared file of a package is built with minified export names again (`scripts/smoke-packed.mjs`, `scripts/shared-exports.test.mjs`).
+**The client chunk.** Next.js gives the code that a root layout and its client components share a chunk of its own when its estimated size passes 50,000 bytes. The estimate is made from the code before the final minification and rounded in large steps, and the client entry of the React binding is most of that code. Past the line a page loads one more script in its first HTML; the bytes are the same, split into one more request. On a design system's Next.js 16.4.6 App Router app, with the packages installed from npm, its two pages load:
+
+| Version | `/` | `/other` |
+| ------- | --- | -------- |
+| 0.7.0   | 10  | 9        |
+| 0.8.0   | 11  | 10       |
+| 0.9.0   | 11  | 10       |
+| 0.9.1   | 10  | 9        |
+
+In 0.8.0 two things put the chunk past the line: the code that the entries of `@umber-style/core` share was exported under minified names and re-exported renamed, and Turbopack adds a module for each renamed name a binding imports (#84); 0.9.0 keeps the names (`minifyInternalExports: false` in the `tsdown.config.ts` of `core` and `is-prop-valid`). That brought the pages back to 10 and 9 on the commit that made it, but the code that `withTheme` and `withStyle` added later in 0.9.0 crossed the line again, and the release notes of 0.9.0 say 10 and 9 for a build that was not the one published (#102). 0.9.1 ships the JavaScript of the React binding without its JSDoc (`outputOptions: { comments: { jsdoc: false } }` in its `tsdown.config.ts`; the declarations keep it, and the minified code is the same): 65,714 bytes of `.mjs` against 101,644. `pnpm smoke:packed` fails when a shared file of a package is built with minified export names again (`scripts/shared-exports.mjs`), and when the client entry of the React binding and the files it imports pass 55,000 bytes before minification (`scripts/client-size.mjs`): 0.9.1 is at 45,691, and the app loaded one more script again at 61,149 bytes.
+
+An app can merge the chunk whatever the size of the binding: `experimental.turbopackChunking.minChunkSize` in its `next.config` (for example `80000`) raises the line. That was read from the build manifests of the app, not from a served page.
 
 ## Limits
 
@@ -525,7 +536,7 @@ A root layout with `export const runtime = 'edge'` renders every page below it o
 - The build failure of a nonce source under partial prerendering was seen by hand on the fixture's home page; no test runs it, since the fixture is built so that it does not happen.
 - A fixed nonce on a page prerendered at build time was not run: in the fixture the nonce source is registered and reads the request, so `/csp-fixed` renders for each request.
 - The policies with `'self'` only or hashes only for styles, and a cache that stores the HTML apart from its header, were not run: what they do follows from the policy.
-- The cost of the registry was measured once, by hand, on the fixture's pages; no benchmark runs it. The script counts of #84 come from an app outside the repository; what the repository checks is the export names of the packed files.
+- The cost of the registry was measured once, by hand, on the fixture's pages; no benchmark runs it. The script counts of #84 and #102 come from an app outside the repository, on Next.js 16.4.6; what the repository checks is the export names of the packed files and the size of the React binding's client entry, an approximation of Next.js's estimate drawn on that one app. Another app, or another version of Next.js, can draw the line elsewhere, and 9,000 bytes more code in the client entry fails the check.
 - On the development server the development tools of Next.js report violations of a strict policy that are not the engine's (above).
 - The elements of `StyleRegistry` for the later pieces of a stream stay at the top of the body after hydration; they are not moved into the head.
 - With JavaScript off, a page that streams shows the fallback of each `Suspense` boundary and never its late content, under a policy or not: that takes React's script.

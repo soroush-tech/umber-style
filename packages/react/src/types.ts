@@ -40,6 +40,7 @@ import type {
   StyleTypeOptions,
   TemplateValue,
   Theme as CoreTheme,
+  ResolvedTheme,
   ThemedEntries,
   ThemedEntry,
   ThemeInput,
@@ -60,6 +61,7 @@ export type {
   StaticTemplateValue,
   TemplateValue,
   UmberCache,
+  Register,
   GlobalInput,
   GlobalStyleObject,
   GlobalStyles,
@@ -107,19 +109,26 @@ export interface Theme extends CoreTheme {
 }
 
 /**
+ * The theme of the default style: the union of the themes that the app registers in `Register`, else
+ * this binding's `Theme`. What `useTheme`, `withTheme`, `StyleSheet`, `styled`, `Global`, `globalStyles`,
+ * `keyframes` and `ThemeProvider` of the default style read.
+ */
+export type AppTheme = ResolvedTheme<Theme>
+
+/**
  * A style in any form that `styled` takes: a style object, a `css()` result or a sheet entry, a function
  * of the props and the theme, nothing, or a list of them. The core's `Interpolation`, with this binding's
  * `Theme` unless another is given.
  */
-export type Interpolation<Props = unknown, T = Theme> = CoreInterpolation<Props, T>
+export type Interpolation<Props = unknown, T = AppTheme> = CoreInterpolation<Props, T>
 
 /** The options of `createStyle(theme, options)`: those of the engine it makes, or the engine to use, and the server options. */
 export interface StyleOptions<T = never> extends BindingOptions<T>, ServerStyleOptions {}
 
 /** The options of `configure()`: those of `StyleOptions` for the engine of the default style, and its base theme. */
-export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleOptions {
+export interface DefaultStyleOptions extends BindingOptions<AppTheme>, ServerStyleOptions {
   /** The base theme, for an app that has no provider at all. */
-  theme?: Theme
+  theme?: AppTheme
 }
 
 /**
@@ -292,7 +301,7 @@ export interface CreateStyledComponent<
   ComponentProps extends object,
   SpecificComponentProps extends object = object,
   JSXProps extends object = object,
-  T = Theme,
+  T = AppTheme,
 > {
   // Three forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
@@ -367,7 +376,7 @@ export interface StyledCall<T> {
 export type Styled<T> = StyledCall<T> & StyledTags<T>
 
 /** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */
-export type CreateStyled<T = Theme> = Styled<T>
+export type CreateStyled<T = AppTheme> = Styled<T>
 
 /** `css()`: one style made once and passed around, from styles or from a tagged template. */
 export interface CssFunction {

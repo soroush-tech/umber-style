@@ -14,6 +14,7 @@ export type {
   FilteringStyledOptions,
   Interpolation,
   PropsOf,
+  Register,
   Styled,
   StyledComponent,
   StyledFactory,
