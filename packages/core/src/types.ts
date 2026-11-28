@@ -117,3 +117,25 @@ export interface ThemedSheet<K extends string, T> {
 export interface Theme {
   readonly _theme?: never
 }
+
+/**
+ * The registry of an app: the one place that names its themes. An app fills it once, with a record of
+ * its themes, and every API types its `theme` from them:
+ * `declare module '@umber-style/core' { interface Register { themes: typeof themes } }`. A library does
+ * it for its apps with `interface Register extends LibraryRegister {}` in a `declare module` of a
+ * package it depends on. It has no members of its own (the optional one below only keeps it from being
+ * empty), so `themes` is the only one an app adds.
+ */
+export interface Register {
+  readonly _register?: never
+}
+
+/**
+ * The theme type of every API: the union of the values of `Register['themes']` when `Register` has
+ * `themes`, else `Fallback`, a `Theme` interface (the binding's own, for a binding). `Register` wins
+ * when both are filled. It is one conditional type on a type with no type parameter, so the checker
+ * evaluates it once.
+ */
+export type ResolvedTheme<Fallback = Theme> = Register extends { themes: infer Themes }
+  ? Themes[keyof Themes]
+  : Fallback

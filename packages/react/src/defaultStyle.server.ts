@@ -1,5 +1,11 @@
 import type { ElementType } from 'react'
-import { createLazyEngine, globalStyles, keyframes, type WebStyleObject } from '@umber-style/core'
+import {
+  createLazyEngine,
+  type Engine,
+  globalStyles,
+  keyframes,
+  type WebStyleObject,
+} from '@umber-style/core'
 import {
   createDeferredObject,
   createDeferredRecord,
@@ -8,23 +14,23 @@ import {
 import { bindEngine } from './createStyle.server'
 import { createWrappers } from './createWrappers'
 import type {
+  AppTheme,
   DefaultStyleOptions,
   GlobalProps,
   ServerStyle,
   Styled,
   StyledOptions,
-  Theme,
   WebThemeProviderProps,
 } from './types'
 
 /** Makes the default styling for server components: one engine, made on first use. */
 export function createDefaultStyle() {
   let pending: DefaultStyleOptions = {}
-  let bound: ServerStyle<Theme> | undefined
+  let bound: ServerStyle<AppTheme> | undefined
 
-  const getStyle = (): ServerStyle<Theme> => {
+  const getStyle = (): ServerStyle<AppTheme> => {
     if (!bound) {
-      const engine = pending.engine ?? createLazyEngine<Theme>(pending)
+      const engine = pending.engine ?? createLazyEngine<AppTheme>(pending)
       if (pending.theme) engine.setTheme(pending.theme)
       bound = bindEngine(engine)
     }
@@ -45,25 +51,26 @@ export function createDefaultStyle() {
       (...args: unknown[]) =>
         (getStyle().styled(tag, options) as (...styles: unknown[]) => unknown)(
           ...args
-        )) as unknown as Styled<Theme>
+        )) as unknown as Styled<AppTheme>
   )
 
   // An object sheet is made on first read, so a module can create one before `configure` is called.
-  const StyleSheet: ServerStyle<Theme>['StyleSheet'] = {
-    create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
+  const StyleSheet: ServerStyle<AppTheme>['StyleSheet'] = {
+    create: ((styles: Record<string, WebStyleObject> | ((theme: AppTheme) => never)) =>
       typeof styles === 'function'
         ? getStyle().StyleSheet.create(styles)
         : createDeferredRecord(styles, () =>
             getStyle().StyleSheet.create(styles)
-          )) as ServerStyle<Theme>['StyleSheet']['create'],
+          )) as ServerStyle<AppTheme>['StyleSheet']['create'],
   }
 
-  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as ServerStyle<Theme>['useStyle']
+  const useStyle = ((sheet: never) =>
+    getStyle().useStyle(sheet)) as ServerStyle<AppTheme>['useStyle']
 
-  const useStyleValue: ServerStyle<Theme>['useStyleValue'] = (initial, unit) =>
+  const useStyleValue: ServerStyle<AppTheme>['useStyleValue'] = (initial, unit) =>
     getStyle().useStyleValue(initial, unit)
 
-  function useTheme(): Theme {
+  function useTheme(): AppTheme {
     return getStyle().useTheme()
   }
 
@@ -71,40 +78,40 @@ export function createDefaultStyle() {
   // `configure` open.
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
-  function ThemeProvider(props: WebThemeProviderProps<Theme>) {
+  function ThemeProvider(props: WebThemeProviderProps<AppTheme>) {
     return getStyle().ThemeProvider(props)
   }
 
-  function Global(props: GlobalProps<Theme>) {
+  function Global(props: GlobalProps<AppTheme>) {
     return getStyle().Global(props)
   }
 
   return {
     configure,
-    getEngine: () => getStyle().engine,
-    styled,
-    StyleSheet,
-    useStyle,
-    withStyle: withStyle as ServerStyle<Theme>['withStyle'],
-    useStyleValue,
+    getEngine: (): Engine<AppTheme> => getStyle().engine,
+    styled: styled as ServerStyle<AppTheme>['styled'],
+    StyleSheet: StyleSheet as ServerStyle<AppTheme>['StyleSheet'],
+    useStyle: useStyle as ServerStyle<AppTheme>['useStyle'],
+    withStyle: withStyle as ServerStyle<AppTheme>['withStyle'],
+    useStyleValue: useStyleValue as ServerStyle<AppTheme>['useStyleValue'],
     useTheme,
-    withTheme: withTheme as ServerStyle<Theme>['withTheme'],
+    withTheme: withTheme as ServerStyle<AppTheme>['withTheme'],
     readTheme: useTheme,
     ThemeProvider,
-    apply: ((...entries) => getStyle().apply(...entries)) as ServerStyle<Theme>['apply'],
+    apply: ((...entries) => getStyle().apply(...entries)) as ServerStyle<AppTheme>['apply'],
     // The entry is made on first use, so a module can call it before `configure`.
     css: ((...args: unknown[]) =>
       createDeferredObject(() =>
         (getStyle().css as (...all: unknown[]) => object)(...args)
-      )) as ServerStyle<Theme>['css'],
+      )) as ServerStyle<AppTheme>['css'],
     when: ((theme, colorScheme) =>
-      getStyle().when(theme, colorScheme)) as ServerStyle<Theme>['when'],
-    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as ServerStyle<Theme>['whenScheme'],
+      getStyle().when(theme, colorScheme)) as ServerStyle<AppTheme>['when'],
+    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as ServerStyle<AppTheme>['whenScheme'],
     themeClass: ((theme, colorScheme) =>
-      getStyle().themeClass(theme, colorScheme)) as ServerStyle<Theme>['themeClass'],
+      getStyle().themeClass(theme, colorScheme)) as ServerStyle<AppTheme>['themeClass'],
     // They need no engine, so a module can call them before `configure`.
-    keyframes: keyframes as ServerStyle<Theme>['keyframes'],
-    globalStyles: globalStyles as ServerStyle<Theme>['globalStyles'],
+    keyframes: keyframes as ServerStyle<AppTheme>['keyframes'],
+    globalStyles: globalStyles as ServerStyle<AppTheme>['globalStyles'],
     Global,
   }
 }

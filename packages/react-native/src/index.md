@@ -19,7 +19,7 @@ re-exports this entry as `umber-style/react-native`.
 ```mermaid
 flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> shared["readSharedState react-native.default-style@1"]
-  shared --> members["named exports: configure, styled, StyleSheet, ..."]
+  shared --> members["annotated named exports: configure, styled, StyleSheet, ..."]
   core["@umber-style/core"] --> at["at, state, StateName, StateKey"]
   cp["CacheProvider.ts"] --> out["package entry"]
   cs["createStyle.ts"] --> out
@@ -41,6 +41,7 @@ flowchart LR
 
 ## Decisions
 
+- The named exports are annotated one by one (`export const useTheme: Defaults['useTheme'] = defaults.useTheme`), where they were a destructuring. A declaration emitted from an inferred type prints the type that the theme is when the package is built, so `Styled<AppTheme>` came out as `Styled<Theme>` and an app's `Register` never reached it; an annotation is printed as it is written, and the app's compiler evaluates `AppTheme`. The runtime is the same. `Register` is re-exported from the core, so a library or an app merges into it from this package.
 - The members are destructured from one object, so a name exists once and has one definition.
 - `alpha` and the calc helpers are the package's own here, while the Vue entry re-exports the core's.
   The reason is not recorded in this file.

@@ -22,7 +22,7 @@ files of the server build, so the bundle of server components holds none of the 
 ```mermaid
 flowchart LR
   shared["readSharedState 'react.server-default-style@1'"] --> make["createDefaultStyle of defaultStyle.server"]
-  make --> names["destructured named exports"]
+  make --> names["annotated named exports"]
   core["core: add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource"] --> out["public API"]
   names --> out
   cs["createStyle.server.ts, defaultStyle.server.ts, types.ts"] --> out
@@ -40,6 +40,7 @@ flowchart LR
 
 ## Decisions
 
+- The named exports are annotated one by one (`export const useTheme: Defaults['useTheme'] = defaults.useTheme`), where they were a destructuring. A declaration emitted from an inferred type prints the type that the theme is when the package is built, so `Styled<AppTheme>` came out as `Styled<Theme>` and an app's `Register` never reached it; an annotation is printed as it is written, and the app's compiler evaluates `AppTheme`. The runtime is the same.
 - `readTheme` is the same function as `useTheme`: a server component calls it without the name of a hook.
 - The shared-state key is not the client's, so one program may hold both builds.
 

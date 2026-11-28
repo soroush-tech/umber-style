@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig, type Plugin } from 'vitest/config'
+import { configDefaults, defineConfig, type Plugin } from 'vitest/config'
 
 const standIn = fileURLToPath(new URL('./vitest.react-native.ts', import.meta.url))
 /** A file of the animation library or of its worklets runtime, in the store of pnpm. */
@@ -37,6 +37,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // The type tests of register-types/ are compiled by tsc, one program for each case (tsconfig.*.json there).
+    exclude: [...configDefaults.exclude, 'register-types/**'],
     environment: 'jsdom',
     // The globals the animation library reads, set as in the tests of the React Native binding.
     setupFiles: ['../react-native/vitest.setup.ts'],

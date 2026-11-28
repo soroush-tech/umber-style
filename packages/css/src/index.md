@@ -5,7 +5,7 @@
 The entry of `@umber-style/css`. It exports the default instance, with the functions `css`, `cx`,
 `keyframes`, `injectGlobal`, `cache`, `sheet`, `flush`, `hydrate`, `getRegisteredStyles` and `merge`, and
 the types of `createInstance` plus some types of the core (`CSSObject`, `Interpolation`, `Keyframes`,
-`SerializedStyles`, `StyleTypeOptions`, `Theme`, `UmberCache`) under the names apps import.
+`SerializedStyles`, `StyleTypeOptions`, `Theme`, `Register`, `UmberCache`) under the names apps import.
 
 ## Why it exists
 

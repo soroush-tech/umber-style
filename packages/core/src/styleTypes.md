@@ -51,7 +51,7 @@ doc comment). Reading `name` or `styles` writes no rule.
 ## Decisions
 
 - Types live in core, not in a binding, so that `css`, React and Vue share them.
-- The default theme type of `Interpolation` is `Theme` from `types.ts`, which an app extends by merging.
+- The default theme type of `Interpolation` and `TemplateValue` is `ResolvedTheme` from `types.ts`: the themes an app registers in `Register`, else `Theme`, which an app extends by merging.
 - The reason `ComponentSelector` is typed by the single member `_styles` is not recorded in the code.
 
 ## Limits

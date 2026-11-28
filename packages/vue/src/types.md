@@ -21,6 +21,7 @@ alone. Importers: `createStyle.ts`, `defaultStyle.ts`, `styled.ts`, and `index.t
 flowchart TD
   core["core types"] --> re["re-exported: CSSObject, SheetEntry, WebStyleObject, ..."]
   core --> th["Theme extends the core's Theme"]
+  th --> at["AppTheme: ResolvedTheme of Theme, so Register wins over Theme"]
   th --> aug["an app adds members by declare module"]
   aug --> def["default style's styled, useTheme, ThemeProvider"]
   def --> styleNode["Style of T: members of one engine"]
@@ -54,6 +55,7 @@ flowchart TD
 
 ## Decisions
 
+- `AppTheme` is `ResolvedTheme<Theme>`: the union of the themes in `Register`, else `Theme`. It is the default theme of `Interpolation` and `CreateStyled`, and the one the default style is typed with; it is exported so that a declaration can name it (`index.md`). `Register` is re-exported from the core.
 - `FilteringStyledOptions` only types the guard of `shouldForwardProp`, since a Vue styled component takes any
   attribute (the comment says so).
 - `useThemeClass` and `useTheme` return `ComputedRef`s, called in `setup`.
