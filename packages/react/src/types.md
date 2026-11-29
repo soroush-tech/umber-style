@@ -5,7 +5,7 @@ Build: both (types only; it has no runtime code).
 ## What it does
 
 It holds the public types of the binding: the options (`StyleOptions`, `DefaultStyleOptions`,
-`ServerStyleOptions`, `StyledOptions`), the theme (`Theme`, and `AppTheme`, the theme type of the default style), the styled component types (`Styled`,
+`ServerStyleOptions`, `StyledOptions`), the theme (`Theme`), the styled component types (`Styled`,
 `StyledComponent`, `CreateStyledComponent`, `StyledStatics`, `StyleProp`, `SheetStyleProp`, `PropsOf`),
 the props of the
 components (`ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`,
@@ -24,7 +24,6 @@ app augments one `Theme`.
 ```mermaid
 flowchart TD
   core["types of @umber-style/core"] --> theme["Theme extends core Theme"]
-  theme --> app["AppTheme: ResolvedTheme of Theme, so Register wins over Theme"]
   core --> reexp["re-exported style types"]
   theme --> styleNode["Style T,E: what every platform has, withTheme and withStyle among it"]
   styleNode --> wrapped["WrappedComponent C,Name: props of C with ref, minus Name; statics of C"]
@@ -36,13 +35,8 @@ flowchart TD
 
 ## The data
 
-- `Theme` extends the core's `Theme`; an app augments it with `declare module '@umber-style/react'` or, for
+- `Theme` extends the core's `Theme`, so it has the shape of the themes an app registers in `Register` (`types.md` of the core). `Register` is re-exported from the core, so a library merges into it with `declare module '@umber-style/react'`. An app augments `Theme` with `declare module '@umber-style/react'` or, for
   every binding, `'@umber-style/core'`.
-- `AppTheme` is `ResolvedTheme<Theme>`: the union of the themes in `Register`, else `Theme`. It is the default
-  theme of `Interpolation`, `CreateStyled`, `CreateStyledComponent` and `DefaultStyleOptions`, and the one the
-  default style is typed with. It is exported, not local, so that a declaration can name it: one that cannot
-  prints the type it is when the package is built (`Theme`), whatever an app registers later. `Register` is
-  re-exported from the core, so a library merges into it with `declare module '@umber-style/react'`.
 - `StyleProp` takes sheet entries, handles (`ThemedEntry`), style objects, React's `CSSProperties` (not with
   `isStrict`), arrays, and falsy values.
 - `SheetStyleProp` takes sheet entries only (#89): an entry, a handle, `false`, `null`, `undefined` and

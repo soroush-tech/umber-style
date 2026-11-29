@@ -10,7 +10,7 @@ import {
   type Interpolation,
 } from '@umber-style/vue'
 import type { Expected } from '#case'
-import type { IsExpected } from './check'
+import type { IsExpected, Same } from './check'
 
 // Every API of the default style of the Vue binding reads the theme of the case.
 
@@ -24,7 +24,7 @@ export const Box = styled('div')(({ theme }) => {
 
 export function useRead() {
   const theme = useTheme()
-  expectTypeOf<typeof theme>().toEqualTypeOf<ComputedRef<Expected>>()
+  expectTypeOf<Same<typeof theme, ComputedRef<Expected>>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.value.onlyDark).toBeString()
   return theme.value.palette.primary

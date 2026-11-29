@@ -8,6 +8,9 @@
   "exports": {
     ".": {
       "types": "./index.d.ts"
+    },
+    "./fallback": {
+      "types": "./fallback.d.ts"
     }
   },
   "dependencies": {

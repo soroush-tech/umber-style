@@ -1,7 +1,6 @@
 import type { ElementType } from 'react'
 import {
   createLazyEngine,
-  type Engine,
   globalStyles,
   isDevelopment,
   keyframes,
@@ -18,11 +17,11 @@ import { claimPrefixStyle } from './ProviderScope'
 import { createThemeContexts } from './ThemeValue'
 import { watchProvidedCaches } from './watchProvidedCaches'
 import type {
-  AppTheme,
   DefaultStyleOptions,
   GlobalProps,
   Styled,
   StyledOptions,
+  Theme,
   ThemeScopeProps,
   WebStyle,
   WebThemeProviderProps,
@@ -35,13 +34,13 @@ declare const process: { env: { NODE_ENV?: string } }
 export function createDefaultStyle() {
   let pending: DefaultStyleOptions = {}
   let isConfigured = false
-  let bound: WebStyle<AppTheme> | undefined
+  let bound: WebStyle<Theme> | undefined
   // The contexts exist before the engine, so that the theme context can be exported.
-  const contexts = createThemeContexts<AppTheme>()
+  const contexts = createThemeContexts<Theme>()
 
-  const getStyle = (): WebStyle<AppTheme> => {
+  const getStyle = (): WebStyle<Theme> => {
     if (!bound) {
-      const engine = pending.engine ?? createLazyEngine<AppTheme>(pending)
+      const engine = pending.engine ?? createLazyEngine<Theme>(pending)
       // A style that was never configured, under a cache of another key, is the sign of a configure call
       // that did not run in time: said once, in development. What `isDevelopment()` reads is written out
       // in front of it, so that a bundler that writes in production for `process.env.NODE_ENV` leaves
@@ -99,25 +98,25 @@ export function createDefaultStyle() {
       (...args: unknown[]) =>
         (getStyle().styled(tag, options) as (...styles: unknown[]) => unknown)(
           ...args
-        )) as unknown as Styled<AppTheme>
+        )) as unknown as Styled<Theme>
   )
 
   // An object sheet is made on first read, so a module can create one before `configure` is called.
-  const StyleSheet: WebStyle<AppTheme>['StyleSheet'] = {
-    create: ((styles: Record<string, WebStyleObject> | ((theme: AppTheme) => never)) =>
+  const StyleSheet: WebStyle<Theme>['StyleSheet'] = {
+    create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
       typeof styles === 'function'
         ? getStyle().StyleSheet.create(styles)
         : createDeferredRecord(styles, () =>
             getStyle().StyleSheet.create(styles)
-          )) as WebStyle<AppTheme>['StyleSheet']['create'],
+          )) as WebStyle<Theme>['StyleSheet']['create'],
   }
 
-  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as WebStyle<AppTheme>['useStyle']
+  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as WebStyle<Theme>['useStyle']
 
-  const useStyleValue: WebStyle<AppTheme>['useStyleValue'] = (initial, unit) =>
+  const useStyleValue: WebStyle<Theme>['useStyleValue'] = (initial, unit) =>
     getStyle().useStyleValue(initial, unit)
 
-  function useTheme(): AppTheme {
+  function useTheme(): Theme {
     return getStyle().useTheme()
   }
 
@@ -125,11 +124,11 @@ export function createDefaultStyle() {
   // `configure` open.
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
-  function ThemeProvider(props: WebThemeProviderProps<AppTheme>) {
+  function ThemeProvider(props: WebThemeProviderProps<Theme>) {
     return getStyle().ThemeProvider(props)
   }
 
-  function Global(props: GlobalProps<AppTheme>) {
+  function Global(props: GlobalProps<Theme>) {
     return getStyle().Global(props)
   }
 
@@ -143,32 +142,31 @@ export function createDefaultStyle() {
 
   return {
     configure,
-    getEngine: (): Engine<AppTheme> => getStyle().engine,
-    styled: styled as WebStyle<AppTheme>['styled'],
-    StyleSheet: StyleSheet as WebStyle<AppTheme>['StyleSheet'],
-    useStyle: useStyle as WebStyle<AppTheme>['useStyle'],
-    withStyle: withStyle as WebStyle<AppTheme>['withStyle'],
-    useStyleValue: useStyleValue as WebStyle<AppTheme>['useStyleValue'],
+    getEngine: () => getStyle().engine,
+    styled,
+    StyleSheet,
+    useStyle,
+    withStyle: withStyle as WebStyle<Theme>['withStyle'],
+    useStyleValue,
     useTheme,
-    withTheme: withTheme as WebStyle<AppTheme>['withTheme'],
+    withTheme: withTheme as WebStyle<Theme>['withTheme'],
     ThemeProvider,
     ThemeScope,
     useThemeClass,
-    ThemeContext: contexts.ThemeContext as WebStyle<AppTheme>['ThemeContext'],
-    apply: ((...entries) => getStyle().apply(...entries)) as WebStyle<AppTheme>['apply'],
+    ThemeContext: contexts.ThemeContext,
+    apply: ((...entries) => getStyle().apply(...entries)) as WebStyle<Theme>['apply'],
     // The entry is made on first use, so a module can call it before `configure`.
     css: ((...args: unknown[]) =>
       createDeferredObject(() =>
         (getStyle().css as (...all: unknown[]) => object)(...args)
-      )) as WebStyle<AppTheme>['css'],
-    when: ((theme, colorScheme) =>
-      getStyle().when(theme, colorScheme)) as WebStyle<AppTheme>['when'],
-    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as WebStyle<AppTheme>['whenScheme'],
+      )) as WebStyle<Theme>['css'],
+    when: ((theme, colorScheme) => getStyle().when(theme, colorScheme)) as WebStyle<Theme>['when'],
+    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as WebStyle<Theme>['whenScheme'],
     themeClass: ((theme, colorScheme) =>
-      getStyle().themeClass(theme, colorScheme)) as WebStyle<AppTheme>['themeClass'],
+      getStyle().themeClass(theme, colorScheme)) as WebStyle<Theme>['themeClass'],
     // They need no engine, so a module can call them before `configure`.
-    keyframes: keyframes as WebStyle<AppTheme>['keyframes'],
-    globalStyles: globalStyles as WebStyle<AppTheme>['globalStyles'],
+    keyframes: keyframes as WebStyle<Theme>['keyframes'],
+    globalStyles: globalStyles as WebStyle<Theme>['globalStyles'],
     Global,
   }
 }

@@ -34,7 +34,6 @@ flowchart TD
 
 ## Decisions
 
-- `readTheme` and `createDefaultStyle` are typed with `AppTheme` of `sharedCommon.ts`, so the server entry reads the themes that an app registers.
 - `readTheme` is typed here and not in `sharedCommon.ts` because the client build has no such name.
 - The React Native binding has no `readTheme` and no server build, so code that must run on React Native
   uses `useTheme` (the header comment).

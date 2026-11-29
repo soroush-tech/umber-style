@@ -34,7 +34,7 @@ flowchart TD
 
 ## The data
 
-`DefaultStyleOptions` extends `StyleOptions<AppTheme>` with an optional `theme`. The state is a holder
+`DefaultStyleOptions` extends `StyleOptions<Theme>` with an optional `theme`. The state is a holder
 `{ baseTheme }`, the last `settings`, the bound style (or none) and one `ThemeContext` created at once, so
 it can be exported before the style exists.
 
@@ -48,7 +48,6 @@ it can be exported before the style exists.
 
 ## Decisions
 
-- What the returned object holds is written with `as X<AppTheme>['name']` where its type is not a function that names `AppTheme` itself, for the same reason as in `index.ts`: a declaration prints a written type as written, and an inferred one with `AppTheme` already evaluated to `Theme`. `AppTheme` is `ResolvedTheme` (`types.ts`): the themes of `Register`, else the core's `Theme`.
 - Lazy binding rather than a required `configure` call: the order of module loading is the app's.
 - A function sheet is bound at once (`StyleSheet.create(fn)` calls `getStyle()`), and so is `styled(tag)`:
   both end the `configure` window; an object sheet and `css()` do not.

@@ -8,7 +8,7 @@ give them values. It returns `refs` (the theme's shape with `var(--name)` in pla
 (the shape of another theme like `refs`), `findNames(paths)` (variable names under dotted paths) and
 `registrations` (the `@property` rule of each registered variable). `findMissingPaths` reports option
 paths that a theme does not have. `createTokens(theme, options, reportKeyword)` tells `reportKeyword` (the
-development check of an engine) about each variable or reference token declared with a CSS-wide keyword. It also defines `TokenMode`, `TokenOptions`, `DeepPartial` and `Tokens`.
+development check of an engine) about each variable or reference token declared with a CSS-wide keyword. It also defines `TokenMode`, `TokenOptions`, `DeepPartial` (with `DeepPartialObject`, what it is of an object) and `Tokens`.
 
 ## Why it exists
 
@@ -76,6 +76,7 @@ From the tests: `refs.palette.primary` is `var(--palette-primary)`; `refs.space[
 
 ## Decisions
 
+- `DeepPartial` is a conditional (a function is kept, an object made partial, any other value kept), and its object branch is the alias `DeepPartialObject`. A declaration file writes the result of a conditional that a build evaluates in full: `themeClass(theme: DeepPartial<Theme>)` came out as `(theme: { readonly _theme?: never })`, the members `Theme` has where the package is built, and an app's theme was not assignable to it (`has no properties in common`). The result now carries the alias, so it is written `DeepPartialObject<Theme>` and read again in the app's program. Rejected: making `DeepPartial` itself a mapped type, which changes what it is of `unknown` and of a function, and how a call infers its type parameter (`mergeTheme(undefined, given)`).
 - A leaf with an entry deeper down is not kept even in a `raw` or `inline` parent: `hasDeeper` makes a
   deeper variable work inside an inline parent (`takes a deeper variable inside a parent that is inline`).
 - Patterns with `*` are matched only when at least one exists (a fast path of exact lookups otherwise).

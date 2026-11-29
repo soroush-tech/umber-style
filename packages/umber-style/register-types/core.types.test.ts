@@ -1,12 +1,10 @@
 import { expectTypeOf } from 'vitest'
-import type { Register, ResolvedTheme, Theme } from '@umber-style/core'
+import type { Register, Theme } from '@umber-style/core'
 import type { IsExpected } from './check'
 
-declare const theme: ResolvedTheme
-declare const bound: ResolvedTheme<Theme>
+declare const theme: Theme
 
 expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
-expectTypeOf<IsExpected<typeof bound>>().toEqualTypeOf<true>()
 expectTypeOf(theme.palette.primary).toBeString()
 expectTypeOf<Register>().not.toBeAny()
 

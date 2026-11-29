@@ -8,7 +8,6 @@ import type {
   GlobalStylesInput,
   KeyframesInput,
   KeyframesOptions,
-  ResolvedTheme,
   SchemeKey,
   SchemeName,
   StaticTemplateValue,
@@ -40,13 +39,6 @@ import type {
   ReactElement,
   ReactNode,
 } from 'react'
-
-/**
- * The theme of the default style: the union of the themes that the app registers in `Register`, else the
- * core's `Theme`. What `useTheme`, `withTheme`, `StyleSheet`, `styled`, `Global`, `globalStyles`,
- * `keyframes` and `ThemeProvider` of the default style read.
- */
-export type AppTheme = ResolvedTheme
 
 /**
  * The options of `createStyle`: the same as on the web, so one call runs on both, and `remBase`. Only

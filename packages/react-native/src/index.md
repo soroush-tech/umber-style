@@ -4,7 +4,7 @@
 
 The entry of `@umber-style/react-native`. It makes the default style once, exports its members by name
 (`configure`, `styled`, `StyleSheet`, `useStyle`, `withStyle`, `ThemeProvider`, `useTheme`, `withTheme`, `css`, `when`, `whenScheme`, and
-the rest), and re-exports `at` and `state` (with the types `StateName` and `StateKey`) from the core, `CacheProvider`, `createStyle`, the calc helpers, `alpha`, and
+the rest), and re-exports `at` and `state` (with the types `StateName` and `StateKey`, and `Register`) from the core, `CacheProvider`, `createStyle`, the calc helpers, `alpha`, and
 the types.
 
 ## Why it exists
@@ -19,8 +19,8 @@ re-exports this entry as `umber-style/react-native`.
 ```mermaid
 flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> shared["readSharedState react-native.default-style@1"]
-  shared --> members["annotated named exports: configure, styled, StyleSheet, ..."]
-  core["@umber-style/core"] --> at["at, state, StateName, StateKey"]
+  shared --> members["named exports: configure, styled, StyleSheet, ..."]
+  core["@umber-style/core"] --> at["at, state, StateName, StateKey, Register"]
   cp["CacheProvider.ts"] --> out["package entry"]
   cs["createStyle.ts"] --> out
   calc["calc.ts, alpha.ts"] --> out
@@ -41,7 +41,7 @@ flowchart LR
 
 ## Decisions
 
-- The named exports are annotated one by one (`export const useTheme: Defaults['useTheme'] = defaults.useTheme`), where they were a destructuring. A declaration emitted from an inferred type prints the type that the theme is when the package is built, so `Styled<AppTheme>` came out as `Styled<Theme>` and an app's `Register` never reached it; an annotation is printed as it is written, and the app's compiler evaluates `AppTheme`. The runtime is the same. `Register` is re-exported from the core, so a library or an app merges into it from this package.
+- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => NativeTheme<Theme>`, `styled: Styled<NativeTheme<Theme>>`, with the core's `Theme`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
 - The members are destructured from one object, so a name exists once and has one definition.
 - `alpha` and the calc helpers are the package's own here, while the Vue entry re-exports the core's.
   The reason is not recorded in this file.

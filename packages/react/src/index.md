@@ -21,7 +21,7 @@ program use the same one and read each other's providers and caches.
 ```mermaid
 flowchart LR
   shared["readSharedState 'react.default-style@1'"] --> make["createDefaultStyle (first copy only)"]
-  make --> names["annotated named exports"]
+  make --> names["destructured named exports"]
   core["core: add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource"] --> out["public API"]
   names --> out
   cp["CacheProvider"] --> out
@@ -38,7 +38,7 @@ flowchart LR
 
 ## Decisions
 
-- The named exports are annotated one by one (`export const useTheme: Defaults['useTheme'] = defaults.useTheme`), where they were a destructuring. A declaration emitted from an inferred type prints the type that the theme is when the package is built, so `Styled<AppTheme>` came out as `Styled<Theme>` and an app's `Register` never reached it; an annotation is printed as it is written, and the app's compiler evaluates `AppTheme`. The runtime is the same.
+- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => Theme`, `styled: Styled<Theme>`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
 - The shared-state key carries a version, `react.default-style@1`, so a change of its shape can use a new key.
 - The server build uses another key, `react.server-default-style@1`, so the two builds do not share a style.
 

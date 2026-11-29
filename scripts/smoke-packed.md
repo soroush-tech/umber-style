@@ -40,7 +40,7 @@ flowchart TD
   keys --> s3a["3a: node next.cjs: StyleRegistry from require renders its children, the umbrella gives the same"]
   s3a --> s3b["3b: node interop.cjs for each entry of NAMED_DEFAULTS"]
   s3b --> s4["4: conditions.mjs and conditions.cjs under none, react-server, react-native"]
-  s4 --> s5["5: tsc on four tsconfigs"]
+  s4 --> s5["5: tsc on one tsconfig for each program"]
   s5 --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]
@@ -70,7 +70,16 @@ condition scripts with `--conditions=react-server` and `--conditions=react-nativ
 that imports the default exports by name), `server.ts` (custom condition
 `react-server`), `strict.ts` (the strict switch of `StyleTypeOptions`) and `next.ts` (bundler: the props
 of `StyleRegistry` with a cache of `@umber-style/cache`, from the entry and from the umbrella) with
-`skipLibCheck` off. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
+`skipLibCheck` off. Each program that merges a module declaration has a tsconfig of its own, since a
+declaration is global to its program: `bridge/app.ts` (a library merges its registry into `Register`, the
+app fills it), `registered.ts` (`Register` of the core filled: the theme of every binding and of the
+umbrella has the shape of the themes, and `themeClass` and `when` of each take a theme of the app),
+`augmented.ts` (a theme merged into `Theme` of the core: `themeClass` and `when` of each take it, and a key
+it lacks is an error), and `fallback/registered.ts` and `fallback/default.ts`, over `fallback/lib.d.ts`,
+the library of `fixtures/register-bridge/lib/fallback.d.ts`, which merges `Register` and a built-in theme
+into `Theme` only while no themes are registered (an app that registers its themes reads their keys and not
+the library's; one that registers none reads the library's). The `themeClass` and `when` checks fail on the
+declarations of 0.9.0, which wrote their theme as `{ readonly _theme?: never }`. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
 the stand-in of `next`, and requires `umber-style/react/next` for the same component; neither is
 imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
 

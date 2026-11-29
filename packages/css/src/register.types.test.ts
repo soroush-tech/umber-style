@@ -16,9 +16,11 @@ declare module './index' {
 type ThemeOf<T> = T extends (props: { theme: infer U }) => unknown ? U : never
 
 describe('the theme type of the plain layer', () => {
-  it('is the union of the registered themes, over the Theme interface', () => {
-    expectTypeOf<ThemeOf<Interpolation>>().toEqualTypeOf<typeof light | typeof dark>()
+  it('is the Theme interface, which takes one shape from the registered themes: the keys they all have', () => {
+    expectTypeOf<ThemeOf<Interpolation>>().toEqualTypeOf<Theme>()
     expectTypeOf<Register['themes']>().toEqualTypeOf<typeof themes>()
+    expectTypeOf<keyof Theme>().toEqualTypeOf<'_theme' | 'palette'>()
+    expectTypeOf<Theme['palette']>().toEqualTypeOf<{ primary: string }>()
     expectTypeOf<Theme>().not.toEqualTypeOf<typeof light | typeof dark>()
   })
 })

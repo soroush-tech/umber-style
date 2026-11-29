@@ -56,7 +56,6 @@ else `'css'`.
 
 ## Decisions
 
-- What the returned object holds is written with `as X<AppTheme>['name']` where its type is not a function that names `AppTheme` itself, for the same reason as in `index.ts`: a declaration prints a written type as written, and an inferred one with `AppTheme` already evaluated to `Theme`. `AppTheme` is `ResolvedTheme<Theme>` (`types.ts`): the themes of `Register`, else `Theme`.
 - `claimPrefixStyle` gets a `holder` whose `givenTheme` reads the bound engine, else the pending theme, else the
   pending engine's, so the browser part of a server provider merges over the right base theme. Its
   `tokenOptions` reads the bound engine's, else the pending engine's, else the pending options, which say

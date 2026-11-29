@@ -30,7 +30,6 @@ import type {
   WebProperties,
   WebStyleObject,
   Register,
-  ResolvedTheme,
 } from '@umber-style/core'
 import type {
   DefaultStyleOptions,
@@ -48,9 +47,6 @@ import type {
   NativeStyleObject,
   StateProps,
 } from '@umber-style/react-native'
-
-/** The theme of the default style: the app's registered themes, else the binding's `Theme`. */
-export type AppTheme = ResolvedTheme<Theme>
 
 /** The keys that the web style and the native style both have. */
 type SharedKeys = keyof WebProperties & keyof NativeStyleObject
@@ -289,21 +285,21 @@ export type {
 }
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
-export declare const styled: SharedStyled<AppTheme>
-export declare const StyleSheet: SharedStyleSheet<AppTheme>
-export declare const useStyle: SharedStyleBase<AppTheme>['useStyle']
-export declare const useTheme: SharedStyleBase<AppTheme>['useTheme']
-export declare const withStyle: SharedStyleBase<AppTheme>['withStyle']
-export declare const withTheme: SharedStyleBase<AppTheme>['withTheme']
-export declare const ThemeProvider: SharedStyleBase<AppTheme>['ThemeProvider']
+export declare const styled: SharedStyled<Theme>
+export declare const StyleSheet: SharedStyleSheet<Theme>
+export declare const useStyle: SharedStyleBase<Theme>['useStyle']
+export declare const useTheme: SharedStyleBase<Theme>['useTheme']
+export declare const withStyle: SharedStyleBase<Theme>['withStyle']
+export declare const withTheme: SharedStyleBase<Theme>['withTheme']
+export declare const ThemeProvider: SharedStyleBase<Theme>['ThemeProvider']
 export declare const apply: SharedApply
 export declare const css: SharedCss
-export declare const themeClass: SharedStyleBase<AppTheme>['themeClass']
-export declare const when: SharedStyleBase<AppTheme>['when']
-export declare const whenScheme: SharedStyleBase<AppTheme>['whenScheme']
-export declare const keyframes: SharedStyleBase<AppTheme>['keyframes']
-export declare const globalStyles: SharedStyleBase<AppTheme>['globalStyles']
-export declare const Global: SharedStyleBase<AppTheme>['Global']
+export declare const themeClass: SharedStyleBase<Theme>['themeClass']
+export declare const when: SharedStyleBase<Theme>['when']
+export declare const whenScheme: SharedStyleBase<Theme>['whenScheme']
+export declare const keyframes: SharedStyleBase<Theme>['keyframes']
+export declare const globalStyles: SharedStyleBase<Theme>['globalStyles']
+export declare const Global: SharedStyleBase<Theme>['Global']
 /** `color` at `opacity` (0 to 1): a CSS mix on the web, rgba() on React Native. */
 export declare const alpha: (color: string, opacity: number) => string
 /** `{ [key]: style }` typed so that it spreads into a web style, for a key that is computed: `web: { ...at(`@media (width >= ${bp})`, { gap: 16 }) }`. */

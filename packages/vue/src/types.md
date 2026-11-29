@@ -21,7 +21,6 @@ alone. Importers: `createStyle.ts`, `defaultStyle.ts`, `styled.ts`, and `index.t
 flowchart TD
   core["core types"] --> re["re-exported: CSSObject, SheetEntry, WebStyleObject, ..."]
   core --> th["Theme extends the core's Theme"]
-  th --> at["AppTheme: ResolvedTheme of Theme, so Register wins over Theme"]
   th --> aug["an app adds members by declare module"]
   aug --> def["default style's styled, useTheme, ThemeProvider"]
   def --> styleNode["Style of T: members of one engine"]
@@ -31,7 +30,7 @@ flowchart TD
 
 ## The data
 
-- `Theme` extends the core's `Theme` and has an optional `_theme?: never` member only so it is not empty. An
+- `Theme` extends the core's `Theme`, so it has the shape of the themes an app registers in `Register`, re-exported from the core (`types.md` of the core). It has an optional `_theme?: never` member only so it is not empty. An
   app augments `@umber-style/vue` for Vue alone, or `@umber-style/core` for a theme every binding shares.
 - `StyledFactory<T>` has three call forms in a fixed order: a function style, a template, then styles
   (styles last, so a mistake in a style object is reported against a style).
@@ -55,14 +54,13 @@ flowchart TD
 
 ## Decisions
 
-- `AppTheme` is `ResolvedTheme<Theme>`: the union of the themes in `Register`, else `Theme`. It is the default theme of `Interpolation` and `CreateStyled`, and the one the default style is typed with; it is exported so that a declaration can name it (`index.md`). `Register` is re-exported from the core.
 - `FilteringStyledOptions` only types the guard of `shouldForwardProp`, since a Vue styled component takes any
   attribute (the comment says so).
 - `useThemeClass` and `useTheme` return `ComputedRef`s, called in `setup`.
 
 ## Limits
 
-- `Theme` must be augmented by the app; the file does not know the app's tokens.
+- `Theme` takes its members from the app, which registers its themes in `Register` or augments `Theme`; the file does not know the app's tokens.
 - The style attribute of a styled component is still untyped (`Record<string, unknown>`): typing it as
   `StyleProp` makes three existing tests fail to compile (they pass a value typed `unknown` or `object`, and
   a string to check the error), so that change waits for a decision.

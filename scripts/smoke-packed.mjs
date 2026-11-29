@@ -18,7 +18,9 @@
 //     node16, with `skipLibCheck` off, including a styled component with a typed theme;
 //   - a library that merges its own registry into `Register` of the React binding (the bridge of
 //     fixtures/register-bridge), and an app that fills that registry, get a typed `useTheme` from the
-//     declarations of the packed tarballs.
+//     declarations of the packed tarballs, and so does the fallback bridge of that fixture, which also
+//     merges a built-in theme into `Theme` while no themes are registered;
+//   - `themeClass` and `when` of every binding take a theme of the app, registered or merged into `Theme`.
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -947,7 +949,9 @@ declare module './lib' {
 }
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-const isTheme = <T>(_ok: Same<T, typeof light | typeof dark>) => {}
+// The theme of every API: one shape, with the keys that both themes have.
+type Shape = { readonly _theme?: never; palette: { primary: string } }
+const isTheme = <T>(_ok: Same<T, Shape>) => {}
 
 export function read() {
   const theme = useTheme()
@@ -963,14 +967,72 @@ export const sheet = StyleSheet.create((theme) => {
   isTheme<typeof theme>(true)
   return { box: { color: theme.palette.primary } }
 })
-export const Themed = withTheme((props: { theme: typeof light | typeof dark }) => props.theme.palette.primary)
+export const Themed = withTheme((props: { theme: Shape }) => props.theme.palette.primary)
+`
+  // The fallback bridge of fixtures/register-bridge/lib/fallback.d.ts: a library that also gives `Theme` a
+  // built-in theme, only while its apps register none, so the two bases of `Theme` never share a key.
+  const fallbackLibrary = `
+export { styled, themeClass, useTheme } from '@umber-style/react'
+export interface LibraryTheme {
+  palette: { brand: string; text: string }
+}
+export interface LibraryRegister {}
+export type LibraryFallback = LibraryRegister extends { themes: unknown }
+  ? Record<never, never>
+  : LibraryTheme
+declare module '@umber-style/react' {
+  interface Register extends LibraryRegister {}
+  interface Theme extends LibraryFallback {}
+}
+`
+  const fallbackRegistered = `
+import { styled, themeClass, useTheme } from './lib'
+
+const light = { palette: { primary: '#0000ff', accent: '#ff00ff' }, onlyLight: 'light' }
+const dark = { palette: { primary: '#ffffff', accent: '#00ffff' }, onlyDark: 'dark' }
+const themes = { light, dark }
+
+declare module './lib' {
+  interface LibraryRegister {
+    themes: typeof themes
+  }
+}
+
+export const accent: string = useTheme().palette.accent
+// @ts-expect-error a key that only one of the themes has
+export const onlyDark = useTheme().onlyDark
+// @ts-expect-error the built-in theme of the library is gone once the app registers its themes
+export const brand = useTheme().palette.brand
+export const Box = styled('div')(({ theme }) => ({ color: theme.palette.accent }))
+export const darkClass: string = themeClass(dark)
+`
+  const fallbackDefault = `
+import { styled, themeClass, useTheme } from './lib'
+
+export const brand: string = useTheme().palette.brand
+// @ts-expect-error a key that the built-in theme of the library does not have
+export const accent = useTheme().palette.accent
+export const Box = styled('div')(({ theme }) => ({ color: theme.palette.text }))
+export const brandClass: string = themeClass({ palette: { brand: '#ff0000' } })
 `
   // The registry filled in the core, for every binding and the umbrella, from the packed declarations.
   const registered = `
-import { useTheme as useReactTheme } from '@umber-style/react'
-import { useTheme as useNativeTheme } from '@umber-style/react-native'
-import { useTheme as useVueTheme } from '@umber-style/vue'
-import { useTheme as useSharedTheme } from 'umber-style/react'
+import {
+  themeClass as reactThemeClass,
+  useTheme as useReactTheme,
+  when as reactWhen,
+} from '@umber-style/react'
+import {
+  themeClass as nativeThemeClass,
+  useTheme as useNativeTheme,
+  when as nativeWhen,
+} from '@umber-style/react-native'
+import { themeClass as vueThemeClass, useTheme as useVueTheme, when as vueWhen } from '@umber-style/vue'
+import {
+  themeClass as sharedThemeClass,
+  useTheme as useSharedTheme,
+  when as sharedWhen,
+} from 'umber-style/react'
 
 const light = { palette: { primary: '#0000ff' }, onlyLight: 'light' }
 const dark = { palette: { primary: '#ffffff' }, onlyDark: 'dark' }
@@ -983,7 +1045,9 @@ declare module '@umber-style/core' {
 }
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-const isTheme = <T>(_ok: Same<T, typeof light | typeof dark>) => {}
+// The theme of every API: one shape, with the keys that both themes have.
+type Shape = { readonly _theme?: never; palette: { primary: string } }
+const isTheme = <T>(_ok: Same<T, Shape>) => {}
 
 export const react = useReactTheme()
 isTheme<typeof react>(true)
@@ -995,6 +1059,40 @@ export const native = useNativeTheme()
 // @ts-expect-error a key that only one of the themes has
 export const missing = native.onlyDark
 export const primary: string = native.palette.primary
+// themeClass and when take a theme of the app (a declaration that wrote the theme the package was built
+// with, { readonly _theme?: never }, rejected it: no properties in common).
+export const classes: string[] = [
+  reactThemeClass(dark),
+  nativeThemeClass(dark),
+  vueThemeClass(dark),
+  sharedThemeClass(dark),
+]
+export const keys = [reactWhen(dark, 'dark'), nativeWhen(dark), vueWhen(dark), sharedWhen(dark)]
+`
+  // The older way, a theme merged into Theme of the core: themeClass and when take a theme of the app.
+  const augmented = `
+import { themeClass as reactThemeClass, when as reactWhen } from '@umber-style/react'
+import { themeClass as nativeThemeClass, when as nativeWhen } from '@umber-style/react-native'
+import { themeClass as vueThemeClass, when as vueWhen } from '@umber-style/vue'
+import { themeClass as sharedThemeClass, when as sharedWhen } from 'umber-style/react'
+
+declare module '@umber-style/core' {
+  interface Theme {
+    palette: { brand: string }
+  }
+}
+
+const dark = { palette: { brand: '#ffffff' } }
+
+export const classes: string[] = [
+  reactThemeClass(dark),
+  nativeThemeClass(dark),
+  vueThemeClass({ palette: { brand: '#000000' } }),
+  sharedThemeClass(dark),
+]
+export const keys = [reactWhen(dark, 'dark'), nativeWhen(dark), vueWhen(dark), sharedWhen(dark)]
+// @ts-expect-error a key the theme does not have
+export const missing = reactThemeClass({ palette: { missing: '#000000' } })
 `
   // A CommonJS file of a library: the entries with a default export, imported by name.
   const library = `
@@ -1020,6 +1118,11 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
   writeFileSync(join(ts, 'bridge', 'lib.d.ts'), bridgeLibrary)
   writeFileSync(join(ts, 'bridge', 'app.ts'), bridgeApp)
   writeFileSync(join(ts, 'registered.ts'), registered)
+  writeFileSync(join(ts, 'augmented.ts'), augmented)
+  mkdirSync(join(ts, 'fallback'))
+  writeFileSync(join(ts, 'fallback', 'lib.d.ts'), fallbackLibrary)
+  writeFileSync(join(ts, 'fallback', 'registered.ts'), fallbackRegistered)
+  writeFileSync(join(ts, 'fallback', 'default.ts'), fallbackDefault)
   writeFileSync(
     join(ts, 'next.ts'),
     `
@@ -1084,7 +1187,25 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
       'tsconfig.registered.json',
       { ...options, module: 'esnext', moduleResolution: 'bundler' },
       ['ts/registered.ts'],
-      'Register of the core types the theme of every binding and of the umbrella',
+      'Register of the core types the theme of every binding and of the umbrella, themeClass and when included',
+    ],
+    [
+      'tsconfig.augmented.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler' },
+      ['ts/augmented.ts'],
+      'a theme merged into Theme of the core: themeClass and when of every binding take it',
+    ],
+    [
+      'tsconfig.fallback-registered.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler' },
+      ['ts/fallback/registered.ts'],
+      'the fallback bridge: a library merges Register and a built-in Theme, an app registers its themes',
+    ],
+    [
+      'tsconfig.fallback-default.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler' },
+      ['ts/fallback/default.ts'],
+      'the fallback bridge: an app that registers no themes gets the built-in theme of the library',
     ],
   ]) {
     writeFileSync(join(consumer, file), JSON.stringify({ compilerOptions, include }, null, 2))

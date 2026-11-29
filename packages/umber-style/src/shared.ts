@@ -8,9 +8,10 @@ import type {
   CacheProviderProps,
   DefaultStyleOptions,
   StyleOptions,
+  Theme,
   ThemeScopeProps,
 } from '@umber-style/react'
-import type { AppTheme, MotionOptions, SharedStyleBase } from './sharedCommon'
+import type { MotionOptions, SharedStyleBase } from './sharedCommon'
 
 export * from './sharedCommon'
 export type { CacheProviderProps, ThemeScopeProps }
@@ -31,9 +32,9 @@ export interface SharedStyle<T> extends SharedStyleBase<T> {
   useThemeClass(): string | undefined
 }
 
-export declare const ThemeContext: SharedStyle<AppTheme>['ThemeContext']
-export declare const ThemeScope: SharedStyle<AppTheme>['ThemeScope']
-export declare const useThemeClass: SharedStyle<AppTheme>['useThemeClass']
+export declare const ThemeContext: SharedStyle<Theme>['ThemeContext']
+export declare const ThemeScope: SharedStyle<Theme>['ThemeScope']
+export declare const useThemeClass: SharedStyle<Theme>['useThemeClass']
 /** On the web, gives the subtree its cache: the rules of its components go there; on React Native, its children. */
 export declare function CacheProvider(props: CacheProviderProps): ReactElement
 /** Whether the media query matches: the window on React Native, `matchMedia` on the web, where a server render gives `defaultMatches`, false when it is not given. */
@@ -44,6 +45,6 @@ export declare function createStyle<T extends object>(
   options?: StyleOptions<T> & MotionOptions
 ): SharedStyle<T>
 /** Makes one default style, with `configure` for its options and base theme before first use. */
-export declare function createDefaultStyle(): SharedStyle<AppTheme> & {
+export declare function createDefaultStyle(): SharedStyle<Theme> & {
   configure: (options: DefaultStyleOptions & MotionOptions) => void
 }

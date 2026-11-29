@@ -1,7 +1,7 @@
 import type { AlphaColor } from './alpha'
 import type { keyframes } from './keyframes'
 import type { SheetEntry } from './sheetEntry'
-import type { ResolvedTheme } from './types'
+import type { Theme } from './types'
 import type { WebStyleObject } from './webStyle'
 
 /** A style written as an object, on the web: `WebStyleObject`, under the name apps annotate a style with. */
@@ -43,7 +43,7 @@ export type InterpolationResult =
  * of the props and the theme, nothing, or a list of them. `css()` takes the same without functions
  * (`CssArgument`): it has no props.
  */
-export type Interpolation<Props = unknown, T = ResolvedTheme> =
+export type Interpolation<Props = unknown, T = Theme> =
   | InterpolationResult
   | ((props: Props & { theme: T }) => InterpolationResult)
   | readonly Interpolation<Props, T>[]
@@ -80,7 +80,7 @@ export type StaticTemplateValue =
  * and a function of the props and the theme that returns one of them. A `keyframes` or `globalStyles`
  * template calls such a function with `{ theme }`.
  */
-export type TemplateValue<Props = unknown, T = ResolvedTheme> =
+export type TemplateValue<Props = unknown, T = Theme> =
   | StaticTemplateValue
   | ((props: Props & { theme: T }) => TemplateValue<Props, T>)
   | readonly TemplateValue<Props, T>[]

@@ -12,7 +12,9 @@ declare module '@umber-fixtures/register-bridge-lib' {
 }
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-const isTheme = <T>(_ok: Same<T, typeof light | typeof dark>) => {}
+// The theme of every API: one shape, with the keys that both themes have.
+type Shape = { readonly _theme?: never; palette: { primary: string }; space: number[] }
+const isTheme = <T>(_ok: Same<T, Shape>) => {}
 
 export function read() {
   const theme = useTheme()

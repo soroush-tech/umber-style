@@ -1,7 +1,6 @@
 import {
   type BindingOptions,
   createLazyEngine,
-  type Engine,
   globalStyles,
   keyframes,
   type WebStyleObject,
@@ -13,22 +12,22 @@ import {
 } from '@umber-style/core/internal'
 import { defineComponent, h, type Component, type ComputedRef } from 'vue'
 import { bindEngine } from './createStyle'
-import type { AppTheme, Style, StyledOptions } from './types'
+import type { Style, StyledOptions, Theme } from './types'
 
 /** The options of `configure`: the engine options of the core, and the base theme. */
-export interface DefaultStyleOptions extends BindingOptions<AppTheme> {
+export interface DefaultStyleOptions extends BindingOptions<Theme> {
   /** The base theme, for an app that has no provider at all. */
-  theme?: AppTheme
+  theme?: Theme
 }
 
 /** Makes the default styling: one engine, made on first use, behind `styled`, `ThemeProvider` and the rest. */
 export function createDefaultStyle() {
   let pending: DefaultStyleOptions = {}
-  let bound: Style<AppTheme> | undefined
+  let bound: Style<Theme> | undefined
 
-  const getStyle = (): Style<AppTheme> => {
+  const getStyle = (): Style<Theme> => {
     if (!bound) {
-      const engine = pending.engine ?? createLazyEngine<AppTheme>(pending)
+      const engine = pending.engine ?? createLazyEngine<Theme>(pending)
       if (pending.theme) engine.setTheme(pending.theme)
       bound = bindEngine(engine)
     }
@@ -49,25 +48,25 @@ export function createDefaultStyle() {
       (...args: unknown[]) =>
         (getStyle().styled(tag, options) as (...styles: unknown[]) => unknown)(
           ...args
-        )) as unknown as Style<AppTheme>['styled']
+        )) as unknown as Style<Theme>['styled']
   )
 
   // An object sheet is made on first read, so a module can create one before `configure` is called.
-  const StyleSheet: Style<AppTheme>['StyleSheet'] = {
-    create: ((styles: Record<string, WebStyleObject> | ((theme: AppTheme) => never)) =>
+  const StyleSheet: Style<Theme>['StyleSheet'] = {
+    create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
       typeof styles === 'function'
         ? getStyle().StyleSheet.create(styles)
         : createDeferredRecord(styles, () =>
             getStyle().StyleSheet.create(styles)
-          )) as Style<AppTheme>['StyleSheet']['create'],
+          )) as Style<Theme>['StyleSheet']['create'],
   }
 
-  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as Style<AppTheme>['useStyle']
+  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as Style<Theme>['useStyle']
 
-  const useStyleValue: Style<AppTheme>['useStyleValue'] = (initial, unit) =>
+  const useStyleValue: Style<Theme>['useStyleValue'] = (initial, unit) =>
     getStyle().useStyleValue(initial, unit)
 
-  function useTheme(): ComputedRef<AppTheme> {
+  function useTheme(): ComputedRef<Theme> {
     return getStyle().useTheme()
   }
 
@@ -79,7 +78,7 @@ export function createDefaultStyle() {
       const Provider = getStyle().ThemeProvider
       return () => h(Provider, attrs as never, slots)
     },
-  }) as unknown as Style<AppTheme>['ThemeProvider']
+  }) as unknown as Style<Theme>['ThemeProvider']
 
   // A stand-in that renders the real ThemeScope, as the provider does.
   const ThemeScope = defineComponent({
@@ -88,7 +87,7 @@ export function createDefaultStyle() {
       const Real = getStyle().ThemeScope
       return () => h(Real, null, slots)
     },
-  }) as unknown as Style<AppTheme>['ThemeScope']
+  }) as unknown as Style<Theme>['ThemeScope']
 
   function useThemeClass(): ComputedRef<string | undefined> {
     return getStyle().useThemeClass()
@@ -102,32 +101,32 @@ export function createDefaultStyle() {
       const Real = getStyle().Global
       return () => h(Real, attrs as never)
     },
-  }) as unknown as Style<AppTheme>['Global']
+  }) as unknown as Style<Theme>['Global']
 
   return {
     configure,
-    getEngine: (): Engine<AppTheme> => getStyle().engine,
-    styled: styled as Style<AppTheme>['styled'],
-    StyleSheet: StyleSheet as Style<AppTheme>['StyleSheet'],
-    useStyle: useStyle as Style<AppTheme>['useStyle'],
-    useStyleValue: useStyleValue as Style<AppTheme>['useStyleValue'],
+    getEngine: () => getStyle().engine,
+    styled,
+    StyleSheet,
+    useStyle,
+    useStyleValue,
     useTheme,
     ThemeProvider,
     ThemeScope,
     useThemeClass,
-    apply: ((...entries) => getStyle().apply(...entries)) as Style<AppTheme>['apply'],
+    apply: ((...entries) => getStyle().apply(...entries)) as Style<Theme>['apply'],
     // The entry is made on first use, so a module can call it before `configure`.
     css: ((...args: unknown[]) =>
       createDeferredObject(() =>
         (getStyle().css as (...all: unknown[]) => object)(...args)
-      )) as Style<AppTheme>['css'],
-    when: ((theme, colorScheme) => getStyle().when(theme, colorScheme)) as Style<AppTheme>['when'],
-    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as Style<AppTheme>['whenScheme'],
+      )) as Style<Theme>['css'],
+    when: ((theme, colorScheme) => getStyle().when(theme, colorScheme)) as Style<Theme>['when'],
+    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as Style<Theme>['whenScheme'],
     themeClass: ((theme, colorScheme) =>
-      getStyle().themeClass(theme, colorScheme)) as Style<AppTheme>['themeClass'],
+      getStyle().themeClass(theme, colorScheme)) as Style<Theme>['themeClass'],
     // They need no engine, so a module can call them before `configure`.
-    keyframes: keyframes as Style<AppTheme>['keyframes'],
-    globalStyles: globalStyles as Style<AppTheme>['globalStyles'],
+    keyframes: keyframes as Style<Theme>['keyframes'],
+    globalStyles: globalStyles as Style<Theme>['globalStyles'],
     Global,
   }
 }

@@ -1,0 +1,5 @@
+{
+  // One program for each case of the fallback library: a module augmentation is global to the program.
+  "extends": "./tsconfig.json",
+  "include": ["fallback/default.ts"]
+}

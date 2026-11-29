@@ -23,8 +23,7 @@ lengths are numbers) and where it is given as written (`T`). `createStyle.ts`, `
 
 ```mermaid
 flowchart TD
-  reg["AppTheme: ResolvedTheme, the themes of Register else the core Theme"] --> t["theme shape T"]
-  t --> ns["NativeStyle of T"]
+  t["theme shape T"] --> ns["NativeStyle of T"]
   ns --> rd["what reads the theme gets NativeTheme of T"]
   ns --> tk["what takes a theme takes T"]
   rd --> r1["useTheme, withTheme, ThemeContext, style functions, sheet functions"]
@@ -74,7 +73,6 @@ flowchart TD
 
 ## Decisions
 
-- `AppTheme` is `ResolvedTheme` of the core: the union of the themes in `Register`, else the core's `Theme` (this binding has no `Theme` of its own). The default style is typed with it. It is exported so that a declaration can name it (`index.md`).
 - `ThemeProviderProps` accepts `className` and `isRoot` and never renders an element: the provider is
   invisible on the tree.
 - The state props are on every styled component, not only on one whose styles name a state: the type of a

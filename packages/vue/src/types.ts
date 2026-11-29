@@ -24,7 +24,6 @@ import type {
   StylerOptions,
   TemplateValue,
   Theme as CoreTheme,
-  ResolvedTheme,
   ThemedEntries,
   ThemedEntry,
   ThemeInput,
@@ -78,21 +77,11 @@ export interface Theme extends CoreTheme {
 }
 
 /**
- * The theme of the default style: the union of the themes that the app registers in `Register`, else
- * this binding's `Theme`. What `useTheme`, `withTheme`, `StyleSheet`, `styled`, `Global`, `globalStyles`,
- * `keyframes` and `ThemeProvider` of the default style read.
- */
-export type AppTheme = ResolvedTheme<Theme>
-
-/**
  * A style in any form that `styled` takes: a style object, a `css()` result or a sheet entry, a function
  * of the attributes and the theme, nothing, or a list of them. The core's `Interpolation`, with this
  * binding's `Theme` unless another is given.
  */
-export type Interpolation<Props = Record<string, unknown>, T = AppTheme> = CoreInterpolation<
-  Props,
-  T
->
+export type Interpolation<Props = Record<string, unknown>, T = Theme> = CoreInterpolation<Props, T>
 
 /** The options of `createStyle`: the engine options of the core, or an engine to bind. */
 export type StyleOptions<T = never> = BindingOptions<T>
@@ -202,7 +191,7 @@ export type Styled<T> = ((tag: string | Component, options?: StyledOptions) => S
   StyledTags<T>
 
 /** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */
-export type CreateStyled<T = AppTheme> = Styled<T>
+export type CreateStyled<T = Theme> = Styled<T>
 
 /** `css()`: one style made once and passed around, from styles or from a tagged template. */
 export interface CssFunction {
