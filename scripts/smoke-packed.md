@@ -41,7 +41,8 @@ flowchart TD
   s3a --> s3b["3b: node interop.cjs for each entry of NAMED_DEFAULTS"]
   s3b --> s4["4: conditions.mjs and conditions.cjs under none, react-server, react-native"]
   s4 --> s5["5: tsc on one tsconfig for each program"]
-  s5 --> end1{"any FAIL?"}
+  s5 --> s5b["5b: the register chain: build the styling and design layers, put them in node_modules, tsc the app twice"]
+  s5b --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]
 ```
@@ -79,7 +80,13 @@ it lacks is an error), and `fallback/registered.ts` and `fallback/default.ts`, o
 the library of `fixtures/register-bridge/lib/fallback.d.ts`, which merges `Register` and a built-in theme
 into `Theme` only while no themes are registered (an app that registers its themes reads their keys and not
 the library's; one that registers none reads the library's). The `themeClass` and `when` checks fail on the
-declarations of 0.9.0, which wrote their theme as `{ readonly _theme?: never }`. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
+declarations of 0.9.0, which wrote their theme as `{ readonly _theme?: never }`. Step 5b copies the three
+layers of the register chain of `fixtures/register-bridge` (`styling`, `design`, `chain-app`, without
+their `node_modules` and `dist`) into the consumer, builds the declarations of the two libraries with the
+consumer's TypeScript (their own tsconfigs, `skipLibCheck` off), copies each `package.json` and `dist` into
+`node_modules/@umber-fixtures/`, as an install would, and compiles the app's two programs: with its themes
+registered in the design-system layer (`tsconfig.json`) and with none (`tsconfig.default.json`). A layer
+that does not build fails its check and the app is not compiled. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
 the stand-in of `next`, and requires `umber-style/react/next` for the same component; neither is
 imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
 
@@ -143,5 +150,8 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - The React Native binding runs only against the stand-in, and the animated entry only against a stand-in of
   the animation library with its four functions: what the library does with the style is not checked here.
 - It has no test file.
+- The register chain is compiled from a flat npm install, where a library resolves every package; under
+  pnpm its layers need `@umber-style/core` as a dependency of their own, since their declarations name it
+  (the workspace typecheck has them that way).
 - `tarballs` are matched to a package by "the first `.tgz` not yet used", which relies on `pnpm pack`
   writing one new file per call.

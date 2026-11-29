@@ -20,7 +20,10 @@
 //     fixtures/register-bridge), and an app that fills that registry, get a typed `useTheme` from the
 //     declarations of the packed tarballs, and so does the fallback bridge of that fixture, which also
 //     merges a built-in theme into `Theme` while no themes are registered;
-//   - `themeClass` and `when` of every binding take a theme of the app, registered or merged into `Theme`.
+//   - `themeClass` and `when` of every binding take a theme of the app, registered or merged into `Theme`;
+//   - the register chain of fixtures/register-bridge: its styling and design-system layers, built from
+//     the tarballs with no annotation, hand every API to an app that registers its themes, and to one
+//     that registers none.
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -45,7 +48,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureReachable } from './client-size.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
@@ -1222,6 +1225,44 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
     writeFileSync(join(consumer, file), JSON.stringify({ compilerOptions, include }, null, 2))
     const result = run('npx', ['--no-install', 'tsc', '-p', file], { cwd: consumer })
     check(result.isOk, `types: ${what}`)
+    if (!result.isOk) console.error(result.out)
+  }
+
+  // 5b. The register chain of fixtures/register-bridge, over the tarballs: the styling layer and the
+  // design-system layer are built with the declaration emit of the consumer's TypeScript and put in
+  // its node_modules as installed libraries, then the app is checked, with its themes registered and
+  // with none.
+  const chain = join(consumer, 'chain')
+  const bridge = join(repoRoot, 'fixtures', 'register-bridge')
+  const isSource = (source) => !['node_modules', 'dist'].includes(basename(source))
+  for (const layer of ['styling', 'design', 'chain-app']) {
+    cpSync(join(bridge, layer), join(chain, layer), { recursive: true, filter: isSource })
+  }
+  let isChainBuilt = true
+  for (const layer of ['styling', 'design']) {
+    const built = run('npx', ['--no-install', 'tsc', '-p', `chain/${layer}/tsconfig.json`], {
+      cwd: consumer,
+    })
+    check(built.isOk, `types: the ${layer} layer of the register chain builds its declarations`)
+    if (!built.isOk) {
+      console.error(built.out)
+      isChainBuilt = false
+      break
+    }
+    const installed = join(consumer, 'node_modules', '@umber-fixtures', `register-bridge-${layer}`)
+    mkdirSync(installed, { recursive: true })
+    cpSync(join(chain, layer, 'package.json'), join(installed, 'package.json'))
+    cpSync(join(chain, layer, 'dist'), join(installed, 'dist'), { recursive: true })
+  }
+  const chainPrograms = [
+    ['tsconfig.json', 'registers its themes in the design-system layer: every API reads them'],
+    ['tsconfig.default.json', 'registers none: every API reads the built-in theme of the layer'],
+  ]
+  for (const [project, what] of isChainBuilt ? chainPrograms : []) {
+    const result = run('npx', ['--no-install', 'tsc', '-p', `chain/chain-app/${project}`], {
+      cwd: consumer,
+    })
+    check(result.isOk, `types: the app of the register chain ${what}`)
     if (!result.isOk) console.error(result.out)
   }
 } finally {

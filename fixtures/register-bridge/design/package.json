@@ -1,0 +1,25 @@
+{
+  "name": "@umber-fixtures/register-bridge-design",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "dependencies": {
+    "@umber-fixtures/register-bridge-styling": "workspace:*",
+    "@umber-style/core": "workspace:*",
+    "@umber-style/react": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "~7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

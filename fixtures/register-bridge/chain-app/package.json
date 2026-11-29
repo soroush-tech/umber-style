@@ -1,0 +1,17 @@
+{
+  "name": "@umber-fixtures/register-bridge-chain-app",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@umber-fixtures/register-bridge-design": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "~7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.default.json && node ../../../scripts/check-type-cost.mjs register-chain"
+  }
+}
