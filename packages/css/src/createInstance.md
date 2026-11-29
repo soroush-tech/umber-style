@@ -82,6 +82,7 @@ each followed by a space.
 
 ## Decisions
 
+- The types of the core that the declarations of this entry name are exported from it (#108), `UmberCache` too: a library that hands `createInstance` on names them without a dependency on the core.
 - `hasLayers` defaults to `false`, so a class of this package is an ordinary class next to the app's own
   CSS, which is not layered.
 - A function, interpolated in a template or given as an argument (or in a list), throws: there are no

@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@umber-fixtures/register-bridge-styling": "workspace:*",
-    "@umber-style/core": "workspace:*",
     "@umber-style/react": "workspace:*"
   },
   "devDependencies": {
@@ -20,6 +19,6 @@
     "typescript": "~7.0.2"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && node -e \"const fs=require('fs');for(const f of fs.readdirSync('dist'))if(fs.readFileSync('dist/'+f,'utf8').includes('@umber-style/core'))throw new Error(f+' names @umber-style/core')\""
   }
 }

@@ -264,12 +264,19 @@ export type { StyleOptions } from '@umber-style/react'
 export type { Register, SheetEntry, Theme, ThemedEntry }
 export type {
   AlphaColor,
+  ColorScheme,
+  DeepPartial,
   GlobalInput,
   GlobalStyleObject,
   GlobalStyles,
+  GlobalStylesInput,
+  KeyframesInput,
+  KeyframesOptions,
   KeyframesSteps,
+  StaticTemplateValue,
   StyleObject,
   StyleTypeOptions,
+  ThemedEntries,
 } from '@umber-style/core'
 export type {
   NestedKey,

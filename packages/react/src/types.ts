@@ -29,6 +29,7 @@ import type {
   KeyframesSteps,
   LiveValue,
   ObjectSheet,
+  PropsTaking,
   SchemeKey,
   SchemeName,
   SerializedStyles,
@@ -45,15 +46,34 @@ import type {
   ThemeInput,
   ThemeKey,
   WebStyleObject,
+  WrapperOwnStatics,
 } from '@umber-style/core'
-import type { PropsTaking, WrapperOwnStatics } from '@umber-style/core/internal'
 
-/** The style types of the core that an app annotates with or uses `satisfies` with. */
+/**
+ * The style types of the core that an app annotates with or uses `satisfies` with, and every type of the core
+ * that the declarations of this package name: a library that depends on this binding alone can hand on an API
+ * as a value, and its declarations name these types through this package (#108).
+ */
 export type {
   AlphaColor,
+  BindingOptions,
+  Cache,
+  ColorScheme,
   ComponentSelector,
   CSSObject,
   CssArgument,
+  DeepPartial,
+  DeepPartialObject,
+  Engine,
+  GlobalStylesInput,
+  KeyframesInput,
+  KeyframesOptions,
+  ObjectSheet,
+  PropsTaking,
+  SheetStyles,
+  StyleInput,
+  StylerOptions,
+  WrapperOwnStatics,
   InterpolationResult,
   Keyframes,
   SerializedStyles,
@@ -452,9 +472,6 @@ export interface WebThemeProviderProps<T> extends ThemeProviderProps<T> {
   /** The element of the wrapper of a nested provider. Default 'div'. */
   readonly as?: string
 }
-
-/** The props of a component that `withTheme` and `withStyle` take, made in the core. */
-export type { PropsTaking }
 
 /**
  * A component that `withTheme` or `withStyle` made from the component `C`: it takes the props of `C` and

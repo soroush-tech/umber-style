@@ -74,6 +74,7 @@ flowchart TD
 
 ## Decisions
 
+- Every type of the core that these declarations name is exported here too (#108): `ColorScheme`, `DeepPartial`, `GlobalStylesInput`, `KeyframesInput`, `KeyframesOptions`, `StaticTemplateValue` and `ThemedEntries` join the ones already exported, so a library over `umber-style/react` that hands an API on as a value can name them without a dependency on the core. The other entries of the umbrella re-export a binding whole.
 - `Register` (the core's) is exported with `Theme` (the React binding's, which extends the core's): an app fills `Register` from this entry too, and `Theme` takes the shape of its themes. The declarations of this file are written with `Theme`, which a declaration prints by name, so what an app registers or merges reaches them.
 - The sheet in object form carries `{ call?: never }`, so a function is not accepted by the object
   overload (the comment: the compiler tries the object form first).

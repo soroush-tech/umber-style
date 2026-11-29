@@ -105,6 +105,7 @@ If a broken version went out, it cannot be overwritten: bump, publish again, the
 - A styled component renders on the server with a class, and the cache holds its CSS.
 - A styled component over a cache of `@umber-style/cache` renders, and `renderStylesToString` of `@umber-style/server` puts its `<style data-umber>` elements first.
 - TypeScript resolves the declarations of every entry under `moduleResolution` `bundler` and `node16`, with `skipLibCheck` off, including a styled component with a typed theme.
+- Every entry of every package exports each type of the core that its declarations name (`scripts/public-types.mjs`), so a library that depends on one binding alone can hand its APIs on as values.
 - The register chain of `fixtures/register-bridge` builds over the tarballs: its styling and design-system layers emit their declarations, and its app reads its registered themes, or the built-in theme of the design-system layer when it registers none, by every API.
 
 Node cannot load `react-native`, so the test installs a small stand-in with the two values the binding imports. It removes its temporary folder, unless it is given `--keep`, and needs the network for npm.

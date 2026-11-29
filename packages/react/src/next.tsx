@@ -12,6 +12,9 @@ import {
   watchCache,
 } from './styleRegistry'
 
+/** The cache that `StyleRegistry` takes: a library that hands on `StyleRegistry` names it through this entry (#108). */
+export type { UmberCache }
+
 /** The props of `StyleRegistry`. */
 export interface StyleRegistryProps {
   /** The page, or the part of it whose styles the registry writes. */

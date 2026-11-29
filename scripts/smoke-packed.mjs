@@ -21,9 +21,10 @@
 //     declarations of the packed tarballs, and so does the fallback bridge of that fixture, which also
 //     merges a built-in theme into `Theme` while no themes are registered;
 //   - `themeClass` and `when` of every binding take a theme of the app, registered or merged into `Theme`;
-//   - the register chain of fixtures/register-bridge: its styling and design-system layers, built from
-//     the tarballs with no annotation, hand every API to an app that registers its themes, and to one
-//     that registers none.
+//   - the register chain of fixtures/register-bridge: its styling and design-system layers, built
+//     from the tarballs with no annotation, hand every API to an app that registers its themes, and to
+//     one that registers none;
+//   - every entry of every package exports each type of the core that its declarations name (#108).
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -51,6 +52,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureReachable } from './client-size.mjs'
+import { findUnexportedCoreTypes } from './public-types.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -59,6 +61,10 @@ const shouldKeep = process.argv.includes('--keep')
 // The most bytes the React binding's client entry and its imports may take before minification
 // (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
 const REACT_CLIENT_LIMIT = 55_000
+
+// The entries of a package that add one component to the API of another (the registry of Next.js, the
+// animated driver): each names the core's types of its own declarations only (public-types.md).
+const SECONDARY_ENTRIES = ['./next', './react/next', './animated', './react-native/animated']
 
 const PACKAGES = [
   { dir: 'core', name: '@umber-style/core' },
@@ -410,6 +416,27 @@ try {
       other.length === 0,
       `${name}: the tarball holds only dist, LICENSE, README.md, package.json`
     )
+    // Every type of the core that an entry's declarations name is exported by that entry, so a library
+    // that depends on this package alone can hand an API on as a value (#108). The core is the source.
+    if (name !== '@umber-style/core') {
+      const declarations = new Map()
+      for (const { place, path } of paths.filter(({ path }) => path.endsWith('.d.mts'))) {
+        const isSecondary = SECONDARY_ENTRIES.some((entry) => place.startsWith(`${entry}.`))
+        declarations.set(path, isSecondary)
+      }
+      for (const [path, isShallow] of declarations) {
+        const missing = findUnexportedCoreTypes(
+          join(root, path),
+          (file) => readFileSync(file, 'utf8'),
+          { isShallow }
+        )
+        const found = missing.length > 0 ? ` (${missing.join(', ')})` : ''
+        check(
+          missing.length === 0,
+          `${name}: ${path} exports every type of the core that its declarations name${found}`
+        )
+      }
+    }
     // An ES module no export points at is code the entries share: it keeps its own export names, as
     // a renamed re-export makes Turbopack add a module per imported name (#84).
     const entryFiles = new Set(paths.map(({ path }) => join(root, path)))

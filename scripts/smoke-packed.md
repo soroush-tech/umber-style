@@ -11,7 +11,7 @@ server render of a styled component, the animated entry of React Native (over a 
 library: the entry and its subpath of the umbrella are one value, and it translates a shorthand), the
 Next.js registry entry of React (`@umber-style/react/next`, over a stand-in of `next`: the entry and its
 subpath of the umbrella, `umber-style/react/next`, are one component), the export
-conditions, and that TypeScript resolves the declarations. It prints `ok` or `FAIL` for each check, exits 1 if any failed, and
+conditions, that every entry exports each type of the core that its declarations name (`public-types.mjs`, #108), and that TypeScript resolves the declarations. It prints `ok` or `FAIL` for each check, exits 1 if any failed, and
 removes the folder unless `--keep` is given.
 
 ## Why it exists
@@ -30,7 +30,9 @@ flowchart TD
   s0["each sibling range in source is workspace:^, or workspace:* in a package whose version is a prerelease"] --> dist{"every packages/dir/dist exists?"}
   dist -->|no| stop["say run pnpm build, exit 1"]
   dist -->|yes| s1["1: pnpm pack each, extract, inspect"]
-  s1 --> s2["2: consumer folder: tarballs, a react-native stand-in, a react-native-reanimated stand-in, a next stand-in, npm install with overrides"]
+  s1 --> types{"every entry exports each type of the core its declarations name?"}
+  types -->|no| f0["FAIL, naming the types"]
+  types -->|yes| s2["2: consumer folder: tarballs, a react-native stand-in, a react-native-reanimated stand-in, a next stand-in, npm install with overrides"]
   s2 --> one{"a nested copy of the core?"}
   one -->|yes| f1["FAIL"]
   one -->|no| s3["3: node check.mjs and check.cjs"]
@@ -150,8 +152,12 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - The React Native binding runs only against the stand-in, and the animated entry only against a stand-in of
   the animation library with its four functions: what the library does with the style is not checked here.
 - It has no test file.
-- The register chain is compiled from a flat npm install, where a library resolves every package; under
-  pnpm its layers need `@umber-style/core` as a dependency of their own, since their declarations name it
-  (the workspace typecheck has them that way).
+- The register chain is compiled from a flat npm install, where a library resolves every package, so
+  TypeScript names the core in the declarations of its layers there (they would build with no dependency
+  on it, but they do not prove it). The strict resolution is proven by the workspace typecheck: the layers
+  list no core, `skipLibCheck` is off and they fail when a declaration names it. Here the guarantee is
+  the export check: every type the core would be named by is exported by the binding.
+- The public-types check reads names, not types (`public-types.md`); `SECONDARY_ENTRIES` is a list of
+  entry names, and a new secondary entry of a package has to be added to it.
 - `tarballs` are matched to a package by "the first `.tgz` not yet used", which relies on `pnpm pack`
   writing one new file per call.

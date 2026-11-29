@@ -8,7 +8,7 @@ import {
 } from '@umber-style/core'
 import { createStyleSelector } from '@umber-style/core/internal'
 
-export type { SerializedRule, UmberCache, UmberSheet } from '@umber-style/core'
+export type { CacheOptions, SerializedRule, UmberCache, UmberSheet } from '@umber-style/core'
 
 /** The options of `createCache`: those of the engine's cache, with `key` in place of its `prefix`. */
 export interface UmberCacheOptions extends Omit<CacheOptions, 'prefix' | 'onInsert'> {

@@ -10,7 +10,7 @@ It holds the public types of the binding: the options (`StyleOptions`, `DefaultS
 the props of the
 components (`ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`,
 `GlobalProps`), the setter of `useStyleValue` (`StyleValueSetter`), the wrappers of `withTheme` and
-`withStyle` (`WrappedComponent`, `StyleWrapper`, and `PropsTaking`, re-exported from `@umber-style/core/internal`), and the shape of a whole style (`Style`, `WebStyle`, `ServerStyle`). It re-exports the style
+`withStyle` (`WrappedComponent`, `StyleWrapper`, and `PropsTaking`, re-exported from the core), and the shape of a whole style (`Style`, `WebStyle`, `ServerStyle`). It re-exports the style
 types of the core that an app annotates with, `StateName` and `StateKey` of the state keys among them.
 
 ## Why it exists
@@ -66,6 +66,7 @@ flowchart TD
 
 ## Decisions
 
+- Every type of the core that the declarations of this package name is re-exported here (#108): a library that depends on the binding alone and hands an API on as a value gets declarations that name these types, and a package manager that lets a package see only what it lists cannot resolve them through `@umber-style/core`. TypeScript names a type through a re-export it can reach, so the binding is that path. `pnpm smoke:packed` lists what the built declarations name from the core and the entry does not export (`scripts/public-types.md`), and fails on one. `PropsTaking` and `WrapperOwnStatics` come from the main entry of the core, not from `@umber-style/core/internal`, which is not for apps.
 - Props are not inferred from the values of a template: a styled component among them is a selector.
 - `_Props` of `StyledOptions` changes nothing; it lets a wrapper name `StyledOptions<ComponentProps<C>>`.
 

@@ -30,12 +30,28 @@ import type {
   WebStyleObject,
 } from '@umber-style/core'
 
-/** The style types of the core that an app annotates with or uses `satisfies` with. */
+/**
+ * The style types of the core that an app annotates with or uses `satisfies` with, and every type of the core
+ * that the declarations of this package name: a library that depends on this binding alone can hand on an API
+ * as a value, and its declarations name these types through this package (#108).
+ */
 export type {
   AlphaColor,
+  BindingOptions,
+  Cache,
+  ColorScheme,
   ComponentSelector,
   CSSObject,
   CssArgument,
+  DeepPartialObject,
+  Engine,
+  GlobalStylesInput,
+  KeyframesInput,
+  KeyframesOptions,
+  ObjectSheet,
+  SheetStyles,
+  StyleInput,
+  StylerOptions,
   InterpolationResult,
   Keyframes,
   SerializedStyles,

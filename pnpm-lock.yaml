@@ -206,9 +206,6 @@ importers:
       '@umber-fixtures/register-bridge-styling':
         specifier: workspace:*
         version: link:../styling
-      '@umber-style/core':
-        specifier: workspace:*
-        version: link:../../../packages/core
       '@umber-style/react':
         specifier: workspace:*
         version: link:../../../packages/react
@@ -228,9 +225,6 @@ importers:
 
   fixtures/register-bridge/styling:
     dependencies:
-      '@umber-style/core':
-        specifier: workspace:*
-        version: link:../../../packages/core
       '@umber-style/react':
         specifier: workspace:*
         version: link:../../../packages/react

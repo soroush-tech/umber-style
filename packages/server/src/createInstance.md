@@ -62,6 +62,7 @@ the same attribute on the client (the first word is the key, the rest are names 
 
 ## Decisions
 
+- The `Cache` that `createInstance` takes is exported as a type (#108): a library that depends on the server package alone and hands the function on names it through this entry.
 - The key of each chunk comes from `cache.prefix`.
 - The nonce comes from the cache (`createCache({ key, nonce })` of `@umber-style/cache`), where a server
   that makes a cache for each request has the nonce of that request. It is escaped once, when the instance
