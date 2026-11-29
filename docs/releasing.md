@@ -76,6 +76,8 @@ Install the packages of one family on the same tag: each takes the newest versio
 
 After a stable release, `pnpm deprecate-alpha` deprecates the alphas whose release is now on npm, pointing each at the release. It asks for npm's one-time code, and `--dry-run` only lists them.
 
+A prerelease that a later one supersedes, or a release with a known defect, is deprecated in every package at once with `pnpm deprecate-version <version> "<message>"` (for example `pnpm deprecate-version 0.9.1-rc.0 "Superseded: ... Use 0.9.1-rc.1 or later."`). The message says why and what to use instead; it may not hold a quote, a backslash, a dollar sign or a backtick. It asks for npm's one-time code the same way, and `--dry-run` only lists.
+
 ## Verify what npm holds
 
 The workspace consumes TypeScript source. What npm hands out is `dist`, swapped in by `publishConfig` when `pnpm pack` or `pnpm publish` runs. `npm publish` does not apply that swap and ships a package that cannot be imported, so always publish through the workflow or `pnpm`. Check the published artifact, not only the metadata:

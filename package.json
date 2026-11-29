@@ -13,6 +13,7 @@
     "check:versions": "node scripts/check-versions.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "deprecate-alpha": "node scripts/deprecate-alpha.mjs",
+    "deprecate-version": "node scripts/deprecate-version.mjs",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
