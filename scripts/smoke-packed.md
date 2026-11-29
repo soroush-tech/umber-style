@@ -27,7 +27,7 @@ anything reaches npm, by `.github/workflows/cd-packages.yml` after `scripts/prer
 
 ```mermaid
 flowchart TD
-  s0["each sibling range in source is workspace:^"] --> dist{"every packages/dir/dist exists?"}
+  s0["each sibling range in source is workspace:^, or workspace:* in a package whose version is a prerelease"] --> dist{"every packages/dir/dist exists?"}
   dist -->|no| stop["say run pnpm build, exit 1"]
   dist -->|yes| s1["1: pnpm pack each, extract, inspect"]
   s1 --> s2["2: consumer folder: tarballs, a react-native stand-in, a react-native-reanimated stand-in, a next stand-in, npm install with overrides"]
@@ -49,7 +49,7 @@ flowchart TD
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
 `/src/` in the manifest; `LICENSE` and `README.md` present; no `workspace:` left; each sibling published
-as `^<its version>`; nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
+as `^<its version>`, or as the exact version where the source has `workspace:*` (a prerelease); nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
@@ -125,6 +125,11 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - Relative paths for `tar`: a drive letter in an argument makes GNU tar look for a remote host.
 - `workspace:^` for siblings is checked in the source: an exact version would nest a second copy of a
   sibling under a package when that sibling is released alone.
+- In the release workflow it runs after `prerelease-versions.mjs`, which pins the siblings of each package
+  of an alpha or rc run to `workspace:*` (#106). So `workspace:*` is accepted in a package whose version
+  is a prerelease, and its tarball must then hold the exact version; a package with a release version
+  must still have `workspace:^`. A package outside the run whose version was pointed at a prerelease
+  keeps `workspace:^`, which is accepted too.
 - Versions of `react`, `react-dom`, `vue`, `typescript` and the types are read from the devDependencies of
   the workspace packages, so the consumer uses the same ones.
 

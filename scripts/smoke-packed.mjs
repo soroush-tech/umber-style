@@ -302,7 +302,11 @@ const listLeaves = (value, place = []) =>
 // 0. Each sibling a package depends on is declared `workspace:^`, which publishes `^<its version>`:
 // an exact version (what `workspace:*` publishes) nests a second copy of the sibling under a package
 // as soon as the sibling is released alone. devDependencies never reach a consumer and are not read.
+// A prerelease is the exception: prerelease-versions.mjs pins its siblings to `workspace:*`, so it
+// depends on exactly the prereleases it is published with (#106).
 const SIBLINGS = new Set(PACKAGES.map(({ name }) => name))
+const isSiblingForm = (pkg, range) =>
+  range === 'workspace:^' || (range === 'workspace:*' && pkg.version.includes('-'))
 const readManifest = (dir) =>
   JSON.parse(readFileSync(join(repoRoot, 'packages', dir, 'package.json'), 'utf8'))
 const listSiblingRanges = (pkg) =>
@@ -312,8 +316,12 @@ const listSiblingRanges = (pkg) =>
       .map(([name, range]) => ({ field, name, range }))
   )
 for (const { dir, name } of PACKAGES) {
-  for (const { field, name: sibling, range } of listSiblingRanges(readManifest(dir))) {
-    check(range === 'workspace:^', `${name}: ${field} ${sibling} is workspace:^ (${range})`)
+  const pkg = readManifest(dir)
+  for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
+    check(
+      isSiblingForm(pkg, range),
+      `${name}: ${field} ${sibling} is workspace:^, or workspace:* in a prerelease (${range})`
+    )
   }
 }
 
@@ -382,8 +390,11 @@ try {
         !JSON.stringify(pkg.peerDependencies ?? {}).includes('workspace:'),
       `${name}: no workspace range left in its dependencies`
     )
+    const source = readManifest(dir)
     for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
-      const expected = `^${readManifest(PACKAGES.find((entry) => entry.name === sibling).dir).version}`
+      const version = readManifest(PACKAGES.find((entry) => entry.name === sibling).dir).version
+      const caret = source[field][sibling] === 'workspace:*' ? '' : '^'
+      const expected = `${caret}${version}`
       check(
         range === expected,
         `${name}: ${field} ${sibling} is published as ${expected} (${range})`

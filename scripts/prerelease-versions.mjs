@@ -10,12 +10,17 @@
 //   npm for that target and channel (0 when there is none). A target that is already released
 //   fails the run, or is dropped with --skip-released (the `all` dispatch).
 // - A workspace dependency outside the run is pointed at its newest `<target>-<channel>.N` on npm,
-//   so `workspace:^` publishes a range that resolves; with none there, the run stops: publish the
+//   so the version its dependents publish is on npm; with none there, the run stops: publish the
 //   dependency first. A dependency whose target is already released keeps it.
+// - alpha / rc: each package of the run depends on exactly the versions of its siblings: every
+//   `workspace:` range of its published dependency fields becomes `workspace:*`, which `pnpm publish`
+//   writes as the exact version (#106). A caret on a prerelease (`^0.9.1-alpha.0`) also takes the rcs
+//   of that version, from another channel. A stable run keeps `workspace:^`.
 // - A package.json that holds a prerelease is refused on every channel: the target is never a
 //   prerelease, so a prerelease can never end up on `latest` by being published as it is.
 // - `all` is every publishable package. --dry-run prints what would be published and changes no file.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { pinWorkspaceSiblings } from './exact-siblings.mjs'
 
 const CHANNELS = ['alpha', 'rc', 'stable']
 const REGISTRY = 'https://registry.npmjs.org'
@@ -76,10 +81,14 @@ const readPrereleaseNumbers = (versions, target) => {
     .filter(Number.isInteger)
 }
 
+const writeManifest = (entry) => {
+  if (!isDryRun) writeFileSync(getPackageFile(entry.dir), `${JSON.stringify(entry.pkg, null, 2)}\n`)
+}
+
 const setVersion = (entry, version) => {
   console.error(`${entry.pkg.name}: ${entry.pkg.version} -> ${version}`)
   entry.pkg.version = version
-  if (!isDryRun) writeFileSync(getPackageFile(entry.dir), `${JSON.stringify(entry.pkg, null, 2)}\n`)
+  writeManifest(entry)
 }
 
 const requested = names.includes('all')
@@ -136,6 +145,14 @@ if (channel !== 'stable') {
       fail(`${dep.pkg.name}@${target} has no ${channel} on npm yet - publish ${dep.dir} first.`)
     }
     setVersion(dep, `${target}-${channel}.${Math.max(...numbers)}`)
+  }
+
+  // A prerelease depends on exactly the siblings it is published with, whatever their channel.
+  for (const entry of ordered) {
+    const pinned = pinWorkspaceSiblings(entry.pkg)
+    if (pinned.length === 0) continue
+    console.error(`${entry.pkg.name}: depends on the exact version of ${pinned.join(', ')}`)
+    writeManifest(entry)
   }
 }
 

@@ -5,8 +5,11 @@
 `node scripts/prerelease-versions.mjs <alpha|rc|stable> [--skip-released] [--dry-run] <dir|all>...` turns
 the packages of one release run into the versions it publishes, in the CI checkout only, and prints
 `PKGS=<dirs>` (dependencies first) for `$GITHUB_ENV`. On `alpha` and `rc` it rewrites each package's
-`package.json` version to `<target>-<channel>.N` and points workspace dependencies outside the run at
-their newest prerelease. On `stable` it keeps the versions and only orders the packages.
+`package.json` version to `<target>-<channel>.N`, points workspace dependencies outside the run at
+their newest prerelease, and turns every `workspace:` range of the published dependency fields of each
+package of the run into `workspace:*`, so the prerelease depends on the exact versions of its siblings
+(`pinWorkspaceSiblings` of `exact-siblings.mjs`). On `stable` it keeps the versions and the ranges and
+only orders the packages.
 
 ## Why it exists
 
@@ -37,23 +40,32 @@ flowchart TD
   bump --> deps["a dependency outside the run: point it at its newest target-channel.N"]
   deps --> none{"it has none on npm?"}
   none -->|yes| fail
+  none -->|no| pin["each package of the run: every workspace: range of dependencies, peerDependencies, optionalDependencies becomes workspace:*; print the names"]
+  pin --> dry{"--dry-run?"}
+  dry -->|no| write["write each package.json"]
+  dry -->|yes| print["print PKGS="]
+  write --> print
   alpha -->|no| stabledep{"a dependency outside the run is not on npm at its version?"}
   stabledep -->|yes| fail
-  none -->|no| print["print PKGS="]
   stabledep -->|no| print
 ```
 
-A dependency outside the run whose target is already released keeps its version. The dependencies read are
-`dependencies` and `peerDependencies` whose spec starts with `workspace:`; `devDependencies` never reach a
-consumer.
+A dependency outside the run whose target is already released keeps its version. The dependencies read for
+the order and the pointing are `dependencies` and `peerDependencies` whose spec starts with `workspace:`;
+the pin also rewrites `optionalDependencies`. `devDependencies` never reach a consumer and are left as they
+are.
 
 ## What it guarantees
 
 - A prerelease can never reach `latest` by being published as it is: a `package.json` holding one is
   refused on every channel.
 - N is one above the highest on npm for that target and channel, so a rerun does not repeat a version.
+- An alpha or an rc depends on exactly the versions of its siblings it was published with
+  (`"@umber-style/core": "0.9.1-alpha.1"`): `pnpm publish` writes `workspace:*` as the exact version. A
+  stable release keeps `workspace:^`, published as `^<version>`, so a package can be patched alone.
 - Order puts a dependency before its dependents, so a dependent never points at a version not yet on npm.
-- With `--dry-run` it prints what would be published (`name: old -> new` on stderr) and writes no file.
+- With `--dry-run` it prints what would be published (`name: old -> new`, and `name: depends on the exact
+  version of <siblings>`, on stderr) and writes no file.
 - Only `PKGS=...` goes to stdout, so `>> "$GITHUB_ENV"` is safe; the messages go to stderr.
 
 ## Decisions
@@ -62,9 +74,23 @@ consumer.
   is looked up on `PATH`.
 - `all` is every publishable package, and with it a package already released is skipped rather than an
   error (`--skip-released`).
+- **A prerelease pins its siblings** ([#106](https://github.com/soroush-tech/umber-style/issues/106)). A caret
+  on a prerelease, `^0.9.1-alpha.0`, also matches `0.9.1-rc.0`, since `rc` sorts after `alpha`: an app that
+  installed `@umber-style/react@0.9.1-alpha.0` got the core of the rc, of another design, and its types
+  broke. An exact version takes only the prerelease the package was built and tested with. The nested copy
+  that an exact version brings when a sibling is patched alone (the reason for `workspace:^`) does not
+  apply: a prerelease is installed as one family on one tag.
+- Only the packages of the run are pinned. A dependency outside the run that is pointed at its prerelease is
+  not published by the run, so its ranges are left; `smoke-packed.mjs` accepts `workspace:*` in a package
+  whose version is a prerelease and checks that the tarball holds the exact version.
+- The rewrite is in its own module, `exact-siblings.mjs`, tested at 100% by `exact-siblings.test.mjs`
+  (`pnpm test:scripts`); this script, which reads the registry, only calls it.
 
 ## Limits
 
 - A registry answer other than 200 or 404 fails the run.
-- It has no test file; the doc `docs/releasing.md` lists `--dry-run` as one of the checks made before the
-  workflow ever ran.
+- It has no test file of its own (the pin has, in `exact-siblings.test.mjs`); the doc `docs/releasing.md`
+  lists `--dry-run` as one of the checks made before the workflow ever ran.
+- A named run that publishes one package pins it to the newest prerelease of each sibling outside the run
+  on the same channel, as it is on npm: the tarball test packs the sibling from the checkout, not that
+  prerelease.
