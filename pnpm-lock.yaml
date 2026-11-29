@@ -188,11 +188,53 @@ importers:
         specifier: ~7.0.2
         version: 7.0.2
 
+  fixtures/register-bridge/chain-app:
+    dependencies:
+      '@umber-fixtures/register-bridge-design':
+        specifier: workspace:*
+        version: link:../design
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
+  fixtures/register-bridge/design:
+    dependencies:
+      '@umber-fixtures/register-bridge-styling':
+        specifier: workspace:*
+        version: link:../styling
+      '@umber-style/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
   fixtures/register-bridge/lib:
     dependencies:
       '@umber-style/react':
         specifier: workspace:*
         version: link:../../../packages/react
+
+  fixtures/register-bridge/styling:
+    dependencies:
+      '@umber-style/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
 
   fixtures/shared:
     dependencies:

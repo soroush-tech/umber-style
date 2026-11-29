@@ -4,5 +4,5 @@ export const light = { palette: { primary: '#0000ff' }, space: [0, 4], onlyLight
 export const dark = { palette: { primary: '#ffffff' }, space: [0, 4], onlyDark: 'dark' }
 export const themes = { light, dark }
 
-/** What the theme of every API is in this case: the union of the themes. */
-export type Expected = typeof light | typeof dark
+/** What the theme of every API is in this case: one shape, with the keys that both themes have. */
+export type Expected = { readonly _theme?: never; palette: { primary: string }; space: number[] }

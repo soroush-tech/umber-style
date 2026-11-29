@@ -110,17 +110,28 @@ export interface ThemedSheet<K extends string, T> {
 }
 
 /**
- * The shape of the theme of an app. It has no members of its own (the optional one below only keeps it
- * from being empty): an app adds its own by merging, with
- * `declare module '@umber-style/core' { interface Theme extends MyTheme {} }`.
+ * The members that `Register` gives `Theme`: one object with the keys that every registered theme has,
+ * each typed with the union of the themes' values, else none. The mapped type reads the themes through
+ * an indexed access, not a type parameter, so it does not distribute over the union of the themes.
  */
-export interface Theme {
+type RegisteredShape = Register extends { themes: infer Themes }
+  ? { [K in keyof Themes[keyof Themes]]: Themes[keyof Themes][K] }
+  : Record<never, never>
+
+/**
+ * The shape of the theme of an app, the theme type of every API. It has no members of its own (the
+ * optional one below only keeps it from being empty): it takes those of the themes an app registers in
+ * `Register`, and an app adds its own by merging, with
+ * `declare module '@umber-style/core' { interface Theme extends MyTheme {} }`. A declaration file names
+ * it, so what an app merges or registers reaches every type that a package wrote with it.
+ */
+export interface Theme extends RegisteredShape {
   readonly _theme?: never
 }
 
 /**
  * The registry of an app: the one place that names its themes. An app fills it once, with a record of
- * its themes, and every API types its `theme` from them:
+ * its themes, and `Theme` takes their shape:
  * `declare module '@umber-style/core' { interface Register { themes: typeof themes } }`. A library does
  * it for its apps with `interface Register extends LibraryRegister {}` in a `declare module` of a
  * package it depends on. It has no members of its own (the optional one below only keeps it from being
@@ -129,13 +140,3 @@ export interface Theme {
 export interface Register {
   readonly _register?: never
 }
-
-/**
- * The theme type of every API: the union of the values of `Register['themes']` when `Register` has
- * `themes`, else `Fallback`, a `Theme` interface (the binding's own, for a binding). `Register` wins
- * when both are filled. It is one conditional type on a type with no type parameter, so the checker
- * evaluates it once.
- */
-export type ResolvedTheme<Fallback = Theme> = Register extends { themes: infer Themes }
-  ? Themes[keyof Themes]
-  : Fallback

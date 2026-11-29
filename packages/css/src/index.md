@@ -42,6 +42,7 @@ flowchart TD
 
 ## Decisions
 
+- The types of the core that the declarations of the package name (`Cache`, `CacheOptions`, `GlobalStyleObject`, `KeyframesSteps`, `Sheet`, `StyleObject`, `UmberSheet`, `WebStyleObject`) are re-exported with the ones apps import (#108), so a library that depends on this package alone and hands `css` on as a value has declarations it can resolve.
 - The shared state lives in the core (`readSharedState`), which every copy also shares, so the package
   needs no global of its own.
 - The instance's members are exported as separate names instead of one object, so an app imports `css`

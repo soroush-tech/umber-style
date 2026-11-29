@@ -1,6 +1,9 @@
 import { extractPageStyleParts, type Cache } from '@umber-style/core'
 import { createNonceAttribute } from '@umber-style/core/internal'
 
+/** The cache that `createInstance` takes, named by its declarations (#108). */
+export type { Cache }
+
 /** The CSS of one key of a page, and the ids it covers. */
 export interface StyleChunk {
   /** `<key>-global` for the rules that no class stands for, `<key>` for the rules of the classes. */

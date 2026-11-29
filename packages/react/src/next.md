@@ -50,6 +50,7 @@ flowchart TD
 
 ## Decisions
 
+- `UmberCache`, the type of `cache`, is re-exported here (#108): a library that hands `StyleRegistry` on names it through this entry. The entry is checked on its own declarations, not on the types it shares with the main entry (`scripts/public-types.md`).
 - `cache` is optional. With it the client components below use that cache, as under the registry an app
   writes by hand, and the output is the same as that registry's, with `data-umber-registry` on the element
   (`next.test.tsx`). Without it they keep the engine's own cache, which lives as long as the server, so its

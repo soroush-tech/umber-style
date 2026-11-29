@@ -5,7 +5,7 @@
 `createCache({ key, ...options })` makes the engine's cache (`createCache` of `@umber-style/core`) with `key`
 as its prefix, and adds the members that server-rendering set-ups read: `key`, `compat`, `inserted`,
 `registered` (also readable by class name), `sheet` (the style elements of the key) and `insert`. It
-re-exports the types `SerializedRule`, `UmberCache` and `UmberSheet` of the core. `createCache` is the
+re-exports the types `CacheOptions`, `SerializedRule`, `UmberCache` and `UmberSheet` of the core (every type of the core its declarations name, #108). `createCache` is the
 default export of `@umber-style/cache` and a named one.
 
 ## Why it exists

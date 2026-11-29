@@ -11,7 +11,7 @@ server render of a styled component, the animated entry of React Native (over a 
 library: the entry and its subpath of the umbrella are one value, and it translates a shorthand), the
 Next.js registry entry of React (`@umber-style/react/next`, over a stand-in of `next`: the entry and its
 subpath of the umbrella, `umber-style/react/next`, are one component), the export
-conditions, and that TypeScript resolves the declarations. It prints `ok` or `FAIL` for each check, exits 1 if any failed, and
+conditions, that every entry exports each type of the core that its declarations name (`public-types.mjs`, #108), and that TypeScript resolves the declarations. It prints `ok` or `FAIL` for each check, exits 1 if any failed, and
 removes the folder unless `--keep` is given.
 
 ## Why it exists
@@ -27,10 +27,12 @@ anything reaches npm, by `.github/workflows/cd-packages.yml` after `scripts/prer
 
 ```mermaid
 flowchart TD
-  s0["each sibling range in source is workspace:^"] --> dist{"every packages/dir/dist exists?"}
+  s0["each sibling range in source is workspace:^, or workspace:* in a package whose version is a prerelease"] --> dist{"every packages/dir/dist exists?"}
   dist -->|no| stop["say run pnpm build, exit 1"]
   dist -->|yes| s1["1: pnpm pack each, extract, inspect"]
-  s1 --> s2["2: consumer folder: tarballs, a react-native stand-in, a react-native-reanimated stand-in, a next stand-in, npm install with overrides"]
+  s1 --> types{"every entry exports each type of the core its declarations name?"}
+  types -->|no| f0["FAIL, naming the types"]
+  types -->|yes| s2["2: consumer folder: tarballs, a react-native stand-in, a react-native-reanimated stand-in, a next stand-in, npm install with overrides"]
   s2 --> one{"a nested copy of the core?"}
   one -->|yes| f1["FAIL"]
   one -->|no| s3["3: node check.mjs and check.cjs"]
@@ -40,8 +42,9 @@ flowchart TD
   keys --> s3a["3a: node next.cjs: StyleRegistry from require renders its children, the umbrella gives the same"]
   s3a --> s3b["3b: node interop.cjs for each entry of NAMED_DEFAULTS"]
   s3b --> s4["4: conditions.mjs and conditions.cjs under none, react-server, react-native"]
-  s4 --> s5["5: tsc on four tsconfigs"]
-  s5 --> end1{"any FAIL?"}
+  s4 --> s5["5: tsc on one tsconfig for each program"]
+  s5 --> s5b["5b: the register chain: build the styling and design layers, put them in node_modules, tsc the app twice"]
+  s5b --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]
 ```
@@ -49,7 +52,7 @@ flowchart TD
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
 `/src/` in the manifest; `LICENSE` and `README.md` present; no `workspace:` left; each sibling published
-as `^<its version>`; nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
+as `^<its version>`, or as the exact version where the source has `workspace:*` (a prerelease); nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
@@ -70,7 +73,22 @@ condition scripts with `--conditions=react-server` and `--conditions=react-nativ
 that imports the default exports by name), `server.ts` (custom condition
 `react-server`), `strict.ts` (the strict switch of `StyleTypeOptions`) and `next.ts` (bundler: the props
 of `StyleRegistry` with a cache of `@umber-style/cache`, from the entry and from the umbrella) with
-`skipLibCheck` off. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
+`skipLibCheck` off. Each program that merges a module declaration has a tsconfig of its own, since a
+declaration is global to its program: `bridge/app.ts` (a library merges its registry into `Register`, the
+app fills it), `registered.ts` (`Register` of the core filled: the theme of every binding and of the
+umbrella has the shape of the themes, and `themeClass` and `when` of each take a theme of the app),
+`augmented.ts` (a theme merged into `Theme` of the core: `themeClass` and `when` of each take it, and a key
+it lacks is an error), and `fallback/registered.ts` and `fallback/default.ts`, over `fallback/lib.d.ts`,
+the library of `fixtures/register-bridge/lib/fallback.d.ts`, which merges `Register` and a built-in theme
+into `Theme` only while no themes are registered (an app that registers its themes reads their keys and not
+the library's; one that registers none reads the library's). The `themeClass` and `when` checks fail on the
+declarations of 0.9.0, which wrote their theme as `{ readonly _theme?: never }`. Step 5b copies the three
+layers of the register chain of `fixtures/register-bridge` (`styling`, `design`, `chain-app`, without
+their `node_modules` and `dist`) into the consumer, builds the declarations of the two libraries with the
+consumer's TypeScript (their own tsconfigs, `skipLibCheck` off), copies each `package.json` and `dist` into
+`node_modules/@umber-fixtures/`, as an install would, and compiles the app's two programs: with its themes
+registered in the design-system layer (`tsconfig.json`) and with none (`tsconfig.default.json`). A layer
+that does not build fails its check and the app is not compiled. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
 the stand-in of `next`, and requires `umber-style/react/next` for the same component; neither is
 imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
 
@@ -116,6 +134,11 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - Relative paths for `tar`: a drive letter in an argument makes GNU tar look for a remote host.
 - `workspace:^` for siblings is checked in the source: an exact version would nest a second copy of a
   sibling under a package when that sibling is released alone.
+- In the release workflow it runs after `prerelease-versions.mjs`, which pins the siblings of each package
+  of an alpha or rc run to `workspace:*` (#106). So `workspace:*` is accepted in a package whose version
+  is a prerelease, and its tarball must then hold the exact version; a package with a release version
+  must still have `workspace:^`. A package outside the run whose version was pointed at a prerelease
+  keeps `workspace:^`, which is accepted too.
 - Versions of `react`, `react-dom`, `vue`, `typescript` and the types are read from the devDependencies of
   the workspace packages, so the consumer uses the same ones.
 
@@ -129,5 +152,12 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - The React Native binding runs only against the stand-in, and the animated entry only against a stand-in of
   the animation library with its four functions: what the library does with the style is not checked here.
 - It has no test file.
+- The register chain is compiled from a flat npm install, where a library resolves every package, so
+  TypeScript names the core in the declarations of its layers there (they would build with no dependency
+  on it, but they do not prove it). The strict resolution is proven by the workspace typecheck: the layers
+  list no core, `skipLibCheck` is off and they fail when a declaration names it. Here the guarantee is
+  the export check: every type the core would be named by is exported by the binding.
+- The public-types check reads names, not types (`public-types.md`); `SECONDARY_ENTRIES` is a list of
+  entry names, and a new secondary entry of a package has to be added to it.
 - `tarballs` are matched to a package by "the first `.tgz` not yet used", which relies on `pnpm pack`
   writing one new file per call.

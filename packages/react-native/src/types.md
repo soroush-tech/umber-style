@@ -7,7 +7,7 @@ Types only: the public shapes of the React Native binding. The main one is `Nati
 props of the components (`ThemeProviderProps`, `CacheProviderProps`, `ThemeScopeProps`, `GlobalProps`), the
 `styled` and `css` types, `NativeStyleSheet`, and the wrappers of `withTheme` and `withStyle`
 (`WrappedComponent` and `StyleWrapper`, the same types as in the React binding, and `PropsTaking`,
-re-exported from `@umber-style/core/internal`). It also holds the contract between the binding and its
+re-exported from the core). It also holds the contract between the binding and its
 animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`. There is no run-time
 code.
 
@@ -23,8 +23,7 @@ lengths are numbers) and where it is given as written (`T`). `createStyle.ts`, `
 
 ```mermaid
 flowchart TD
-  reg["AppTheme: ResolvedTheme, the themes of Register else the core Theme"] --> t["theme shape T"]
-  t --> ns["NativeStyle of T"]
+  t["theme shape T"] --> ns["NativeStyle of T"]
   ns --> rd["what reads the theme gets NativeTheme of T"]
   ns --> tk["what takes a theme takes T"]
   rd --> r1["useTheme, withTheme, ThemeContext, style functions, sheet functions"]
@@ -74,7 +73,7 @@ flowchart TD
 
 ## Decisions
 
-- `AppTheme` is `ResolvedTheme` of the core: the union of the themes in `Register`, else the core's `Theme` (this binding has no `Theme` of its own). The default style is typed with it. It is exported so that a declaration can name it (`index.md`).
+- Every type of the core that the declarations of this package name is re-exported here (#108): a library that depends on the binding alone and hands an API on as a value gets declarations that name these types, and a package manager that lets a package see only what it lists cannot resolve them through `@umber-style/core`. TypeScript names a type through a re-export it can reach, so the binding is that path. `pnpm smoke:packed` lists what the built declarations name from the core and the entry does not export (`scripts/public-types.md`), and fails on one. `Theme` is the core's: this binding has no theme type of its own, and its default style names it. `PropsTaking` and `WrapperOwnStatics` come from the main entry of the core.
 - `ThemeProviderProps` accepts `className` and `isRoot` and never renders an element: the provider is
   invisible on the tree.
 - The state props are on every styled component, not only on one whose styles name a state: the type of a

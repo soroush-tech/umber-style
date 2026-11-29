@@ -1,0 +1,6 @@
+{
+  // An app that registers no themes is a program of its own: a module augmentation is global to the
+  // program.
+  "extends": "./tsconfig.json",
+  "include": ["default"]
+}

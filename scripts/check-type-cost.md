@@ -2,32 +2,45 @@
 
 ## What it does
 
-Compiles two TypeScript programs of `packages/react/type-cost/` with the TypeScript of
-`@umber-style/react`, reads the number of instantiations and types from `--extendedDiagnostics`, and
-fails when the difference between them is over `INSTANTIATION_BUDGET` (164,000). The first program is a
-design system (`tsconfig.json`, which holds `designSystem.tsx`); the second (`tsconfig.engine.json`,
-`engineOnly.ts`) imports the same modules of the engine and does nothing with them.
+`node scripts/check-type-cost.mjs <react|register-chain>` compiles two TypeScript programs of one fixture
+with the TypeScript of the fixture's package, reads the number of instantiations and types from
+`--extendedDiagnostics`, and fails when the difference between them is over the fixture's budget. The
+first program is the fixture; the second imports the same modules and does nothing with them.
+
+| Name             | Fixture                                                                                   | Baseline                                                 | Budget  | Run by                                |
+| ---------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------- | ------------------------------------- |
+| `react`          | a design system, `packages/react/type-cost/designSystem.tsx` (`tsconfig.json`)            | `engineOnly.ts` (`tsconfig.engine.json`)                 | 164,000 | the typecheck of `@umber-style/react` |
+| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`) | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 17,100  | the typecheck of that app             |
 
 ## Why it exists
 
 The types of the React binding can grow expensive for the checker as shapes get deeper. A count of
 instantiations is the same on every run for one version of TypeScript and of `@types/react`, where a time
-is not, so it can be a gate. The typecheck script of `packages/react` ends with it. The page
-`docs/typed-styles.md` ("How the cost of the types is kept") explains the cost and the budget.
+is not, so it can be a gate. The page `docs/typed-styles.md` ("How the cost of the types is kept")
+explains the cost and the budgets.
+
+The second fixture is the end of a chain of three packages
+([#107](https://github.com/soroush-tech/umber-style/issues/107)): an app that reads its registered themes
+through the built declarations of a styling layer and of a design-system layer, by every API. A change
+to `Register`, `Theme` or the types the layers infer that makes that read costly fails here, where the
+design system of the first fixture would not see it: that fixture has no registry and no layer.
 
 ## The logic
 
 ```mermaid
 flowchart TD
-  find["find tsc through packages/react"] --> a["compile tsconfig.json: --extendedDiagnostics --singleThreaded"]
-  find --> b["compile tsconfig.engine.json, same flags"]
+  name["the fixture named by the argument"] --> known{"react or register-chain?"}
+  known -->|no| unknown["print the names, exit 1"]
+  known -->|yes| find["find tsc through the fixture's package"]
+  find --> a["compile the fixture: --extendedDiagnostics --singleThreaded"]
+  find --> b["compile the baseline, same flags"]
   a --> ok1{"exit status 0?"}
   b --> ok2{"exit status 0?"}
   ok1 -->|no| throw["print its output, throw 'does not compile'"]
   ok2 -->|no| throw
   ok1 -->|yes| count["read Instantiations and Types"]
   ok2 -->|yes| count
-  count --> diff["design system minus engine only"]
+  count --> diff["fixture minus baseline"]
   diff --> budget{"instantiations <= budget?"}
   budget -->|yes| pass["print the cost, exit 0"]
   budget -->|"no, or not a number"| fail["print the pointer to docs/typed-styles.md, exit 1"]
@@ -38,24 +51,33 @@ too.
 
 ## The data
 
-- `INSTANTIATION_BUDGET = 164_000`: about 20 percent over the 136,522 that TypeScript 7.0.2 with
-  `@types/react` 19.3.0 counts. The form of the props before it counted 175,941. The comment says to set
-  it again, the same way, when either is upgraded.
+- `FIXTURES`: name -> what it is called in the output, the package whose `tsc` compiles it, the folder of
+  its tsconfigs, the program, the baseline and the budget.
+- Each budget is about 20 percent over what TypeScript 7.0.2 with `@types/react` 19.3.0 counts: 164,000
+  over 136,522 for `react` (the form of the props before it counted 175,941), 17,100 over 14,261 for
+  `register-chain`. The comment says to set them again, the same way, when either is upgraded.
 
 ## What it guarantees
 
 - A single-threaded compile: with several checkers a type two files need is counted once in each and the
   split of files moves the total.
-- The engine's own source is subtracted, so the number is the cost of the design system's shapes.
+- The baseline is subtracted, so the number is the cost of the fixture's shapes. In the workspace the
+  programs of the chain compile the engine from its source (about 173,000 instantiations of the 187,518
+  that the app's program counts), which the baseline holds too.
 - Output of a failed compile is printed before the error is thrown.
 
 ## Decisions
 
 - Instantiations are the budget, not time or memory.
 - The budget is a number set by hand with a margin, not computed.
+- The chain is measured by the typecheck of its app, not of `@umber-style/react`: the app reads the
+  built declarations of the two layers, which `pnpm typecheck` writes first, in the order of the
+  dependencies.
 
 ## Limits
 
-- It measures one fixture; a shape the fixture lacks is not measured (`docs/typed-styles.md` says so).
-- A new TypeScript or `@types/react` version changes the count and needs the budget set again.
+- It measures two fixtures; a shape neither has is not measured (`docs/typed-styles.md` says so).
+- The chain is measured in the workspace, where the layers read the engine's source; from the tarballs
+  (`pnpm smoke:packed`) it is checked but not measured.
+- A new TypeScript or `@types/react` version changes the counts and needs the budgets set again.
 - It has no test file.

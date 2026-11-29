@@ -5,12 +5,12 @@ Build: both (types only; it has no runtime code).
 ## What it does
 
 It holds the public types of the binding: the options (`StyleOptions`, `DefaultStyleOptions`,
-`ServerStyleOptions`, `StyledOptions`), the theme (`Theme`, and `AppTheme`, the theme type of the default style), the styled component types (`Styled`,
+`ServerStyleOptions`, `StyledOptions`), the theme (`Theme`), the styled component types (`Styled`,
 `StyledComponent`, `CreateStyledComponent`, `StyledStatics`, `StyleProp`, `SheetStyleProp`, `PropsOf`),
 the props of the
 components (`ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`,
 `GlobalProps`), the setter of `useStyleValue` (`StyleValueSetter`), the wrappers of `withTheme` and
-`withStyle` (`WrappedComponent`, `StyleWrapper`, and `PropsTaking`, re-exported from `@umber-style/core/internal`), and the shape of a whole style (`Style`, `WebStyle`, `ServerStyle`). It re-exports the style
+`withStyle` (`WrappedComponent`, `StyleWrapper`, and `PropsTaking`, re-exported from the core), and the shape of a whole style (`Style`, `WebStyle`, `ServerStyle`). It re-exports the style
 types of the core that an app annotates with, `StateName` and `StateKey` of the state keys among them.
 
 ## Why it exists
@@ -24,7 +24,6 @@ app augments one `Theme`.
 ```mermaid
 flowchart TD
   core["types of @umber-style/core"] --> theme["Theme extends core Theme"]
-  theme --> app["AppTheme: ResolvedTheme of Theme, so Register wins over Theme"]
   core --> reexp["re-exported style types"]
   theme --> styleNode["Style T,E: what every platform has, withTheme and withStyle among it"]
   styleNode --> wrapped["WrappedComponent C,Name: props of C with ref, minus Name; statics of C"]
@@ -36,13 +35,8 @@ flowchart TD
 
 ## The data
 
-- `Theme` extends the core's `Theme`; an app augments it with `declare module '@umber-style/react'` or, for
+- `Theme` extends the core's `Theme`, so it has the shape of the themes an app registers in `Register` (`types.md` of the core). `Register` is re-exported from the core, so a library merges into it with `declare module '@umber-style/react'`. An app augments `Theme` with `declare module '@umber-style/react'` or, for
   every binding, `'@umber-style/core'`.
-- `AppTheme` is `ResolvedTheme<Theme>`: the union of the themes in `Register`, else `Theme`. It is the default
-  theme of `Interpolation`, `CreateStyled`, `CreateStyledComponent` and `DefaultStyleOptions`, and the one the
-  default style is typed with. It is exported, not local, so that a declaration can name it: one that cannot
-  prints the type it is when the package is built (`Theme`), whatever an app registers later. `Register` is
-  re-exported from the core, so a library merges into it with `declare module '@umber-style/react'`.
 - `StyleProp` takes sheet entries, handles (`ThemedEntry`), style objects, React's `CSSProperties` (not with
   `isStrict`), arrays, and falsy values.
 - `SheetStyleProp` takes sheet entries only (#89): an entry, a handle, `false`, `null`, `undefined` and
@@ -72,6 +66,7 @@ flowchart TD
 
 ## Decisions
 
+- Every type of the core that the declarations of this package name is re-exported here (#108): a library that depends on the binding alone and hands an API on as a value gets declarations that name these types, and a package manager that lets a package see only what it lists cannot resolve them through `@umber-style/core`. TypeScript names a type through a re-export it can reach, so the binding is that path. `pnpm smoke:packed` lists what the built declarations name from the core and the entry does not export (`scripts/public-types.md`), and fails on one. `PropsTaking` and `WrapperOwnStatics` come from the main entry of the core, not from `@umber-style/core/internal`, which is not for apps.
 - Props are not inferred from the values of a template: a styled component among them is a selector.
 - `_Props` of `StyledOptions` changes nothing; it lets a wrapper name `StyledOptions<ComponentProps<C>>`.
 

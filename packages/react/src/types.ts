@@ -29,6 +29,7 @@ import type {
   KeyframesSteps,
   LiveValue,
   ObjectSheet,
+  PropsTaking,
   SchemeKey,
   SchemeName,
   SerializedStyles,
@@ -40,21 +41,39 @@ import type {
   StyleTypeOptions,
   TemplateValue,
   Theme as CoreTheme,
-  ResolvedTheme,
   ThemedEntries,
   ThemedEntry,
   ThemeInput,
   ThemeKey,
   WebStyleObject,
+  WrapperOwnStatics,
 } from '@umber-style/core'
-import type { PropsTaking, WrapperOwnStatics } from '@umber-style/core/internal'
 
-/** The style types of the core that an app annotates with or uses `satisfies` with. */
+/**
+ * The style types of the core that an app annotates with or uses `satisfies` with, and every type of the core
+ * that the declarations of this package name: a library that depends on this binding alone can hand on an API
+ * as a value, and its declarations name these types through this package (#108).
+ */
 export type {
   AlphaColor,
+  BindingOptions,
+  Cache,
+  ColorScheme,
   ComponentSelector,
   CSSObject,
   CssArgument,
+  DeepPartial,
+  DeepPartialObject,
+  Engine,
+  GlobalStylesInput,
+  KeyframesInput,
+  KeyframesOptions,
+  ObjectSheet,
+  PropsTaking,
+  SheetStyles,
+  StyleInput,
+  StylerOptions,
+  WrapperOwnStatics,
   InterpolationResult,
   Keyframes,
   SerializedStyles,
@@ -109,26 +128,19 @@ export interface Theme extends CoreTheme {
 }
 
 /**
- * The theme of the default style: the union of the themes that the app registers in `Register`, else
- * this binding's `Theme`. What `useTheme`, `withTheme`, `StyleSheet`, `styled`, `Global`, `globalStyles`,
- * `keyframes` and `ThemeProvider` of the default style read.
- */
-export type AppTheme = ResolvedTheme<Theme>
-
-/**
  * A style in any form that `styled` takes: a style object, a `css()` result or a sheet entry, a function
  * of the props and the theme, nothing, or a list of them. The core's `Interpolation`, with this binding's
  * `Theme` unless another is given.
  */
-export type Interpolation<Props = unknown, T = AppTheme> = CoreInterpolation<Props, T>
+export type Interpolation<Props = unknown, T = Theme> = CoreInterpolation<Props, T>
 
 /** The options of `createStyle(theme, options)`: those of the engine it makes, or the engine to use, and the server options. */
 export interface StyleOptions<T = never> extends BindingOptions<T>, ServerStyleOptions {}
 
 /** The options of `configure()`: those of `StyleOptions` for the engine of the default style, and its base theme. */
-export interface DefaultStyleOptions extends BindingOptions<AppTheme>, ServerStyleOptions {
+export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleOptions {
   /** The base theme, for an app that has no provider at all. */
-  theme?: AppTheme
+  theme?: Theme
 }
 
 /**
@@ -301,7 +313,7 @@ export interface CreateStyledComponent<
   ComponentProps extends object,
   SpecificComponentProps extends object = object,
   JSXProps extends object = object,
-  T = AppTheme,
+  T = Theme,
 > {
   // Three forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
@@ -376,7 +388,7 @@ export interface StyledCall<T> {
 export type Styled<T> = StyledCall<T> & StyledTags<T>
 
 /** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */
-export type CreateStyled<T = AppTheme> = Styled<T>
+export type CreateStyled<T = Theme> = Styled<T>
 
 /** `css()`: one style made once and passed around, from styles or from a tagged template. */
 export interface CssFunction {
@@ -460,9 +472,6 @@ export interface WebThemeProviderProps<T> extends ThemeProviderProps<T> {
   /** The element of the wrapper of a nested provider. Default 'div'. */
   readonly as?: string
 }
-
-/** The props of a component that `withTheme` and `withStyle` take, made in the core. */
-export type { PropsTaking }
 
 /**
  * A component that `withTheme` or `withStyle` made from the component `C`: it takes the props of `C` and

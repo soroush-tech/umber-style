@@ -1,0 +1,21 @@
+{
+  // Built, not only checked: the declaration emit writes dist/, which the design layer reads as an
+  // installed library would.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "skipLibCheck": false,
+    "types": [],
+    "jsx": "react-jsx"
+  },
+  "include": ["src"]
+}

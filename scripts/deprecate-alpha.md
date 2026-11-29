@@ -4,7 +4,7 @@
 
 For every publishable package it reads the registry document, finds each version `X.Y.Z-alpha.N` whose
 `X.Y.Z` is on npm and that is not already deprecated, and deprecates it with the message
-`Prerelease - use <name>@^X.Y.Z` through `npm deprecate`, asking for npm's one-time code. An alpha whose
+`Prerelease - use <name>@^X.Y.Z`. The listing, the one-time code and `npm deprecate` are `runDeprecations` of `npm-deprecate.mjs`, shared with `deprecate-version.mjs`. An alpha whose
 release is not on npm yet is left alone and listed. `--dry-run` lists and stops.
 
 ## Why it exists
@@ -12,7 +12,7 @@ release is not on npm yet is left alone and listed. `--dry-run` lists and stops.
 After a stable release the alphas are noise on npm: this points each at its release. It is the
 `deprecate-alpha` script of the root `package.json` (`pnpm deprecate-alpha`), run by hand after a stable
 release. `docs/releasing.md` describes it. It never touches an rc, nor a `0.0.0-stage`, because only the
-`alpha` pattern matches.
+`alpha` pattern matches; `pnpm deprecate-version` deprecates one named version (`deprecate-version.md`).
 
 ## The logic
 
@@ -42,8 +42,8 @@ flowchart TD
 
 ## What it guarantees
 
-- Only a name that matches `NAME`, a version that matches `ALPHA` and a code that matches `OTP`
-  (6 to 8 digits) reach the shell.
+- Only a name that matches `NAME` (`npm-deprecate.mjs`), a version that matches `ALPHA` and a code
+  that matches `OTP` (6 to 8 digits) reach the shell.
 - A second run picks up what the first left: a deprecated version is skipped.
 - A package never published (404) has nothing to do; any other registry error throws.
 - With `--dry-run` nothing is changed and no prompt is made.

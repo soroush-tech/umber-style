@@ -55,9 +55,12 @@ A sibling in `dependencies` or `peerDependencies` is `workspace:^`, which pnpm p
 it was `workspace:*`, an exact version, so a patch released alone nested a second copy of the
 package under every dependent that pinned the older one; from 0.2.0 a package can be patched alone.
 A `devDependency` on a sibling stays `workspace:*`, and `pnpm smoke:packed` fails on any other form
-(`docs/releasing.md`). A prerelease publishes `^X.Y.Z-<channel>.N`, which takes the later
-prereleases of the same version and its release. The order, from each `package.json`'s
-`dependencies`:
+(`docs/releasing.md`). A prerelease depends on its siblings exactly: in an alpha or rc run,
+`scripts/prerelease-versions.mjs` turns each `workspace:` range of `dependencies`,
+`peerDependencies` and `optionalDependencies` of each package of the run into `workspace:*`, which
+pnpm publishes as the exact version (`"@umber-style/core": "0.9.1-alpha.1"`). A caret on a
+prerelease would take another channel: `^0.9.1-alpha.0` matches `0.9.1-rc.0` (#106). A stable run
+keeps `workspace:^`. The order, from each `package.json`'s `dependencies`:
 
 1. `core` and `is-prop-valid`, which depend on no sibling
 2. `cache`, `css`, `server`, `react-native`, `vue` - each depends on `core` alone (`server` uses

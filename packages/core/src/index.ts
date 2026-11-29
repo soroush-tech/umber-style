@@ -22,6 +22,7 @@ export {
   type StyleOptions,
 } from './cache'
 export * from './calc'
+export type { PropsTaking, WrapperOwnStatics } from './createComponentWrappers'
 export * from './createEngine'
 export { isDevelopment } from './devChecks'
 export {

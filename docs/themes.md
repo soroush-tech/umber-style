@@ -213,7 +213,7 @@ A merge keeps every own member of an object, with its descriptor: a helper funct
 
 ## Typing your theme
 
-A style function's `theme` needs a type. There are three ways: `createStyle(theme)` infers it, `Register` names the themes of the app once for every API, and the interface `Theme` is the older way to give the shape. The first can be mixed with either of the others.
+A style function's `theme` needs a type. There are three ways: `createStyle(theme)` infers it, the interface `Theme` gives the shape, and `Register` names the themes of the app once, which give `Theme` its shape. The first can be mixed with either of the others, and the other two with each other.
 
 ### Way 1: `createStyle(theme)` infers it
 
@@ -229,7 +229,7 @@ Export the returned functions from one module of your app and import them from t
 
 ### Way 2: direct imports and one module declaration
 
-The functions that `@umber-style/react` exports directly (`styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply`, `themeClass`, `when`, `whenScheme`, `configure`) share one engine that is made on first use, and their theme type is the interface `Theme` of the binding, which extends the interface `Theme` of `@umber-style/core`. Both are empty until you merge your theme into one of them, once:
+The functions that `@umber-style/react` exports directly (`styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply`, `themeClass`, `when`, `whenScheme`, `configure`) share one engine that is made on first use, and their theme type is the interface `Theme` of the binding, which extends the interface `Theme` of `@umber-style/core`. Both are empty until you merge your theme into one of them, once, or register your themes (way 3):
 
 ```tsx
 import { configure, styled, ThemeProvider, useTheme } from '@umber-style/react'
@@ -266,7 +266,7 @@ The same works with `@umber-style/vue` and `@umber-style/react-native`. The decl
 
 ### Way 3: `Register`, the themes of the app
 
-`Register` is an interface of `@umber-style/core` that an app fills once, with a record of its themes. The theme type of every API of the default style is then the union of the values of that record: `useTheme()`, `withTheme`, the `theme` of `StyleSheet.create((theme) => ...)`, of a function style of `styled`, of `Global`, `globalStyles` and `keyframes`, the argument of the function form of the `theme` of `ThemeProvider`, and what `Interpolation` reads. Every binding, `umber-style` and `@umber-style/css` re-export `Register`, so a file may merge into the module it imports from.
+`Register` is an interface of `@umber-style/core` that an app fills once, with a record of its themes. The interface `Theme` then takes their shape: the keys that every theme has, each typed with the union of the themes' values. Every API is typed with `Theme`, so it reads that shape: `useTheme()`, `withTheme`, the `theme` of `StyleSheet.create((theme) => ...)`, of a function style of `styled`, of `Global`, `globalStyles` and `keyframes`, the `theme` of `ThemeProvider` and its function form, `themeClass`, `when`, and what `Interpolation` reads. Every binding, `umber-style` and `@umber-style/css` re-export `Register`, so a file may merge into the module it imports from.
 
 ```ts
 export const light = { palette: { primary: '#0000ff' }, space: [0, 4] }
@@ -290,13 +290,23 @@ import { styled, useTheme } from '@umber-style/react'
 export const Box = styled('div')(({ theme }) => ({ color: theme.palette.primary }))
 
 export function Reader() {
-  return useTheme().palette.primary // the theme is typeof light | typeof dark
+  return useTheme().palette.primary // the theme is Theme: { palette: { primary: string }; space: number[] }
 }
 ```
 
-The theme is the union, so a member that every theme has is read as it is, and a key that only one of them has (`onlyDark` above) is an error where it is read: narrow the theme, or give every theme the key. The `theme` of a provider takes any of the themes, or a part of one. The declaration costs one conditional type, which the checker evaluates once.
+A member that every theme has is read with the union of the themes' values (`mode: 'light' | 'dark'` for two themes with `mode` as a literal), and a key that only one of them has (`onlyDark` above) is not a key of `Theme`: it is an error where it is read. Give every theme the key. The `theme` of a provider takes any of the themes, or a part of one.
 
-When `Register` has no `themes`, the theme of every API is the interface `Theme`, as before: way 2 keeps working. When an app fills both, `Register` wins, and the members of `Theme` are not read by the APIs of the default style.
+The themes give `Theme` its shape, and a declaration file writes `Theme` by name. So a library that wraps an API with no annotation (`export const useDsTheme = () => useTheme()`, `export const Box = styled('div')`, `export const styled = umber.styled`) keeps the app's themes: its declaration says `() => Theme`, and `Theme` is read again in the app's program.
+
+When `Register` has no `themes`, `Theme` has the members that an app merges into it, as before: way 2 keeps working. When an app fills both, `Theme` has the members of both: a member merged into `Theme` that no theme has is added (`fromTheme` below), and one that the themes have must be assignable to theirs, else the declaration is an error (`Interface 'Theme' incorrectly extends interface ...`).
+
+```ts
+declare module '@umber-style/core' {
+  interface Theme {
+    fromTheme: string
+  }
+}
+```
 
 The three cases are compiled by the type tests of `packages/umber-style/register-types/` (`theme`, `register` and `both`). A module declaration is global to a program, so each case is a program of its own (`tsconfig.theme.json`, `tsconfig.register.json`, `tsconfig.both.json`), for `@umber-style/react`, `@umber-style/react-native`, `@umber-style/vue` and `umber-style/react`; `packages/css/src/register.types.test.ts` compiles it for `@umber-style/css`.
 
@@ -327,14 +337,20 @@ declare module 'my-library' {
   }
 }
 
-const theme = useTheme() // typeof light | typeof dark
+const theme = useTheme() // Theme, with the shape of the themes
 ```
 
 The form that works is the one above: `declare module '@umber-style/react'`, the binding's re-export of `Register`, with the binding as a dependency of the library. It was compiled under pnpm, as a library and an app that are two packages (`fixtures/register-bridge/lib` and `fixtures/register-bridge/app`, the app listing the library alone; `pnpm typecheck` runs it), and from the packed tarballs by `pnpm smoke:packed`. The other bindings have the same re-export of `Register`, but a library over `@umber-style/vue`, `@umber-style/react-native` or `umber-style/react` was not compiled; a merge in `@umber-style/core`, which declares `Register`, was not needed and was not tried either.
 
+A chain of two libraries works the same way, with no annotation in either. `fixtures/register-bridge` holds one as three packages: a styling layer over `@umber-style/react` (`styling`), a design-system layer over it and the binding that bridges its own registry with the fallback form of the Limits below (`design`), and an app that depends on the design-system layer alone (`chain-app`). The two libraries are built with the declaration emit of TypeScript, and the app reads what they emitted, as an installed app does. Both depend on `@umber-style/react` and nothing else: a library depends on the binding it uses, since each binding exports every type of the core that its declarations name (and the umbrella, the CSS package, the cache and the server do the same), so what a library hands on as a value is named through the binding, which a package manager that lets a package see only what it lists can resolve; `pnpm typecheck` builds the two libraries under pnpm's install, with `skipLibCheck` off, and fails when a declaration they emit names `@umber-style/core`; `pnpm smoke:packed` checks from the tarballs that every entry of every package exports the types of the core that its declarations name. They hand the APIs on by `export { }`, as values (`export const useTheme = umber.useTheme`), in wrappers that call them (`() => umber.useTheme()`), as parts (`umber.styled('div')`, `umber.styled.span`), and in components with inferred and with hand-written props. Through each of these routes the app reads its themes in `useTheme`, `withTheme`, `withStyle`, `StyleSheet.create` (an object sheet, a function sheet, and their entries in the `style` prop), `styled` and its callbacks, `Global`, `globalStyles`, `keyframes`, the theme of `ThemeProvider` (an object and a function), `themeClass` and `when`; a key no theme has and a key only one theme has are errors, and an app that registers no themes reads the built-in theme of the design-system layer. `pnpm typecheck` compiles it in the workspace with `skipLibCheck` off and keeps a budget of its type cost ([How the cost of the types is kept](typed-styles.md#how-the-cost-of-the-types-is-kept)), and `pnpm smoke:packed` builds and compiles it again over the packed tarballs.
+
 ## Limits
 
-- Themes of different shapes are not compared. The theme of every API is the union of the themes of `Register`: a key that only one of them has is an error where it is read, and nothing checks that the themes agree (a key one of them lacks is found where it is read, not where `themes` is written).
+- Themes of different shapes are not compared. `Theme` has the keys that every theme of `Register` has: a key that only one of them has is an error where it is read, and nothing checks that the themes agree (a key one of them lacks is found where it is read, not where `themes` is written).
+- `Theme` is one shape, not the union of the themes, so it cannot be narrowed by one of its values: with `mode: 'light'` in one theme and `mode: 'dark'` in the other, `theme.mode` is `'light' | 'dark'`, but `if (theme.mode === 'dark')` does not make `theme.onlyDark` readable.
+- Themes typed with `Theme` itself (`const light: Theme = { ... }`) cannot be registered: `Theme` would take the shape of themes typed by `Theme`. The checker reports `Type alias 'RegisteredShape' circularly references itself` and `Type 'Theme' recursively references itself as a base type`, in the declaration files of the packages, so with `skipLibCheck` nothing is reported and `Theme` has none of the app's members. Type the themes by their values (`typeof light`) or by an interface of the app's own.
+- A library that registers the themes for its apps and also merges an interface of its own into `Theme` (`interface Theme extends LibraryTheme {}`) gives `Theme` two bases that both have a key, of different types, once an app registers its themes: `Interface 'Theme' cannot simultaneously extend types 'Theme' and 'LibraryTheme'`, reported in the declaration files of the binding and of the library (nothing with `skipLibCheck`). The shape of the registered themes is the first base and is the one read. A library that merges its interface only while no themes are registered (`interface Theme extends LibraryFallback {}`, with `type LibraryFallback = LibraryRegister extends { themes: unknown } ? Record<never, never> : LibraryTheme`) has no such error: an app that registers its themes reads their keys and not the library's, and an app that registers none reads the library's theme. That form is compiled with `skipLibCheck` off, for both apps, by `fixtures/register-bridge` (`lib/fallback.d.ts`, and the programs `tsconfig.fallback-registered.json` and `tsconfig.fallback-default.json` of its app, which `pnpm typecheck` runs) and from the packed tarballs by `pnpm smoke:packed`. The form that merges the interface directly was compiled only outside the tests of this repository.
+- The check that each binding exports the types of the core its declarations name reads the built declaration files and matches by name: a binding that exports its own type under the name of one of the core (`Theme` of the React binding extends the core's) passes it, and what a library built over `@umber-style/vue`, `@umber-style/react-native` or `umber-style` hands on as a value was not compiled without the core, as the chain over `@umber-style/react` was.
 - There is one registry for a program: a module declaration is global to it, so `Register` holds one `themes` record, and two apps compiled together share it. A library that merges its registry into `Register` gives every program that imports it that registry.
 - The functions that `createStyle(theme)` returns keep the type of that `theme`, not `Register`.
 - The shape that the first provider gave the engine stays after that provider unmounts (`engine.baseTheme`, and `engine.refs` made from it). Only what reads the theme with no provider forgets it. Give the theme to `createStyle(theme)` or `configure({ theme })` when the shape must not depend on which provider renders first.

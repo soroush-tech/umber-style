@@ -20,6 +20,19 @@ import {
   rejectFunctions,
 } from '@umber-style/core/internal'
 
+/** The types of the core that the declarations of this entry name: a library that hands on `createInstance` names them through this entry (#108). */
+export type {
+  Cache,
+  CacheOptions,
+  GlobalStyleObject,
+  KeyframesSteps,
+  Sheet,
+  StyleObject,
+  UmberCache,
+  UmberSheet,
+  WebStyleObject,
+}
+
 /** What `css` takes: style objects, class names, CSS text (a string with `:` or `{`), nothing (`false`, `null`, `undefined`, `''`, `true`), and lists of them, nested. */
 export type CssInput = WebStyleObject | string | boolean | null | undefined | readonly CssInput[]
 

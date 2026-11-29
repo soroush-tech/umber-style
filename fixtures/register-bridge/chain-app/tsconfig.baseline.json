@@ -1,0 +1,5 @@
+{
+  // Measured by scripts/check-type-cost.mjs only, never on its own.
+  "extends": "./tsconfig.json",
+  "include": ["baseline"]
+}

@@ -8,7 +8,7 @@ import type {
   GlobalStylesInput,
   KeyframesInput,
   KeyframesOptions,
-  ResolvedTheme,
+  PropsTaking,
   SchemeKey,
   SchemeName,
   StaticTemplateValue,
@@ -17,8 +17,8 @@ import type {
   ThemedEntry,
   ThemeInput,
   ThemeKey,
+  WrapperOwnStatics,
 } from '@umber-style/core'
-import type { PropsTaking, WrapperOwnStatics } from '@umber-style/core/internal'
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import type {
   NativeObjectSheet,
@@ -40,13 +40,6 @@ import type {
   ReactElement,
   ReactNode,
 } from 'react'
-
-/**
- * The theme of the default style: the union of the themes that the app registers in `Register`, else the
- * core's `Theme`. What `useTheme`, `withTheme`, `StyleSheet`, `styled`, `Global`, `globalStyles`,
- * `keyframes` and `ThemeProvider` of the default style read.
- */
-export type AppTheme = ResolvedTheme
 
 /**
  * The options of `createStyle`: the same as on the web, so one call runs on both, and `remBase`. Only
@@ -225,8 +218,34 @@ export type NativeStyleSheet<T> = Omit<typeof platformStyleSheet, 'create'> & {
     ThemedEntries<K, 'resolve' | 'prepare'>
 }
 
-/** The props of a component that `withTheme` and `withStyle` take, made in the core. */
-export type { PropsTaking }
+/**
+ * Every type of the core that the declarations of this package name: a library that depends on this
+ * binding alone can hand on an API as a value, and its declarations name these types through this
+ * package (#108).
+ */
+export type {
+  BindingOptions,
+  Cache,
+  ColorScheme,
+  DeepPartial,
+  DeepPartialObject,
+  GlobalInput,
+  GlobalStyles,
+  GlobalStylesInput,
+  KeyframesInput,
+  KeyframesOptions,
+  PropsTaking,
+  SchemeKey,
+  SchemeName,
+  StaticTemplateValue,
+  StylerOptions,
+  Theme,
+  ThemeInput,
+  ThemeKey,
+  ThemedEntries,
+  ThemedEntry,
+  WrapperOwnStatics,
+} from '@umber-style/core'
 
 /**
  * What `withStyle(sheet)` returns: it wraps a component whose `styles` prop takes `Styles`, the native

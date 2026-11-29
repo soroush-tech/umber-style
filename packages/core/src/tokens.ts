@@ -32,8 +32,15 @@ export interface TokenOptions {
 export type DeepPartial<T> = T extends (...args: never[]) => unknown
   ? T
   : T extends object
-    ? { [K in keyof T]?: DeepPartial<T[K]> }
+    ? DeepPartialObject<T>
     : T
+
+/**
+ * What `DeepPartial` is of an object: every key optional, at every depth. A name of its own, so that a
+ * declaration file writes `DeepPartialObject<Theme>` and not the members `Theme` has when a package is
+ * built: what an app merges into `Theme` or registers reaches it.
+ */
+export type DeepPartialObject<T> = { [K in keyof T]?: DeepPartial<T[K]> }
 
 /** What `createTokens` makes of a theme: its references, its declarations, and the views of other themes of its shape. */
 export interface Tokens<T> {

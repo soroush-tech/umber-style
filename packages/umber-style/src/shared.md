@@ -43,7 +43,6 @@ flowchart TD
 
 ## Decisions
 
-- `createDefaultStyle`, `ThemeContext`, `ThemeScope` and `useThemeClass` are typed with `AppTheme` of `sharedCommon.ts`, so the shared entry reads the themes that an app registers.
 - The platform differences are written in the doc comments of each declaration (what it does on the web,
   what on React Native) instead of two sets of types.
 

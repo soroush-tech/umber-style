@@ -14,7 +14,7 @@ import {
   type NativeTheme,
 } from '@umber-style/react-native'
 import { dark, light, type Expected } from '#case'
-import type { IsExpected } from './check'
+import type { IsExpected, Same } from './check'
 
 // Every API of the default style of the React Native binding reads the theme of the case. A component
 // reads it as React Native holds it, `NativeTheme`; a function that is given the theme before that
@@ -35,14 +35,14 @@ export const Box = styled(View)(({ theme }) => {
 
 export function Reader() {
   const theme = useTheme()
-  expectTypeOf<typeof theme>().toEqualTypeOf<NativeTheme<Expected>>()
+  expectTypeOf<Same<typeof theme, NativeTheme<Expected>>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return theme.palette.primary
 }
 
 export const sheet = StyleSheet.create((theme) => {
-  expectTypeOf<typeof theme>().toEqualTypeOf<NativeTheme<Expected>>()
+  expectTypeOf<Same<typeof theme, NativeTheme<Expected>>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { box: { backgroundColor: theme.palette.primary } }

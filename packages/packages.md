@@ -130,6 +130,10 @@ publishable package has:
   the patch within their range. `workspace:*` would publish the exact version, and a patch of one
   package would then nest a second copy of it under every dependent that pinned the older one.
   `pnpm smoke:packed` fails on any other form. A `devDependency` on a sibling stays `workspace:*`.
+  An alpha or rc is the exception, made by the release workflow and never committed:
+  `scripts/prerelease-versions.mjs` turns those ranges into `workspace:*` in its checkout, so a
+  prerelease depends on the exact prereleases of its siblings (a caret on `0.9.1-alpha.0` would also
+  take `0.9.1-rc.0`).
   `csstype` is a dependency of `core` because its declarations name it.
 - Keep every export condition of the source exports in `publishConfig.exports`, each split into
   `import` and `require` with their own `types`. The order of the conditions is part of the meaning
