@@ -10,6 +10,7 @@ import {
   createThemeClassName,
   createThemeId,
   hashString,
+  readThemeModes,
   resolveThemeInput,
 } from '@umber-style/core/internal'
 import { isInlineMode, type StyleSender } from './inlineStyles.server'
@@ -73,17 +74,16 @@ export function createThemeProvider<T extends object>(
     ...(lengthKeys && { lengthKeys }),
     ...(modes && { modes }),
   }).theme as SentTokens
-  // The tokens as sent with the marked paths the engine has seen so far (a theme sent as plain data has
-  // lost its marks, and the browser needs them for the same variables and classes): one object for each
-  // set of marks, which a payload holds once.
-  let sentMarks: { key: string; tokens: SentTokens } | undefined
+  // The tokens as sent with the `$modes` of the base theme (a theme a provider gives is read with them):
+  // one object for each `$modes` of the base theme, which a payload holds once.
+  let sentModes: { modes: object | undefined; tokens: SentTokens } | undefined
   const readSentTokens = (): SentTokens => {
-    const marks = engine.readMarks()
-    const key = JSON.stringify(marks)
-    if (sentMarks?.key !== key) {
-      sentMarks = { key, tokens: key === '{}' ? tokens : { ...tokens, marks } }
+    const modes = readThemeModes(engine.baseTheme)
+    if (sentModes === undefined || sentModes.modes !== modes) {
+      const themeModes = modes && (toPlainTheme(modes).theme as SentTokens['themeModes'])
+      sentModes = { modes, tokens: themeModes ? { ...tokens, themeModes } : tokens }
     }
-    return sentMarks.tokens
+    return sentModes.tokens
   }
   // The base theme as sent, one object for each base theme.
   let sentBase: { theme: T; sent: ScopeBase } | undefined
@@ -191,11 +191,7 @@ export function createThemeProvider<T extends object>(
       const ids = engine.findThemeIds(given).join(' ')
       return withNonce(readNonce(), (nonce) => {
         const made = sendStyles(collectStyleTexts(engine.cache, ids), nonce)
-        const scope = createElement(
-          ProviderScope,
-          { prefix, given: plain, tokenMarks: readSentTokens().marks },
-          children
-        )
+        const scope = createElement(ProviderScope, { prefix, given: plain }, children)
         return createElement(Fragment, null, ...stamped, ...made, scope)
       })
     }

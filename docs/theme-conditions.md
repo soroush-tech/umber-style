@@ -82,7 +82,7 @@ It matches below any element with that theme class, nested themes included, so i
 
 On React Native there are no classes. A condition is matched when the component renders:
 
-- `when(theme)` applies where the nearest provider was given that theme object. The comparison is by identity: the same object, not an equal one. With no provider above, the base theme given to `createStyle(theme)` or `configure({ theme })` counts.
+- `when(theme)` applies where the nearest provider was given that theme object. The comparison is by identity: the same object, not an equal one. With no provider above, the base theme given to `createStyle(theme)` or `configure({ serverTheme })` counts.
 - `whenScheme(scheme)` applies where the nearest provider with a `colorScheme` has it; with none above, the platform's colour scheme at render time.
 
 The matching parts are merged over the rest of the style, in order, on each render. A component that has a condition key reads the provider context; one without does not.
@@ -115,7 +115,7 @@ On the web a state key is not scoped: it is the selector written by hand for its
 - A conditional style applies to the descendants of the theme element, not to the element that carries the theme class. With the class on `<html>` this is the whole page below it.
 - The outermost provider, without `isRoot`, declares its theme on `:root` and gives no marker: below it and outside any nested provider, `when()` of its theme does not match and `whenScheme()` follows the system preference.
 - A condition inside a `::before` selector cannot take the guard that `whenScheme` needs for the system preference.
-- Call `when(theme)` after the base theme is known (`createStyle(theme)` or `configure({ theme })`). It makes the theme class like `themeClass` does, and if there is no base theme yet, the theme you pass gives the engine its shape (not a given base theme: see [Themes](themes.md#the-base-theme)).
+- Call `when(theme)` after the base theme is known (`createStyle(theme)` or `configure({ serverTheme })`). It makes the theme class like `themeClass` does, and if there is no base theme yet, the theme you pass gives the engine its shape (not a given base theme: see [Themes](themes.md#the-base-theme)).
 - `@scope` needs a browser that supports it. One that does not drops those rules and keeps the rest, so the style falls back to the base style. The versions are to be confirmed: see [Browser and platform support](browser-support.md).
 - The "nearest theme" behaviour is checked in a test with jsdom, which evaluates `@scope`, inside a layer too: a card under A, then B, then A gets the conditional style below the first A, not below B, and again below the second A (`packages/core/src/createEngine.conditions.test.ts`). `whenScheme` and the system-preference rule are checked as rule text only. No real browser was used.
 - Typing: with the strict style types, a computed key made by `when()` written directly in a web style object is a type error, because TypeScript types a computed key as `string`: use `at()`, as above. The style inside `at()` is checked like any style. See [Typed styles](typed-styles.md).

@@ -75,18 +75,14 @@ both values and the fix (#81).
   above). A nested `ProviderScope` adds its given theme to the `nested` above, the outermost one adds
   nothing, and one with no rules (`isRoot`) passes the one above on. It makes no class of it: a nested
   provider of the client build below reads it for the class of the nested themes merged.
-- `PrefixStyle`: `{ contexts, marks, holder? }`, one for each prefix, in `readPrefixStyle`'s map. The holder is a
-  `CrossingHolder`: `{ givenTheme, tokenOptions, readMarks, learnMarks }`, the engine of the first style of the
-  client build of the prefix (or the default style's getters), whose token options say which values of a
-  crossed theme are raw. `marks` are the marked paths (`asIs()`, `variable()` and the others, as dotted path to
-  mode) that providers of the server build sent for the prefix: a theme sent as plain data lost the marks
-  on its objects, and the engine of the client build learns them from here, when it is made
-  (`createStyle.ts`, `defaultStyle.ts`) and as they come (`learnSentMarks`).
+- `PrefixStyle`: `{ contexts, holder? }`, one for each prefix, in `readPrefixStyle`'s map. The holder is a
+  `CrossingHolder`: `{ givenTheme, tokenOptions }`, the engine of the first style of the client build of the
+  prefix (or the default style's getters), whose token options say which values of a crossed theme are raw.
 - The unbased themes: a `WeakSet` of the theme objects a `ProviderScope` gave its `ThemeContext` with no
   base theme under them. `mergeTheme` keeps each merge of a pair of objects, so `completeTheme` gives the
   same object for the same theme and base each time, and the view the engine keeps for it is reused.
 - `ScopeTheme`: everything the server build computed for either outcome: `as`, `className`, `classId`,
-  `rootId`, `layerOrder`, `tokens` (the token options of the engine and its marked paths, `SentTokens`), `properties`, `isWhole`, optional `base`, `styles`, the optional `nonce`
+  `rootId`, `layerOrder`, `tokens` (the token options of the engine and the `$modes` of its base theme, `SentTokens`), `properties`, `isWhole`, optional `base`, `styles`, the optional `nonce`
   (the cache's, or the request's in inline mode), which every style element rendered here carries as its
   `nonce` prop, and `isInline`: the request had a nonce (from a source or the cache), so the style texts go to
   `NonceStyles`.
@@ -115,11 +111,13 @@ both values and the fix (#81).
   `StyleRegistry` wrote (`data-umber-registry`, found by `data-umber`), which stand for React's under a
   registry, and touches no element of the browser's cache or of a registry an app writes itself.
 - The server and the browser write the same text from the same props, with the core's tokens and no engine.
-  The marks of the theme cross with the theme: `declareValues` walks the plain data with a memory made from
-  `tokens.marks` (`createMarkMemory`), so a part marked `asIs()` in the server's theme has no variable in
-  the first HTML and none in the browser, and a client component below reads the same modes (the engine
-  learned the paths before anything below read a theme). A provider with `isRoot` sends them in
-  `tokenMarks`, as it has no `theme`.
+  The modes of the theme cross with the theme: the `$modes` of a theme is plain data under a string key, so
+  it is a part of the plain theme the provider sends, and `declareValues` reads it as the engine does, so a
+  part with the mode `asIs` in the server's theme has no variable in the first HTML and none in the browser.
+  A theme that the provider gives is read with the `$modes` of the base theme as well, which
+  `tokens.themeModes` carries (the server's engine reads a nested theme with them): `declareValues` puts them
+  under the `$modes` of the theme it walks, the theme's own entries over them, so the browser writes the text
+  the server wrote. A client component below reads the same modes, which are a part of the theme it reads.
 - Every style element it renders has the `nonce` of `ScopeTheme`, so under a policy that allows style
   elements by nonce React keeps their rules on the server and the browser lets in the ones it adds.
 - With `isInline` it renders no `<style href precedence>` element: one `NonceStyles` with its list (the root
@@ -134,7 +132,10 @@ both values and the fix (#81).
 - A provider with a partial theme and no base theme to put under it is nested, not outermost
   (`!isWhole && base === undefined`).
 - `claimPrefixStyle`: the default style makes its contexts before its engine and prefix exist, so it claims
-  the prefix it will have, read on demand.
+  the prefix it will have, read on demand. The `holder` it gives reads the `serverTheme` of the shared
+  configuration (`pickServerTheme`) as the base theme before the engine exists, so the order of a client
+  component and a server provider in the tree does not decide what the browser part of the provider merges
+  over.
 - The base theme is completed where it is read, not where the provider renders: the provider cannot wait
   for a module that only a component below it loads. Rejected: sending the base theme with every provider
   of the server build (it would add the base theme to the payload of every page, which today holds it only

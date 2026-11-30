@@ -33,6 +33,7 @@ describe('the entry of @umber-style/vue', () => {
       'fallback',
       'val',
       'asIs',
+      'defineTheme',
       'negate',
     ]) {
       expect(entry).toHaveProperty(name)

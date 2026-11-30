@@ -11,9 +11,9 @@ import {
   type TokenOptions,
 } from '@umber-style/core'
 import {
-  createMarkMemory,
   createThemeRule,
   mergeTheme,
+  readThemeModes,
   readSharedState,
   ROOT_SELECTOR,
   toDeclarationText,
@@ -92,22 +92,12 @@ export interface CrossingHolder {
   readonly givenTheme: unknown
   /** The token options of the engine, which say which values of a theme are raw. */
   readonly tokenOptions: Readonly<TokenOptions>
-  /** The marked paths of the themes the engine has seen, by dotted path, each with its mode. */
-  readMarks(): Readonly<Record<string, string>>
-  /** Makes the engine know the marked paths of `marks`, as if it had seen a theme marked there. */
-  learnMarks(marks: Readonly<Record<string, string>>): void
 }
 
 /** The styles of the client build of one prefix: the contexts they share, and the engine whose base theme a provider of the server build merges over. */
 export interface PrefixStyle {
   /** The contexts that every style of the prefix reads and its providers give. */
   readonly contexts: ThemeContexts<unknown>
-  /**
-   * The marked paths that providers of the server build sent for this prefix, by dotted path: a server
-   * sends its theme as plain data, which has lost its marks, and the engine of the client build learns them
-   * from here (when it exists now, and when it is made later).
-   */
-  readonly marks: Record<string, string>
   /** What holds the base theme given to the engine, once a style of the client build has one; undefined before. */
   holder?: CrossingHolder
 }
@@ -136,8 +126,7 @@ export function readPrefixStyle(prefix: string): PrefixStyle {
   const { styles, claim } = prefixes
   let style = styles.get(prefix)
   if (style === undefined) {
-    style =
-      claim?.readPrefix() === prefix ? claim.style : { contexts: createThemeContexts(), marks: {} }
+    style = claim?.readPrefix() === prefix ? claim.style : { contexts: createThemeContexts() }
     styles.set(prefix, style)
   }
   return style
@@ -164,32 +153,17 @@ export function completeTheme<T>(
   return mergeCrossed(holder?.givenTheme as T | undefined, theme as DeepPartial<T>, {
     prefix,
     tokens: holder?.tokenOptions,
-    marks: holder?.readMarks(),
     isBase: true,
   })
 }
 
 /**
- * Makes the engine of `style` (the one that holds its base theme, now or when it is made) know the marked
- * paths a provider of the server build sent, before anything below it reads a theme.
- */
-export function learnSentMarks(
-  style: PrefixStyle,
-  marks: Readonly<Record<string, string>> | undefined
-): void {
-  if (marks === undefined) return
-  Object.assign(style.marks, marks)
-  style.holder?.learnMarks(marks)
-}
-
-/**
  * The token options that name the variables of a theme, as plain data; the prefix is that of the
- * provider. `marks` are the marked paths of the engine (`variable()`, `fallback()`, `val()`, `asIs()`), by
- * dotted path with their mode: a theme sent as plain data has lost its marks, and the browser needs them
- * to write the same variables and classes.
+ * provider. `themeModes` are the `$modes` of the base theme of the engine: a theme that a provider gives
+ * is read with them (it adds its own), and the browser needs the same ones to write the same variables.
  */
 export type SentTokens = Pick<TokenOptions, 'rawKeys' | 'lengthKeys' | 'modes'> & {
-  readonly marks?: Readonly<Record<string, string>>
+  readonly themeModes?: Readonly<Record<string, string>>
 }
 
 /** The base theme as a provider of the server build sends it: plain data, and the `@property` rules of its registered variables. */
@@ -243,21 +217,19 @@ export interface ProviderScopeProps {
   readonly given: object
   /** The rules and the wrapper; none for a provider with `isRoot`, which renders neither. */
   readonly theme?: ScopeTheme
-  /** The marked paths of the engine, for a provider with no `theme` (`isRoot`), which sends no rules: the other ones carry them in `theme.tokens`. */
-  readonly tokenMarks?: Readonly<Record<string, string>>
   /** The subtree that the theme applies to. */
   readonly children?: React.ReactNode
 }
 
 /** The declarations of the variables of `values`, `--name:value;` for each: the text that the engine's `readThemeText` gives. */
 export function declareValues(prefix: string, values: object, tokens: SentTokens): string {
-  const { marks, ...options } = tokens
-  const declared = createTokens(
-    values,
-    { ...options, prefix },
-    undefined,
-    createMarkMemory(marks)
-  ).declare(values)
+  const { themeModes, ...options } = tokens
+  // A theme reads the `$modes` of the base theme with its own: the same ones the server read.
+  const read =
+    themeModes === undefined
+      ? values
+      : { ...values, $modes: { ...themeModes, ...readThemeModes(values) } }
+  const declared = createTokens(read, { ...options, prefix }).declare(read)
   return toDeclarationText(Object.entries(declared))
 }
 
@@ -357,7 +329,6 @@ export function ProviderScope({
   prefix,
   given,
   theme,
-  tokenMarks,
   children,
 }: ProviderScopeProps): React.ReactElement {
   const MarksContext = getMarksContext()
@@ -387,24 +358,21 @@ export function ProviderScope({
     () => addMark(marks, prefix, { scope, nested }),
     [marks, prefix, scope, nested]
   )
-  const style = readPrefixStyle(prefix)
-  learnSentMarks(style, tokenMarks ?? theme?.tokens.marks)
-  const { contexts, holder } = style
+  const { contexts, holder } = readPrefixStyle(prefix)
   const base = holder?.givenTheme as object | undefined
   const context = React.use(contexts.ThemeContext) as object | undefined
   const outer = completeTheme(context, holder, prefix) ?? base
   const tokens = holder?.tokenOptions
-  const known = holder?.readMarks()
   // With no base theme under it (no style of the client build of the prefix is loaded yet, and none of
   // the providers above had one), the theme is a copy of its own, marked for the styles that read it.
   const merged = React.useMemo(() => {
     if (outer !== undefined && !unbased.has(outer)) {
-      return mergeCrossed(outer, given, { prefix, tokens, marks: known, isBase: outer === base })
+      return mergeCrossed(outer, given, { prefix, tokens, isBase: outer === base })
     }
     const theme = { ...mergeTheme(outer, given) }
     unbased.add(theme)
     return theme
-  }, [outer, given, prefix, tokens, known, base])
+  }, [outer, given, prefix, tokens, base])
   const styles = React.useMemo(() => {
     if (theme === undefined) return { list: [] as readonly StyleText[], rule: undefined }
     if (isNested) return { list: createNestedStyles(prefix, given, theme), rule: undefined }

@@ -34,8 +34,8 @@ describe('a token reference used as a key of the theme view', () => {
     styler.getClassName({})
     styler.getClassName({ isBig: true })
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      `[rk] A style function of "Box" reads theme.space[var(--rk-layout-margin)]: var(--rk-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" the mode asIs (modes: { 'layout.margin': 'asIs' }, or mark its object with asIs()), or read the real value from useTheme().`,
-      `[rk] A style function of "Box" reads theme.sizes[var(--rk-typography-h1-font-size)]: var(--rk-typography-h1-font-size) is a token reference, not the value of the token, so the lookup gives undefined. Give "typography.h1.fontSize" the mode asIs (modes: { 'typography.h1.fontSize': 'asIs' }, or mark its object with asIs()), or read the real value from useTheme().`,
+      `[rk] A style function of "Box" reads theme.space[var(--rk-layout-margin)]: var(--rk-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" the mode asIs (modes: { 'layout.margin': 'asIs' }, or the same path in the $modes of the theme), or read the real value from useTheme().`,
+      `[rk] A style function of "Box" reads theme.sizes[var(--rk-typography-h1-font-size)]: var(--rk-typography-h1-font-size) is a token reference, not the value of the token, so the lookup gives undefined. Give "typography.h1.fontSize" the mode asIs (modes: { 'typography.h1.fontSize': 'asIs' }, or the same path in the $modes of the theme), or read the real value from useTheme().`,
     ])
     warn.mockRestore()
   })
@@ -51,7 +51,7 @@ describe('a token reference used as a key of the theme view', () => {
     ])
     styler.getClassName({})
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      `[rk] A style function reads theme[var(--rk-gone)]: var(--rk-gone) is a token reference, not the value of the token, so the lookup gives undefined. Give the token the mode asIs (modes: { '<path>': 'asIs' }, or mark its object with asIs()), or read the real value from useTheme().`,
+      `[rk] A style function reads theme[var(--rk-gone)]: var(--rk-gone) is a token reference, not the value of the token, so the lookup gives undefined. Give the token the mode asIs (modes: { '<path>': 'asIs' }, or the same path in the $modes of the theme), or read the real value from useTheme().`,
     ])
     warn.mockRestore()
   })

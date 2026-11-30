@@ -64,7 +64,13 @@ const REACT_CLIENT_LIMIT = 55_000
 
 // The entries of a package that add one component to the API of another (the registry of Next.js, the
 // animated driver): each names the core's types of its own declarations only (public-types.md).
-const SECONDARY_ENTRIES = ['./next', './react/next', './animated', './react-native/animated']
+const SECONDARY_ENTRIES = [
+  './next',
+  './react/next',
+  './animated',
+  './react-native/animated',
+  './testing',
+]
 
 const PACKAGES = [
   { dir: 'core', name: '@umber-style/core' },
@@ -96,6 +102,7 @@ const CORE_EXPORTS = [
   'createMemorySheet',
   'createStyleTag',
   'createTokens',
+  'defineTheme',
   'divide',
   'extractPageStyleParts',
   'extractPageStyles',
@@ -125,7 +132,6 @@ const CORE_EXPORTS = [
 // Every value of the internal entry of the core: what the bindings and the other packages share.
 const CORE_INTERNAL_EXPORTS = [
   'EMPTY_THEME',
-  'MODE_MARK',
   'ROOT_SELECTOR',
   'assertAlphaInput',
   'callCheckedStyle',
@@ -141,7 +147,6 @@ const CORE_INTERNAL_EXPORTS = [
   'createLazyRecord',
   'createLazyStyled',
   'createLiveValue',
-  'createMarkMemory',
   'createNoSchemeGuard',
   'createNonceAttribute',
   'createSchemeKey',
@@ -171,12 +176,12 @@ const CORE_INTERNAL_EXPORTS = [
   'readCondition',
   'readEntrySource',
   'readKeyframesSteps',
-  'readMark',
   'readNonceSource',
   'readPageNonce',
   'readSharedState',
   'readStaticTemplate',
   'readStyleArguments',
+  'readThemeModes',
   'readThemedSource',
   'rejectFunctions',
   'rejectThemedEntries',
@@ -226,6 +231,7 @@ const ENTRIES = {
     'fallback',
     'val',
     'asIs',
+    'defineTheme',
   ],
   '@umber-style/styled': ['default', 'styled'],
   '@umber-style/react-native': [
@@ -245,6 +251,7 @@ const ENTRIES = {
     'fallback',
     'val',
     'asIs',
+    'defineTheme',
   ],
   '@umber-style/vue': [
     'createStyle',
@@ -261,6 +268,7 @@ const ENTRIES = {
     'fallback',
     'val',
     'asIs',
+    'defineTheme',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
   'umber-style/react': [
@@ -278,6 +286,7 @@ const ENTRIES = {
     'fallback',
     'val',
     'asIs',
+    'defineTheme',
   ],
   'umber-style/react-native': [
     'createStyle',
@@ -293,6 +302,7 @@ const ENTRIES = {
     'fallback',
     'val',
     'asIs',
+    'defineTheme',
   ],
   'umber-style/vue': [
     'createStyle',
@@ -306,9 +316,16 @@ const ENTRIES = {
     'fallback',
     'val',
     'asIs',
+    'defineTheme',
   ],
   '@umber-style/react-native/animated': ['animated'],
   'umber-style/react-native/animated': ['animated'],
+  // The testing entries: `resetForTests`, the core's function under every name.
+  '@umber-style/core/testing': ['resetForTests'],
+  '@umber-style/react/testing': ['resetForTests'],
+  '@umber-style/react-native/testing': ['resetForTests'],
+  '@umber-style/vue/testing': ['resetForTests'],
+  'umber-style/testing': ['resetForTests'],
 }
 // Each entry with a default export, and the name it also exports that function by: a CommonJS build
 // of a library imports it by that name, since its interop takes the whole `module.exports` as the
@@ -663,8 +680,8 @@ const need = async (specifier, names) => {
 const entries = ${JSON.stringify(ENTRIES)}
 const mods = {}
 for (const [specifier, names] of Object.entries(entries)) mods[specifier] = await need(specifier, names)
-// The two entries of the core export exactly their lists, and the root of the umbrella is the main one.
-for (const specifier of ['@umber-style/core', '@umber-style/core/internal']) {
+// The three entries of the core export exactly their lists, and the root of the umbrella is the main one.
+for (const specifier of ['@umber-style/core', '@umber-style/core/internal', '@umber-style/core/testing']) {
   const extra = results[specifier].filter((name) => !entries[specifier].includes(name))
   if (extra.length) throw new Error(specifier + ' also exports ' + extra.join(', '))
 }
@@ -682,6 +699,9 @@ same(mods['umber-style/react'].styled, mods['@umber-style/react'].styled, 'umber
 same(mods['@umber-style/styled'].default, mods['@umber-style/react'].styled, '@umber-style/styled and react')
 same(mods['umber-style/react-native'].styled, mods['@umber-style/react-native'].styled, 'umber-style/react-native')
 same(mods['umber-style/vue'].styled, mods['@umber-style/vue'].styled, 'umber-style/vue')
+for (const specifier of ['@umber-style/react', '@umber-style/react-native', '@umber-style/vue', 'umber-style']) {
+  same(mods[specifier + '/testing'].resetForTests, mods['@umber-style/core/testing'].resetForTests, specifier + '/testing and core/testing')
+}
 same(mods['umber-style/react-native/animated'].animated, mods['@umber-style/react-native/animated'].animated, 'umber-style/react-native/animated')
 // The animated entry over the stand-in of the library: a shorthand with a name of keyframes, translated.
 const motion = mods['@umber-style/react-native/animated'].animated.bind({ remBase: 16, readTheme: () => ({}) })

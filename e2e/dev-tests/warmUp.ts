@@ -1,4 +1,5 @@
 import { chromium, type FullConfig } from '@playwright/test'
+import { fixtureByName } from '../fixtures'
 
 /**
  * Loads every page of every development server once, before the first test. A development server
@@ -13,7 +14,8 @@ export default async function warmUp(config: FullConfig): Promise<void> {
       const baseURL = project.use.baseURL as string
       const context = await browser.newContext({ baseURL })
       const page = await context.newPage()
-      for (const route of ['/', '/catalog', '/settings', '/']) {
+      const { routes } = fixtureByName(project.metadata.fixture as string)
+      for (const route of [routes.home, routes.catalog, routes.settings, routes.home]) {
         await page.goto(route)
         await page.waitForSelector('html[data-hydrated="true"]')
         await page.waitForLoadState('networkidle')

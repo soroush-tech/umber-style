@@ -51,13 +51,15 @@ flowchart TD
 
 `DefaultStyleOptions` is `BindingOptions<Theme>` plus `serverTheme` and its deprecated alias `theme`. Vue has no
 server components, so either one is the base theme that components read with no provider above (the name is
-the React binding's, so one theme module runs on both); with both, `serverTheme` wins and a development
-build warns. The options are kept by `createConfiguration`; `bound` is the style once made, and `version`
+the React binding's, so one setup module runs on both); with both, `serverTheme` wins and a development
+build warns. The options are the shared configuration (`createConfiguration`: one for the program, read by every
+binding); `bound` is the style once made, and `version`
 counts the times it was dropped for other options.
 
 ## What it guarantees
 
-- `configure` is once (`configuration.md` of the core): the first call throws
+- `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
+  the first call throws
   `configure must be called before the default style is used.` once the style is made; the same options by
   value do nothing; other options throw `configure was already called.`, except in development, where they
   replace the first ones with a warning and the style binds again.

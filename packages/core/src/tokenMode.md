@@ -2,74 +2,71 @@
 
 ## What it does
 
-The parts of the token modes that `tokens.ts` and `tokenMarks.ts` share, kept out of both so that neither
-imports the other and the main entry does not export them: the symbol a mark is kept under (`MODE_MARK`),
-the names of the modes as they are read now (`CurrentMode`, `toCurrentMode`), the memory of the marks an
-engine has seen (`TokenMemory`, `createTokenMemory`, `learnMark`), and the question whether a mark is
-below an object (`hasMarkBelow`).
+The small parts of the token modes that `tokens.ts`, `tokenMarks.ts`, `defineTheme.ts` and `createEngine.ts`
+share, kept out of all of them so that none imports another and the main entry does not export them: the
+reserved key of a theme that holds its modes (`MODES_KEY`, `'$modes'`), the symbol a mark is kept under
+(`MODE_MARK`), the names of the modes as they are read now (`CurrentMode`, `toCurrentMode`, `isModeName`),
+and the readers of the data: `readMark(node)` (the mark of an object), `readThemeModes(theme)` (the `$modes`
+of a theme) and `toModeEntries(modes)` (its entries that name a mode, by their current name).
 
 ## Why it exists
 
-A mark has to be written in one place (`tokenMarks.ts`) and read in another (`createTokens`), and the
-engine has to remember what the reading found. A file of its own gives the symbol, the memory and the
-reading one owner. Importers: `tokens.ts` (the walk of a theme), `tokenMarks.ts` (the symbol and the type)
-and `createEngine.ts` (the memory of an engine family).
+The modes of a theme are data that three places write or read: the author (or `defineTheme`) writes
+`$modes`, the engine reads it, and the marks are read by `defineTheme` and found, ignored, by the engine.
+One file gives the key, the symbol and the readers one owner, so a rule about what `$modes` is (a plain
+object under the top key of a plain object) is written once. Importers: `tokens.ts` (the walk of a theme),
+`tokenMarks.ts` (the symbol and the type), `defineTheme.ts`, `createEngine.ts` (the development check of
+`$modes`), and the `internal` entry (`readThemeModes`, which the React binding uses to send and merge
+`$modes`).
 
 ## The logic
 
 ```mermaid
 flowchart TD
-  node["a node of a theme walked by createTokens, at a path"] --> mark{"a container with an own MODE_MARK?"}
-  mark -->|yes| learn["learnMark: memory.marks[path] = mode, memory.parents += each path above"]
-  mark -->|no| next["nothing learned"]
-  learn --> next
-  next --> kept{"mode of the path is val or asIs?"}
-  kept -->|yes| below{"memory.parents has the path, or hasMarkBelow(node)?"}
-  below -->|yes| walk["walk into it: a deeper mode may change a leaf"]
-  below -->|no| stop["stop: everything under it keeps its real value"]
-  kept -->|no| walk
+  theme["a theme"] --> plain{"a plain object?"}
+  plain -->|no| none["readThemeModes: undefined"]
+  plain -->|yes| key{"theme.$modes a plain object?"}
+  key -->|no| none
+  key -->|yes| modes["readThemeModes: that object, as written"]
+  modes --> entries["toModeEntries: each [path, name] whose name is a mode, with its current name"]
+  entries --> skip["an entry whose value is no mode is left out, not read"]
+  node["a node of a theme"] --> mark{"an array or a plain object with an own MODE_MARK?"}
+  mark -->|yes| m["readMark: its mode"]
+  mark -->|no| nm["readMark: undefined"]
 ```
 
 ## The data
 
-`MODE_MARK` is `Symbol.for('umber-style.tokenMode')`: one symbol for every copy of the package that a
-build or an install makes, so a mark made by one copy is read by another. The value kept under it is a
-`CurrentMode`. `TokenMemory` is `{ marks: Map<dotted path, mode>, parents: Set<dotted path> }`; the root
-is the empty path. `parents` holds the paths above each marked path (the root left out), so the walk of
-`createTokens` knows an object that is kept has a deeper mode without reading its members.
+`$modes` is a plain object of dotted paths to mode names: `{ breakpoints: 'asIs', 'grid.columns': 'val' }`.
+The root is the empty path `''`. A path may have a `*` for any one key. The names are the four current ones
+(`variable`, `fallback`, `val`, `asIs`) and the three old ones, read as `fallback`, `val` and `asIs`.
+
+`MODE_MARK` is `Symbol.for('umber-style.tokenMode')`: one symbol for every copy of the package that a build
+or an install makes, so a mark made by one copy is read by another copy's `defineTheme`. The value kept
+under it is a `CurrentMode`.
 
 ## What it guarantees
 
-- `readMarks(memory)` gives the marked paths as plain data (dotted path to mode), and `learnMarks(memory,
-  marks)` keeps such data in a memory (the old mode names read as the new ones) and says whether it changed;
-  `createMarkMemory(marks)` is a memory made from it. They are how marks cross where a theme is sent as
-  plain data (`Engine.readMarks`, `Engine.learnMarks`, the browser part of a provider of the server build).
-- `readMark(node)` is the one reader of the symbol, exported to `internal` so that nothing duplicates it
-  (`crossedTheme.ts` of the React binding uses it to tell a mark from a helper).
-- `toCurrentMode` reads `reference`, `inline` and `raw` as `fallback`, `val` and `asIs`, and any other
-  mode as itself.
-- A memory only grows; a path marked again takes the mark seen last.
-- `hasMarkBelow(node)` is false for a leaf, and true when a container inside `node`, at any depth, has a
-  mark. It does not count the mark of `node` itself. It is found once for each object, kept weakly, and a
-  cycle in the object ends the walk.
-- Only arrays and plain objects (a literal, or no prototype) are read for a mark: what `createTokens`
-  walks into.
+- `readThemeModes` gives the object itself (not a copy), so the engine can tell the same `$modes` from
+  another by identity.
+- `toModeEntries` reads the old names as the new ones and never throws: what is no mode is left out, and the
+  development check of the engine says so (`createEngine.md`).
+- `readMark` reads only arrays and plain objects (what `createTokens` walks into); a class instance with a
+  mark is not marked.
 
 ## Decisions
 
-- **One memory for the family, not for each `createTokens`.** `createTokens` is called for each base theme
-  and the engine keeps its tokens by theme, so a memory inside it would be lost on the next base theme.
-  The engine passes the family's, which all its engines share. Rejected: a memory in a module variable,
-  which would make two engines of two apps share marks.
-- **A kept object is walked into only when a mode is known below it.** `createTokens` used to stop at a
-  `raw` or `inline` object without reading it, which kept `components` (full of functions) free. A mark
-  found only by walking would make that walk cost a read of every kept object, so the answer is kept for
-  each object (`hasMarkBelow`) and a kept object with no mark below is returned as it is, as before.
-- **The mark is enumerable.** Guarantee A is that a spread and `Object.assign` copy it. A non-enumerable
-  mark would be dropped by both. The cost is that `Object.getOwnPropertySymbols` shows it, and that a deep
-  comparison that reads symbol keys (`toEqual`) sees it; every walk of the engine reads string keys.
+- **No memory.** The first design of the marks kept, in the engine, the paths it had seen marked, so a theme
+  that lost its marks (JSON, a clone, a merge of string keys) kept its modes. That is hidden, order-dependent
+  state, and a mode lost the first time failed silently (`@media (min-width: var(--x))`). The modes are in the
+  theme, as data, and the engine reads them from each theme it is given. Rejected: the memory, and a symbol
+  key that the data layers drop.
+- **`$modes` is read from the top of a theme only, and only as a plain object.** An array or a class
+  instance there is not read: a rule that needs no guess about shapes.
+- **A `$modes` key below the top is an ordinary key.** The reserved key is a property of the theme, not a
+  word that no key may ever be.
 
 ## Limits
 
-- A mark of an object is read from the object, so a copy that loses it (a JSON round trip) is read as
-  unmarked, and only the memory keeps its modes.
+- `readThemeModes` does not check the values: an entry that is no mode is found by `toModeEntries` and the
+  engine's development check, not here.

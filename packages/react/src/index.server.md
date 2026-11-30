@@ -7,8 +7,8 @@ Build: server (the entry under the `react-server` condition: no hook, no context
 It is the public entry of `@umber-style/react` for server components. It makes the server default style once
 and exports its members: `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useTheme`, `withTheme`,
 `readTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
-`globalStyles`, `Global`. It re-exports the core's math helpers, the four marks of a theme (`variable`,
-`fallback`, `val`, `asIs`), `createCache` of `@umber-style/cache`, `createStyle.server` and
+`globalStyles`, `Global`. It re-exports the core's math helpers, `defineTheme` (with its types) and the four
+marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umber-style/cache`, `createStyle.server` and
 `defaultStyle.server`, and the types.
 
 ## Why it exists

@@ -1,13 +1,13 @@
 import { asIs, val } from './tokenMarks'
 import {
-  createMarkMemory,
-  createTokenMemory,
-  learnMark,
-  learnMarks,
+  MODES_KEY,
+  isContainer,
+  isModeName,
   readMark,
-  readMarks,
+  readThemeModes,
+  toCurrentMode,
+  toModeEntries,
 } from './tokenMode'
-import { createTokens } from './tokens'
 
 describe('readMark', () => {
   it('gives the mode of a marked array or plain object, and nothing for anything else', () => {
@@ -21,40 +21,61 @@ describe('readMark', () => {
   })
 })
 
-describe('the marks of a memory as plain data', () => {
-  it('gives the marked paths of a memory, with their modes', () => {
-    const memory = createTokenMemory()
-    learnMark(memory, ['breakpoints'], asIs({ md: 600 }))
-    learnMark(memory, ['layers', 'modal'], val({ z: 1 }))
-    expect(readMarks(memory)).toEqual({ breakpoints: 'asIs', 'layers.modal': 'val' })
+describe('the names of the modes', () => {
+  it('reads the old names as the current ones, and the current ones as themselves', () => {
+    expect(toCurrentMode('reference')).toBe('fallback')
+    expect(toCurrentMode('inline')).toBe('val')
+    expect(toCurrentMode('raw')).toBe('asIs')
+    expect(toCurrentMode('variable')).toBe('variable')
+    expect(toCurrentMode('asIs')).toBe('asIs')
   })
 
-  it('learns the marks of another memory, the old mode names read as the new ones, and says whether it changed', () => {
-    const memory = createTokenMemory()
-    expect(learnMarks(memory, { breakpoints: 'raw', 'layers.modal': 'val' })).toBe(true)
-    expect(readMarks(memory)).toEqual({ breakpoints: 'asIs', 'layers.modal': 'val' })
-    expect(memory.parents.has('layers')).toBe(true)
-    expect(learnMarks(memory, { breakpoints: 'asIs' })).toBe(false)
-    expect(learnMarks(memory, { breakpoints: 'val' })).toBe(true)
-    expect(readMarks(memory).breakpoints).toBe('val')
+  it('tells a mode from anything else', () => {
+    for (const name of ['variable', 'fallback', 'val', 'asIs', 'reference', 'inline', 'raw']) {
+      expect(isModeName(name)).toBe(true)
+    }
+    for (const value of ['asis', 'Val', '', 1, null, undefined, {}]) {
+      expect(isModeName(value)).toBe(false)
+    }
+  })
+})
+
+describe('isContainer', () => {
+  it('is true for an array and a plain object, false for anything else', () => {
+    expect(isContainer([])).toBe(true)
+    expect(isContainer({})).toBe(true)
+    expect(isContainer(Object.create(null))).toBe(true)
+    expect(isContainer(new Date())).toBe(false)
+    expect(isContainer(null)).toBe(false)
+    expect(isContainer('a')).toBe(false)
+  })
+})
+
+describe('the $modes of a theme', () => {
+  it('is the plain object under the reserved key of a plain object', () => {
+    expect(MODES_KEY).toBe('$modes')
+    const modes = { breakpoints: 'asIs' }
+    expect(readThemeModes({ $modes: modes, a: 1 })).toBe(modes)
   })
 
-  it('learns the root as the empty path', () => {
-    const memory = createMarkMemory({ '': 'asIs' })
-    expect(readMarks(memory)).toEqual({ '': 'asIs' })
+  it('is nothing for a theme without it, with another kind of value there, or that is no plain object', () => {
+    expect(readThemeModes({ a: 1 })).toBeUndefined()
+    expect(readThemeModes({ $modes: 'asIs' })).toBeUndefined()
+    expect(readThemeModes({ $modes: ['asIs'] })).toBeUndefined()
+    expect(readThemeModes({ $modes: null })).toBeUndefined()
+    expect(readThemeModes(['asIs'])).toBeUndefined()
+    expect(readThemeModes(undefined)).toBeUndefined()
   })
 
-  it('makes a memory that a walk of plain data reads in place of the marks it lost', () => {
-    const plain = { palette: { primary: '#0b57d0' }, settings: { depth: 3 } }
-    const lost = createTokens(plain, { prefix: 'm' }).declare(plain)
-    expect(Object.keys(lost)).toEqual(['--m-palette-primary', '--m-settings-depth'])
-    const kept = createTokens(
-      plain,
-      { prefix: 'm' },
-      undefined,
-      createMarkMemory({ settings: 'asIs' })
-    )
-    expect(Object.keys(kept.declare(plain))).toEqual(['--m-palette-primary'])
-    expect(readMarks(createMarkMemory())).toEqual({})
+  it('lists the entries that are modes, by their current name, and leaves the others out', () => {
+    expect(
+      toModeEntries({ a: 'raw', b: 'val', c: 'asis', d: 4, e: 'variable', f: 'reference' })
+    ).toEqual([
+      ['a', 'asIs'],
+      ['b', 'val'],
+      ['e', 'variable'],
+      ['f', 'fallback'],
+    ])
+    expect(toModeEntries(undefined)).toEqual([])
   })
 })

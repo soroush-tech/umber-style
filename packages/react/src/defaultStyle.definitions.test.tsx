@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { createDefaultStyle } from './defaultStyle'
-import { learnSentMarks, readPrefixStyle } from './ProviderScope'
+import { readPrefixStyle } from './ProviderScope'
 
 const light = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4, 8] }
 const other = { palette: { primary: '#ff0000', onPrimary: '#000000' }, space: [0, 2, 4] }
@@ -187,34 +187,36 @@ describe('configure once', () => {
 })
 
 describe('serverTheme and theme in the client build', () => {
-  it('reads theme as the base theme, and leaves serverTheme to server components', () => {
-    const withTheme = createDefaultStyle()
-    withTheme.configure({ ...options('st-a'), theme: light })
-    expect(withTheme.getEngine().givenTheme).toBe(light)
-    const withServerTheme = createDefaultStyle()
-    withServerTheme.configure({ ...options('st-b'), serverTheme: light })
-    expect(withServerTheme.getEngine().givenTheme).toBeUndefined()
-    const Probe = () => <i>{JSON.stringify(withServerTheme.useTheme())}</i>
-    render(<Probe />)
-    expect(screen.getByText('{}')).toBeTruthy()
-  })
-})
-
-describe('the marked paths that providers of the server build send', () => {
-  it('wait with the prefix until the default style is bound, and reach its engine after', () => {
+  it('reads serverTheme as the theme of a tree with no provider, and the engine as its base theme', () => {
     const style = createDefaultStyle()
-    style.configure(options('marks'))
-    const found = readPrefixStyle('marks')
-    expect(found.holder?.readMarks()).toEqual({})
-    // Not bound: the holder keeps nothing of its own, the marks wait in the prefix.
-    learnSentMarks(found, { breakpoints: 'asIs' })
-    expect(found.holder?.readMarks()).toEqual({ breakpoints: 'asIs' })
-    expect(style.getEngine().readMarks()).toEqual({ breakpoints: 'asIs' })
-    // Bound: they reach the engine at once, and the holder reads the engine.
-    learnSentMarks(found, { 'layers.modal': 'val' })
-    expect(style.getEngine().readMarks()).toEqual({ breakpoints: 'asIs', 'layers.modal': 'val' })
-    expect(found.holder?.readMarks()).toEqual(style.getEngine().readMarks())
-    learnSentMarks(found, undefined)
-    expect(found.holder?.readMarks()).toEqual(style.getEngine().readMarks())
+    style.configure({ ...options('st-b'), serverTheme: light })
+    expect(style.getEngine().givenTheme).toBe(light)
+    const Probe = () => <i>{JSON.stringify(style.useTheme())}</i>
+    render(<Probe />)
+    expect(screen.getByText(JSON.stringify(light))).toBeTruthy()
+  })
+
+  it('reads theme, its deprecated alias, the same way', () => {
+    const style = createDefaultStyle()
+    style.configure({ ...options('st-a'), theme: light })
+    expect(style.getEngine().givenTheme).toBe(light)
+  })
+
+  it('reads serverTheme over theme when both are given, with one warning in development', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const style = createDefaultStyle()
+    style.configure({ ...options('st-c'), serverTheme: light, theme: other })
+    expect(style.getEngine().givenTheme).toBe(light)
+    expect(style.getEngine().givenTheme).toBe(light)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toMatch(/both serverTheme and theme/)
+  })
+
+  it('gives the claimed prefix the serverTheme as its holder base theme, before the style is used', () => {
+    const style = createDefaultStyle()
+    style.configure({ prefix: 'st-claim', serverTheme: light })
+    expect(readPrefixStyle('st-claim').holder?.givenTheme).toBe(light)
+    expect(style.ThemeContext).toBe(readPrefixStyle('st-claim').contexts.ThemeContext)
   })
 })

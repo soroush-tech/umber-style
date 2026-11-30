@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { readThemedSource } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
+import { resetForTests } from './testing'
 
 // The shape of the theme that these tests give the default style.
 declare module '@umber-style/core' {
@@ -105,6 +106,7 @@ describe('serverTheme and theme on React Native', () => {
     vi.stubEnv('NODE_ENV', 'development')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const read = (options: { serverTheme?: typeof light; theme?: typeof light }) => {
+      resetForTests()
       const style = createDefaultStyle()
       style.configure(options)
       const seen: unknown[] = []

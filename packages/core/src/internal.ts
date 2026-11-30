@@ -36,7 +36,7 @@ export {
 export { createDeferredObject, createDeferredRecord, createLazyRecord } from './lazyRecord'
 export { createLiveValue, declareLiveValue, writeLiveValue, type LiveRule } from './liveValue'
 export { readNonceSource } from './nonceSource'
-export { createMarkMemory, MODE_MARK, readMark } from './tokenMode'
+export { readThemeModes } from './tokenMode'
 export { createThemeGuard, type ThemeGuard } from './referenceKeys'
 export { createGlobalMarker, type GlobalMarker } from './scanHtml'
 export {

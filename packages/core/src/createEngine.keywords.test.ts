@@ -1,6 +1,5 @@
 import { createCache, createMemorySheet } from './cache'
 import { createEngine, createLazyEngine } from './createEngine'
-import { asIs, fallback, val, variable } from './tokenMarks'
 import type { EngineOptions } from './types'
 
 afterEach(() => {
@@ -16,7 +15,7 @@ function setup<T extends object>(theme: T, options: EngineOptions = {}) {
 
 /** What the warning for the token at `path` says. */
 const message = (path: string, keyword: string, name: string) =>
-  `[k] The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself (${name}: ${keyword} would make var(${name}) the value of ${name} on the parent), so it is written as itself and gets no variable: the mode variable or fallback that a mark or modes gave it does nothing. Leave the mode out, or use val.`
+  `[k] The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself (${name}: ${keyword} would make var(${name}) the value of ${name} on the parent), so it is written as itself and gets no variable: the mode variable or fallback that $modes or modes gave it does nothing. Leave the mode out, or use val.`
 
 const KEYWORDS = ['inherit', 'initial', 'unset', 'revert', 'revert-layer']
 
@@ -43,12 +42,13 @@ describe('a token whose value is a CSS-wide keyword', () => {
     expect(warn.mock.calls).toEqual([[message('text.inherit', keyword, '--k-text-inherit')]])
   })
 
-  it('is told about when a mark asked a variable or a fallback, in any letter case and with white space', () => {
+  it('is told about when $modes asked a variable or a fallback, in any letter case and with white space', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const engine = setup({
-      a: variable({ x: ' Inherit ' }),
-      b: fallback({ y: 'REVERT-LAYER' }),
-      c: variable({ z: 'inherited', w: 'unset 1', v: 0 }),
+      $modes: { a: 'variable', b: 'fallback', c: 'variable' },
+      a: { x: ' Inherit ' },
+      b: { y: 'REVERT-LAYER' },
+      c: { z: 'inherited', w: 'unset 1', v: 0 },
     })
     expect(engine.refs.a.x).toBe(' Inherit ')
     expect(engine.refs.b.y).toBe('REVERT-LAYER')
@@ -61,7 +61,7 @@ describe('a token whose value is a CSS-wide keyword', () => {
 
   it('is told about in a theme other than the base one, by the path', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const engine = setup({ text: variable({ muted: '#666666' }) })
+    const engine = setup({ $modes: { text: 'variable' }, text: { muted: '#666666' } })
     expect(warn).not.toHaveBeenCalled()
     engine.themeClass({ text: { muted: 'initial' } })
     engine.readThemeText({ text: { muted: 'initial' } })
@@ -72,7 +72,7 @@ describe('a token whose value is a CSS-wide keyword', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const cache = createCache({ prefix: 'k', sheet: createMemorySheet(), hasDevChecks: true })
     const engine = createLazyEngine<{ text: { muted: string } }>({ cache })
-    const theme = { text: variable({ muted: 'unset' }) }
+    const theme = { $modes: { text: 'variable' }, text: { muted: 'unset' } }
     engine.readThemeText(theme)
     engine.createThemeView(theme)
     expect(warn.mock.calls).toEqual([[message('text.muted', 'unset', '--k-text-muted')]])
@@ -83,8 +83,9 @@ describe('a token whose value is a CSS-wide keyword', () => {
     const theme = {
       text: { inherit: 'inherit' },
       color: { current: 'inherit' },
-      more: val({ a: 'initial' }),
-      other: asIs({ b: 'unset' }),
+      $modes: { more: 'val', other: 'asIs' },
+      more: { a: 'initial' },
+      other: { b: 'unset' },
     }
     const engine = setup(theme, { modes: { 'text.inherit': 'asIs', color: 'val' } })
     engine.declareRoot(theme)
@@ -95,7 +96,7 @@ describe('a token whose value is a CSS-wide keyword', () => {
   it('is not told about without the development checks', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const theme = { text: variable({ inherit: 'inherit' }) }
+    const theme = { $modes: { text: 'variable' }, text: { inherit: 'inherit' } }
     const cache = createCache({ prefix: 'k', sheet: createMemorySheet() })
     const engine = createEngine(theme, { cache })
     engine.declareRoot(theme)

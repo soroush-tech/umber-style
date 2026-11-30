@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { createDefaultStyle } from './defaultStyle'
+import { resetForTests } from './testing'
 import { createStyle } from './createStyle'
 
 // The shape of the theme that these tests give the default style.
@@ -80,6 +81,7 @@ describe('the default style on React Native', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(() => render(<Box />)).toThrow(TypeError)
 
+    resetForTests()
     const configured = createDefaultStyle()
     configured.configure({ theme: light })
     const { View: Other, calls } = createStandIn()
@@ -102,6 +104,7 @@ describe('the default style on React Native', () => {
     const Probe = () => <i>{useTheme().palette?.primary}</i>
     render(<Probe />)
     expect(() => configure({ theme: other })).toThrow('before the default style is used')
+    resetForTests()
     const configured = createDefaultStyle()
     configured.configure({ theme: light })
     const Reader = () => <i>{configured.useTheme().palette.primary}</i>

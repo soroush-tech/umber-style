@@ -139,22 +139,23 @@ export interface StyleOptions<T = never> extends BindingOptions<T>, ServerStyleO
 
 /**
  * The options of `configure()`: those of `StyleOptions` for the engine of the default style, and the
- * theme that server components read. Call it once, in the module that holds the app's theme; a second
- * call with the same options does nothing, and with other options throws in production and replaces the
- * first ones, with a warning, in development.
+ * theme of anything with no provider. Call it once for the program, in a `setup` module that runs on the
+ * server and in the browser; the options are shared by every build and binding. A second call with the
+ * same options does nothing, and with other options throws in production and replaces the first ones,
+ * with a warning, in development.
  */
 export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleOptions {
   /**
-   * The theme that server components read, which have no provider: `useTheme()`, `withTheme` and the
-   * function styles of the server build get it. The client build does not read it: a page's theme is the
-   * one its outermost `ThemeProvider` gives. When `theme` is given too, `serverTheme` wins, with a
-   * warning in development.
+   * The theme of anything with no provider above it, on the server and in the browser: server components
+   * (`useTheme()`, `withTheme` and the function styles of the server build), client code with no
+   * provider, and the base theme of the engine (`getEngine().givenTheme`). A `ThemeProvider` above gives
+   * its own theme to what is below it. When `theme` is given too, `serverTheme` wins, with a warning in
+   * development.
    */
   serverTheme?: Theme
   /**
    * The base theme, for an app that has no provider at all.
-   * @deprecated Give `serverTheme` for server components, and a `ThemeProvider` for the theme of a page.
-   * It still sets the base theme of both builds.
+   * @deprecated The same as `serverTheme`, which is its name now.
    */
   theme?: Theme
 }

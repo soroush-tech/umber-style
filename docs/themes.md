@@ -99,7 +99,7 @@ The result:
 <ThemeProvider theme={(outer) => ({ palette: { surface: outer.palette.text } })}>
 ```
 
-The outermost provider calls it with the base theme that was given (`createStyle(theme)`, `configure({ theme })`), or with an empty object when none was. A provider of the server components build calls it with the theme of `configure({ serverTheme })`. In the server components build every provider calls it with the base theme, in every render: no context tells a server component which providers are above it, and a request that renders only a part of the page (a client-side navigation in the App Router renders the segment that changed) does not render the providers of the layouts above. See [Server rendering](server-rendering.md#server-components).
+The outermost provider calls it with the base theme that was given (`createStyle(theme)`, `configure({ theme })`), or with an empty object when none was. A provider of the server components build calls it with the theme of `configure({ serverTheme })`, which is the base theme everywhere. In the server components build every provider calls it with the base theme, in every render: no context tells a server component which providers are above it, and a request that renders only a part of the page (a client-side navigation in the App Router renders the segment that changed) does not render the providers of the layouts above. See [Server rendering](server-rendering.md#server-components).
 
 ### Portal content: `ThemeScope` and `useThemeClass`
 
@@ -152,7 +152,7 @@ A function style (and a function sheet) gets the theme as a view of the nearest 
 | A `reference` token                                                       | `var(--name, <base value>)`                     |
 | A `val` or `asIs` token (old names `inline`, `raw`), anything not a token | The real value, taken from the nearest provider |
 
-By default `breakpoints` and `components` are `asIs`, and everything else is a variable. A mark on an object of the theme (`asIs()`, `val()`, `fallback()`, `variable()`) or the `modes` option changes that for any path, and a nested provider inherits a mark by path: see [Tokens](tokens.md#marks-in-the-theme). Real values are why a nested theme with another breakpoint gets its own class, as above. A function in the theme (a helper, a mixin) is a real value too.
+By default `breakpoints` and `components` are `asIs`, and everything else is a variable. The `$modes` of the theme (written by hand, or by `defineTheme` from marks such as `asIs()`) or the `modes` option changes that for any path, and a nested provider adds its `$modes` to those of the theme above, path by path: see [Tokens](tokens.md#modes-in-the-theme). Real values are why a nested theme with another breakpoint gets its own class, as above. A function in the theme (a helper, a mixin) is a real value too.
 
 ### The theme a function gets is shared: never change it
 
@@ -202,7 +202,7 @@ With no provider above, `useTheme()` returns the base theme that was given on pu
 The engine needs one full theme to know its shape: which tokens exist and what their variables are called. It is the base theme. It comes from the first of these:
 
 - `createStyle(theme)`, or `createEngine(theme)`.
-- `configure({ serverTheme })`, for the default style of server components, or `configure({ theme })`, its deprecated name, which the client build and the other bindings read too. The app configures once, in its theme module: see [Configure once, in the theme module](react.md#configure-once-in-the-theme-module).
+- `configure({ serverTheme })` (or `configure({ theme })`, its deprecated alias), the theme of anything with no provider, read by every build and binding. The app configures once, at the top of its entries: see [Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app).
 - The first `ThemeProvider` that renders, or the first `themeClass(theme)` or `when(theme)` call, when none of the above was used. That theme gives the engine its shape (`engine.baseTheme`), so give the full theme to the outermost provider, not a partial one. It is not a given base theme (`engine.givenTheme` stays empty): `useTheme()` with no provider above, the outermost provider's merge and its function theme, a function style, a function sheet and `Global` with no provider, and `useTheme()` of every server component read only a theme given with `createStyle(theme)`, `configure({ theme })`, `createEngine(theme)` or `setTheme`. A provider of the server components build never gives the engine a theme at all.
 
 With no given base theme and no provider, a style function, a function sheet and `Global` get an empty theme, and `useTheme` returns an empty object. What needs the shape of the theme still throws `There is no theme yet: render a ThemeProvider with the full theme first, or call setTheme (or configure({ theme })) before a function style, a sheet or useTheme is used.`: the engine's own calls, such as `engine.refs`, and `keyframes` steps given as a function of the theme.
@@ -245,7 +245,7 @@ declare module '@umber-style/core' {
   interface Theme extends AppTheme {}
 }
 
-configure({ prefix: 'umber', theme: lightTheme })
+configure({ prefix: 'umber', serverTheme: lightTheme })
 
 export const Button = styled('button', { name: 'Button' })(({ theme }) => ({
   backgroundColor: theme.palette.primary,
@@ -260,7 +260,7 @@ export const App = () => (
 )
 ```
 
-The declaration is derived from the object (`typeof lightTheme`), so the type and the value cannot drift apart. `configure` runs once, in the theme module, before the first render or theme read: defining components before it is fine, because a definition binds nothing, and a second call with other options throws in production (see [Configure once, in the theme module](react.md#configure-once-in-the-theme-module)). It takes the same options as `createStyle` (see [Options reference](options.md)) and the base theme.
+The declaration is derived from the object (`typeof lightTheme`), so the type and the value cannot drift apart. `configure` runs once, in a setup module that every entry calls, before the first render or theme read: defining components before it is fine, because a definition binds nothing, and a second call with other options throws in production (see [Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)). It takes the same options as `createStyle` (see [Options reference](options.md)) and the base theme.
 
 The same works with `@umber-style/vue` and `@umber-style/react-native`. The declaration in `@umber-style/core` serves all of them, so an app that uses two bindings declares it once. A declaration in the module of a binding (`declare module '@umber-style/react' { interface Theme extends AppTheme {} }`) types that binding only (React Native has none of its own: it reads the core's), and the two can be used together: the binding's `Theme` has the members of both. See [Typed styles](typed-styles.md).
 

@@ -2,6 +2,7 @@ import { createApp, defineComponent, h, type Component } from 'vue'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { readThemedSource } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
+import { resetForTests } from './testing'
 
 const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
 const other = { palette: { primary: '#ff0000' }, space: { small: 8 } }
@@ -122,6 +123,7 @@ describe('serverTheme and theme in Vue', () => {
     vi.stubEnv('NODE_ENV', 'development')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const read = (given: { serverTheme?: typeof light; theme?: typeof light }) => {
+      resetForTests()
       const style = createDefaultStyle()
       style.configure(given)
       let seen: unknown

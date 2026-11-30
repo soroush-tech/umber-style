@@ -46,14 +46,15 @@ flowchart TD
 
 `DefaultStyleOptions` extends `StyleOptions<Theme>` with `serverTheme` and its deprecated alias `theme`. React
 Native has no server components, so either one is the base theme that components read with no provider
-above (the name is the web binding's, so one theme module runs on both); with both, `serverTheme` wins and a
+above (the name is the web binding's, so one setup module runs on both); with both, `serverTheme` wins and a
 development build warns (`pickServerTheme` of the core). The state is a holder `{ baseTheme }`, the options
-kept by `createConfiguration`, the bound style (or none), a `version` and one `ThemeContext` created at once,
+of the shared configuration (`createConfiguration`: one for the program, read by every binding), the bound style (or none), a `version` and one `ThemeContext` created at once,
 so it can be exported before the style exists.
 
 ## What it guarantees
 
-- `configure` is once (`configuration.md` of the core): the first call throws once any member made the style
+- `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
+  the first call throws once any default style of the program is made
   (`configure must be called before the default style is used.`); the same options by value do nothing;
   other options throw `configure was already called.`, except in development, where they replace the first
   ones with a warning and the style binds again, so the stand-ins are made again for it.

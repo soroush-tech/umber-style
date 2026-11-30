@@ -10,7 +10,7 @@ that read the real one), `createLazyStyled` (a styled component of a binding: bo
 ## Why it exists
 
 `styled(...)(...)` at the top of a module used to call the engine, which locked its options before the
-app's theme module could run: a Next.js (Turbopack) or Vike build that loads the component modules first
+app's setup could run: a Next.js (Turbopack) or Vike build that loads the component modules first
 failed with `configure must be called before the default style is used`. A definition now only records,
 and the default style binds at the first render, theme read or `getEngine()`. React (both builds), Vue
 (`createLazyStyled`) and React Native (`createLazyFunction`) share these, so the three behave alike.

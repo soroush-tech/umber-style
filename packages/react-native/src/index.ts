@@ -31,11 +31,15 @@ export const {
 export {
   asIs,
   at,
+  defineTheme,
   fallback,
   state,
   val,
   variable,
+  type DefinedTheme,
   type Register,
+  type ThemeModes,
+  type ThemePath,
   type StateKey,
   type StateName,
 } from '@umber-style/core'

@@ -1,5 +1,4 @@
 import { createEngine } from './createEngine'
-import { variable } from './tokenMarks'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -9,7 +8,7 @@ afterEach(() => {
 describe('a token whose value is a CSS-wide keyword, in a real browser', () => {
   it.each([
     ['by default', { text: { current: 'inherit' } }],
-    ['with a variable asked for', { text: variable({ current: 'inherit' }) }],
+    ['with a variable asked for', { $modes: { text: 'variable' }, text: { current: 'inherit' } }],
   ])('inherits the colour of the parent, %s', (_, theme) => {
     const engine = createEngine(theme, { prefix: 'kw' })
     const themeClass = engine.themeClass(theme)

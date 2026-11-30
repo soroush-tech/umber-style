@@ -32,6 +32,7 @@ describe('the server entry of @umber-style/react', () => {
       'fallback',
       'val',
       'asIs',
+      'defineTheme',
       'negate',
       'at',
     ]) {

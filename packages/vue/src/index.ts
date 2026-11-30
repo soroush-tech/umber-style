@@ -31,6 +31,7 @@ export {
   alpha,
   asIs,
   at,
+  defineTheme,
   divide,
   fallback,
   multiply,
@@ -39,6 +40,9 @@ export {
   subtract,
   val,
   variable,
+  type DefinedTheme,
+  type ThemeModes,
+  type ThemePath,
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'

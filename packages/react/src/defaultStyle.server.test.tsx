@@ -1,6 +1,7 @@
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { EMPTY_THEME } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle.server'
+import { resetForTests } from './testing'
 import { findAll, resolveTree } from './vitest.resolveTree'
 import { playScopes } from './vitest.providerScope'
 
@@ -90,6 +91,7 @@ describe('the default style for server components', () => {
     const used = createDefaultStyle()
     used.getEngine()
     expect(() => used.configure({ prefix: 'late' })).toThrow('before the default style is used')
+    resetForTests()
     const { configure, getEngine } = setup()
     getEngine()
     expect(() => configure({ prefix: 'late' })).toThrow('configure was already called.')

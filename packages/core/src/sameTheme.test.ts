@@ -1,5 +1,4 @@
 import { createThemeMemo, isSameTheme, RECENT_THEMES } from './sameTheme'
-import { asIs, val } from './tokenMarks'
 
 const theme = {
   palette: { primary: '#0000ff', text: ['#111111', '#222222'] },
@@ -71,17 +70,6 @@ describe('isSameTheme', () => {
     ).toBe(false)
     expect(isSameTheme(withGetter(get), { size: 1 })).toBe(false)
     expect(isSameTheme({ size: 1 }, withGetter(get))).toBe(false)
-  })
-
-  it('tells a marked theme from its unmarked copy, and from the same part marked another way: the modes are not known yet', () => {
-    const marked = { palette: { primary: '#0000ff' }, ds: asIs({ gap: 4 }) }
-    expect(isSameTheme(marked, { palette: { primary: '#0000ff' }, ds: asIs({ gap: 4 }) })).toBe(
-      true
-    )
-    expect(isSameTheme(marked, JSON.parse(JSON.stringify(marked)))).toBe(false)
-    expect(isSameTheme(marked, { palette: { primary: '#0000ff' }, ds: val({ gap: 4 }) })).toBe(
-      false
-    )
   })
 
   it('compares a theme that refers to itself once around the cycle', () => {

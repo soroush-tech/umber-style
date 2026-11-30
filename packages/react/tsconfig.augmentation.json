@@ -22,6 +22,7 @@
     "src/configureFromLibrary.docs.test.tsx",
     "src/defaultStyle.definitions.test.tsx",
     "src/defaultStyle.definitions.server.test.tsx",
+    "src/defaultStyle.shared.test.tsx",
     "src/configureFromLibrary.docs.server.test.tsx",
     "src/watchProvidedCaches.test.tsx",
     "src/index.test.ts",

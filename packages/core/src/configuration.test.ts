@@ -2,9 +2,15 @@ import {
   createConfiguration,
   isSameConfiguration,
   pickServerTheme,
+  resetConfiguration,
   type ConfigurationHooks,
 } from './configuration'
+import { defineTheme } from './defineTheme'
 import { asIs } from './tokenMarks'
+
+beforeEach(() => {
+  resetConfiguration()
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -57,10 +63,10 @@ describe('isSameConfiguration', () => {
     expect(isSameConfiguration({ engine }, { engine: new Map() })).toBe(false)
   })
 
-  it('reads the mark of a theme: a marked theme is not the same as an unmarked copy', () => {
-    const marked = () => ({ theme: { bp: asIs({ md: 600 }) } })
-    expect(isSameConfiguration(marked(), marked())).toBe(true)
-    expect(isSameConfiguration(marked(), { theme: { bp: { md: 600 } } })).toBe(false)
+  it('reads the $modes of a theme: a defined theme is not the same as an undefined copy', () => {
+    const defined = () => ({ theme: defineTheme({ bp: asIs({ md: 600 }) }) })
+    expect(isSameConfiguration(defined(), defined())).toBe(true)
+    expect(isSameConfiguration(defined(), { theme: { bp: { md: 600 } } })).toBe(false)
   })
 
   it('ends the walk of a theme that refers to itself', () => {
@@ -74,9 +80,21 @@ describe('isSameConfiguration', () => {
 
 /** A configuration over hooks that count what they are asked. */
 function setup(isBound = false) {
-  const hooks: ConfigurationHooks = { isBound: () => isBound, replace: vi.fn() }
+  let bound = isBound
+  const hooks: ConfigurationHooks = {
+    isBound: () => bound,
+    replace: vi.fn(() => {
+      bound = false
+    }),
+  }
   const configuration = createConfiguration<{ prefix?: string; theme?: object }>(hooks)
-  return { hooks, configuration }
+  return {
+    hooks,
+    configuration,
+    bind: () => {
+      bound = true
+    },
+  }
 }
 
 describe('createConfiguration', () => {
@@ -123,13 +141,74 @@ describe('createConfiguration', () => {
   it('replaces the options with one warning in development, and lets the style bind again', () => {
     vi.stubEnv('NODE_ENV', 'development')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { configuration, hooks } = setup()
+    const { configuration, hooks, bind } = setup()
     configuration.set({ prefix: 'a' })
+    bind()
     configuration.set({ prefix: 'b' })
     expect(configuration.read()).toEqual({ prefix: 'b' })
     expect(hooks.replace).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toMatch(/configure was called again with other options/)
+  })
+
+  it('shares one configuration between every style that asks: a call through one configures them all', () => {
+    const first = setup()
+    const second = setup()
+    first.configuration.set({ prefix: 'shared' })
+    expect(second.configuration.read()).toEqual({ prefix: 'shared' })
+    expect(second.configuration.isConfigured).toBe(true)
+    expect(() => second.configuration.set({ prefix: 'shared' })).not.toThrow()
+    expect(() => second.configuration.set({ prefix: 'other' })).toThrow(
+      'configure was already called.'
+    )
+  })
+
+  it('throws on the first call when any one of the styles is bound, not only the one that calls', () => {
+    const idle = setup()
+    setup(true)
+    expect(() => idle.configuration.set({ prefix: 'a' })).toThrow(
+      'configure must be called before the default style is used.'
+    )
+  })
+
+  it('shares the configuration with a copy of the module that is loaded again', async () => {
+    vi.resetModules()
+    const copy = await import('./configuration')
+    const { configuration } = setup()
+    configuration.set({ prefix: 'one' })
+    const other = copy.createConfiguration<{ prefix?: string }>({
+      isBound: () => false,
+      replace: () => undefined,
+    })
+    expect(other.read()).toEqual({ prefix: 'one' })
+    expect(other.isConfigured).toBe(true)
+  })
+
+  it('replaces only the styles that are bound when other options replace the first ones', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const bound = setup()
+    const idle = setup()
+    bound.configuration.set({ prefix: 'a' })
+    bound.bind()
+    bound.configuration.set({ prefix: 'b' })
+    expect(bound.hooks.replace).toHaveBeenCalledTimes(1)
+    expect(idle.hooks.replace).not.toHaveBeenCalled()
+  })
+})
+
+describe('resetConfiguration', () => {
+  it('forgets the options, accepts a first call again, and unbinds every style', () => {
+    const first = setup()
+    const second = setup()
+    first.configuration.set({ prefix: 'a' })
+    vi.mocked(first.hooks.replace).mockClear()
+    resetConfiguration()
+    expect(second.configuration.read()).toEqual({})
+    expect(second.configuration.isConfigured).toBe(false)
+    expect(first.hooks.replace).toHaveBeenCalledTimes(1)
+    expect(second.hooks.replace).toHaveBeenCalled()
+    expect(() => second.configuration.set({ prefix: 'b' })).not.toThrow()
   })
 })
 
@@ -153,5 +232,14 @@ describe('pickServerTheme', () => {
     expect(pickServerTheme({ serverTheme, theme })).toBe(serverTheme)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toMatch(/both serverTheme and theme/)
+  })
+
+  it('warns once for one set of options, however often a style reads it', () => {
+    const options = { serverTheme: { a: 1 }, theme: { a: 2 } }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubEnv('NODE_ENV', 'development')
+    pickServerTheme(options)
+    pickServerTheme(options)
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

@@ -141,6 +141,21 @@ const styleTag = extractPageStyles(cache, html).tag
 
 Without a `document`, the cache keeps its rules in memory (`createMemorySheet`), and `extract()` returns them. With a `document` it writes to a real style element, and `extract()` still returns the same text. `extractPageStyles` does not change the cache, so one cache can serve many requests, at the same time.
 
+### Vike
+
+A Vike app that uses the default style (`import { styled } from '@umber-style/react'`) configures it in `+onCreateGlobalContext.ts`, a hook that Vike runs once when the server starts (the development server and the prerender) and once in the browser, before any page renders. The hook calls the app's `setup()` ([Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)):
+
+```ts
+// pages/+onCreateGlobalContext.ts, from fixtures/vike-ssg/src/pages/+onCreateGlobalContext.ts
+import { setup } from '../setup'
+
+export function onCreateGlobalContext(): void {
+  setup()
+}
+```
+
+The page that uses it (`pages/config`) has a render hook of its own, as the other pages of the fixture do: `renderToString` on the server, which carries the style elements of the client build in its markup (see below), and `hydrateRoot` in the browser. The build prerenders it; the development server renders it for each request. Both give the first HTML the prefix, the theme and the variables of `configure`, a component with no provider above it reads `serverTheme`, and the hydrated page has the same classes and the same declarations, with no console error (`e2e/tests/vike-ssg.config.spec.ts` on the build, `e2e/dev-tests/config.spec.ts` on the development server).
+
 ## Server components
 
 This section is how the server components build works. The files of a Next.js App Router app that uses it, copied from the fixture, are in [Next.js App Router](nextjs.md).
@@ -177,7 +192,7 @@ Both builds export `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`,
 ### `useTheme()`: one name, one rule
 
 - **In a client component** it gives the real theme of the nearest provider, merged over the ones above, whichever build rendered them: a provider of a server component puts its theme into the same context as a provider of a client file (see [What crosses to the browser](#what-crosses-to-the-browser)).
-- **In a server component** it gives the base theme: the theme given to `createStyle(theme)` or `configure({ serverTheme })` (`theme` is its deprecated name). It is the same value in a full render and in a partial render (a client-side navigation renders only the segment that changed), whatever providers render in the request, and never the theme of a provider. With no base theme it returns an empty object, and warns once in development that the theme should be given to `createStyle` or `configure`.
+- **In a server component** it gives the base theme: the theme given to `createStyle(theme)` or `configure({ serverTheme })` (`theme` is its deprecated name; client components with no provider above read the same theme). It is the same value in a full render and in a partial render (a client-side navigation renders only the segment that changed), whatever providers render in the request, and never the theme of a provider. With no base theme it returns an empty object, and warns once in development that the theme should be given to `createStyle` or `configure`.
 - **A component that needs the nearest provider's values in a server tree** is marked `'use client'`, its code unchanged.
 
 The same component as both (`packages/react/src/vitest.themeProbe.tsx`, which `useTheme.server.test.tsx` renders as a server component and `useTheme.test.tsx` as a client component):
@@ -289,9 +304,9 @@ export function Breakpoint() {
 
 The file imports the theme itself instead of receiving it as a prop. Use the same `prefix` and options as in the server file: classes are named from the hash of the rules and the prefix, so the two builds then make the same class name for the same style (a test compares the two). Every style of one prefix in the client build (the default style, each `createStyle`) shares one theme context, as they share the marks that say which provider is above.
 
-##### Marked parts of the theme
+##### Modes of the theme
 
-A token mode marked in a theme (`asIs()`, `val()`, `fallback()` and `variable()`, see [Tokens](tokens.md#marks-in-the-theme)) is a symbol key of an object, so it does not cross either. The provider sends the marked paths with the theme, as a map of dotted path to mode kept by the engine of the server components build (`engine.readMarks()`), and the browser's engine learns them (`engine.learnMarks(marks)`) before anything below the provider reads a theme: the browser part of the provider writes the same variables as the server did, a client component reads the same modes, and the first HTML and the hydrated page have the same classes. A mark is not a hidden member of the theme: a base theme marked with `asIs()` is merged with no comparison and no warning (`crossedTheme.md`). The map is sent once for each set of marks, with the other token options of the engine, and a provider with `isRoot` sends it too. It is checked by `ProviderScope.test.tsx` (the server build rendered, then hydrated, with a marked theme) and by `/config` of the App Router fixture.
+The modes of a theme are written in it, under `$modes` (see [Tokens](tokens.md#modes-in-the-theme)): a plain object of dotted paths to mode names, so it crosses with the theme as any other part of it, and a theme with marks (`asIs()`, `val()`, `fallback()` and `variable()`) goes through `defineTheme` first, which turns them into `$modes` (a symbol key does not cross, and a mark that `defineTheme` has not read is ignored, with a warning in development). The browser part of the provider writes the same variables as the server did, a client component reads the same modes (`$modes` is a part of the theme it reads), and the first HTML and the hydrated page have the same classes. A theme that a provider gives is read with the `$modes` of the base theme as well, since the server reads it that way, so the provider sends those with the token options (`tokens.themeModes`, one object for each `$modes` of the base theme, which a payload holds once). A `$modes` is no hidden member of a theme: a base theme with an `asIs` part is merged with no comparison and no warning (`crossedTheme.md`). It is checked by `ProviderScope.test.tsx` (the server build rendered, then hydrated, with a theme that went through `defineTheme`) and by `/config` of the App Router fixture.
 
 ##### Hidden members: helpers on `breakpoints`
 

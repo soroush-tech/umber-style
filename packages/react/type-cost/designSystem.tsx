@@ -2,7 +2,8 @@
 // component whose props are the HTML attributes of an element and groups of style props (several hundred
 // members), a wrapper of `styled` with the five overloads that such an app writes, twenty components
 // styled from the base with options, some with props that extend the base's and some with a few of their
-// own, and an element of each. It is compiled, never run: `pnpm typecheck` counts what the checker does.
+// own, an element of each, and a theme through `defineTheme` with its typed `$modes`. It is compiled,
+// never run: `pnpm typecheck` counts what the checker does.
 import type {
   ComponentClass,
   ComponentProps,
@@ -14,6 +15,8 @@ import type {
   Ref,
 } from 'react'
 import {
+  asIs,
+  defineTheme,
   styled as baseStyled,
   type CreateStyled,
   type CreateStyledComponent,
@@ -239,3 +242,37 @@ export function DesignSystem({
     </View>
   )
 }
+
+/** The theme of the design system, through `defineTheme`: the paths of its `$modes` are typed from it. */
+export const appTheme = defineTheme({
+  palette: {
+    primary: '#1b5fd1',
+    onPrimary: '#ffffff',
+    secondary: '#7a3fd1',
+    surface: '#ffffff',
+    surfaceAlt: '#f4f5f7',
+    text: '#1a1a1a',
+    muted: '#666666',
+    danger: '#c62828',
+    warning: '#ed6c02',
+    success: '#2e7d32',
+    info: '#0288d1',
+    border: '#d0d4da',
+  },
+  space: [0, 4, 8, 12, 16, 24, 32, 48, 64],
+  sizes: { icon: 24, control: 40, sidebar: 280 },
+  radii: { none: 0, small: 2, medium: 4, large: 8, round: 999 },
+  fontSizes: { small: 12, body: 14, large: 16, h1: 32, h2: 24, h3: 20 },
+  typography: {
+    body: { fontFamily: 'sans-serif', fontSize: 14, lineHeight: 1.5, fontWeight: 400 },
+    heading: { fontFamily: 'sans-serif', fontSize: 24, lineHeight: 1.2, fontWeight: 700 },
+    caption: { fontFamily: 'sans-serif', fontSize: 12, lineHeight: 1.4, fontWeight: 400 },
+    code: { fontFamily: 'monospace', fontSize: 13, lineHeight: 1.5, fontWeight: 400 },
+  },
+  shadows: { low: '0 1px 2px #0003', medium: '0 2px 8px #0003', high: '0 8px 24px #0004' },
+  zIndex: { dropdown: 100, modal: 200, toast: 300 },
+  transitions: { duration: { short: '150ms', medium: '250ms' }, easing: 'ease-in-out' },
+  breakpoints: asIs({ sm: '600px', md: '900px', lg: '1200px' }),
+  components: { Button: { height: 40 }, Card: { padding: 16 } },
+  $modes: { zIndex: 'val', 'typography.code': 'asIs' },
+})

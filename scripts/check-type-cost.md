@@ -54,7 +54,7 @@ too.
 - `FIXTURES`: name -> what it is called in the output, the package whose `tsc` compiles it, the folder of
   its tsconfigs, the program, the baseline and the budget.
 - Each budget is about 20 percent over what TypeScript 7.0.2 with `@types/react` 19.3.0 counts: 164,000
-  over 136,522 for `react` (the form of the props before it counted 175,941), 17,100 over 14,261 for
+  over 138,196 for `react` (the form of the props before it counted 175,941), 17,100 over 14,261 for
   `register-chain`. The comment says to set them again, the same way, when either is upgraded.
 
 ## What it guarantees

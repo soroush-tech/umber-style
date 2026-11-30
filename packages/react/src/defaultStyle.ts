@@ -10,6 +10,7 @@ import {
   createDeferredObject,
   createDeferredRecord,
   createDeferredThemedSheet,
+  pickServerTheme,
 } from '@umber-style/core/internal'
 import { bindEngine } from './createStyle'
 import { createWrappers } from './createWrappers'
@@ -46,22 +47,19 @@ export function createDefaultStyle() {
   // The contexts exist before the engine, so that the theme context can be exported.
   const contexts = createThemeContexts<Theme>()
 
-  // What providers of the server build share for this prefix: the contexts, the marked paths they sent,
-  // and, as the holder of the base theme, the options until the engine exists, then the engine.
+  // What providers of the server build share for this prefix: the contexts and, as the holder of the
+  // base theme, the options until the engine exists, then the engine.
   const prefixStyle: PrefixStyle = {
     contexts: contexts as never,
-    marks: {},
     holder: {
       get givenTheme() {
         const pending = configuration.read()
-        return bound?.engine.givenTheme ?? pending.theme ?? pending.engine?.givenTheme
+        return bound?.engine.givenTheme ?? pickServerTheme(pending) ?? pending.engine?.givenTheme
       },
       get tokenOptions() {
         const pending = configuration.read()
         return bound?.engine.tokenOptions ?? pending.engine?.tokenOptions ?? pending
       },
-      readMarks: () => bound?.engine.readMarks() ?? prefixStyle.marks,
-      learnMarks: (marks) => bound?.engine.learnMarks(marks),
     },
   }
 
@@ -82,10 +80,9 @@ export function createDefaultStyle() {
       ) {
         watchProvidedCaches(engine)
       }
-      // The client build reads the base theme that `theme` gives: `serverTheme` is for server components.
-      if (pending.theme) engine.setTheme(pending.theme)
-      // The marked paths that providers of the server build sent before this style was bound.
-      engine.learnMarks(prefixStyle.marks)
+      // The theme of anything with no provider above: `serverTheme`, else `theme`, its deprecated alias.
+      const base = pickServerTheme(pending)
+      if (base) engine.setTheme(base)
       bound = bindEngine(engine, pending, contexts)
     }
     return bound

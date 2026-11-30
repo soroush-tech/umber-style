@@ -35,7 +35,7 @@ flowchart TD
 The stand-in is a function with four getters (`_styles`, `_tag`, `_shouldForwardProp`, `_target`, enumerable,
 which `withTheme` and `withStyle` copy as getters) and its own `toString`. `readVersion` is the count of times
 the default style was bound again; the real component is made again when it changed (development: a hot
-reload of the theme module).
+reload of the setup module).
 
 ## What it guarantees
 

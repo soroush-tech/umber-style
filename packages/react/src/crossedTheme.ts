@@ -1,5 +1,5 @@
 import { createTokens, isDevelopment, type DeepPartial, type TokenOptions } from '@umber-style/core'
-import { createMarkMemory, mergeTheme, readMark } from '@umber-style/core/internal'
+import { mergeTheme, readThemeModes } from '@umber-style/core/internal'
 
 /** What the merge of a theme that crossed from a provider of the server build reads besides the two themes. */
 export interface Crossing {
@@ -7,8 +7,6 @@ export interface Crossing {
   readonly prefix: string
   /** The token options of the engine of the client build, which say which values are raw; none before a style of the prefix is loaded. */
   readonly tokens: Readonly<TokenOptions> | undefined
-  /** The marked paths of the engine of the client build, by dotted path: the theme that crossed has lost its marks. */
-  readonly marks?: Readonly<Record<string, string>>
   /** Whether the theme below is the base theme of the client build, which the warning names; else it is the theme of a provider above. */
   readonly isBase: boolean
 }
@@ -38,17 +36,13 @@ function readMember(value: unknown, key: string): unknown {
 
 /**
  * Whether `value`, or an object inside it, has an own member that is not an enumerable string key: a
- * helper put on with `Object.defineProperty`, a symbol (the `length` of an array is not one). The mark of
- * a token mode (`asIs()` and the others) is a symbol that the engine reads, not a helper: it does not count.
+ * helper put on with `Object.defineProperty`, a symbol (the `length` of an array is not one).
  * `ancestors` holds the objects it is inside of, so a cycle ends the walk.
  */
 function hasHidden(value: unknown, ancestors: Set<object>): boolean {
   if (!isContainer(value) || ancestors.has(value)) return false
   ancestors.add(value)
-  const visible =
-    Object.keys(value).length +
-    (Array.isArray(value) ? 1 : 0) +
-    (readMark(value) === undefined ? 0 : 1)
+  const visible = Object.keys(value).length + (Array.isArray(value) ? 1 : 0)
   const isHidden =
     Reflect.ownKeys(value).length > visible ||
     Object.values(value).some((member) => hasHidden(member, ancestors))
@@ -170,14 +164,14 @@ function mergeOverHidden<T>(
   crossing: Crossing
 ): T {
   const shared = keys.filter((key) => crossed[key] !== undefined)
-  const picked = Object.fromEntries(shared.map((key) => [key, crossed[key]]))
+  // The modes of the merged theme: the crossed theme adds its `$modes` to those of the one below.
+  const $modes = { ...readThemeModes(below), ...readThemeModes(crossed) }
+  const picked: Record<string, unknown> = {
+    $modes,
+    ...Object.fromEntries(shared.map((key) => [key, crossed[key]])),
+  }
   const { prefix, rawKeys, lengthKeys, modes } = crossing.tokens ?? {}
-  const view = createTokens(
-    picked,
-    { prefix, rawKeys, lengthKeys, modes },
-    undefined,
-    createMarkMemory(crossing.marks)
-  ).refs
+  const view = createTokens(picked, { prefix, rawKeys, lengthKeys, modes }).refs
   const differences: Difference[] = []
   for (const key of shared)
     collectDifferences(view[key], crossed[key], below[key], key, differences)

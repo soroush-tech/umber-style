@@ -1,7 +1,6 @@
 import { styled, useTheme } from '@umber-style/react'
 
-// Styled server components, defined at the top level of a module that the layout imports before the
-// theme module: defining binds nothing, so `configure` still runs after it.
+// Styled server components, defined at the top level of a module: defining binds nothing.
 export const ServerCard = styled('section', { target: 'cfg-card' })(({ theme }) => ({
   color: theme.palette.primary,
   padding: theme.space[3],

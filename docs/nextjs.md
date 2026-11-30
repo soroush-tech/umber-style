@@ -62,58 +62,64 @@ export const { styled, ThemeProvider, Global, keyframes } = createStyle(lightThe
 - A provider of a server component sends its theme to the browser as plain data. A client component below it reads that theme merged over the base theme of the client build, and takes from there what plain data cannot carry: the helpers hidden on `breakpoints`, functions (see [What crosses from the server to the browser](#what-crosses-from-the-server-to-the-browser), #81). The merge compares the raw values of the two themes, such as the sizes of `breakpoints`, before it takes a helper from below.
 - A client component that reads a token below such a provider gets the same class in the first HTML, after hydration, after a client-side navigation to its page, and on the first request of a server just started: scenario (s3) and the test of a server started for it in `e2e/tests/next-app.csp-server.spec.ts` (#71).
 
-### The theme module of the default style
+### The default style configured at the top
 
-The files above make a style with `createStyle`. An app can import `styled` and the rest from the package instead, and configure that default style once, in a theme module. Its files in the fixture, `fixtures/next-app/app/(config)`:
+The files above make a style with `createStyle`. An app can import `styled` and the rest from the package instead, and configure that default style once, in a `setup` module that three entries call. The options are kept in the registry that every copy of the packages shares ([Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)), so one call configures the server components build, the server render of client components and, in the browser, the client build. The fixture is an app of its own, `fixtures/next-config`, because its one configuration is the app's: the other fixtures configure nothing.
 
-| File               | What it holds                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `theme.ts`         | The theme, and the one `configure` call                                                             |
-| `server-parts.tsx` | Styled server components, defined at the top level                                                  |
-| `client-parts.tsx` | Styled client components, defined at the top level                                                  |
-| `providers.tsx`    | A `'use client'` file that imports the client components, then the theme module, above the provider |
-| `layout.tsx`       | The root layout: imports the server components, then the theme module, and renders the provider     |
+| File                        | What it holds                                                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `app/setup.ts`              | The theme, and `setup()`, the one `configure` call                                                   |
+| `instrumentation.ts`        | `register()` calls `setup()`: the server, once, when it starts (`next start`, `next dev`)            |
+| `instrumentation-client.ts` | Calls `setup()` in the browser, before the app hydrates                                              |
+| `app/(above)/layout.tsx`    | A root layout that imports `setup` and calls it, with the client component above the server provider |
+| `app/(below)/layout.tsx`    | The same, with the client component below the server provider                                        |
+| `app/server-parts.tsx`      | Styled server components, defined at the top level                                                   |
+| `app/client-parts.tsx`      | Styled client components, defined at the top level, and a client component that reads the theme      |
+| `app/providers.tsx`         | A `'use client'` component that imports the client components and configures nothing                 |
 
-`theme.ts`:
+`app/setup.ts`:
 
 ```ts
-import { asIs, configure } from '@umber-style/react'
+import { asIs, configure, defineTheme } from '@umber-style/react'
 
-export const configTheme = {
+export const configTheme = defineTheme({
   palette: { primary: '#1b5fd1', onPrimary: '#ffffff' },
   space: [0, 4, 8, 16],
   breakpoints: asIs({ md: '840px' }),
-}
+})
 
-// Server components read `serverTheme`; a page's theme is the one its outermost provider gives.
-configure({ prefix: 'cfg', serverTheme: configTheme })
-```
-
-`layout.tsx` imports the components first and the theme module after them, the order that failed a Turbopack build before 0.9.2, because a definition bound the default style and `configure` then threw. A definition binds nothing now, so the order does not matter (see [Configure once, in the theme module](react.md#configure-once-in-the-theme-module)). The theme module is imported by the two places that run the default style: the root layout, a server component, for the server components build, and the providers file, a `'use client'` file, for the client build, which renders client components on the server and in the browser:
-
-```tsx
-import { ThemeProvider } from '@umber-style/react'
-import type { ReactNode } from 'react'
-import './server-parts'
-import { configTheme } from './theme'
-import Providers from './providers'
-
-export default function ConfigLayout({ children }: { children: ReactNode }) {
-  return (
-    <html lang="en">
-      <body>
-        <Providers>
-          <ThemeProvider theme={configTheme}>{children}</ThemeProvider>
-        </Providers>
-      </body>
-    </html>
-  )
+export function setup(): void {
+  configure({ prefix: 'cfg', serverTheme: configTheme })
 }
 ```
 
-- `serverTheme` is what a server component reads with `useTheme()` (`ServerProbe` in `server-parts.tsx`). The client build does not read it: a client component reads the theme of the provider above it, and the provider of the server build sends its theme to the browser.
-- The marked part, `breakpoints`, crosses with the theme: the server sends the marked paths with it, and the browser's engine learns them before it reads the theme. The first HTML and the hydrated page have the same classes, no variable for `breakpoints` on either side, and `width: 840px` in the rule of the client component that reads it (`/config`, `e2e/helpers/config.ts`).
-- **Put the providers file above the provider of the server build.** The browser part of that provider looks the contexts of its prefix up when it renders, and the default style of the client build claims its prefix once `configure` has run, that is, once the providers file has been evaluated. With the file below the provider, a render on the server can reach the provider first, and a client component below reads no theme.
+`instrumentation.ts` and `instrumentation-client.ts`:
+
+```ts
+// instrumentation.ts, at the root of the app (next to `app`)
+import { setup } from './app/setup'
+
+export function register(): void {
+  setup()
+}
+```
+
+```ts
+// instrumentation-client.ts
+import { setup } from './app/setup'
+
+setup()
+```
+
+**Why the root layout calls it too.** Next.js never calls `register()` while `next build` prerenders: its instrumentation code returns early when `NEXT_PHASE` is `phase-production-build` (`registerInstrumentation` in `next/dist/server/lib/router-utils/instrumentation-globals.external.js`). A page that the build prerenders (a static page) is rendered by the build, so without a call in a module that the build loads, it would be rendered with the default style as it is, with no prefix and no theme. The root layout is loaded before any page of its group renders, so it calls `setup()` at its top level (`setup()` runs when the module is evaluated, before any component renders). The same options again do nothing, so on a server that runs `register()` first the layout's call changes nothing, and the build, the server and the browser have one configuration.
+
+**Both orders of the client component and the provider work.** `app/(above)` puts a `'use client'` component (`Providers`) above the `ThemeProvider` of the server build, and `app/(below)` puts it below. The configuration of the browser comes from `instrumentation-client.ts`, not from a file that must be loaded above the provider, so the order of the two does not matter. Each group has a static page, which the build prerenders, and a dynamic one (`export const dynamic = 'force-dynamic'`).
+
+- `serverTheme` is what a server component (`ServerProbe`) and a client component with no provider above it (`ClientBareProbe`, rendered in the layout outside the provider) read with `useTheme()`, on the server and in the browser. A client component below the provider (`ClientProbe`) reads the provider's theme.
+- The theme goes through `defineTheme`, so its `$modes` say `breakpoints: asIs`, and `$modes` crosses with the theme as the plain data it is: the browser reads the same modes as the server, with nothing sent besides. The first HTML and the hydrated page have the same classes and the same declarations, no variable for `breakpoints` on either side, and `width: 840px` in the rule of the client component that reads it (`e2e/helpers/config.ts`, on the four routes of `fixtures/next-config`).
+- The production tier checks that the static pages were written by the build (`.next/server/app/above.html` and `below.html` exist, and the HTML that the server sends has the classes of those files) and that the dynamic ones were not; both tiers load every route with the console watched.
+
+On the edge runtime a route runs in a sandbox with a `globalThis` of its own, so it is configured once for each sandbox: `register()` runs there too, and the root layout of an edge route calls `setup()` as it loads. Nothing in this repository runs the default style on the edge runtime, so this paragraph is from the model above, not from a run.
 
 ### The root layout
 

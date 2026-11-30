@@ -46,18 +46,19 @@ request and a partial theme, the base theme as plain data (`readBase`, one objec
 - `ScopeTheme` (defined in `ProviderScope.tsx`): the data sent to the browser part, with the `nonce` of the
   engine's cache when it has one (left out otherwise, so that a payload holds nothing for it).
 - A cache of descriptions: `WeakMap` from a theme object to a `Map` keyed by `colorScheme|className|as|isFirst`,
-  each entry kept while the engine's base theme and the marked paths it has seen are the same.
+  each entry kept while the engine's base theme and the token options sent with it are the same.
 - The token options as sent (`readSentTokens`): the engine's `rawKeys`, `lengthKeys` and `modes` as plain data,
-  with `marks`, the paths its themes were marked at (`engine.readMarks()`: `variable()`, `fallback()`, `val()`,
-  `asIs()`), when there are any. One object for each set of marks, so a payload holds it once. A theme sent
-  as plain data has lost its marks, and the browser needs them to write the same variables and classes.
+  with `themeModes`, the `$modes` of the engine's base theme (`readThemeModes(engine.baseTheme)`), when it has
+  any. One object for each `$modes` of the base theme, so a payload holds it once. A theme that a provider
+  gives is read with the `$modes` of the base theme, and the browser needs the same ones to write the same
+  variables and classes.
 
 ## What it guarantees
 
 - It never gives the engine a base theme; that comes from `createStyle(theme)` or `configure({ serverTheme })`
   (`theme`, its deprecated alias).
-- The marks cross with the theme: the paths marked in the base theme and in the given theme (learned when the
-  engine reads their text) go in `ScopeTheme.tokens.marks`, and in `tokenMarks` for `isRoot`.
+- The modes cross with the theme: the `$modes` of the given theme is a part of the plain theme sent, and the
+  `$modes` of the base theme go in `ScopeTheme.tokens.themeModes`. Nothing else crosses for them.
 - Only the first provider of a request sends the stamp and the base theme.
 - Members of the theme that cannot cross (function, symbol, class instance) are left out, with one warning
   for the life of the provider maker, in development.

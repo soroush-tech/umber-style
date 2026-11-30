@@ -8,7 +8,7 @@ React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply`
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
 `withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
-`add`, `subtract`, `negate`, the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
+`add`, `subtract`, `negate`, `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from
 `@umber-style/cache`). Types and declarations only; it is never loaded.
 

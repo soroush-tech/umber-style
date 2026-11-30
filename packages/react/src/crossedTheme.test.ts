@@ -1,6 +1,5 @@
 import { type DeepPartial } from '@umber-style/core'
-import { asIs } from '@umber-style/core'
-import { mergeTheme, readMark } from '@umber-style/core/internal'
+import { mergeTheme } from '@umber-style/core/internal'
 import { mergeCrossed, type Crossing } from './crossedTheme'
 
 /** Breakpoints of `sizes` with `up(key)`, a helper that is not enumerable and closes over the sizes, as a design system makes it. */
@@ -193,40 +192,38 @@ describe('what mergeCrossed compares', () => {
   })
 })
 
-describe('mergeCrossed with the mark of a token mode', () => {
-  const marked = () => ({
+describe('mergeCrossed with the $modes of the themes', () => {
+  const based = () => ({
+    $modes: { ds: 'asIs' },
     palette: { primary: '#0000ff' },
-    breakpoints: asIs({ sm: '600px', md: '840px' }),
-    list: asIs(['a', 'b']),
+    ds: withHelpers({ sm: '600px', md: '840px' }),
   })
 
-  it('does not count the mark as a hidden member: a marked base theme is merged as mergeTheme merges, with no comparison and no warning', () => {
+  it('reads a part that the $modes of the theme below made raw: the same values warn nothing, other values warn', () => {
     const warn = watchWarnings()
-    const base = marked()
-    const merged = merge(base, { breakpoints: { md: '900px' }, list: ['c'] }, crossing)
-    expect(merged.breakpoints.md).toBe('900px')
-    expect(merged.list).toEqual(['c'])
-    expect(readMark(merged.breakpoints)).toBe('asIs')
+    const base = based()
+    const same = merge(base, { ds: { md: '840px' } })
+    expect(same.ds.up('md')).toBe('@media (min-width:840px)')
     expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('still counts a helper next to the mark, and reads the marked paths of the engine for the comparison', () => {
-    const warn = watchWarnings()
-    const base = { breakpoints: asIs(withHelpers({ sm: '600px', md: '840px' })) }
-    // The crossed theme is plain data: it lost the mark, which the engine of the client build remembers.
-    const same = merge(
-      base,
-      { breakpoints: { md: '840px' } },
-      { ...crossing, marks: { breakpoints: 'asIs' } }
-    )
-    expect(same.breakpoints.up('md')).toBe('@media (min-width:840px)')
-    expect(warn).not.toHaveBeenCalled()
-    const differs = merge(
-      base,
-      { breakpoints: { md: '900px' } },
-      { ...crossing, marks: { breakpoints: 'asIs' } }
-    )
-    expect('up' in differs.breakpoints).toBe(false)
+    const differs = merge(base, { ds: { md: '900px' } })
+    expect('up' in differs.ds).toBe(false)
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the $modes that the crossed theme adds to them, and the merged theme holds both', () => {
+    const warn = watchWarnings()
+    const base = { ...based(), $modes: { other: 'val' } }
+    const merged = merge(base, { $modes: { ds: 'asIs' }, ds: { md: '840px' } })
+    expect(merged.ds.up('md')).toBe('@media (min-width:840px)')
+    expect(merged.$modes).toEqual({ other: 'val', ds: 'asIs' })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('treats the part as a variable where no theme says otherwise: a value of it is no raw difference', () => {
+    const warn = watchWarnings()
+    const base = { palette: { primary: '#0000ff' }, ds: withHelpers({ sm: '600px', md: '840px' }) }
+    const merged = merge(base, { ds: { md: '900px' } })
+    expect(merged.ds.up('md')).toBe('@media (min-width:840px)')
+    expect(warn).not.toHaveBeenCalled()
   })
 })

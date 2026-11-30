@@ -12,6 +12,7 @@ import type {
 import type {
   ColorScheme,
   DeepPartial,
+  DefinedTheme,
   GlobalStyles,
   GlobalStylesInput,
   KeyframesInput,
@@ -26,6 +27,7 @@ import type {
   ThemedEntries,
   ThemedEntry,
   ThemeKey,
+  ThemeModes,
   WebNested,
   WebProperties,
   WebStyleObject,
@@ -263,7 +265,8 @@ export interface MotionOptions {
 export type { DefaultStyleOptions, GlobalProps, StyledOptions, ThemeProviderProps }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
-export type { Register, SheetEntry, Theme, ThemedEntry }
+export type { DefinedTheme, Register, SheetEntry, Theme, ThemedEntry, ThemeModes }
+export type { ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,
   ColorScheme,
@@ -334,6 +337,16 @@ export declare function fallback<T extends object>(value: T): T
 export declare function val<T extends object>(value: T): T
 /** Marks an object of a theme, and everything under it until a deeper mark, as `asIs`: the engine never writes it, so breakpoints, settings and functions stay as they are. Gives back the same object. */
 export declare function asIs<T extends object>(value: T): T
+/**
+ * Writes the token modes of a theme into it, under `$modes`, by dotted path: the marks of `variable()`,
+ * `fallback()`, `val()` and `asIs()` in it, and a `$modes` the author wrote (which wins on a path both have).
+ * Gives back a copy of the theme with no mark and no symbol key, so it is plain data, typed as the theme
+ * with `$modes` added; a path that the theme does not have is a type error.
+ */
+export declare function defineTheme<T extends { $modes: ThemeModes<T> }>(theme: T): DefinedTheme<T>
+export declare function defineTheme<T extends object>(
+  theme: T & { $modes?: undefined }
+): DefinedTheme<T>
 /** A percentage: `'50%'`. */
 export type SharedPercent = `${number}%`
 

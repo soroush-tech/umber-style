@@ -26,12 +26,15 @@ export default defineConfig({
     testIgnore: fixtures
       .filter((other) => other.only && other.name !== fixture.name)
       .map((other) => `**/${other.only}`),
+    // A fixture that is not the shared app runs its own specs only.
+    ...(fixture.isolated ? { testMatch: `**/${fixture.only}` } : {}),
     use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${fixture.port}` },
   })),
   // Each fixture is built, and then served as it is in production.
   webServer: active.map((fixture) => ({
     command: `pnpm --filter ${fixture.filter} build && pnpm --filter ${fixture.filter} start`,
-    url: `http://localhost:${fixture.port}/`,
+    // The home page of the fixture answers: a fixture of its own may have no route at `/`.
+    url: `http://localhost:${fixture.port}${fixture.routes.home}`,
     reuseExistingServer: false,
     timeout: 300_000,
     stdout: 'ignore' as const,

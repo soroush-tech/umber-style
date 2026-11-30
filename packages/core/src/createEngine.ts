@@ -25,13 +25,14 @@ import { callCheckedStyle, createStyleArgument, isStyleFunction, splitLeading } 
 import { createReferenceGuard } from './referenceKeys'
 import { isSameView } from './sameView'
 import { createThemeMemo } from './sameTheme'
-import { createTokenMemory, learnMarks, readMarks, type TokenMemory } from './tokenMode'
+import { MODES_KEY, isModeName, readThemeModes } from './tokenMode'
 import { createThemeClass, declareRootTheme, toDeclarationText } from './theme'
 import {
   createTokens,
   findMissingPaths,
   type DeepPartial,
   type KeywordReport,
+  type MarkReport,
   type TokenOptions,
   type Tokens,
 } from './tokens'
@@ -130,17 +131,6 @@ export interface Engine<T> {
   readonly refs: T
   /** The token options of the engine, with the prefix of its cache: what names the variables of a theme and decides which values are tokens. */
   readonly tokenOptions: Readonly<TokenOptions>
-  /**
-   * The paths of the themes that the engines of this one's family have seen marked (`variable()`,
-   * `fallback()`, `val()`, `asIs()`), by dotted path, each with its mode: what a program that rebuilds a
-   * theme from plain data (a server sending its theme to the browser) hands on with it.
-   */
-  readMarks(): Readonly<Record<string, string>>
-  /**
-   * Makes the engines of this one's family know the marked paths of `marks` (what `readMarks` gave), as if
-   * they had seen a theme marked there. A path keeps its mode for every theme read after it.
-   */
-  learnMarks(marks: Readonly<Record<string, string>>): void
   /**
    * The view of `realTheme`: each token is a var(--name) reference, every other part (breakpoints,
    * functions, other objects) is taken from `realTheme`. Made once for each theme object; a view that is
@@ -258,8 +248,6 @@ interface EngineFamily<T> {
   engines: WeakMap<Cache, Engine<T>>
   /** The tokens last made for each prefix, with the theme and the options they were made from (see `readFamilyTokens`). */
   tokens: Map<string, FamilyTokens<T>>
-  /** The marks seen in the themes the engines of the family read: a path marked once keeps its mode. */
-  memory: TokenMemory
   /** The first theme object seen with the contents of a theme (`createThemeMemo`): what a root rule and a view are kept by. */
   findSameTheme: <V extends object>(theme: V) => V
 }
@@ -292,13 +280,13 @@ function readFamilyTokens<T extends object>(
   family: EngineFamily<T>,
   theme: T,
   options: TokenOptions,
-  reportKeyword: KeywordReport | undefined
+  reports: { keyword: KeywordReport | undefined; mark: MarkReport | undefined }
 ): Tokens<T> {
   // The engine always gives its prefix.
   const key = options.prefix as string
   const made = family.tokens.get(key)
   if (made?.theme === theme && isSameTokenOptions(made.options, options)) return made.tokens
-  const tokens = createTokens(theme, options, reportKeyword, family.memory)
+  const tokens = createTokens(theme, options, reports.keyword, reports.mark)
   family.tokens.set(key, { theme, options, tokens })
   return tokens
 }
@@ -398,6 +386,22 @@ function warnMissingPaths(
   }
 }
 
+/** Warns, once for each message, about each entry of the `$modes` of `theme` that names no key of it or is no mode: it does nothing. */
+function warnThemeModes(theme: object, warn: (key: string, message: string) => void): void {
+  const modes = readThemeModes(theme)
+  if (modes === undefined) return
+  const paths = Object.keys(modes)
+  for (const path of paths.filter((one) => !isModeName(modes[one]))) {
+    const message = `The ${MODES_KEY} entry "${path}" is ${JSON.stringify(modes[path])}, which is no mode (variable, fallback, val or asIs), so it is ignored.`
+    warn(message, message)
+  }
+  // The root, the empty path, is always in the theme.
+  for (const path of findMissingPaths(theme, paths.filter(Boolean))) {
+    const message = `The ${MODES_KEY} path "${path}" matches no key of the theme, so it does nothing: check it against the theme.`
+    warn(message, message)
+  }
+}
+
 /** A short text for the token options of an engine, or '' when it has none of its own: they are part of what the server and the browser must agree on. */
 function createTokenSignature(values: readonly unknown[]): string {
   const isDefault = values.every(
@@ -468,7 +472,6 @@ export function createLazyEngine<T extends object = Theme>(options: EngineOption
     givenTheme: undefined,
     engines: new WeakMap(),
     tokens: new Map(),
-    memory: createTokenMemory(),
     findSameTheme: createThemeMemo(),
   })
 }
@@ -496,8 +499,16 @@ function createFamilyEngine<T extends object>(
   // A token whose value is a CSS-wide keyword is told about with the checks, once for each path.
   const reportKeyword: KeywordReport | undefined = isChecked
     ? (path, keyword, name) => {
-        const message = `The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself (${name}: ${keyword} would make var(${name}) the value of ${name} on the parent), so it is written as itself and gets no variable: the mode variable or fallback that a mark or modes gave it does nothing. Leave the mode out, or use val.`
+        const message = `The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself (${name}: ${keyword} would make var(${name}) the value of ${name} on the parent), so it is written as itself and gets no variable: the mode variable or fallback that $modes or modes gave it does nothing. Leave the mode out, or use val.`
         warn(`keyword:${path}`, message)
+      }
+    : undefined
+  // A mark in a theme that `defineTheme` has not turned into `$modes` is ignored: with the checks, it is told about.
+  const reportMark: MarkReport | undefined = isChecked
+    ? (path, mode) => {
+        const where = path === '' ? 'the theme' : `"${path}"`
+        const message = `${where} is marked ${mode} (a mark of val(), asIs(), fallback() or variable()), but the theme did not go through defineTheme, so the mark is ignored. Call defineTheme on the theme, or give the path its mode in $modes.`
+        warn(`mark:${path}`, message)
       }
     : undefined
   // Whether a component's list is split into a base class and a props class: the engine's option, else the cache's.
@@ -515,8 +526,14 @@ function createFamilyEngine<T extends object>(
     const theme = family.theme
     if (theme === tokensTheme) return
     tokensTheme = theme
-    tokens = readFamilyTokens(family, theme as T, tokenOptions, reportKeyword)
-    if (isChecked && theme) warnMissingPaths(theme, { modes, registered, alwaysDeclare }, warn)
+    tokens = readFamilyTokens(family, theme as T, tokenOptions, {
+      keyword: reportKeyword,
+      mark: reportMark,
+    })
+    if (isChecked && theme) {
+      warnMissingPaths(theme, { modes, registered, alwaysDeclare }, warn)
+      warnThemeModes(theme, warn)
+    }
     views = new WeakMap()
     recentViews = []
     // A registered variable gets its @property rule when a rule first uses it.
@@ -561,7 +578,7 @@ function createFamilyEngine<T extends object>(
   /** The view of `realTheme` made now: a recent view that is the same, else the new one, which becomes recent. */
   const makeView = (realTheme: T): T => {
     const made = (
-      tokens ?? createTokens(realTheme, tokenOptions, reportKeyword, family.memory)
+      tokens ?? createTokens(realTheme, tokenOptions, reportKeyword, reportMark)
     ).createView(realTheme)
     const same = recentViews.find((recent) => isSameView(recent, made))
     if (same !== undefined) return same
@@ -575,6 +592,7 @@ function createFamilyEngine<T extends object>(
       // A theme of the same contents as one seen has its view, while that view is still recent: the one
       // that making the view again would find.
       const known = views.get(family.findSameTheme(realTheme))
+      if (isChecked) warnThemeModes(realTheme, warn)
       view = known !== undefined && recentViews.includes(known) ? known : makeView(realTheme)
       views.set(realTheme, view)
     }
@@ -625,7 +643,7 @@ function createFamilyEngine<T extends object>(
     if (text === undefined) {
       // The declarations need the token options only: with no base theme, the tokens of `partial` give them.
       const { declare, registrations } =
-        tokens ?? createTokens(partial as T, tokenOptions, reportKeyword, family.memory)
+        tokens ?? createTokens(partial as T, tokenOptions, reportKeyword, reportMark)
       const declarations = declare(partial)
       const names = Object.keys(declarations)
       text = {
@@ -914,13 +932,6 @@ function createFamilyEngine<T extends object>(
       return readTokens().refs
     },
     tokenOptions,
-    readMarks: () => readMarks(family.memory),
-    learnMarks: (marks) => {
-      if (!learnMarks(family.memory, marks)) return
-      // The tokens made so far were made without these marks.
-      family.tokens.clear()
-      tokensTheme = undefined
-    },
     scopeClass,
     keyframes,
     insertKeyframes: cache.insertKeyframes,

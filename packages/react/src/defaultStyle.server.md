@@ -21,8 +21,8 @@ the browser. `index.server.ts` calls it once through `readSharedState`.
 ```mermaid
 flowchart TD
   def["styled(...)(...), StyleSheet.create, css, keyframes, globalStyles"] --> record["only record: a stand-in, a deferred sheet or entry"]
-  conf["configure(options)"] --> first{"configured before?"}
-  first -->|no| used{"bound already?"}
+  conf["configure(options): the shared configuration of the core"] --> first{"configured before, by any style?"}
+  first -->|no| used{"any default style bound already?"}
   used -->|yes| throwUsed["throw: configure must be called before the default style is used"]
   used -->|no| keep["keep the options"]
   first -->|yes| same{"same options by value?"}
@@ -43,15 +43,18 @@ flowchart TD
 
 `DefaultStyleOptions` (`types.ts`): engine options, `hasServerStyleElements` (ignored here: this build always
 sends style elements), `serverTheme` and `theme`. The theme that `useTheme()`, `withTheme` and the function
-styles of server components read is `serverTheme`, else `theme` (its deprecated alias); when both are given
-`serverTheme` wins and a development build warns (`pickServerTheme` of the core).
+styles of server components read is `serverTheme`, else `theme` (its pure alias); when both are given
+`serverTheme` wins and a development build warns once (`pickServerTheme` of the core). The options are the
+ones the client build reads too: they live in the shared configuration of the core, so one call configures
+both builds (`defaultStyle.shared.test.tsx`).
 
 ## What it guarantees
 
 - A definition binds nothing, as in the client file (`defaultStyled.ts`, `createDeferredThemedSheet`). The
   handles of a function sheet hold `null` under their enumerable key (`isMerged`), as the bound sheet's do,
   because React serializes the props of a client component.
-- `configure` is once, by the same rule as the client file.
+- `configure` is once for the program, by the same rule and the same shared configuration as the client file,
+  and a style of this build that binds before any `configure` makes a later first call throw for every build.
 - The theme that server components read is not the one of a `ThemeProvider`: they have no context. The
   providers of the server build send their themes to the browser (`ThemeProvider.server.ts`).
 - No hook or context: `serverGuard.test.ts` lists this file, and `defaultStyled.ts`, among those the server
@@ -60,7 +63,7 @@ styles of server components read is `serverTheme`, else `theme` (its deprecated 
 ## Decisions
 
 - It repeats the structure of `defaultStyle.ts` instead of sharing it. The code does not record a reason.
-- `serverTheme` and `theme` are one engine base theme here: the server build has no other theme to read.
+- `serverTheme` and `theme` are one engine base theme here, and the same one the client build reads.
 
 ## Limits
 

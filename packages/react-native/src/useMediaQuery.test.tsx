@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { platform } from '../vitest.react-native'
 import { createDefaultStyle } from './defaultStyle'
 import { createStyle } from './createStyle'
+import { resetForTests } from './testing'
 import { useMediaQuery } from './index'
 import { readWindowState, subscribeToWindow } from './windowState'
 
@@ -16,6 +17,8 @@ afterEach(() => {
 
 /** A component that records each answer of `useMediaQuery(query)`. */
 function createProbe(query: string, options?: { defaultMatches?: boolean }, remBase?: number) {
+  // One configuration for the program: each probe starts from none.
+  resetForTests()
   const { configure, useMediaQuery } = createDefaultStyle()
   if (remBase !== undefined) configure({ remBase })
   const answers: boolean[] = []

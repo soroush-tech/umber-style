@@ -3,6 +3,7 @@ import { createCache, createLazyEngine, createMemorySheet, isSheetEntry } from '
 import { createStyle } from './createStyle'
 import { createDefaultStyle } from './defaultStyle'
 import { readPrefixStyle } from './ProviderScope'
+import { resetForTests } from './testing'
 
 const light = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4, 8] }
 const other = { palette: { primary: '#ff0000', onPrimary: '#000000' }, space: [0, 2, 4] }
@@ -112,6 +113,8 @@ describe('the default style', () => {
     render(<Probe />)
     expect(screen.getByText('{}')).toBeTruthy()
 
+    // One configuration for the program: the first style's options are cleared for the second.
+    resetForTests()
     const cache = createCache({ hasLayers: false, prefix: 'e', sheet: createMemorySheet() })
     const configured = createDefaultStyle()
     configured.configure({ cache, theme: light })
@@ -201,6 +204,7 @@ describe('the default style', () => {
     const used = createDefaultStyle()
     used.getEngine()
     expect(() => used.configure({ prefix: 'late' })).toThrow('before the default style is used')
+    resetForTests()
     const { configure, getEngine } = setup()
     getEngine()
     expect(() => configure({ prefix: 'late' })).toThrow('configure was already called.')
@@ -213,8 +217,8 @@ describe('the default style', () => {
     })
     const first = createDefaultStyle()
     first.configure({ engine, theme: light })
+    // The options are the program's: a second style reads them without a configure of its own.
     const second = createDefaultStyle()
-    second.configure({ engine })
     expect(first.getEngine()).toBe(engine)
     expect(second.getEngine()).toBe(engine)
     expect(engine.baseTheme).toBe(light)
@@ -253,6 +257,7 @@ describe('the contexts of the prefix of the default style', () => {
     fromCache.configure({ cache: createCache({ prefix: 'claim-b', sheet: createMemorySheet() }) })
     expect(readPrefixStyle('claim-b').contexts.ThemeContext).toBe(fromCache.ThemeContext)
     expect(readPrefixStyle('claim-b').holder?.givenTheme).toBeUndefined()
+    resetForTests()
     const engine = createLazyEngine({ prefix: 'claim-c' })
     engine.setTheme(other)
     const fromEngine = createDefaultStyle()
@@ -275,13 +280,14 @@ describe('the contexts of the prefix of the default style', () => {
     const fromOptions = createDefaultStyle()
     fromOptions.configure({ prefix: 'claim-g', modes })
     expect(readPrefixStyle('claim-g').holder?.tokenOptions).toMatchObject({ modes })
-    const engine = createLazyEngine({ prefix: 'claim-h', rawKeys: ['space'] })
-    createDefaultStyle().configure({ engine })
-    expect(readPrefixStyle('claim-h').holder?.tokenOptions).toBe(engine.tokenOptions)
     fromOptions.getEngine()
     expect(readPrefixStyle('claim-g').holder?.tokenOptions).toBe(
       fromOptions.getEngine().tokenOptions
     )
+    resetForTests()
+    const engine = createLazyEngine({ prefix: 'claim-h', rawKeys: ['space'] })
+    createDefaultStyle().configure({ engine })
+    expect(readPrefixStyle('claim-h').holder?.tokenOptions).toBe(engine.tokenOptions)
   })
 
   it('shares the contexts of a prefix with each createStyle of that prefix', () => {

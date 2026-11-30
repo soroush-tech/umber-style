@@ -402,15 +402,10 @@ export const REGISTRY_SCENARIOS: readonly RegistryScenario[] = [
   },
   {
     title:
-      '(g) a server component that reads useTheme() gets the serverTheme of the default style: an empty object where nothing configured it',
+      '(g) a server component that reads useTheme() of a default style that nothing configured gets an empty object',
     async run(_page, tools) {
       const html = await fetchHtml(tools, '/registry/server-theme')
-      // The registry routes configure nothing. The default style is one for the whole server process,
-      // and the routes under /config configure it (app/(config)/theme.ts): where that module is loaded
-      // in this process the theme is its serverTheme, else the default style has none.
-      expect(html).toMatch(
-        /<code data-testid="registry-server-theme">(\{\}|\{&quot;palette&quot;:\{&quot;primary&quot;:&quot;#1b5fd1&quot;[^<]*)<\/code>/
-      )
+      expect(html).toContain('<code data-testid="registry-server-theme">{}</code>')
     },
   },
   {

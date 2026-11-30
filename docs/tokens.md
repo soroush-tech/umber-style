@@ -208,38 +208,62 @@ Each token of the theme is written in one of four modes:
 
 `reference`, `inline` and `raw` are the old names of `fallback`, `val` and `asIs`. They still work, give the same output, and are deprecated until 1.0: the types mark them `@deprecated`.
 
-### Marks in the theme
+### Modes in the theme
 
-The way to give a mode is to mark an object of the theme, where the theme is written. `variable()`, `fallback()`, `val()` and `asIs()` of `@umber-style/core` each take an object, mark it, and give the same object back with the type of the argument. A mark covers the object and everything under it, until a deeper mark:
+The way to give a mode is to write it in the theme, under the reserved key `$modes`: a plain object of dotted theme paths to mode names. It is data, so it goes wherever the theme goes: through `JSON.stringify`, `structuredClone`, a merge that copies string keys, a design studio, a file, a server that sends its theme to the browser.
 
 ```ts
-import { asIs, createEngine, val, variable } from '@umber-style/core'
+import { createEngine } from '@umber-style/core'
 
 const theme = {
+  $modes: { zIndex: 'val', ds: 'asIs', 'ds.inner': 'variable' },
   palette: { primary: '#1b5fd1' },
-  zIndex: val({ modal: 100 }),
-  ds: asIs({ format: (value: number) => `${value}!`, inner: variable({ gap: 4 }) }),
+  zIndex: { modal: 100 },
+  ds: { format: (value: number) => `${value}!`, inner: { gap: 4 } },
 }
 
 const engine = createEngine(theme, { prefix: 'umber' })
 engine.refs.zIndex.modal // 100: written as it is
 engine.refs.palette.primary // 'var(--umber-palette-primary)'
-engine.refs.ds.inner.gap // 'var(--umber-ds-inner-gap)': the deeper mark wins over asIs
+engine.refs.ds.inner.gap // 'var(--umber-ds-inner-gap)': the deeper path wins over asIs
 ```
 
-A library or an app that adds a part to a theme marks that part, so the mode is in the theme and not in a second place. From `tokens.marks.test.ts` and `createEngine.marks.test.ts`.
+The engine reads `$modes` from each theme it is given, every time: it keeps nothing between themes. From `tokens.themeModes.test.ts` and `createEngine.modes.test.ts`.
 
-- A mark is an own enumerable key of the object, a symbol, so a spread and `Object.assign` copy it, and so does the engine's own merge of the theme of a provider over the theme above it (`mergeTheme`): a nested provider inherits a mark by path. The same two themes with another mark are two themes.
-- A mark is no theme key. `Object.keys`, `for in`, `Object.entries`, `JSON.stringify`, the variables, the names of the theme and the fingerprint of a page never see it.
-- Once the engine has seen a path marked, in any theme it reads (the base theme, a provider's, a merged one), it keeps that path's mode for every theme it reads later. A copy of the theme made without the marks (a deep clone, a JSON round trip) keeps the modes. If two themes mark one path differently, the last one read wins.
-- A mark goes on an object or an array. `val(3)` or `asIs('red')` throws a `TypeError` that names the mark and says to use `modes`: a single number or string takes its mode from `modes`, by its path. A frozen object cannot be marked: mark it before it is frozen, or mark a copy.
-- The most specific path wins first: a mark on `ds.inner` beats an entry of `modes` on `ds`. On one path an entry of `modes` beats a mark, and a mark beats `rawKeys`. A mark on the whole theme covers every key, a key of `rawKeys` included.
+- `$modes` is never a token. It is not a variable, not a name, and no walk of the engine reads it as a part of the theme; `useTheme()` gives it back as plain data, under the same key, so a function of your own can read the modes too.
+- A path names a key or a part below a key: `'ds.inner'`, `'list.2'` for the third item of a list. `''` is the whole theme. A `*` stands for any one key (`'typography.*.fontSize'`), as in the `modes` option. The old names `reference`, `inline` and `raw` work as the values, and are read as `fallback`, `val` and `asIs`.
+- The most specific path wins first: `'ds.inner'` beats `'ds'`. On one path the `$modes` of the theme beat the `modes` option of the engine, which beats `rawKeys`.
+- A theme that a provider gives adds its `$modes` to those of the theme above it, path by path, as any other key of a theme is merged, and the most specific path wins. A partial theme with no `$modes` is read with the ones of the base theme.
+- In development the engine warns, once for each message, when a `$modes` path names no key of the theme, and when an entry is no mode (`'asis'`): such an entry is ignored.
 
-- A server sends the theme of its provider to the browser as plain data, which has lost the marks of its objects (the provider of a server component of React). The paths that are marked go with it, as a map of dotted path to mode, and the engine of the browser learns them before it reads the theme: the first HTML and the hydrated page make the same variables and classes. See [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser).
+#### `defineTheme` and the marks
+
+`defineTheme(theme)` of `@umber-style/core` (and of every binding and of `umber-style`) writes `$modes` for you. It reads the marks `variable()`, `fallback()`, `val()` and `asIs()`, which mark an object of the theme where it is written, and turns each into the dotted path of that object in `$modes`. It gives back a copy of the theme with no mark and no symbol key anywhere, so what it gives back is plain data:
+
+```ts
+import { asIs, defineTheme, val, variable } from '@umber-style/core'
+
+const theme = defineTheme({
+  palette: { primary: '#1b5fd1' },
+  zIndex: val({ modal: 100 }),
+  ds: asIs({ format: (value: number) => `${value}!`, inner: variable({ gap: 4 }) }),
+})
+
+theme.$modes // { zIndex: 'val', ds: 'asIs', 'ds.inner': 'variable' }
+```
+
+From `defineTheme.test.ts`. A library or an app that adds a part to a theme marks that part, so the mode is where the part is written, and calls `defineTheme` on the whole theme once.
+
+- A `$modes` the author wrote is kept and merged with the marks; on a path both have, the author's entry wins. The theme given is not changed: its marks stay on the objects, so an object that is shared with another theme is not touched.
+- The result keeps the type of the theme and adds `$modes`, typed as the dotted paths of the theme (to six levels down, an item of a list as `${number}`, no function) to mode names: a path that the theme does not have, and a name that is not a mode, are type errors, in the `$modes` of the theme you give too. Each member is copied with its descriptor, so a helper that is not enumerable (a function on `breakpoints`), a getter, a prototype and a symbol key of your own stay.
+- It throws a `TypeError` for something that is not a plain object, for a `$modes` that is not an object, and for an entry that is no mode name.
+- A mark goes on an object or an array. `val(3)` or `asIs('red')` throws a `TypeError` that says to use `$modes`: a single number or string takes its mode from its path.
+- A mark in a theme that did not go through `defineTheme` is ignored: nothing happens behind your back, and in development the engine warns, once for each path, `"zIndex" is marked val (...), but the theme did not go through defineTheme, so the mark is ignored. Call defineTheme on the theme, or give the path its mode in $modes.`
+- The same theme written by hand, through marks and `defineTheme`, after `JSON.parse(JSON.stringify(...))` and after `structuredClone` gives the same classes and declarations (`createEngine.modes.test.ts`), and a server sends `$modes` to the browser as a part of its theme: see [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser).
 
 ### The `modes` option
 
-The `modes` option gives the mode by dotted theme path, for a single value or for a theme that is not yours to mark. The most specific path wins: a path on a leaf beats one on its parent, which beats the top-level key. `rawKeys` means `asIs` for those top-level keys and still works; an entry in `modes` beats it.
+The `modes` option gives the mode by dotted theme path for a theme that is not yours to change, or for every theme the app reads. The most specific path wins: a path on a leaf beats one on its parent, which beats the top-level key. `rawKeys` means `asIs` for those top-level keys and still works; an entry in `modes` beats it, and an entry of the theme's own `$modes` beats an entry in `modes` on the same path.
 
 ```ts
 const theme = {
@@ -284,14 +308,14 @@ With the development checks the engine warns, once each, about a path of `modes`
 
 Two more options decide which tokens are lengths and which are real values by default:
 
-| Option       | Type       | Default                                                    | Effect                                                                                                          |
-| ------------ | ---------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Deprecated, mark with `asIs()`. Top-level keys that stay real values. A list you give replaces the default list |
-| `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default              |
+| Option       | Type       | Default                                                    | Effect                                                                                                                                 |
+| ------------ | ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Deprecated, give the path the mode `asIs` in `$modes`. Top-level keys that stay real values. A list you give replaces the default list |
+| `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default                                     |
 
 ### A token used as a key
 
-In a style function a token is a reference, so code written for real values that looks a value up by a token gets `undefined`: `theme.space[theme.layout.margin]` reads `theme.space['var(--umber-layout-margin)']`, and the declaration is lost. With the development checks the theme view a style function gets warns about such a read, once for each message, with the label of the component, the path that was read and the token: `[umber] A style function of "Box" reads theme.space[var(--umber-layout-margin)]: var(--umber-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" the mode asIs (modes: { 'layout.margin': 'asIs' }, or mark its object with asIs()), or read the real value from useTheme().` The two ways out: an `asIs` (or `val`) mode for that token, by a mark on its object or by its path or a pattern in `modes`, so that it is its real value in a style function; or `useTheme()`, which gives the real values, where the lookup happens in a component. A whole branch marked `asIs` (or listed in `rawKeys`) works too, and gives up the variables of every token in it.
+In a style function a token is a reference, so code written for real values that looks a value up by a token gets `undefined`: `theme.space[theme.layout.margin]` reads `theme.space['var(--umber-layout-margin)']`, and the declaration is lost. With the development checks the theme view a style function gets warns about such a read, once for each message, with the label of the component, the path that was read and the token: `[umber] A style function of "Box" reads theme.space[var(--umber-layout-margin)]: var(--umber-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" the mode asIs (modes: { 'layout.margin': 'asIs' }, or the same path in the $modes of the theme), or read the real value from useTheme().` The two ways out: an `asIs` (or `val`) mode for that token, by its path or a pattern in `$modes` or in `modes`, so that it is its real value in a style function; or `useTheme()`, which gives the real values, where the lookup happens in a component. A whole branch marked `asIs` (or listed in `rawKeys`) works too, and gives up the variables of every token in it.
 
 For the warning the view is wrapped in a `Proxy` while the checks are on. Without them (in production) a style function gets the view itself: no wrapper is made, and the cost is nothing (`referenceKeys.test.ts` checks that the theme a style function gets is the very object of `engine.refs`). Only a read of the theme view is watched: a token used as the key of an object of your own (`sizes[theme.typography.h1.fontSize]`) is not seen.
 
@@ -299,7 +323,7 @@ For the warning the view is wrapped in a `Proxy` while the checks are on. Withou
 
 A token in `variable` or `fallback` mode becomes a custom property, and a custom property takes `inherit`, `initial`, `unset`, `revert` and `revert-layer` as itself, not as a value for the property that uses it. `--umber-text-inherit: inherit` would give the variable the value of `--umber-text-inherit` on the parent, which is usually nothing, so `background-color: var(--umber-text-inherit)` would be `transparent`, and only an inherited property such as `color` would seem to work.
 
-So a token whose whole value is one of these keywords, in any letter case and with white space around it or not, is always written as itself, whatever a mark or `modes` says: it gets no variable, and a style gets the keyword (mode `val`). A keyword inside a longer value (`inherit 1px`) or another word (`inherited`) is a value like any other. Under `asIs` the token is never written at all.
+So a token whose whole value is one of these keywords, in any letter case and with white space around it or not, is always written as itself, whatever `$modes` or `modes` says: it gets no variable, and a style gets the keyword (mode `val`). A keyword inside a longer value (`inherit 1px`) or another word (`inherited`) is a value like any other. Under `asIs` the token is never written at all.
 
 ```ts
 const theme = { text: { primary: '#1a1a1a', current: 'inherit' } }
@@ -308,7 +332,7 @@ const engine = createEngine(theme, { prefix: 'umber' })
 engine.refs.text.current // 'inherit': no variable and no warning
 ```
 
-With the development checks the engine warns once for each path when a mark or `modes` asked `variable` or `fallback` for such a token, since that mode cannot be kept: `[umber] The token "text.current" is the CSS-wide keyword inherit, which a variable takes as itself (--umber-text-current: inherit would make var(--umber-text-current) the value of --umber-text-current on the parent), so it is written as itself and gets no variable: the mode variable or fallback that a mark or modes gave it does nothing. Leave the mode out, or use val.` A token with no mode given, or in `val` or `asIs`, is never warned about. From `createEngine.keywords.test.ts`; `tokenKeywords.browser.test.ts` proves in a browser that `color: <token>` inherits the colour of the parent.
+With the development checks the engine warns once for each path when `$modes` or `modes` asked `variable` or `fallback` for such a token, since that mode cannot be kept: `[umber] The token "text.current" is the CSS-wide keyword inherit, which a variable takes as itself (--umber-text-current: inherit would make var(--umber-text-current) the value of --umber-text-current on the parent), so it is written as itself and gets no variable: the mode variable or fallback that $modes or modes gave it does nothing. Leave the mode out, or use val.` A token with no mode given, or in `val` or `asIs`, is never warned about. From `createEngine.keywords.test.ts`; `tokenKeywords.browser.test.ts` proves in a browser that `color: <token>` inherits the colour of the parent.
 
 ## Only the variables in use
 
@@ -402,9 +426,10 @@ What the tests do check: the rule text and where it is written. In jsdom, which 
 - A token mode is chosen once, when the engine is created. Changing `modes` later is not supported: make another engine.
 - The arithmetic helpers do not know a variable's value. `multiply('var(--x)', 2)` is a `calc()` that the browser computes, so it cannot be used where a plain number is needed (a `z-index`, for example).
 - On React Native, `alpha` cannot mix: a colour it cannot read as a literal (a named colour, `hsl()`) is returned at full opacity, whatever the opacity is.
-- `lengthKeys` and `rawKeys` (deprecated) take top-level keys only. For anything deeper use a mark or `modes`.
-- A mark goes on an object or an array only; a single number or string takes its mode from `modes`. A merge that copies only string keys (`Object.keys`, `Object.entries`, `JSON`) drops the marks of the theme it makes, and the modes stay only for the paths the engine saw marked before. A mark added to a path after the engine read its tokens changes the modes of the themes read from then on, not the references that were already made.
-- The fingerprint of a page does not hold the marks: the server and the browser must read the same themes.
+- `lengthKeys` and `rawKeys` (deprecated) take top-level keys only. For anything deeper use `$modes` or `modes`.
+- `$modes` is read from the top of each theme, as a plain object: a `$modes` key below the top is an ordinary key, and one that is not an object is not read. A path that no key of the theme has does nothing, with a warning in development. A `$modes` added to a theme after the engine read its tokens changes the themes read from then on, not the references that were already made.
+- A mark is a symbol key on an object, which `JSON`, `structuredClone` and a merge that copies string keys drop: `defineTheme` turns the marks into `$modes` before they can be lost, and the engine ignores a mark it finds.
+- The fingerprint of a page does not hold `$modes`: the server and the browser must read the same themes.
 - A token whose value is a CSS-wide keyword is looked at only for the whole value: a keyword inside a longer value (`inherit !important`, a fallback of `var()`) is not looked at.
 - `hasValueRepair` reads the text, and for a unit the value of the base theme, not the value the variable has in the page. A reference followed by two digits is valid in one contrived case, when the variable and the digits read as two items of a list (`flex: var(--grow)10`, where `--grow` is `1`, is `flex: 1 10`); the option rewrites it as alpha all the same. Parentheses inside a quoted string of a fallback are counted as any other. A token declared in one unit in the base theme and in another in a theme class is repaired for the base theme's unit; the other theme then gets a value the browser drops. Only the units listed above are read; another one after a reference (`fr`, `x`, `dpi`) is left as it is, with no warning.
 - Browser versions for `color-mix()` and `@property` are to be confirmed: see [Browser and platform support](browser-support.md).

@@ -7,9 +7,10 @@ give them values. It returns `refs` (the theme's shape with `var(--name)` in pla
 `declare(partialTheme)` (the custom property declarations of a theme or a part of one), `createView(real)`
 (the shape of another theme like `refs`), `findNames(paths)` (variable names under dotted paths) and
 `registrations` (the `@property` rule of each registered variable). `findMissingPaths` reports option
-paths that a theme does not have. `createTokens(theme, options, reportKeyword, memory)` tells `reportKeyword` (the
+paths that a theme does not have. `createTokens(theme, options, reportKeyword, reportMark)` tells `reportKeyword` (the
 development check of an engine) about each variable or fallback token whose mode was asked for and whose value is a CSS-wide keyword,
-and reads the modes that marks in the theme give (`tokenMarks.ts`), keeping them in `memory` (`tokenMode.ts`). It also defines `TokenMode` (the
+and `reportMark` about a mark found in a theme (`tokenMarks.ts`), which is ignored. It reads the modes from the `$modes` of each
+theme it walks (`tokenMode.ts`, written by `defineTheme.ts`) and from `options.modes`. It also defines `TokenMode` (the
 new names `variable`, `fallback`, `val`, `asIs` and the deprecated `reference`, `inline`, `raw`), `TokenOptions`, `DeepPartial` (with `DeepPartialObject`, what it is of an object) and `Tokens`.
 
 ## Why it exists
@@ -24,15 +25,15 @@ references. That is this file. Importers: `createEngine.ts` (the whole object), 
 
 ```mermaid
 flowchart TD
-  start["createTokens(theme, options)"] --> prep["modes, registered, patterns, parents from the options"]
+  start["createTokens(theme, options)"] --> prep["the table of options.modes, registered; the table of theme.$modes"]
   prep --> base["baseTokens = list(theme): walk the base theme"]
-  base --> walk["collect(node, path)"]
-  walk --> learn["learnMark: a mark on the node is kept in memory for its path"]
-  learn --> kept{"isKept(path, node): mode asIs or val, and no mode given deeper, in modes, in memory or by a mark below?"}
+  base --> walk["collect(node, path, own table)"]
+  walk --> note["a mark on the node: reportMark(path, mode), and it is not read"]
+  note --> kept{"isKept(path, own): mode asIs or val, and no mode given deeper, in $modes or in modes?"}
   kept -->|yes| stop["stop: the real value stays"]
   kept -->|no| shape{"node is"}
   shape -->|array| arr["each item, path + index"]
-  shape -->|"plain object"| objn["each key, path + key"]
+  shape -->|"plain object"| objn["each key, path + key; the top-level $modes is skipped: data, not a token"]
   shape -->|"string or number"| leaf["readMode(path)"]
   leaf --> md{"mode"}
   md -->|"variable or fallback"| kw{"the value a CSS-wide keyword?"}
@@ -48,11 +49,14 @@ flowchart TD
   refmode -->|"asIs, val, or a keyword"| rv["the value as it is"]
 ```
 
-`readExplicit(path)` takes the longest path that has an entry in `modes` or a mark in `memory` (the root,
-the empty path, has marks only); at one length an entry of `modes` comes before a mark, an exact path
-before a pattern, and of two patterns the one with fewer `*` wins. Without either the mode is `asIs` for
-a top-level key in `rawKeys` (default `breakpoints`, `components`), else `variable`. Every name of a mode is
-read as its current one (`toCurrentMode`) when `modes` is read. A name is `--` plus the
+`readExplicit(path, own)` takes the longest path that has an entry in the `$modes` of the theme (`own`) or in
+`modes` (the root, the empty path, has `$modes` only); at one length an entry of `$modes` comes before an
+entry of `modes`, an exact path before a pattern, and of two patterns the one with fewer `*` wins. Without
+either the mode is `asIs` for a top-level key in `rawKeys` (default `breakpoints`, `components`), else
+`variable`. Every name of a mode is read as its current one (`toCurrentMode`), and an entry of `$modes` that
+names no mode is not read. `own` is the table of the theme that is walked: the base theme's `$modes` for the
+base theme, and for any other theme (a partial theme to `declare`, a real theme to `createView`) the entries
+of the base theme's `$modes` with the walked theme's own over them, made once for each `$modes` object. A name is `--` plus the
 prefix and each key part (`toSegment`: camelCase becomes kebab-case, other characters become `-`). A number
 under a length key (default `space`, `sizes`, `radii`, `fontSizes`, `borderWidths`) is declared in px, except 0.
 
@@ -62,7 +66,7 @@ From the tests: `refs.palette.primary` is `var(--palette-primary)`; `refs.space[
 `refs.fontSizes['x-large']` is `var(--font-sizes-x-large)`; in `fallback` mode with prefix `u`,
 `refs.palette.primary` is `var(--u-palette-primary, #0b57d0)`; `declare({ palette: { primary: 'red' } })` is
 `{ '--u-palette-primary': 'red' }`. Modes: `variable`, `fallback`, `val`, `asIs`; `reference`, `inline` and `raw` are old
-names of the last three. A mark is `asIs({ ... })`, the object marked with a symbol key.
+names of the last three. A theme's modes are `{ $modes: { breakpoints: 'asIs', 'grid.columns': 'val' }, ... }`.
 
 ## What it guarantees
 
@@ -74,26 +78,27 @@ names of the last three. A mark is `asIs({ ... })`, the object marked with a sym
 - Only variable and fallback tokens are registered; never val or asIs ones.
 - A variable or fallback token whose whole value is `inherit`, `initial`, `unset`, `revert` or `revert-layer`
   (any letter case, white space around it or not) is never declared and its reference is the value as it
-  is, whatever a mark or `modes` says: the same as `val`. `reportKeyword` is told, with its dotted path, the
-  keyword in lowercase and the variable it would have had, only when `modes` or a mark asked the mode
+  is, whatever `$modes` or `modes` says: the same as `val`. `reportKeyword` is told, with its dotted path, the
+  keyword in lowercase and the variable it would have had, only when `$modes` or `modes` asked the mode
   (`readExplicit` is not undefined), each time it is declared: in the base theme when the tokens are made,
   and in any theme given to `declare`. A token with no mode asked, or in `val` or `asIs`, is never told.
   Without `reportKeyword` nothing is told.
-- A mark is read from every container the walk visits (`learnMark`), and what it learned is in `memory`, which
-  outlives the tokens: a theme with no marks reads the modes of the marks seen before. A `modes` entry beats a
-  mark on one path; the longest path wins first; both beat `rawKeys`.
+- The modes are read from the theme that is walked, every time, and nothing is kept between themes. The longest
+  path wins first; on one path the `$modes` of the theme beat `modes`, which beats `rawKeys`. The top-level
+  `$modes` is never walked, so it is no token and no variable, and `refs` holds it as it is.
+- A mark found in a container (an own `MODE_MARK`) is told to `reportMark` with its dotted path and is not read.
 - An entry of `modes` is not taken from the prototype of the options object.
 
 ## Decisions
 
 - `DeepPartial` is a conditional (a function is kept, an object made partial, any other value kept), and its object branch is the alias `DeepPartialObject`. A declaration file writes the result of a conditional that a build evaluates in full: `themeClass(theme: DeepPartial<Theme>)` came out as `(theme: { readonly _theme?: never })`, the members `Theme` has where the package is built, and an app's theme was not assignable to it (`has no properties in common`). The result now carries the alias, so it is written `DeepPartialObject<Theme>` and read again in the app's program. Rejected: making `DeepPartial` itself a mapped type, which changes what it is of `unknown` and of a function, and how a call infers its type parameter (`mergeTheme(undefined, given)`).
-- A leaf with a mode given deeper down (in `modes`, in `memory`, or by a mark below) is not kept even in a
-  `asIs` or `val` parent: `hasDeeper` makes a deeper variable work inside a `val` parent
+- A leaf with a mode given deeper down (in `$modes` or `modes`, by an exact path or a pattern) is not kept even in a
+  `asIs` or `val` parent: `hasPathBelow` makes a deeper variable work inside a `val` parent
   (`takes a deeper variable inside a parent that is inline`).
 - Patterns with `*` are matched only when at least one exists (a fast path of exact lookups otherwise).
-- With no entry in `modes` (or `registered`) and no mark learned, `findByPath` and `readExplicit` return at
-  once: the paths were joined and looked up for nothing. `isKept` asks `hasMarkBelow` of a kept object,
-  found once for each object (a theme is not changed after it is used). A key made only
+- With no entry in `$modes`, `modes` (or `registered`), `findByPath` and `readExplicit` return at
+  once: the paths were joined and looked up for nothing. A kept object is returned as it is, with no read of
+  its members (the old `hasMarkBelow` is gone with the marks). A key made only
   of lowercase letters, digits, `_` and `-` is its own segment, without the three rewrites of `toSegment`.
   The names are the same (`names a variable from each key as it did`); the tokens of a theme, which every
   engine of a fresh cache made again, took 30 to 40% less, a cold render of 48 fixed elements from 155 to
@@ -115,6 +120,7 @@ names of the last three. A mark is `asIs({ ... })`, the object marked with a sym
 - `findMissingPaths` tells only that a dotted path has no match; it does not suggest a fix.
 - Only plain objects and arrays are walked; a class instance in a theme stays as it is.
 - A theme key that makes the same segment as another (`fooBar` and `foo-bar`) makes the same variable name.
-- A walk keeps the objects it is inside of (`ancestors`): one met again is a cycle and is not walked, and its reference is the object itself, as it was before marks. `hasMarkBelow` keeps the containers it has met for the same reason.
-- A mark learned after a token was made does not change the references already made from the theme before it
-  (the base theme's `refs`); it changes how the themes read later are written.
+- A walk keeps the objects it is inside of (`ancestors`): one met again is a cycle and is not walked, and its reference is the object itself, as it was before marks.
+- The base theme's `$modes` is read when the tokens are made: a `$modes` changed afterwards does not change the
+  references already made (a theme is not changed after it is used). Another theme with other `$modes` is
+  read with its own.

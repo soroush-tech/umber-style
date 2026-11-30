@@ -1,5 +1,4 @@
 import { mergeDeep } from './mergeDeep'
-import { isSameTheme } from './sameTheme'
 import { MODE_MARK } from './tokenMode'
 import { asIs, fallback, val, variable } from './tokenMarks'
 
@@ -54,11 +53,11 @@ describe.each(marks)('%s()', (name, mark) => {
     expect(readMark(marked)).toBe(name)
   })
 
-  it('throws a TypeError naming the mark and `modes` for a value that is no object', () => {
+  it('throws a TypeError naming the mark and `$modes` for a value that is no object', () => {
     for (const value of [1, 'red', true, undefined, null, () => 1]) {
       expect(() => mark(value as never)).toThrow(TypeError)
       expect(() => mark(value as never)).toThrow(new RegExp(`^${name}\\(\\) marks an object`))
-      expect(() => mark(value as never)).toThrow(/with `modes`/)
+      expect(() => mark(value as never)).toThrow('in `$modes` of the theme')
     }
     expect(() => mark(null as never)).toThrow('and got null.')
     expect(() => mark(1 as never)).toThrow('and got number.')
@@ -76,11 +75,6 @@ describe.each(marks)('%s()', (name, mark) => {
     const base = mark({ a: { b: 1 }, c: 2 })
     expect(readMark(mergeDeep(base, { c: 3 }))).toBe(name)
     expect(readMark(mergeDeep({ x: 1 } as object, base))).toBe(name)
-  })
-
-  it('makes a theme another theme', () => {
-    expect(isSameTheme(mark({ a: 1 }), { a: 1 })).toBe(false)
-    expect(isSameTheme(mark({ a: 1 }), mark({ a: 1 }))).toBe(true)
   })
 })
 

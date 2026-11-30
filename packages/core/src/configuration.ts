@@ -1,4 +1,5 @@
 import { isDevelopment } from './devChecks'
+import { readSharedState } from './sharedState'
 
 /** `process` where there is one, as `devChecks.ts` declares it. */
 declare const process: { env: { NODE_ENV?: string } }
@@ -72,7 +73,7 @@ function isDevBuild(): boolean {
 export interface ConfigurationHooks {
   /** Whether the default style is bound already: its first render, theme read or `getEngine()` has come. */
   isBound(): boolean
-  /** Throws away what is bound, so that the next use binds again with the options now held (development only). */
+  /** Throws away what is bound, so that the next use binds again with the options now held (development, and `resetForTests`). */
   replace(): void
 }
 
@@ -86,28 +87,45 @@ export interface Configuration<O extends object> {
   set(options: O): void
 }
 
+/** What every default style of the program shares: the options, whether they were given, and the styles that read them. */
+interface SharedConfiguration {
+  options: object
+  isConfigured: boolean
+  styles: Set<ConfigurationHooks>
+}
+
+/** The configuration of the program, made by the first copy that asks and read by every default style of every binding. */
+function readConfiguration(): SharedConfiguration {
+  return readSharedState<SharedConfiguration>('core.configuration@1', () => ({
+    options: {},
+    isConfigured: false,
+    styles: new Set(),
+  }))
+}
+
 /**
- * What `configure` of a default style keeps. The first call records the options, and throws when the style
- * is bound already. A later call with the same options by value (`isSameConfiguration`) does nothing.
- * Other options: in development they replace the first ones, with one warning, and `replace` of the hooks
- * lets the style bind again, so that a theme module that runs again after a hot reload applies; anywhere
- * else it throws.
+ * What `configure` of a default style keeps: one configuration for the whole program, in the registry
+ * that every copy of the packages shares, so that a call from any binding or copy configures all of them
+ * (the server components build, the server render of the same page, React Native, Vue). The first call
+ * records the options, and throws when any default style is bound already. A later call with the same
+ * options by value (`isSameConfiguration`) does nothing. Other options: in development they replace the
+ * first ones, with one warning, and `replace` of the hooks of every style that is bound lets it bind
+ * again, so that a theme module that runs again after a hot reload applies; anywhere else it throws.
  */
-export function createConfiguration<O extends object>({
-  isBound,
-  replace,
-}: ConfigurationHooks): Configuration<O> {
-  let options = {} as O
-  let isConfigured = false
+export function createConfiguration<O extends object>(hooks: ConfigurationHooks): Configuration<O> {
+  const shared = readConfiguration()
+  shared.styles.add(hooks)
   return {
-    read: () => options,
+    read: () => shared.options as O,
     get isConfigured() {
-      return isConfigured
+      return shared.isConfigured
     },
     set(next) {
-      if (!isConfigured) {
-        if (isBound()) throw new Error('configure must be called before the default style is used.')
-      } else if (isSameConfiguration(options, next)) {
+      if (!shared.isConfigured) {
+        if ([...shared.styles].some((style) => style.isBound())) {
+          throw new Error('configure must be called before the default style is used.')
+        }
+      } else if (isSameConfiguration(shared.options, next)) {
         return
       } else if (!isDevBuild()) {
         throw new Error('configure was already called.')
@@ -115,13 +133,27 @@ export function createConfiguration<O extends object>({
         console.warn(
           '[umber-style] configure was called again with other options, and they replace the first ones. This happens in development only (a hot reload of the module that configures); in production a second call with other options throws. Configure once, in the module that holds the theme.'
         )
-        replace()
+        for (const style of shared.styles) if (style.isBound()) style.replace()
       }
-      options = next
-      isConfigured = true
+      shared.options = next
+      shared.isConfigured = true
     },
   }
 }
+
+/**
+ * Forgets the options of `configure` and unbinds every default style, so that a test file configures its
+ * own. It is `resetForTests` of `@umber-style/core/testing`, which refuses to run in production.
+ */
+export function resetConfiguration(): void {
+  const shared = readConfiguration()
+  shared.options = {}
+  shared.isConfigured = false
+  for (const style of shared.styles) style.replace()
+}
+
+/** The options already warned about, so that a style that reads the theme at every bind warns once. */
+const warnedOptions = new WeakSet<object>()
 
 /**
  * The theme that a default style with no provider above reads, from the options of `configure`:
@@ -130,7 +162,13 @@ export function createConfiguration<O extends object>({
  */
 export function pickServerTheme<T>(options: { serverTheme?: T; theme?: T }): T | undefined {
   const { serverTheme, theme } = options
-  if (serverTheme !== undefined && theme !== undefined && isDevBuild()) {
+  if (
+    serverTheme !== undefined &&
+    theme !== undefined &&
+    isDevBuild() &&
+    !warnedOptions.has(options)
+  ) {
+    warnedOptions.add(options)
     console.warn(
       '[umber-style] configure() was given both serverTheme and theme, which is its deprecated alias: serverTheme is read, and theme is ignored. Give serverTheme only.'
     )

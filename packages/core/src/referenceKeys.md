@@ -89,7 +89,7 @@ request, so a change to it reaches all of them: never change it. Build a new obj
 - A wrapper is kept for each object and label, not for each object: the label is part of what the messages
   say. The cost, in development only: one Proxy for each part of the theme that each label reads, kept while
   that part lives, and a cache keyed by a member made once for each label instead of once for all.
-- The guard fixes the lookup with advice to give the token the mode `asIs` (in `modes` or with an `asIs()` mark), or to read from `useTheme()`; it
+- The guard fixes the lookup with advice to give the token the mode `asIs` (in `modes`, or in the `$modes` of the theme), or to read from `useTheme()`; it
   does not change the result of the lookup, which stays `undefined`.
 - Before 0.7.0 the guard had a `get` trap only and wrapped any object; it now wraps plain objects and lists
   only, so a `Date` or a `Map` in a theme is read with its own methods in development as in production.

@@ -32,13 +32,7 @@ export function readMarkKey(
 /** What the hooks read where no provider is above: the base theme given to the engine, or nothing. */
 export type ThemeHolder<T> = Pick<
   Engine<T>,
-  | 'cache'
-  | 'givenTheme'
-  | 'tokenOptions'
-  | 'createThemeView'
-  | 'withCache'
-  | 'readMarks'
-  | 'learnMarks'
+  'cache' | 'givenTheme' | 'tokenOptions' | 'createThemeView' | 'withCache'
 >
 
 /** The hooks of one style, and `ThemeScope`, over its contexts. */

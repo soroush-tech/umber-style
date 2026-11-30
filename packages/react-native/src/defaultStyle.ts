@@ -30,15 +30,14 @@ import { useMediaMatch, type MediaQueryOptions } from './windowState'
 /** The options of `configure()`: those of `createStyle` for the default style, and its base theme. */
 export interface DefaultStyleOptions extends StyleOptions<Theme> {
   /**
-   * The base theme, which components read where no provider is above. React Native has no server
-   * components, so this is the theme of an app with no provider at all; the name is the one the web
-   * binding gives the theme that its server components read, so that one theme module runs on both. When
-   * `theme` is given too, `serverTheme` wins, with a warning in development.
+   * The theme of anything with no provider above it. The name is the one the web binding gives it, so that
+   * one `setup` module runs on both. When `theme` is given too, `serverTheme` wins, with a warning in
+   * development.
    */
   serverTheme?: Theme
   /**
    * The base theme, for an app that has no provider at all.
-   * @deprecated The same as `serverTheme`, which is the name the web binding gives it.
+   * @deprecated The same as `serverTheme`, which is its name now.
    */
   theme?: Theme
 }

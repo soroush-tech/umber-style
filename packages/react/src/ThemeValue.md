@@ -34,7 +34,7 @@ flowchart TD
 
 ## The data
 
-`ThemeHolder<T>` is `Pick<Engine<T>, 'cache' | 'givenTheme' | 'tokenOptions' | 'createThemeView' | 'withCache' | 'readMarks' | 'learnMarks'>` (the last two are what the crossing of a theme from the server needs, `ProviderScope.md`):
+`ThemeHolder<T>` is `Pick<Engine<T>, 'cache' | 'givenTheme' | 'tokenOptions' | 'createThemeView' | 'withCache'>`:
 the part of an engine the readers need; `tokenOptions` says which values of a theme are raw, for
 `completeTheme`. The mark key is the cache prefix, or the `Cache` itself when it is not the
 engine's own.

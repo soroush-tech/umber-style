@@ -48,6 +48,7 @@ describe('the entry of @umber-style/react-native', () => {
       'fallback',
       'val',
       'asIs',
+      'defineTheme',
       'negate',
       'at',
     ]) {

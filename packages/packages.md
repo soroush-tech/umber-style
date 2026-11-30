@@ -78,6 +78,12 @@ source file, the entry and every sibling module, has its sidecar next to it (`ca
 - A binding that has a server build adds the `react-server` condition ahead of `default`. The umbrella
   re-exports each binding as a subpath (`umber-style/react`, `umber-style/react-native`,
   `umber-style/vue`).
+- A test entry: the core has `@umber-style/core/testing` (`resetForTests`, which clears the one
+  configuration of the program and throws in production), and each binding re-exports it as its own
+  `./testing` (`@umber-style/react/testing`, `@umber-style/react-native/testing`,
+  `@umber-style/vue/testing`, and `umber-style/testing`). A new entry is a line in each of: the `exports`
+  map and `publishConfig.exports`, the `entry` of `tsdown.config.ts`, `ENTRIES` (and `SECONDARY_ENTRIES`
+  when its declarations name no type of the core) in `scripts/smoke-packed.mjs`, and a sidecar.
 - Export supporting **types as named** exports next to the values they describe.
 
 ---

@@ -43,7 +43,8 @@
     "./react/next": "./src/react-next.ts",
     "./react-native": "./src/react-native.ts",
     "./react-native/animated": "./src/react-native-animated.ts",
-    "./vue": "./src/vue.ts"
+    "./vue": "./src/vue.ts",
+    "./testing": "./src/testing.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -126,6 +127,16 @@
         "require": {
           "types": "./dist/vue.d.cts",
           "default": "./dist/vue.cjs"
+        }
+      },
+      "./testing": {
+        "import": {
+          "types": "./dist/testing.d.mts",
+          "default": "./dist/testing.mjs"
+        },
+        "require": {
+          "types": "./dist/testing.d.cts",
+          "default": "./dist/testing.cjs"
         }
       }
     },

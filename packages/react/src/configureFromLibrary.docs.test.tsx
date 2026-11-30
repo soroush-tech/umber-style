@@ -27,8 +27,8 @@ describe('a library that configures the default style from a function', () => {
       </CacheProvider>
     )
     expect(getEngine().cache.prefix).toBe('soroush')
-    // The theme is the one server components read: the client build takes its theme from a provider.
-    expect(getEngine().givenTheme).toBeUndefined()
+    // serverTheme is the theme of anything with no provider, in the browser too.
+    expect(getEngine().givenTheme).toBe(lightTheme)
     expect(container.querySelector('p')?.className).toMatch(/^app-box-root-/)
     expect(warn).not.toHaveBeenCalled()
     vi.unstubAllEnvs()

@@ -28,11 +28,14 @@ export default defineConfig({
   projects: active.map((fixture) => ({
     name: fixture.name,
     metadata: { fixture: fixture.name },
+    // A fixture that is not the shared app runs its own specs only.
+    ...(fixture.isolated ? { testMatch: `**/${fixture.devSpecs}` } : {}),
     use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${fixture.devPort}` },
   })),
   webServer: active.map((fixture) => ({
     command: `pnpm --filter ${fixture.filter} dev`,
-    url: `http://localhost:${fixture.devPort}/`,
+    // The home page of the fixture answers: a fixture of its own may have no route at `/`.
+    url: `http://localhost:${fixture.devPort}${fixture.routes.home}`,
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: 'ignore' as const,

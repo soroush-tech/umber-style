@@ -18,6 +18,7 @@ export default defineConfig({
         test: {
           name: 'client',
           environment: 'jsdom',
+          setupFiles: ['./vitest.reset.ts'],
           include: ['src/**/*.test.{ts,tsx}'],
           exclude: ['src/**/*.server.test.{ts,tsx}', 'src/**/*.browser.test.{ts,tsx}'],
         },
@@ -32,7 +33,7 @@ export default defineConfig({
           name: 'server',
           environment: 'node',
           include: ['src/**/*.server.test.{ts,tsx}'],
-          setupFiles: ['src/vitest.clientReferences.ts'],
+          setupFiles: ['./vitest.reset.ts', 'src/vitest.clientReferences.ts'],
           server: { deps: { inline: [/react/] } },
         },
       },

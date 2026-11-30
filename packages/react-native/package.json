@@ -27,7 +27,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./animated": "./src/animated.ts"
+    "./animated": "./src/animated.ts",
+    "./testing": "./src/testing.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -50,6 +51,16 @@
         "require": {
           "types": "./dist/animated.d.cts",
           "default": "./dist/animated.cjs"
+        }
+      },
+      "./testing": {
+        "import": {
+          "types": "./dist/testing.d.mts",
+          "default": "./dist/testing.mjs"
+        },
+        "require": {
+          "types": "./dist/testing.d.cts",
+          "default": "./dist/testing.cjs"
         }
       }
     },
