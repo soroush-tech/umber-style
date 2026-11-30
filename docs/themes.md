@@ -260,7 +260,7 @@ export const App = () => (
 )
 ```
 
-The declaration is derived from the object (`typeof lightTheme`), so the type and the value cannot drift apart. `configure` runs once, in a setup module that every entry calls, before the first render or theme read: defining components before it is fine, because a definition binds nothing, and a second call with other options throws in production (see [Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)). It takes the same options as `createStyle` (see [Options reference](options.md)) and the base theme.
+The declaration is derived from the object (`typeof lightTheme`), so the type and the value cannot drift apart. `configure` runs once, in a setup module that every entry calls, before the first render or theme read: defining components before it is fine, because a definition binds nothing, and in production a later call is ignored, so the first call wins, while in development other options replace the first ones with a warning and in tests they throw (see [Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)). It takes the same options as `createStyle` (see [Options reference](options.md)) and the base theme.
 
 The same works with `@umber-style/vue` and `@umber-style/react-native`. The declaration in `@umber-style/core` serves all of them, so an app that uses two bindings declares it once. A declaration in the module of a binding (`declare module '@umber-style/react' { interface Theme extends AppTheme {} }`) types that binding only (React Native has none of its own: it reads the core's), and the two can be used together: the binding's `Theme` has the members of both. See [Typed styles](typed-styles.md).
 

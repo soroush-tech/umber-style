@@ -103,8 +103,9 @@ export function createDefaultStyle() {
 
   /**
    * Sets the options of the default engine, and gives it a base theme or an engine to share. Call it once,
-   * in the module that holds the theme: the same options again do nothing, and other options throw once
-   * the default style was used or configured (in development they replace the first ones, with a warning).
+   * in the module that holds the theme, before the default style is used: the same options again do
+   * nothing; other options replace the first ones with a warning in development, throw in tests, and
+   * anywhere else the first call wins.
    */
   function configure(options: DefaultStyleOptions): void {
     configuration.set(options)

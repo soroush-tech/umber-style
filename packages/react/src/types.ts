@@ -141,8 +141,8 @@ export interface StyleOptions<T = never> extends BindingOptions<T>, ServerStyleO
  * The options of `configure()`: those of `StyleOptions` for the engine of the default style, and the
  * theme of anything with no provider. Call it once for the program, in a `setup` module that runs on the
  * server and in the browser; the options are shared by every build and binding. A second call with the
- * same options does nothing, and with other options throws in production and replaces the first ones,
- * with a warning, in development.
+ * same options does nothing; with other options it replaces the first ones with a warning in development,
+ * throws in tests, and anywhere else the first call wins.
  */
 export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleOptions {
   /**

@@ -136,17 +136,14 @@ describe('configure once', () => {
     expect(style.getEngine().cache).toBe(first.cache)
   })
 
-  it('throws "configure was already called." for other options in production, before and after binding', () => {
+  it('keeps the first options for other ones in production, before and after binding', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const style = createDefaultStyle()
     style.configure({ ...options('prod'), theme: light })
-    expect(() => style.configure({ ...options('prod'), theme: other })).toThrow(
-      'configure was already called.'
-    )
-    style.getEngine()
-    expect(() => style.configure({ ...options('prod'), theme: other })).toThrow(
-      'configure was already called.'
-    )
+    expect(() => style.configure({ ...options('prod'), theme: other })).not.toThrow()
+    const engine = style.getEngine()
+    expect(() => style.configure({ ...options('prod'), theme: other })).not.toThrow()
+    expect(style.getEngine()).toBe(engine)
     expect(style.getEngine().givenTheme).toBe(light)
   })
 

@@ -89,7 +89,7 @@ describe('a module that defines before configure, in Vue', () => {
 })
 
 describe('configure once, in Vue', () => {
-  it('does nothing for the same options by value, and throws for other options in production', () => {
+  it('does nothing for the same options by value, and keeps the first options for other ones in production', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const style = createDefaultStyle()
     const first = options('once')
@@ -99,10 +99,9 @@ describe('configure once, in Vue', () => {
       cache: createCache({ prefix: 'once' }),
       serverTheme: structuredClone(light),
     })
-    style.getEngine()
-    expect(() => style.configure({ prefix: 'once', serverTheme: other })).toThrow(
-      'configure was already called.'
-    )
+    const engine = style.getEngine()
+    expect(() => style.configure({ prefix: 'once', serverTheme: other })).not.toThrow()
+    expect(style.getEngine()).toBe(engine)
   })
 
   it('replaces the options with a warning in development, and binds again so that components apply them', () => {

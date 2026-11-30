@@ -76,14 +76,15 @@ describe('a module that defines before configure, on React Native', () => {
 })
 
 describe('configure once, on React Native', () => {
-  it('does nothing for the same options by value, and throws for other options in production', () => {
+  it('does nothing for the same options by value, and keeps the first options for other ones in production', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const style = createDefaultStyle()
     style.configure({ serverTheme: light, remBase: 20 })
     style.configure({ serverTheme: structuredClone(light), remBase: 20 })
     const Probe = () => <i>{style.useTheme().palette.primary}</i>
     render(<Probe />)
-    expect(() => style.configure({ serverTheme: other })).toThrow('configure was already called.')
+    expect(() => style.configure({ serverTheme: other })).not.toThrow()
+    expect(render(<Probe />).container.textContent).toBe(light.palette.primary)
   })
 
   it('replaces the options with a warning in development, and binds again so that components apply them', () => {

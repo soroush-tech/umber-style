@@ -25,10 +25,12 @@ flowchart TD
   first -->|"no"| used{"style already made?"}
   used -->|"yes"| err["throws: must be called before the default style is used"]
   used -->|"no"| pend["options kept"]
-  first -->|"yes"| same{"same options by value?"}
-  same -->|"yes"| noop["nothing"]
+  first -->|"yes"| compared{"development or test?"}
+  compared -->|"no"| noop["nothing: the first call wins"]
+  compared -->|"yes"| same{"same options by value?"}
+  same -->|"yes"| noop
   same -->|"no"| dev{"development?"}
-  dev -->|"no"| err2["throws: configure was already called."]
+  dev -->|"no"| err2["throws (test): configure was already called."]
   dev -->|"yes"| repl["warn, new options, style dropped, version + 1"]
   get["getStyle"] --> b{"bound yet?"}
   b -->|"yes"| ret["the bound style"]
@@ -60,9 +62,11 @@ counts the times it was dropped for other options.
 
 - `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
   the first call throws
-  `configure must be called before the default style is used.` once the style is made; the same options by
-  value do nothing; other options throw `configure was already called.`, except in development, where they
-  replace the first ones with a warning and the style binds again.
+  `configure must be called before the default style is used.` once the style is made. A later call is
+  compared only in development and in test: the same options by value do nothing; other options throw
+  `configure was already called.` in test, and in development they replace the first ones with a warning
+  and the style binds again. Anywhere else (production, no `NODE_ENV`, a browser with no `process`) the
+  first call wins and a later one does nothing.
 - A definition binds nothing: `styled(...)(...)` returns a stand-in functional component (it declares two
   parameters, so Vue gives it its context, and `inheritAttrs` is false) that makes the real one on its first
   render. Its statics (`_styles`, `_tag`, `_shouldForwardProp`, `_target`) are getters that make it when

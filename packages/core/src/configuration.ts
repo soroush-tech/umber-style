@@ -69,6 +69,19 @@ function isDevBuild(): boolean {
   )
 }
 
+/**
+ * Whether a second call with other options is compared: a development or a test build. Anywhere else
+ * (production, no `NODE_ENV`, no `process`) the first call wins. Written out like `isDevBuild`, so that a
+ * production bundle leaves the comparison, the replacing and its warning out.
+ */
+function isDevOrTestBuild(): boolean {
+  return (
+    typeof process === 'object' &&
+    process.env != null &&
+    (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test')
+  )
+}
+
 /** What a default style tells its configuration about itself. */
 export interface ConfigurationHooks {
   /** Whether the default style is bound already: its first render, theme read or `getEngine()` has come. */
@@ -107,10 +120,12 @@ function readConfiguration(): SharedConfiguration {
  * What `configure` of a default style keeps: one configuration for the whole program, in the registry
  * that every copy of the packages shares, so that a call from any binding or copy configures all of them
  * (the server components build, the server render of the same page, React Native, Vue). The first call
- * records the options, and throws when any default style is bound already. A later call with the same
- * options by value (`isSameConfiguration`) does nothing. Other options: in development they replace the
- * first ones, with one warning, and `replace` of the hooks of every style that is bound lets it bind
- * again, so that a theme module that runs again after a hot reload applies; anywhere else it throws.
+ * records the options, and throws when any default style is bound already. A later call is compared only
+ * in a development or test build: the same options by value (`isSameConfiguration`) do nothing; other
+ * options throw in test, and in development they replace the first ones, with one warning, and `replace`
+ * of the hooks of every style that is bound lets it bind again, so that a theme module that runs again
+ * after a hot reload applies. Anywhere else a later call does nothing and the first call wins: two bundles
+ * of one app, each with its own minified copy of the theme module, give options that cannot be compared.
  */
 export function createConfiguration<O extends object>(hooks: ConfigurationHooks): Configuration<O> {
   const shared = readConfiguration()
@@ -125,13 +140,13 @@ export function createConfiguration<O extends object>(hooks: ConfigurationHooks)
         if ([...shared.styles].some((style) => style.isBound())) {
           throw new Error('configure must be called before the default style is used.')
         }
-      } else if (isSameConfiguration(shared.options, next)) {
+      } else if (!isDevOrTestBuild() || isSameConfiguration(shared.options, next)) {
         return
       } else if (!isDevBuild()) {
         throw new Error('configure was already called.')
       } else {
         console.warn(
-          '[umber-style] configure was called again with other options, and they replace the first ones. This happens in development only (a hot reload of the module that configures); in production a second call with other options throws. Configure once, in the module that holds the theme.'
+          '[umber-style] configure was called again with other options, and they replace the first ones. This happens in development only (a hot reload of the module that configures); in tests a second call with other options throws, and in production the first call wins. Configure once, in the module that holds the theme.'
         )
         for (const style of shared.styles) if (style.isBound()) style.replace()
       }

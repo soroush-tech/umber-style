@@ -4,14 +4,18 @@
 
 Four things the default style of every binding shares about `configure`: the one configuration of the program
 (`createConfiguration`, which keeps the options in the registry of `sharedState.ts`), the rule for a second
-call, the comparison of two sets of options by value (`isSameConfiguration`), and the theme of anything with
-no provider (`pickServerTheme`). `resetConfiguration` clears it for tests.
+call (compared in development and in test, the first call wins anywhere else), the comparison of two sets
+of options by value (`isSameConfiguration`), and the theme of anything with no provider (`pickServerTheme`).
+`resetConfiguration` clears it for tests.
 
 ## Why it exists
 
 `configure` used to be callable until the style was used, and then threw. A hot reload runs the app's setup
 module again, which calls `configure` again, and a bundler may run it twice for two entries: neither is a
-mistake, and neither should throw. The rule is the same in React (both builds), React Native and Vue, so it
+mistake, and neither should throw. Next.js builds `instrumentation.ts` and the root layout as two bundles,
+each minified on its own with its own copy of the theme module, and both call `setup()` in one process: the
+same theme function has another source text in each, and an `engine` passed in is two objects, so in
+production the two calls cannot be told to be the same, and the second must not throw. The rule is the same in React (both builds), React Native and Vue, so it
 lives here and the bindings keep only what is theirs: what a bound style is, and how to drop it.
 
 The options are the program's, not a style's. A server of server components has two builds of the React
@@ -30,10 +34,12 @@ flowchart TD
   first -->|no| bound{"any style's isBound()?"}
   bound -->|yes| e1["throw: configure must be called before the default style is used."]
   bound -->|no| keep["keep the options in the shared registry"]
-  first -->|yes| same{"isSameConfiguration(kept, next)?"}
-  same -->|yes| noop["return: the first options stay"]
-  same -->|no| dev{"a development build?"}
-  dev -->|no| e2["throw: configure was already called."]
+  first -->|yes| compared{"isDevOrTestBuild()? NODE_ENV development or test"}
+  compared -->|no| noop["return: the first options stay (production, no NODE_ENV, no process)"]
+  compared -->|yes| same{"isSameConfiguration(kept, next)?"}
+  same -->|yes| noop
+  same -->|no| dev{"isDevBuild()?"}
+  dev -->|no| e2["throw (test): configure was already called."]
   dev -->|yes| warn["warn once, replace() of every style that is bound, keep the new options"]
   reset["resetConfiguration()"] --> clear["options = {}, not configured, replace() of every style"]
   cmp["isSameValue(first, second)"] --> eq{"Object.is?"}
@@ -60,11 +66,14 @@ theme.
 - Every default style reads the same options: a call through the server build configures the client build,
   React Native and Vue, and a style made after the call (a second copy of a package) reads them at its
   first binding.
-- The same options by value do nothing in every environment, bound or not.
-- Other options throw `configure was already called.` unless `isDevelopment()` (`NODE_ENV` is
-  `development`): in production and in `test` they throw, in development they replace the first ones with
-  one warning, and every style that is bound binds again (`replace`). The test for development is written out in front of
-  `isDevelopment()` as `devChecks.md` says, so a production bundle leaves the replacing and its text out.
+- A later call is compared only when `NODE_ENV` is `development` or `test`. There, the same options by
+  value do nothing, bound or not; other options throw `configure was already called.` in `test`, and in
+  development they replace the first ones with one warning, and every style that is bound binds again
+  (`replace`).
+- Anywhere else (`production`, no `NODE_ENV`, no `process` at all, as in a browser bundle) a later call does
+  nothing, whatever its options: the first call wins, with no comparison, no throw and no warning. The
+  tests for development and test are written out in front as `devChecks.md` says, so a bundler that writes
+  `"production"` for `process.env.NODE_ENV` leaves the comparison, the replacing and the warning text out.
 - `pickServerTheme` gives `serverTheme`, else `theme` (the deprecated alias, now a pure alias); with both,
   `serverTheme` and, in development, one warning for each set of options, however often a style reads them.
 - `resetConfiguration` (the `resetForTests` of `testing.ts`) forgets the options and unbinds every style, so
@@ -75,9 +84,19 @@ theme.
 - Functions are compared by source text, as the owner asked: two closures of the same source over other
   values are taken as the same. A theme module that gives the same function twice is the common case, and
   the other reading (identity) would throw for every hot reload.
-- `test` throws like production. Only `development` replaces: a test of an app that configures twice with
-  other options should hear about it.
-- Rejected: replacing silently. A second configure with other options is a sign of two setup modules.
+- Production does not compare. Values cannot be compared across two bundles of one app: each minifies the
+  theme module on its own, so the same function has two source texts, and a class instance (an `engine`)
+  is two objects. The first call wins, which is deterministic: the options a style binds with never change
+  under it.
+- `test` throws. Only `development` replaces: a test of an app that configures twice with other options
+  should hear about it.
+- Rejected: replacing silently. A second configure with other options is a sign of two setup modules, so
+  development warns.
+- Rejected: taking two functions at the same path as the same, in every environment. A class instance (an
+  `engine`) would still throw in production, and a hot reload of an edited function would be ignored in
+  development.
+- The cost: a real conflict of two setup modules lets the last win in development, with a warning, and the
+  first win silently in production.
 - The configuration is shared, not per style. Rejected: one for each build, which made an app call
   `configure` once for server components and once for the client build, in two modules that each build
   loaded.
@@ -87,7 +106,11 @@ theme.
 ## Limits
 
 - The registry is the program's: two apps in one program (two bundles on one page, two servers in one
-  process) share one configuration. Each runs its own `configure`, and a different one throws.
+  process) share one configuration. Each runs its own `configure`; in production the first one wins and the
+  other is ignored with no warning, in development the last one wins with a warning, in test the second
+  throws.
+- A production app with two setups that really differ keeps the first silently. Only development warns.
 - An edge runtime has a `globalThis` of its own for each sandbox, so it is configured on its own.
-- Two closures of the same source over other values are the same here.
-- A class instance in the options (an engine, a map) is the same only when it is the same object.
+- Two closures of the same source over other values are the same here (development and test).
+- A class instance in the options (an engine, a map) is the same only when it is the same object, so in
+  development and test two bundles that each make one compare as other options.

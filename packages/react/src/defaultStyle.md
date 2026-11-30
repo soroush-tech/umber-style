@@ -29,10 +29,12 @@ flowchart TD
   first -->|no| used{"any default style bound already?"}
   used -->|yes| throwUsed["throw: configure must be called before the default style is used"]
   used -->|no| keep["keep the options"]
-  first -->|yes| same{"same options by value?"}
-  same -->|yes| noop["nothing"]
+  first -->|yes| compared{"development or test?"}
+  compared -->|no| noop["nothing: the first call wins"]
+  compared -->|yes| same{"same options by value?"}
+  same -->|yes| noop
   same -->|no| dev{"development?"}
-  dev -->|no| throwTwice["throw: configure was already called."]
+  dev -->|no| throwTwice["throw (test): configure was already called."]
   dev -->|yes| replace["warn, keep the new options, drop every bound style, version + 1"]
   render["first render, theme read, getEngine()"] --> get["getStyle()"]
   get --> made{"bound?"}
@@ -69,13 +71,15 @@ else `'css'`.
   components in their render, and `apply`, `when`, `whenScheme` and `themeClass`, which return a value that
   names the engine's classes.
 - `configure` is once for the program, and shared: the first call after any default style is bound throws
-  (`'configure must be called before the default style is used.'`); a second call with the same options by
-  value (`isSameConfiguration` of the core: functions by source text, a cache by its key) does nothing;
-  other options throw `'configure was already called.'` unless this is a development build, where they
-  replace the first ones with one warning and the style is bound again: the stand-ins are made again for
-  the new engine (`version`), so a hot reload of the setup module applies. `resetForTests` (the core's
-  `/testing` entry, re-exported by `testing.ts`) unbinds the style the same way and clears the options. A `NODE_ENV` that is neither
-  `development` nor `production` (`test`) throws.
+  (`'configure must be called before the default style is used.'`). A second call is compared only when
+  `NODE_ENV` is `development` or `test`: the same options by value (`isSameConfiguration` of the core:
+  functions by source text, a cache by its key) do nothing; other options throw
+  `'configure was already called.'` in test, and in development they replace the first ones with one
+  warning and the style is bound again: the stand-ins are made again for the new engine (`version`), so a
+  hot reload of the setup module applies. Anywhere else (production, no `NODE_ENV`, a browser with no
+  `process`) the first call wins and a later one does nothing, so the two bundles of one Next.js app
+  (`instrumentation.ts` and the root layout) can each call `setup()`. `resetForTests` (the core's
+  `/testing` entry, re-exported by `testing.ts`) unbinds the style the same way and clears the options.
 - The contexts exist before the engine, so `ThemeContext` can be exported, and a server-build provider of the
   claimed prefix may render before the style is first used.
 - In development, a style that `configure` was never called on warns once when a component of it renders

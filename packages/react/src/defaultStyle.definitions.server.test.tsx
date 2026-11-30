@@ -77,7 +77,7 @@ describe('a module of server components that defines before configure', () => {
 })
 
 describe('configure once, for server components', () => {
-  it('does nothing for the same options by value, and throws for other options in production', () => {
+  it('does nothing for the same options by value, and keeps the first options for other ones in production', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const style = createDefaultStyle()
     const first = options('once')
@@ -88,9 +88,7 @@ describe('configure once, for server components', () => {
       serverTheme: structuredClone(light),
     })
     style.getEngine()
-    expect(() => style.configure({ prefix: 'once', serverTheme: other })).toThrow(
-      'configure was already called.'
-    )
+    expect(() => style.configure({ prefix: 'once', serverTheme: other })).not.toThrow()
     expect(style.useTheme()).toBe(light)
   })
 

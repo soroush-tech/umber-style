@@ -24,10 +24,12 @@ flowchart TD
   first -->|"no"| used{"style already made?"}
   used -->|"yes"| err["throws: must be called before the default style is used"]
   used -->|"no"| rec["options recorded"]
-  first -->|"yes"| same{"same options by value?"}
-  same -->|"yes"| noop["nothing"]
+  first -->|"yes"| compared{"development or test?"}
+  compared -->|"no"| noop["nothing: the first call wins"]
+  compared -->|"yes"| same{"same options by value?"}
+  same -->|"yes"| noop
   same -->|"no"| dev{"development?"}
-  dev -->|"no"| err2["throws: configure was already called."]
+  dev -->|"no"| err2["throws (test): configure was already called."]
   dev -->|"yes"| repl["warn, new options, style dropped, version + 1"]
   member["any member called"] --> get["getStyle"]
   get --> made{"bound yet?"}
@@ -55,9 +57,11 @@ so it can be exported before the style exists.
 
 - `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
   the first call throws once any default style of the program is made
-  (`configure must be called before the default style is used.`); the same options by value do nothing;
-  other options throw `configure was already called.`, except in development, where they replace the first
-  ones with a warning and the style binds again, so the stand-ins are made again for it.
+  (`configure must be called before the default style is used.`). A later call is compared only in
+  development and in test: the same options by value do nothing; other options throw
+  `configure was already called.` in test, and in development they replace the first ones with a warning
+  and the style binds again, so the stand-ins are made again for it. Anywhere else (production, no
+  `NODE_ENV`) the first call wins and a later one does nothing.
 - A module may define before `configure`: `styled(Component)(...)` is a stand-in function that makes the real
   component on its first render (`createLazyFunction`); a sheet of an object or of a function of the theme
   and `css()` are deferred until read or resolved. A string tag still throws at once (`assertNativeTag`).

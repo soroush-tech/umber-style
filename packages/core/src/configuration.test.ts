@@ -87,7 +87,9 @@ function setup(isBound = false) {
       bound = false
     }),
   }
-  const configuration = createConfiguration<{ prefix?: string; theme?: object }>(hooks)
+  const configuration = createConfiguration<{ prefix?: string; theme?: object; engine?: object }>(
+    hooks
+  )
   return {
     hooks,
     configuration,
@@ -127,15 +129,81 @@ describe('createConfiguration', () => {
     }
   })
 
-  it('throws "configure was already called." for other options in production and in test', () => {
-    for (const env of ['production', 'test']) {
-      vi.stubEnv('NODE_ENV', env)
-      const { configuration, hooks } = setup()
-      configuration.set({ prefix: 'a' })
-      expect(() => configuration.set({ prefix: 'b' })).toThrow('configure was already called.')
-      expect(configuration.read()).toEqual({ prefix: 'a' })
-      expect(hooks.replace).not.toHaveBeenCalled()
+  it('throws "configure was already called." for other options in test', () => {
+    vi.stubEnv('NODE_ENV', 'test')
+    const { configuration, hooks } = setup()
+    configuration.set({ prefix: 'a' })
+    expect(() => configuration.set({ prefix: 'b' })).toThrow('configure was already called.')
+    expect(configuration.read()).toEqual({ prefix: 'a' })
+    expect(hooks.replace).not.toHaveBeenCalled()
+  })
+
+  it('keeps the first options for other options in production, with no throw, no warning and no replace', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { configuration, hooks, bind } = setup()
+    const first = { prefix: 'a' }
+    configuration.set(first)
+    bind()
+    expect(() => configuration.set({ prefix: 'b' })).not.toThrow()
+    expect(configuration.read()).toBe(first)
+    expect(warn).not.toHaveBeenCalled()
+    expect(hooks.replace).not.toHaveBeenCalled()
+  })
+
+  it('keeps the first theme in production when a second bundle gives the same function minified otherwise', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { configuration, hooks } = setup()
+    type Props = { theme: { x: string } }
+    const first = { theme: { button: { style: (e: Props) => e.theme.x } } }
+    configuration.set(first)
+    expect(() =>
+      configuration.set({ theme: { button: { style: (t: Props) => t.theme.x } } })
+    ).not.toThrow()
+    expect(configuration.read()).toBe(first)
+    expect(warn).not.toHaveBeenCalled()
+    expect(hooks.replace).not.toHaveBeenCalled()
+  })
+
+  it('keeps the first engine in production when a second bundle gives another instance of its class', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    class Engine {}
+    const { configuration } = setup()
+    const first = { engine: new Engine() }
+    configuration.set(first)
+    expect(() => configuration.set({ engine: new Engine() })).not.toThrow()
+    expect(configuration.read()).toBe(first)
+  })
+
+  it('keeps the first options with no NODE_ENV', () => {
+    vi.stubEnv('NODE_ENV', undefined)
+    const { configuration } = setup()
+    configuration.set({ prefix: 'a' })
+    expect(() => configuration.set({ prefix: 'b' })).not.toThrow()
+    expect(configuration.read()).toEqual({ prefix: 'a' })
+  })
+
+  it('keeps the first options with no process at all, as a browser bundle has none', () => {
+    // NODE_ENV says test, which throws, so only the missing process makes the first call win.
+    vi.stubEnv('NODE_ENV', 'test')
+    const { configuration } = setup()
+    configuration.set({ prefix: 'a' })
+    vi.stubGlobal('process', undefined)
+    try {
+      configuration.set({ prefix: 'b' })
+    } finally {
+      vi.unstubAllGlobals()
     }
+    expect(configuration.read()).toEqual({ prefix: 'a' })
+  })
+
+  it('throws on the first call once the style is bound in production too', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const { configuration } = setup(true)
+    expect(() => configuration.set({ prefix: 'a' })).toThrow(
+      'configure must be called before the default style is used.'
+    )
   })
 
   it('replaces the options with one warning in development, and lets the style bind again', () => {
@@ -149,6 +217,20 @@ describe('createConfiguration', () => {
     expect(hooks.replace).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toMatch(/configure was called again with other options/)
+  })
+
+  it('replaces an edited function of the theme in development, as a hot reload gives it', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { configuration, hooks, bind } = setup()
+    type Props = { theme: { x: string; y: string } }
+    configuration.set({ theme: { button: { style: (props: Props) => props.theme.x } } })
+    bind()
+    const edited = { theme: { button: { style: (props: Props) => props.theme.y } } }
+    configuration.set(edited)
+    expect(configuration.read()).toBe(edited)
+    expect(hooks.replace).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 
   it('shares one configuration between every style that asks: a call through one configures them all', () => {

@@ -25,10 +25,12 @@ flowchart TD
   first -->|no| used{"any default style bound already?"}
   used -->|yes| throwUsed["throw: configure must be called before the default style is used"]
   used -->|no| keep["keep the options"]
-  first -->|yes| same{"same options by value?"}
-  same -->|yes| noop["nothing"]
+  first -->|yes| compared{"development or test?"}
+  compared -->|no| noop["nothing: the first call wins"]
+  compared -->|yes| same{"same options by value?"}
+  same -->|yes| noop
   same -->|no| dev{"development?"}
-  dev -->|no| throwTwice["throw: configure was already called."]
+  dev -->|no| throwTwice["throw (test): configure was already called."]
   dev -->|yes| replace["warn, keep the new options, drop the bound style, version + 1"]
   invoked["first render, useTheme, getEngine()"] --> get["getStyle()"]
   get --> made{"bound?"}
