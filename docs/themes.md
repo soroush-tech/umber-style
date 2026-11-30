@@ -146,13 +146,13 @@ Each React root's outermost provider writes to `:root`, so several roots on one 
 
 A function style (and a function sheet) gets the theme as a view of the nearest provider:
 
-| Part of the theme                                | In the view                                     |
-| ------------------------------------------------ | ----------------------------------------------- |
-| A token (a string or number in `variable` mode)  | A `var(--name)` reference                       |
-| A `reference` token                              | `var(--name, <base value>)`                     |
-| An `inline` or `raw` token, anything not a token | The real value, taken from the nearest provider |
+| Part of the theme                                                         | In the view                                     |
+| ------------------------------------------------------------------------- | ----------------------------------------------- |
+| A token (a string or number in `variable` mode)                           | A `var(--name)` reference                       |
+| A `reference` token                                                       | `var(--name, <base value>)`                     |
+| A `val` or `asIs` token (old names `inline`, `raw`), anything not a token | The real value, taken from the nearest provider |
 
-By default `breakpoints` and `components` are raw, and everything else is a variable. `modes` changes that for any path: see [Tokens](tokens.md). Real values are why a nested theme with another breakpoint gets its own class, as above. A function in the theme (a helper, a mixin) is a real value too.
+By default `breakpoints` and `components` are `asIs`, and everything else is a variable. A mark on an object of the theme (`asIs()`, `val()`, `fallback()`, `variable()`) or the `modes` option changes that for any path, and a nested provider inherits a mark by path: see [Tokens](tokens.md#marks-in-the-theme). Real values are why a nested theme with another breakpoint gets its own class, as above. A function in the theme (a helper, a mixin) is a real value too.
 
 ### The theme a function gets is shared: never change it
 

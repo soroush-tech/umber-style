@@ -58,6 +58,8 @@ flowchart TD
   function whole). Two themes that `isSameTheme` calls the same give the same declarations and views that
   `isSameView` calls the same: the keys are compared in order, non-enumerable members and symbols too,
   and the enumerability of each member, so the rule is stricter than what the output needs, never looser.
+- A token mark (`tokenMarks.ts`) is an own enumerable symbol key, so two themes with the same values and
+  another mark, or one marked and one not, are two themes: the work done for one is not given to the other.
 - A function, a class instance or any other object that is not a plain object or an array is the same
   only as itself: a theme with another function under a raw key is another theme.
 - A theme that refers to itself does not loop: a pair met again on the way down is taken as the same,

@@ -86,6 +86,7 @@ const CORE_EXPORTS = [
   'STATE_SELECTORS',
   'add',
   'alpha',
+  'asIs',
   'at',
   'compileRules',
   'createCache',
@@ -98,6 +99,7 @@ const CORE_EXPORTS = [
   'divide',
   'extractPageStyleParts',
   'extractPageStyles',
+  'fallback',
   'findEntryCache',
   'findMissingPaths',
   'findMissingStyles',
@@ -117,6 +119,8 @@ const CORE_EXPORTS = [
   'setNonceSource',
   'state',
   'subtract',
+  'val',
+  'variable',
 ]
 // Every value of the internal entry of the core: what the bindings and the other packages share.
 const CORE_INTERNAL_EXPORTS = [

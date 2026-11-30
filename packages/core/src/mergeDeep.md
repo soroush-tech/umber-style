@@ -48,7 +48,9 @@ survive and members of the override replace them.
 
 - Arrays are replaced, not merged: `{ list: [1, 2, 3] }` over `{ list: [4] }` gives `[4]`.
 - A class instance is a value, so a `Date` replaces the object it lands on.
-- Members are copied as descriptors rather than assigned, to keep non-enumerable helpers.
+- Members are copied as descriptors rather than assigned, to keep non-enumerable helpers. A token mark
+  (`tokenMarks.ts`) is an own symbol key, so it is copied the same way: a merge keeps the marks of both
+  sides, the override's on a path both mark, and the engine's merges (providers, `mergeTheme`) lose none.
 
 ## Limits
 

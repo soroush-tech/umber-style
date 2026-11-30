@@ -133,7 +133,7 @@ export function createReferenceGuard(
     const token = findReferencePath(readRefs(), key)
     const where = path ? `theme.${path}` : 'theme'
     const mode = token === undefined ? 'the token' : `"${token}"`
-    const message = `A style function${owner} reads ${where}[${key}]: ${key} is a token reference, not the value of the token, so the lookup gives undefined. Give ${mode} a raw mode (modes: { '${token ?? '<path>'}': 'raw' }), or read the real value from useTheme().`
+    const message = `A style function${owner} reads ${where}[${key}]: ${key} is a token reference, not the value of the token, so the lookup gives undefined. Give ${mode} the mode asIs (modes: { '${token ?? '<path>'}': 'asIs' }, or mark its object with asIs()), or read the real value from useTheme().`
     warn(message, message)
   }
 

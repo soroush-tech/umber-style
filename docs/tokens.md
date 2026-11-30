@@ -156,7 +156,7 @@ const className = engine.css({
 
 A theme whose themes declare one token in two units (`4px` in one, `0.25rem` in another) is read in the unit of the base theme. The unit tests are in `serialize.repair.test.ts` and `createEngine.repair.test.ts`; `valueRepair.browser.test.ts` checks in Chromium that `var(--x)px` of a `4px` token computes to `4px`, `var(--x)rem` of a `1.25rem` token to `20px`, and a plain `3` with `px` to `3px`.
 
-Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloat(theme.space[2])` run before the engine sees anything, and a reference is not a number. Use one of the three routes: the helpers above (`multiply(space[2], 2)`), `useTheme()` where JavaScript needs the real value (see [Themes](themes.md)), or a token mode that keeps the real value (`inline` or `raw`, below).
+Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloat(theme.space[2])` run before the engine sees anything, and a reference is not a number. Use one of the three routes: the helpers above (`multiply(space[2], 2)`), `useTheme()` where JavaScript needs the real value (see [Themes](themes.md)), or a token mode that keeps the real value (`val` or `asIs`, below).
 
 ## Colours at an opacity: `alpha`
 
@@ -193,20 +193,51 @@ On React Native, `alpha` follows the same rules, and the result is one colour st
 
 Each token of the theme is written in one of four modes:
 
-| Mode        | In a rule                   | Declared by a theme class | Value in a style function           |
-| ----------- | --------------------------- | ------------------------- | ----------------------------------- |
-| `variable`  | `var(--name)`               | yes                       | the reference                       |
-| `reference` | `var(--name, <base value>)` | yes                       | the reference, with a fallback      |
-| `inline`    | the real value              | no                        | the real value of the nearest theme |
-| `raw`       | never written by the engine | no                        | the real value of the nearest theme |
+| Mode       | In a rule                   | Declared by a theme class | Value in a style function           |
+| ---------- | --------------------------- | ------------------------- | ----------------------------------- |
+| `variable` | `var(--name)`               | yes                       | the reference                       |
+| `fallback` | `var(--name, <base value>)` | yes                       | the reference, with a fallback      |
+| `val`      | the real value              | no                        | the real value of the nearest theme |
+| `asIs`     | never written by the engine | no                        | the real value of the nearest theme |
 
 `variable` is the default.
 
-- A `reference` token works with no theme class on any ancestor, because the fallback is the value of the base theme. A theme class that declares it still overrides it, a nested theme included.
-- `inline` writes the real value into the rule, so a theme that changes it makes another class. A number is written as the serializer writes any number: `px` for a length property, none for `zIndex`.
-- `raw` is for what is not a CSS value at all: breakpoints, component settings, functions.
+- A `fallback` token works with no theme class on any ancestor, because the fallback is the value of the base theme. A theme class that declares it still overrides it, a nested theme included.
+- `val` writes the real value into the rule, so a theme that changes it makes another class. A number is written as the serializer writes any number: `px` for a length property, none for `zIndex`.
+- `asIs` is for what is not a CSS value at all: breakpoints, component settings, functions.
 
-The `modes` option gives the mode by dotted theme path. The most specific path wins: a path on a leaf beats one on its parent, which beats the top-level key. `rawKeys` means `raw` for those top-level keys and still works; an entry in `modes` beats it.
+`reference`, `inline` and `raw` are the old names of `fallback`, `val` and `asIs`. They still work, give the same output, and are deprecated until 1.0: the types mark them `@deprecated`.
+
+### Marks in the theme
+
+The way to give a mode is to mark an object of the theme, where the theme is written. `variable()`, `fallback()`, `val()` and `asIs()` of `@umber-style/core` each take an object, mark it, and give the same object back with the type of the argument. A mark covers the object and everything under it, until a deeper mark:
+
+```ts
+import { asIs, createEngine, val, variable } from '@umber-style/core'
+
+const theme = {
+  palette: { primary: '#1b5fd1' },
+  zIndex: val({ modal: 100 }),
+  ds: asIs({ format: (value: number) => `${value}!`, inner: variable({ gap: 4 }) }),
+}
+
+const engine = createEngine(theme, { prefix: 'umber' })
+engine.refs.zIndex.modal // 100: written as it is
+engine.refs.palette.primary // 'var(--umber-palette-primary)'
+engine.refs.ds.inner.gap // 'var(--umber-ds-inner-gap)': the deeper mark wins over asIs
+```
+
+A library or an app that adds a part to a theme marks that part, so the mode is in the theme and not in a second place. From `tokens.marks.test.ts` and `createEngine.marks.test.ts`.
+
+- A mark is an own enumerable key of the object, a symbol, so a spread and `Object.assign` copy it, and so does the engine's own merge of the theme of a provider over the theme above it (`mergeTheme`): a nested provider inherits a mark by path. The same two themes with another mark are two themes.
+- A mark is no theme key. `Object.keys`, `for in`, `Object.entries`, `JSON.stringify`, the variables, the names of the theme and the fingerprint of a page never see it.
+- Once the engine has seen a path marked, in any theme it reads (the base theme, a provider's, a merged one), it keeps that path's mode for every theme it reads later. A copy of the theme made without the marks (a deep clone, a JSON round trip) keeps the modes. If two themes mark one path differently, the last one read wins.
+- A mark goes on an object or an array. `val(3)` or `asIs('red')` throws a `TypeError` that names the mark and says to use `modes`: a single number or string takes its mode from `modes`, by its path. A frozen object cannot be marked: mark it before it is frozen, or mark a copy.
+- The most specific path wins first: a mark on `ds.inner` beats an entry of `modes` on `ds`. On one path an entry of `modes` beats a mark, and a mark beats `rawKeys`. A mark on the whole theme covers every key, a key of `rawKeys` included.
+
+### The `modes` option
+
+The `modes` option gives the mode by dotted theme path, for a single value or for a theme that is not yours to mark. The most specific path wins: a path on a leaf beats one on its parent, which beats the top-level key. `rawKeys` means `asIs` for those top-level keys and still works; an entry in `modes` beats it.
 
 ```ts
 const theme = {
@@ -220,9 +251,9 @@ const theme = {
 const engine = createEngine(theme, {
   prefix: 'umber',
   modes: {
-    zIndex: 'inline',
+    zIndex: 'val',
     'transitions.duration': 'variable',
-    'palette.primary': 'reference',
+    'palette.primary': 'fallback',
   },
 })
 
@@ -236,12 +267,12 @@ const className = engine.css({
 
 The class is `umber-f8wdob`, and its rule is `z-index:100;color:var(--umber-palette-primary, #1b5fd1);transition-duration:var(--umber-transitions-duration-short);`. The arithmetic helpers treat `var(--x, 8px)` as one opaque value, as they do `var(--x)`.
 
-A path can be a pattern in which `*` stands for any one key: `'typography.*.fontSize': 'raw'` gives the `fontSize` of every variant of `typography` its real value. The longest path still wins; at one length an exact path wins over a pattern, and a pattern with fewer `*` over one with more. From `tokens.modes.test.ts`:
+A path can be a pattern in which `*` stands for any one key: `'typography.*.fontSize': 'asIs'` gives the `fontSize` of every variant of `typography` its real value. The longest path still wins; at one length an exact path wins over a pattern, and a pattern with fewer `*` over one with more. From `tokens.modes.test.ts`:
 
 ```ts
 const { refs } = createTokens(typeTheme, {
   prefix: 'p',
-  modes: { 'typography.*.fontSize': 'raw', 'typography.body.fontSize': 'variable' },
+  modes: { 'typography.*.fontSize': 'asIs', 'typography.body.fontSize': 'variable' },
 })
 // refs.typography.h1 is { fontSize: '2rem', lineHeight: 'var(--p-typography-h1-line-height)' }
 // refs.typography.body.fontSize is 'var(--p-typography-body-font-size)'
@@ -249,33 +280,33 @@ const { refs } = createTokens(typeTheme, {
 
 With the development checks the engine warns, once each, about a path of `modes`, `registered` or `alwaysDeclare` that matches no key of the base theme (a misspelt path does nothing): `[umber] The modes path "palette.primry" matches no key of the theme, so it does nothing: check it against the theme.`
 
-Two more options decide which tokens are lengths and which are raw by default:
+Two more options decide which tokens are lengths and which are real values by default:
 
-| Option       | Type       | Default                                                    | Effect                                                                                             |
-| ------------ | ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Top-level keys that stay real values. A list you give replaces the default list                    |
-| `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default |
+| Option       | Type       | Default                                                    | Effect                                                                                                          |
+| ------------ | ---------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Deprecated, mark with `asIs()`. Top-level keys that stay real values. A list you give replaces the default list |
+| `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default              |
 
 ### A token used as a key
 
-In a style function a token is a reference, so code written for real values that looks a value up by a token gets `undefined`: `theme.space[theme.layout.margin]` reads `theme.space['var(--umber-layout-margin)']`, and the declaration is lost. With the development checks the theme view a style function gets warns about such a read, once for each message, with the label of the component, the path that was read and the token: `[umber] A style function of "Box" reads theme.space[var(--umber-layout-margin)]: var(--umber-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" a raw mode (modes: { 'layout.margin': 'raw' }), or read the real value from useTheme().` The two ways out: a `raw` (or `inline`) mode for that token, by its path or a pattern, so that it is its real value in a style function; or `useTheme()`, which gives the real values, where the lookup happens in a component. A whole branch listed in `rawKeys` works too, and gives up the variables of every token in it.
+In a style function a token is a reference, so code written for real values that looks a value up by a token gets `undefined`: `theme.space[theme.layout.margin]` reads `theme.space['var(--umber-layout-margin)']`, and the declaration is lost. With the development checks the theme view a style function gets warns about such a read, once for each message, with the label of the component, the path that was read and the token: `[umber] A style function of "Box" reads theme.space[var(--umber-layout-margin)]: var(--umber-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" the mode asIs (modes: { 'layout.margin': 'asIs' }, or mark its object with asIs()), or read the real value from useTheme().` The two ways out: an `asIs` (or `val`) mode for that token, by a mark on its object or by its path or a pattern in `modes`, so that it is its real value in a style function; or `useTheme()`, which gives the real values, where the lookup happens in a component. A whole branch marked `asIs` (or listed in `rawKeys`) works too, and gives up the variables of every token in it.
 
 For the warning the view is wrapped in a `Proxy` while the checks are on. Without them (in production) a style function gets the view itself: no wrapper is made, and the cost is nothing (`referenceKeys.test.ts` checks that the theme a style function gets is the very object of `engine.refs`). Only a read of the theme view is watched: a token used as the key of an object of your own (`sizes[theme.typography.h1.fontSize]`) is not seen.
 
 ### A token whose value is a CSS-wide keyword
 
-A token in `variable` or `reference` mode becomes a custom property, and a custom property takes `inherit`, `initial`, `unset`, `revert` and `revert-layer` as itself, not as a value for the property that uses it. `--umber-text-inherit: inherit` gives the variable the value of `--umber-text-inherit` on the parent, which is usually nothing, so `background-color: var(--umber-text-inherit)` is `transparent`, and only an inherited property such as `color` seems to work.
+A token in `variable` or `fallback` mode becomes a custom property, and a custom property takes `inherit`, `initial`, `unset`, `revert` and `revert-layer` as itself, not as a value for the property that uses it. `--umber-text-inherit: inherit` would give the variable the value of `--umber-text-inherit` on the parent, which is usually nothing, so `background-color: var(--umber-text-inherit)` would be `transparent`, and only an inherited property such as `color` would seem to work.
 
-With the development checks the engine warns once for each such path, in any letter case and with white space around the keyword or not: `[umber] The token "text.inherit" is the CSS-wide keyword inherit, which a variable takes as itself: ...`. The two ways out: write the keyword in the style itself, or give the path the mode `raw`, so that a style gets the keyword as it is:
+So a token whose whole value is one of these keywords, in any letter case and with white space around it or not, is always written as itself, whatever a mark or `modes` says: it gets no variable, and a style gets the keyword (mode `val`). A keyword inside a longer value (`inherit 1px`) or another word (`inherited`) is a value like any other. Under `asIs` the token is never written at all.
 
 ```ts
-const theme = { text: { primary: '#1a1a1a', inherit: 'inherit' } }
+const theme = { text: { primary: '#1a1a1a', current: 'inherit' } }
 
-const engine = createEngine(theme, { prefix: 'umber', modes: { 'text.inherit': 'raw' } })
-engine.refs.text.inherit // 'inherit', and no warning
+const engine = createEngine(theme, { prefix: 'umber' })
+engine.refs.text.current // 'inherit': no variable and no warning
 ```
 
-A token in `raw` or `inline` mode is never warned about: its value is not a custom property. From `createEngine.keywords.test.ts`.
+With the development checks the engine warns once for each path when a mark or `modes` asked `variable` or `fallback` for such a token, since that mode cannot be kept: `[umber] The token "text.current" is the CSS-wide keyword inherit, which a variable takes as itself (--umber-text-current: inherit would make var(--umber-text-current) the value of --umber-text-current on the parent), so it is written as itself and gets no variable: the mode variable or fallback that a mark or modes gave it does nothing. Leave the mode out, or use val.` A token with no mode given, or in `val` or `asIs`, is never warned about. From `createEngine.keywords.test.ts`; `tokenKeywords.browser.test.ts` proves in a browser that `color: <token>` inherits the colour of the parent.
 
 ## Only the variables in use
 
@@ -336,7 +367,7 @@ engine.css({ color: engine.refs.palette.primary, padding: engine.refs.space[1] }
 @property --umber-space-1{syntax:"<length>";inherits:true;initial-value:4px;}
 ```
 
-`registered` is keyed by dotted theme path like `modes`: the most specific path wins, and a top-level key such as `palette` covers everything under it. The value is `true`, to infer the syntax from the base theme value, or one of `'<color>'`, `'<length>'`, `'<number>'`, `'<percentage>'`, `'<length-percentage>'`, `'<angle>'`, `'<time>'` and `'*'`. Only `variable` and `reference` tokens have a variable; the others are skipped. A key that matches no token is ignored.
+`registered` is keyed by dotted theme path like `modes`: the most specific path wins, and a top-level key such as `palette` covers everything under it. The value is `true`, to infer the syntax from the base theme value, or one of `'<color>'`, `'<length>'`, `'<number>'`, `'<percentage>'`, `'<length-percentage>'`, `'<angle>'`, `'<time>'` and `'*'`. Only `variable` and `fallback` tokens have a variable; the others are skipped. A key that matches no token is ignored.
 
 | Base value                                                    | Inferred syntax |
 | ------------------------------------------------------------- | --------------- |
@@ -369,7 +400,9 @@ What the tests do check: the rule text and where it is written. In jsdom, which 
 - A token mode is chosen once, when the engine is created. Changing `modes` later is not supported: make another engine.
 - The arithmetic helpers do not know a variable's value. `multiply('var(--x)', 2)` is a `calc()` that the browser computes, so it cannot be used where a plain number is needed (a `z-index`, for example).
 - On React Native, `alpha` cannot mix: a colour it cannot read as a literal (a named colour, `hsl()`) is returned at full opacity, whatever the opacity is.
-- `lengthKeys` and `rawKeys` take top-level keys only. For anything deeper use `modes`.
-- A token whose value is a CSS-wide keyword is warned about only with the development checks, and only for the whole value: a keyword inside a longer value (`inherit !important`, a fallback of `var()`) is not looked at.
+- `lengthKeys` and `rawKeys` (deprecated) take top-level keys only. For anything deeper use a mark or `modes`.
+- A mark goes on an object or an array only; a single number or string takes its mode from `modes`. A merge that copies only string keys (`Object.keys`, `Object.entries`, `JSON`) drops the marks of the theme it makes, and the modes stay only for the paths the engine saw marked before. A mark added to a path after the engine read its tokens changes the modes of the themes read from then on, not the references that were already made.
+- The fingerprint of a page does not hold the marks: the server and the browser must read the same themes.
+- A token whose value is a CSS-wide keyword is looked at only for the whole value: a keyword inside a longer value (`inherit !important`, a fallback of `var()`) is not looked at.
 - `hasValueRepair` reads the text, and for a unit the value of the base theme, not the value the variable has in the page. A reference followed by two digits is valid in one contrived case, when the variable and the digits read as two items of a list (`flex: var(--grow)10`, where `--grow` is `1`, is `flex: 1 10`); the option rewrites it as alpha all the same. Parentheses inside a quoted string of a fallback are counted as any other. A token declared in one unit in the base theme and in another in a theme class is repaired for the base theme's unit; the other theme then gets a value the browser drops. Only the units listed above are read; another one after a reference (`fr`, `x`, `dpi`) is left as it is, with no warning.
 - Browser versions for `color-mix()` and `@property` are to be confirmed: see [Browser and platform support](browser-support.md).

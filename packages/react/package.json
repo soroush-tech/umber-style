@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/react",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "UmberStyle for React: styled, ThemeProvider, useTheme, StyleSheet, useStyle and apply, with a server build for server components.",
   "keywords": [
     "styling",

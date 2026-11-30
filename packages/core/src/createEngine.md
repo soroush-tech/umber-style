@@ -103,7 +103,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
 
 ## The data
 
-- `EngineFamily`: `{ theme, givenTheme, engines: WeakMap<Cache, Engine>, tokens, findSameTheme }`, shared
+- `EngineFamily`: `{ theme, givenTheme, engines: WeakMap<Cache, Engine>, tokens, memory, findSameTheme }`, shared
   by the engines made with `withCache`, so `setTheme` of either is the base of both, and the engine of a
   fresh cache finds the themes of the same contents that the others saw. `findSameTheme` keeps, weakly, what
   each theme object was found to be, and the last 4 themes of distinct contents for the life of the family
@@ -159,9 +159,12 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   engines.
 - Warning about unmatched `modes`, `registered` and `alwaysDeclare` paths happens in `sync()`, with checks on.
 - With checks on, the tokens are made with `reportKeyword`: a token declared with a CSS-wide keyword as its
-  value is warned about once for each path (the warner keys it `keyword:<path>`), naming the path, the
-  keyword and the variable, and saying to write the keyword in the style or to give the path the mode
-  `raw`. The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
+  value and a mode asked for it (`variable` or `fallback`, by a mark or `modes`) is warned about once for
+  each path (the warner keys it `keyword:<path>`), naming the path, the keyword and the variable, and
+  saying that it is written as itself. A keyword with no mode asked is written as itself with no warning.
+  `family.memory` (`tokenMode.ts`) is the marks the family has seen: every `createTokens` of the family
+  (the base theme's, a provider's theme, a fallback made with no base theme) shares it, so a path marked
+  once keeps its mode for every theme read after. The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
 - A theme is recognised by its contents for the root rule and the view only, the work of every render of a
   provider. `themeId` and `findThemeIds` stay by object: `findThemeIds` answers which classes were made for
   that very object, and sharing them between objects of the same contents would change what it answers.

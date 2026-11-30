@@ -25,6 +25,7 @@ import { callCheckedStyle, createStyleArgument, isStyleFunction, splitLeading } 
 import { createReferenceGuard } from './referenceKeys'
 import { isSameView } from './sameView'
 import { createThemeMemo } from './sameTheme'
+import { createTokenMemory, type TokenMemory } from './tokenMode'
 import { createThemeClass, declareRootTheme, toDeclarationText } from './theme'
 import {
   createTokens,
@@ -246,6 +247,8 @@ interface EngineFamily<T> {
   engines: WeakMap<Cache, Engine<T>>
   /** The tokens last made for each prefix, with the theme and the options they were made from (see `readFamilyTokens`). */
   tokens: Map<string, FamilyTokens<T>>
+  /** The marks seen in the themes the engines of the family read: a path marked once keeps its mode. */
+  memory: TokenMemory
   /** The first theme object seen with the contents of a theme (`createThemeMemo`): what a root rule and a view are kept by. */
   findSameTheme: <V extends object>(theme: V) => V
 }
@@ -284,7 +287,7 @@ function readFamilyTokens<T extends object>(
   const key = options.prefix as string
   const made = family.tokens.get(key)
   if (made?.theme === theme && isSameTokenOptions(made.options, options)) return made.tokens
-  const tokens = createTokens(theme, options, reportKeyword)
+  const tokens = createTokens(theme, options, reportKeyword, family.memory)
   family.tokens.set(key, { theme, options, tokens })
   return tokens
 }
@@ -454,6 +457,7 @@ export function createLazyEngine<T extends object = Theme>(options: EngineOption
     givenTheme: undefined,
     engines: new WeakMap(),
     tokens: new Map(),
+    memory: createTokenMemory(),
     findSameTheme: createThemeMemo(),
   })
 }
@@ -481,7 +485,7 @@ function createFamilyEngine<T extends object>(
   // A token whose value is a CSS-wide keyword is told about with the checks, once for each path.
   const reportKeyword: KeywordReport | undefined = isChecked
     ? (path, keyword, name) => {
-        const message = `The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself: ${name}: ${keyword} makes var(${name}) the value of ${name} on the parent (often nothing), so a property that does not inherit, such as background-color, gets its initial value, and only one that inherits, such as color, seems to work. Write ${keyword} in the style itself, or give the path the mode raw (modes: { '${path}': 'raw' }) so that a style gets the keyword as it is.`
+        const message = `The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself (${name}: ${keyword} would make var(${name}) the value of ${name} on the parent), so it is written as itself and gets no variable: the mode variable or fallback that a mark or modes gave it does nothing. Leave the mode out, or use val.`
         warn(`keyword:${path}`, message)
       }
     : undefined
@@ -545,9 +549,9 @@ function createFamilyEngine<T extends object>(
   let recentViews: T[] = []
   /** The view of `realTheme` made now: a recent view that is the same, else the new one, which becomes recent. */
   const makeView = (realTheme: T): T => {
-    const made = (tokens ?? createTokens(realTheme, tokenOptions, reportKeyword)).createView(
-      realTheme
-    )
+    const made = (
+      tokens ?? createTokens(realTheme, tokenOptions, reportKeyword, family.memory)
+    ).createView(realTheme)
     const same = recentViews.find((recent) => isSameView(recent, made))
     if (same !== undefined) return same
     recentViews = [made, ...recentViews].slice(0, RECENT_VIEWS)
@@ -610,7 +614,7 @@ function createFamilyEngine<T extends object>(
     if (text === undefined) {
       // The declarations need the token options only: with no base theme, the tokens of `partial` give them.
       const { declare, registrations } =
-        tokens ?? createTokens(partial as T, tokenOptions, reportKeyword)
+        tokens ?? createTokens(partial as T, tokenOptions, reportKeyword, family.memory)
       const declarations = declare(partial)
       const names = Object.keys(declarations)
       text = {
