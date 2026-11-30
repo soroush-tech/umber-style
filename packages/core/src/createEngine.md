@@ -114,7 +114,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
 - `Plan`: `{ baseClass, leading, propsStyles }`, one per theme view (`WeakMap`).
 - `labelStyles`: a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a styler puts in its
   list, so a wrapper finds the labels of the components it wraps, also from another copy of the core.
-- Token signature: a hash of `rawKeys`, `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
+- Token signature: a hash of the as-is keys (`rawKeys`, read by `readAsIsKeys` and passed on by `toLegacyKeys`, both of `tokenOptions.ts`), `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
   none is set; it goes into the options stamp (`fingerprint.ts`).
 
 ## What it guarantees

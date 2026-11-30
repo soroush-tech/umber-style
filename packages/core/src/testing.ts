@@ -8,7 +8,7 @@ declare const process: { env: { NODE_ENV?: string } }
  * program, so that each test file configures its own. It throws in production.
  */
 export function resetForTests(): void {
-  if (typeof process === 'object' && process.env != null && process.env.NODE_ENV === 'production') {
+  if (typeof process === 'object' && process.env?.NODE_ENV === 'production') {
     throw new Error(
       'resetForTests is for tests: it does nothing useful in production, so it throws.'
     )

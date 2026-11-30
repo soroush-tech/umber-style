@@ -1,4 +1,5 @@
 import { createWarner, isDevelopment, warnRenamedOption } from './devChecks'
+import { readAsIsKeys, toLegacyKeys } from './tokenOptions'
 import { hashString } from './hash'
 import { createLazyRecord } from './lazyRecord'
 import { createCache, type Cache, type ClassValue, type GlobalRules, type HeldClass } from './cache'
@@ -263,7 +264,7 @@ interface FamilyTokens<T> {
 function isSameTokenOptions(first: TokenOptions, second: TokenOptions): boolean {
   return (
     first.prefix === second.prefix &&
-    first.rawKeys === second.rawKeys &&
+    readAsIsKeys(first) === readAsIsKeys(second) &&
     first.lengthKeys === second.lengthKeys &&
     first.modes === second.modes &&
     first.registered === second.registered
@@ -417,7 +418,8 @@ function createTokenSignature(values: readonly unknown[]): string {
 function selectCache(options: EngineOptions, prefix: string): Cache {
   const { cache: given, hasColorFallbacks, hasValueRepair, hasVendorPrefixes } = options
   if (given) return given.withStyleOptions({ hasColorFallbacks, hasValueRepair, hasVendorPrefixes })
-  const { rawKeys, lengthKeys, modes, registered, alwaysDeclare = [] } = options
+  const { lengthKeys, modes, registered, alwaysDeclare = [] } = options
+  const asIsKeys = readAsIsKeys(options)
   return createCache({
     prefix,
     suffix: options.suffix,
@@ -433,7 +435,7 @@ function selectCache(options: EngineOptions, prefix: string): Cache {
     hasStyleMemo: options.hasStyleMemo,
     speedy: options.speedy,
     nonce: options.nonce,
-    tokenSignature: createTokenSignature([rawKeys, lengthKeys, modes, registered, alwaysDeclare]),
+    tokenSignature: createTokenSignature([asIsKeys, lengthKeys, modes, registered, alwaysDeclare]),
   })
 }
 
@@ -484,7 +486,8 @@ function createFamilyEngine<T extends object>(
   const { cache: given, hasColorFallbacks, hasBaseClass, hasDevChecks, hasValueRepair } = options
   const { hasVendorPrefixes } = options
   const { alwaysDeclare = [] } = options
-  const { rawKeys, lengthKeys, modes, registered, prefix: optionPrefix } = options
+  const { lengthKeys, modes, registered, prefix: optionPrefix } = options
+  const asIsKeys = readAsIsKeys(options)
   if (given && optionPrefix !== undefined && optionPrefix !== given.prefix) {
     throw new TypeError(
       `the engine options give the prefix "${optionPrefix}", which differs from the prefix "${given.prefix}" of the given cache; variables and classes would use two prefixes. Leave out \`prefix\`, or give the same one.`
@@ -513,7 +516,13 @@ function createFamilyEngine<T extends object>(
     : undefined
   // Whether a component's list is split into a base class and a props class: the engine's option, else the cache's.
   const isBaseSplit = hasBaseClass ?? cache.hasBaseClass
-  const tokenOptions: TokenOptions = { prefix, rawKeys, lengthKeys, modes, registered }
+  const tokenOptions: TokenOptions = {
+    prefix,
+    ...toLegacyKeys(asIsKeys),
+    lengthKeys,
+    modes,
+    registered,
+  }
   // The base theme is the family's; the tokens are this engine's (its prefix), made from the base theme
   // they were last made from, and made again when the family has another one.
   let tokensTheme: T | undefined
@@ -954,7 +963,7 @@ function createFamilyEngine<T extends object>(
       family.engines.get(other) ??
       createFamilyEngine(
         {
-          rawKeys,
+          ...toLegacyKeys(asIsKeys),
           lengthKeys,
           modes,
           registered,

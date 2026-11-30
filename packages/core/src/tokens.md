@@ -25,16 +25,17 @@ references. That is this file. Importers: `createEngine.ts` (the whole object), 
 
 ```mermaid
 flowchart TD
-  start["createTokens(theme, options)"] --> prep["the table of options.modes, registered; the table of theme.$modes"]
+  start["createTokens(theme, options)"] --> keys["asIsKeys = readAsIsKeys(options), else the defaults"]
+  keys --> prep["the table of options.modes, registered; the table of theme.$modes"]
   prep --> base["baseTokens = list(theme): walk the base theme"]
   base --> walk["collect(node, path, own table)"]
   walk --> note["a mark on the node: reportMark(path, mode), and it is not read"]
   note --> kept{"isKept(path, own): mode asIs or val, and no mode given deeper, in $modes or in modes?"}
   kept -->|yes| stop["stop: the real value stays"]
   kept -->|no| shape{"node is"}
-  shape -->|array| arr["each item, path + index"]
-  shape -->|"plain object"| objn["each key, path + key; the top-level $modes is skipped: data, not a token"]
-  shape -->|"string or number"| leaf["readMode(path)"]
+  shape -->|array| arr["collectArray: each item, path + index"]
+  shape -->|"plain object"| objn["collectObject: each key, path + key; the top-level $modes is skipped: data, not a token"]
+  shape -->|"string or number"| leaf["collectLeaf: readMode(path)"]
   leaf --> md{"mode"}
   md -->|"variable or fallback"| kw{"the value a CSS-wide keyword?"}
   kw -->|yes| told["no declaration; reportKeyword(path, keyword, name) if modes or a mark asked the mode"]
@@ -53,7 +54,7 @@ flowchart TD
 `modes` (the root, the empty path, has `$modes` only); at one length an entry of `$modes` comes before an
 entry of `modes`, an exact path before a pattern, and of two patterns the one with fewer `*` wins. Without
 either the mode is `asIs` for a top-level key in `rawKeys` (default `breakpoints`, `components`), else
-`variable`. Every name of a mode is read as its current one (`toCurrentMode`), and an entry of `$modes` that
+`variable`. `rawKeys` is read in one place, `readAsIsKeys` of `tokenOptions.ts`, which takes it through a type of its own so that no code names the deprecated member; everything inside reads the result as `asIsKeys`, and `toLegacyKeys` puts it back into options that are passed on (`createEngine.ts`). It stays a field of its own and is not folded into `modes`: as an entry it would beat a `*` pattern of `modes` on a top-level key, which `rawKeys` never did. `collect` is split by what it walks (`collectArray`, `collectObject`, `collectLeaf`). Every name of a mode is read as its current one (`toCurrentMode`), and an entry of `$modes` that
 names no mode is not read. `own` is the table of the theme that is walked: the base theme's `$modes` for the
 base theme, and for any other theme (a partial theme to `declare`, a real theme to `createView`) the entries
 of the base theme's `$modes` with the walked theme's own over them, made once for each `$modes` object. A name is `--` plus the

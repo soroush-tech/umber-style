@@ -31,7 +31,6 @@ import type {
   WebNested,
   WebProperties,
   WebStyleObject,
-  Register,
 } from '@umber-style/core'
 import type {
   DefaultStyleOptions,
@@ -265,8 +264,8 @@ export interface MotionOptions {
 export type { DefaultStyleOptions, GlobalProps, StyledOptions, ThemeProviderProps }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
-export type { DefinedTheme, Register, SheetEntry, Theme, ThemedEntry, ThemeModes }
-export type { ThemePath } from '@umber-style/core'
+export type { DefinedTheme, SheetEntry, Theme, ThemedEntry, ThemeModes }
+export type { Register, ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,
   ColorScheme,

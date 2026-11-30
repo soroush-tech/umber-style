@@ -1,4 +1,5 @@
 import { createPropertyRule, type RegisteredSyntax } from './registered'
+import { readAsIsKeys } from './tokenOptions'
 import {
   MODES_KEY,
   readMark,
@@ -250,7 +251,8 @@ export function createTokens<T extends object>(
   reportKeyword?: KeywordReport,
   reportMark?: MarkReport
 ): Tokens<T> {
-  const { prefix = '', rawKeys = DEFAULT_RAW_KEYS, lengthKeys = DEFAULT_LENGTH_KEYS } = options
+  const { prefix = '', lengthKeys = DEFAULT_LENGTH_KEYS } = options
+  const asIsKeys = readAsIsKeys(options) ?? DEFAULT_RAW_KEYS
   const configured = createModeTable(
     new Map(
       Object.entries(options.modes ?? {}).map(([key, mode]): [string, CurrentMode] => [
@@ -299,7 +301,7 @@ export function createTokens<T extends object>(
 
   /** The mode of the token at `path`: `readExplicit`, else `asIs` for a key of `rawKeys`, else variable. */
   const readMode = (path: readonly string[], own: ModeTable): CurrentMode =>
-    readExplicit(path, own) ?? (rawKeys.includes(path[0]) ? 'asIs' : 'variable')
+    readExplicit(path, own) ?? (asIsKeys.includes(path[0]) ? 'asIs' : 'variable')
 
   /** Whether everything under the node at `path` keeps its real value: one mode that writes no variable, and no mode given deeper down. */
   const isKept = (path: readonly string[], own: ModeTable): boolean => {
@@ -331,40 +333,54 @@ export function createTokens<T extends object>(
   const isModesKey = (path: readonly string[], key: string): boolean =>
     path.length === 0 && key === MODES_KEY
 
+  /** Declares the leaf `node` at `path` if its mode writes a variable; a keyword is written as itself, and told about if a mode was asked for it. */
+  const collectLeaf = (
+    node: string | number,
+    path: string[],
+    found: Declared[],
+    own: ModeTable
+  ) => {
+    const mode = readMode(path, own)
+    if (mode !== 'variable' && mode !== 'fallback') return
+    const name = toName(path)
+    if (isKeyword(node)) {
+      if (reportKeyword !== undefined && readExplicit(path, own) !== undefined) {
+        reportKeyword(path.join('.'), node.trim().toLowerCase(), name)
+      }
+      return
+    }
+    found.push({
+      name,
+      path: path.join('.'),
+      value: toDeclared(path, node),
+      source: node,
+      isLength: isLengthValue(path, node),
+    })
+  }
+
+  /** Walks the items of the array `node`, each at its index. */
+  const collectArray = (node: unknown[], path: string[], found: Declared[], own: ModeTable) => {
+    ancestors.add(node)
+    node.forEach((item, index) => collect(item, [...path, String(index)], found, own))
+    ancestors.delete(node)
+  }
+
+  /** Walks the members of the object `node`, but for the `$modes` of the theme. */
+  const collectObject = (node: object, path: string[], found: Declared[], own: ModeTable) => {
+    ancestors.add(node)
+    for (const [key, value] of Object.entries(node)) {
+      if (!isModesKey(path, key)) collect(value, [...path, key], found, own)
+    }
+    ancestors.delete(node)
+  }
+
   const collect = (node: unknown, path: string[], found: Declared[], own: ModeTable): void => {
     if (ancestors.has(node)) return
     noteMark(node, path)
     if (path.length > 0 && isKept(path, own)) return
-    if (Array.isArray(node)) {
-      ancestors.add(node)
-      node.forEach((item, index) => collect(item, [...path, String(index)], found, own))
-      ancestors.delete(node)
-    } else if (isPlainObject(node)) {
-      ancestors.add(node)
-      for (const [key, value] of Object.entries(node)) {
-        if (!isModesKey(path, key)) collect(value, [...path, key], found, own)
-      }
-      ancestors.delete(node)
-    } else if (isLeaf(node)) {
-      const mode = readMode(path, own)
-      if (mode === 'variable' || mode === 'fallback') {
-        const name = toName(path)
-        // A keyword is written as itself; a mode asked for it is told about.
-        if (isKeyword(node)) {
-          if (reportKeyword !== undefined && readExplicit(path, own) !== undefined) {
-            reportKeyword(path.join('.'), node.trim().toLowerCase(), name)
-          }
-          return
-        }
-        found.push({
-          name,
-          path: path.join('.'),
-          value: toDeclared(path, node),
-          source: node,
-          isLength: isLengthValue(path, node),
-        })
-      }
-    }
+    if (Array.isArray(node)) collectArray(node, path, found, own)
+    else if (isPlainObject(node)) collectObject(node, path, found, own)
+    else if (isLeaf(node)) collectLeaf(node, path, found, own)
   }
 
   const list = (partial: unknown): Declared[] => {
