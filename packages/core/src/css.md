@@ -35,11 +35,11 @@ flowchart TD
   entry["createCssEntry(cache, args)"] --> args
   out2 --> mk["cache.createEntry(style)"]
   out1 --> mk
-  sel["createComponentSelector(target, styler)"] --> hasT{"target given?"}
+  sel["createComponentSelector(target, styler?)"] --> hasT{"target given?"}
   hasT -->|yes| dots["'.' + classes of target joined with '.'"]
   hasT -->|no| dyn{"styler.isDynamic?"}
   dyn -->|no| base["'.' + base class"]
-  dyn -->|yes| errS["throw TypeError: give it a target"]
+  dyn -->|"yes, or no styler"| errS["throw TypeError: give it a target"]
 ```
 
 `readStyleArguments` is the styled-side version: a template becomes one style (an object, or a function of

@@ -177,6 +177,11 @@ describe('createComponentSelector', () => {
     expect(createComponentSelector(' a  b ', styler)()).toBe('.a.b')
   })
 
+  it('needs no styler for a target, and throws the TypeError of a missing target without one', () => {
+    expect(createComponentSelector('my-button')()).toBe('.my-button')
+    expect(() => createComponentSelector(undefined)()).toThrow(TypeError)
+  })
+
   it('is the class of a component whose styles are all objects', () => {
     const engine = createLazyEngine({ prefix: 'c' })
     const styler = engine.createStyler({ name: 'Button' }, [{ color: 'red' }])

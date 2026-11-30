@@ -14,6 +14,7 @@ export default defineConfig({
     'react-native': 'src/react-native.ts',
     'react-native-animated': 'src/react-native-animated.ts',
     vue: 'src/vue.ts',
+    testing: 'src/testing.ts',
     shared: 'src/shared.ts',
     'shared.server': 'src/shared.server.ts',
   },

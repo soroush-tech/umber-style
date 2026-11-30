@@ -114,7 +114,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
 - `Plan`: `{ baseClass, leading, propsStyles }`, one per theme view (`WeakMap`).
 - `labelStyles`: a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a styler puts in its
   list, so a wrapper finds the labels of the components it wraps, also from another copy of the core.
-- Token signature: a hash of `rawKeys`, `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
+- Token signature: a hash of the as-is keys (`rawKeys`, read by `readAsIsKeys` and passed on by `toLegacyKeys`, both of `tokenOptions.ts`), `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
   none is set; it goes into the options stamp (`fingerprint.ts`).
 
 ## What it guarantees
@@ -157,11 +157,22 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   that a theme object is not changed after it is used. A cold render of 48 fixed elements went from 229 to
   172 us, of nested providers from 377 to 316 us (sandbox, five rounds); `refs` is one object for those
   engines.
-- Warning about unmatched `modes`, `registered` and `alwaysDeclare` paths happens in `sync()`, with checks on.
+- Warning about unmatched `modes`, `registered` and `alwaysDeclare` paths happens in `sync()`, with checks on. So does
+  the check of the `$modes` of the base theme (`warnThemeModes`): a path that names no key of the theme, and an
+  entry that is no mode (said once for each message, and the entry is ignored); `createThemeView` makes it for
+  each other theme it makes a view of (a theme a provider merged).
+- With checks on, the tokens are made with `reportMark` too: a mark (`val()` and the others) found in a theme
+  that did not go through `defineTheme` is ignored, and warned about once for each path (`mark:<path>`), naming
+  the path (or the theme, for the root) and saying to call `defineTheme` or to give the path its mode in `$modes`.
 - With checks on, the tokens are made with `reportKeyword`: a token declared with a CSS-wide keyword as its
-  value is warned about once for each path (the warner keys it `keyword:<path>`), naming the path, the
-  keyword and the variable, and saying to write the keyword in the style or to give the path the mode
-  `raw`. The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
+  value and a mode asked for it (`variable` or `fallback`, by `$modes` or `modes`) is warned about once for
+  each path (the warner keys it `keyword:<path>`), naming the path, the keyword and the variable, and
+  saying that it is written as itself. A keyword with no mode asked is written as itself with no warning.
+  The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
+- The engine keeps no memory of modes. `createTokens` reads the `$modes` of each theme it walks (`tokens.md`),
+  so a theme that went through JSON, `structuredClone` or a merge of string keys reads the same modes, and what
+  a server sends to the browser is the theme, with its `$modes`. The tokens of a base theme are made once for
+  each theme object and prefix; another theme is read with the base's `$modes` and its own.
 - A theme is recognised by its contents for the root rule and the view only, the work of every render of a
   provider. `themeId` and `findThemeIds` stay by object: `findThemeIds` answers which classes were made for
   that very object, and sharing them between objects of the same contents would change what it answers.

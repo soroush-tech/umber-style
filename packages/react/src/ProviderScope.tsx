@@ -13,6 +13,7 @@ import {
 import {
   createThemeRule,
   mergeTheme,
+  readThemeModes,
   readSharedState,
   ROOT_SELECTOR,
   toDeclarationText,
@@ -156,8 +157,14 @@ export function completeTheme<T>(
   })
 }
 
-/** The token options that name the variables of a theme, as plain data; the prefix is that of the provider. */
-export type SentTokens = Pick<TokenOptions, 'rawKeys' | 'lengthKeys' | 'modes'>
+/**
+ * The token options that name the variables of a theme, as plain data; the prefix is that of the
+ * provider. `themeModes` are the `$modes` of the base theme of the engine: a theme that a provider gives
+ * is read with them (it adds its own), and the browser needs the same ones to write the same variables.
+ */
+export type SentTokens = Pick<TokenOptions, 'rawKeys' | 'lengthKeys' | 'modes'> & {
+  readonly themeModes?: Readonly<Record<string, string>>
+}
 
 /** The base theme as a provider of the server build sends it: plain data, and the `@property` rules of its registered variables. */
 export interface ScopeBase {
@@ -216,7 +223,13 @@ export interface ProviderScopeProps {
 
 /** The declarations of the variables of `values`, `--name:value;` for each: the text that the engine's `readThemeText` gives. */
 export function declareValues(prefix: string, values: object, tokens: SentTokens): string {
-  const declared = createTokens(values, { ...tokens, prefix }).declare(values)
+  const { themeModes, ...options } = tokens
+  // A theme reads the `$modes` of the base theme with its own: the same ones the server read.
+  const read =
+    themeModes === undefined
+      ? values
+      : { ...values, $modes: { ...themeModes, ...readThemeModes(values) } }
+  const declared = createTokens(read, { ...options, prefix }).declare(read)
   return toDeclarationText(Object.entries(declared))
 }
 

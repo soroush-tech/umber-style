@@ -22,6 +22,10 @@ export interface FixtureConfig {
   only?: string
   /** The port of the development server, for the fixtures that the development tier runs. */
   devPort?: number
+  /** The fixture runs only its own specs (`only`, and `devSpecs` in the development tier), not the shared ones: it is not the shared app. */
+  isolated?: boolean
+  /** The specs of the development tier that an isolated fixture runs. */
+  devSpecs?: string
 }
 
 const routes = { home: '/', catalog: '/catalog', settings: '/settings' }
@@ -88,6 +92,24 @@ export const fixtures: readonly FixtureConfig[] = [
       'M:promo:reached': KNOWN_HIDDEN_GLOBAL,
     },
     devPort: 4206,
+  },
+  {
+    // An App Router app of its own: the whole app has one configuration, made at the top of its entries
+    // (`instrumentation.ts`, `instrumentation-client.ts`, the root layouts), so its routes are not the
+    // shared app and it runs its own specs only (docs/testing.md).
+    name: 'next-config',
+    port: 4107,
+    filter: '@umber-fixtures/next-config',
+    routes: { home: '/above', catalog: '/above/dynamic', settings: '/below' },
+    hasHtml: true,
+    hasClientNavigation: false,
+    sharesProcess: false,
+    scenarios: [],
+    known: {},
+    only: 'next-config*.spec.ts',
+    isolated: true,
+    devPort: 4207,
+    devSpecs: 'config.spec.ts',
   },
   {
     name: 'next-pages',

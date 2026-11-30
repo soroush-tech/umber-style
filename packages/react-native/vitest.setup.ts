@@ -1,3 +1,10 @@
+import { resetForTests } from '@umber-style/core/testing'
+
+// Every test starts with no configuration and no bound default style: `configure` is once per program.
+beforeEach(() => {
+  resetForTests()
+})
+
 // The globals the animation library reads when its mock is loaded: `__DEV__`, which its bundler defines,
 // and `matchMedia`, which it asks for the system's reduced motion on the web and jsdom does not have. A
 // test file that runs in Node has no window, and loads no library.

@@ -191,3 +191,39 @@ describe('what mergeCrossed compares', () => {
     expect(copy.when).toBe(when)
   })
 })
+
+describe('mergeCrossed with the $modes of the themes', () => {
+  const based = () => ({
+    $modes: { ds: 'asIs' },
+    palette: { primary: '#0000ff' },
+    ds: withHelpers({ sm: '600px', md: '840px' }),
+  })
+
+  it('reads a part that the $modes of the theme below made raw: the same values warn nothing, other values warn', () => {
+    const warn = watchWarnings()
+    const base = based()
+    const same = merge(base, { ds: { md: '840px' } })
+    expect(same.ds.up('md')).toBe('@media (min-width:840px)')
+    expect(warn).not.toHaveBeenCalled()
+    const differs = merge(base, { ds: { md: '900px' } })
+    expect('up' in differs.ds).toBe(false)
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the $modes that the crossed theme adds to them, and the merged theme holds both', () => {
+    const warn = watchWarnings()
+    const base = { ...based(), $modes: { other: 'val' } }
+    const merged = merge(base, { $modes: { ds: 'asIs' }, ds: { md: '840px' } })
+    expect(merged.ds.up('md')).toBe('@media (min-width:840px)')
+    expect(merged.$modes).toEqual({ other: 'val', ds: 'asIs' })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('treats the part as a variable where no theme says otherwise: a value of it is no raw difference', () => {
+    const warn = watchWarnings()
+    const base = { palette: { primary: '#0000ff' }, ds: withHelpers({ sm: '600px', md: '840px' }) }
+    const merged = merge(base, { ds: { md: '900px' } })
+    expect(merged.ds.up('md')).toBe('@media (min-width:840px)')
+    expect(warn).not.toHaveBeenCalled()
+  })
+})

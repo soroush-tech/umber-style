@@ -6,7 +6,7 @@ After this page you can use the Vue binding: the provider, a reactive `useTheme`
 
 ## Getting the API
 
-`createStyle(theme, options)` and the direct imports work as in [React](react.md): `configure({ prefix, theme })` before first use, or `createStyle(theme)` for a typed, separate engine. The result of `createStyle` also has `engine` and `cache`, and the default style has `getEngine()`. `bindEngine(engine)` gives the same API over an engine you made yourself with `createEngine` of the core.
+`createStyle(theme, options)` and the direct imports work as in [React](react.md): `configure({ prefix, serverTheme })` once, before first render (`serverTheme` is the theme components read with no provider above, and `theme` still works as its alias; `resetForTests()` of `@umber-style/vue/testing` clears the configuration for a test; a definition such as `styled(...)(...)` binds nothing, so the order of the modules does not matter, see [Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)), or `createStyle(theme)` for a typed, separate engine. The result of `createStyle` also has `engine` and `cache`, and the default style has `getEngine()`. `bindEngine(engine)` gives the same API over an engine you made yourself with `createEngine` of the core.
 
 ## A themed component and a sheet
 

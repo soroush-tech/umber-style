@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/react-native",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "UmberStyle for React Native: the same names as the React binding, over the real theme values.",
   "keywords": [
     "styling",
@@ -27,7 +27,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./animated": "./src/animated.ts"
+    "./animated": "./src/animated.ts",
+    "./testing": "./src/testing.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -51,6 +52,16 @@
           "types": "./dist/animated.d.cts",
           "default": "./dist/animated.cjs"
         }
+      },
+      "./testing": {
+        "import": {
+          "types": "./dist/testing.d.mts",
+          "default": "./dist/testing.mjs"
+        },
+        "require": {
+          "types": "./dist/testing.d.cts",
+          "default": "./dist/testing.cjs"
+        }
       }
     },
     "main": "./dist/index.cjs",
@@ -66,6 +77,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
+    "@umber-style/cache": "workspace:^",
     "@umber-style/core": "workspace:^"
   },
   "peerDependencies": {

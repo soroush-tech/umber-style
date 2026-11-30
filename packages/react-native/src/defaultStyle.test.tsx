@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { createDefaultStyle } from './defaultStyle'
+import { resetForTests } from './testing'
 import { createStyle } from './createStyle'
 
 // The shape of the theme that these tests give the default style.
@@ -80,6 +81,7 @@ describe('the default style on React Native', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(() => render(<Box />)).toThrow(TypeError)
 
+    resetForTests()
     const configured = createDefaultStyle()
     configured.configure({ theme: light })
     const { View: Other, calls } = createStandIn()
@@ -97,12 +99,17 @@ describe('the default style on React Native', () => {
     expect(calls[0].style).toEqual([{ padding: 10 }])
   })
 
-  it('throws from configure once it was used', () => {
+  it('throws from the first configure once it was used, and from a second one with other options', () => {
     const { configure, useTheme } = createDefaultStyle()
-    configure({ theme: light })
-    const Probe = () => <i>{useTheme().palette.primary}</i>
+    const Probe = () => <i>{useTheme().palette?.primary}</i>
     render(<Probe />)
     expect(() => configure({ theme: other })).toThrow('before the default style is used')
+    resetForTests()
+    const configured = createDefaultStyle()
+    configured.configure({ theme: light })
+    const Reader = () => <i>{configured.useTheme().palette.primary}</i>
+    render(<Reader />)
+    expect(() => configured.configure({ theme: other })).toThrow('configure was already called.')
   })
 
   it('has a sheet, useStyle, apply and an empty themeClass', () => {

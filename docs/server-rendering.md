@@ -141,6 +141,21 @@ const styleTag = extractPageStyles(cache, html).tag
 
 Without a `document`, the cache keeps its rules in memory (`createMemorySheet`), and `extract()` returns them. With a `document` it writes to a real style element, and `extract()` still returns the same text. `extractPageStyles` does not change the cache, so one cache can serve many requests, at the same time.
 
+### Vike
+
+A Vike app that uses the default style (`import { styled } from '@umber-style/react'`) configures it in `+onCreateGlobalContext.ts`, a hook that Vike runs once when the server starts (the development server and the prerender) and once in the browser, before any page renders. The hook calls the app's `setup()` ([Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)):
+
+```ts
+// pages/+onCreateGlobalContext.ts, from fixtures/vike-ssg/src/pages/+onCreateGlobalContext.ts
+import { setup } from '../setup'
+
+export function onCreateGlobalContext(): void {
+  setup()
+}
+```
+
+The page that uses it (`pages/config`) has a render hook of its own, as the other pages of the fixture do: `renderToString` on the server, which carries the style elements of the client build in its markup (see below), and `hydrateRoot` in the browser. The build prerenders it; the development server renders it for each request. Both give the first HTML the prefix, the theme and the variables of `configure`, a component with no provider above it reads `serverTheme`, and the hydrated page has the same classes and the same declarations, with no console error (`e2e/tests/vike-ssg.config.spec.ts` on the build, `e2e/dev-tests/config.spec.ts` on the development server).
+
 ## Server components
 
 This section is how the server components build works. The files of a Next.js App Router app that uses it, copied from the fixture, are in [Next.js App Router](nextjs.md).
@@ -177,7 +192,7 @@ Both builds export `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`,
 ### `useTheme()`: one name, one rule
 
 - **In a client component** it gives the real theme of the nearest provider, merged over the ones above, whichever build rendered them: a provider of a server component puts its theme into the same context as a provider of a client file (see [What crosses to the browser](#what-crosses-to-the-browser)).
-- **In a server component** it gives the base theme: the theme given to `createStyle(theme)` or `configure({ theme })`. It is the same value in a full render and in a partial render (a client-side navigation renders only the segment that changed), whatever providers render in the request, and never the theme of a provider. With no base theme it returns an empty object, and warns once in development that the theme should be given to `createStyle` or `configure`.
+- **In a server component** it gives the base theme: the theme given to `createStyle(theme)` or `configure({ serverTheme })` (`theme` is its deprecated name; client components with no provider above read the same theme). It is the same value in a full render and in a partial render (a client-side navigation renders only the segment that changed), whatever providers render in the request, and never the theme of a provider. With no base theme it returns an empty object, and warns once in development that the theme should be given to `createStyle` or `configure`.
 - **A component that needs the nearest provider's values in a server tree** is marked `'use client'`, its code unchanged.
 
 The same component as both (`packages/react/src/vitest.themeProbe.tsx`, which `useTheme.server.test.tsx` renders as a server component and `useTheme.test.tsx` as a client component):
@@ -288,6 +303,10 @@ export function Breakpoint() {
 ```
 
 The file imports the theme itself instead of receiving it as a prop. Use the same `prefix` and options as in the server file: classes are named from the hash of the rules and the prefix, so the two builds then make the same class name for the same style (a test compares the two). Every style of one prefix in the client build (the default style, each `createStyle`) shares one theme context, as they share the marks that say which provider is above.
+
+##### Modes of the theme
+
+The modes of a theme are written in it, under `$modes` (see [Tokens](tokens.md#modes-in-the-theme)): a plain object of dotted paths to mode names, so it crosses with the theme as any other part of it, and a theme with marks (`asIs()`, `val()`, `fallback()` and `variable()`) goes through `defineTheme` first, which turns them into `$modes` (a symbol key does not cross, and a mark that `defineTheme` has not read is ignored, with a warning in development). The browser part of the provider writes the same variables as the server did, a client component reads the same modes (`$modes` is a part of the theme it reads), and the first HTML and the hydrated page have the same classes. A theme that a provider gives is read with the `$modes` of the base theme as well, since the server reads it that way, so the provider sends those with the token options (`tokens.themeModes`, one object for each `$modes` of the base theme, which a payload holds once). A `$modes` is no hidden member of a theme: a base theme with an `asIs` part is merged with no comparison and no warning (`crossedTheme.md`). It is checked by `ProviderScope.test.tsx` (the server build rendered, then hydrated, with a theme that went through `defineTheme`) and by `/config` of the App Router fixture.
 
 ##### Hidden members: helpers on `breakpoints`
 
@@ -521,7 +540,7 @@ The end-to-end suite loads a page of the Vue fixture under that policy (`e2e/tes
 - Vue has no style elements: its server render is extracted with `extractPageStyles`, so the same holds for it.
 
 - `useTheme()` of a server component never gives the theme of a provider, by design: in a partial render the providers above it do not render. Read the nearest provider's values in a client component.
-- With no base theme (the default style without `configure({ theme })`) the server build has none to give: a provider never makes its theme the base theme there, so what a request reads does not depend on which request came first. A function style, a function sheet and `Global` then read the shape of the theme of the first provider that renders in the request (tokens are references either way, and the real values are that theme's); in a request where no provider renders before them (a partial render of a page with no provider) they get an empty theme, and one that reads a token throws a `TypeError`. In development a style function of the server components build that would read that empty theme is warned about first, once for each component, with the ways to give a base theme: `createStyle(theme)` or `configure({ theme })` before the first `styled` call, or `getEngine().setTheme(theme)` when it is known only later. `themeClass` and `when` still make their theme the base theme when there is none, as the engine does in every build: give the base theme to `createStyle` or `configure`.
+- With no base theme (the default style without `configure({ serverTheme })`) the server build has none to give: a provider never makes its theme the base theme there, so what a request reads does not depend on which request came first. A function style, a function sheet and `Global` then read the shape of the theme of the first provider that renders in the request (tokens are references either way, and the real values are that theme's); in a request where no provider renders before them (a partial render of a page with no provider) they get an empty theme, and one that reads a token throws a `TypeError`. In development a style function of the server components build that would read that empty theme is warned about first, once for each component, with the ways to give a base theme: `createStyle(theme)` or `configure({ theme })` before the first `styled` call, or `getEngine().setTheme(theme)` when it is known only later. `themeClass` and `when` still make their theme the base theme when there is none, as the engine does in every build: give the base theme to `createStyle` or `configure`.
 - A provider of a server component sends the plain data of its theme only (see [What crosses to the browser](#what-crosses-to-the-browser)). Members that are not enumerable, and members of a list other than its items, are not read.
 - Hidden members reach a client component only from the theme below the provider in the browser, and only where the provider's raw values are the same (see [Hidden members](#hidden-members-helpers-on-breakpoints)). A helper hidden on the root of the theme is always taken from below, whatever the sizes. A list is replaced whole by a merge, so a helper hidden on a list (`breakpoints: ['600px']` with an `up`) never reaches a client component below a provider that gives that list. A token whose value is its own reference (`var(--umber-palette-primary)` for `palette.primary`) is compared as a raw value; such a variable is invalid in CSS anyway. The server's output of the development server was read for the message by hand (a script that starts it and loads the page: two messages before the change, none after); the end-to-end scenario reads the browser console.
 - A payload in which the first provider that renders has a theme that does not declare every variable of the base theme (the page provider of a client-side navigation) holds the values of the base theme once: about 0.3 kB with the fixture's theme of 22 variables, about 10 kB with a theme of 500 variables, before compression. A full render whose outermost provider has the whole theme sends none.

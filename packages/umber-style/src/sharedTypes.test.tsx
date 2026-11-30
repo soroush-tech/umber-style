@@ -8,9 +8,13 @@ import { expectTypeOf } from 'vitest'
 import {
   add,
   apply,
+  asIs,
   at,
+  createCache,
   createStyle,
+  defineTheme,
   divide,
+  fallback,
   Global,
   globalStyles,
   keyframes,
@@ -20,11 +24,17 @@ import {
   styled,
   subtract,
   useStyle,
+  val,
+  variable,
+  type DefinedTheme,
   type GlobalStyles,
   type SharedEntry,
   type SharedStyled,
   type SharedStyleObject,
   type Theme,
+  type ThemeModes,
+  type UmberCache,
+  type UmberCacheOptions,
   type WebNested,
   type WebStyleObject as SharedWebStyle,
 } from 'umber-style/react'
@@ -261,5 +271,40 @@ describe('keyframes, globalStyles and Global in shared code', () => {
         <Box id="animated" />
       </>
     )
+  })
+})
+
+describe('the marks of a theme and the cache of a page, from umber-style/react', () => {
+  it('gives back the type of the object it marks, and makes a cache from a key', () => {
+    const settings = { depth: 3, label: 'x' }
+    for (const mark of [variable, fallback, val, asIs]) {
+      const marked = mark(settings)
+      expectTypeOf(marked).toEqualTypeOf<{ depth: number; label: string }>()
+      expect(marked).toBe(settings)
+    }
+    const cache = createCache({ key: 'shared' })
+    expectTypeOf(cache).toEqualTypeOf<UmberCache>()
+    expect(cache.key).toBe('shared')
+    expectTypeOf<UmberCacheOptions['key']>().toEqualTypeOf<string>()
+  })
+})
+
+describe('defineTheme from umber-style/react', () => {
+  it('keeps the type of the theme, adds $modes, and checks its paths', () => {
+    const theme = defineTheme({
+      palette: { primary: '#111' },
+      settings: asIs({ depth: 3 }),
+      $modes: { 'palette.primary': 'val' },
+    })
+    expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
+    expectTypeOf(theme.settings.depth).toEqualTypeOf<number>()
+    expectTypeOf(theme).toExtend<DefinedTheme<{ palette: { primary: string } }>>()
+    expectTypeOf(theme.$modes).toExtend<ThemeModes<{ palette: { primary: string } }>>()
+    expect(theme.$modes).toEqual({ settings: 'asIs', 'palette.primary': 'val' })
+    const typo = () => {
+      // @ts-expect-error a path that the theme does not have
+      defineTheme({ palette: { primary: '#111' }, $modes: { 'palette.gone': 'val' } })
+    }
+    expect(typo).toBeTypeOf('function')
   })
 })

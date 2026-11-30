@@ -1,4 +1,3 @@
-import type { ElementType } from 'react'
 import {
   createLazyEngine,
   globalStyles,
@@ -7,20 +6,22 @@ import {
   type WebStyleObject,
 } from '@umber-style/core'
 import {
+  createConfiguration,
   createDeferredObject,
   createDeferredRecord,
-  withTagShorthands,
+  createDeferredThemedSheet,
+  pickServerTheme,
 } from '@umber-style/core/internal'
 import { bindEngine } from './createStyle'
 import { createWrappers } from './createWrappers'
-import { claimPrefixStyle } from './ProviderScope'
+import { createDefaultStyled } from './defaultStyled'
+import { claimPrefixStyle, type PrefixStyle } from './ProviderScope'
 import { createThemeContexts } from './ThemeValue'
 import { watchProvidedCaches } from './watchProvidedCaches'
 import type {
   DefaultStyleOptions,
   GlobalProps,
   Styled,
-  StyledOptions,
   Theme,
   ThemeScopeProps,
   WebStyle,
@@ -32,21 +33,46 @@ declare const process: { env: { NODE_ENV?: string } }
 
 /** Makes the default styling: one engine, made on first use, behind `styled`, `ThemeProvider` and the rest. */
 export function createDefaultStyle() {
-  let pending: DefaultStyleOptions = {}
-  let isConfigured = false
   let bound: WebStyle<Theme> | undefined
+  // Counts the times the default style was bound again after other options replaced the first ones
+  // (development): the components that stand in for a styled component are made again for the new one.
+  let version = 0
+  const configuration = createConfiguration<DefaultStyleOptions>({
+    isBound: () => bound !== undefined,
+    replace: () => {
+      bound = undefined
+      version++
+    },
+  })
   // The contexts exist before the engine, so that the theme context can be exported.
   const contexts = createThemeContexts<Theme>()
 
+  // What providers of the server build share for this prefix: the contexts and, as the holder of the
+  // base theme, the options until the engine exists, then the engine.
+  const prefixStyle: PrefixStyle = {
+    contexts: contexts as never,
+    holder: {
+      get givenTheme() {
+        const pending = configuration.read()
+        return bound?.engine.givenTheme ?? pickServerTheme(pending) ?? pending.engine?.givenTheme
+      },
+      get tokenOptions() {
+        const pending = configuration.read()
+        return bound?.engine.tokenOptions ?? pending.engine?.tokenOptions ?? pending
+      },
+    },
+  }
+
   const getStyle = (): WebStyle<Theme> => {
     if (!bound) {
+      const pending = configuration.read()
       const engine = pending.engine ?? createLazyEngine<Theme>(pending)
       // A style that was never configured, under a cache of another key, is the sign of a configure call
       // that did not run in time: said once, in development. What `isDevelopment()` reads is written out
       // in front of it, so that a bundler that writes in production for `process.env.NODE_ENV` leaves
       // the watch and its text out of the bundle.
       if (
-        !isConfigured &&
+        !configuration.isConfigured &&
         typeof process === 'object' &&
         process.env != null &&
         process.env.NODE_ENV !== 'production' &&
@@ -54,58 +80,61 @@ export function createDefaultStyle() {
       ) {
         watchProvidedCaches(engine)
       }
-      if (pending.theme) engine.setTheme(pending.theme)
+      // The theme of anything with no provider above: `serverTheme`, else `theme`, its deprecated alias.
+      const base = pickServerTheme(pending)
+      if (base) engine.setTheme(base)
       bound = bindEngine(engine, pending, contexts)
     }
     return bound
   }
 
   // The contexts are those of the prefix it will have, for a provider of the server build of that prefix,
-  // which may render before the style is first used: the prefix and the base theme are read from the
-  // options until then.
-  claimPrefixStyle(
-    () =>
+  // which may render before the style is first used: the prefix is read from the options until then.
+  claimPrefixStyle(() => {
+    const pending = configuration.read()
+    return (
       bound?.cache.prefix ??
       pending.engine?.cache.prefix ??
       pending.cache?.prefix ??
       pending.prefix ??
-      'css',
-    {
-      contexts: contexts as never,
-      holder: {
-        get givenTheme() {
-          return bound?.engine.givenTheme ?? pending.theme ?? pending.engine?.givenTheme
-        },
-        get tokenOptions() {
-          return bound?.engine.tokenOptions ?? pending.engine?.tokenOptions ?? pending
-        },
-      },
-    }
-  )
+      'css'
+    )
+  }, prefixStyle)
 
-  /** Sets the options of the default engine, and gives it a base theme or an engine to share. Throws once the default style was used. */
+  /**
+   * Sets the options of the default engine, and gives it a base theme or an engine to share. Call it once,
+   * in the module that holds the theme, before the default style is used: the same options again do
+   * nothing; other options replace the first ones with a warning in development, throw in tests, and
+   * anywhere else the first call wins.
+   */
   function configure(options: DefaultStyleOptions): void {
-    if (bound) throw new Error('configure must be called before the default style is used.')
-    pending = options
-    isConfigured = true
+    configuration.set(options)
   }
 
-  // `styled.div` and the other tags are made on use, through the engine's own `styled`, when the
-  // styles are given: reading them (`Object.assign(wrapper, styled)` reads every tag) leaves `configure`
-  // open.
-  const styled = withTagShorthands(
-    ((tag: ElementType, options?: StyledOptions) =>
-      (...args: unknown[]) =>
-        (getStyle().styled(tag, options) as (...styles: unknown[]) => unknown)(
-          ...args
-        )) as unknown as Styled<Theme>
+  // `styled(...)(...)` makes a stand-in, so a module can define components before `configure` is called:
+  // the real component is made through the engine's own `styled` when it first renders.
+  const styled = createDefaultStyled(
+    () => getStyle().styled,
+    () => version
   )
 
-  // An object sheet is made on first read, so a module can create one before `configure` is called.
+  // A sheet is made on first read, so a module can create one before `configure` is called: an object
+  // sheet is its entries, made when a key is read; a sheet of a function of the theme is a stand-in whose
+  // handles (`sheet.card`) can be read at once and whose entries are made when it is resolved.
   const StyleSheet: WebStyle<Theme>['StyleSheet'] = {
     create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
       typeof styles === 'function'
-        ? getStyle().StyleSheet.create(styles)
+        ? createDeferredThemedSheet(
+            () =>
+              getStyle().StyleSheet.create(styles) as unknown as {
+                resolve(theme?: unknown): object
+              },
+            ['resolve'],
+            (standIn) => ({
+              readEntry: (key) =>
+                (getStyle().useStyle(standIn as never) as Record<string, unknown>)[key],
+            })
+          )
         : createDeferredRecord(styles, () =>
             getStyle().StyleSheet.create(styles)
           )) as WebStyle<Theme>['StyleSheet']['create'],
@@ -143,7 +172,7 @@ export function createDefaultStyle() {
   return {
     configure,
     getEngine: () => getStyle().engine,
-    styled,
+    styled: styled as Styled<Theme>,
     StyleSheet,
     useStyle,
     withStyle: withStyle as WebStyle<Theme>['withStyle'],

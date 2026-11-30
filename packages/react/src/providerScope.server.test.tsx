@@ -162,6 +162,36 @@ describe('a provider of the server build does not decide whether it is nested', 
     expect(inner).toBe(outer)
   })
 
+  it('sends the $modes of the base theme with the token options, one object for each $modes', async () => {
+    const based: Record<string, unknown> = {
+      $modes: { breakpoints: 'asIs', ds: 'val' },
+      ...theme,
+      ds: { gap: 4 },
+    }
+    const engine = createEngine(based, { prefix: 'sm', lengthKeys: ['space'] })
+    const { ThemeProvider } = bindEngine(engine, requestCache)
+    const sent = async () =>
+      findScopes(
+        await resolveTree(
+          <ThemeProvider theme={theme}>
+            <ThemeProvider theme={brand} />
+          </ThemeProvider>
+        )
+      ).map((node) => propsOf(node).theme?.tokens)
+    const [outer, inner] = await sent()
+    expect(outer).toEqual({
+      lengthKeys: ['space'],
+      themeModes: { breakpoints: 'asIs', ds: 'val' },
+    })
+    expect(inner).toBe(outer)
+    // The same $modes again: the same object. Another base theme with other ones: another object.
+    expect((await sent())[0]).toBe(outer)
+    engine.setTheme({ ...based, $modes: { ds: 'asIs' } } as never)
+    expect((await sent())[0]).toEqual({ lengthKeys: ['space'], themeModes: { ds: 'asIs' } })
+    engine.setTheme({ ...theme } as never)
+    expect((await sent())[0]).toEqual({ lengthKeys: ['space'] })
+  })
+
   it('renders the browser part with no rules for isRoot, with its theme, after the style of the classes the app made', async () => {
     const { request } = setup()
     const { ThemeProvider, themeClass } = request()

@@ -32,7 +32,11 @@ import {
 } from './index'
 
 const sheet = createMemorySheet()
-configure({ prefix: 'w', cache: createCache({ prefix: 'w', sheet }) })
+const cache = createCache({ prefix: 'w', sheet })
+// Every test starts with no configuration (vitest.reset.ts): the file's own comes back before each.
+beforeEach(() => {
+  configure({ prefix: 'w', cache })
+})
 
 interface AppTheme {
   name: string

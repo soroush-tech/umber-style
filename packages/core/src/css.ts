@@ -93,15 +93,16 @@ export function readStyleArguments(args: readonly unknown[]): StyleInput[] {
  * (`${Button}:hover &`): `.` and a class that every element of the component has. That is the
  * component's own `target` when it was given one (each class of it, when it holds several); else, when none of its styles is a function, its class
  * (the base class, the same for every element); else there is none, and it throws a `TypeError` that says
- * to give the component a `target`.
+ * to give the component a `target`. A component whose styler is not made yet passes none: its `target`
+ * is all it has, and it needs no engine.
  */
 export function createComponentSelector(
   target: string | undefined,
-  styler: Pick<Styler, 'isDynamic' | 'getClassName'>
+  styler?: Pick<Styler, 'isDynamic' | 'getClassName'>
 ): () => string {
   return () => {
     if (target) return `.${target.trim().replaceAll(/\s+/g, '.')}`
-    const className = styler.isDynamic ? '' : styler.getClassName({})
+    const className = styler === undefined || styler.isDynamic ? '' : styler.getClassName({})
     if (className === '') {
       throw new TypeError(
         'A styled component used as a selector needs a class that every element of it has: give it a `target` (styled(tag, { target: "my-button" })), or write its styles without functions.'

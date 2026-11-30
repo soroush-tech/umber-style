@@ -1,4 +1,5 @@
 import { createWarner, isDevelopment, warnRenamedOption } from './devChecks'
+import { readAsIsKeys, toLegacyKeys } from './tokenOptions'
 import { hashString } from './hash'
 import { createLazyRecord } from './lazyRecord'
 import { createCache, type Cache, type ClassValue, type GlobalRules, type HeldClass } from './cache'
@@ -25,12 +26,14 @@ import { callCheckedStyle, createStyleArgument, isStyleFunction, splitLeading } 
 import { createReferenceGuard } from './referenceKeys'
 import { isSameView } from './sameView'
 import { createThemeMemo } from './sameTheme'
+import { MODES_KEY, isModeName, readThemeModes } from './tokenMode'
 import { createThemeClass, declareRootTheme, toDeclarationText } from './theme'
 import {
   createTokens,
   findMissingPaths,
   type DeepPartial,
   type KeywordReport,
+  type MarkReport,
   type TokenOptions,
   type Tokens,
 } from './tokens'
@@ -261,7 +264,7 @@ interface FamilyTokens<T> {
 function isSameTokenOptions(first: TokenOptions, second: TokenOptions): boolean {
   return (
     first.prefix === second.prefix &&
-    first.rawKeys === second.rawKeys &&
+    readAsIsKeys(first) === readAsIsKeys(second) &&
     first.lengthKeys === second.lengthKeys &&
     first.modes === second.modes &&
     first.registered === second.registered
@@ -278,13 +281,13 @@ function readFamilyTokens<T extends object>(
   family: EngineFamily<T>,
   theme: T,
   options: TokenOptions,
-  reportKeyword: KeywordReport | undefined
+  reports: { keyword: KeywordReport | undefined; mark: MarkReport | undefined }
 ): Tokens<T> {
   // The engine always gives its prefix.
   const key = options.prefix as string
   const made = family.tokens.get(key)
   if (made?.theme === theme && isSameTokenOptions(made.options, options)) return made.tokens
-  const tokens = createTokens(theme, options, reportKeyword)
+  const tokens = createTokens(theme, options, reports.keyword, reports.mark)
   family.tokens.set(key, { theme, options, tokens })
   return tokens
 }
@@ -384,6 +387,22 @@ function warnMissingPaths(
   }
 }
 
+/** Warns, once for each message, about each entry of the `$modes` of `theme` that names no key of it or is no mode: it does nothing. */
+function warnThemeModes(theme: object, warn: (key: string, message: string) => void): void {
+  const modes = readThemeModes(theme)
+  if (modes === undefined) return
+  const paths = Object.keys(modes)
+  for (const path of paths.filter((one) => !isModeName(modes[one]))) {
+    const message = `The ${MODES_KEY} entry "${path}" is ${JSON.stringify(modes[path])}, which is no mode (variable, fallback, val or asIs), so it is ignored.`
+    warn(message, message)
+  }
+  // The root, the empty path, is always in the theme.
+  for (const path of findMissingPaths(theme, paths.filter(Boolean))) {
+    const message = `The ${MODES_KEY} path "${path}" matches no key of the theme, so it does nothing: check it against the theme.`
+    warn(message, message)
+  }
+}
+
 /** A short text for the token options of an engine, or '' when it has none of its own: they are part of what the server and the browser must agree on. */
 function createTokenSignature(values: readonly unknown[]): string {
   const isDefault = values.every(
@@ -399,7 +418,8 @@ function createTokenSignature(values: readonly unknown[]): string {
 function selectCache(options: EngineOptions, prefix: string): Cache {
   const { cache: given, hasColorFallbacks, hasValueRepair, hasVendorPrefixes } = options
   if (given) return given.withStyleOptions({ hasColorFallbacks, hasValueRepair, hasVendorPrefixes })
-  const { rawKeys, lengthKeys, modes, registered, alwaysDeclare = [] } = options
+  const { lengthKeys, modes, registered, alwaysDeclare = [] } = options
+  const asIsKeys = readAsIsKeys(options)
   return createCache({
     prefix,
     suffix: options.suffix,
@@ -415,7 +435,7 @@ function selectCache(options: EngineOptions, prefix: string): Cache {
     hasStyleMemo: options.hasStyleMemo,
     speedy: options.speedy,
     nonce: options.nonce,
-    tokenSignature: createTokenSignature([rawKeys, lengthKeys, modes, registered, alwaysDeclare]),
+    tokenSignature: createTokenSignature([asIsKeys, lengthKeys, modes, registered, alwaysDeclare]),
   })
 }
 
@@ -466,7 +486,8 @@ function createFamilyEngine<T extends object>(
   const { cache: given, hasColorFallbacks, hasBaseClass, hasDevChecks, hasValueRepair } = options
   const { hasVendorPrefixes } = options
   const { alwaysDeclare = [] } = options
-  const { rawKeys, lengthKeys, modes, registered, prefix: optionPrefix } = options
+  const { lengthKeys, modes, registered, prefix: optionPrefix } = options
+  const asIsKeys = readAsIsKeys(options)
   if (given && optionPrefix !== undefined && optionPrefix !== given.prefix) {
     throw new TypeError(
       `the engine options give the prefix "${optionPrefix}", which differs from the prefix "${given.prefix}" of the given cache; variables and classes would use two prefixes. Leave out \`prefix\`, or give the same one.`
@@ -481,13 +502,27 @@ function createFamilyEngine<T extends object>(
   // A token whose value is a CSS-wide keyword is told about with the checks, once for each path.
   const reportKeyword: KeywordReport | undefined = isChecked
     ? (path, keyword, name) => {
-        const message = `The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself: ${name}: ${keyword} makes var(${name}) the value of ${name} on the parent (often nothing), so a property that does not inherit, such as background-color, gets its initial value, and only one that inherits, such as color, seems to work. Write ${keyword} in the style itself, or give the path the mode raw (modes: { '${path}': 'raw' }) so that a style gets the keyword as it is.`
+        const message = `The token "${path}" is the CSS-wide keyword ${keyword}, which a variable takes as itself (${name}: ${keyword} would make var(${name}) the value of ${name} on the parent), so it is written as itself and gets no variable: the mode variable or fallback that $modes or modes gave it does nothing. Leave the mode out, or use val.`
         warn(`keyword:${path}`, message)
+      }
+    : undefined
+  // A mark in a theme that `defineTheme` has not turned into `$modes` is ignored: with the checks, it is told about.
+  const reportMark: MarkReport | undefined = isChecked
+    ? (path, mode) => {
+        const where = path === '' ? 'the theme' : `"${path}"`
+        const message = `${where} is marked ${mode} (a mark of val(), asIs(), fallback() or variable()), but the theme did not go through defineTheme, so the mark is ignored. Call defineTheme on the theme, or give the path its mode in $modes.`
+        warn(`mark:${path}`, message)
       }
     : undefined
   // Whether a component's list is split into a base class and a props class: the engine's option, else the cache's.
   const isBaseSplit = hasBaseClass ?? cache.hasBaseClass
-  const tokenOptions: TokenOptions = { prefix, rawKeys, lengthKeys, modes, registered }
+  const tokenOptions: TokenOptions = {
+    prefix,
+    ...toLegacyKeys(asIsKeys),
+    lengthKeys,
+    modes,
+    registered,
+  }
   // The base theme is the family's; the tokens are this engine's (its prefix), made from the base theme
   // they were last made from, and made again when the family has another one.
   let tokensTheme: T | undefined
@@ -500,8 +535,14 @@ function createFamilyEngine<T extends object>(
     const theme = family.theme
     if (theme === tokensTheme) return
     tokensTheme = theme
-    tokens = readFamilyTokens(family, theme as T, tokenOptions, reportKeyword)
-    if (isChecked && theme) warnMissingPaths(theme, { modes, registered, alwaysDeclare }, warn)
+    tokens = readFamilyTokens(family, theme as T, tokenOptions, {
+      keyword: reportKeyword,
+      mark: reportMark,
+    })
+    if (isChecked && theme) {
+      warnMissingPaths(theme, { modes, registered, alwaysDeclare }, warn)
+      warnThemeModes(theme, warn)
+    }
     views = new WeakMap()
     recentViews = []
     // A registered variable gets its @property rule when a rule first uses it.
@@ -545,9 +586,9 @@ function createFamilyEngine<T extends object>(
   let recentViews: T[] = []
   /** The view of `realTheme` made now: a recent view that is the same, else the new one, which becomes recent. */
   const makeView = (realTheme: T): T => {
-    const made = (tokens ?? createTokens(realTheme, tokenOptions, reportKeyword)).createView(
-      realTheme
-    )
+    const made = (
+      tokens ?? createTokens(realTheme, tokenOptions, reportKeyword, reportMark)
+    ).createView(realTheme)
     const same = recentViews.find((recent) => isSameView(recent, made))
     if (same !== undefined) return same
     recentViews = [made, ...recentViews].slice(0, RECENT_VIEWS)
@@ -560,6 +601,7 @@ function createFamilyEngine<T extends object>(
       // A theme of the same contents as one seen has its view, while that view is still recent: the one
       // that making the view again would find.
       const known = views.get(family.findSameTheme(realTheme))
+      if (isChecked) warnThemeModes(realTheme, warn)
       view = known !== undefined && recentViews.includes(known) ? known : makeView(realTheme)
       views.set(realTheme, view)
     }
@@ -610,7 +652,7 @@ function createFamilyEngine<T extends object>(
     if (text === undefined) {
       // The declarations need the token options only: with no base theme, the tokens of `partial` give them.
       const { declare, registrations } =
-        tokens ?? createTokens(partial as T, tokenOptions, reportKeyword)
+        tokens ?? createTokens(partial as T, tokenOptions, reportKeyword, reportMark)
       const declarations = declare(partial)
       const names = Object.keys(declarations)
       text = {
@@ -921,7 +963,7 @@ function createFamilyEngine<T extends object>(
       family.engines.get(other) ??
       createFamilyEngine(
         {
-          rawKeys,
+          ...toLegacyKeys(asIsKeys),
           lengthKeys,
           modes,
           registered,

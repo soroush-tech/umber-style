@@ -2,6 +2,7 @@ import { createApp, defineComponent, h, type Component } from 'vue'
 import { createCache, createLazyEngine, createMemorySheet, isSheetEntry } from '@umber-style/core'
 import { expectTypeOf } from 'vitest'
 import { createDefaultStyle } from './defaultStyle'
+import { resetForTests } from './testing'
 
 // The shape of the theme that these tests give the default style, in the core's module: every binding
 // shares it.
@@ -137,7 +138,11 @@ describe('the default style', () => {
     )
     expect(seen).toBe(light)
     expect(getEngine().hasTheme).toBe(true)
-    expect(() => configure({ prefix: 'late' })).toThrow('before the default style is used')
+    expect(() => configure({ prefix: 'late' })).toThrow('configure was already called.')
+    resetForTests()
+    const used = createDefaultStyle()
+    used.getEngine()
+    expect(() => used.configure({ prefix: 'late' })).toThrow('before the default style is used')
   })
 
   it('shares the engine it is configured with', () => {
@@ -147,8 +152,8 @@ describe('the default style', () => {
     })
     const first = createDefaultStyle()
     first.configure({ engine, theme: light })
+    // The options are the program's: a second style reads them without a configure of its own.
     const second = createDefaultStyle()
-    second.configure({ engine })
     expect(first.getEngine()).toBe(engine)
     expect(second.getEngine()).toBe(engine)
     expect(first.themeClass({ space: { small: 1 } })).toBe(

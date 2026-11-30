@@ -5,7 +5,9 @@
 `createDefaultStyle()` returns the members an app imports from the package root (`configure`, `styled`,
 `StyleSheet`, `useStyle`, `withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`, `useMediaQuery`,
 `ThemeContext`, `apply`, `css`, `when`, `whenScheme`, `themeClass`, `keyframes`, `globalStyles`, `Global`).
-Each one forwards to a style that is made on first use.
+Each one forwards to a style that is made on first use. A definition (`styled(Component)(...)`,
+`StyleSheet.create`, `css`, `withTheme`, `withStyle`) only records: it makes a stand-in or a deferred
+value, so a module can define before `configure` runs.
 
 ## Why it exists
 
@@ -18,15 +20,25 @@ options. `index.ts` is the only caller and pulls the members out of it.
 
 ```mermaid
 flowchart TD
-  cfg["configure(options)"] --> used{"style already made?"}
+  cfg["configure(options)"] --> first{"configured before?"}
+  first -->|"no"| used{"style already made?"}
   used -->|"yes"| err["throws: must be called before the default style is used"]
-  used -->|"no"| rec["holder.baseTheme and settings recorded"]
+  used -->|"no"| rec["options recorded"]
+  first -->|"yes"| compared{"development or test?"}
+  compared -->|"no"| noop["nothing: the first call wins"]
+  compared -->|"yes"| same{"same options by value?"}
+  same -->|"yes"| noop
+  same -->|"no"| dev{"development?"}
+  dev -->|"no"| err2["throws (test): configure was already called."]
+  dev -->|"yes"| repl["warn, new options, style dropped, version + 1"]
   member["any member called"] --> get["getStyle"]
   get --> made{"bound yet?"}
-  made -->|"no"| bind["bindHolder(holder, ThemeContext, settings)"]
+  made -->|"no"| bind["holder.baseTheme = pickServerTheme(settings); bindHolder(holder, ThemeContext, settings)"]
   made -->|"yes"| fwd["forward to the bound member"]
   bind --> fwd
+  styled["styled(Component)(...styles)"] --> stand["a stand-in function: the real component is made on its first render"]
   sheet["StyleSheet.create(object)"] --> defer["deferred record: made on first read"]
+  fsheet["StyleSheet.create(function)"] --> d4["a stand-in sheet: handles at once, prepare and resolve make the real one"]
   css["css(...)"] --> defer2["deferred object: made on first use"]
   kf["keyframes, globalStyles"] --> core["core functions, no style needed"]
   mq["useMediaQuery"] --> mm["useMediaMatch with the configured remBase"]
@@ -34,14 +46,25 @@ flowchart TD
 
 ## The data
 
-`DefaultStyleOptions` extends `StyleOptions<Theme>` with an optional `theme`. The state is a holder
-`{ baseTheme }`, the last `settings`, the bound style (or none) and one `ThemeContext` created at once, so
-it can be exported before the style exists.
+`DefaultStyleOptions` extends `StyleOptions<Theme>` with `serverTheme` and its deprecated alias `theme`. React
+Native has no server components, so either one is the base theme that components read with no provider
+above (the name is the web binding's, so one setup module runs on both); with both, `serverTheme` wins and a
+development build warns (`pickServerTheme` of the core). The state is a holder `{ baseTheme }`, the options
+of the shared configuration (`createConfiguration`: one for the program, read by every binding), the bound style (or none), a `version` and one `ThemeContext` created at once,
+so it can be exported before the style exists.
 
 ## What it guarantees
 
-- `configure` throws once any member made the style; the message is fixed.
-- A module may create an object sheet or call `css()` before `configure`: both are deferred until read.
+- `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
+  the first call throws once any default style of the program is made
+  (`configure must be called before the default style is used.`). A later call is compared only in
+  development and in test: the same options by value do nothing; other options throw
+  `configure was already called.` in test, and in development they replace the first ones with a warning
+  and the style binds again, so the stand-ins are made again for it. Anywhere else (production, no
+  `NODE_ENV`) the first call wins and a later one does nothing.
+- A module may define before `configure`: `styled(Component)(...)` is a stand-in function that makes the real
+  component on its first render (`createLazyFunction`); a sheet of an object or of a function of the theme
+  and `css()` are deferred until read or resolved. A string tag still throws at once (`assertNativeTag`).
 - `keyframes` and `globalStyles` are the core's, so they work before `configure`.
 - `ThemeContext` is the same object before and after the style is made.
 - `useMediaQuery` reads `remBase` from the settings, or the default 16.
@@ -49,8 +72,8 @@ it can be exported before the style exists.
 ## Decisions
 
 - Lazy binding rather than a required `configure` call: the order of module loading is the app's.
-- A function sheet is bound at once (`StyleSheet.create(fn)` calls `getStyle()`), and so is `styled(tag)`:
-  both end the `configure` window; an object sheet and `css()` do not.
+- A definition does not bind: it was bound at once before (`styled(tag)`, `StyleSheet.create(fn)` called
+  `getStyle()`), which made a build that loads the component modules before the theme module fail.
 - `ThemeProvider`, `Global` and `ThemeScope` call the bound member as a function, not as a component, so
   they add no wrapper.
 

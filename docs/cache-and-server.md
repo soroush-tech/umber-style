@@ -11,6 +11,8 @@ The bindings render on a server without these two packages: see [Server renderin
 
 Both are default exports, and named ones too, the same function (`import { createCache } from '@umber-style/cache'`, `import { createInstance } from '@umber-style/server/create-instance'`): a library that ships a CommonJS build imports them by name, see [A library that ships a CommonJS build](react.md#a-library-that-ships-a-commonjs-build). Both depend on `@umber-style/core` only.
 
+`createCache` is also exported by `@umber-style/react` (both builds), `@umber-style/react-native`, `@umber-style/vue` and, as `umber-style/react`, `umber-style/react-native` and `umber-style/vue`: the same function, with its types `UmberCache` and `UmberCacheOptions`, so a library that depends on a binding alone can make the cache of a page. The root of `umber-style` and `@umber-style/core` export the core's own `createCache({ prefix })`, which is another function (`packages/umber-style/src/index.test.ts`).
+
 ## `createCache`
 
 ```ts

@@ -7,8 +7,10 @@ Build: client. The server build's entry is `index.server.ts`.
 It is the public entry of `@umber-style/react`. It makes the default style once, exports its members by name
 (`styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useTheme`, `withTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`,
 `ThemeContext`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`,
-`configure`, `getEngine`), and re-exports the math helpers of the core, `CacheProvider`, `useMediaQuery`,
-`createStyle`, `defaultStyle` and the types.
+`configure`, `getEngine`), and re-exports the math helpers of the core, `defineTheme` (with the types
+`DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme
+(`variable`, `fallback`, `val`, `asIs`), `createCache` (of `@umber-style/cache`, with its two types),
+`CacheProvider`, `useMediaQuery`, `createStyle`, `defaultStyle` and the types.
 
 ## Why it exists
 
@@ -22,7 +24,8 @@ program use the same one and read each other's providers and caches.
 flowchart LR
   shared["readSharedState 'react.default-style@1'"] --> make["createDefaultStyle (first copy only)"]
   make --> names["destructured named exports"]
-  core["core: add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource"] --> out["public API"]
+  core["core: add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource, variable, fallback, val, asIs"] --> out["public API"]
+  cache["@umber-style/cache: createCache"] --> out
   names --> out
   cp["CacheProvider"] --> out
   mq["useMediaQuery, MediaQueryOptions"] --> out
@@ -41,6 +44,11 @@ flowchart LR
 - The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => Theme`, `styled: Styled<Theme>`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
 - The shared-state key carries a version, `react.default-style@1`, so a change of its shape can use a new key.
 - The server build uses another key, `react.server-default-style@1`, so the two builds do not share a style.
+
+- `createCache` is the function of `@umber-style/cache` (`createCache({ key })`), the one function that the
+  cache package, the other bindings and the umbrella all name, so a library that depends on the binding
+  alone can make the cache of a page. The package depends on `@umber-style/cache` for it. Rejected: the
+  core's `createCache({ prefix })`, which is a different shape and stays in the core.
 
 ## Limits
 

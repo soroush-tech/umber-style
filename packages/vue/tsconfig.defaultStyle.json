@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "include": ["src"],
   "exclude": ["src/styleTypes.strict.test.ts", "src/webStyle.test.ts"],
-  "files": ["src/defaultStyle.test.ts"]
+  "files": ["src/defaultStyle.test.ts", "src/defaultStyle.definitions.test.ts"]
 }

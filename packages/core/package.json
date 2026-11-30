@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/core",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "The UmberStyle engine: theme tokens as CSS variables, a class cache and theme classes. It knows no framework.",
   "keywords": [
     "styling",
@@ -28,7 +28,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./internal": "./src/internal.ts"
+    "./internal": "./src/internal.ts",
+    "./testing": "./src/testing.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -51,6 +52,16 @@
         "require": {
           "types": "./dist/internal.d.cts",
           "default": "./dist/internal.cjs"
+        }
+      },
+      "./testing": {
+        "import": {
+          "types": "./dist/testing.d.mts",
+          "default": "./dist/testing.mjs"
+        },
+        "require": {
+          "types": "./dist/testing.d.cts",
+          "default": "./dist/testing.cjs"
         }
       }
     },

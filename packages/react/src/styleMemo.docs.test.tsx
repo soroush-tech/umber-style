@@ -4,6 +4,7 @@ import { createCache } from '@umber-style/core'
 import { CacheProvider } from './CacheProvider'
 import { createStyle } from './createStyle'
 import { createDefaultStyle } from './defaultStyle'
+import { resetForTests } from './testing'
 import type { WebStyle } from './types'
 
 // The ways to turn the memo of contents on in docs/style-memo.md.
@@ -85,6 +86,7 @@ describe('the memo of contents, turned on', () => {
     const plain = createDefaultStyle()
     plain.configure({ prefix: 'off' })
     const off = renderTitles(plain as unknown as WebStyle<typeof theme>)
+    resetForTests()
     const { configure, styled } = createDefaultStyle()
     configure({ prefix: 'on', hasStyleMemo: true })
     const on = renderTitles({ styled } as unknown as WebStyle<typeof theme>)

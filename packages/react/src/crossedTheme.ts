@@ -1,5 +1,5 @@
 import { createTokens, isDevelopment, type DeepPartial, type TokenOptions } from '@umber-style/core'
-import { mergeTheme } from '@umber-style/core/internal'
+import { mergeTheme, readThemeModes } from '@umber-style/core/internal'
 
 /** What the merge of a theme that crossed from a provider of the server build reads besides the two themes. */
 export interface Crossing {
@@ -164,7 +164,12 @@ function mergeOverHidden<T>(
   crossing: Crossing
 ): T {
   const shared = keys.filter((key) => crossed[key] !== undefined)
-  const picked = Object.fromEntries(shared.map((key) => [key, crossed[key]]))
+  // The modes of the merged theme: the crossed theme adds its `$modes` to those of the one below.
+  const $modes = { ...readThemeModes(below), ...readThemeModes(crossed) }
+  const picked: Record<string, unknown> = {
+    $modes,
+    ...Object.fromEntries(shared.map((key) => [key, crossed[key]])),
+  }
   const { prefix, rawKeys, lengthKeys, modes } = crossing.tokens ?? {}
   const view = createTokens(picked, { prefix, rawKeys, lengthKeys, modes }).refs
   const differences: Difference[] = []

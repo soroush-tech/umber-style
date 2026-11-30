@@ -1,16 +1,25 @@
-import { createContext } from 'react'
+import { createContext, type ElementType } from 'react'
 import { globalStyles, keyframes, type Theme } from '@umber-style/core'
-import { createDeferredObject, createDeferredRecord } from '@umber-style/core/internal'
+import {
+  createConfiguration,
+  createDeferredObject,
+  createDeferredRecord,
+  createDeferredThemedSheet,
+  createLazyFunction,
+  pickServerTheme,
+} from '@umber-style/core/internal'
 import type { NativeStyleObject } from './nativeStyle'
 import { bindHolder } from './createStyle'
 import { createWrappers } from './createWrappers'
 import type { ThemeHolder } from './ThemeValue'
 import type { NativeTheme } from './nativeTheme'
 import { platformStyleSheet } from './platform'
+import { assertNativeTag } from './styled'
 import type {
   GlobalProps,
   NativeStyle,
   Styled,
+  StyledOptions,
   StyleOptions,
   ThemeProviderProps,
   ThemeScopeProps,
@@ -20,7 +29,16 @@ import { useMediaMatch, type MediaQueryOptions } from './windowState'
 
 /** The options of `configure()`: those of `createStyle` for the default style, and its base theme. */
 export interface DefaultStyleOptions extends StyleOptions<Theme> {
-  /** The base theme, for an app that has no provider at all. */
+  /**
+   * The theme of anything with no provider above it. The name is the one the web binding gives it, so that
+   * one `setup` module runs on both. When `theme` is given too, `serverTheme` wins, with a warning in
+   * development.
+   */
+  serverTheme?: Theme
+  /**
+   * The base theme, for an app that has no provider at all.
+   * @deprecated The same as `serverTheme`, which is its name now.
+   */
   theme?: Theme
 }
 
@@ -28,30 +46,68 @@ export interface DefaultStyleOptions extends StyleOptions<Theme> {
 export function createDefaultStyle() {
   const holder: ThemeHolder<Theme> = { baseTheme: undefined }
   let bound: NativeStyle<Theme> | undefined
-  let settings: DefaultStyleOptions = {}
+  // Counts the times the default style was bound again after other options replaced the first ones
+  // (development): the components that stand in for a styled component are made again for the new one.
+  let version = 0
+  const configuration = createConfiguration<DefaultStyleOptions>({
+    isBound: () => bound !== undefined,
+    replace: () => {
+      bound = undefined
+      version++
+    },
+  })
   // The context exists before the style is used, so that it can be exported.
   const ThemeContext = createContext<NativeTheme<Theme> | undefined>(undefined)
 
   const getStyle = (): NativeStyle<Theme> => {
-    bound ??= bindHolder(holder, ThemeContext, settings)
+    if (bound === undefined) {
+      const settings = configuration.read()
+      holder.baseTheme = pickServerTheme(settings)
+      bound = bindHolder(holder, ThemeContext, settings)
+    }
     return bound
   }
 
-  /** Gives the default style a base theme and its options (`remBase`, `lengthKeys`, `animated`). Throws once the default style was used. */
+  /**
+   * Gives the default style a base theme and its options (`remBase`, `lengthKeys`, `animated`). Call it
+   * once, in the module that holds the theme, before the default style is used: the same options again do
+   * nothing; other options replace the first ones with a warning in development, throw in tests, and
+   * anywhere else the first call wins.
+   */
   function configure(options: DefaultStyleOptions): void {
-    if (bound) throw new Error('configure must be called before the default style is used.')
-    holder.baseTheme = options.theme
-    settings = options
+    configuration.set(options)
   }
 
-  const styled = ((tag, options) => getStyle().styled(tag, options)) as Styled<NativeTheme<Theme>>
+  // `styled(tag)(...)` makes a stand-in, so a module can define components before `configure` is called:
+  // the real component is made through the style's own `styled` when it first renders.
+  const styled = ((tag: ElementType, options?: StyledOptions) => {
+    assertNativeTag(tag)
+    return (...styles: unknown[]) =>
+      createLazyFunction(
+        () =>
+          (getStyle().styled(tag, options) as (...all: unknown[]) => (props: object) => unknown)(
+            ...styles
+          ),
+        () => version
+      ).standIn
+  }) as unknown as Styled<NativeTheme<Theme>>
 
-  // An object sheet is registered on first read, so a module can create one before `configure` is called.
+  // A sheet is registered on first read, so a module can create one before `configure` is called: an
+  // object sheet is its entries, registered when a key is read; a sheet of a function of the theme is a
+  // stand-in whose handles (`sheet.card`) can be read at once and whose entries are made when it is resolved.
   const StyleSheet: NativeStyle<Theme>['StyleSheet'] = {
     ...platformStyleSheet,
     create: ((styles: Record<string, NativeStyleObject> | ((theme: NativeTheme<Theme>) => never)) =>
       typeof styles === 'function'
-        ? getStyle().StyleSheet.create(styles)
+        ? createDeferredThemedSheet(
+            () =>
+              getStyle().StyleSheet.create(styles) as unknown as {
+                prepare(theme: unknown): object
+                resolve(theme: unknown, condition?: unknown): object
+              },
+            ['prepare', 'resolve'],
+            () => ({})
+          )
         : createDeferredRecord(styles, () =>
             getStyle().StyleSheet.create(styles)
           )) as NativeStyle<Theme>['StyleSheet']['create'],
@@ -85,7 +141,7 @@ export function createDefaultStyle() {
 
   /** Whether the media query `query` matches the window; a `rem` or `em` length in it is the `remBase` of `configure`. */
   function useMediaQuery(query: string, options: MediaQueryOptions = {}): boolean {
-    return useMediaMatch(query, options, settings.remBase ?? DEFAULT_REM_BASE)
+    return useMediaMatch(query, options, configuration.read().remBase ?? DEFAULT_REM_BASE)
   }
 
   return {

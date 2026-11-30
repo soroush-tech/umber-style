@@ -10,6 +10,7 @@ import {
   createThemeClassName,
   createThemeId,
   hashString,
+  readThemeModes,
   resolveThemeInput,
 } from '@umber-style/core/internal'
 import { isInlineMode, type StyleSender } from './inlineStyles.server'
@@ -73,6 +74,17 @@ export function createThemeProvider<T extends object>(
     ...(lengthKeys && { lengthKeys }),
     ...(modes && { modes }),
   }).theme as SentTokens
+  // The tokens as sent with the `$modes` of the base theme (a theme a provider gives is read with them):
+  // one object for each `$modes` of the base theme, which a payload holds once.
+  let sentModes: { modes: object | undefined; tokens: SentTokens } | undefined
+  const readSentTokens = (): SentTokens => {
+    const modes = readThemeModes(engine.baseTheme)
+    if (sentModes === undefined || sentModes.modes !== modes) {
+      const themeModes = modes && (toPlainTheme(modes).theme as SentTokens['themeModes'])
+      sentModes = { modes, tokens: themeModes ? { ...tokens, themeModes } : tokens }
+    }
+    return sentModes.tokens
+  }
   // The base theme as sent, one object for each base theme.
   let sentBase: { theme: T; sent: ScopeBase } | undefined
   let hasWarned = false
@@ -127,7 +139,7 @@ export function createThemeProvider<T extends object>(
       rootId: `${prefix}-root-${hashString(rootBody)}`,
       layerOrder: cache.layerOrder,
       ...(colorScheme && { colorScheme }),
-      tokens,
+      tokens: readSentTokens(),
       properties: text.properties,
       isWhole,
       ...(base && { base }),
@@ -137,7 +149,10 @@ export function createThemeProvider<T extends object>(
   }
 
   // What `describe` made, for each theme object and the props that change it, while the base theme is the same.
-  const described = new WeakMap<object, Map<string, { base: T | undefined; theme: ScopeTheme }>>()
+  const described = new WeakMap<
+    object,
+    Map<string, { base: T | undefined; tokens: SentTokens; theme: ScopeTheme }>
+  >()
   const readDescription = (
     given: DeepPartial<T>,
     props: WebThemeProviderProps<T>,
@@ -148,8 +163,9 @@ export function createThemeProvider<T extends object>(
     const known = described.get(given) ?? new Map()
     described.set(given, known)
     let made = known.get(key)
-    if (made === undefined || made.base !== engine.givenTheme) {
-      made = { base: engine.givenTheme, theme: describe(given, props, isFirst) }
+    if (made === undefined || made.base !== engine.givenTheme || made.tokens !== readSentTokens()) {
+      const theme = describe(given, props, isFirst)
+      made = { base: engine.givenTheme, tokens: theme.tokens, theme }
       known.set(key, made)
     }
     return made.theme

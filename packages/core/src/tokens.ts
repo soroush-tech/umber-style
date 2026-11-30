@@ -1,13 +1,40 @@
 import { createPropertyRule, type RegisteredSyntax } from './registered'
+import { readAsIsKeys } from './tokenOptions'
+import {
+  MODES_KEY,
+  readMark,
+  readThemeModes,
+  toCurrentMode,
+  toModeEntries,
+  type CurrentMode,
+} from './tokenMode'
 
-/** How a token is written: a variable, the real value in the rules, a variable with a fallback, or a real value that is never written. */
-export type TokenMode = 'variable' | 'inline' | 'reference' | 'raw'
+/**
+ * How a token is written: `variable` (a custom property, the default), `fallback` (a custom property
+ * with the base value as the fallback of `var()`), `val` (the real value in the rules) or `asIs` (a
+ * real value the engine never writes: breakpoints, settings, functions). `reference`, `inline` and
+ * `raw` are the old names of `fallback`, `val` and `asIs`.
+ */
+export type TokenMode =
+  | 'variable'
+  | 'fallback'
+  | 'val'
+  | 'asIs'
+  /** @deprecated The old name of `'fallback'`; it works until 1.0. */
+  | 'reference'
+  /** @deprecated The old name of `'val'`; it works until 1.0. */
+  | 'inline'
+  /** @deprecated The old name of `'asIs'`; it works until 1.0. */
+  | 'raw'
 
 /** The options of `createTokens`: how the variables of a theme are named, and which values are tokens. */
 export interface TokenOptions {
   /** Put before every variable name, e.g. 'ds' gives --ds-palette-primary. */
   prefix?: string
-  /** Top-level theme keys that stay real values and get no variable: the same as mode `raw`. Default ['breakpoints', 'components']. */
+  /**
+   * Top-level theme keys that stay real values and get no variable: the same as mode `asIs`. Default ['breakpoints', 'components'].
+   * @deprecated Give the path the mode `asIs` in `$modes` of the theme (`defineTheme`, or `asIs()` in it), or in `modes`. It works until 1.0.
+   */
   rawKeys?: readonly string[]
   /** Top-level theme keys whose numbers are lengths, declared with px. Default ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']. */
   lengthKeys?: readonly string[]
@@ -15,7 +42,8 @@ export interface TokenOptions {
    * The mode of a token, by dotted theme path ('zIndex', 'transitions.duration', 'palette.primary'), or
    * by a pattern in which `*` stands for any one key ('typography.*.fontSize'). The longest path wins, an
    * exact path before a pattern of the same length and a pattern with fewer `*` before one with more,
-   * and an entry beats `rawKeys`. Default mode: `variable`.
+   * and an entry of the theme's own `$modes` beats an entry here on the same path, which beats
+   * `rawKeys`. Default mode: `variable`.
    */
   modes?: Readonly<Record<string, TokenMode>>
   /**
@@ -128,34 +156,27 @@ function matchesPattern(pattern: readonly string[], path: readonly string[]): bo
   )
 }
 
-/** The `modes` entries with a `*` in their path, the fewest `*` first: the more specific pattern wins. */
-function collectPatterns(modes: ReadonlyMap<string, TokenMode>): [string[], TokenMode][] {
-  return [...modes]
-    .map(([key, mode]): [string[], TokenMode] => [key.split('.'), mode])
+/** The modes of one source (the options' `modes`, or the `$modes` of a theme), looked up by dotted path. */
+interface ModeTable {
+  /** The mode of each path, by dotted path. */
+  readonly modes: ReadonlyMap<string, CurrentMode>
+  /** The entries with a `*` in their path, the fewest `*` first: the more specific pattern wins. */
+  readonly patterns: readonly (readonly [string[], CurrentMode])[]
+  /** The dotted paths above each path: 'a.b.c' gives 'a' and 'a.b' (with a `*` as it is written). */
+  readonly parents: ReadonlySet<string>
+  /** The paths of `parents` that have a `*`, split. */
+  readonly patternParents: readonly string[][]
+}
+
+/** The table of `modes`. */
+function createModeTable(modes: ReadonlyMap<string, CurrentMode>): ModeTable {
+  const patterns = [...modes]
+    .map(([key, mode]): [string[], CurrentMode] => [key.split('.'), mode])
     .filter(([parts]) => parts.includes('*'))
     .sort(
       ([first], [second]) =>
         first.filter((part) => part === '*').length - second.filter((part) => part === '*').length
     )
-}
-
-/** The mode of the longest path that `path` starts with: at each length the entry of that exact path, else the first pattern that matches it. */
-function findMode(
-  modes: ReadonlyMap<string, TokenMode>,
-  patterns: readonly [string[], TokenMode][],
-  path: readonly string[]
-): TokenMode | undefined {
-  for (let length = path.length; length > 0; length--) {
-    const start = path.slice(0, length)
-    const mode =
-      modes.get(start.join('.')) ?? patterns.find(([parts]) => matchesPattern(parts, start))?.[1]
-    if (mode !== undefined) return mode
-  }
-  return undefined
-}
-
-/** The dotted paths above each key of `modes`: 'a.b.c' gives 'a' and 'a.b' (with a `*` as it is written). */
-function collectParents(modes: ReadonlyMap<string, TokenMode>): Set<string> {
   const parents = new Set<string>()
   for (const key of modes.keys()) {
     let index = key.indexOf('.')
@@ -164,7 +185,24 @@ function collectParents(modes: ReadonlyMap<string, TokenMode>): Set<string> {
       index = key.indexOf('.', index + 1)
     }
   }
-  return parents
+  const patternParents = [...parents]
+    .map((parent) => parent.split('.'))
+    .filter((parts) => parts.includes('*'))
+  return { modes, patterns, parents, patternParents }
+}
+
+/** The mode that `table` gives `start` (the dotted `key`): the exact path, else the first pattern it matches. */
+function readEntry(
+  table: ModeTable,
+  key: string,
+  start: readonly string[]
+): CurrentMode | undefined {
+  return table.modes.get(key) ?? table.patterns.find(([parts]) => matchesPattern(parts, start))?.[1]
+}
+
+/** Whether `table` has a path below `path` (dotted `key`), a pattern that matches one included. */
+function hasPathBelow(table: ModeTable, key: string, path: readonly string[]): boolean {
+  return table.parents.has(key) || table.patternParents.some((parts) => matchesPattern(parts, path))
 }
 
 /** Whether `node` has the dotted `path` (a key, a deeper path; `*` stands for any one key). */
@@ -187,54 +225,90 @@ function readCssWideKeyword(value: string): string | undefined {
   return CSS_WIDE_KEYWORDS.has(word) ? word : undefined
 }
 
-/** Tells `reportKeyword` about the token at `path` when its value is a CSS-wide keyword. */
-function checkKeyword(
-  reportKeyword: KeywordReport,
-  path: readonly string[],
-  value: string | number,
-  name: string
-): void {
-  const keyword = typeof value === 'string' ? readCssWideKeyword(value) : undefined
-  if (keyword !== undefined) reportKeyword(path.join('.'), keyword, name)
+/** Whether `value` is a CSS-wide keyword: a variable could not carry it. */
+function isKeyword(value: unknown): value is string {
+  return typeof value === 'string' && readCssWideKeyword(value) !== undefined
 }
 
+/** What is told about a mark found in a theme that did not go through `defineTheme`: its dotted path and its mode. */
+export type MarkReport = (path: string, mode: CurrentMode) => void
+
 /**
- * Turns a theme into variable references and the declarations that give them values. `reportKeyword`, the
- * development check of an engine, is told about each variable or reference token declared with a CSS-wide
- * keyword as its value (`inherit`, `initial`, `unset`, `revert`, `revert-layer`).
+ * Turns a theme into variable references and the declarations that give them values. A token takes its
+ * mode from the longest path that the `$modes` of the theme (`defineTheme` writes it) or `modes` gives
+ * it, a `$modes` entry before a `modes` entry on the same path, else from `rawKeys`, else it is a
+ * variable. A theme other than `theme` (a partial theme given to `declare`, a real theme given to
+ * `createView`) adds its own `$modes` to those of `theme`, path by path. `$modes` is data, not a token:
+ * it is never walked, and `refs` holds it as it is. A mark in a theme (`variable()`, `fallback()`,
+ * `val()`, `asIs()`) that `defineTheme` has not turned into `$modes` is ignored, and `reportMark` is told.
+ * A token whose value is a CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`)
+ * is never a variable: it is written as itself, and `reportKeyword`, the development check of an engine,
+ * is told when its mode was asked for (`variable` or `fallback`, by `$modes` or `modes`).
  */
 export function createTokens<T extends object>(
   theme: T,
   options: TokenOptions = {},
-  reportKeyword?: KeywordReport
+  reportKeyword?: KeywordReport,
+  reportMark?: MarkReport
 ): Tokens<T> {
-  const { prefix = '', rawKeys = DEFAULT_RAW_KEYS, lengthKeys = DEFAULT_LENGTH_KEYS } = options
-  const modes = new Map(Object.entries(options.modes ?? {}))
+  const { prefix = '', lengthKeys = DEFAULT_LENGTH_KEYS } = options
+  const asIsKeys = readAsIsKeys(options) ?? DEFAULT_RAW_KEYS
+  const configured = createModeTable(
+    new Map(
+      Object.entries(options.modes ?? {}).map(([key, mode]): [string, CurrentMode] => [
+        key,
+        toCurrentMode(mode),
+      ])
+    )
+  )
   const registered = new Map(Object.entries(options.registered ?? {}))
-  const parents = collectParents(modes)
-  const patterns = collectPatterns(modes)
-  const patternParents = [...parents]
-    .map((parent) => parent.split('.'))
-    .filter((parts) => parts.includes('*'))
+
+  const baseModes = readThemeModes(theme)
+  const baseEntries = toModeEntries(baseModes)
+  const baseTable = createModeTable(new Map(baseEntries))
+  // The tables of the other themes that were walked, by their `$modes` object: the base's entries, then their own.
+  const joined = new WeakMap<object, ModeTable>()
+
+  /** The table of the `$modes` that apply to `root`, a theme walked from its top: its own over the base theme's. */
+  const readTable = (root: unknown): ModeTable => {
+    const given = readThemeModes(root)
+    if (given === undefined || given === baseModes) return baseTable
+    let table = joined.get(given)
+    if (table === undefined) {
+      table = createModeTable(new Map([...baseEntries, ...toModeEntries(given)]))
+      joined.set(given, table)
+    }
+    return table
+  }
 
   const toName = (path: readonly string[]) =>
     `--${[prefix, ...path.map(toSegment)].filter(Boolean).join('-')}`
 
-  /** The mode of the token at `path`: the longest path in `modes` (an exact path before a pattern), else `rawKeys`, else variable. */
-  const readMode = (path: readonly string[]): TokenMode => {
-    // Without a pattern the exact paths are all there is to read.
-    const mode = patterns.length === 0 ? findByPath(modes, path) : findMode(modes, patterns, path)
-    if (mode !== undefined) return mode
-    return rawKeys.includes(path[0]) ? 'raw' : 'variable'
+  /** The mode that `$modes` (`own`) or `modes` gives `path`: the longest path wins, `$modes` before `modes` on one path, an exact path before a pattern. */
+  const readExplicit = (path: readonly string[], own: ModeTable): CurrentMode | undefined => {
+    // Nothing is given: there is nothing to look up.
+    if (own.modes.size === 0 && configured.modes.size === 0) return undefined
+    for (let length = path.length; length >= 0; length--) {
+      const start = path.slice(0, length)
+      const key = start.join('.')
+      // The root, the empty path, has `$modes` only.
+      const inherited = length === 0 ? undefined : readEntry(configured, key, start)
+      const mode = readEntry(own, key, start) ?? inherited
+      if (mode !== undefined) return mode
+    }
+    return undefined
   }
 
-  /** Whether everything under `path` keeps its real value: one mode that writes no variable, and no entry deeper down. */
-  const isKept = (path: readonly string[]): boolean => {
-    const mode = readMode(path)
-    const hasDeeper =
-      (parents.size > 0 && parents.has(path.join('.'))) ||
-      patternParents.some((parts) => matchesPattern(parts, path))
-    return (mode === 'raw' || mode === 'inline') && !hasDeeper
+  /** The mode of the token at `path`: `readExplicit`, else `asIs` for a key of `rawKeys`, else variable. */
+  const readMode = (path: readonly string[], own: ModeTable): CurrentMode =>
+    readExplicit(path, own) ?? (asIsKeys.includes(path[0]) ? 'asIs' : 'variable')
+
+  /** Whether everything under the node at `path` keeps its real value: one mode that writes no variable, and no mode given deeper down. */
+  const isKept = (path: readonly string[], own: ModeTable): boolean => {
+    const mode = readMode(path, own)
+    if (mode !== 'asIs' && mode !== 'val') return false
+    const key = path.join('.')
+    return !hasPathBelow(own, key, path) && !hasPathBelow(configured, key, path)
   }
 
   /** Whether `value` is a number under a length key: it is a length, written in px unless it is 0. */
@@ -245,31 +319,73 @@ export function createTokens<T extends object>(
   const toDeclared = (path: readonly string[], value: string | number): string =>
     isLengthValue(path, value) && value !== 0 ? `${value}px` : String(value)
 
-  const collect = (node: unknown, path: string[], found: Declared[]): void => {
-    if (path.length > 0 && isKept(path)) return
-    if (Array.isArray(node)) {
-      node.forEach((item, index) => collect(item, [...path, String(index)], found))
-    } else if (isPlainObject(node)) {
-      for (const [key, value] of Object.entries(node)) collect(value, [...path, key], found)
-    } else if (isLeaf(node)) {
-      const mode = readMode(path)
-      if (mode === 'variable' || mode === 'reference') {
-        const name = toName(path)
-        if (reportKeyword !== undefined) checkKeyword(reportKeyword, path, node, name)
-        found.push({
-          name,
-          path: path.join('.'),
-          value: toDeclared(path, node),
-          source: node,
-          isLength: isLengthValue(path, node),
-        })
+  // The objects of the walk under way, from the theme down: one met again is a cycle, and is not walked.
+  const ancestors = new Set<unknown>()
+
+  /** Tells `reportMark` of the mark `node` has, if any: it is not read. */
+  const noteMark = (node: unknown, path: readonly string[]): void => {
+    if (reportMark === undefined) return
+    const mark = readMark(node)
+    if (mark !== undefined) reportMark(path.join('.'), mark)
+  }
+
+  /** Whether the member `key` of the container at `path` is the `$modes` of the theme: data, not a token. */
+  const isModesKey = (path: readonly string[], key: string): boolean =>
+    path.length === 0 && key === MODES_KEY
+
+  /** Declares the leaf `node` at `path` if its mode writes a variable; a keyword is written as itself, and told about if a mode was asked for it. */
+  const collectLeaf = (
+    node: string | number,
+    path: string[],
+    found: Declared[],
+    own: ModeTable
+  ) => {
+    const mode = readMode(path, own)
+    if (mode !== 'variable' && mode !== 'fallback') return
+    const name = toName(path)
+    if (isKeyword(node)) {
+      if (reportKeyword !== undefined && readExplicit(path, own) !== undefined) {
+        reportKeyword(path.join('.'), node.trim().toLowerCase(), name)
       }
+      return
     }
+    found.push({
+      name,
+      path: path.join('.'),
+      value: toDeclared(path, node),
+      source: node,
+      isLength: isLengthValue(path, node),
+    })
+  }
+
+  /** Walks the items of the array `node`, each at its index. */
+  const collectArray = (node: unknown[], path: string[], found: Declared[], own: ModeTable) => {
+    ancestors.add(node)
+    node.forEach((item, index) => collect(item, [...path, String(index)], found, own))
+    ancestors.delete(node)
+  }
+
+  /** Walks the members of the object `node`, but for the `$modes` of the theme. */
+  const collectObject = (node: object, path: string[], found: Declared[], own: ModeTable) => {
+    ancestors.add(node)
+    for (const [key, value] of Object.entries(node)) {
+      if (!isModesKey(path, key)) collect(value, [...path, key], found, own)
+    }
+    ancestors.delete(node)
+  }
+
+  const collect = (node: unknown, path: string[], found: Declared[], own: ModeTable): void => {
+    if (ancestors.has(node)) return
+    noteMark(node, path)
+    if (path.length > 0 && isKept(path, own)) return
+    if (Array.isArray(node)) collectArray(node, path, found, own)
+    else if (isPlainObject(node)) collectObject(node, path, found, own)
+    else if (isLeaf(node)) collectLeaf(node, path, found, own)
   }
 
   const list = (partial: unknown): Declared[] => {
     const found: Declared[] = []
-    collect(partial, [], found)
+    collect(partial, [], found, readTable(partial))
     return found
   }
 
@@ -288,34 +404,49 @@ export function createTokens<T extends object>(
     registrations[token.name] = createPropertyRule(token, syntax)
   }
 
-  const toRef = (path: readonly string[], node: string | number): string | number => {
-    const mode = readMode(path)
+  const toRef = (
+    path: readonly string[],
+    node: string | number,
+    own: ModeTable
+  ): string | number => {
+    const mode = readMode(path, own)
     const name = toName(path)
+    if ((mode !== 'variable' && mode !== 'fallback') || isKeyword(node)) return node
     if (mode === 'variable') return `var(${name})`
-    if (mode !== 'reference') return node
     const fallback = baseDeclarations[name]
     const fallbackText = fallback === undefined ? '' : `, ${fallback}`
     return `var(${name}${fallbackText})`
   }
 
-  const toRefs = (node: unknown, path: string[]): unknown => {
-    if (path.length > 0 && isKept(path)) return node
+  const toRefs = (node: unknown, path: string[], own: ModeTable): unknown => {
+    if (ancestors.has(node)) return node
+    noteMark(node, path)
+    if (path.length > 0 && isKept(path, own)) return node
     if (Array.isArray(node)) {
-      return node.map((item, index) => toRefs(item, [...path, String(index)]))
+      ancestors.add(node)
+      const mapped = node.map((item, index) => toRefs(item, [...path, String(index)], own))
+      ancestors.delete(node)
+      return mapped
     }
     if (isPlainObject(node)) {
-      return Object.fromEntries(
-        Object.entries(node).map(([key, value]) => [key, toRefs(value, [...path, key])])
+      ancestors.add(node)
+      const mapped = Object.fromEntries(
+        Object.entries(node).map(([key, value]) => [
+          key,
+          isModesKey(path, key) ? value : toRefs(value, [...path, key], own),
+        ])
       )
+      ancestors.delete(node)
+      return mapped
     }
-    return isLeaf(node) ? toRef(path, node) : node
+    return isLeaf(node) ? toRef(path, node, own) : node
   }
 
   return {
-    refs: toRefs(theme, []) as T,
+    refs: toRefs(theme, [], baseTable) as T,
     declare,
     registrations,
-    createView: (realTheme) => toRefs(realTheme, []) as T,
+    createView: (realTheme) => toRefs(realTheme, [], readTable(realTheme)) as T,
     findNames: (wanted) =>
       baseTokens
         .filter(({ path }) => wanted.some((one) => path === one || path.startsWith(`${one}.`)))

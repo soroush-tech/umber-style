@@ -13,6 +13,10 @@ components (`ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `C
 `withStyle` (`WrappedComponent`, `StyleWrapper`, and `PropsTaking`, re-exported from the core), and the shape of a whole style (`Style`, `WebStyle`, `ServerStyle`). It re-exports the style
 types of the core that an app annotates with, `StateName` and `StateKey` of the state keys among them.
 
+`DefaultStyleOptions` carries `serverTheme`, the theme that server components read (`useTheme()`, `withTheme`,
+function styles of the server build), and `theme`, its deprecated alias that the client build still reads as
+its base theme (`@deprecated` in the JSDoc); when both are given `serverTheme` wins in the server build.
+
 ## Why it exists
 
 Every other file of the package types its API against these, and both entries re-export them

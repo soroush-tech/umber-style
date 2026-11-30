@@ -78,6 +78,12 @@ source file, the entry and every sibling module, has its sidecar next to it (`ca
 - A binding that has a server build adds the `react-server` condition ahead of `default`. The umbrella
   re-exports each binding as a subpath (`umber-style/react`, `umber-style/react-native`,
   `umber-style/vue`).
+- A test entry: the core has `@umber-style/core/testing` (`resetForTests`, which clears the one
+  configuration of the program and throws in production), and each binding re-exports it as its own
+  `./testing` (`@umber-style/react/testing`, `@umber-style/react-native/testing`,
+  `@umber-style/vue/testing`, and `umber-style/testing`). A new entry is a line in each of: the `exports`
+  map and `publishConfig.exports`, the `entry` of `tsdown.config.ts`, `ENTRIES` (and `SECONDARY_ENTRIES`
+  when its declarations name no type of the core) in `scripts/smoke-packed.mjs`, and a sidecar.
 - Export supporting **types as named** exports next to the values they describe.
 
 ---
@@ -124,7 +130,8 @@ publishable package has:
   the peer. `react-native` is an optional peer of its binding.
 - `@umber-style/core` is a `dependency` of every other publishable package but `styled` and
   `is-prop-valid`, never bundled into them: one engine is shared. `styled` depends on
-  `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too.
+  `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too, and `react`,
+  `react-native` and `vue` on `cache`, whose `createCache` they re-export.
 - A sibling in `dependencies` or `peerDependencies` is declared **`workspace:^`**, which pnpm
   publishes as `^<the sibling's version>`, so a package can be patched alone and its dependents take
   the patch within their range. `workspace:*` would publish the exact version, and a patch of one

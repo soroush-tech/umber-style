@@ -30,6 +30,12 @@ describe('the entry of @umber-style/react', () => {
       'divide',
       'add',
       'subtract',
+      'createCache',
+      'variable',
+      'fallback',
+      'val',
+      'asIs',
+      'defineTheme',
       'negate',
       'at',
     ]) {

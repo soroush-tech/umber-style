@@ -13,7 +13,7 @@ A program can load the core twice: a bundler that bundles one package and leaves
 versions in one `node_modules` tree. Module-level state is then per copy, so a name registered by one copy
 (a cache, a keyframes name, a provider context) is invisible to the other. Putting such state in a registry
 on `globalThis` keeps it common. The state that must be common is read here by `cacheRegistry.ts`,
-`keyframes.ts`, `cache.ts` and the bindings (`CacheProvider`, `ProviderScope` in React, `conditions.ts` in
+`keyframes.ts`, `cache.ts`, `configuration.ts` (the options of `configure`) and the bindings (`CacheProvider`, `ProviderScope` in React, `conditions.ts` in
 React Native, `CacheProvider` in Vue, and the `index` of `css`, `react`, `react-native` and `vue`).
 
 ## The logic

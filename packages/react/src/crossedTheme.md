@@ -59,7 +59,9 @@ flowchart TD
 ## The data
 
 - `Crossing`: `{ prefix, tokens, isBase }`. `prefix` starts the warning, `tokens` are the token options of the
-  engine of the client build (undefined before a style of the prefix is loaded: the defaults of the core),
+  engine of the client build (undefined before a style of the prefix is loaded: the defaults of the core).
+  Which values are raw is read with the `$modes` of the two themes, the one below and the crossed one (the
+  crossed theme's entries over the other's), which are in the themes and need nothing else.
   `isBase` says whether `below` is the base theme of the client build or the theme of a provider above, which
   the warning names.
 - A difference: `{ path, crossed, below }`, the dotted path from the top-level key (`breakpoints.md`).
@@ -68,6 +70,10 @@ flowchart TD
 
 ## What it guarantees
 
+- A theme that went through `defineTheme` has no symbol key (its `$modes` is a plain string-keyed object), so
+  a base theme with a part of the mode `asIs` is merged as `mergeTheme` merges, with no comparison and no
+  warning, until it has a helper that is not enumerable: that still counts, and the comparison reads the raw
+  values with the merged `$modes`.
 - A `below` with no hidden member gives what `mergeTheme` gives: no comparison and no copy (the output of a
   theme with no hidden member is the one before #81).
 - With the same raw values, a client component below a provider of the server build reads the helper of the

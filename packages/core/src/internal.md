@@ -10,6 +10,9 @@ and an app never does:
   the sheet entries as a binding makes and flattens them (`sheetEntry.ts`), the handles of a sheet made
   from a function of the theme (`themedEntry.ts`: `createThemedSheet`, `readThemedSource` and
   `rejectThemedEntries`, with the types `ThemedSheetOptions` and `ThemedSource`), and the lazy records of the default style (`lazyRecord.ts`);
+- the program's configuration: `createConfiguration`, `isSameConfiguration` and `pickServerTheme`
+  (`configuration.ts`), which the default styles of every binding use; `resetConfiguration` is not here:
+  it is the `/testing` entry's (`testing.md`);
 - the providers: the theme a provider adds and the theme below it (`themeInput.ts`, with
   `EMPTY_THEME`), the names and rules of the theme classes a provider writes itself (`theme.ts`), and the
   pieces of theme conditions (`scope.ts`, with the type `Condition`);
@@ -25,6 +28,12 @@ and an app never does:
 - what the React and React Native bindings share for class components: `createComponentWrappers`, which
   makes `withTheme` and `withStyle` with the `createElement` a binding gives it, and the types
   `ComponentWrapperOptions`, `PropsTaking` and `WrapperOwnStatics` (`createComponentWrappers.ts`);
+- what the default style of every binding shares for its configuration and its stand-ins: `createConfiguration`
+  (the rule for a second `configure`), `isSameConfiguration`, `pickServerTheme` (`configuration.ts`),
+  `createLazyFunction`, `createLazyStyled`, `defineLazyStatics` and `createDeferredThemedSheet`
+  (`lazyComponent.ts`);
+- what the browser needs to read the `$modes` of a theme that crossed as plain data, and to send them with the
+  token options: `readThemeModes` (`tokenMode.ts`);
 - `readSharedState` (`sharedState.ts`) and `hashString` (`hash.ts`).
 
 ## Why it exists

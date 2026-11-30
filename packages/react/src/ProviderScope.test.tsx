@@ -2,13 +2,22 @@ import { act, lazy, StrictMode, Suspense, use, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { at, createCache, createEngine, createMemorySheet } from '@umber-style/core'
+import {
+  asIs,
+  at,
+  createCache,
+  createEngine,
+  createMemorySheet,
+  defineTheme,
+  variable,
+} from '@umber-style/core'
 import { mergeTheme } from '@umber-style/core/internal'
 import { CacheProvider } from './CacheProvider'
 import { bindEngine as bindClient } from './createStyle'
 import { bindEngine as bindServer } from './createStyle.server'
-import { keepRootRule, ProviderScope, readPrefixStyle } from './ProviderScope'
+import { declareValues, keepRootRule, ProviderScope, readPrefixStyle } from './ProviderScope'
 import type { CacheFunction } from './serverContext'
+import type { ServerStyle } from './types'
 
 // The server build of the provider, rendered by the client build of React as a server of server
 // components renders it: its function runs, and `ProviderScope`, a client component, is real here. Each
@@ -804,6 +813,76 @@ describe('the first HTML and hydration', () => {
     expect(error).not.toHaveBeenCalled()
     expect(document.querySelector(`.${p}-scope`)).toBe(wrapper)
     expect(liveRoots()).toHaveLength(1)
+  })
+})
+
+describe('the $modes of a theme cross to the browser', () => {
+  // A theme sent as plain data keeps its `$modes`, which is data too: the browser writes the same
+  // variables and classes. A nested theme is read with the `$modes` of the base theme, which the server
+  // sends with the token options.
+  const modes = defineTheme({
+    palette: { primary: '#0000ff', text: '#111111' },
+    breakpoints: asIs(['600px']),
+    ds: asIs({ gap: 4, inner: variable({ tone: '#222222' }) }),
+  })
+  const part = { palette: { primary: '#ff0000' }, ds: { gap: 9, inner: { tone: '#333333' } } }
+
+  /** The page: an outermost provider with the theme, a nested one with a partial theme. */
+  const createApp = (style: ServerStyle<typeof modes>) =>
+    function App() {
+      return (
+        <style.ThemeProvider theme={modes}>
+          <p>outer</p>
+          <style.ThemeProvider theme={part}>
+            <b>inner</b>
+          </style.ThemeProvider>
+        </style.ThemeProvider>
+      )
+    }
+
+  it('writes in the first HTML and after hydration the variables the server wrote', async () => {
+    const engine = createEngine(modes, { prefix: p })
+    const App = createApp(bindServer(engine, requestCache))
+    vi.stubGlobal('document', undefined)
+    const html = renderToString(<App />)
+    vi.unstubAllGlobals()
+    const declarations = engine.readThemeText(modes).declarations
+    expect(declarations).toBe(
+      `--${p}-palette-primary:#0000ff;--${p}-palette-text:#111111;--${p}-ds-inner-tone:#222222;`
+    )
+    // The first HTML has the root rule of the text the engine of the server gives, and no variable for what is asIs.
+    expect(html).toContain(`:where(:root){${declarations}}`)
+    expect(html).not.toContain('breakpoints')
+    expect(html).not.toContain('ds-gap')
+    // The nested theme is read with the modes of the base theme: its rule is the one of the server.
+    expect(html).toContain(`.${engine.themeId(part)}{${engine.readThemeText(part).declarations}}`)
+    // Hydration: the same rules, the same markup and no warning.
+    document.documentElement.innerHTML = html.replace(/^<html>|<\/html>$/g, '')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await act(async () => {
+      roots.push(hydrateRoot(document.body, <App />) as unknown as Root)
+    })
+    expect(error).not.toHaveBeenCalled()
+    expect(liveRoots()).toHaveLength(1)
+    expect(liveRoots()[0]).toContain(declarations.replace(/\s+/g, ''))
+    expect(liveRoots()[0]).not.toContain('ds-gap')
+  })
+
+  it('crosses as JSON: the theme that arrives has the same $modes, and writes the same text', () => {
+    const arrived = JSON.parse(JSON.stringify(modes)) as typeof modes
+    expect(arrived.$modes).toEqual({ breakpoints: 'asIs', ds: 'asIs', 'ds.inner': 'variable' })
+    const engine = createEngine(modes, { prefix: p })
+    expect(declareValues(p, arrived, {})).toBe(engine.readThemeText(modes).declarations)
+  })
+
+  it('reads a theme with the $modes sent for the base theme, and its own over them', () => {
+    const tokens = { themeModes: { ds: 'asIs', 'ds.inner': 'variable' } }
+    expect(declareValues(p, part, tokens)).toBe(
+      `--${p}-palette-primary:#ff0000;--${p}-ds-inner-tone:#333333;`
+    )
+    expect(declareValues(p, part, {})).toContain(`--${p}-ds-gap:9;`)
+    const own = { ...part, $modes: { ds: 'variable' } }
+    expect(declareValues(p, own, tokens)).toContain(`--${p}-ds-gap:9;`)
   })
 })
 

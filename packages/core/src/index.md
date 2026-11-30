@@ -22,7 +22,7 @@ by apps by accident (issue #79).
 
 ```mermaid
 flowchart LR
-  whole["export * from at, calc, createEngine, findMissingStyles, mergeDeep, state, styleTypes, tokens, types, webStyle"]
+  whole["export * from at, calc, createEngine, findMissingStyles, defineTheme, mergeDeep, state, styleTypes, tokenMarks, tokens, types, webStyle"]
   named["named exports: alpha, cache, devChecks, extractStyles, globalStyles, keyframes, liveValue, nonceSource, scope, serialize, sheetEntry"]
   types["type-only: RegisteredSyntax, ThemedEntries, ThemedEntry, ThemeInput, umberCache types"]
   whole --> entry["index.ts"]
