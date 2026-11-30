@@ -1,8 +1,19 @@
+import { MODE_MARK } from './tokenMode'
+
 /** Whether `value` is an array, or an object made by a literal. */
 function isContainer(value: unknown): value is object {
   if (typeof value !== 'object' || value === null) return false
   const prototype = Object.getPrototypeOf(value)
   return prototype === Object.prototype || prototype === null || Array.isArray(value)
+}
+
+/**
+ * The own keys of `value` that make a view what it is: the mark of a token mode is not one. A view is
+ * what the modes already made of a theme, so a view of a marked theme and of its unmarked copy (whose
+ * modes the engine remembers) hold the same thing.
+ */
+function readKeys(value: object): (string | symbol)[] {
+  return Reflect.ownKeys(value).filter((key) => key !== MODE_MARK)
 }
 
 /** The pairs whose members are being compared, by the first of each pair. */
@@ -25,8 +36,8 @@ function compareViews(first: unknown, second: unknown, pending: PendingPairs): b
   if (first === second) return true
   if (!isContainer(first) || !isContainer(second)) return false
   if (Object.getPrototypeOf(first) !== Object.getPrototypeOf(second)) return false
-  const keys = Reflect.ownKeys(first)
-  if (keys.length !== Reflect.ownKeys(second).length) return false
+  const keys = readKeys(first)
+  if (keys.length !== readKeys(second).length) return false
   // A pair met again is a cycle: it is taken as the same here, and the members of the pair decide.
   const seconds = pending.get(first)
   if (seconds?.has(second)) return true

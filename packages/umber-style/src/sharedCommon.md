@@ -7,8 +7,10 @@ React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply`
 `SharedStyleBase<T>` (the styling of one theme shape that the web, React Native and server components
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
 `withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
-`globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, and the arithmetic helpers `multiply`, `divide`,
-`add`, `subtract`, `negate`). Types and declarations only; it is never loaded.
+`globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
+`add`, `subtract`, `negate`, the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
+`createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from
+`@umber-style/cache`). Types and declarations only; it is never loaded.
 
 ## Why it exists
 

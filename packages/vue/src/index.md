@@ -20,7 +20,8 @@ one copy reads the provider of the other (the comment says so). The umbrella pac
 flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> sh["readSharedState vue.default-style@1"]
   sh --> mem["named exports: configure, styled, ..."]
-  core["@umber-style/core"] --> h["add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource"]
+  core["@umber-style/core"] --> h["add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource, variable, fallback, val, asIs"]
+  cache["@umber-style/cache"] --> cc["createCache, UmberCache, UmberCacheOptions"]
   cp["CacheProvider.ts"] --> api["package entry"]
   cr["createStyle.ts: bindEngine, createStyle"] --> api
   df["defaultStyle.ts: createDefaultStyle, DefaultStyleOptions"] --> api
@@ -39,5 +40,7 @@ flowchart LR
 ## Decisions
 
 - The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => Theme`, `styled: Styled<Theme>`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
+- `createCache` is the function of `@umber-style/cache`, and `variable`, `fallback`, `val` and `asIs` are the
+  marks of a theme, the core's.
 - The helpers `add`, `alpha`, `at`, `divide`, `multiply`, `negate`, `state`, `subtract` are the core's, not the
   binding's. The React Native entry has its own `alpha` and calc helpers; the reason is not recorded here.

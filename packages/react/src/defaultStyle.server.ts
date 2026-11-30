@@ -1,58 +1,84 @@
-import type { ElementType } from 'react'
 import { createLazyEngine, globalStyles, keyframes, type WebStyleObject } from '@umber-style/core'
 import {
+  createConfiguration,
   createDeferredObject,
   createDeferredRecord,
-  withTagShorthands,
+  createDeferredThemedSheet,
+  pickServerTheme,
 } from '@umber-style/core/internal'
 import { bindEngine } from './createStyle.server'
 import { createWrappers } from './createWrappers'
+import { createDefaultStyled } from './defaultStyled'
 import type {
   DefaultStyleOptions,
   GlobalProps,
   ServerStyle,
   Styled,
-  StyledOptions,
   Theme,
   WebThemeProviderProps,
 } from './types'
 
 /** Makes the default styling for server components: one engine, made on first use. */
 export function createDefaultStyle() {
-  let pending: DefaultStyleOptions = {}
   let bound: ServerStyle<Theme> | undefined
+  // Counts the times the default style was bound again after other options replaced the first ones
+  // (development): the components that stand in for a styled component are made again for the new one.
+  let version = 0
+  const configuration = createConfiguration<DefaultStyleOptions>({
+    isBound: () => bound !== undefined,
+    replace: () => {
+      bound = undefined
+      version++
+    },
+  })
 
   const getStyle = (): ServerStyle<Theme> => {
     if (!bound) {
+      const pending = configuration.read()
       const engine = pending.engine ?? createLazyEngine<Theme>(pending)
-      if (pending.theme) engine.setTheme(pending.theme)
+      // The theme that server components read, which have no provider: `serverTheme`, else `theme`.
+      const base = pickServerTheme(pending)
+      if (base) engine.setTheme(base)
       bound = bindEngine(engine)
     }
     return bound
   }
 
-  /** Sets the options of the default engine, and gives it a base theme or an engine to share. Throws once the default style was used. */
+  /**
+   * Sets the options of the default engine, and the theme that server components read. Call it once, in
+   * the module that holds the theme: the same options again do nothing, and other options throw once the
+   * default style was used or configured (in development they replace the first ones, with a warning).
+   */
   function configure(options: DefaultStyleOptions): void {
-    if (bound) throw new Error('configure must be called before the default style is used.')
-    pending = options
+    configuration.set(options)
   }
 
-  // `styled.div` and the other tags are made on use, through the engine's own `styled`, when the
-  // styles are given: reading them (`Object.assign(wrapper, styled)` reads every tag) leaves `configure`
-  // open.
-  const styled = withTagShorthands(
-    ((tag: ElementType, options?: StyledOptions) =>
-      (...args: unknown[]) =>
-        (getStyle().styled(tag, options) as (...styles: unknown[]) => unknown)(
-          ...args
-        )) as unknown as Styled<Theme>
+  // `styled(...)(...)` makes a stand-in, so a module can define components before `configure` is called:
+  // the real component is made through the engine's own `styled` when it first renders.
+  const styled = createDefaultStyled(
+    () => getStyle().styled as Styled<Theme>,
+    () => version
   )
 
-  // An object sheet is made on first read, so a module can create one before `configure` is called.
+  // A sheet is made on first read, so a module can create one before `configure` is called: an object
+  // sheet is its entries, made when a key is read; a sheet of a function of the theme is a stand-in whose
+  // handles (`sheet.card`) can be read at once and whose entries are made when it is resolved.
   const StyleSheet: ServerStyle<Theme>['StyleSheet'] = {
     create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
       typeof styles === 'function'
-        ? getStyle().StyleSheet.create(styles)
+        ? createDeferredThemedSheet(
+            () =>
+              getStyle().StyleSheet.create(styles) as unknown as {
+                resolve(theme?: unknown): object
+              },
+            ['resolve'],
+            (standIn) => ({
+              readEntry: (key) =>
+                (getStyle().useStyle(standIn as never) as Record<string, unknown>)[key],
+              // The key of a handle of this build holds null, as the bound sheet's does.
+              isMerged: true,
+            })
+          )
         : createDeferredRecord(styles, () =>
             getStyle().StyleSheet.create(styles)
           )) as ServerStyle<Theme>['StyleSheet']['create'],

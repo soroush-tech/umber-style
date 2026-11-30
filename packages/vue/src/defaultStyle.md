@@ -5,49 +5,69 @@
 `createDefaultStyle()` returns the members that an app imports from the package root: `configure`,
 `getEngine`, `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `useTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`,
 `apply`, `css`, `when`, `whenScheme`, `themeClass`, `keyframes`, `globalStyles` and `Global`. Each forwards to
-a style that is made on first use.
+a style that is made on first use. A definition (`styled(...)(...)`, `StyleSheet.create`, `css`) only records:
+it makes a stand-in or a deferred value, so a module can define before `configure` runs.
 
 ## Why it exists
 
 An app imports `styled` and calls `configure({ theme, prefix, ... })` after other modules may already have
 created sheets and styled components. The engine can only be made once the options are known, so this file
 makes it lazily and records `configure`'s options until then. `index.ts` is the only caller. The core
-helpers `createLazyEngine`, `createDeferredRecord`, `createDeferredObject` and `withTagShorthands` carry the
-laziness.
+helpers `createLazyEngine`, `createDeferredRecord`, `createDeferredObject`, `createDeferredThemedSheet`,
+`createLazyStyled` and `withTagShorthands` carry the laziness, and `createConfiguration` the rule for a second
+`configure`.
 
 ## The logic
 
 ```mermaid
 flowchart TD
-  cfg["configure(options)"] --> used{"style already made?"}
-  used -->|"yes"| err["throws"]
-  used -->|"no"| pend["pending = options"]
+  cfg["configure(options)"] --> first{"configured before?"}
+  first -->|"no"| used{"style already made?"}
+  used -->|"yes"| err["throws: must be called before the default style is used"]
+  used -->|"no"| pend["options kept"]
+  first -->|"yes"| same{"same options by value?"}
+  same -->|"yes"| noop["nothing"]
+  same -->|"no"| dev{"development?"}
+  dev -->|"no"| err2["throws: configure was already called."]
+  dev -->|"yes"| repl["warn, new options, style dropped, version + 1"]
   get["getStyle"] --> b{"bound yet?"}
   b -->|"yes"| ret["the bound style"]
   b -->|"no"| eng{"pending.engine given?"}
   eng -->|"yes"| e1["use it"]
   eng -->|"no"| e2["createLazyEngine(pending)"]
-  e1 --> th{"pending.theme?"}
+  e1 --> th{"pickServerTheme(pending)?"}
   e2 --> th
   th -->|"yes"| set["engine.setTheme"]
   th -->|"no"| bd["bindEngine"]
   set --> bd
   bd --> ret
-  styled["styled(tag)(...styles)"] --> defer["engine looked up only when the styles are given"]
+  styled["styled(tag)(...styles)"] --> defer["a stand-in functional component: the real one is made on its first render"]
+  fsheet["StyleSheet.create(function)"] --> d4["a stand-in sheet: handles at once, resolve makes the real one"]
   sheet["StyleSheet.create(object)"] --> d2["deferred record"]
   stand["ThemeProvider, ThemeScope, Global"] --> d3["stand-in components that render the real one after setup"]
 ```
 
 ## The data
 
-`pending` holds the options of `configure` (`DefaultStyleOptions`: `BindingOptions<Theme>` plus an optional
-`theme`); `bound` is the style once made.
+`DefaultStyleOptions` is `BindingOptions<Theme>` plus `serverTheme` and its deprecated alias `theme`. Vue has no
+server components, so either one is the base theme that components read with no provider above (the name is
+the React binding's, so one theme module runs on both); with both, `serverTheme` wins and a development
+build warns. The options are kept by `createConfiguration`; `bound` is the style once made, and `version`
+counts the times it was dropped for other options.
 
 ## What it guarantees
 
-- `configure` throws `configure must be called before the default style is used.` once the style is made.
-- Reading `styled.div` and the other tag shorthands makes nothing; the engine is looked up only when the
-  styles are given. So `Object.assign(wrapper, styled)`, which reads every tag, leaves `configure` open.
+- `configure` is once (`configuration.md` of the core): the first call throws
+  `configure must be called before the default style is used.` once the style is made; the same options by
+  value do nothing; other options throw `configure was already called.`, except in development, where they
+  replace the first ones with a warning and the style binds again.
+- A definition binds nothing: `styled(...)(...)` returns a stand-in functional component (it declares two
+  parameters, so Vue gives it its context, and `inheritAttrs` is false) that makes the real one on its first
+  render. Its statics (`_styles`, `_tag`, `_shouldForwardProp`, `_target`) are getters that make it when
+  read, and its selector (`${Card}:hover &`) is that of its `target` with no engine; without a `target`,
+  reading it makes the real component, which binds the style.
+- Reading `styled.div` and the other tag shorthands makes nothing, so `Object.assign(wrapper, styled)`,
+  which reads every tag, leaves `configure` open.
 - An object sheet and a `css()` entry are deferred, so a module can create them before `configure`.
 - `keyframes` and `globalStyles` need no engine and work before `configure`.
 - `getEngine()` makes the style, and so ends the `configure` window.
@@ -57,5 +77,6 @@ flowchart TD
 ## Decisions
 
 - Lazy binding rather than a required `configure` call: module load order belongs to the app.
-- A function sheet (`StyleSheet.create(fn)`) is bound at once (it calls `getStyle()`), as is `useStyle`.
+- `useStyle` binds, as a hook does; a function sheet does not (a stand-in whose handles are read at once, and
+  whose key holds `null` as the bound sheet's does, because Vue merges the objects of a list).
 - `pending.engine` lets an app give an engine to share; otherwise a lazy engine is made from the options.

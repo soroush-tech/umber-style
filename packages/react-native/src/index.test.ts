@@ -43,6 +43,11 @@ describe('the entry of @umber-style/react-native', () => {
       'divide',
       'add',
       'subtract',
+      'createCache',
+      'variable',
+      'fallback',
+      'val',
+      'asIs',
       'negate',
       'at',
     ]) {

@@ -62,6 +62,59 @@ export const { styled, ThemeProvider, Global, keyframes } = createStyle(lightThe
 - A provider of a server component sends its theme to the browser as plain data. A client component below it reads that theme merged over the base theme of the client build, and takes from there what plain data cannot carry: the helpers hidden on `breakpoints`, functions (see [What crosses from the server to the browser](#what-crosses-from-the-server-to-the-browser), #81). The merge compares the raw values of the two themes, such as the sizes of `breakpoints`, before it takes a helper from below.
 - A client component that reads a token below such a provider gets the same class in the first HTML, after hydration, after a client-side navigation to its page, and on the first request of a server just started: scenario (s3) and the test of a server started for it in `e2e/tests/next-app.csp-server.spec.ts` (#71).
 
+### The theme module of the default style
+
+The files above make a style with `createStyle`. An app can import `styled` and the rest from the package instead, and configure that default style once, in a theme module. Its files in the fixture, `fixtures/next-app/app/(config)`:
+
+| File               | What it holds                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| `theme.ts`         | The theme, and the one `configure` call                                                             |
+| `server-parts.tsx` | Styled server components, defined at the top level                                                  |
+| `client-parts.tsx` | Styled client components, defined at the top level                                                  |
+| `providers.tsx`    | A `'use client'` file that imports the client components, then the theme module, above the provider |
+| `layout.tsx`       | The root layout: imports the server components, then the theme module, and renders the provider     |
+
+`theme.ts`:
+
+```ts
+import { asIs, configure } from '@umber-style/react'
+
+export const configTheme = {
+  palette: { primary: '#1b5fd1', onPrimary: '#ffffff' },
+  space: [0, 4, 8, 16],
+  breakpoints: asIs({ md: '840px' }),
+}
+
+// Server components read `serverTheme`; a page's theme is the one its outermost provider gives.
+configure({ prefix: 'cfg', serverTheme: configTheme })
+```
+
+`layout.tsx` imports the components first and the theme module after them, the order that failed a Turbopack build before 0.9.2, because a definition bound the default style and `configure` then threw. A definition binds nothing now, so the order does not matter (see [Configure once, in the theme module](react.md#configure-once-in-the-theme-module)). The theme module is imported by the two places that run the default style: the root layout, a server component, for the server components build, and the providers file, a `'use client'` file, for the client build, which renders client components on the server and in the browser:
+
+```tsx
+import { ThemeProvider } from '@umber-style/react'
+import type { ReactNode } from 'react'
+import './server-parts'
+import { configTheme } from './theme'
+import Providers from './providers'
+
+export default function ConfigLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <Providers>
+          <ThemeProvider theme={configTheme}>{children}</ThemeProvider>
+        </Providers>
+      </body>
+    </html>
+  )
+}
+```
+
+- `serverTheme` is what a server component reads with `useTheme()` (`ServerProbe` in `server-parts.tsx`). The client build does not read it: a client component reads the theme of the provider above it, and the provider of the server build sends its theme to the browser.
+- The marked part, `breakpoints`, crosses with the theme: the server sends the marked paths with it, and the browser's engine learns them before it reads the theme. The first HTML and the hydrated page have the same classes, no variable for `breakpoints` on either side, and `width: 840px` in the rule of the client component that reads it (`/config`, `e2e/helpers/config.ts`).
+- **Put the providers file above the provider of the server build.** The browser part of that provider looks the contexts of its prefix up when it renders, and the default style of the client build claims its prefix once `configure` has run, that is, once the providers file has been evaluated. With the file below the provider, a render on the server can reach the provider first, and a client component below reads no theme.
+
 ### The root layout
 
 `app/(csp-server)/layout.tsx`. The fixture's file also renders `<Hydrated />`, a marker that the tests wait for, left out here:

@@ -86,9 +86,12 @@ describe('the default style for server components', () => {
     expect(findAll(tree, 'div')[0].props.className).toMatch(/^late-/)
   })
 
-  it('throws from configure once it was used, and shares the engine it is given', () => {
+  it('throws from the first configure once it was used, and from a second one with other options', () => {
+    const used = createDefaultStyle()
+    used.getEngine()
+    expect(() => used.configure({ prefix: 'late' })).toThrow('before the default style is used')
     const { configure, getEngine } = setup()
     getEngine()
-    expect(() => configure({ prefix: 'late' })).toThrow('before the default style is used')
+    expect(() => configure({ prefix: 'late' })).toThrow('configure was already called.')
   })
 })

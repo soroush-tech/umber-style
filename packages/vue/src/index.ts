@@ -26,7 +26,21 @@ export const {
   Global,
 } = defaults
 
-export { add, alpha, at, divide, multiply, negate, state, subtract } from '@umber-style/core'
+export {
+  add,
+  alpha,
+  asIs,
+  at,
+  divide,
+  fallback,
+  multiply,
+  negate,
+  state,
+  subtract,
+  val,
+  variable,
+} from '@umber-style/core'
+export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
 export { CacheProvider } from './CacheProvider'
 export * from './createStyle'

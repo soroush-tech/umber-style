@@ -1,0 +1,144 @@
+import { createApp, defineComponent, h, type Component } from 'vue'
+import { createCache, createMemorySheet } from '@umber-style/core'
+import { readThemedSource } from '@umber-style/core/internal'
+import { createDefaultStyle } from './defaultStyle'
+
+const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
+const other = { palette: { primary: '#ff0000' }, space: { small: 8 } }
+
+declare module '@umber-style/core' {
+  interface Theme {
+    palette: { primary: string }
+    space: { small: number }
+  }
+}
+
+/** The options of a default style over a memory sheet. */
+function options(prefix: string) {
+  const sheet = createMemorySheet()
+  return {
+    sheet,
+    cache: createCache({ hasLayers: false, hasPruning: false, prefix, sheet }),
+    prefix,
+  }
+}
+
+function mount(component: Component) {
+  const element = document.createElement('div')
+  createApp(component).mount(element)
+  return element
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+describe('a module that defines before configure, in Vue', () => {
+  it('defines components, sheets, css, keyframes, global styles and selectors, then configures and renders', () => {
+    const style = createDefaultStyle()
+    const Card = style.styled('div', { target: 'card' })`
+      color: red;
+    `
+    const Dynamic = style.styled('p', { name: 'Dynamic' })(({ theme }) => ({
+      color: theme.palette.primary,
+    }))
+    const Shorthand = style.styled.span({ margin: 0 })
+    const Wrapper = style.styled(Card)({ padding: 4 })
+    const Inside = style.styled.em({ [`${Card}:hover &`]: { color: 'blue' } })
+    const themed = style.StyleSheet.create((theme) => ({ box: { color: theme.palette.primary } }))
+    const objects = style.StyleSheet.create({ box: { margin: 1 } })
+    const Handled = style.styled('strong')({ margin: 2 })
+    const entry = style.css({ padding: 8 })
+    const fade = style.keyframes({ from: { opacity: 0 } }, { label: 'fade' })
+    const reset = style.globalStyles({ body: { animation: `${fade} 1s` } })
+    expect(readThemedSource(themed.box)?.key).toBe('box')
+    expect(Object.keys(objects)).toEqual(['box'])
+    expect((Card as unknown as { inheritAttrs: boolean }).inheritAttrs).toBe(false)
+
+    // None of it bound the default style: configure still takes its options.
+    const { sheet, ...settings } = options('late')
+    style.configure({ ...settings, serverTheme: light })
+
+    const element = mount(() => [
+      h(Card),
+      h(Dynamic),
+      h(Shorthand),
+      h(Wrapper),
+      h(Inside),
+      h(Handled, { style: [themed.box, entry] }),
+      h(style.Global, { styles: reset }),
+    ])
+    for (const tag of ['div', 'p', 'span', 'em', 'strong']) {
+      expect(element.querySelector(tag)?.className).toMatch(/late-/)
+    }
+    expect(sheet.rules.join('')).toContain('.card:hover .late-')
+  })
+
+  it('has the statics other code reads, with no engine for a component with a target', () => {
+    const style = createDefaultStyle()
+    const Card = style.styled('div', { target: 'card' })({ color: 'red' })
+    expect(`${Card}`).toBe('.card')
+    expect('_styles' in Card).toBe(true)
+    style.configure(options('statics'))
+    expect([Card._tag, Card._styles, Card._target]).toEqual(['div', [{ color: 'red' }], 'card'])
+    const Plain = style.styled('div')({ color: 'red' })
+    expect(`${Plain}`).toMatch(/^\.statics-/)
+  })
+})
+
+describe('configure once, in Vue', () => {
+  it('does nothing for the same options by value, and throws for other options in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const style = createDefaultStyle()
+    const first = options('once')
+    style.configure({ prefix: 'once', cache: first.cache, serverTheme: light })
+    style.configure({
+      prefix: 'once',
+      cache: createCache({ prefix: 'once' }),
+      serverTheme: structuredClone(light),
+    })
+    style.getEngine()
+    expect(() => style.configure({ prefix: 'once', serverTheme: other })).toThrow(
+      'configure was already called.'
+    )
+  })
+
+  it('replaces the options with a warning in development, and binds again so that components apply them', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const style = createDefaultStyle()
+    const Box = style.styled('div', { name: 'Box' })({ color: 'red' })
+    style.configure(options('hot-a'))
+    expect(mount(() => h(Box)).querySelector('div')?.className).toMatch(/^hot-a-box-/)
+    style.configure(options('hot-b'))
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(mount(() => h(Box)).querySelector('div')?.className).toMatch(/^hot-b-box-/)
+  })
+})
+
+describe('serverTheme and theme in Vue', () => {
+  it('reads serverTheme as the base theme, theme as its deprecated alias, and serverTheme when both are given', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const read = (given: { serverTheme?: typeof light; theme?: typeof light }) => {
+      const style = createDefaultStyle()
+      style.configure(given)
+      let seen: unknown
+      mount(
+        defineComponent({
+          setup() {
+            seen = style.useTheme().value
+            return () => null
+          },
+        })
+      )
+      return seen
+    }
+    expect(read({ serverTheme: light })).toBe(light)
+    expect(read({ theme: other })).toBe(other)
+    expect(warn).not.toHaveBeenCalled()
+    expect(read({ serverTheme: light, theme: other })).toBe(light)
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+})

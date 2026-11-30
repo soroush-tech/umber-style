@@ -165,6 +165,11 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   `family.memory` (`tokenMode.ts`) is the marks the family has seen: every `createTokens` of the family
   (the base theme's, a provider's theme, a fallback made with no base theme) shares it, so a path marked
   once keeps its mode for every theme read after. The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
+  `readMarks()` gives that memory as plain data (dotted path to mode) and `learnMarks(marks)` teaches it
+  from such data: a server sends its theme to the browser as plain data, which has lost the marks of its
+  objects, and sends these paths with it, so the engine of the browser reads the same modes before it reads
+  the theme. A path learned that the memory did not have (or had by another mode) makes the family's tokens
+  be made again, for the engine that learned it, so a base theme read before is read again with the new modes.
 - A theme is recognised by its contents for the root rule and the view only, the work of every render of a
   provider. `themeId` and `findThemeIds` stay by object: `findThemeIds` answers which classes were made for
   that very object, and sharing them between objects of the same contents would change what it answers.

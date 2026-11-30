@@ -15,15 +15,31 @@ const style = createStyle(lightTheme, { prefix: 'umber' })
 export const { styled, ThemeProvider, useTheme, StyleSheet, useStyle, apply } = style
 ```
 
-**Direct imports** (`import { styled } from '@umber-style/react'`) are one default style that makes its engine on first use. Its theme type is the interface `Theme` of `@umber-style/core`, which you declare once, as in [Themes](themes.md). Configure it before first use:
+**Direct imports** (`import { styled } from '@umber-style/react'`) are one default style that makes its engine on first use. Its theme type is the interface `Theme` of `@umber-style/core`, which you declare once, as in [Themes](themes.md).
+
+### Configure once, in the theme module
+
+The app configures the default style once, in its theme module: one file that holds the theme and calls `configure`. Every other file imports `styled` and the rest from the package and defines its components at the top level, in any order. A definition only records what to do: `styled(...)(...)` in any form (a function, an object, a template, a tag shorthand such as `styled.div`, a component wrapped again), `StyleSheet.create` with an object or a function, `css`, `keyframes`, `globalStyles`, `withTheme` and `withStyle` bind nothing. The default style binds at the first render, the first theme read or the first `getEngine()`. So a bundler that loads the component modules before the theme module (Next.js with Turbopack, Vike's prerender) does not fail with `configure must be called before the default style is used`, which it did before 0.9.2.
 
 ```ts
-import { configure } from '@umber-style/react'
+// theme.ts, from fixtures/next-app/app/(config)/theme.ts
+import { asIs, configure } from '@umber-style/react'
 
-configure({ prefix: 'umber', theme: lightTheme })
+export const configTheme = {
+  palette: { primary: '#1b5fd1', onPrimary: '#ffffff' },
+  space: [0, 4, 8, 16],
+  breakpoints: asIs({ md: '840px' }),
+}
+
+configure({ prefix: 'cfg', serverTheme: configTheme })
 ```
 
-`configure` takes the options of `createStyle` and a `theme`. It throws if the default style has already been used.
+- **`serverTheme` is for server components.** It is the theme that `useTheme()`, `withTheme` and the function styles of the server components build read, which have no provider. The client build does not read it. `theme` is its older name: it still works, in both builds, and is deprecated; when both are given `serverTheme` wins, with a warning in development.
+- **Pages choose their theme with providers.** The outermost `ThemeProvider` is the default theme of the page, in the first HTML and in the browser. A server provider sends its theme to the browser as plain data, with the paths of it that are marked (`asIs()` and the others, see [Tokens](tokens.md#marks-in-the-theme)), so both sides write the same variables and classes.
+- **`configure` runs once.** A second call with the same options by value (the same prefix, the same cache key, a theme of the same contents, functions with the same source text) does nothing. Other options throw `configure was already called.` in production; in development they replace the first ones with a warning, and the default style binds again, so a hot reload of the theme module applies. The first call after the default style was used still throws `configure must be called before the default style is used.`. It takes the options of `createStyle` and `serverTheme`.
+- **What does bind.** Rendering a component, `useTheme()`, `getEngine()`, `apply`, `when`, `whenScheme` and `themeClass` (they return a name of the engine) use the default style, so they must run after `configure`. A component selector of a component with no `target` (`${Card}:hover &`) names its class, which depends on the engine: reading it binds the default style. Give the component a `target` and the selector is that class, with no engine. Reading the statics of a component (`Card._tag`) binds it too.
+
+The tests are `defaultStyle.definitions.test.tsx` and `defaultStyle.definitions.server.test.tsx`, and the page `/config` of the App Router fixture (`e2e/helpers/config.ts`), whose layout imports the components before the theme module.
 
 ### A library that wraps the engine
 
@@ -40,13 +56,13 @@ let isConfigured = false
 export function setUpEngine(): void {
   if (isConfigured) return
   isConfigured = true
-  configure({ prefix: 'soroush', theme: lightTheme })
+  configure({ prefix: 'soroush', serverTheme: lightTheme })
 }
 ```
 
 A library whose `package.json` says `"sideEffects": false` tells the bundler that a module can be dropped when nothing it exports is used. `import './engine'` uses nothing, so a production build may leave the module out: `configure` never runs, and nothing says so, because an unconfigured default style works, with the prefix `css` and the default options. A function that the app calls is used, so it is kept. If the library keeps a module for its side effect, list it in `sideEffects` (`"sideEffects": ["./dist/engine.js"]`).
 
-The call must also run before the first `styled(...)(...)` of the default style, because that call makes the engine with the options `configure` gave so far; `configure` throws after it. A component module that calls `styled` at its top level and is imported before the module that configures binds the default style unconfigured.
+The order of the modules no longer matters: a component module that calls `styled` at its top level and is imported before the module that configures binds nothing, so `configure` still takes its options. The call must run before the first render, theme read or `getEngine()`.
 
 In development, a component of a default style that was never configured warns once when it renders under a `CacheProvider` whose cache has another key (the `key` of `createCache`): the warning names both prefixes and these two causes. A configured style may use a cache of any key, and a cache with the key `css` is the default prefix on purpose: neither warns. See [The cache and server packages](cache-and-server.md).
 
@@ -85,7 +101,7 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 | `createStyle(theme, options?)`                             | A new style for one theme: returns everything below, plus `engine` and `cache`         |
 | `bindEngine(engine)`                                       | The same over an engine you made yourself                                              |
 | `createDefaultStyle()`                                     | Makes one default style; the direct imports are made with it                           |
-| `configure(options)`                                       | Options and base theme of the default style, before first use                          |
+| `configure(options)`                                       | Options and `serverTheme` of the default style, once, before first use                 |
 | `getEngine()`                                              | The engine of the default style                                                        |
 | `styled`, `StyleSheet`, `useStyle`, `apply`                | Styling, sheets (an object sheet needs no `useStyle`), and putting entries on elements |
 | `css`                                                      | One style made once and passed around: see [Style sheets](style-sheets.md)             |
@@ -171,7 +187,7 @@ export const ThemedCard = withTheme(withStyle(sheet)(Card))
 - **`ref` is forwarded.** In React 19 `ref` is a prop: the wrapper passes it on with the others, so it reaches the instance of a class component, or the element a function component gives its own `ref` prop to.
 - **Statics are kept.** The wrapper has the statics of the component (`Card.variant` above, static methods, symbols), but not those React reads (`defaultProps`, `propTypes`, `contextType`, `displayName`, `getDerivedStateFromProps` and the like), which the component keeps and reads itself when it renders.
 - **The display name** is `withTheme(Card)` or `withStyle(Card)`, after the component's `displayName`, else its name, else `Component`; the example above is `withTheme(withStyle(Card))`.
-- **The default style.** The direct imports `withTheme` and `withStyle` read the style when the wrapper renders: wrapping a component at module level leaves `configure` open.
+- **The default style.** The direct imports `withTheme` and `withStyle` read the style when the wrapper renders: wrapping a component at module level leaves `configure` open, as every definition does.
 - **Both builds.** In the server components build the wrappers call the plain `useTheme` and `useStyle` of that build, and use no hook and no context.
 
 `withStyle` pairs with `useStyle`: a component library that offers a `withStyles` of its own, with another signature (one entry), builds it on this one.
@@ -222,7 +238,7 @@ The package has a second build for server components, picked by the `react-serve
 
 - The context part of the binding is a client module (it has the `'use client'` directive). Whether a framework treats it as one was not checked.
 - `useTheme()` returns the real theme, merged: do not mutate it. With no provider and no base theme it returns an empty object.
-- The value of `ThemeContext` is `undefined` with no provider above, where `useTheme()` returns the base theme given to `createStyle(theme)` or `configure({ theme })` (a theme that a provider gave the engine does not count), or an empty object. Every style of one prefix shares one `ThemeContext`, as it shares the marks of the providers: two styles with one prefix see each other's providers.
+- The value of `ThemeContext` is `undefined` with no provider above, where `useTheme()` returns the base theme given to `createStyle(theme)` or `configure({ theme })` (in a server component, `configure({ serverTheme })`) (a theme that a provider gave the engine does not count), or an empty object. Every style of one prefix shares one `ThemeContext`, as it shares the marks of the providers: two styles with one prefix see each other's providers.
 - Below a provider of the server build, `useTheme()` reads the plain data of its theme only: a function or a class instance in that theme keeps the value of the theme above. See [Server rendering](server-rendering.md#what-crosses-to-the-browser).
 - Under a nested provider the DOM has one more element; a portal without `ThemeScope` sees the outer theme. See [Themes](themes.md).
 - The default style is one for the program: two copies of the package in one app share it, as they share the contexts of each prefix and of `CacheProvider` (see [How it works](how-it-works.md#two-copies-in-one-program)). A copy of 0.1.0 shares nothing.

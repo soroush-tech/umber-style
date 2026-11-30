@@ -137,7 +137,10 @@ describe('the default style', () => {
     )
     expect(seen).toBe(light)
     expect(getEngine().hasTheme).toBe(true)
-    expect(() => configure({ prefix: 'late' })).toThrow('before the default style is used')
+    expect(() => configure({ prefix: 'late' })).toThrow('configure was already called.')
+    const used = createDefaultStyle()
+    used.getEngine()
+    expect(() => used.configure({ prefix: 'late' })).toThrow('before the default style is used')
   })
 
   it('shares the engine it is configured with', () => {

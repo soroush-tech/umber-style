@@ -43,7 +43,11 @@ flowchart TD
 ```
 
 A container is an array or an object whose prototype is `Object.prototype` or `null`. The keys come from
-`Reflect.ownKeys`, so non-enumerable and symbol keys count. A data property recurses into its value; an
+`Reflect.ownKeys`, so non-enumerable and symbol keys count, except the mark of a token mode (`MODE_MARK`):
+a view is what the modes already made of a theme, so a view of a marked theme and of its unmarked copy hold
+the same thing (a theme that crossed from a server as plain data, whose modes the engine remembers). The
+mark is left out of the views and not of `isSameTheme`, which compares themes before their modes are known:
+there a marked theme and its unmarked copy make different declarations until the engine has seen the mark. A data property recurses into its value; an
 accessor property is the same only when both its `get` and its `set` are the same functions.
 
 `isSameView` starts a comparison with an empty record of pairs (`PendingPairs`: for each container of the

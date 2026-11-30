@@ -1,5 +1,6 @@
 import { type DeepPartial } from '@umber-style/core'
-import { mergeTheme } from '@umber-style/core/internal'
+import { asIs } from '@umber-style/core'
+import { mergeTheme, readMark } from '@umber-style/core/internal'
 import { mergeCrossed, type Crossing } from './crossedTheme'
 
 /** Breakpoints of `sizes` with `up(key)`, a helper that is not enumerable and closes over the sizes, as a design system makes it. */
@@ -189,5 +190,43 @@ describe('what mergeCrossed compares', () => {
     expect(copy.bare).toEqual({ width: 1 })
     expect(copy.bare).not.toBe(bare)
     expect(copy.when).toBe(when)
+  })
+})
+
+describe('mergeCrossed with the mark of a token mode', () => {
+  const marked = () => ({
+    palette: { primary: '#0000ff' },
+    breakpoints: asIs({ sm: '600px', md: '840px' }),
+    list: asIs(['a', 'b']),
+  })
+
+  it('does not count the mark as a hidden member: a marked base theme is merged as mergeTheme merges, with no comparison and no warning', () => {
+    const warn = watchWarnings()
+    const base = marked()
+    const merged = merge(base, { breakpoints: { md: '900px' }, list: ['c'] }, crossing)
+    expect(merged.breakpoints.md).toBe('900px')
+    expect(merged.list).toEqual(['c'])
+    expect(readMark(merged.breakpoints)).toBe('asIs')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('still counts a helper next to the mark, and reads the marked paths of the engine for the comparison', () => {
+    const warn = watchWarnings()
+    const base = { breakpoints: asIs(withHelpers({ sm: '600px', md: '840px' })) }
+    // The crossed theme is plain data: it lost the mark, which the engine of the client build remembers.
+    const same = merge(
+      base,
+      { breakpoints: { md: '840px' } },
+      { ...crossing, marks: { breakpoints: 'asIs' } }
+    )
+    expect(same.breakpoints.up('md')).toBe('@media (min-width:840px)')
+    expect(warn).not.toHaveBeenCalled()
+    const differs = merge(
+      base,
+      { breakpoints: { md: '900px' } },
+      { ...crossing, marks: { breakpoints: 'asIs' } }
+    )
+    expect('up' in differs.breakpoints).toBe(false)
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

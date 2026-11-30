@@ -1,4 +1,5 @@
 import { isSameView } from './sameView'
+import { asIs } from './tokenMarks'
 
 describe('isSameView', () => {
   it('is true for one value, and for plain objects and arrays with the same members', () => {
@@ -73,6 +74,12 @@ describe('isSameView', () => {
     const tail: Node = { value: 2 }
     tail.next = tail
     expect(isSameView(loop, { value: 1, next: tail })).toBe(false)
+  })
+
+  it('ignores the mark of a token mode: a view of a marked theme and of its unmarked copy are the same', () => {
+    expect(isSameView({ bp: asIs({ md: 600 }) }, { bp: { md: 600 } })).toBe(true)
+    expect(isSameView({ bp: { md: 600 } }, { bp: asIs({ md: 600 }) })).toBe(true)
+    expect(isSameView({ bp: asIs({ md: 600 }) }, { bp: asIs({ md: 700 }) })).toBe(false)
   })
 
   it('compares one object of the first view with two of the second', () => {

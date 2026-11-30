@@ -55,6 +55,7 @@ describe('the server build', () => {
       'createStyle.server.ts',
       'createWrappers.ts',
       'defaultStyle.server.ts',
+      'defaultStyled.ts',
       'index.server.ts',
       'inlineStyles.server.ts',
       'plainTheme.ts',

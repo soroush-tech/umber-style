@@ -73,6 +73,18 @@ export function createThemeProvider<T extends object>(
     ...(lengthKeys && { lengthKeys }),
     ...(modes && { modes }),
   }).theme as SentTokens
+  // The tokens as sent with the marked paths the engine has seen so far (a theme sent as plain data has
+  // lost its marks, and the browser needs them for the same variables and classes): one object for each
+  // set of marks, which a payload holds once.
+  let sentMarks: { key: string; tokens: SentTokens } | undefined
+  const readSentTokens = (): SentTokens => {
+    const marks = engine.readMarks()
+    const key = JSON.stringify(marks)
+    if (sentMarks?.key !== key) {
+      sentMarks = { key, tokens: key === '{}' ? tokens : { ...tokens, marks } }
+    }
+    return sentMarks.tokens
+  }
   // The base theme as sent, one object for each base theme.
   let sentBase: { theme: T; sent: ScopeBase } | undefined
   let hasWarned = false
@@ -127,7 +139,7 @@ export function createThemeProvider<T extends object>(
       rootId: `${prefix}-root-${hashString(rootBody)}`,
       layerOrder: cache.layerOrder,
       ...(colorScheme && { colorScheme }),
-      tokens,
+      tokens: readSentTokens(),
       properties: text.properties,
       isWhole,
       ...(base && { base }),
@@ -137,7 +149,10 @@ export function createThemeProvider<T extends object>(
   }
 
   // What `describe` made, for each theme object and the props that change it, while the base theme is the same.
-  const described = new WeakMap<object, Map<string, { base: T | undefined; theme: ScopeTheme }>>()
+  const described = new WeakMap<
+    object,
+    Map<string, { base: T | undefined; tokens: SentTokens; theme: ScopeTheme }>
+  >()
   const readDescription = (
     given: DeepPartial<T>,
     props: WebThemeProviderProps<T>,
@@ -148,8 +163,9 @@ export function createThemeProvider<T extends object>(
     const known = described.get(given) ?? new Map()
     described.set(given, known)
     let made = known.get(key)
-    if (made === undefined || made.base !== engine.givenTheme) {
-      made = { base: engine.givenTheme, theme: describe(given, props, isFirst) }
+    if (made === undefined || made.base !== engine.givenTheme || made.tokens !== readSentTokens()) {
+      const theme = describe(given, props, isFirst)
+      made = { base: engine.givenTheme, tokens: theme.tokens, theme }
       known.set(key, made)
     }
     return made.theme
@@ -175,7 +191,11 @@ export function createThemeProvider<T extends object>(
       const ids = engine.findThemeIds(given).join(' ')
       return withNonce(readNonce(), (nonce) => {
         const made = sendStyles(collectStyleTexts(engine.cache, ids), nonce)
-        const scope = createElement(ProviderScope, { prefix, given: plain }, children)
+        const scope = createElement(
+          ProviderScope,
+          { prefix, given: plain, tokenMarks: readSentTokens().marks },
+          children
+        )
         return createElement(Fragment, null, ...stamped, ...made, scope)
       })
     }

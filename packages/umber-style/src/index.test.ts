@@ -71,6 +71,16 @@ describe('the entries of umber-style', () => {
         expect(binding).toHaveProperty(name)
       }
     }
+    // The marks of a theme and the cache of a page, in every binding and in the server build, from one place.
+    for (const binding of [react, reactNative, reactServer, vue]) {
+      for (const name of ['createCache', 'variable', 'fallback', 'val', 'asIs']) {
+        expect(binding).toHaveProperty(name)
+      }
+    }
+    expect(react.createCache).toBe(vue.createCache)
+    expect(react.createCache).toBe(reactNative.createCache)
+    expect(react.createCache).toBe(reactServer.createCache)
+    expect(react.asIs).toBe(root.asIs)
     expect(String(react.alpha('red', 0.5))).toBe('color-mix(in srgb, red 50%, transparent)')
     expect(react.alpha('red', 1)).toBe('red')
     expect(reactNative.alpha('#fff', 1)).toBe('#fff')

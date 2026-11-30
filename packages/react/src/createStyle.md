@@ -57,7 +57,8 @@ flowchart TD
 ## What it guarantees
 
 - Every style of one prefix shares the same theme contexts (`readPrefixStyle`), so providers and readers of
-  two styles with the same prefix agree.
+  two styles with the same prefix agree. The engine of a style also learns the marked paths that providers
+  of the server build sent for the prefix before it was made (`readSharedContexts`).
 - `useStyle` reads the provided cache and the view first for every sheet, so a component's hooks never change.
 - Under a `CacheProvider` the entries of `useStyle` are adopted into that cache; `apply` makes its class in the
   cache of the entries (`findEntryCache`), else the engine's.

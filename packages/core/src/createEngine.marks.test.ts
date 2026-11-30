@@ -107,6 +107,45 @@ describe('a mark in a nested provider theme and in a merge', () => {
   })
 })
 
+describe('the marked paths of an engine, as plain data', () => {
+  it('gives the paths it has seen marked, and teaches another engine, whose themes then read the same modes', () => {
+    const theme = {
+      palette: { primary: '#111' },
+      ds: asIs({ gap: 1, inner: variable({ color: '#222' }) }),
+    }
+    const { engine } = setup(theme)
+    expect(engine.readMarks()).toEqual({ ds: 'asIs', 'ds.inner': 'variable' })
+    // What crossed from a server as plain data has lost its marks.
+    const plain = JSON.parse(JSON.stringify(theme)) as typeof theme
+    const lost = setup(plain).engine
+    expect(lost.readThemeText(plain).names).toEqual([
+      '--m-palette-primary',
+      '--m-ds-gap',
+      '--m-ds-inner-color',
+    ])
+    const learned = setup(plain).engine
+    learned.learnMarks(engine.readMarks())
+    expect(learned.readThemeText(plain).names).toEqual([
+      '--m-palette-primary',
+      '--m-ds-inner-color',
+    ])
+    expect(learned.createThemeView(plain).ds.gap).toBe(1)
+    expect(learned.createThemeView(plain).ds.inner.color).toBe('var(--m-ds-inner-color)')
+  })
+
+  it('makes the tokens again for the base theme when it learns a mark it did not have', () => {
+    const plain = { palette: { primary: '#111' }, ds: { gap: 1 } }
+    const { engine } = setup(plain)
+    expect(engine.refs.ds.gap).toBe('var(--m-ds-gap)')
+    engine.learnMarks({ ds: 'asIs' })
+    expect(engine.refs.ds.gap).toBe(1)
+    // A mark it knows already changes nothing.
+    engine.learnMarks({ ds: 'asIs' })
+    expect(engine.refs.ds.gap).toBe(1)
+    expect(engine.readMarks()).toEqual({ ds: 'asIs' })
+  })
+})
+
 describe('a mark is no key', () => {
   it('shows in no key of a theme, in no JSON and in no variable', () => {
     const theme = { palette: variable({ primary: '#111' }), ds: asIs({ gap: 1 }) }

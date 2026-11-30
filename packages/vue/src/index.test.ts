@@ -28,6 +28,11 @@ describe('the entry of @umber-style/vue', () => {
       'divide',
       'add',
       'subtract',
+      'createCache',
+      'variable',
+      'fallback',
+      'val',
+      'asIs',
       'negate',
     ]) {
       expect(entry).toHaveProperty(name)

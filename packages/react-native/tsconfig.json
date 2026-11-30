@@ -19,6 +19,7 @@
     // tsconfig.defaultStyle.json.
     "src/augmentation.test.tsx",
     "src/index.test.ts",
-    "src/defaultStyle.test.tsx"
+    "src/defaultStyle.test.tsx",
+    "src/defaultStyle.definitions.test.tsx"
   ]
 }

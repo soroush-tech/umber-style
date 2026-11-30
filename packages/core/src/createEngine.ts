@@ -25,7 +25,7 @@ import { callCheckedStyle, createStyleArgument, isStyleFunction, splitLeading } 
 import { createReferenceGuard } from './referenceKeys'
 import { isSameView } from './sameView'
 import { createThemeMemo } from './sameTheme'
-import { createTokenMemory, type TokenMemory } from './tokenMode'
+import { createTokenMemory, learnMarks, readMarks, type TokenMemory } from './tokenMode'
 import { createThemeClass, declareRootTheme, toDeclarationText } from './theme'
 import {
   createTokens,
@@ -130,6 +130,17 @@ export interface Engine<T> {
   readonly refs: T
   /** The token options of the engine, with the prefix of its cache: what names the variables of a theme and decides which values are tokens. */
   readonly tokenOptions: Readonly<TokenOptions>
+  /**
+   * The paths of the themes that the engines of this one's family have seen marked (`variable()`,
+   * `fallback()`, `val()`, `asIs()`), by dotted path, each with its mode: what a program that rebuilds a
+   * theme from plain data (a server sending its theme to the browser) hands on with it.
+   */
+  readMarks(): Readonly<Record<string, string>>
+  /**
+   * Makes the engines of this one's family know the marked paths of `marks` (what `readMarks` gave), as if
+   * they had seen a theme marked there. A path keeps its mode for every theme read after it.
+   */
+  learnMarks(marks: Readonly<Record<string, string>>): void
   /**
    * The view of `realTheme`: each token is a var(--name) reference, every other part (breakpoints,
    * functions, other objects) is taken from `realTheme`. Made once for each theme object; a view that is
@@ -903,6 +914,13 @@ function createFamilyEngine<T extends object>(
       return readTokens().refs
     },
     tokenOptions,
+    readMarks: () => readMarks(family.memory),
+    learnMarks: (marks) => {
+      if (!learnMarks(family.memory, marks)) return
+      // The tokens made so far were made without these marks.
+      family.tokens.clear()
+      tokensTheme = undefined
+    },
     scopeClass,
     keyframes,
     insertKeyframes: cache.insertKeyframes,

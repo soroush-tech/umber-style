@@ -59,6 +59,8 @@ interface WebSheet<S extends SheetStyles> extends SheetDefinition<S, SheetEntry>
 function readSharedContexts<T>(engine: Engine<T>): ThemeContexts<T> {
   const shared = readPrefixStyle(engine.cache.prefix)
   shared.holder ??= engine
+  // The marked paths that providers of the server build sent before this style was made.
+  engine.learnMarks(shared.marks)
   return shared.contexts as ThemeContexts<T>
 }
 

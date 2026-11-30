@@ -124,7 +124,8 @@ publishable package has:
   the peer. `react-native` is an optional peer of its binding.
 - `@umber-style/core` is a `dependency` of every other publishable package but `styled` and
   `is-prop-valid`, never bundled into them: one engine is shared. `styled` depends on
-  `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too.
+  `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too, and `react`,
+  `react-native` and `vue` on `cache`, whose `createCache` they re-export.
 - A sibling in `dependencies` or `peerDependencies` is declared **`workspace:^`**, which pnpm
   publishes as `^<the sibling's version>`, so a package can be patched alone and its dependents take
   the patch within their range. `workspace:*` would publish the exact version, and a patch of one

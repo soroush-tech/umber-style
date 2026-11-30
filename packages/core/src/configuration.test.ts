@@ -1,0 +1,157 @@
+import {
+  createConfiguration,
+  isSameConfiguration,
+  pickServerTheme,
+  type ConfigurationHooks,
+} from './configuration'
+import { asIs } from './tokenMarks'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+describe('isSameConfiguration', () => {
+  it('is true for the same values, objects of the same contents and lists', () => {
+    expect(isSameConfiguration({}, {})).toBe(true)
+    expect(
+      isSameConfiguration(
+        {
+          prefix: 'a',
+          theme: { palette: { primary: '#000' }, space: [0, 4] },
+          modes: { x: 'val' },
+        },
+        { prefix: 'a', theme: { palette: { primary: '#000' }, space: [0, 4] }, modes: { x: 'val' } }
+      )
+    ).toBe(true)
+  })
+
+  it('is false for another value, other keys, another length or an object against a list', () => {
+    expect(isSameConfiguration({ prefix: 'a' }, { prefix: 'b' })).toBe(false)
+    expect(isSameConfiguration({ prefix: 'a' }, { theme: {} })).toBe(false)
+    expect(isSameConfiguration({ prefix: 'a' }, { prefix: 'a', theme: {} })).toBe(false)
+    expect(isSameConfiguration({ space: [0, 4] }, { space: [0, 4, 8] })).toBe(false)
+    expect(isSameConfiguration({ space: [] }, { space: {} })).toBe(false)
+    expect(isSameConfiguration({ space: [0] }, { space: 0 })).toBe(false)
+  })
+
+  it('leaves out a key that holds undefined', () => {
+    expect(isSameConfiguration({ prefix: 'a', theme: undefined }, { prefix: 'a' })).toBe(true)
+  })
+
+  it('compares a function by its source text', () => {
+    const make = () => (props: { x: number }) => props.x + 1
+    const other = () => (props: { x: number }) => props.x + 2
+    expect(isSameConfiguration({ f: make() }, { f: make() })).toBe(true)
+    expect(isSameConfiguration({ f: make() }, { f: other() })).toBe(false)
+    expect(isSameConfiguration({ f: make() }, { f: 1 })).toBe(false)
+  })
+
+  it('compares a cache by its key, and any other object that is no literal by identity', () => {
+    expect(
+      isSameConfiguration({ cache: { prefix: 'k' } }, { cache: { prefix: 'k', other: 1 } })
+    ).toBe(true)
+    expect(isSameConfiguration({ cache: { prefix: 'k' } }, { cache: { prefix: 'j' } })).toBe(false)
+    const engine = new Map()
+    expect(isSameConfiguration({ engine }, { engine })).toBe(true)
+    expect(isSameConfiguration({ engine }, { engine: new Map() })).toBe(false)
+  })
+
+  it('reads the mark of a theme: a marked theme is not the same as an unmarked copy', () => {
+    const marked = () => ({ theme: { bp: asIs({ md: 600 }) } })
+    expect(isSameConfiguration(marked(), marked())).toBe(true)
+    expect(isSameConfiguration(marked(), { theme: { bp: { md: 600 } } })).toBe(false)
+  })
+
+  it('ends the walk of a theme that refers to itself', () => {
+    const first: Record<string, unknown> = { a: 1 }
+    first.self = first
+    const second: Record<string, unknown> = { a: 1 }
+    second.self = second
+    expect(isSameConfiguration({ theme: first }, { theme: second })).toBe(true)
+  })
+})
+
+/** A configuration over hooks that count what they are asked. */
+function setup(isBound = false) {
+  const hooks: ConfigurationHooks = { isBound: () => isBound, replace: vi.fn() }
+  const configuration = createConfiguration<{ prefix?: string; theme?: object }>(hooks)
+  return { hooks, configuration }
+}
+
+describe('createConfiguration', () => {
+  it('holds no options until configure, then the options given', () => {
+    const { configuration } = setup()
+    expect(configuration.read()).toEqual({})
+    expect(configuration.isConfigured).toBe(false)
+    configuration.set({ prefix: 'a' })
+    expect(configuration.read()).toEqual({ prefix: 'a' })
+    expect(configuration.isConfigured).toBe(true)
+  })
+
+  it('throws on the first call once the style is bound', () => {
+    const { configuration } = setup(true)
+    expect(() => configuration.set({ prefix: 'a' })).toThrow(
+      'configure must be called before the default style is used.'
+    )
+    expect(configuration.isConfigured).toBe(false)
+  })
+
+  it('does nothing for the same options by value, in any environment', () => {
+    for (const env of ['production', 'development', 'test']) {
+      vi.stubEnv('NODE_ENV', env)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { configuration, hooks } = setup()
+      configuration.set({ prefix: 'a', theme: { x: 1 } })
+      expect(() => configuration.set({ prefix: 'a', theme: { x: 1 } })).not.toThrow()
+      expect(warn).not.toHaveBeenCalled()
+      expect(hooks.replace).not.toHaveBeenCalled()
+    }
+  })
+
+  it('throws "configure was already called." for other options in production and in test', () => {
+    for (const env of ['production', 'test']) {
+      vi.stubEnv('NODE_ENV', env)
+      const { configuration, hooks } = setup()
+      configuration.set({ prefix: 'a' })
+      expect(() => configuration.set({ prefix: 'b' })).toThrow('configure was already called.')
+      expect(configuration.read()).toEqual({ prefix: 'a' })
+      expect(hooks.replace).not.toHaveBeenCalled()
+    }
+  })
+
+  it('replaces the options with one warning in development, and lets the style bind again', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { configuration, hooks } = setup()
+    configuration.set({ prefix: 'a' })
+    configuration.set({ prefix: 'b' })
+    expect(configuration.read()).toEqual({ prefix: 'b' })
+    expect(hooks.replace).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toMatch(/configure was called again with other options/)
+  })
+})
+
+describe('pickServerTheme', () => {
+  it('gives serverTheme, else its deprecated alias theme, else nothing', () => {
+    const serverTheme = { a: 1 }
+    const theme = { a: 2 }
+    expect(pickServerTheme({ serverTheme })).toBe(serverTheme)
+    expect(pickServerTheme({ theme })).toBe(theme)
+    expect(pickServerTheme({})).toBeUndefined()
+  })
+
+  it('prefers serverTheme when both are given, and warns in development only', () => {
+    const serverTheme = { a: 1 }
+    const theme = { a: 2 }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(pickServerTheme({ serverTheme, theme })).toBe(serverTheme)
+    expect(warn).not.toHaveBeenCalled()
+    vi.stubEnv('NODE_ENV', 'development')
+    expect(pickServerTheme({ serverTheme, theme })).toBe(serverTheme)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toMatch(/both serverTheme and theme/)
+  })
+})

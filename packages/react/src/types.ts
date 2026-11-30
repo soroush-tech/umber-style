@@ -137,9 +137,25 @@ export type Interpolation<Props = unknown, T = Theme> = CoreInterpolation<Props,
 /** The options of `createStyle(theme, options)`: those of the engine it makes, or the engine to use, and the server options. */
 export interface StyleOptions<T = never> extends BindingOptions<T>, ServerStyleOptions {}
 
-/** The options of `configure()`: those of `StyleOptions` for the engine of the default style, and its base theme. */
+/**
+ * The options of `configure()`: those of `StyleOptions` for the engine of the default style, and the
+ * theme that server components read. Call it once, in the module that holds the app's theme; a second
+ * call with the same options does nothing, and with other options throws in production and replaces the
+ * first ones, with a warning, in development.
+ */
 export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleOptions {
-  /** The base theme, for an app that has no provider at all. */
+  /**
+   * The theme that server components read, which have no provider: `useTheme()`, `withTheme` and the
+   * function styles of the server build get it. The client build does not read it: a page's theme is the
+   * one its outermost `ThemeProvider` gives. When `theme` is given too, `serverTheme` wins, with a
+   * warning in development.
+   */
+  serverTheme?: Theme
+  /**
+   * The base theme, for an app that has no provider at all.
+   * @deprecated Give `serverTheme` for server components, and a `ThemeProvider` for the theme of a page.
+   * It still sets the base theme of both builds.
+   */
   theme?: Theme
 }
 

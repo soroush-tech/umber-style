@@ -19,9 +19,24 @@ export { readPageNonce } from './documentNonce'
 export { createNonceAttribute } from './extractStyles'
 export { hashString } from './hash'
 export { readKeyframesSteps } from './keyframes'
+export {
+  createConfiguration,
+  isSameConfiguration,
+  pickServerTheme,
+  type Configuration,
+  type ConfigurationHooks,
+} from './configuration'
+export {
+  createDeferredThemedSheet,
+  createLazyFunction,
+  createLazyStyled,
+  defineLazyStatics,
+  type LazyFunction,
+} from './lazyComponent'
 export { createDeferredObject, createDeferredRecord, createLazyRecord } from './lazyRecord'
 export { createLiveValue, declareLiveValue, writeLiveValue, type LiveRule } from './liveValue'
 export { readNonceSource } from './nonceSource'
+export { createMarkMemory, MODE_MARK, readMark } from './tokenMode'
 export { createThemeGuard, type ThemeGuard } from './referenceKeys'
 export { createGlobalMarker, type GlobalMarker } from './scanHtml'
 export {

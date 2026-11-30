@@ -57,6 +57,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
+    "@umber-style/cache": "workspace:^",
     "@umber-style/core": "workspace:^"
   },
   "peerDependencies": {

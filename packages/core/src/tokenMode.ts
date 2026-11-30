@@ -37,19 +37,50 @@ export function isContainer(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null || Array.isArray(value)
 }
 
-/** The mode `node` is marked with, or undefined. */
-function readMark(node: unknown): CurrentMode | undefined {
+/** The mode `node` is marked with, or undefined: only an array or a plain object is read. */
+export function readMark(node: unknown): CurrentMode | undefined {
   return isContainer(node) ? (node as { [MODE_MARK]?: CurrentMode })[MODE_MARK] : undefined
+}
+
+/** Keeps `mode` as the mode of `path`, and the paths above it. */
+function rememberMark(memory: TokenMemory, path: readonly string[], mode: CurrentMode): void {
+  memory.marks.set(path.join('.'), mode)
+  for (let length = 1; length < path.length; length++) {
+    memory.parents.add(path.slice(0, length).join('.'))
+  }
 }
 
 /** Keeps the mark of `node`, if it has one, as the mode of `path`, and the paths above it. */
 export function learnMark(memory: TokenMemory, path: readonly string[], node: unknown): void {
   const mode = readMark(node)
-  if (mode === undefined) return
-  memory.marks.set(path.join('.'), mode)
-  for (let length = 1; length < path.length; length++) {
-    memory.parents.add(path.slice(0, length).join('.'))
+  if (mode !== undefined) rememberMark(memory, path, mode)
+}
+
+/** The marked paths of `memory` as plain data: the dotted path of each, and its mode. */
+export function readMarks(memory: TokenMemory): Record<string, CurrentMode> {
+  return Object.fromEntries(memory.marks)
+}
+
+/**
+ * Keeps the marked paths of `marks` (what `readMarks` gave, perhaps in another program) in `memory`:
+ * those it does not know yet, and those it knows by another mode. Gives whether it changed.
+ */
+export function learnMarks(memory: TokenMemory, marks: Readonly<Record<string, string>>): boolean {
+  let isChanged = false
+  for (const [key, mode] of Object.entries(marks)) {
+    const current = toCurrentMode(mode as TokenMode)
+    if (memory.marks.get(key) === current) continue
+    rememberMark(memory, key === '' ? [] : key.split('.'), current)
+    isChanged = true
   }
+  return isChanged
+}
+
+/** A memory that holds the marked paths of `marks`: what a walk of a theme that lost its marks (plain data) reads. */
+export function createMarkMemory(marks: Readonly<Record<string, string>> = {}): TokenMemory {
+  const memory = createTokenMemory()
+  learnMarks(memory, marks)
+  return memory
 }
 
 /** Whether a container inside `node` (not `node` itself) has a mark; `seen` holds the containers met, so a cycle ends the walk. */

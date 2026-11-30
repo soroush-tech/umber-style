@@ -39,6 +39,8 @@ import type {
   StyleWrapper,
   Theme,
   ThemeProviderProps,
+  UmberCache,
+  UmberCacheOptions,
   WrappedComponent,
 } from '@umber-style/react'
 import type {
@@ -318,6 +320,20 @@ export declare function at<K extends NestedKey>(key: K, style: WebNested): Recor
  * binding follows the state of the component.
  */
 export declare function state(name: StateName): StateKey
+export type { UmberCache, UmberCacheOptions }
+/**
+ * Makes the cache of a page or a subtree, keyed by `options.key`: the engine's cache with the members a
+ * server-rendering set-up reads. The same function as `createCache` of `@umber-style/cache`.
+ */
+export declare function createCache(options: UmberCacheOptions): UmberCache
+/** Marks an object of a theme, and everything under it until a deeper mark, as `variable`: every token is a custom property, which is also the mode with no mark. Gives back the same object. */
+export declare function variable<T extends object>(value: T): T
+/** Marks an object of a theme, and everything under it until a deeper mark, as `fallback`: a custom property read with the base value as the fallback of `var()`. Gives back the same object. */
+export declare function fallback<T extends object>(value: T): T
+/** Marks an object of a theme, and everything under it until a deeper mark, as `val`: the real value is written in the rules, and no variable is declared. Gives back the same object. */
+export declare function val<T extends object>(value: T): T
+/** Marks an object of a theme, and everything under it until a deeper mark, as `asIs`: the engine never writes it, so breakpoints, settings and functions stay as they are. Gives back the same object. */
+export declare function asIs<T extends object>(value: T): T
 /** A percentage: `'50%'`. */
 export type SharedPercent = `${number}%`
 

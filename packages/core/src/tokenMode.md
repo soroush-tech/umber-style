@@ -40,6 +40,12 @@ is the empty path. `parents` holds the paths above each marked path (the root le
 
 ## What it guarantees
 
+- `readMarks(memory)` gives the marked paths as plain data (dotted path to mode), and `learnMarks(memory,
+  marks)` keeps such data in a memory (the old mode names read as the new ones) and says whether it changed;
+  `createMarkMemory(marks)` is a memory made from it. They are how marks cross where a theme is sent as
+  plain data (`Engine.readMarks`, `Engine.learnMarks`, the browser part of a provider of the server build).
+- `readMark(node)` is the one reader of the symbol, exported to `internal` so that nothing duplicates it
+  (`crossedTheme.ts` of the React binding uses it to tell a mark from a helper).
 - `toCurrentMode` reads `reference`, `inline` and `raw` as `fallback`, `val` and `asIs`, and any other
   mode as itself.
 - A memory only grows; a path marked again takes the mark seen last.

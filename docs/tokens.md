@@ -235,6 +235,8 @@ A library or an app that adds a part to a theme marks that part, so the mode is 
 - A mark goes on an object or an array. `val(3)` or `asIs('red')` throws a `TypeError` that names the mark and says to use `modes`: a single number or string takes its mode from `modes`, by its path. A frozen object cannot be marked: mark it before it is frozen, or mark a copy.
 - The most specific path wins first: a mark on `ds.inner` beats an entry of `modes` on `ds`. On one path an entry of `modes` beats a mark, and a mark beats `rawKeys`. A mark on the whole theme covers every key, a key of `rawKeys` included.
 
+- A server sends the theme of its provider to the browser as plain data, which has lost the marks of its objects (the provider of a server component of React). The paths that are marked go with it, as a map of dotted path to mode, and the engine of the browser learns them before it reads the theme: the first HTML and the hydrated page make the same variables and classes. See [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser).
+
 ### The `modes` option
 
 The `modes` option gives the mode by dotted theme path, for a single value or for a theme that is not yours to mark. The most specific path wins: a path on a leaf beats one on its parent, which beats the top-level key. `rawKeys` means `asIs` for those top-level keys and still works; an entry in `modes` beats it.

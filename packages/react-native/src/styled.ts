@@ -66,6 +66,13 @@ function joinItems<T>(lists: readonly (readonly T[])[]): T[] {
   return [...new Set(lists.flat())]
 }
 
+/** Throws the `TypeError` of a tag name: `styled` on React Native takes a component. */
+export function assertNativeTag(tag: ElementType): asserts tag is Exclude<ElementType, string> {
+  if (typeof tag === 'string') {
+    throw new TypeError(`styled needs a component on React Native, not the tag "${tag}".`)
+  }
+}
+
 /**
  * Makes `styled` for React Native. Its object styles are registered with the platform StyleSheet
  * once, when the component is made; its function styles are computed with the real theme, which
@@ -99,9 +106,7 @@ export function createStyled<T>(
   // What a component given a handle of a sheet in `style` renders through.
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
   const styled = (tag: ElementType, options: StyledOptions = {}) => {
-    if (typeof tag === 'string') {
-      throw new TypeError(`styled needs a component on React Native, not the tag "${tag}".`)
-    }
+    assertNativeTag(tag)
     const { shouldForwardProp: shouldForward } = options
     const settings: NativeSettings = {
       remBase,

@@ -28,7 +28,18 @@ export const {
   Global,
 } = defaults
 
-export { at, state, type Register, type StateKey, type StateName } from '@umber-style/core'
+export {
+  asIs,
+  at,
+  fallback,
+  state,
+  val,
+  variable,
+  type Register,
+  type StateKey,
+  type StateName,
+} from '@umber-style/core'
+export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
 export { CacheProvider } from './CacheProvider'
 export * from './alpha'

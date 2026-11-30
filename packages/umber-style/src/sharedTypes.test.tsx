@@ -8,9 +8,12 @@ import { expectTypeOf } from 'vitest'
 import {
   add,
   apply,
+  asIs,
   at,
+  createCache,
   createStyle,
   divide,
+  fallback,
   Global,
   globalStyles,
   keyframes,
@@ -20,11 +23,15 @@ import {
   styled,
   subtract,
   useStyle,
+  val,
+  variable,
   type GlobalStyles,
   type SharedEntry,
   type SharedStyled,
   type SharedStyleObject,
   type Theme,
+  type UmberCache,
+  type UmberCacheOptions,
   type WebNested,
   type WebStyleObject as SharedWebStyle,
 } from 'umber-style/react'
@@ -261,5 +268,20 @@ describe('keyframes, globalStyles and Global in shared code', () => {
         <Box id="animated" />
       </>
     )
+  })
+})
+
+describe('the marks of a theme and the cache of a page, from umber-style/react', () => {
+  it('gives back the type of the object it marks, and makes a cache from a key', () => {
+    const settings = { depth: 3, label: 'x' }
+    for (const mark of [variable, fallback, val, asIs]) {
+      const marked = mark(settings)
+      expectTypeOf(marked).toEqualTypeOf<{ depth: number; label: string }>()
+      expect(marked).toBe(settings)
+    }
+    const cache = createCache({ key: 'shared' })
+    expectTypeOf(cache).toEqualTypeOf<UmberCache>()
+    expect(cache.key).toBe('shared')
+    expectTypeOf<UmberCacheOptions['key']>().toEqualTypeOf<string>()
   })
 })

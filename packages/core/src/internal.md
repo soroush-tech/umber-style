@@ -25,6 +25,12 @@ and an app never does:
 - what the React and React Native bindings share for class components: `createComponentWrappers`, which
   makes `withTheme` and `withStyle` with the `createElement` a binding gives it, and the types
   `ComponentWrapperOptions`, `PropsTaking` and `WrapperOwnStatics` (`createComponentWrappers.ts`);
+- what the default style of every binding shares for its configuration and its stand-ins: `createConfiguration`
+  (the rule for a second `configure`), `isSameConfiguration`, `pickServerTheme` (`configuration.ts`),
+  `createLazyFunction`, `createLazyStyled`, `defineLazyStatics` and `createDeferredThemedSheet`
+  (`lazyComponent.ts`);
+- what the browser needs to read the marks of a theme that crossed as plain data: `MODE_MARK`, `readMark` and
+  `createMarkMemory` (`tokenMode.ts`);
 - `readSharedState` (`sharedState.ts`) and `hashString` (`hash.ts`).
 
 ## Why it exists

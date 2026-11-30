@@ -141,7 +141,7 @@ entry leaves with its theme object, and a component has at most 16 for each them
 
 ## Decisions
 
-- No string tags: a native app has no `div`. The error names the tag.
+- No string tags: a native app has no `div`. The error names the tag (`assertNativeTag`, which the default style calls at definition, before it records anything).
 - Four component shapes, and a fifth for kept hover and focus, rather than one with all the hooks, so unused
   features cost nothing.
 - Function styles are given the theme `useTheme` reads: the native theme (lengths are numbers). The functions of an

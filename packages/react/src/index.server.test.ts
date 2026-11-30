@@ -27,6 +27,11 @@ describe('the server entry of @umber-style/react', () => {
       'divide',
       'add',
       'subtract',
+      'createCache',
+      'variable',
+      'fallback',
+      'val',
+      'asIs',
       'negate',
       'at',
     ]) {

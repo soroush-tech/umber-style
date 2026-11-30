@@ -71,6 +71,12 @@ flowchart TD
 - **Contents, compared, rather than a hash or a fingerprint of the theme.** A theme holds functions and
   class instances under raw keys, which no text form tells apart, and may hold cycles. A comparison with
   identity first stops at the first difference.
+- **The mark of a token mode is part of the contents.** A marked theme and its unmarked copy are two themes
+  (`ownKeys` counts the symbol). Until the engine has seen the mark, the two declare other variables, so
+  taking them as one would hand the engine the copy that was seen first, with the modes of that one. Once the
+  engine knows the path (guarantee B of `tokenMode.md`) the two make the same classes (no second theme
+  class) and the same views, which `isSameView` takes as one (`sameView.md`): what a re-render could notice
+  is the copy's own identity, nothing in the output.
 - **Order of keys is part of the contents.** Two themes with the same members in another order declare
   their variables in another order, so their root rules have other names: they are not the same.
 - **Writable and configurable are not compared.** No output depends on them, and a spread copy of a frozen
