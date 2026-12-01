@@ -1,9 +1,10 @@
 import { createElement, type ReactElement, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { DirectionContext } from '@umber-style/react-native'
 
 /** The props of `Direction` on React Native. */
 export interface DirectionProps {
-  /** The direction of the layout of what it holds: the `direction` style of its `View`. */
+  /** The direction of what it holds: the `direction` style of its `View`, and what the binding tells the plugin. */
   readonly dir: 'ltr' | 'rtl'
   /** What is laid out in that direction. */
   readonly children?: ReactNode
@@ -14,9 +15,15 @@ const DIRECTIONS = StyleSheet.create({ ltr: { direction: 'ltr' }, rtl: { directi
 
 /**
  * What it holds laid out in one direction: a `View` whose style is `{ direction }`, which the platform
- * applies to the layout of that subtree at once. React Native has no CSS, so `rtl()` and `dir()` do not run
- * there; the direction of the whole app is the platform's (`I18nManager`).
+ * applies to the layout of that subtree at once, and the `DirectionContext` of the binding, which tells
+ * `rtl()` of `configure` the direction to flip what the platform does not mirror (and to resolve `dir()`).
+ * A `Direction` inside another sets its own subtree. The direction of the whole app is the platform's
+ * (`I18nManager`).
  */
 export function Direction({ dir, children }: DirectionProps): ReactElement {
-  return createElement(View, { style: DIRECTIONS[dir] }, children)
+  return createElement(
+    DirectionContext.Provider,
+    { value: dir },
+    createElement(View, { style: DIRECTIONS[dir] }, children)
+  )
 }

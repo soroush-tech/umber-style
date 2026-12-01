@@ -10,61 +10,28 @@ import { flipTranslate, flipTranslateProperty } from './translate'
 import { flipUrls } from './urls'
 
 export type { CachePlugin } from '@umber-style/core'
+import { transformNativeStyle, type NativeDirectionName } from './nativeFlips'
+import { createName, readSwitches, type RtlOptions } from './switches'
+
 export { dir, type DirValues } from './dir'
+export type { RtlOptions } from './switches'
 
 /** The condition of a declaration as it is written, for left to right. */
 const LTR = ':dir(ltr)'
 /** The condition of a declaration flipped, for right to left. */
 const RTL = ':dir(rtl)'
 
-/** Which kinds of declaration `rtl` flips: each switch is on by default, except `urls`. */
-export interface RtlOptions {
-  /** `margin-left` and `margin-right`, and the second and fourth of four values of `margin`. Default true. */
-  margin?: boolean
-  /** `padding-left` and `padding-right`, and the second and fourth of four values of `padding`. Default true. */
-  padding?: boolean
-  /** The properties `left` and `right`, and the second and fourth of four values of `inset`. Default true. */
-  inset?: boolean
-  /** `border-left` and `border-right` with their `-width`, `-color` and `-style`, and four values of `border-width`, `border-color` and `border-style`. Default true. */
-  border?: boolean
-  /** The corners `border-top-left-radius` and the like, and the corners of `border-radius`, both axes of the `a / b` form. Default true. */
-  borderRadius?: boolean
-  /** `left` and `right` in `float` and `clear`. Default true. */
-  float?: boolean
-  /** `left` and `right` in `text-align`. Default true. */
-  textAlign?: boolean
-  /** `ltr` and `rtl` in `direction`. Default true. */
-  direction?: boolean
-  /** The horizontal offset of each shadow of `box-shadow`. Default true. */
-  boxShadow?: boolean
-  /** The horizontal offset of each shadow of `text-shadow`. Default true. */
-  textShadow?: boolean
-  /** The argument of `translateX()` and the horizontal argument of `translate()` and `translate3d()` in `transform`, and the first value of the `translate` property. Default true. */
-  translateX?: boolean
-  /** `left`, `right` and the horizontal percentage of `background-position` and `background-position-x`. Default true. */
-  backgroundPosition?: boolean
-  /** `e-resize` and `w-resize`, `ne-resize` and `nw-resize`, `se-resize` and `sw-resize`, `nesw-resize` and `nwse-resize` in `cursor`. Default true. */
-  cursor?: boolean
-  /** The words `left`, `right`, `ltr` and `rtl` in the address of a `url()`, in any declaration. Default false. */
-  urls?: boolean
-}
-
-/** The value of each switch when it is not given. */
-const DEFAULTS: Required<RtlOptions> = {
-  margin: true,
-  padding: true,
-  inset: true,
-  border: true,
-  borderRadius: true,
-  float: true,
-  textAlign: true,
-  direction: true,
-  boxShadow: true,
-  textShadow: true,
-  translateX: true,
-  backgroundPosition: true,
-  cursor: true,
-  urls: false,
+/**
+ * The plugin `rtl()` returns: a `CachePlugin` for the web, which also has `native`, the member that the
+ * React Native binding runs over its styles. One object serves every platform.
+ */
+export interface RtlPlugin extends CachePlugin {
+  /**
+   * The native style `style` for the direction of `context`: under `rtl`, what the platform does not mirror
+   * (the `translateX` of `transform`, `shadowOffset.width`, `textShadowOffset.width`, `textAlign`) is
+   * flipped; a `dir()` value is its side of the direction. The same object when nothing changes.
+   */
+  native<S extends object>(style: S, context: { readonly dir: NativeDirectionName }): S
 }
 
 /** What a rule makes of a declaration: the property and the value to write. */
@@ -123,14 +90,6 @@ const RULES = new Map<string, readonly [keyof RtlOptions, Flip]>([
   ['cursor', ['cursor', flipValue(flipCursor)]],
 ])
 
-/** The name of the plugin: `rtl`, followed by each switch that differs from its default, so that a stamp tells two settings apart. */
-function createName(switches: Required<RtlOptions>): string {
-  const changed = (Object.keys(DEFAULTS) as (keyof RtlOptions)[])
-    .filter((key) => switches[key] !== DEFAULTS[key])
-    .map((key) => `${key}=${switches[key]}`)
-  return changed.length === 0 ? 'rtl' : `rtl:${changed.join(',')}`
-}
-
 /** The declarations of a `dir()` value: each side it has, under its own condition, as it was given. */
 function toSides(property: string, value: MarkedValue<string>): PluginDeclaration[] {
   const { ltr, rtl: right } = value.values
@@ -149,14 +108,11 @@ function toSides(property: string, value: MarkedValue<string>): PluginDeclaratio
  * each side under its own condition. Logical properties, the values `start` and `end`, vertical values and
  * unknown properties are left as they are. `options` turns kinds off (or `urls` on).
  */
-export function rtl(options: RtlOptions = {}): CachePlugin {
-  // A switch given as undefined is not given: it keeps its default.
-  const switches = { ...DEFAULTS }
-  for (const key of Object.keys(DEFAULTS) as (keyof RtlOptions)[]) {
-    switches[key] = options[key] ?? DEFAULTS[key]
-  }
+export function rtl(options: RtlOptions = {}): RtlPlugin {
+  const switches = readSwitches(options)
   return {
-    name: createName(switches),
+    name: createName('rtl', switches),
+    native: (style, { dir }) => transformNativeStyle(style, dir, switches),
     conditions: [LTR, RTL],
     fallback: `@supports not selector(${LTR})`,
     declaration(property, value) {

@@ -33,4 +33,5 @@ flowchart LR
 - Without the plugin `rtl()` in `configure`, a `dir()` value writes nothing.
 - The type is a cast: TypeScript sees the values given, not the marked object, so a function of the theme
   that reads it back sees an object.
-- React Native reads no plugin.
+- On React Native the `native` member of `rtl()` resolves it to the side of the nearest `Direction`
+  (`nativeFlips.ts`); there, without `rtl()` in `configure`, it stays an object in a style.

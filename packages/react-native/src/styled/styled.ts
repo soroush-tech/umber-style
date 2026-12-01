@@ -24,7 +24,8 @@ import {
   type StyleKeys,
 } from './toNativeStyle'
 import { createThemedStyle, hasThemedEntry } from '../theme'
-import type { Motion, Styled, StyledOptions } from '../types'
+import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
+import { applyPlugins, createDirectionReader } from './nativePlugins'
 import { warnAboutLateMotion, warnAboutUnheldState } from '../window'
 import { readReducedMotion, readWindowState, useMediaKey } from '../window'
 
@@ -95,15 +96,21 @@ export function assertNativeTag(tag: ElementType): asserts tag is Exclude<Elemen
  * that animates renders again when the system's reduced motion changes, and is given `motion.reduce` of
  * its styles while it is on; one whose object styles name `pressed` keeps the press as state, so that
  * its `style` stays a list the library reads.
+ *
+ * With `plugins` (the ones of `configure({ plugins })` that have `native`), each component reads the
+ * direction (`DirectionContext`) in each render and passes each style it resolves through their `native`
+ * (`nativePlugins.ts`); the `style` prop is not transformed. Without plugins nothing of this runs.
  */
 export function createStyled<T>(
   useTheme: () => T,
   useCondition: () => NativeCondition,
   remBase: number,
-  motion?: Motion
+  motion?: Motion,
+  plugins: readonly NativePlugin[] = []
 ): Styled<T> {
   // What a component given a handle of a sheet in `style` renders through.
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
+  const usePluginDirection = createDirectionReader(plugins)
   const styled = (tag: ElementType, options: StyledOptions = {}) => {
     assertNativeTag(tag)
     const { shouldForwardProp: shouldForward } = options
@@ -213,6 +220,12 @@ export function createStyled<T>(
         return resolved
       }
 
+      // The direction of the render in progress: set by the component just before its render, which reads it at once.
+      let direction: NativeDirection | undefined
+
+      /** `style` through the plugins, for the direction of the render. */
+      const directed = (style: NativeStyleObject) => applyPlugins(style, plugins, direction)
+
       /** The styles of a render, in order, for the key of the render, the providers, the window and what the component is doing. */
       const resolve = (
         key: string,
@@ -224,15 +237,21 @@ export function createStyled<T>(
         styles.flatMap((_style, index) => {
           switch (kinds[index]) {
             case 'fixed':
-              return [registered[`s${index}`]]
+              return [directed(registered[`s${index}`])]
             case 'window':
-              return [readWindowStyles(key)[`s${index}`]]
+              return [directed(readWindowStyles(key)[`s${index}`])]
             case 'conditional':
               // A conditional style is rendered by a component that reads the condition: there is one.
-              return [readResolved(index, key, condition as NativeCondition, state, interaction)]
+              return [
+                directed(
+                  readResolved(index, key, condition as NativeCondition, state, interaction)
+                ),
+              ]
             default: {
               const result = (results as StyleResult[])[index]
-              return result ? [toNativeStyle(result, condition, settings, state, interaction)] : []
+              return result
+                ? [directed(toNativeStyle(result, condition, settings, state, interaction))]
+                : []
             }
           }
         })
@@ -369,7 +388,15 @@ export function createStyled<T>(
       if (kinds.includes('conditional')) Component = ConditionalStyled
       if (hasFunction) Component = DynamicStyled
       if (heldNames.length > 0) Component = HeldStyled
-      return Component
+      if (plugins.length === 0) return Component
+      // With plugins the component calls their hooks first, then renders as it would have.
+      const Inner = Component
+      const PluginStyled = (props: Record<string, unknown>) => {
+        direction = usePluginDirection()
+        return Inner(props)
+      }
+      Component = PluginStyled
+      return PluginStyled
     }
   }
   return styled as unknown as Styled<T>

@@ -39,6 +39,7 @@ export type {
   AlphaColor,
   BindingOptions,
   Cache,
+  CachePlugin,
   ColorScheme,
   ComponentSelector,
   CSSObject,

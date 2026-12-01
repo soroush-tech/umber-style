@@ -204,7 +204,7 @@ describe('warnAboutIgnoredOptions', () => {
     warnAboutIgnoredOptions({ prefix: 'app', hasValueRepair: true })
     expect(warn.mock.calls).toEqual([
       [
-        '@umber-style/react-native: the options prefix, hasValueRepair are for the web, and React Native does not use them: they are ignored. Only theme, remBase, lengthKeys and animated are read.',
+        '@umber-style/react-native: the options prefix, hasValueRepair are for the web, and React Native does not use them: they are ignored. Only theme, remBase, lengthKeys, animated and plugins are read.',
       ],
     ])
     process.env.NODE_ENV = 'production'

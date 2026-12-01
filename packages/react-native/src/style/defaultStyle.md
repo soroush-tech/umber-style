@@ -9,6 +9,9 @@ Each one forwards to a style that is made on first use. A definition (`styled(Co
 `StyleSheet.create`, `css`, `withTheme`, `withStyle`) only records: it makes a stand-in or a deferred
 value, so a module can define before `configure` runs.
 
+`DefaultStyleOptions` adds `plugins`, a list of `NativePlugin` (`../types.ts`), to the options of
+`createStyle`: `configure` passes them to `bindHolder`.
+
 ## Why it exists
 
 An app imports `styled` from the package and calls `configure({ theme, remBase, lengthKeys, animated })`, possibly

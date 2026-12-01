@@ -6,8 +6,11 @@ The entry of `@umber-style/rtl`. `rtl(options?)` returns the plugin that the def
 with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type). The cache
 gives it each declaration it writes, as a property and a value; for a declaration of a property that has a
 side, the plugin returns it twice: as it is written under `:dir(ltr)`, and written for the other side under
-`:dir(rtl)`. `dir()` (`dir.ts`) is re-exported here, with its type `DirValues`. `RtlOptions` holds one
-boolean switch for each kind of rule.
+`:dir(rtl)`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
+which the React Native binding calls (`nativeFlips.ts`), so the root entry stays free of any framework.
+`dir()` (`dir.ts`) is re-exported here, with its type `DirValues`. `RtlOptions` (`switches.ts`, with the
+reading of the switches and the name of a plugin, which the React Native plugin shares) holds one boolean
+switch for each kind of rule.
 
 ## Why it exists
 

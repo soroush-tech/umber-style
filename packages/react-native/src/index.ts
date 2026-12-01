@@ -68,5 +68,6 @@ export {
   type Percent,
 } from './native'
 export { CacheProvider, createDefaultStyle, createStyle, type DefaultStyleOptions } from './style'
+export { DirectionContext } from './styled'
 export * from './types'
 export type { MediaQueryOptions } from './window'

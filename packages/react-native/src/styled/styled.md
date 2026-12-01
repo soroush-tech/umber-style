@@ -2,12 +2,16 @@
 
 ## What it does
 
-`createStyled(useTheme, useCondition, remBase, motion?)` returns `styled` for React Native. `styled(Component,
+`createStyled(useTheme, useCondition, remBase, motion?, plugins?)` returns `styled` for React Native. `styled(Component,
 options)` takes a component (never a string tag) and the styles, and returns a function component that renders
 the component with a `style` array, or, for a `Pressable` whose styles name `pressed`, with a `style` function.
 With `motion` (the `animated` option, `../types.ts`), a component whose styles have an animation or transition key
 renders the animated form of its component (`motion.wrap`) with a `style` array that keeps those keys,
 translated by `toNativeStyle`.
+
+With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
+(`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
+the `style` prop does not. With none, the component is the one it was.
 
 ## Why it exists
 

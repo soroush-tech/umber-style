@@ -11,7 +11,7 @@ import type { ThemeHolder } from '../theme'
 import type { NativeTheme } from '../native'
 import { platformStyleSheet } from '../native'
 import { assertNativeTag } from '../styled'
-import type { NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
+import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
 import { DEFAULT_REM_BASE } from '../native'
 import { useMediaMatch, type MediaQueryOptions } from '../window'
 
@@ -28,6 +28,11 @@ export interface DefaultStyleOptions extends StyleOptions<Theme> {
    * @deprecated The same as `serverTheme`, which is its name now.
    */
   theme?: Theme
+  /**
+   * The native plugins of the style (`rtl()` of `@umber-style/rtl/react-native`): each styled component and
+   * `useStyle` runs them over the styles it resolves. Only `configure` takes them; `createStyle` ignores them.
+   */
+  plugins?: readonly NativePlugin[]
 }
 
 /** Makes the default styling: one holder of the base theme, behind `styled`, `ThemeProvider` and the rest. */
@@ -45,7 +50,7 @@ export function createDefaultStyle() {
     configure: set,
   } = createDeferredStyle<DefaultStyleOptions, NativeStyle<Theme>>((settings) => {
     holder.baseTheme = pickServerTheme(settings)
-    return bindHolder(holder, ThemeContext, settings)
+    return bindHolder(holder, ThemeContext, settings, settings.plugins)
   })
 
   /**

@@ -16,6 +16,7 @@ import { createThemeValue, type ThemeHolder } from '../theme'
 import type {
   GlobalProps,
   NativeStyle,
+  NativePlugin,
   SheetDefinition,
   StyleOptions,
   ThemeProviderProps,
@@ -29,6 +30,11 @@ import type {
 } from '../native'
 import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from '../native'
 import { createStyled } from '../styled'
+import {
+  applyPluginsToEntries,
+  readNativePlugins,
+  createDirectionReader,
+} from '../styled/nativePlugins'
 import { platformStyleSheet } from '../native'
 import { collectKeys, NO_KEYS, toNativeStyle, type NativeSettings, type StyleKeys } from '../styled'
 import { DEFAULT_REM_BASE } from '../native'
@@ -187,14 +193,19 @@ function useThemeClass(): string | undefined {
 /**
  * Makes the React Native styling over a holder of the base theme; the theme context is made here unless
  * given. Of `options`, `remBase`, `lengthKeys` and `animated` are used: a theme is converted under
- * `lengthKeys`, and with `animated` the animation and transition keys run (see `Motion`).
+ * `lengthKeys`, and with `animated` the animation and transition keys run (see `Motion`). With `plugins`
+ * (only `configure` gives them), each styled component and `useStyle` runs them over the styles it resolves.
  */
 export function bindHolder<T extends object>(
   holder: ThemeHolder<T>,
   context?: Context<NativeTheme<T> | undefined>,
-  options: StyleOptions<T> = {}
+  options: StyleOptions<T> = {},
+  plugins: readonly NativePlugin[] = []
 ): NativeStyle<T> {
   const { remBase = DEFAULT_REM_BASE, lengthKeys = DEFAULT_LENGTH_KEYS, animated } = options
+  // The plugins that work on native styles: the others are for the web.
+  const natives = readNativePlugins(plugins)
+  const usePluginDirection = createDirectionReader(natives)
   warnAboutIgnoredOptions(options)
   // Steps that are a function of the theme are resolved against the base theme as it was given.
   const motion = animated?.bind({ remBase, readTheme: () => readThemeOrEmpty(holder.baseTheme) })
@@ -262,13 +273,19 @@ export function bindHolder<T extends object>(
       : undefined
     const shouldWatchScheme = !!prepared?.hasScheme && condition.colorScheme === undefined
     const key = useMediaKey(prepared?.queries ?? NO_QUERIES, shouldWatchScheme, remBase)
-    return prepared === undefined ? sheet : resolveEntries(prepared, condition, key, base)
+    // The direction, read only when a plugin works on native styles, comes after the other hooks.
+    const direction = usePluginDirection()
+    const entries =
+      prepared === undefined
+        ? (sheet as Record<string, NativeStyleObject>)
+        : resolveEntries(prepared, condition, key, base)
+    return applyPluginsToEntries(entries, natives, direction)
   }) as NativeStyle<T>['useStyle']
 
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
   return {
-    styled: createStyled(useTheme, useCondition, remBase, motion),
+    styled: createStyled(useTheme, useCondition, remBase, motion, natives),
     StyleSheet: { ...platformStyleSheet, create },
     useStyle,
     withStyle: withStyle as NativeStyle<T>['withStyle'],

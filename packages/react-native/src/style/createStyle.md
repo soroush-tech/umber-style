@@ -2,7 +2,7 @@
 
 ## What it does
 
-`bindHolder(holder, context?, options?)` builds the whole React Native styling of one theme shape: `styled`,
+`bindHolder(holder, context?, options?, plugins?)` builds the whole React Native styling of one theme shape: `styled`,
 `StyleSheet`, `useStyle`, `withStyle`, `apply`, `css`, `ThemeProvider`, `useTheme`, `withTheme`, `when`, `whenScheme` and the web
 members that do nothing here. `createStyle(theme, options)` is `bindHolder` over a holder of that theme. With
 the `animated` option, `bindHolder` binds it once (`animated.bind`) to its `remBase` and its base theme, and
@@ -14,7 +14,9 @@ The default style (`defaultStyle.ts`) and an app's own style (`createStyle`) mus
 different holders of the base theme. This file wires the pieces (`../theme/ThemeValue.tsx`, `../styled/styled.ts`,
 `../styled/toNativeStyle.ts`, `../window/windowState.ts`, `../native/nativeTheme.ts`) into the `NativeStyle<T>` interface of `../types.ts`.
 It also owns sheets: registering a sheet's entries with the platform and resolving them for conditions and
-the window. Importers: `defaultStyle.ts` (`bindHolder`) and `index.ts` (`createStyle`).
+the window. With `plugins` (the native plugins that only `configure` gives; `createStyle` passes none), `useStyle` calls
+the direction after its other hooks (only when a plugin has `native`) and returns the entries through them (`styled/nativePlugins.ts`),
+and `styled` is made with them. Importers: `defaultStyle.ts` (`bindHolder`) and `index.ts` (`createStyle`).
 
 ## The logic
 

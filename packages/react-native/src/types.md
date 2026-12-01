@@ -8,7 +8,9 @@ props of the components (`ThemeProviderProps`, `CacheProviderProps`, `ThemeScope
 `styled` and `css` types, `NativeStyleSheet`, and the wrappers of `withTheme` and `withStyle`
 (`WrappedComponent` and `StyleWrapper`, the same types as in the React binding, and `PropsTaking`,
 re-exported from the core). It also holds the contract between the binding and its
-animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`. There is no run-time
+animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`; and the contract with a native plugin,
+`NativePlugin` (`name` and an optional plain `native(style, { dir })`), `NativePluginContext` and
+`NativeDirection`, which `configure({ plugins })` takes. There is no run-time
 code.
 
 ## Why it exists

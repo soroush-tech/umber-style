@@ -1,3 +1,4 @@
+export { DirectionContext } from './DirectionContext'
 export { assertNativeTag, createStyled } from './styled'
 export {
   collectKeys,
