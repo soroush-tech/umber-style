@@ -164,7 +164,7 @@ entry leaves with its theme object, and a component has at most 16 for each them
   the media key of the render (which holds the matching queries, and the system scheme where a scheme key
   reads it) and the states; the style itself is fixed when the component is made, as the fixed styles are.
   The values are those `toNativeStyle` gives (`gives each render the values that resolving it gives`), and
-  the same combination gives the same object. In `bench/states-pressables.bench.ts` 48 pressables with
+  the same combination gives the same object. In `packages/react-native/bench/states-pressables.bench.ts` 48 pressables with
   state keys went from 113 to 60 us (48 without a state key: 46 us), a press from 1.65 us to 441 ns.
 
 - The animation of a component is decided as its states are: from its object styles when it is made, the

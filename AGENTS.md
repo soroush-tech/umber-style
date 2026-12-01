@@ -114,6 +114,12 @@ the fix turns out to move something that was being relied on.
   server-rendering set-ups read, and the CSS of one page as `data-umber` chunks.
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
+- **Source layout:** the `src` of `core`, `react`, `react-native` and `vue` is folders by concern, each with an
+  `index.ts` (what other folders use) and a `README.md`; sidecars and tests sit next to each file, a
+  `.server.ts` next to its twin, the entries at the root of `src`. Across folders a file imports through
+  the folder's `index.ts`; inside a folder, the file directly and never the folder's own `index.ts`; no cycle
+  between folders. About 500 lines per source file, tests exempt. `pnpm check:structure` enforces it
+  (`packages/packages.md`, "Source layout").
 - **No library names:** never name another CSS-in-JS library, CSS framework or web framework in code,
   comments, tests, docs or config comments. The platforms (React, React Native, Vue) and
   `@soroush.tech/styled-system` may be named. A dependency name in a `package.json` is one exception.

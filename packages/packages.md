@@ -53,6 +53,46 @@ source file, the entry and every sibling module, has its sidecar next to it (`ca
 
 ---
 
+## Source layout
+
+The `src` of `core`, `react`, `react-native` and `vue` is organised by concern, and `pnpm check:structure`
+keeps it so ([#95](https://github.com/soroush-tech/umber-style/issues/95)). The other packages are small
+enough to stay flat.
+
+- **Folders by concern.** A file lives in the folder of what it is for (`core/src/cache/`,
+  `react/src/theme/`), not next to every other file of the package.
+- **An `index.ts` per folder.** It re-exports the names other folders use; the rest of the folder stays
+  private to it.
+- **A `README.md` per folder.** What the folder is for, and its files in one table.
+- **Sidecars and tests next to each file.** `cache.ts` has `cache.md` and `cache.test.ts` beside it, as
+  in a flat `src`.
+- **A `.server.ts` file stays next to its client twin**, in the same folder.
+- **The entries stay at the root of `src`.** `index.ts` and the other files an `exports` entry points at
+  are not in a folder, and the root has no `index.ts` or `README.md` of a folder's kind to keep.
+- **Two import rules.** Across folders, a file imports through the folder's `index.ts`. Inside a folder, a
+  file imports its neighbour directly and never the folder's own `index.ts`. Folders do not import one
+  another in a cycle.
+- **About 500 lines for a source file.** Tests, specs, benches and declarations are exempt. A longer file
+  is split by concern, in its own commit apart from the move of files, with no change of behaviour.
+
+`pnpm check:structure` (`scripts/check-structure.mjs`, run by the pre-commit hook and the `lint` job of
+CI) fails on:
+
+- a source file over 500 lines under `src` of those four packages;
+- a file that imports the `index.ts` of its own folder (the root of `src`, and the files named `index.*`
+  of a folder with their tests, are exempt);
+- an import cycle between folders;
+- a folder under `src` with no `index.ts` or no `README.md` (the root of `src` is exempt);
+- a path named in `docs/` or in a sidecar, in a code span that starts at a folder of the repository
+  (`packages/...`), that does not exist.
+
+The length rule is an error. Files that were over the limit when the guard was added are listed with
+their line counts in `scripts/check-structure.baseline.json`: such a file may not grow, a file that is
+not listed may not pass 500 lines, and an entry whose file is down to 500 lines or less (or is gone)
+fails the check until the entry is removed, so the list only shrinks.
+
+---
+
 ## Naming & scope
 
 - The engine and the bindings are scoped **`@umber-style/*`**; the umbrella is the unscoped
