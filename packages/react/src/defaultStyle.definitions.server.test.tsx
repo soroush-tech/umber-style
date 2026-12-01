@@ -76,6 +76,29 @@ describe('a module of server components that defines before configure', () => {
   })
 })
 
+describe('the statics of a definition, for server components', () => {
+  it('never bind: a wrapper that copies them, and styled over it, leave configure open', () => {
+    const style = createDefaultStyle()
+    const Root = style.styled('div', { target: 'root' })({ color: 'red' })
+    const Wrapper = Object.assign(() => null, {
+      _styles: Root._styles,
+      _tag: Root._tag,
+      _shouldForwardProp: Root._shouldForwardProp,
+      _target: Root._target,
+      toString: () => String(Root),
+    })
+    const Over = style.styled(Wrapper as never)({ margin: 0 })
+    const Further = style.styled(Over)({ padding: 0 })
+    expect([Further._tag, Further._target, Further._styles]).toEqual([
+      'div',
+      'root',
+      [{ color: 'red' }, { margin: 0 }, { padding: 0 }],
+    ])
+    // Nothing bound the default style, so configure still takes its options.
+    expect(() => style.configure(options('never'))).not.toThrow()
+  })
+})
+
 describe('configure once, for server components', () => {
   it('does nothing for the same options by value, and keeps the first options for other ones in production', () => {
     vi.stubEnv('NODE_ENV', 'production')

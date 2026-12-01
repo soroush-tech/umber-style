@@ -69,8 +69,8 @@ counts the times it was dropped for other options.
   first call wins and a later one does nothing.
 - A definition binds nothing: `styled(...)(...)` returns a stand-in functional component (it declares two
   parameters, so Vue gives it its context, and `inheritAttrs` is false) that makes the real one on its first
-  render. Its statics (`_styles`, `_tag`, `_shouldForwardProp`, `_target`) are getters that make it when
-  read, and its selector (`${Card}:hover &`) is that of its `target` with no engine; without a `target`,
+  render. Its statics (`_styles`, `_tag`, `_shouldForwardProp`, `_target`) are getters that give what the
+  definition was given and make nothing, and its selector (`${Card}:hover &`) is that of its `target` with no engine; without a `target`,
   reading it makes the real component, which binds the style.
 - Reading `styled.div` and the other tag shorthands makes nothing, so `Object.assign(wrapper, styled)`,
   which reads every tag, leaves `configure` open.

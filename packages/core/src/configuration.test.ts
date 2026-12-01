@@ -198,6 +198,34 @@ describe('createConfiguration', () => {
     expect(configuration.read()).toEqual({ prefix: 'a' })
   })
 
+  it('keeps the first options when process has no env, whatever NODE_ENV says', () => {
+    const { configuration } = setup()
+    configuration.set({ prefix: 'a' })
+    vi.stubGlobal('process', {})
+    try {
+      configuration.set({ prefix: 'b' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(configuration.read()).toEqual({ prefix: 'a' })
+  })
+
+  it('compares and replaces where process exists with NODE_ENV development, whatever else it holds', () => {
+    // A bundler's replacement leaves the text development and no process at all; that case is proven in
+    // the browser by e2e/dev-tests/hot-configure.spec.ts. Here a process that says development.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { configuration } = setup()
+    configuration.set({ prefix: 'a' })
+    vi.stubGlobal('process', { env: { NODE_ENV: 'development' } })
+    try {
+      configuration.set({ prefix: 'b' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(configuration.read()).toEqual({ prefix: 'b' })
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
   it('throws on the first call once the style is bound in production too', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const { configuration } = setup(true)
@@ -314,6 +342,17 @@ describe('pickServerTheme', () => {
     expect(pickServerTheme({ serverTheme, theme })).toBe(serverTheme)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0][0]).toMatch(/both serverTheme and theme/)
+  })
+
+  it('does not warn where there is no process to read NODE_ENV from', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubGlobal('process', undefined)
+    try {
+      expect(pickServerTheme({ serverTheme: { a: 1 }, theme: { a: 2 } })).toEqual({ a: 1 })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('warns once for one set of options, however often a style reads it', () => {

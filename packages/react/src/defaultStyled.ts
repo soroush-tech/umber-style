@@ -21,7 +21,7 @@ export function createDefaultStyled(
           (readStyled()(tag, options) as (...styles: unknown[]) => (props: object) => unknown)(
             ...args
           ),
-        options?.target,
+        { tag, options, args },
         readVersion
       )
   return withTagShorthands(styled) as unknown as Styled<Theme>

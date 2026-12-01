@@ -61,8 +61,8 @@ else `'css'`.
 
 - A definition binds nothing. `styled(...)(...)` returns a stand-in function component
   (`defaultStyled.ts`) that makes the real component on its first render; its statics (`_styles`, `_tag`,
-  `_shouldForwardProp`, `_target`) are getters that make it when read, and its `toString` is the selector
-  of its `target` with no engine. Reading `styled.div` alone binds nothing either.
+  `_shouldForwardProp`, `_target`) are getters that give what the definition was given and make nothing, and
+  its `toString` is the selector of its `target` with no engine. Reading `styled.div` alone binds nothing either.
 - `StyleSheet.create` binds nothing: an object sheet is deferred (`createDeferredRecord`), a function sheet
   is a stand-in with its handles (`createDeferredThemedSheet`), so `sheet.card` can be read at module
   level. A `css()` entry is deferred; `keyframes` and `globalStyles` need no engine and are the core's.
@@ -107,4 +107,5 @@ else `'css'`.
 
 - A component selector of a component with no `target` (`${Card}:hover &`, a key) needs the class of the
   real component, so reading it binds the default style: give the component a `target`.
-- Code that reads `Card._tag` or the other statics at module level binds too.
+- The statics are the definition's own, not the real component's: a wrapper that copies them at module level
+  leaves `configure` open, and `styled(Wrapper)` over it too.

@@ -34,8 +34,8 @@ flowchart TD
   first -->|no| bound{"any style's isBound()?"}
   bound -->|yes| e1["throw: configure must be called before the default style is used."]
   bound -->|no| keep["keep the options in the shared registry"]
-  first -->|yes| compared{"isDevOrTestBuild()? NODE_ENV development or test"}
-  compared -->|no| noop["return: the first options stay (production, no NODE_ENV, no process)"]
+  first -->|yes| compared{"isDevOrTestBuild()? NODE_ENV development or test, read in a try"}
+  compared -->|no| noop["return: the first options stay (production, no NODE_ENV, no process and no replacement)"]
   compared -->|yes| same{"isSameConfiguration(kept, next)?"}
   same -->|yes| noop
   same -->|no| dev{"isDevBuild()?"}
@@ -66,12 +66,14 @@ theme.
 - Every default style reads the same options: a call through the server build configures the client build,
   React Native and Vue, and a style made after the call (a second copy of a package) reads them at its
   first binding.
-- A later call is compared only when `NODE_ENV` is `development` or `test`. There, the same options by
+- A later call is compared only when `NODE_ENV` is `development` or `test`, read in a `try` like
+  `isDevelopment()`: a bundler that writes the text in place of `process.env.NODE_ENV` and defines no
+  `process` object (Vite and Vike in a browser) counts. There, the same options by
   value do nothing, bound or not; other options throw `configure was already called.` in `test`, and in
   development they replace the first ones with one warning, and every style that is bound binds again
   (`replace`).
-- Anywhere else (`production`, no `NODE_ENV`, no `process` at all, as in a browser bundle) a later call does
-  nothing, whatever its options: the first call wins, with no comparison, no throw and no warning. The
+- Anywhere else (`production`, no `NODE_ENV`, no `process` at all and no replacement, as in a browser bundle
+  with none) a later call does nothing, whatever its options: the first call wins, with no comparison, no throw and no warning. The
   tests for development and test are written out in front as `devChecks.md` says, so a bundler that writes
   `"production"` for `process.env.NODE_ENV` leaves the comparison, the replacing and the warning text out.
 - `pickServerTheme` gives `serverTheme`, else `theme` (the deprecated alias, now a pure alias); with both,
@@ -80,6 +82,13 @@ theme.
   the next `configure` is a first call.
 
 ## Decisions
+
+- `NODE_ENV` is read in a `try`, not behind `typeof process === 'object'`. Vite and Vike replace
+  `process.env.NODE_ENV` in the code of a dependency and define no `process` in the browser, so a `typeof`
+  test sent a hot reload there down the production path (the first call won, with no warning). The `try`
+  keeps the cases that matter: the replaced text counts, and no `process` and no replacement still means
+  "not development or test". Both functions keep the comparison written out in front of `isDevelopment()`, so a
+  production bundle still folds it to false and drops the comparison and the warning text.
 
 - Functions are compared by source text, as the owner asked: two closures of the same source over other
   values are taken as the same. A theme module that gives the same function twice is the common case, and

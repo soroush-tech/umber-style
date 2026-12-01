@@ -2,6 +2,7 @@ import { createApp, defineComponent, h, type Component } from 'vue'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { readThemedSource } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
+import { createStyle } from './createStyle'
 import { resetForTests } from './testing'
 
 const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
@@ -85,6 +86,65 @@ describe('a module that defines before configure, in Vue', () => {
     expect([Card._tag, Card._styles, Card._target]).toEqual(['div', [{ color: 'red' }], 'card'])
     const Plain = style.styled('div')({ color: 'red' })
     expect(`${Plain}`).toMatch(/^\.statics-/)
+  })
+})
+
+describe('the statics of a definition, in Vue', () => {
+  it('never bind: a wrapper that copies them, and styled over it, leave configure open', () => {
+    const style = createDefaultStyle()
+    const Root = style.styled('div', { target: 'root' })({ color: 'red' })
+    const Wrapper = Object.assign(() => null, {
+      _styles: Root._styles,
+      _tag: Root._tag,
+      _shouldForwardProp: Root._shouldForwardProp,
+      _target: Root._target,
+      toString: () => String(Root),
+    })
+    const Over = style.styled(Wrapper as never)({ margin: 0 })
+    const Further = style.styled(Over)({ padding: 0 })
+    expect([Further._tag, Further._target]).toEqual(['div', 'root'])
+    const { sheet, ...settings } = options('never')
+    style.configure(settings)
+    const element = mount(() => h(Further))
+    expect(element.querySelector('div')?.className).toContain('root')
+    expect(sheet.rules.length).toBeGreaterThan(0)
+  })
+
+  it('give the same as the real component, so that composing a stand-in composes the real one', () => {
+    const style = createDefaultStyle()
+    const filter = (prop: string) => prop !== 'skip'
+    const Inner = style.styled('span', { name: 'Inner', target: 'in', shouldForwardProp: filter })({
+      color: 'red',
+    })
+    const Outer = style.styled(Inner, { name: 'Outer', target: 'out' })`
+      margin: 0;
+    `
+    const recorded = [Inner, Outer].map((component) => [
+      component._styles,
+      component._tag,
+      component._shouldForwardProp,
+      component._target,
+    ])
+    style.configure(options('same'))
+    const real = createStyle({}, { prefix: 'same' })
+    const RealInner = real.styled('span', {
+      name: 'Inner',
+      target: 'in',
+      shouldForwardProp: filter,
+    })({
+      color: 'red',
+    })
+    const RealOuter = real.styled(RealInner, { name: 'Outer', target: 'out' })`
+      margin: 0;
+    `
+    expect(recorded).toEqual(
+      [RealInner, RealOuter].map((component) => [
+        component._styles,
+        component._tag,
+        component._shouldForwardProp,
+        component._target,
+      ])
+    )
   })
 })
 

@@ -58,28 +58,30 @@ export function isSameConfiguration(first: object, second: object): boolean {
 /**
  * Whether this is a development build. What `isDevelopment()` reads is written out in front of it, so
  * that a bundler that writes in production for `process.env.NODE_ENV` leaves the replacing, its warning
- * and its text out of the bundle.
+ * and its text out of the bundle. It is read in a `try` like `isDevelopment()`, not behind a
+ * `typeof process` test: a bundler that replaces `process.env.NODE_ENV` in a browser defines no
+ * `process`, and the replaced text must count; where there is neither, it is not a development build.
  */
 function isDevBuild(): boolean {
-  return (
-    typeof process === 'object' &&
-    process.env != null &&
-    process.env.NODE_ENV !== 'production' &&
-    isDevelopment()
-  )
+  try {
+    return process.env.NODE_ENV !== 'production' && isDevelopment()
+  } catch {
+    return false
+  }
 }
 
 /**
  * Whether a second call with other options is compared: a development or a test build. Anywhere else
- * (production, no `NODE_ENV`, no `process`) the first call wins. Written out like `isDevBuild`, so that a
- * production bundle leaves the comparison, the replacing and its warning out.
+ * (production, no `NODE_ENV`, no `process` and no replacement) the first call wins. Read in a `try` and
+ * written out like `isDevBuild`, so that a production bundle leaves the comparison, the replacing and its
+ * warning out, and a bundler's replacement counts where there is no `process`.
  */
 function isDevOrTestBuild(): boolean {
-  return (
-    typeof process === 'object' &&
-    process.env != null &&
-    (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test')
-  )
+  try {
+    return process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
+  } catch {
+    return false
+  }
 }
 
 /** What a default style tells its configuration about itself. */

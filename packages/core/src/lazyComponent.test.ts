@@ -72,30 +72,76 @@ describe('createDeferredThemedSheet', () => {
 })
 
 describe('createLazyStyled', () => {
-  it('makes the component on its first render, and the statics when they are read', () => {
-    const real = Object.assign(() => 'real', {
-      _styles: [{ margin: 0 }],
-      _tag: 'div',
-      _shouldForwardProp: undefined,
-      _target: undefined,
-      toString: () => '.real',
-    })
+  const define = (tag: unknown, options?: object, ...args: unknown[]) => ({ tag, options, args })
+
+  it('makes the component on its first render, and its selector without a target when it is read', () => {
+    const real = Object.assign(() => 'real', { toString: () => '.real' })
     const make = vi.fn(() => real)
-    const styled = createLazyStyled(make, undefined) as unknown as typeof real
+    const styled = createLazyStyled(make, define('div')) as unknown as typeof real
     expect('_styles' in styled).toBe(true)
     expect(make).not.toHaveBeenCalled()
     expect(styled()).toBe('real')
-    expect(styled._tag).toBe('div')
     expect(String(styled)).toBe('.real')
     expect(make).toHaveBeenCalledTimes(1)
   })
 
+  it('gives its statics from the definition, and makes nothing when they are read', () => {
+    const make = vi.fn(() => () => 1)
+    const filter = (prop: string) => prop !== 'x'
+    const styled = createLazyStyled(
+      make,
+      define('div', { name: 'Card', target: 'card', shouldForwardProp: filter }, { margin: 0 }, [
+        { color: 'red' },
+      ])
+    ) as unknown as Record<string, unknown>
+    expect(styled._tag).toBe('div')
+    expect(styled._target).toBe('card')
+    expect(styled._shouldForwardProp).toBe(filter)
+    expect(styled._styles).toEqual([{ label: 'card-root' }, { margin: 0 }, { color: 'red' }])
+    expect(styled._styles).toBe(styled._styles)
+    expect(make).not.toHaveBeenCalled()
+  })
+
+  it('gives, for a component it wraps, the tag and the filter of that, the targets joined and the styles after its own', () => {
+    const filter = () => true
+    const inner = Object.assign(() => 1, {
+      _styles: [{ label: 'inner' }, { margin: 0 }],
+      _tag: 'span',
+      _shouldForwardProp: filter,
+      _target: 'in',
+    })
+    const outer = createLazyStyled(
+      () => () => 1,
+      define(inner, { target: 'out' }, { padding: 0 })
+    ) as unknown as Record<string, unknown>
+    expect(outer._tag).toBe('span')
+    expect(outer._shouldForwardProp).toBe(filter)
+    expect(outer._target).toBe('in out')
+    expect(outer._styles).toEqual([{ label: 'inner' }, { margin: 0 }, { padding: 0 }])
+    const own = () => false
+    const again = createLazyStyled(
+      () => () => 1,
+      define(outer, { shouldForwardProp: own })
+    ) as unknown as Record<string, unknown>
+    expect([again._tag, again._shouldForwardProp, again._target]).toEqual(['span', own, 'in out'])
+    expect(again._styles).toEqual(outer._styles)
+  })
+
+  it('has no target, filter or label when it was given none, and reads a template as one style', () => {
+    const styled = createLazyStyled(
+      () => () => 1,
+      define('p', undefined, Object.assign(['color: red;'], { raw: ['color: red;'] }))
+    ) as unknown as Record<string, unknown>
+    expect([styled._target, styled._shouldForwardProp]).toEqual([undefined, undefined])
+    expect(styled._styles).toHaveLength(1)
+  })
+
   it('is the selector of its target with no engine, and makes the real component without one', () => {
     const make = vi.fn(() => Object.assign(() => 1, { toString: () => '.made' }))
-    const withTarget = createLazyStyled(make, 'my card')
+    const withTarget = createLazyStyled(make, define('div', { target: 'my card' }))
     expect(`${withTarget}`).toBe('.my.card')
     expect(make).not.toHaveBeenCalled()
-    expect(`${createLazyStyled(make, undefined)}`).toBe('.made')
+    expect(`${createLazyStyled(make, define('div'))}`).toBe('.made')
     expect(make).toHaveBeenCalledTimes(1)
   })
 })
