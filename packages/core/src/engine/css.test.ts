@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet, createSheetEntry, isSheetEntry } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { createSheetEntry, isSheetEntry } from '../sheet'
 import { createLazyEngine } from './createEngine'
 import {
   createComponentSelector,

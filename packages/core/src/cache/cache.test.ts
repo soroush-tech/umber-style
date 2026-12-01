@@ -1,5 +1,7 @@
-import { createCache, createDomSheet, createMemorySheet, type CacheOptions } from './cache'
-import { keyframes } from './keyframes'
+import { createCache } from './cache'
+import { createDomSheet, createMemorySheet } from './sheets'
+import { type CacheOptions } from '../cacheTypes'
+import { keyframes } from '../sheet/keyframes'
 
 afterEach(() => {
   document.head.innerHTML = ''

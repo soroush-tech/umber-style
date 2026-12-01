@@ -3,7 +3,7 @@
 ## What it does
 
 The public entry of `@umber-style/core`: what an app uses. It re-exports the engine from the folders of
-`src/` (`cache/`, `dev/`, `engine/`, `server/`, `style/`, `theme/`), each through its `index.ts`: the engine factories, the cache and its sheets, the style and token types, the helpers (`alpha`,
+`src/` (`cache/`, `dev/`, `engine/`, `server/`, `sheet/`, `state/`, `style/`, `text/`, `theme/`), each through its `index.ts`: the engine factories, the cache and its sheets, the style and token types, the helpers (`alpha`,
 `calc`, `at`, `mergeDeep`, `createTokens`), the state keys (`state`, `readState`, `STATE_SELECTORS`), the
 page extraction (`createStyleTag`, `extractPageStyles`, `extractPageStyleParts`), the development checks,
 `keyframes`, `globalStyles`, the serializer (`compileRules`, `mergeStyles`, `readLabel`,
@@ -61,4 +61,4 @@ flowchart LR
   folder's `index.ts` exports every name the entries and the other folders use, which is more than this
   entry lists. The order of the lines does not decide when
   a file is evaluated for the files that others import first: `templateStyle.ts`, for example, is loaded
-  through `cache.ts` and `keyframes.ts`, and is not exported here at all.
+  through `makeClass.ts` and `keyframes.ts`, and is not exported here at all.

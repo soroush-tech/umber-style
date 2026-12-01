@@ -1,11 +1,6 @@
 // @vitest-environment node
-import {
-  createCache,
-  createEngine,
-  createMemorySheet,
-  type ClassValue,
-  type StyleInput,
-} from '../index'
+import { createCache, createEngine, createMemorySheet, type StyleInput } from '../index'
+import { type ClassValue } from '../cacheTypes'
 
 /** A style written as the inputs are, past what the style types take (a web part, keys of Object.prototype). */
 const raw = (style: object) => style as ClassValue

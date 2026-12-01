@@ -1,5 +1,5 @@
 import { isAlphaColor } from '../style'
-import type { StyleObject } from './serialize'
+import type { StyleObject } from '../style'
 
 /** How many steps a memo holds before it is emptied: a bound on its memory (`contentMemo.md`). */
 export const CONTENT_STEP_LIMIT = 10_000

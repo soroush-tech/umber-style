@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet, isSheetEntry } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { isSheetEntry } from '../sheet'
 import { createEngine, createLazyEngine } from './createEngine'
 
 const theme = {

@@ -9,6 +9,12 @@ builds on. An engine owns one cache and one base theme, and gives theme classes 
 (`resolveGlobal`, `insertGlobal`) and a second engine over another cache (`withCache`). The lazy engine has
 no theme yet and takes one from `setTheme` or from the first theme it is asked about.
 
+Since 0.10.0 (#98) the file keeps the engine itself, with its theme and its sheets, and three things moved out
+with no change of behaviour: the types (`engineTypes.ts`), the development checks (`engineChecks.ts`) and the
+styler (`engineStyler.ts`, whose logic and graph are in `engineStyler.md`; the flow below is kept here for the
+reader of the whole engine). Only the styler is a function that takes what it reads of the engine: every such
+seam adds code to the built core, which is not minified, so the theme and the sheets stay in the closure.
+
 ## Why it exists
 
 The cache knows classes and rules but nothing about tokens or components. The engine joins them: it makes

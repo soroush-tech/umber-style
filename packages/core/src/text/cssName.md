@@ -51,7 +51,7 @@ character, which stands for itself.
 space at its ends is trimmed, then each code point outside `a-z`, `A-Z`, `0-9`, `_`, `-` becomes `-`, one
 for one, with no collapsing; a label empty once trimmed is `''`. It is narrower than `isNameCode` on
 purpose: reading must accept every valid CSS name, writing keeps to ASCII so that no reader needs an escape.
-It is used by `nameClass` in `cache.ts`; `createLabel`'s kebab-cased `name` and `slot` pass through it too
+It is used by `nameClass` in `makeClass.ts`; `createLabel`'s kebab-cased `name` and `slot` pass through it too
 (`Card.Title` is `card.title`, then `card-title`).
 
 ```mermaid

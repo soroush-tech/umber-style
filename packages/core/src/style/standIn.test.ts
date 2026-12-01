@@ -1,4 +1,4 @@
-import { add, divide, multiply, negate, subtract } from '../cache'
+import { add, divide, multiply, negate, subtract } from './calc'
 import { alpha } from './alpha'
 import { createStandIn, isStandIn, readStandIn } from './standIn'
 

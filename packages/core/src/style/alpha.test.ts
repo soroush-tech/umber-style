@@ -1,5 +1,8 @@
 import { alpha, isAlphaColor, type AlphaColor } from './alpha'
-import { add, compileRules, createCache, createMemorySheet, mergeStyles, multiply } from '../cache'
+import { add, multiply } from './calc'
+import { compileRules } from './serialize'
+import { mergeStyles } from './mergeStyles'
+import { createCache, createMemorySheet } from '../cache'
 
 /** The result of `alpha()` for an opacity between 0 and 1: never a plain string. */
 function mix(color: string, opacity: number): AlphaColor {

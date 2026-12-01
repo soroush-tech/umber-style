@@ -1,5 +1,5 @@
 import { readName, scanVariables } from '../text'
-import { ROOT_SELECTOR } from './theme'
+import { ROOT_SELECTOR } from '../theme'
 
 /** What the CSS text of an engine's style element holds: the picture of a page that a cache builds at start-up. */
 export interface StyleFindings {

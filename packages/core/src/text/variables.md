@@ -11,7 +11,7 @@ fallback, which may refer to others. It is one pass over the text.
 The cache needs to know which variables the rules use, so that a theme class declares only those
 (`hasPruning`) and so that a page read at start-up (`scanStyleText.ts`) gives the same picture as a page
 written by the cache. A pattern over the text could backtrack on a long input; a scan by index cannot.
-Importers: `cache.ts` and `scanStyleText.ts`.
+Importers: `writeRules.ts`, `extractPage.ts` and `scanStyleText.ts`.
 
 ## The logic
 

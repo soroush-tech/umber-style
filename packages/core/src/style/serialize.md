@@ -1,0 +1,77 @@
+# serialize.ts
+
+## What it does
+
+The last stage of the serializer: `compileRules` and `compileStyleRules` take a selector and a style and
+return an array of rule strings. It walks the keys of the style, hands each declaration to `declarations.ts`
+and each nested object to the rule that its key stands for: a `@theme` or `@scheme` condition (a `@scope`
+rule), a `@state` key (the rule of its selector), an at-rule (its rules wrapped in the key), or a selector
+inside the parent (`selectors.ts`).
+
+## Why it exists
+
+Every other part of the engine ends in text that goes into a style sheet: a component's class, a sheet
+entry, global rules, keyframes. One serializer makes the text the same everywhere, so that equal styles get
+equal text and so equal class names. It is split by stage: merging (`mergeStyles.ts`), selectors
+(`selectors.ts`), the repair of a value (`repairValue.ts`), the declarations of a property
+(`declarations.ts`) and this file, the walk that puts them together. Importers: `cache` (class rules and
+entries), the engine (`joinLabels`), `css.ts`, `globalStyles.ts`, `keyframes.ts`, `findInvalidValues.ts`,
+`sheetEntry.ts` and `templateStyle.ts` (the `StyleObject` type and `mergeStyles`), and `umberCache.ts` (a
+type).
+
+## The logic
+
+```mermaid
+flowchart TD
+  start["compileStyle(selector, style, context)"] --> each["for each key of style"]
+  each --> skip{"label, null, undefined or false?"}
+  skip -->|yes| each
+  skip -->|no| obj{"value is a nested style object?"}
+  obj -->|yes| cond{"key is @theme or @scheme?"}
+  cond -->|yes| scoped["compileCondition: @scope rule; scheme adds a guarded media rule"]
+  cond -->|no| state{"readState: a known @state key?"}
+  state -->|yes| swap["the key is STATE_SELECTORS of the state, e.g. '&:active'"]
+  state -->|no| at{"key starts with @?"}
+  swap --> sel
+  at -->|yes| wrap["rules of the value, each wrapped in key{...}"]
+  at -->|no| sel["resolveSelector (selectors.ts): & is the parent, ':' is the parent itself, else a descendant"]
+  obj -->|no| decl["toDeclarations(key, value) (declarations.ts)"]
+  decl --> out["own rule: selector{declarations}, then the nested rules"]
+  scoped --> out
+  wrap --> out
+  sel --> out
+```
+
+A state key (`state.ts`) is read before the at-rule test: its selector takes the place of the key, and the
+rest is the path of a selector key, so `@state pressed` and `&:active` give the same rules, and so the same
+class name. A `@state` key with another name is an at-rule, as before.
+
+## The data
+
+`CompileContext` (`declarations.ts`) has `hasColorFallbacks`, `hasValueRepair`, `scoping`, and the optional
+`readValue`, `report`, `repairMemo` and `hasVendorPrefixes`.
+
+## What it guarantees
+
+- A state key gives exactly the rules of its selector key, in the place it is written (`state.test.ts`).
+- Output is deterministic: key order is the order of the object, so equal objects give equal text.
+- Nothing is written for a rule with no declarations: the own rule is omitted and an empty condition gives
+  no rule.
+- No browser global is touched.
+
+## Decisions
+
+- `compileRules` writes no vendor prefixes and does no unit repair beyond the flag; `compileStyleRules`
+  takes the whole `context`.
+- A state key is translated here, at the one place a nested key is read, rather than in `state()`: a style
+  holds the same key on every platform, and only the web writes it as a selector. `mergeStyles` does not
+  translate it, so a style with both `@state pressed` and `&:active` keeps two keys and writes two rules for
+  the same selector, the later one winning in the cascade.
+- Written for speed, with the same output (issue 10): a style's keys are read with `Object.keys` and
+  each value by its key, not as `Object.entries` pairs. Together with the changes of `mergeStyles.ts` and
+  `selectors.ts` they took a hit of a small style from 1.28 to 0.93 us, of the large one from 13.3 to
+  7.7 us, and a new small style from 3.1 to 1.8 us (host, one process).
+
+## Limits
+
+- Selector splitting counts only `()` and `[]` (`selectors.md`).

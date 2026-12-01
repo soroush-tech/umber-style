@@ -1,5 +1,6 @@
 import { types } from 'node:util'
-import { createCache, createMemorySheet, globalStyles, keyframes } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { globalStyles, keyframes } from '../sheet'
 import { createEngine } from './createEngine'
 import type { StyleInput } from '../types'
 

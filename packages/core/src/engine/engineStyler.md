@@ -1,0 +1,78 @@
+# engineStyler.ts
+
+## What it does
+
+`createStylerFactory(context)` gives the `createStyler` of an engine. `createStyler(options, styles,
+inherited)` makes, for one styled component, its label (`name-slot`, or the given `label`), the style list
+(inherited, own label, styles), the labels of the whole chain, and the two functions a render uses:
+`getClassName(props, extra, theme)` and `getHeldClass(props, extra, theme)`.
+
+## Why it exists
+
+The logic that every web `styled` shares: how a list of styles, some of them functions of the props and the
+theme, becomes classes. It is one concern, with its own state for each component (the plan, the argument),
+apart from the theme and the sheets.
+
+## The logic
+
+```mermaid
+flowchart TD
+  gc["styler.getClassName(props, extra, theme)"] --> extras{"anything comes in from outside?"}
+  extras -->|"yes, and no layers"| merged["cache.css of all resolved styles and extras: one class"]
+  extras -->|otherwise| plan["getPlan: base class and props styles for this theme view"]
+  plan --> split{"base split on and the list has a function?"}
+  split -->|no| fixed["fixed plan: list is the base, or the props part"]
+  split -->|yes| lead["splitLeading: run of plain styles and functions that read only theme"]
+  lead --> own["own classes: base class, then cssWith({ after: base }) of the props styles"]
+  fixed --> own
+  own --> over{"extras?"}
+  over -->|yes| ov["cssWith in the overrides layer, labelled with the chain"]
+  over -->|no| outc["own"]
+  ov --> outc2["own + overrides"]
+```
+
+`createStyler` first rejects a handle of a sheet made from a function of the theme among the styles of the
+component (`rejectThemedEntries`, a `TypeError` that starts with `styled()`): the styles of a component have
+no theme to resolve it with. The functions of an element in a render get one argument, the props with the
+guarded theme view (`createStyleArgument`), made by `resolveAll` when it meets the first function and never
+kept; the render that plans the base for a view makes one more, behind the tracking of `splitLeading`. With
+the development checks the argument is frozen, each call goes through `callCheckedStyle` (a write into the
+argument throws, naming the component), and each result is checked (`checkStyleResult`, `engineChecks.md`).
+Without them a function is called with the argument as it is, which is all the work there is.
+
+`getHeldClass` is `getClassName` for an element that can count the classes it uses: when what comes in has a
+plain style object (`isPlainStyle`), the override class (without layers, the one merged class) is made with
+`Cache.cssHeld`, and `hold` counts the element.
+
+## The data
+
+- `Plan`: `{ baseClass, leading, propsStyles }`, one per theme view (`WeakMap`).
+- `labelStyles` (`styleList.ts`): a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a
+  styler puts in its list (`createStyleList`, which a stand-in with no engine uses for its `_styles` too), so
+  a wrapper finds the labels of the components it wraps, also from another copy of the core.
+
+## What it guarantees
+
+- The style functions of an element get the same object in a render; another element, or another render,
+  gets another (`createEngine.argument.test.ts`).
+- A handle (`sheet.card` of a sheet made from a function of the theme) among the styles given to
+  `createStyler` throws a `TypeError` when the styler is made, at the `styled()` call.
+- With the checks off the argument is not frozen: a change to it is seen by the later functions of the same
+  element in that render.
+
+## Decisions
+
+- A component's list is split by position into a base class (plain objects and functions that read only the
+  theme, made once per view) and a props class (made for each render, written after the base). Reading is
+  tracked by a proxy over the props (`callTracked` in `styleBase.ts`). With no layers there is no order
+  between classes, so anything that comes in is merged into one class.
+- A view is planned once with the props of the first call; a function that read no prop then takes the same
+  path for every later call with that view.
+- One argument for the style functions of an element in a render, not a copy for each function (0.7.0): on a
+  design system's every-component page each function had made its own copy in each render. It is made inside
+  the render and never kept, so two renders, and two requests, never share it. The checks freeze it rather
+  than wrap it, so production does nothing more than make it.
+
+## Limits
+
+- A wrapped component with function styles has no single class, so it cannot be a selector (`css.ts`).

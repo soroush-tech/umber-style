@@ -1,15 +1,8 @@
-import {
-  type CacheOptions,
-  createCache,
-  createDomSheet,
-  createMemorySheet,
-  createSheetEntry,
-  isSheetEntry,
-  readEntrySource,
-  type SerializedStyles,
-} from '../cache'
+import { type CacheOptions, createCache, createDomSheet, createMemorySheet } from '../cache'
+import { createSheetEntry, isSheetEntry, readEntrySource, type SerializedStyles } from '../sheet'
 import { createStyleTag } from '../server'
-import { createEngine, createLazyEngine, isThemedSheet } from './createEngine'
+import { createEngine, createLazyEngine } from './createEngine'
+import { isThemedSheet } from './createEngine'
 import { flattenStyle } from '../sheet'
 
 const theme = { palette: { primary: '#0000ff' } }

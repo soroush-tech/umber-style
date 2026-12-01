@@ -1,14 +1,13 @@
+import { type Cache } from '../cache'
 import {
-  type Cache,
   isTemplateStrings,
-  mergeStyles,
   parseStyleTemplate,
   readEntryStyle,
   type SerializedStyles,
   type SheetEntry,
-  type StyleObject,
-} from '../cache'
-import type { Styler } from './createEngine'
+} from '../sheet'
+import { mergeStyles, type StyleObject } from '../style'
+import type { Styler } from './engineTypes'
 import { flattenStyle } from '../sheet'
 import type { StyleInput } from '../types'
 import type { WebStyleObject } from '../style'

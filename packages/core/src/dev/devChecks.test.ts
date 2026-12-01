@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet, type GlobalStyleObject } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { type GlobalStyleObject } from '../sheet'
 import { createDevChecker, isDevelopment, isProduction } from './devChecks'
 import type { WebStyleObject } from '../style'
 

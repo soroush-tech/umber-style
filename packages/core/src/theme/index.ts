@@ -1,8 +1,18 @@
 export * from './defineTheme'
+export { findPageNonce, readPageNonce } from './documentNonce'
+export {
+  createLiveValue,
+  declareLiveValue,
+  isLiveValue,
+  type LiveRule,
+  type LiveValue,
+  writeLiveValue,
+} from './liveValue'
 export * from './mergeDeep'
 export { type RegisteredSyntax } from './registered'
 export { createThemeMemo } from './sameTheme'
 export * from './sameView'
+export * from './theme'
 export * from './themeInput'
 export * from './tokenMarks'
 export { isModeName, MODES_KEY, readThemeModes } from './tokenMode'

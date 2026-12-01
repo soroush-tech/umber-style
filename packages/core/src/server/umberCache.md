@@ -55,5 +55,5 @@ replaces, to see every new rule once.
 
 ## Limits
 
-- The behaviour of `insert`, `inserted` and `sheet` is in `cache.ts` and the `cache` package; this file
+- The behaviour of `insert`, `inserted` and `sheet` is in `cache/` and the `cache` package; this file
   says only the shape.

@@ -1,5 +1,6 @@
-import { createCache, createMemorySheet } from './cache'
-import { createThemeClass, createThemeId, declareRootTheme } from './theme'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
+import { createThemeClass, createThemeId, declareRootTheme } from '../theme/theme'
 
 const colorRule = '@property --u-a{syntax:"<color>";inherits:true;initial-value:#fff;}'
 

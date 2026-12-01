@@ -1,8 +1,10 @@
-import { createCache, createDomSheet, createMemorySheet, type Sheet } from './cache'
+import { createCache } from './cache'
+import { createDomSheet, createMemorySheet } from './sheets'
+import { type Sheet } from '../cacheTypes'
 import { createStyleTag, extractPageStyles } from '../server'
-import type { GlobalStyleObject } from './globalStyles'
-import { keyframes } from './keyframes'
-import { createThemeClass } from './theme'
+import type { GlobalStyleObject } from '../sheet/globalStyles'
+import { keyframes } from '../sheet/keyframes'
+import { createThemeClass } from '../theme/theme'
 
 afterEach(() => {
   document.head.innerHTML = ''

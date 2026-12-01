@@ -1,5 +1,5 @@
 import { isAlphaColor, readCondition } from '../style'
-import type { StyleObject } from './serialize'
+import type { StyleObject } from '../style'
 
 /** A declared value that no CSS property takes, found by the engine on its own: the key it is under, and what it is. */
 export interface InvalidValue {

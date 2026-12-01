@@ -1,7 +1,7 @@
-import type { ClassValue } from './cache'
-import { isSheetEntry, readEntrySource, type EntrySource, type SheetEntry } from './sheetEntry'
-import type { StyleObject } from './serialize'
-import { createThemedEntryError, isThemedEntry } from './themedEntry'
+import type { ClassValue } from '../cacheTypes'
+import { isSheetEntry, readEntrySource, type EntrySource, type SheetEntry } from '../sheet'
+import type { StyleObject } from '../style'
+import { createThemedEntryError, isThemedEntry } from '../sheet'
 
 /** The class names in `value`, a class string or a sheet entry. */
 export function splitClassNames(value: string | SheetEntry): string[] {

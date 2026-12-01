@@ -48,13 +48,13 @@ describe('findVersionProblems', () => {
 
   it('names a CORE_VERSION that differs', () => {
     assert.deepEqual(findVersionProblems(family(), "export const CORE_VERSION = '1.1.0'"), [
-      'CORE_VERSION is 1.1.0 in packages/core/src/cache/sharedState.ts, the packages carry 1.2.0',
+      'CORE_VERSION is 1.1.0 in packages/core/src/state/sharedState.ts, the packages carry 1.2.0',
     ])
   })
 
   it('names a missing CORE_VERSION', () => {
     assert.deepEqual(findVersionProblems(family(), ''), [
-      'CORE_VERSION is not declared in packages/core/src/cache/sharedState.ts',
+      'CORE_VERSION is not declared in packages/core/src/state/sharedState.ts',
     ])
   })
 

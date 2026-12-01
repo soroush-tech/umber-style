@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet, globalStyles } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { globalStyles } from '../sheet'
 import { createEngine } from './createEngine'
 
 const theme = {

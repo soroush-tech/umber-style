@@ -1,7 +1,10 @@
-import { type CacheOptions, createCache, createMemorySheet, keyframes } from '../cache'
+import { type CacheOptions } from '../cacheTypes'
+import { createCache, createMemorySheet } from '../cache'
+import { keyframes } from '../sheet'
 import { createEngine } from '../engine'
 import { DEFAULT_SCOPING } from './scope'
-import { compileRules, compileStyleRules, type StyleObject } from '../cache/serialize'
+import { compileRules, compileStyleRules } from './serialize'
+import { type StyleObject } from './mergeStyles'
 import { PREFIXED_FORMS } from './vendorPrefixes'
 
 /** A cache without layers over a sheet in memory. */

@@ -1,0 +1,58 @@
+# mergeStyles.ts
+
+## What it does
+
+Declares `StyleObject` and `StyleValue`, the shape of a style the serializer reads, and merges style
+objects: `mergeStyles(styles)` merges left to right; a later key wins and moves to the end; nested objects
+merge the same way. `joinLabels(earlier, label)` joins two labels, and `readLabel(style)` reads the `label`
+key of a style.
+
+## Why it exists
+
+A class is made from several styles (a component's, an override, what a parent gives), and what the class
+says must be the merge of them all. The merge is the stage before the compile: the compiler reads one
+object. It is also where a label is kept: each style that has one adds to the label of the merged style.
+
+## The logic
+
+```mermaid
+flowchart TD
+  merge["mergeStyles(styles)"] --> each["for each style"]
+  each --> parts["resolveWebParts: a web part is merged over the rest, a native part is dropped"]
+  parts --> keys["for each key"]
+  keys --> nothing{"undefined, null or false?"}
+  nothing -->|yes| keys
+  nothing -->|no| earlier{"an earlier value?"}
+  earlier -->|yes| del["delete it, so the key moves to the end"]
+  earlier -->|no| set
+  del --> set["mergeValue: two labels are joined, two objects merged, else the value"]
+```
+
+## The data
+
+`StyleObject` maps a key to a `StyleValue`: string, number, `AlphaColor`, nothing, a list, or a nested
+`StyleObject`. `joinLabels('Typography', 'Link')` is `Typography-Link`; a label already a whole run of the
+earlier one (as `-`-separated parts) is not written again, and an empty one adds nothing.
+
+## What it guarantees
+
+- `mergeStyles` does not change its inputs, and a key whose value declares nothing (`undefined`, `null`,
+  `false`) leaves an earlier value as it is: a parser that returns `{ width: undefined }` for a prop it was
+  not given does not erase the width of a style before it.
+- Labels are not replaced: each is joined after the labels before it, so the merged style names every style
+  that has one, in order.
+
+## Decisions
+
+- Only a key that is there moves to the end: a `delete` of a key that is not there changes nothing, and is
+  slow.
+- Rejected (issue 77): moving a key to the end without `delete`, by keeping the order of the writes and
+  writing the merged object once in its final order. On the design system's every-component page 52 of the
+  393 merges of a render move a key (167 moves); the page took the same time with it and without it (fastest
+  render 3.97 against 3.91 ms, and 3.97 against 3.97 ms with no guard for a key `__proto__`), and the gate
+  allocated more (a hit of the same style 217 B against 162 B). The `delete` stays.
+
+## Limits
+
+- A state key is not translated here: a style with both `@state pressed` and `&:active` keeps two keys
+  (`serialize.md`).

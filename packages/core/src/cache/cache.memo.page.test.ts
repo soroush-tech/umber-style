@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet } from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
 import { extractPageStyles } from '../server'
 
 afterEach(() => {

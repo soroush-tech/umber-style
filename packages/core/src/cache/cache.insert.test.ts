@@ -1,4 +1,6 @@
-import { createCache, createMemorySheet, type Sheet } from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
+import { type Sheet } from '../cacheTypes'
 import { createEngine } from '../engine'
 import { extractPageStyleParts, extractPageStyles } from '../server'
 

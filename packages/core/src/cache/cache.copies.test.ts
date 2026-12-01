@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet } from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
 
 // A copy of a rule that the cache wrote itself, in a style element that arrives on the page later: what a
 // server component sends for a class that a client component wrote first, in a client-side navigation.

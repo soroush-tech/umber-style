@@ -1,6 +1,6 @@
-import type { Cache } from './cache'
+import type { Cache } from '../cacheTypes'
 import { createPageCheck, type LabelReader, type PageCheck } from '../dev'
-import { readSharedState } from './sharedState'
+import { readSharedState } from '../state'
 
 // The cache of each prefix in each document: the first one made that writes into a style element there,
 // by any copy of the core, so that code of another copy finds it.

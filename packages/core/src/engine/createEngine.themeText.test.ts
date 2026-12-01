@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createEngine, createLazyEngine } from './createEngine'
-import { createThemeId, createThemeRule, ROOT_SELECTOR } from '../cache'
+import { createThemeId, createThemeRule, ROOT_SELECTOR } from '../theme'
 
 const theme = {
   palette: { primary: '#1b5fd1', text: '#1a1a1a' },

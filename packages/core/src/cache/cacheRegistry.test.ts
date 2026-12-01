@@ -1,4 +1,5 @@
-import { createCache, createDomSheet, createMemorySheet } from './cache'
+import { createCache } from './cache'
+import { createDomSheet, createMemorySheet } from './sheets'
 import { findCache } from './cacheRegistry'
 
 afterEach(() => {

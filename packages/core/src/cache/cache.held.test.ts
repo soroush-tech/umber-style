@@ -1,7 +1,9 @@
-import { createCache, createDomSheet, createMemorySheet, type Sheet } from './cache'
+import { createCache } from './cache'
+import { createDomSheet, createMemorySheet } from './sheets'
+import { type Sheet } from '../cacheTypes'
 import { createStyleTag } from '../server'
-import { keyframes } from './keyframes'
-import { createThemeClass } from './theme'
+import { keyframes } from '../sheet/keyframes'
+import { createThemeClass } from '../theme/theme'
 
 beforeEach(() => {
   vi.useFakeTimers()

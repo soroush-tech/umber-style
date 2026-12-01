@@ -1,5 +1,6 @@
 import { createCache, createMemorySheet } from '../cache'
-import { createEngine, createLazyEngine, NO_THEME_MESSAGE } from './createEngine'
+import { createEngine, createLazyEngine } from './createEngine'
+import { NO_THEME_MESSAGE } from './createEngine'
 
 const light = { palette: { primary: '#0000ff' }, space: [0, 4] }
 const other = { palette: { primary: '#ff0000', accent: '#00ff00' }, space: [0, 8] }

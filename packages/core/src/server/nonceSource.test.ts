@@ -1,5 +1,5 @@
 import { readNonceSource, setNonceSource } from './nonceSource'
-import { readSharedState } from '../cache'
+import { readSharedState } from '../state'
 
 describe('the source of the nonce of a request', () => {
   it('is none until one is registered, the one registered last, and none once taken back', () => {

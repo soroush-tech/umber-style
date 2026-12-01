@@ -18,7 +18,7 @@ and an app never does:
   pieces of theme conditions (`scope.ts`, with the type `Condition`);
 - `useStyleValue`: making, declaring and writing a live value (`liveValue.ts`, with the type
   `LiveRule`);
-- server rendering and the page: the selector of the style elements (`cache.ts`), the cache of a prefix
+- server rendering and the page: the selector of the style elements (`sheets.ts`), the cache of a prefix
   in a document (`cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
   nonce (`extractStyles.ts`, `nonceSource.ts`, `documentNonce.ts`), and the marker of a `Global`
   (`scanHtml.ts`);
@@ -67,7 +67,7 @@ flowchart LR
   styledParts["css.ts, tagShorthands.ts, templateStyle.ts, sheetEntry.ts, themedEntry.ts, lazyRecord.ts"] --> entry["internal.ts"]
   providers["themeInput.ts, theme.ts, scope.ts"] --> entry
   live["liveValue.ts: create, declare, write"] --> entry
-  page["cache.ts, cacheRegistry.ts, extractStyles.ts, nonceSource.ts, documentNonce.ts, scanHtml.ts"] --> entry
+  page["sheets.ts, cacheRegistry.ts, extractStyles.ts, nonceSource.ts, documentNonce.ts, scanHtml.ts"] --> entry
   native["alpha.ts, keyframes.ts, referenceKeys.ts, styleBase.ts"] --> entry
   wrappers["createComponentWrappers.ts: withTheme, withStyle"] --> entry
   shared["sharedState.ts, hash.ts"] --> entry

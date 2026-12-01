@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet, createSheetEntry } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { createSheetEntry } from '../sheet'
 import { createEngine } from './createEngine'
 
 const theme = { palette: { primary: '#0000ff' } }

@@ -1,6 +1,6 @@
 import { alpha } from '../style'
 import { findInvalidValues } from './findInvalidValues'
-import type { StyleObject } from './serialize'
+import type { StyleObject } from '../style/mergeStyles'
 
 /** A style with what the types do not let through, as plain JavaScript can write it. */
 const untyped = (style: object) => style as StyleObject

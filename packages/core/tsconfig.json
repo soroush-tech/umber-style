@@ -15,8 +15,8 @@
   "exclude": [
     // These assert the strict style types, which styleTypes.strict.test.ts switches on for the whole
     // program, so they are compiled together with it: tsconfig.strict.json.
-    "src/cache/styleTypes.strict.test.ts",
+    "src/sheet/styleTypes.strict.test.ts",
     "src/style/webStyle.test.ts",
-    "src/cache/globalStyles.test.ts"
+    "src/sheet/globalStyles.test.ts"
   ]
 }

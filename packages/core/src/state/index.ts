@@ -1,0 +1,1 @@
+export { readSharedState } from './sharedState'

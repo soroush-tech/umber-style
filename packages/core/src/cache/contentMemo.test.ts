@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { alpha } from '../style'
 import { CONTENT_STEP_LIMIT, createContentMemo, readStableStyle } from './contentMemo'
-import { createLiveValue } from './liveValue'
-import type { StyleObject } from './serialize'
+import { createLiveValue } from '../theme/liveValue'
+import type { StyleObject } from '../style/mergeStyles'
 
 /** A memo that remembers each of `styles` under the class `c<index>`, and what it finds for `style`. */
 function rememberAll(styles: StyleObject[]) {

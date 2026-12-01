@@ -1,17 +1,13 @@
 // @vitest-environment node
 import { alpha } from '../style'
-import {
-  createCache,
-  createMemorySheet,
-  type Cache,
-  type CacheOptions,
-  type ClassValue,
-} from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
+import { type Cache, type CacheOptions, type ClassValue } from '../cacheTypes'
 import * as contentMemo from './contentMemo'
 import { createEngine } from '../engine'
 import { extractPageStyles } from '../server'
-import { createLiveValue } from './liveValue'
-import { mergeStyles, type StyleObject } from './serialize'
+import { createLiveValue } from '../theme/liveValue'
+import { mergeStyles, type StyleObject } from '../style/mergeStyles'
 
 vi.mock('./contentMemo', { spy: true })
 

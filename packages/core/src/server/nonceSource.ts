@@ -1,4 +1,4 @@
-import { readSharedState } from '../cache'
+import { readSharedState } from '../state'
 
 /**
  * Where the nonce of a request comes from: a function the app gives once, which the server components

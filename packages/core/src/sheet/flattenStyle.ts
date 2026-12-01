@@ -1,18 +1,20 @@
+import { type Cache } from '../cacheTypes'
 import {
-  type Cache,
   createSheetEntry,
-  createThemedEntryError,
   ENTRY_KEY_PREFIX,
-  findThemedEntry,
   isSheetEntry,
-  isThemedEntry,
   readEntrySource,
-  readThemedSource,
   type SheetEntry,
-  type StyleObject,
+} from './sheetEntry'
+import {
+  createThemedEntryError,
+  findThemedEntry,
+  isThemedEntry,
+  readThemedSource,
   THEMED_KEY_PREFIX,
   type ThemedSource,
-} from '../cache'
+} from './themedEntry'
+import { type StyleObject } from '../style'
 import { isDevelopment } from '../dev'
 import type { WebStyleObject } from '../style'
 

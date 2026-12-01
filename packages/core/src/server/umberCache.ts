@@ -1,4 +1,5 @@
-import type { Cache, StyleObject } from '../cache'
+import type { Cache } from '../cache'
+import type { StyleObject } from '../style'
 
 /** A group of rules that the cache wrote: its name, and its CSS text as written (layer included). */
 export interface SerializedRule {

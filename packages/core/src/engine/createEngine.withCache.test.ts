@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet, findEntryCache, readEntrySource } from '../cache'
+import { createCache, createMemorySheet } from '../cache'
+import { findEntryCache, readEntrySource } from '../sheet'
 import { createEngine, createLazyEngine } from './createEngine'
 
 const theme = { palette: { primary: '#0000ff', accent: '#ff0000' }, space: [0, 4, 8] }

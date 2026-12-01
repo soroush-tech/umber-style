@@ -1,6 +1,8 @@
 import type { WebStyleObject } from '../style'
-import { createCache, createMemorySheet, globalStyles, keyframes } from '../cache'
-import { createEngine, createLazyEngine, NO_THEME_MESSAGE } from './createEngine'
+import { createCache, createMemorySheet } from '../cache'
+import { globalStyles, keyframes } from '../sheet'
+import { createEngine, createLazyEngine } from './createEngine'
+import { NO_THEME_MESSAGE } from './createEngine'
 
 const theme = {
   palette: { background: '#ffffff', text: '#111111' },

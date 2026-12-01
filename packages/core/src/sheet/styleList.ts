@@ -1,4 +1,4 @@
-import { readSharedState } from '../cache'
+import { readSharedState } from '../state'
 import type { StyleInput, StylerOptions } from '../types'
 
 /** `text` in kebab-case: ButtonBase gives button-base. */

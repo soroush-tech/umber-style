@@ -1,4 +1,5 @@
-import { createCache, createMemorySheet } from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
 import { createEngine } from '../engine'
 
 /** The class that `label` gives to a style, in a cache with no layers and the prefix `p`. */

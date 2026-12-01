@@ -1,5 +1,7 @@
 import { at } from './at'
-import { compileRules, createCache, createMemorySheet, type StyleObject } from '../cache'
+import { compileRules } from './serialize'
+import { type StyleObject } from './mergeStyles'
+import { createCache, createMemorySheet } from '../cache'
 import { createEngine } from '../engine'
 import { readState, state, STATE_SELECTORS, type StateName } from './state'
 

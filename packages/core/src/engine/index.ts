@@ -8,6 +8,7 @@ export {
   readStyleArguments,
   rejectFunctions,
 } from './css'
+export type { BindingOptions, Engine, Styler, ThemeText } from './engineTypes'
 export {
   createDeferredThemedSheet,
   createLazyFunction,

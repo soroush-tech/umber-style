@@ -1,4 +1,5 @@
-import { createCache, createDomSheet } from './cache'
+import { createCache } from './cache'
+import { createDomSheet } from './sheets'
 
 afterEach(() => {
   document.head.innerHTML = ''

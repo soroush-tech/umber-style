@@ -1,6 +1,8 @@
-import { createCache, createMemorySheet, type Sheet } from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
+import { type Sheet } from '../cacheTypes'
 import { createStyleTag } from '../server'
-import { declareRootTheme } from './theme'
+import { declareRootTheme } from '../theme/theme'
 
 afterEach(() => {
   document.head.innerHTML = ''

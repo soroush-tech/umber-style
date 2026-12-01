@@ -1,5 +1,5 @@
 import { at } from './at'
-import { compileRules } from '../cache'
+import { compileRules } from './serialize'
 
 describe('at', () => {
   it('is an object with the key and the style', () => {

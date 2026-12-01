@@ -1,4 +1,5 @@
-import type { Cache, SheetEntry } from './cache'
+import type { Cache } from './cache'
+import type { SheetEntry } from './sheet'
 import type { WebStyleObject } from './style'
 import type { TokenOptions } from './theme'
 

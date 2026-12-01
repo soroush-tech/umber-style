@@ -1,6 +1,8 @@
-import { createCache, createDomSheet, createMemorySheet, RULE_LAYERS } from './cache'
+import { createCache } from './cache'
+import { createDomSheet, createMemorySheet } from './sheets'
+import { RULE_LAYERS } from './cacheState'
 import { createStyleTag } from '../server'
-import { createThemeClass } from './theme'
+import { createThemeClass } from '../theme/theme'
 
 afterEach(() => {
   document.head.innerHTML = ''

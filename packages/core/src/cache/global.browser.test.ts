@@ -1,7 +1,8 @@
-import { createCache, createMemorySheet } from './cache'
+import { createCache } from './cache'
+import { createMemorySheet } from './sheets'
 import { createEngine } from '../engine'
 import { createStyleTag } from '../server'
-import { globalStyles } from './globalStyles'
+import { globalStyles } from '../sheet/globalStyles'
 
 let count = 0
 const nextPrefix = () => `gl${++count}`

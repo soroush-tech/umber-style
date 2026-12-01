@@ -1,5 +1,5 @@
 import { isDevelopment } from '../dev'
-import { readSharedState } from '../cache'
+import { readSharedState } from '../state'
 
 /** `process` where there is one, as `devChecks.ts` declares it. */
 declare const process: { env: { NODE_ENV?: string } }

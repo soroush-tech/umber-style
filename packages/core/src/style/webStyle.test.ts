@@ -1,22 +1,17 @@
 // The type tests of the web style: `pnpm typecheck` compiles this file.
 import { expectTypeOf } from 'vitest'
+import { add, divide, multiply, negate, subtract, type Operand } from './calc'
 import {
-  add,
   at,
   alpha,
   createCache,
   createLazyEngine,
   createMemorySheet,
-  divide,
-  multiply,
-  negate,
-  subtract,
   type AlphaColor,
-  type Operand,
   type StyleFunction,
-  type StyleObject,
   type WebStyleObject,
 } from '../index'
+import { type StyleObject } from './mergeStyles'
 import { createSchemeKey } from '../internal'
 
 function setup() {

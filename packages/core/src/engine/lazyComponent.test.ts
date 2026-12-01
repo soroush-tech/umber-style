@@ -4,7 +4,7 @@ import {
   createLazyStyled,
   defineLazyStatics,
 } from './lazyComponent'
-import { isThemedEntry, readThemedSource } from '../cache'
+import { isThemedEntry, readThemedSource } from '../sheet'
 
 describe('createLazyFunction', () => {
   it('makes the function when the stand-in is first called, once, and passes the arguments through', () => {

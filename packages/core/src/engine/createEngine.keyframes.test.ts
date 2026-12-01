@@ -1,16 +1,9 @@
 import { alpha } from '../style'
-import {
-  add,
-  createCache,
-  createMemorySheet,
-  divide,
-  keyframes,
-  type KeyframesSteps,
-  multiply,
-  negate,
-  subtract,
-} from '../cache'
-import { createEngine, createLazyEngine, NO_THEME_MESSAGE } from './createEngine'
+import { add, divide, multiply, negate, subtract } from '../style'
+import { createCache, createMemorySheet } from '../cache'
+import { keyframes, type KeyframesSteps } from '../sheet'
+import { createEngine, createLazyEngine } from './createEngine'
+import { NO_THEME_MESSAGE } from './createEngine'
 
 const theme = {
   palette: { primary: '#0000ff', muted: '#888888' },

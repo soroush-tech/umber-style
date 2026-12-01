@@ -16,7 +16,7 @@ The engine writes rules into a page while it renders, and some mistakes only sho
 used in the markup that has no rule in the sheet (`findMissingStyles`), and a declaration the browser does
 not support (`findUnsupportedDeclarations`). Checking at each insertion would be noisy and slow, so the
 checker waits for a burst to end, runs once, and never warns twice about one problem. The checks are for
-development only. `cache.ts` builds the checker and the warner, `createEngine.ts` builds its own warner,
+development only. `cacheState.ts` builds the checker and the warner, `engineChecks.ts` builds its own warner,
 `sharedState.ts` and the React server files read `isDevelopment`, and `index.ts` exports `isDevelopment`.
 
 ## The logic
