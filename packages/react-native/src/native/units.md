@@ -10,8 +10,8 @@ two key lists: `LENGTH_KEYS` and `NUMBER_KEYS`.
 
 React Native styles take numbers (density-independent pixels) where the web takes `'8px'` or `'1rem'`. A
 shared source writes the web form; this file is the one place that decides which keys take which
-conversion. `toNativeStyle.ts` calls `convertValues`, `nativeTheme.ts` calls `toLength`, `calc.ts` calls
-`readNumber`, and `createStyle.ts` imports `DEFAULT_REM_BASE`.
+conversion. `../styled/toNativeStyle.ts` calls `convertValues`, `nativeTheme.ts` calls `toLength`, `calc.ts` calls
+`readNumber`, and `../style/createStyle.ts` imports `DEFAULT_REM_BASE`.
 
 ## The logic
 
@@ -56,5 +56,5 @@ and `'3..5'` does not.
 
 ## Limits
 
-- `em`, viewport units and the other CSS units are not converted here; `warnStyle.ts` warns about them.
+- `em`, viewport units and the other CSS units are not converted here; `../window/warnStyle.ts` warns about them.
 - Only keys in the two lists are converted; a custom key with `'8px'` stays a string.

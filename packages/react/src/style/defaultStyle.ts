@@ -28,7 +28,7 @@ import type {
   WebThemeProviderProps,
 } from '../types'
 
-/** `process` where there is one, as `devChecks.ts` of the core declares it: not every program of the package has the types of Node. */
+/** `process` where there is one, as `packages/core/src/dev/devChecks.ts` of the core declares it: not every program of the package has the types of Node. */
 declare const process: { env: { NODE_ENV?: string } }
 
 /** Makes the default styling: one engine, made on first use, behind `styled`, `ThemeProvider` and the rest. */

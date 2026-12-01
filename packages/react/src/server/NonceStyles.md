@@ -1,7 +1,7 @@
 # NonceStyles.tsx
 
 Build: client (`'use client'`). The server build reaches it by reference, from `inlineStyles.server.ts`;
-`ProviderScope.tsx` renders it too.
+`../theme/ProviderScope.tsx` renders it too.
 
 ## What it does
 
@@ -15,7 +15,7 @@ hoists:
   and the policy lets it in with no script.
 - At hydration it writes every text into an element of the head, with the nonce of the document, then
   renders nothing, so React removes the element in place.
-- Under a `StyleRegistry` (`next.tsx`), the server render registers every text in the registry of the
+- Under a `StyleRegistry` (`../next.tsx`), the server render registers every text in the registry of the
   request (`styleRegistry.ts`), which writes them before the piece of the stream that holds the element,
   and renders nothing, in the first HTML and at its hydration. Its insertion effect then finds each text in
   an element of the registry and writes nothing.
@@ -59,7 +59,7 @@ flowchart TD
 with the payload of the document's own request), then the nonce of the page as the core reads it
 (`readPageNonce` of `@umber-style/core/internal`: the `.nonce` of a `style[nonce]` that has a sheet, the
 policy let it in, else the `.nonce` of a `script[nonce]`). None of these: `undefined`. The engine's cache
-gives the same nonce of the page to the elements it makes for itself when it has none (`documentNonce.md`
+gives the same nonce of the page to the elements it makes for itself when it has none (`packages/core/src/theme/documentNonce.md`
 of the core), so the elements this module writes and those of the cache carry one nonce.
 
 ## The data
@@ -90,14 +90,14 @@ of the core), so the elements this module writes and those of the cache carry on
 - The elements it writes have the form React gives its own (`data-precedence`, `data-href`), after the last
   element of the prefix in document order (`style[data-precedence]` of the head, the elements of a
   `StyleRegistry`), in the order of first use: a props class a navigation brings comes after a base class
-  that a later piece of the stream put at the top of the body. `keepRootRule` of `ProviderScope.tsx` finds
+  that a later piece of the stream put at the top of the body. `keepRootRule` of `../theme/ProviderScope.tsx` finds
   them.
 - With no `StyleRegistry` above, what it renders and writes is what it did before the registry: the
   elements of a registry an app writes itself (no `data-umber-registry`) are neither read nor counted.
 - Hydration accepts the first HTML: the first render in the browser is the same as the server's.
 - A class that a client component of the same page wrote first, in the render of a navigation, is not
   applied twice: the engine's cache deletes its rule from the element this module writes in the commit,
-  which comes before the cache's own elements (`cache.md` of the core, #91). The element stays, with its
+  which comes before the cache's own elements (`packages/core/src/cache/cache.md` of the core, #91). The element stays, with its
   sheet, so `held` keeps it and it is not written again.
 
 ## Decisions

@@ -9,8 +9,8 @@ whether a code point can be in a name as it is, and `readName(text, from)` retur
 ## Why it exists
 
 The browser cache learns which rules a server already wrote by scanning the text of the server's style
-elements (`scanStyleText.ts`), and the development checker reads the names of a page's rules
-(`findMissingStyles.ts`). The name it records for a class must be the name the cache keys that class
+elements (`../cache/scanStyleText.ts`), and the development checker reads the names of a page's rules
+(`../dev/findMissingStyles.ts`). The name it records for a class must be the name the cache keys that class
 by. The first reader accepted only `a-z`, digits, `-` and `_`, so `.soroush-Typography-1p2bgvv` was read as
 `soroush-` and never recorded: after hydration every class with an upper-case letter in its label was
 written a second time. One reader, here, is what the scanners share.
@@ -51,7 +51,7 @@ character, which stands for itself.
 space at its ends is trimmed, then each code point outside `a-z`, `A-Z`, `0-9`, `_`, `-` becomes `-`, one
 for one, with no collapsing; a label empty once trimmed is `''`. It is narrower than `isNameCode` on
 purpose: reading must accept every valid CSS name, writing keeps to ASCII so that no reader needs an escape.
-It is used by `nameClass` in `makeClass.ts`; `createLabel`'s kebab-cased `name` and `slot` pass through it too
+It is used by `nameClass` in `../cache/makeClass.ts`; `createLabel`'s kebab-cased `name` and `slot` pass through it too
 (`Card.Title` is `card.title`, then `card-title`).
 
 ```mermaid
@@ -64,9 +64,9 @@ flowchart LR
 
 ## Decisions
 
-- `findMissingStyles.ts` imports `readName` from here, like the scanners: the end-to-end tests bundle it
+- `../dev/findMissingStyles.ts` imports `readName` from here, like the scanners: the end-to-end tests bundle it
   with its imports before they send it into a page, so it needs no copy.
-- `serialize.ts` has an `isNameCode` of its own for reading units. It is a different job and is left alone.
+- `../style/repairValue.ts` has an `isNameCode` of its own for reading units. It is a different job and is left alone.
 - A backslash at the very end of the text is an escape of nothing: the index goes one past the text.
 
 ## Limits

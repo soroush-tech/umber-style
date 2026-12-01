@@ -6,35 +6,35 @@ The entry `@umber-style/core/internal`. It re-exports what the bindings (React c
 React Native, Vue) and the other packages of the family (`css`, `cache`, `server`) need from the engine
 and an app never does:
 
-- the parts of `css()` and `styled` of a web binding (`css.ts`, `tagShorthands.ts`, `templateStyle.ts`),
-  the sheet entries as a binding makes and flattens them (`sheetEntry.ts`), the handles of a sheet made
-  from a function of the theme (`themedEntry.ts`: `createThemedSheet`, `readThemedSource` and
-  `rejectThemedEntries`, with the types `ThemedSheetOptions` and `ThemedSource`), and the lazy records of the default style (`lazyRecord.ts`);
+- the parts of `css()` and `styled` of a web binding (`./engine/css.ts`, `./engine/tagShorthands.ts`, `./sheet/templateStyle.ts`),
+  the sheet entries as a binding makes and flattens them (`./sheet/sheetEntry.ts`), the handles of a sheet made
+  from a function of the theme (`./sheet/themedEntry.ts`: `createThemedSheet`, `readThemedSource` and
+  `rejectThemedEntries`, with the types `ThemedSheetOptions` and `ThemedSource`), and the lazy records of the default style (`./engine/lazyRecord.ts`);
 - the program's configuration: `createConfiguration`, `isSameConfiguration` and `pickServerTheme`
-  (`configuration.ts`), which the default styles of every binding use; `resetConfiguration` is not here:
+  (`./engine/configuration.ts`), which the default styles of every binding use; `resetConfiguration` is not here:
   it is the `/testing` entry's (`testing.md`);
-- the providers: the theme a provider adds and the theme below it (`themeInput.ts`, with
-  `EMPTY_THEME`), the names and rules of the theme classes a provider writes itself (`theme.ts`), and the
-  pieces of theme conditions (`scope.ts`, with the type `Condition`);
-- `useStyleValue`: making, declaring and writing a live value (`liveValue.ts`, with the type
+- the providers: the theme a provider adds and the theme below it (`./theme/themeInput.ts`, with
+  `EMPTY_THEME`), the names and rules of the theme classes a provider writes itself (`./theme/theme.ts`), and the
+  pieces of theme conditions (`./style/scope.ts`, with the type `Condition`);
+- `useStyleValue`: making, declaring and writing a live value (`./theme/liveValue.ts`, with the type
   `LiveRule`);
-- server rendering and the page: the selector of the style elements (`sheets.ts`), the cache of a prefix
-  in a document (`cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
-  nonce (`extractStyles.ts`, `nonceSource.ts`, `documentNonce.ts`), and the marker of a `Global`
-  (`scanHtml.ts`);
-- what React Native shares: `toRgba` and `assertAlphaInput` (`alpha.ts`), `readKeyframesSteps`
-  (`keyframes.ts`), and its development checks, `createThemeGuard` (`referenceKeys.ts`) and
-  `callCheckedStyle` (`styleBase.ts`);
+- server rendering and the page: the selector of the style elements (`./cache/sheets.ts`), the cache of a prefix
+  in a document (`./cache/cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
+  nonce (`./server/extractStyles.ts`, `./server/nonceSource.ts`, `./theme/documentNonce.ts`), and the marker of a `Global`
+  (`./server/scanHtml.ts`);
+- what React Native shares: `toRgba` and `assertAlphaInput` (`./style/alpha.ts`), `readKeyframesSteps`
+  (`./sheet/keyframes.ts`), and its development checks, `createThemeGuard` (`./dev/referenceKeys.ts`) and
+  `callCheckedStyle` (`./sheet/styleBase.ts`);
 - what the React and React Native bindings share for class components: `createComponentWrappers`, which
   makes `withTheme` and `withStyle` with the `createElement` a binding gives it, and the types
-  `ComponentWrapperOptions`, `PropsTaking` and `WrapperOwnStatics` (`createComponentWrappers.ts`);
+  `ComponentWrapperOptions`, `PropsTaking` and `WrapperOwnStatics` (`./engine/createComponentWrappers.ts`);
 - what the default style of every binding shares for its configuration and its stand-ins: `createConfiguration`
-  (the rule for a second `configure`), `isSameConfiguration`, `pickServerTheme` (`configuration.ts`),
+  (the rule for a second `configure`), `isSameConfiguration`, `pickServerTheme` (`./engine/configuration.ts`),
   `createLazyFunction`, `createLazyStyled`, `defineLazyStatics` and `createDeferredThemedSheet`
-  (`lazyComponent.ts`);
+  (`./engine/lazyComponent.ts`);
 - what the browser needs to read the `$modes` of a theme that crossed as plain data, and to send them with the
-  token options: `readThemeModes` (`tokenMode.ts`);
-- `readSharedState` (`sharedState.ts`) and `hashString` (`hash.ts`).
+  token options: `readThemeModes` (`./theme/tokenMode.ts`);
+- `readSharedState` (`./state/sharedState.ts`) and `hashString` (`./text/hash.ts`).
 
 ## Why it exists
 
@@ -64,13 +64,13 @@ modules in a common chunk and both entries import it: no module state is duplica
 
 ```mermaid
 flowchart LR
-  styledParts["css.ts, tagShorthands.ts, templateStyle.ts, sheetEntry.ts, themedEntry.ts, lazyRecord.ts"] --> entry["internal.ts"]
-  providers["themeInput.ts, theme.ts, scope.ts"] --> entry
-  live["liveValue.ts: create, declare, write"] --> entry
-  page["sheets.ts, cacheRegistry.ts, extractStyles.ts, nonceSource.ts, documentNonce.ts, scanHtml.ts"] --> entry
-  native["alpha.ts, keyframes.ts, referenceKeys.ts, styleBase.ts"] --> entry
-  wrappers["createComponentWrappers.ts: withTheme, withStyle"] --> entry
-  shared["sharedState.ts, hash.ts"] --> entry
+  styledParts["./engine/css.ts, ./engine/tagShorthands.ts, ./sheet/templateStyle.ts, ./sheet/sheetEntry.ts, ./sheet/themedEntry.ts, ./engine/lazyRecord.ts"] --> entry["internal.ts"]
+  providers["./theme/themeInput.ts, ./theme/theme.ts, ./style/scope.ts"] --> entry
+  live["./theme/liveValue.ts: create, declare, write"] --> entry
+  page["sheets.ts, ./cache/cacheRegistry.ts, ./server/extractStyles.ts, ./server/nonceSource.ts, ./theme/documentNonce.ts, ./server/scanHtml.ts"] --> entry
+  native["./style/alpha.ts, ./sheet/keyframes.ts, ./dev/referenceKeys.ts, ./sheet/styleBase.ts"] --> entry
+  wrappers["./engine/createComponentWrappers.ts: withTheme, withStyle"] --> entry
+  shared["./state/sharedState.ts, ./text/hash.ts"] --> entry
   entry --> bindings["react, react-native, vue"]
   entry --> family["css, cache, server"]
   entry -. "not re-exported" .-> umbrella["umber-style"]

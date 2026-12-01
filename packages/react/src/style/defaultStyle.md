@@ -16,7 +16,7 @@ prerender) may load every component module before the module that holds the app'
 module does at its top level may make the engine: a definition only records. This file makes the engine and
 binds it on the first render, theme read or `getEngine()`, from the options that `configure` gave. The
 options and the rule for a second `configure` are not this file's: they are the program's, in the registry
-(`configuration.ts` of the core), so the one call of an app configures this build, the server components
+(`packages/core/src/engine/configuration.ts` of the core), so the one call of an app configures this build, the server components
 build and the other bindings alike. `index.ts` calls it once through `readSharedState`.
 
 ## The logic
@@ -54,7 +54,7 @@ A provider above gives its own theme to what is below it. The prefix the
 style will have is, in order: the bound cache's, the given engine's cache, `cache` option, `prefix` option,
 else `'css'`.
 
-`prefixStyle` is the object that `claimPrefixStyle` hands to `ProviderScope.tsx`: the contexts and the
+`prefixStyle` is the object that `claimPrefixStyle` hands to `../theme/ProviderScope.tsx`: the contexts and the
 `holder`, which reads the bound engine and, before it exists, the options.
 
 ## What it guarantees
@@ -79,12 +79,12 @@ else `'css'`.
   hot reload of the setup module applies. Anywhere else (production, no `NODE_ENV`, a browser with no
   `process`) the first call wins and a later one does nothing, so the two bundles of one Next.js app
   (`instrumentation.ts` and the root layout) can each call `setup()`. `resetForTests` (the core's
-  `/testing` entry, re-exported by `testing.ts`) unbinds the style the same way and clears the options.
+  `/testing` entry, re-exported by `../testing.ts`) unbinds the style the same way and clears the options.
 - The contexts exist before the engine, so `ThemeContext` can be exported, and a server-build provider of the
   claimed prefix may render before the style is first used.
 - In development, a style that `configure` was never called on warns once when a component of it renders
-  under a `CacheProvider` whose cache has another prefix (`watchProvidedCaches.ts`; the test for
-  development is written out in front of `isDevelopment()`, as `devChecks.md` of the core says, so that a
+  under a `CacheProvider` whose cache has another prefix (`../cache/watchProvidedCaches.ts`; the test for
+  development is written out in front of `isDevelopment()`, as `packages/core/src/dev/devChecks.md` of the core says, so that a
   production bundle leaves the watch out): the sign of a `configure` call that did not run. It changes
   nothing else.
 
@@ -93,7 +93,7 @@ else `'css'`.
 - `claimPrefixStyle` gets a `holder` whose `givenTheme` reads the bound engine, else the pending
   `serverTheme`, else the pending engine's, so the browser part of a server provider merges over the right base theme. Its
   `tokenOptions` reads the bound engine's, else the pending engine's, else the pending options, which say
-  which values of a crossed theme are raw (`crossedTheme.md`).
+  which values of a crossed theme are raw (`../theme/crossedTheme.md`).
 - A stand-in over a bound-on-first-render real component, not a wrapper element: the stand-in calls the real
   function in its own render, so the tree has no extra level and the hooks of the real component are the
   stand-in's. Rejected: binding at definition and throwing a clearer error later, which is what failed a

@@ -1,6 +1,6 @@
 # theme/
 
-Tokens and what is written from a theme: a theme object turned into variable references and declarations, the marks that set a token mode, the merge of a theme given to a provider, the comparisons of two themes, the theme classes and root rule a cache writes, and the live values a variable carries. Imports `dev` and `text`, and the types of the cache in `cacheTypes.ts`, at the root of `src`.
+Tokens and what is written from a theme: a theme object turned into variable references and declarations, the marks that set a token mode, the merge of a theme given to a provider, the comparisons of two themes, the theme classes and root rule a cache writes, and the live values a variable carries. Imports `dev` and `text`, and the types of the cache in `../cacheTypes.ts`, at the root of `src`.
 
 `index.ts` re-exports the names that other folders and the entries use; the rest of the folder stays private to it. Each file has its sidecar `.md` and its tests beside it.
 

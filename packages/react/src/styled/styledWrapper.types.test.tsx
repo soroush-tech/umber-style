@@ -2,7 +2,7 @@
 // used before, with only the scope of its imports changed: overloads that return `CreateStyledComponent`,
 // options typed for a tag or a component, a mapped type of the tag shorthands, and
 // `Object.assign(wrapper, styled)`. The app declares its theme as an interface of its own and does not
-// merge it into `Theme`, so this file is not compiled with `augmentation.test.tsx`
+// merge it into `Theme`, so this file is not compiled with `../style/augmentation.test.tsx`
 // (tsconfig.augmentation.json). `pnpm typecheck` compiles it under `strict`; the run checks that the
 // components it makes work.
 import { render, screen } from '@testing-library/react'

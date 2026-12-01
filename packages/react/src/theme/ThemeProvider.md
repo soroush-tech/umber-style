@@ -14,7 +14,7 @@ contexts, and either declares the theme on `:root` (outermost), renders a wrappe
 
 Components below need the real theme (`useTheme`), the view that function styles read, and a theme class
 that scopes the variables. This file decides which of the three roles a provider has and writes the rules
-for it. `createStyle.ts` is the importer. The server-build counterpart is `ThemeProvider.server.ts`, and
+for it. `../style/createStyle.ts` is the importer. The server-build counterpart is `ThemeProvider.server.ts`, and
 both read the same marks from `ProviderScope.tsx`.
 
 ## The logic
@@ -75,7 +75,7 @@ flowchart TD
 - A server and the browser render the same tree: outside a cache provider, with `hasServerStyleElements`,
   the stamp and the style elements are one place in front of the content, which the browser renders as
   `null`. React's `useId` makes an id from the place of a component in the tree, and the whole app is under
-  the outermost provider (`useIdHydration.test.tsx`). The HTML is the same as before the place was added.
+  the outermost provider (`../hooks/useIdHydration.test.tsx`). The HTML is the same as before the place was added.
 
 ## Decisions
 

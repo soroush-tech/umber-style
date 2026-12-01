@@ -1,7 +1,7 @@
 // What one operation is, in this file: the part of start-up that reads what a page already has, in jsdom.
 //   scan    one `scanStyleText('b', text)` of the CSS a server sent for a cache of 400 classes (about 800
 //           rules with the theme class and the layer order). The built core does not export it, so this
-//           case runs the source (`src/scanStyleText.ts`), which tsx compiles in the sandbox.
+//           case runs the source (`src/cache/scanStyleText.ts`), which tsx compiles in the sandbox.
 //   start   one `createCache(...)` over a page whose head holds that style element: it reads the stamp of
 //           the options, finds the element, scans it, takes in its classes, themes and variables, and
 //           starts the observer that watches for style elements that arrive later.

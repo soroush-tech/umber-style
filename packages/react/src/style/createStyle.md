@@ -5,7 +5,7 @@ Build: client. The server counterpart is `createStyle.server.ts`.
 ## What it does
 
 `bindEngine(engine, options, contexts)` assembles the whole React styling of the client build over one
-engine: `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (`useStyleValue.ts`, over the engine's cache or the provided one), `apply`, `css`, `ThemeProvider`, `ThemeScope`, `useTheme`, `withTheme`,
+engine: `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (`../hooks/useStyleValue.ts`, over the engine's cache or the provided one), `apply`, `css`, `ThemeProvider`, `ThemeScope`, `useTheme`, `withTheme`,
 `useThemeClass`, `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`, plus the
 `engine` and its `cache`. `createStyle(theme, options)` makes an engine (or takes the one in `options`),
 gives it the theme as base theme, and binds it.
@@ -14,7 +14,7 @@ gives it the theme as base theme, and binds it.
 
 It is the one place that wires the pieces of the binding to an engine, so `createStyle` and the default
 style (`defaultStyle.ts`) build the same thing. Every other file of the client build makes one piece
-(`styled.ts`, `ThemeProvider.tsx`, `Global.ts`, `ThemeValue.tsx`); this one passes them the engine, the
+(`../styled/styled.ts`, `../theme/ThemeProvider.tsx`, `../global/Global.ts`, `../theme/ThemeValue.tsx`); this one passes them the engine, the
 contexts and the server-rendering choices.
 
 ## The logic
@@ -49,7 +49,7 @@ flowchart TD
 
 - `StyleOptions`: engine options plus `hasServerStyleElements` (default true).
 - A themed sheet is resolved against the view in `useStyle`; an object sheet is its own entries.
-- A themed sheet is returned wrapped by `createThemedSheet` (`themedEntry.md`): each of its names is a
+- A themed sheet is returned wrapped by `createThemedSheet` (`packages/core/src/sheet/themedEntry.md`): each of its names is a
   handle. A styled component resolves one with this file's `useStyle(sheet)[key]` in its render. Its key
   is a getter that throws: a plain element of the client build that reads it gets the `TypeError` of a
   plain element, and so does `JSON.stringify`.
@@ -81,7 +81,7 @@ flowchart TD
 
 - A server render of the client build can send style elements, so the first HTML is styled whichever build
   rendered a component; the option turns it off for set-ups that extract the CSS into one element (comment
-  on `ServerStyleOptions` in `types.ts`).
+  on `ServerStyleOptions` in `../types.ts`).
 - `Global` chooses between style elements and the marker of its sets: elements outside a cache provider,
   the marker (with the prefix of that cache) otherwise.
 - Under a `StyleRegistry` (`@umber-style/react/next`), outside a cache provider, a server render sends no

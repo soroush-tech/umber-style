@@ -15,8 +15,8 @@ entry, global rules, keyframes. One serializer makes the text the same everywher
 equal text and so equal class names. It is split by stage: merging (`mergeStyles.ts`), selectors
 (`selectors.ts`), the repair of a value (`repairValue.ts`), the declarations of a property
 (`declarations.ts`) and this file, the walk that puts them together. Importers: `cache` (class rules and
-entries), the engine (`joinLabels`), `css.ts`, `globalStyles.ts`, `keyframes.ts`, `findInvalidValues.ts`,
-`sheetEntry.ts` and `templateStyle.ts` (the `StyleObject` type and `mergeStyles`), and `umberCache.ts` (a
+entries), the engine (`joinLabels`), `../engine/css.ts`, `../sheet/globalStyles.ts`, `../sheet/keyframes.ts`, `../cache/findInvalidValues.ts`,
+`../sheet/sheetEntry.ts` and `../sheet/templateStyle.ts` (the `StyleObject` type and `mergeStyles`), and `../server/umberCache.ts` (a
 type).
 
 ## The logic

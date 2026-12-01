@@ -13,8 +13,8 @@ with that data and the children. The first provider of a request also renders th
 
 A server component has no context, and a server render of part of the page does not render the providers of
 the layouts above it, so the server cannot tell whether a provider is nested. It sends data for either
-answer and lets `ProviderScope` choose. `createStyle.server.ts` is the importer; it supplies `readFirstSlot`
-(a per-request slot from `serverContext.ts`) and `readBaseTheme`.
+answer and lets `ProviderScope` choose. `../style/createStyle.server.ts` is the importer; it supplies `readFirstSlot`
+(a per-request slot from `../server/serverContext.ts`) and `readBaseTheme`.
 
 ## The logic
 
@@ -42,7 +42,7 @@ request and a partial theme, the base theme as plain data (`readBase`, one objec
 ## The data
 
 - `ServerProviderParts<T>`: `readFirstSlot()`, `readBaseTheme()`, `readNonce()` and `sendStyles`, which makes the
-  style of a root provider (`createStyleSender`, `inlineStyles.server.ts`).
+  style of a root provider (`createStyleSender`, `../server/inlineStyles.server.ts`).
 - `ScopeTheme` (defined in `ProviderScope.tsx`): the data sent to the browser part, with the `nonce` of the
   engine's cache when it has one (left out otherwise, so that a payload holds nothing for it).
 - A cache of descriptions: `WeakMap` from a theme object to a `Map` keyed by `colorScheme|className|as|isFirst`,
@@ -66,12 +66,12 @@ request and a partial theme, the base theme as plain data (`readBase`, one objec
   `readBase` and the token options (`tokens`, one object for the engine). An object with hidden members
   (not enumerable, or under a symbol: helpers on `breakpoints`) is sent as a copy of its enumerable members,
   with no warning (#81), so React's development build has nothing to report about it.
-- It calls no hook and imports nothing of the client build (`serverGuard.test.ts`).
+- It calls no hook and imports nothing of the client build (`../serverGuard.test.ts`).
 
 ## The nonce of a request
 
 The style it sends (that of `isRoot`, and the one `ProviderScope` renders from `ScopeTheme`) carries the
-nonce of the request, `readNonce()` of `createStyle.server.ts`: the cache's, or what the source registered
+nonce of the request, `readNonce()` of `../style/createStyle.server.ts`: the cache's, or what the source registered
 with `setNonceSource` gave this request. `ScopeTheme` is kept for each theme and set of props
 (`readDescription`) with the nonce of the cache. Outside inline mode the request has no nonce (the
 cache has none either), so the description kept is sent as it is. In inline mode (a request with a nonce,

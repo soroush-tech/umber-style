@@ -47,7 +47,7 @@ plain style object (`isPlainStyle`), the override class (without layers, the one
 ## The data
 
 - `Plan`: `{ baseClass, leading, propsStyles }`, one per theme view (`WeakMap`).
-- `labelStyles` (`styleList.ts`): a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a
+- `labelStyles` (`../sheet/styleList.ts`): a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a
   styler puts in its list (`createStyleList`, which a stand-in with no engine uses for its `_styles` too), so
   a wrapper finds the labels of the components it wraps, also from another copy of the core.
 
@@ -64,7 +64,7 @@ plain style object (`isPlainStyle`), the override class (without layers, the one
 
 - A component's list is split by position into a base class (plain objects and functions that read only the
   theme, made once per view) and a props class (made for each render, written after the base). Reading is
-  tracked by a proxy over the props (`callTracked` in `styleBase.ts`). With no layers there is no order
+  tracked by a proxy over the props (`callTracked` in `../sheet/styleBase.ts`). With no layers there is no order
   between classes, so anything that comes in is merged into one class.
 - A view is planned once with the props of the first call; a function that read no prop then takes the same
   path for every later call with that view.

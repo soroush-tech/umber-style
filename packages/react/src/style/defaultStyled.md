@@ -1,6 +1,6 @@
 # defaultStyled.ts
 
-Build: both (it imports types of React only, and the core's helpers; `serverGuard.test.ts` lists it among the files the server build reaches).
+Build: both (it imports types of React only, and the core's helpers; `../serverGuard.test.ts` lists it among the files the server build reaches).
 
 ## What it does
 
@@ -34,7 +34,7 @@ flowchart TD
 
 The stand-in is a function with four getters (`_styles`, `_tag`, `_shouldForwardProp`, `_target`, enumerable,
 which `withTheme` and `withStyle` copy as getters) and its own `toString`. The getters give what the
-definition was given (`lazyComponent.md`), never the real component's. `readVersion` is the count of times
+definition was given (`packages/core/src/engine/lazyComponent.md`), never the real component's. `readVersion` is the count of times
 the default style was bound again; the real component is made again when it changed (development: a hot
 reload of the setup module).
 
@@ -51,7 +51,7 @@ reload of the setup module).
 ## Decisions
 
 - The stand-in is not a wrapper element that renders the real component with `createElement`: that adds a
-  component to every tree and adds a component level to every tree, which `useId` reads (`styled.ts`).
+  component to every tree and adds a component level to every tree, which `useId` reads (`../styled/styled.ts`).
 
 ## Limits
 

@@ -14,7 +14,7 @@ Some properties are still needed in a prefixed form by a browser inside the supp
 years of Chrome, Edge, Firefox and Safari, iOS Safari included). The serializer writes each form before the
 standard declaration, so a style author writes the standard property alone. The data is a table so that it
 can be checked against the browser support page: a test asserts "an entry for exactly the properties of the
-documented table". Importer: `serialize.ts` (`toDeclarations`). The table is documented in
+documented table". Importer: `declarations.ts` (`toDeclarations`). The table is documented in
 `docs/browser-support.md`.
 
 ## The logic
@@ -34,7 +34,7 @@ flowchart TD
 ```
 
 `keys` holds the two spellings a style may declare the prefixed property under (`-webkit-user-select` and
-`WebkitUserSelect`), made by `toPrefixed`. A row for a value has empty `keys`. `serialize.ts` writes the
+`WebkitUserSelect`), made by `toPrefixed`. A row for a value has empty `keys`. `declarations.ts` writes the
 text of every form first, then the standard declarations.
 
 ## The data

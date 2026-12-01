@@ -12,7 +12,7 @@ trusted. `describeClass(className, label)` names a class in a message, with the 
 A browser drops a declaration it does not understand without a word, so a typo in a property or a value
 that the user's browser lacks leaves the page unstyled with no trace. In development the cache writes the
 rules it inserts and, after a pause, asks the browser about each declaration. `devChecks.ts` holds the timer
-and calls this file; `makeClass.ts` uses `describeClass` for its own messages.
+and calls this file; `../cache/makeClass.ts` uses `describeClass` for its own messages.
 
 ## The logic
 

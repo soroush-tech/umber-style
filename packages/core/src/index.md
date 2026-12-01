@@ -8,7 +8,7 @@ The public entry of `@umber-style/core`: what an app uses. It re-exports the eng
 page extraction (`createStyleTag`, `extractPageStyles`, `extractPageStyleParts`), the development checks,
 `keyframes`, `globalStyles`, the serializer (`compileRules`, `mergeStyles`, `readLabel`,
 `DEFAULT_SCOPING`), the tests for an alpha colour, a live value, a sheet entry and a function sheet, and
-`setNonceSource`. It holds no logic of its own. It also exports the types `PropsTaking` and `WrapperOwnStatics` of `createComponentWrappers.ts` (which `internal.ts` exports too): the declarations of every binding name them, and a binding re-exports each type it names from this entry, not from the entry for the bindings (#108).
+`setNonceSource`. It holds no logic of its own. It also exports the types `PropsTaking` and `WrapperOwnStatics` of `./engine/createComponentWrappers.ts` (which `internal.ts` exports too): the declarations of every binding name them, and a binding re-exports each type it names from this entry, not from the entry for the bindings (#108).
 
 ## Why it exists
 
@@ -60,5 +60,5 @@ flowchart LR
 - The exports are grouped by the folder they come from, in the alphabetical order of the folders. A
   folder's `index.ts` exports every name the entries and the other folders use, which is more than this
   entry lists. The order of the lines does not decide when
-  a file is evaluated for the files that others import first: `templateStyle.ts`, for example, is loaded
-  through `makeClass.ts` and `keyframes.ts`, and is not exported here at all.
+  a file is evaluated for the files that others import first: `./sheet/templateStyle.ts`, for example, is loaded
+  through `./cache/makeClass.ts` and `./sheet/keyframes.ts`, and is not exported here at all.

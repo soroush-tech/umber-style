@@ -10,7 +10,7 @@ whether a style key is a media query (`@media` followed by white space or a pare
 
 React Native has no media queries, yet a shared style may carry `@media (min-width: 600px)` keys and
 `useMediaQuery('...')` takes the same text. This file is the parser and evaluator for a supported subset,
-against a `WindowState` (width, height, color scheme, reduced motion). `toNativeStyle.ts` evaluates keys with
+against a `WindowState` (width, height, color scheme, reduced motion). `../styled/toNativeStyle.ts` evaluates keys with
 it, `windowState.ts` builds the render keys and the hook with it, and `warnStyle.ts` asks it for the
 `problem` of a key that is dropped.
 

@@ -17,7 +17,7 @@ A server component cannot see the providers above it, and a server render of one
 client-side navigation) does not render the layouts above it. So the server build decides nothing; it hands
 this component the theme and the data of both outcomes, and this component decides as the tree renders, the
 same way on the server (first HTML) and in the browser. The marks and contexts are in this file because the
-client `ThemeProvider.tsx`, `ThemeValue.tsx`, `defaultStyle.ts` and `createStyle.ts` must read the same ones.
+client `ThemeProvider.tsx`, `ThemeValue.tsx`, `../style/defaultStyle.ts` and `../style/createStyle.ts` must read the same ones.
 
 ## The logic
 
@@ -122,7 +122,7 @@ both values and the fix (#81).
   elements by nonce React keeps their rules on the server and the browser lets in the ones it adds.
 - With `isInline` it renders no `<style href precedence>` element: one `NonceStyles` with its list (the root
   rule, or the theme class and the other classes), which is a `<style nonce>` in place in the first HTML and
-  writes into the head with the document's nonce in the browser (`NonceStyles.md`). `keepRootRule` then
+  writes into the head with the document's nonce in the browser (`../server/NonceStyles.md`). `keepRootRule` then
   finds the element of `rootId` that `NonceStyles` wrote, as it has `data-precedence` and `data-href`.
 
 ## Decisions

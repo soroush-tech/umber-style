@@ -1,7 +1,7 @@
 import { isDevelopment } from '../dev'
 import { readSharedState } from '../state'
 
-/** `process` where there is one, as `devChecks.ts` declares it. */
+/** `process` where there is one, as `../dev/devChecks.ts` declares it. */
 declare const process: { env: { NODE_ENV?: string } }
 
 /** The options a default style is configured with, as far as the comparison reads them. */

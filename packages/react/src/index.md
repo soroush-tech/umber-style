@@ -29,19 +29,19 @@ flowchart LR
   names --> out
   cp["CacheProvider"] --> out
   mq["useMediaQuery, MediaQueryOptions"] --> out
-  cs["createStyle.ts, defaultStyle.ts, types.ts"] --> out
+  cs["./style/createStyle.ts, ./style/defaultStyle.ts, types.ts"] --> out
 ```
 
 ## What it guarantees
 
-- Importing the package makes no engine: the default style binds on first use (see `defaultStyle.md`).
+- Importing the package makes no engine: the default style binds on first use (see `./style/defaultStyle.md`).
 - No browser global is touched at module top level.
 - Names match the other bindings (`styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply`).
 - `setNonceSource` is the core's: in this build nothing reads it (a classic server render takes the nonce of a cache of the request); the server build reads it (`index.server.md`).
 
 ## Decisions
 
-- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => Theme`, `styled: Styled<Theme>`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
+- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => Theme`, `styled: Styled<Theme>`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`packages/core/src/theme/tokens.md` of the core).
 - The shared-state key carries a version, `react.default-style@1`, so a change of its shape can use a new key.
 - The server build uses another key, `react.server-default-style@1`, so the two builds do not share a style.
 

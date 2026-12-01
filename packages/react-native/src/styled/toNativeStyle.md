@@ -14,7 +14,7 @@ A style may carry things a native style cannot: selectors, at-rules, custom prop
 `transition*` keys, a `web` part, a `native` part, `when()`, `whenScheme()` and `state()` keys, and `@media`
 keys. Every
 place that makes a native style (a styled component, a sheet entry, `css()`) needs the same answer for them,
-so this is the one function that resolves a style. `styled.ts` and `createStyle.ts` call both functions.
+so this is the one function that resolves a style. `styled.ts` and `../style/createStyle.ts` call both functions.
 
 ## The logic
 
@@ -40,7 +40,7 @@ flowchart TD
 ```
 
 A `when()`, `whenScheme()`, `state()` or media key starts with `@`, so it is dropped as a web-only key
-(without a warning, see `warnStyle.ts`) and is also looked at as a part to apply. Matching parts are
+(without a warning, see `../window/warnStyle.ts`) and is also looked at as a part to apply. Matching parts are
 resolved by calling `toNativeStyle` on them with the same condition, window state and interaction, then
 merged in the order written, over the plain keys. So a state part inside a condition or media part works,
 and the reverse.
@@ -48,7 +48,7 @@ and the reverse.
 ## The data
 
 `NativeSettings` is `{ remBase, name?, motion? }` (`name` only feeds the warnings; `motion` is the `Motion` of
-the `animated` option, `types.ts`). `StyleKeys` is
+the `animated` option, `../types.ts`). `StyleKeys` is
 `{ isConditional, hasScheme, queries, states }`: `queries` holds each media key once and `states` each
 state name once, in the order met. `isConditional` stays for `when()` and `whenScheme()` only; a state key
 does not set it. A
@@ -78,7 +78,7 @@ no object.
 - Web-only means: `label`, a key with `&`, a key starting with `:`, `@` or `--`, and keys starting with
   `animation` or `transition`; the last two are kept when `settings.motion` is given (the `animated`
   option). Without it they are dropped, and the warning says that the animated entry is not on and how to
-  turn it on (`warnStyle.ts`).
+  turn it on (`../window/warnStyle.ts`).
 - The style is resolved on each call. Callers choose when to call (once for fixed styles, per render for
   conditional ones); the file does no caching.
 

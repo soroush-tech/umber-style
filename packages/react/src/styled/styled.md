@@ -15,7 +15,7 @@ a place after it: the browser's `Hold`, `null` on a server.
 
 It is the React side of the engine's `Styler`. `styledParts.ts` does what both builds share (the styler, the
 element, the forwarded props); this file adds the hooks: the provided cache, the theme view, and the hold of a
-class. `createStyle.ts` is the importer.
+class. `../style/createStyle.ts` is the importer.
 
 ## The logic
 
@@ -53,8 +53,8 @@ while the held class lives; undefined on a server, and for a class that stays fo
 empty list on a server under a `StyleRegistry` (`registry`, which takes the texts of the class instead), the
 frozen empty list `NO_STYLE_ELEMENTS` in the browser (the same object each time), and `undefined` where the
 element has no place for them: under a cache provider, or with `hasServerStyleElements: false`
-(`createStyle.ts`). The registry is read with `use`, only once a `StyleRegistry` has rendered in the program
-(`styleRegistry.ts`).
+(`../style/createStyle.ts`). The registry is read with `use`, only once a `StyleRegistry` has rendered in the program
+(`../server/styleRegistry.ts`).
 
 A component returns a list (an array), not a fragment element: React reads a fragment with no key at the
 root of a component as its children, so both give the same tree, and the list is one array where a
@@ -73,7 +73,7 @@ fragment is an element, its props and a copy of its children at each render.
   in `react-dom/client`; a `null` child counts too), so both sides render lists of the same length with the
   element at the same index. The list of the style elements counts as one child however many elements it
   holds. The HTML of a server render is the same as before the places were added: the style elements come
-  first, and the place after the element writes nothing (`useIdHydration.test.tsx`).
+  first, and the place after the element writes nothing (`../hooks/useIdHydration.test.tsx`).
 - The one exception is a string tag with no component below it (`hasComponent` of its children is false:
   text, nothing, lists of them, and elements of tags or of styled components of tags whose children are
   the same; a styled component calls no `useId` itself, and its `Hold` neither). With an empty list in

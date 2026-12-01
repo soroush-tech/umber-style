@@ -8,7 +8,7 @@ of the `{ label }` objects) and `createStyleList`.
 
 ## Why it exists
 
-`createStyler` of the engine and the stand-in of a styled component (`lazyComponent.ts`) need the same list: the
+`createStyler` of the engine and the stand-in of a styled component (`../engine/lazyComponent.ts`) need the same list: the
 engine for the real component, the stand-in for its `_styles` before any engine exists. A component made over
 either reads that list as `inherited` and finds the labels of the chain by their place in `labelStyles`.
 Keeping the construction in one file means the two cannot drift, and `styled(Stand-in)` composes the same
@@ -39,7 +39,7 @@ copy of the core is found too. A list is a plain array: style objects, functions
 
 ## Decisions
 
-- Moved out of `createEngine.ts`, not exported from it: the engine's module is a public entry of the core
+- Moved out of `../engine/createEngine.ts`, not exported from it: the engine's module is a public entry of the core
   (`export *`), and the list is for the engine and the stand-in only.
 
 ## Limits

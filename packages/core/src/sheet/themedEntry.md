@@ -6,7 +6,7 @@ Makes the handles of a sheet made from a function of the theme. `StyleSheet.crea
 entries until it is resolved against a theme; `createThemedSheet(sheet, options)` wraps such a sheet so that
 reading a name (`sheet.card`) gives a handle: a frozen object that stands for "the entry `card` of this
 sheet, under whatever theme the reader has". A styled component resolves it with its own theme
-(`flattenStyle` in the web bindings, `themedStyle.ts` on React Native). Everywhere else a handle is a
+(`flattenStyle` in the web bindings, `packages/react-native/src/theme/themedStyle.ts` on React Native). Everywhere else a handle is a
 `TypeError` that says where it was given and what to use instead.
 
 ## Why it exists
@@ -68,7 +68,7 @@ flowchart TD
   a promise (`then`), a React element (`$$typeof`), a reactive or module object (`__v_*`, `__esModule`), or
   serialized through a handle (`toJSON`). A style with such a name gets no handle.
 - `readEntry` is optional: React Native resolves the source itself, reading the providers and the window
-  once for every handle of a render (`themedStyle.ts`), so its sheet gives none and its `read` is never
+  once for every handle of a render (`packages/react-native/src/theme/themedStyle.ts`), so its sheet gives none and its `read` is never
   called.
 - A handle does not cross from a server component to a client component: it has no `toJSON`, and the CSS
   of a style never crosses (the owner withdrew decision 3 of #88). A client component imports the sheet

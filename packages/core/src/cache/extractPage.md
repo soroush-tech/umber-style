@@ -58,7 +58,7 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
   distinct, so the order is the same).
 - `fullThemeRules` holds one list for each theme class and root theme asked for, which the cache already
   keeps for good: a server render asks for the full rules of every class of every element in each render (the
-  style elements, `styleElements.ts` of the React binding), and of the root theme with every variable of the
+  style elements, `packages/react/src/server/styleElements.ts` of the React binding), and of the root theme with every variable of the
   theme (159 on a design system's page): they were made again each time.
 
 ## Limits

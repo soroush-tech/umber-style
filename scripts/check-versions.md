@@ -19,7 +19,7 @@ start from a tree whose versions differ.
 ```mermaid
 flowchart TD
   folders["folders under packages/ with a package.json"] --> parse["parse each manifest"]
-  source["sharedState.ts"] --> find
+  source["packages/core/src/state/sharedState.ts"] --> find
   parse --> find["findVersionProblems"]
   find --> any{"any problem?"}
   any -->|yes| fail["print each, exit 1"]

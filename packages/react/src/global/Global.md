@@ -1,6 +1,6 @@
 # Global.ts
 
-Build: client (the `Global` that `createStyle.ts` makes). Its server counterpart is `Global.server.ts`.
+Build: client (the `Global` that `../style/createStyle.ts` makes). Its server counterpart is `Global.server.ts`.
 
 ## What it does
 
@@ -8,12 +8,12 @@ Build: client (the `Global` that `createStyle.ts` makes). Its server counterpart
 global styles of its props against the view of the theme, writes the resulting sets into the cache, and
 renders nothing in the browser. Where there is no document it also renders the style elements, or the
 marker, that name the sets; under a `StyleRegistry` the registry takes their texts and nothing is rendered
-(`createStyle.ts`).
+(`../style/createStyle.ts`).
 
 ## Why it exists
 
 Global rules (`body { margin: 0 }`, `@keyframes`) must exist while a component is mounted, go when it
-unmounts, and follow the theme. This file ties that lifecycle to React. `createStyle.ts` is the only
+unmounts, and follow the theme. This file ties that lifecycle to React. `../style/createStyle.ts` is the only
 importer; it passes in its own `useThemeView` and a function that picks style elements or the marker.
 
 ## The logic
@@ -61,7 +61,7 @@ set the component wrote.
 - Insertion effects, not layout effects, so the rules are in the sheet before the page changes.
 - Two insertion effects: one for write-then-release on a change, one that releases only on unmount.
 - The server branch writes during render because no effect runs there (a comment in the code says so).
-- Where there is no document, the sets come from `readGlobalSets` (`styleElements.ts`): a server renders
+- Where there is no document, the sets come from `readGlobalSets` (`../server/styleElements.ts`): a server renders
   each request from nothing, so the memo of the component never sees the render before, and a function of
   the theme was called (and the `css` template it returns read) in every render. Now a render with the
   styles and the view of a render before takes the sets made then, as the memo does across renders in the

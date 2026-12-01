@@ -2,7 +2,7 @@
 
 ## What it does
 
-The small parts of the token modes that `tokens.ts`, `tokenMarks.ts`, `defineTheme.ts` and `createEngine.ts`
+The small parts of the token modes that `tokens.ts`, `tokenMarks.ts`, `defineTheme.ts` and `../engine/createEngine.ts`
 share, kept out of all of them so that none imports another and the main entry does not export them: the
 reserved key of a theme that holds its modes (`MODES_KEY`, `'$modes'`), the symbol a mark is kept under
 (`MODE_MARK`), the names of the modes as they are read now (`CurrentMode`, `toCurrentMode`, `isModeName`),
@@ -15,7 +15,7 @@ The modes of a theme are data that three places write or read: the author (or `d
 `$modes`, the engine reads it, and the marks are read by `defineTheme` and found, ignored, by the engine.
 One file gives the key, the symbol and the readers one owner, so a rule about what `$modes` is (a plain
 object under the top key of a plain object) is written once. Importers: `tokens.ts` (the walk of a theme),
-`tokenMarks.ts` (the symbol and the type), `defineTheme.ts`, `createEngine.ts` (the development check of
+`tokenMarks.ts` (the symbol and the type), `defineTheme.ts`, `../engine/createEngine.ts` (the development check of
 `$modes`), and the `internal` entry (`readThemeModes`, which the React binding uses to send and merge
 `$modes`).
 
@@ -50,7 +50,7 @@ under it is a `CurrentMode`.
 - `readThemeModes` gives the object itself (not a copy), so the engine can tell the same `$modes` from
   another by identity.
 - `toModeEntries` reads the old names as the new ones and never throws: what is no mode is left out, and the
-  development check of the engine says so (`createEngine.md`).
+  development check of the engine says so (`../engine/createEngine.md`).
 - `readMark` reads only arrays and plain objects (what `createTokens` walks into); a class instance with a
   mark is not marked.
 

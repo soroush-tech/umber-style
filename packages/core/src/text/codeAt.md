@@ -8,7 +8,7 @@
 
 The hand-written readers of the engine compare codes in loops. `codePointAt` returns `undefined` past the
 end, which would need a check at each comparison; `NaN` makes every comparison false, so a loop stops on its
-own. It is shared by `scanHtml.ts`, `scanStyleText.ts`, `serialize.ts` and `variables.ts`.
+own. It is shared by `../server/scanHtml.ts`, `../cache/scanStyleText.ts`, `../style/repairValue.ts` and `variables.ts`.
 
 ## The logic
 

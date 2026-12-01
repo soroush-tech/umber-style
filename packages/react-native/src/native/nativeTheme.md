@@ -11,8 +11,8 @@ list (`DEFAULT_LENGTH_KEYS`) and the types that describe the result (`NativeThem
 A theme written for the web holds `'8px'` and `'1rem'` under `space`, `sizes` and the like. A native style
 needs numbers, and JavaScript that reads `theme.space[2]` needs a number too. Converting the theme once
 (rather than every value on every read) gives `useTheme`, style functions and sheet functions real numbers.
-`createStyle.ts` calls it (through the `convert` it gives `ThemeValue.tsx`) and takes the default key list;
-`types.ts` and `defaultStyle.ts` use the `NativeTheme` type; `index.ts` re-exports `NativeLength` and
+`../style/createStyle.ts` calls it (through the `convert` it gives `../theme/ThemeValue.tsx`) and takes the default key list;
+`../types.ts` and `../style/defaultStyle.ts` use the `NativeTheme` type; `index.ts` re-exports `NativeLength` and
 `NativeTheme`.
 
 ## The logic

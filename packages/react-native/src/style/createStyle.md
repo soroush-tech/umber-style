@@ -11,8 +11,8 @@ gives the `Motion` it makes to `styled`, to the sheets and to `css()`.
 ## Why it exists
 
 The default style (`defaultStyle.ts`) and an app's own style (`createStyle`) must be the same code over
-different holders of the base theme. This file wires the pieces (`ThemeValue.tsx`, `styled.ts`,
-`toNativeStyle.ts`, `windowState.ts`, `nativeTheme.ts`) into the `NativeStyle<T>` interface of `types.ts`.
+different holders of the base theme. This file wires the pieces (`../theme/ThemeValue.tsx`, `../styled/styled.ts`,
+`../styled/toNativeStyle.ts`, `../window/windowState.ts`, `../native/nativeTheme.ts`) into the `NativeStyle<T>` interface of `../types.ts`.
 It also owns sheets: registering a sheet's entries with the platform and resolving them for conditions and
 the window. Importers: `defaultStyle.ts` (`bindHolder`) and `index.ts` (`createStyle`).
 
@@ -45,7 +45,7 @@ flowchart TD
 
 `RegisteredSheet` holds `entries` (as registered with the platform StyleSheet), `source` (the styles before
 conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, `hasScheme` and a lazy
-`byWindow` map from a window key to entries. The holder is a `ThemeHolder<T>` of `ThemeValue.tsx`,
+`byWindow` map from a window key to entries. The holder is a `ThemeHolder<T>` of `../theme/ThemeValue.tsx`,
 `{ baseTheme }`: `createStyle` makes one with its theme, `defaultStyle.ts` one that `configure` fills.
 `SheetSettings` is `NativeSettings` without the name, `{ remBase, motion }`: the name of each entry
 (`sheet entry "key"`, `css()`) is added to it where the entry is turned into a native style.
@@ -66,12 +66,12 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
   the core so one source runs on both.
 - `apply(...entries)` returns `{ style: [...] }` with falsy entries removed. A handle is a `TypeError`
   there and in `css()`: no theme is known.
-- A sheet made from a function is wrapped by `createThemedSheet` (`themedEntry.md` of the core): each name
-  is a handle that a styled component resolves through `ThemedStyle` (`themedStyle.md`), with this sheet's
+- A sheet made from a function is wrapped by `createThemedSheet` (`packages/core/src/sheet/themedEntry.md` of the core): each name
+  is a handle that a styled component resolves through `ThemedStyle` (`../theme/themedStyle.md`), with this sheet's
   `prepare` and `resolve`, which pass through the wrapper. It gives no `readEntry` (nothing calls it here),
   and reading the key of a handle (a plain `View` flattens its `style`, `JSON.stringify` reads it) is the
   `TypeError` of a plain element.
-- The entries of `StyleSheet.create` and `useStyle` are typed `NativeSheetEntry` (`nativeStyle.md`).
+- The entries of `StyleSheet.create` and `useStyle` are typed `NativeSheetEntry` (`../native/nativeStyle.md`).
 - With `animated`, a sheet entry and `css()` keep their animation and transition keys, translated: the
   entry can be given to a component that the library animates. Steps that are a function of the theme are
   resolved against the base theme as it was given (the empty theme when there is none).
@@ -92,7 +92,7 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
 - A function sheet is called with the theme guarded in development (`guardTheme`, label `StyleSheet`); its
   registered entries stay kept by the theme itself.
 - A sheet entry is not a component: `useStyle` does not watch reduced motion for it, and nothing wraps the
-  component it is given to (see `styled.md`).
+  component it is given to (see `../styled/styled.md`).
 - A `state()` key in a sheet entry or in `css()` never applies here: an entry belongs to no component, so
   there is no state to match, and the part is dropped without a warning. `StyleKeys` of an entry carries its
   states, and nothing reads them. On the web the same entry is a class whose state rules the browser applies.

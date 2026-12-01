@@ -11,7 +11,7 @@ and otherwise one `calc(...)` string for the browser to compute.
 A token is a reference such as `var(--u-space-2)`, so the engine cannot compute `theme.space[2] * 2`
 itself. These helpers give the author one way to write it that stays a plain number or length wherever the
 values are known, and becomes a `calc()` only where it has to. They are exported by `index.ts`, used by
-`serialize.ts` and re-exported by `packages/react-native/src/index.ts`.
+`repairValue.ts` and re-exported by `packages/react-native/src/index.ts`.
 
 ## The logic
 
@@ -46,7 +46,7 @@ helpers return text for it, never a value object, so what a style gets is a stri
 
 ## The data
 
-An operand is a value of `useStyleValue` (`liveValue.ts`), read as the reference to its variable,
+An operand is a value of `useStyleValue` (`../theme/liveValue.ts`), read as the reference to its variable,
 `var(--<prefix>-value-<id>, <first>)`, so it is carried into a calc like a token; or a number, a literal length (`'8px'`, `' 1.5REM '`, `'50%'`, `'.5em'`, with the unit
 lowered), or any other string, which is carried into a calc as it is. Examples from `calc.test.ts`:
 

@@ -99,7 +99,7 @@ nodes that sheets wrote.
   carries what the app gives it, as before. It is read from elements the page already applied (a style
   element with a sheet, then a script), never from an element the policy refused, and only the engine's
   own rules go into the element that carries it, so it lets in nothing the policy did not allow already
-  (`documentNonce.md`).
+  (`../theme/documentNonce.md`).
 - The refusal is checked once, on the first element the sheet made, and only with the development checks:
   a production cache does no work for it. A nonce given to the cache that the page refuses is warned
   about and kept: the engine does not try another one.

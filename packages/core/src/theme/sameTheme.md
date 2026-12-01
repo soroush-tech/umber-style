@@ -15,7 +15,7 @@ A server renders each request from nothing, so an app's provider that makes its 
 engine cached the declarations of a root theme (`declareRoot`), the view of a theme (`createThemeView`)
 and the merge of a provider's theme over the one above (`mergeTheme`) by object, so every render declared
 every token again, made the view again and compared it with the recent ones: on a design system's home
-page about half of the render's time and three quarters of its allocation. Importers: `createEngine.ts`
+page about half of the render's time and three quarters of its allocation. Importers: `../engine/createEngine.ts`
 (the memo of an engine family) and `themeInput.ts` (the merges of `mergeTheme`).
 
 ## The data

@@ -57,7 +57,7 @@ theme.
 - Under a `CacheProvider`, entries are adopted into the engine over its cache, so what uses them writes there.
 - `apply` makes its class in the cache of the entries (`findEntryCache`), so a class made under a cache
   provider is made in that cache.
-- A sheet made from a function returns a handle for each name (`themedEntry.md`); the style attribute of a
+- A sheet made from a function returns a handle for each name (`packages/core/src/sheet/themedEntry.md`); the style attribute of a
   styled component resolves it with this file's `useStyle(sheet)[key]` in its render, so it gives the class
   and the rules of `useStyle(sheet).card` under the same provider. Its key holds `null` (`isMerged`), because
   Vue merges the objects of a list into one: `flattenStyle` finds the handle again by its id.

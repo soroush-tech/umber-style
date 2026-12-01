@@ -26,7 +26,7 @@ the transform (see Limits):
 | a named easing                                           | the seven names of CSS (`src/css/constants/settings.ts`); any other text throws (`.../common/settings.ts`, 44-64)                                                                                          | passes the seven names                                                                                             |
 | `'cubic-bezier(...)'`, `'steps(...)'` text in a longhand | throws (`.../common/settings.ts`, 44-64); its `transition` shorthand parses them (`.../transition/shorthand.ts`, 62-115)                                                                                   | parses them by hand (`motionText.ts`) into `cubicBezier(...)` and `steps(...)` of the library                      |
 | `transform: 'translateX(10px) rotate(45deg)'` in a step  | text, each value read with `parseFloat`, so `px` is taken off by the library (`src/common/style/processors/transform.ts`, 12-22); an angle needs `deg` or `rad`                                            | passes the text: no `px` needs taking off                                                                          |
-| the component                                            | one made by `createAnimatedComponent`; it reads the style of its props as a list, and a function style is not seen (`src/createAnimatedComponent/utils.ts`, 55-71)                                         | wraps the component once, only when its styles animate (`styled.ts`)                                               |
+| the component                                            | one made by `createAnimatedComponent`; it reads the style of its props as a list, and a function style is not seen (`src/createAnimatedComponent/utils.ts`, 55-71)                                         | wraps the component once, only when its styles animate (`../styled/styled.ts`)                                     |
 
 ## The logic
 
@@ -101,12 +101,12 @@ is passed as it is.
   one reading for both, with a warning and no exception.
 - Reduced motion: the library's CSS path does not ask the system (nothing under `src/css` of 4.8.0, nor under
   `Common/cpp/reanimated/CSS`, reads the setting; only its layout and shared-element animations do,
-  `src/ReducedMotion.native.ts`), so `styled.ts` asks through the binding's own state, and `reduce` takes the
+  `src/ReducedMotion.native.ts`), so `../styled/styled.ts` asks through the binding's own state, and `reduce` takes the
   keys away. "No animation" means the view shows its own style; an animation that fills forwards (`forwards`
   or `both`) and ends shows the step it would end on, so that an entrance whose own style is the start does
   not stay at the start. An infinite animation, or one whose count is not whole, shows its own style.
   Transitions are taken away, so a change of style jumps to its end.
-- The steps of a function of the theme are resolved against the base theme of the styling (`readTheme`), given guarded in development (`guardTheme` of `devGuard.ts`, label `keyframes <name>`; the rules stay kept by the theme itself), as
+- The steps of a function of the theme are resolved against the base theme of the styling (`readTheme`), given guarded in development (`guardTheme` of `../window/devGuard.ts`, label `keyframes <name>`; the rules stay kept by the theme itself), as
   the web resolves them against the engine's tokens: a provider does not change them.
 
 ## Limits

@@ -1,6 +1,6 @@
 # sheet/
 
-What a component's styles are before they reach the cache: the entries a sheet holds (and the handles of a sheet made from a function of the theme), the style list of a component flattened and split into a base and a props part, the CSS text of a template, `keyframes` and the handle of global styles, and the types an app annotates a style with. Imports `dev`, `state`, `style` and `text`, and the types of the cache in `cacheTypes.ts` and of the engine in `types.ts`, both at the root of `src`.
+What a component's styles are before they reach the cache: the entries a sheet holds (and the handles of a sheet made from a function of the theme), the style list of a component flattened and split into a base and a props part, the CSS text of a template, `keyframes` and the handle of global styles, and the types an app annotates a style with. Imports `dev`, `state`, `style` and `text`, and the types of the cache in `../cacheTypes.ts` and of the engine in `../types.ts`, both at the root of `src`.
 
 `index.ts` re-exports the names that other folders and the entries use; the rest of the folder stays private to it. Each file has its sidecar `.md` and its tests beside it.
 

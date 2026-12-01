@@ -12,8 +12,8 @@ React Native takes it (lengths as numbers); a second, private context holds the 
 A provider must merge its theme over the one above and also tell styles which theme object and scheme are
 nearest. Two things make this fiddly: the theme is converted to native values (`convert`), and a provider
 and a function theme must work on the original, unconverted theme so that one source behaves the same on
-both platforms. This file keeps the two apart with a pair of weak maps. `createStyle.ts` calls it and wraps
-`ThemeValueProvider` as `ThemeProvider`; `createStyle.ts` passes the context in (the default style creates it
+both platforms. This file keeps the two apart with a pair of weak maps. `../style/createStyle.ts` calls it and wraps
+`ThemeValueProvider` as `ThemeProvider`; `../style/createStyle.ts` passes the context in (the default style creates it
 early so it can be exported).
 
 ## The logic
@@ -41,8 +41,8 @@ flowchart TD
 ## The data
 
 - `ThemeHolder<T>` is `{ baseTheme: T | undefined }`: the base theme given by the app (`createStyle(theme)`,
-  `configure({ theme })`), never set by a provider. It is the one holder type of the binding: `createStyle.ts`
-  and `defaultStyle.ts` import it from here.
+  `configure({ theme })`), never set by a provider. It is the one holder type of the binding: `../style/createStyle.ts`
+  and `../style/defaultStyle.ts` import it from here.
 - `nativeByTheme` (theme -> native theme) and `themeByNative` (native -> original), both `WeakMap`s.
 - The condition's `theme` is `given`, the theme as this provider was given it, not the merged one.
 

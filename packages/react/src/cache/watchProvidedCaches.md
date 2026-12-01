@@ -60,7 +60,7 @@ components and caches render.
 
 ## Limits
 
-- A configure call that runs after the first use throws already (`defaultStyle.ts`); this warning is for
+- A configure call that runs after the first use throws already (`../style/defaultStyle.ts`); this warning is for
   the one that never runs, or runs only in another bundle (a chunk loaded later).
 - An app that never configures and gives its cache a key of its own on purpose gets the warning in
   development. Give the cache the key `css`, or call `configure` with the prefix of the cache.

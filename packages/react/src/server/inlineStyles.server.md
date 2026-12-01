@@ -23,8 +23,8 @@ has no `nonce`, whatever the props carry, and a strict policy refuses it. And ea
 navigation has a nonce of its own, which the policy of the document does not allow, so the elements React
 inserts for it are refused too. A `<style>` with no `precedence` is not hoisted and keeps its `nonce`, and
 the browser can write into the head with the document's nonce: `NonceStyles` does both, from the texts
-this file sends it. `createStyle.server.ts` makes one sender for each engine; `styled.server.ts`,
-`Global.server.ts` and `ThemeProvider.server.ts` call it, and `ThemeProvider.server.ts` reads
+this file sends it. `../style/createStyle.server.ts` makes one sender for each engine; `../styled/styled.server.ts`,
+`../global/Global.server.ts` and `../theme/ThemeProvider.server.ts` call it, and `../theme/ThemeProvider.server.ts` reads
 `isInlineMode` for the description it hands `ProviderScope`.
 
 ## The logic
@@ -60,8 +60,8 @@ flowchart TD
 - A text is shown in place once in a request, in the order the request renders its components: a later
   component that needs a class already shown sends it in `texts` but not in `shown`.
 - `NonceStyles` is imported from a `'use client'` file, so in a bundler of server components the import is
-  a reference to it; it is never run on the server (`vitest.clientReferences.ts` mocks it the same way, and
-  `serverGuard.test.ts` lists it among the references of the server build).
+  a reference to it; it is never run on the server (`../vitest.clientReferences.ts` mocks it the same way, and
+  `../serverGuard.test.ts` lists it among the references of the server build).
 - It calls no hook.
 
 ## Decisions

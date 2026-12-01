@@ -14,7 +14,7 @@ Native drops it. A shared style needs one key that each platform reads in its ow
 gives `@scheme dark` to both. The web writes a state key as the selector an author writes by hand, so the
 CSS does not change and no script runs; React Native evaluates it against what the component is doing.
 The key, the names and the selectors must be one definition for the serializer (`serialize.ts`) and the
-React Native binding (`readState` in `conditions.ts`, `toNativeStyle.ts` and `warnStyle.ts` of that
+React Native binding (`readState` in `packages/react-native/src/state/conditions.ts`, `packages/react-native/src/styled/toNativeStyle.ts` and `packages/react-native/src/window/warnStyle.ts` of that
 package). `index.ts` exports all of it; every binding re-exports `state`.
 
 ## The logic
@@ -56,8 +56,8 @@ a weak-type error on React Native). `STATE_SELECTORS` from `state.test.ts`:
 - A style with a state key compiles to the same rules, class name and order as the same style with the
   selector key (`state.test.ts`, and the binding tests of React, its server build and Vue).
 - The warning is given once for each unknown name, only in development (`isDevelopment()` of
-  `devChecks.ts`, written out in front of it so that a production bundle leaves the warning and its text
-  out: `devChecks.md`), and the key is returned all the same.
+  `../dev/devChecks.ts`, written out in front of it so that a production bundle leaves the warning and its text
+  out: `../dev/devChecks.md`), and the key is returned all the same.
 - Nothing touches a browser global.
 
 ## Decisions

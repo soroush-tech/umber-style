@@ -1,6 +1,6 @@
 import { isDevelopment } from '../dev'
 
-/** `process` where there is one, as `devChecks.ts` declares it. */
+/** `process` where there is one, as `../dev/devChecks.ts` declares it. */
 declare const process: { env: { NODE_ENV?: string } }
 
 /** The version of this copy of the core: what it records, and names in a warning, when it first reads the shared state. */
@@ -43,7 +43,7 @@ function registerCopy(shared: Map<string, unknown>): void {
     shared.set(COPIES_KEY, copies)
   }
   // What `isDevelopment()` reads is written out in front of it, so that a bundler that writes in
-  // production for `process.env.NODE_ENV` drops the warning and its text (see `devChecks.md`).
+  // production for `process.env.NODE_ENV` drops the warning and its text (see `../dev/devChecks.md`).
   const warning =
     copies.length > 0 &&
     typeof process === 'object' &&

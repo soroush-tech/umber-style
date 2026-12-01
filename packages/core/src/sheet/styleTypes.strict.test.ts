@@ -1,5 +1,5 @@
 // The strict style types, switched on for the whole program that compiles this file
-// (tsconfig.strict.json), with webStyle.test.ts and globalStyles.test.ts, which assert them.
+// (tsconfig.strict.json), with ../style/webStyle.test.ts and globalStyles.test.ts, which assert them.
 import { expectTypeOf } from 'vitest'
 import { createCache, createMemorySheet } from '../cache'
 import { createLazyEngine } from '../engine/createEngine'

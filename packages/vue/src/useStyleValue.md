@@ -3,7 +3,7 @@
 ## What it does
 
 `createUseStyleValue(readCache)` makes `useStyleValue(initial, unit?)` of a Vue style, called in `setup`. It
-returns a value of `liveValue.ts` of the core (in a style, the reference to a CSS variable of the
+returns a value of `packages/core/src/theme/liveValue.ts` of the core (in a style, the reference to a CSS variable of the
 component's own) with `value` in the shape of a ref: reading it gives the number, setting it changes the
 declaration of the variable in place, with no render. `createStyle.ts` gives each style one, over the
 engine's cache.

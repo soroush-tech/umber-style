@@ -7,7 +7,7 @@ each class once into a sheet, declares theme variables, holds global rules and `
 rules, and gives back the CSS of the whole sheet or of one page. The file itself only reads the options,
 makes the state the parts share (its type is in `cacheState.ts`), makes each part and puts the members of the `Cache`
 together; the work is in the parts, one file for each thing a cache does. The types of the cache API are
-declared in `cacheTypes.ts`, at the root of `src`.
+declared in `../cacheTypes.ts`, at the root of `src`.
 
 ## Why it exists
 
@@ -15,8 +15,8 @@ A runtime engine has three jobs that depend on one another: a class name must co
 (so the same style gives the same class on the server and in the browser), a rule must be written once,
 and the CSS of a page must be knowable. They share state (what is written, which variables are used, what
 the page already holds), so the parts are made over one `CacheState` and each takes the piece of it that it
-works on. The engine (`createEngine.ts`) makes a cache and builds themes, sheets and stylers on it;
-`css.ts`, `extractStyles.ts`, `sheetEntry.ts`, `theme.ts`, `types.ts` and `umberCache.ts` import its
+works on. The engine (`../engine/createEngine.ts`) makes a cache and builds themes, sheets and stylers on it;
+`../engine/css.ts`, `../server/extractStyles.ts`, `../sheet/sheetEntry.ts`, `../theme/theme.ts`, `../types.ts` and `../server/umberCache.ts` import its
 types; `index.ts` exports it. Bindings and `@umber-style/cache` and `@umber-style/server` build on its
 public members.
 

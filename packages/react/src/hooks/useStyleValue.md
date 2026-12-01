@@ -5,9 +5,9 @@ Build: client (the server components build has `useStyleValue.server.ts`).
 ## What it does
 
 `createUseStyleValue(readCache)` makes the hook `useStyleValue(initial, unit?)` of a style: it returns
-`[value, setValue]`, as `useState` does. `value` is a value of `liveValue.ts` of the core (in a style, the
+`[value, setValue]`, as `useState` does. `value` is a value of `packages/core/src/theme/liveValue.ts` of the core (in a style, the
 reference to a CSS variable of the component's own); `setValue(next)` and `setValue((previous) => next)`
-change the declaration of that variable in place and render nothing. `createStyle.ts` gives each style one,
+change the declaration of that variable in place and render nothing. `../style/createStyle.ts` gives each style one,
 over the engine's cache.
 
 ## Why it exists
@@ -58,7 +58,7 @@ life of the component. The variable is `--<prefix>-value-<hash of the useId>`.
 - `useInsertionEffect`: the rule is there before layout effects and the browser's paint of the commit.
 - The rule is declared at mount, not at the first call of the setter, so that a call never writes a rule.
 - The first number is the fallback of the reference: a server render shows it, and needs no rule
-  (`liveValue.md`).
+  (`packages/core/src/theme/liveValue.md`).
 
 ## Limits
 

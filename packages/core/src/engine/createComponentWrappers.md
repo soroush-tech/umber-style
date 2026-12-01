@@ -1,7 +1,7 @@
 # createComponentWrappers.ts
 
 Exported by `@umber-style/core/internal` only. The React binding (its client build and its server
-components build) and the React Native binding call it from their `createWrappers.ts`, each with React's
+components build) and the React Native binding call it from their `createWrappers.ts` (`packages/react/src/style/createWrappers.ts`, `packages/react-native/src/style/createWrappers.ts`), each with React's
 `createElement` and the `useTheme` and `useStyle` of one style. It imports nothing: no React, no DOM.
 
 ## What it does
@@ -61,7 +61,7 @@ flowchart TD
   else its function name, else `Component`.
 
 `createComponentWrappers.test.ts` checks these with a stand-in `createElement`; the tests of the bindings
-(`createWrappers.test.tsx` of each, and `createWrappers.ssr.test.tsx` and `createWrappers.server.test.tsx`
+(`createWrappers.test.tsx` of each (beside those files), and `packages/react/src/style/createWrappers.ssr.test.tsx` and `packages/react/src/style/createWrappers.server.test.tsx`
 of the React binding) check them with React.
 
 ## Decisions

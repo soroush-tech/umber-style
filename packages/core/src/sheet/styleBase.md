@@ -18,12 +18,12 @@ With a base class, the engine writes the part of a component's style that does n
 (a class made once for the component and the theme), and a second class for the props part that changes at
 each render. Without the split, every distinct prop value would write the whole style again. To split, the
 engine must know which style functions use props, and the only way is to call them and watch what they
-read. `createEngine.ts` calls `splitLeading` (when `hasBaseClass` is on) and `isStyleFunction`.
+read. `../engine/createEngine.ts` calls `splitLeading` (when `hasBaseClass` is on) and `isStyleFunction`.
 
 The argument: before 0.7.0 each function got a copy of its own (`{ ...props, theme }`), made for each
 function in each render. The functions of an element now share one, made in the render and never kept,
 so two renders never share it; in development it is frozen, so a function that changes it (which in
-production the later functions of the element would see) throws at once. `createEngine.ts` and the React
+production the later functions of the element would see) throws at once. `../engine/createEngine.ts` and the React
 Native binding use these; the binding gets `callCheckedStyle` from the entry of the core.
 
 ## The logic
@@ -66,7 +66,7 @@ development checks, the owner (`[css] A style function of "Box"`). Output:
 `{ base: StyleResult[], propsFrom: number }`. In the test, `[{ a: 1 }, fn reading theme]` gives
 `base: [{ a: 1 }, { c: 'var(--x)' }], propsFrom: 2`.
 
-The error of a write, copied from `createEngine.argument.test.ts`:
+The error of a write, copied from `../engine/createEngine.argument.test.ts`:
 
 ```
 [ar] A style function of "Box" threw a TypeError of a write into a frozen object: Cannot add property
@@ -108,7 +108,7 @@ argument before changing it: const own = { ...props }.
 - The first function that depends on props is called once here only to find that out, and its result is
   dropped.
 - The render that plans the base for a view gives its functions the tracked argument here, and the props
-  part of the same render another argument (`createEngine.ts`): two objects in that one render.
+  part of the same render another argument (`../engine/createEngine.ts`): two objects in that one render.
 - A frozen object throws on a write in strict mode code only; a function in sloppy mode code changes
   nothing and gets no error. A write into another frozen object of the function's own is reported with the
   same advice, its first message kept.

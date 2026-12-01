@@ -13,9 +13,9 @@ rules (`compileGlobalRules`).
 A class-based engine still needs rules for the page as a whole: a reset, the font of `body`, `@font-face`.
 These must be definable in a module, before an engine or a theme exists, must be written once however many
 times they are given, and must follow the theme when they are a function of it. A handle with an id from
-the content gives all three. The file is separate from `serialize.ts` because it adds the global-specific
-rules: the group at-rules, descriptors and the reading of `css()` values. It is used by `writeRules.ts`
-(insertion), `createEngine.ts` (`insertGlobal`) and `index.ts` (exports `globalStyles` and its types).
+the content gives all three. The file is separate from `../style/serialize.ts` because it adds the global-specific
+rules: the group at-rules, descriptors and the reading of `css()` values. It is used by `../cache/writeRules.ts`
+(insertion), `../engine/createEngine.ts` (`insertGlobal`) and `index.ts` (exports `globalStyles` and its types).
 
 ## The logic
 
@@ -76,4 +76,4 @@ a style object, a sheet entry, a nested set of rules, at-rule descriptors, or a 
 
 - The id of an object is `JSON.stringify` of it, so a function inside a plain object is ignored by the id.
 - A function of the theme cannot list the keys of the theme or pass a function to a helper (the stand-in
-  throws, see `standIn.ts`).
+  throws, see `../style/standIn.ts`).

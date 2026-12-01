@@ -11,7 +11,7 @@ texts and returns a message that names each option that differs with both values
 The server renders a page with one cache and the browser then makes its own. If their options differ (the
 prefix, whether layers are used, whether pruning is on) the class names or the CSS differ, and the page
 breaks in a way that is hard to trace. The server puts the stamp on its style element as `data-options`
-(`extractStyles.ts`); a cache made in the browser reads that stamp (or a `<meta name="<prefix>-options">`)
+(`../server/extractStyles.ts`); a cache made in the browser reads that stamp (or a `<meta name="<prefix>-options">`)
 and, when it differs from its own, throws an `Error` whose message names the options (`assertServerStamp`
 in `cache.ts`). The stamp must be short enough for an attribute and must stay the same text for the same
 options across releases, so it is its own small file.

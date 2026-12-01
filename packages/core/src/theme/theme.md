@@ -14,9 +14,9 @@ A theme is a set of custom property declarations. Its name must depend on the wh
 color scheme), so that the same theme always gets the same class, and a changed theme gets a new one. The
 cache writes the rule, but the naming and the text format are theme concerns, kept here so the server
 (`createThemeId`, used by the React server `ThemeProvider` to name a class without a cache write) and the
-client agree. Importers: `writeRules.ts` and `extractPage.ts` (the text and rule helpers), `createEngine.ts`
-(`createThemeClass`, `declareRootTheme`), `scanStyleText.ts` (`ROOT_SELECTOR`, to find the root rule in the
-text of a page), and `internal.ts`, which re-exports the exports of this file for the bindings.
+client agree. Importers: `../cache/writeRules.ts` and `../cache/extractPage.ts` (the text and rule helpers), `../engine/createEngine.ts`
+(`createThemeClass`, `declareRootTheme`), `../cache/scanStyleText.ts` (`ROOT_SELECTOR`, to find the root rule in the
+text of a page), and `../internal.ts`, which re-exports the exports of this file for the bindings.
 
 ## The logic
 

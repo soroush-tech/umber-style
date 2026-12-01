@@ -9,7 +9,7 @@
 
 A source file that wraps an app in `<CacheProvider value={cache}>` must compile and run on the web binding and
 on this one. Without a component of the same name and props here, that source would not import. It is its own
-file because `index.ts` re-exports it by name and `types.ts` holds its props (`CacheProviderProps`). The
+file because `index.ts` re-exports it by name and `../types.ts` holds its props (`CacheProviderProps`). The
 only importer is `index.ts`.
 
 ## The logic

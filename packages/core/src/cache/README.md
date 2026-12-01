@@ -1,6 +1,6 @@
 # cache/
 
-The cache of an engine and the parts that make it: the options and the state the parts share, the making of a class, the writing of rules (layers, theme classes, `@property` and `@keyframes`), the held classes, the entries, the global rules, the reading of the page a server rendered, the CSS of one page, and the sheets that hold the rules. Imports `dev`, `sheet`, `state`, `style`, `text` and `theme`, and the types of the cache in `cacheTypes.ts`, which sits at the root of `src` so that the folders below this one can name `Cache` without importing it.
+The cache of an engine and the parts that make it: the options and the state the parts share, the making of a class, the writing of rules (layers, theme classes, `@property` and `@keyframes`), the held classes, the entries, the global rules, the reading of the page a server rendered, the CSS of one page, and the sheets that hold the rules. Imports `dev`, `sheet`, `state`, `style`, `text` and `theme`, and the types of the cache in `../cacheTypes.ts`, which sits at the root of `src` so that the folders below this one can name `Cache` without importing it.
 
 `index.ts` re-exports the names that other folders and the entries use; the rest of the folder stays private to it. Each file has its sidecar `.md` and its tests beside it.
 

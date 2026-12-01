@@ -13,8 +13,8 @@ gets the theme that merge made. `EMPTY_THEME` is a frozen empty object for where
 Every binding has a provider that nests: React `ThemeProvider` and `ThemeValue`, Vue `ThemeProvider`, React
 Native `ThemeValue`. The rule for what is below a provider has to be the same in all, so it is written
 once. The bindings call `resolveThemeInput` and `mergeTheme` and use `EMPTY_THEME` as the outer theme at
-the top (React `ThemeProvider.tsx`, `ThemeProvider.server.ts`, `ThemeValue.tsx`, `createStyle.server.ts`;
-Vue `ThemeProvider.ts`, `Global.ts`, `createStyle.ts`; React Native `ThemeValue.tsx`).
+the top (React `packages/react/src/theme/ThemeProvider.tsx`, `packages/react/src/theme/ThemeProvider.server.ts`, `packages/react/src/theme/ThemeValue.tsx`, `packages/react/src/style/createStyle.server.ts`;
+Vue `packages/vue/src/ThemeProvider.ts`, `packages/vue/src/Global.ts`, `packages/vue/src/createStyle.ts`; React Native `packages/react-native/src/theme/ThemeValue.tsx`).
 
 ## The logic
 

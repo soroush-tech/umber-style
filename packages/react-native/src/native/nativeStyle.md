@@ -12,8 +12,8 @@ with the mark `NativeSheetMark`). It has no run-time code.
 
 A native style is the union of the platform's view, text and image styles. `NativeStyleObject` takes every
 key of that union, each with the value type the platform gives it, so a key the platform does not have is a
-compile error in an object literal. These types are used by `createStyle.ts`, `styled.ts`, `toNativeStyle.ts`,
-`types.ts`, and `index.ts` re-exports the file. It imports only types from `react-native`.
+compile error in an object literal. These types are used by `../style/createStyle.ts`, `../styled/styled.ts`, `../styled/toNativeStyle.ts`,
+`../types.ts`, and `index.ts` re-exports the file. It imports only types from `react-native`.
 
 ## The logic
 
@@ -67,5 +67,5 @@ exists for the compiler and never at run time. `NativeSheetEntry` is `NativeStyl
 
 ## Limits
 
-- Nothing here is checked at run time; `toNativeStyle.ts` and `warnStyle.ts` handle values the types cannot
+- Nothing here is checked at run time; `../styled/toNativeStyle.ts` and `../window/warnStyle.ts` handle values the types cannot
   reject.

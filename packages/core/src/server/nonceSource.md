@@ -4,7 +4,7 @@
 
 `setNonceSource(source)` registers where the nonce of a request comes from, and `readNonceSource()` reads
 it back. A source is a function that answers with the nonce, `undefined`, or a Promise of either. The
-server components build of the React binding reads it (`createNonceReader` of its `serverContext.ts`):
+server components build of the React binding reads it (`createNonceReader` of its `packages/react/src/server/serverContext.ts`):
 in each request it calls the source once, and every style element it renders in that request carries the
 answer as its `nonce`, in place of the nonce of the cache.
 

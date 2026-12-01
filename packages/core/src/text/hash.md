@@ -9,8 +9,8 @@ every run.
 
 Class names, keys of rules and names of keyframes are made from the text of the rules, so the same style
 gets the same name on the server and in the browser and is written once. The hash has no dependency, and it
-must not change between releases or every generated name changes. It is used by `makeClass.ts`, `writeRules.ts`,
-`engineChecks.ts`, `globalStyles.ts`, `keyframes.ts` and `theme.ts`, and exported by `internal.ts`, for the bindings.
+must not change between releases or every generated name changes. It is used by `../cache/makeClass.ts`, `../cache/writeRules.ts`,
+`../engine/engineChecks.ts`, `../sheet/globalStyles.ts`, `../sheet/keyframes.ts` and `../theme/theme.ts`, and exported by `../internal.ts`, for the bindings.
 
 ## The logic
 

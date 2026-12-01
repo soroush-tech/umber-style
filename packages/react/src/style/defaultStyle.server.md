@@ -43,7 +43,7 @@ flowchart TD
 
 ## The data
 
-`DefaultStyleOptions` (`types.ts`): engine options, `hasServerStyleElements` (ignored here: this build always
+`DefaultStyleOptions` (`../types.ts`): engine options, `hasServerStyleElements` (ignored here: this build always
 sends style elements), `serverTheme` and `theme`. The theme that `useTheme()`, `withTheme` and the function
 styles of server components read is `serverTheme`, else `theme` (its pure alias); when both are given
 `serverTheme` wins and a development build warns once (`pickServerTheme` of the core). The options are the
@@ -58,8 +58,8 @@ both builds (`defaultStyle.shared.test.tsx`).
 - `configure` is once for the program, by the same rule and the same shared configuration as the client file,
   and a style of this build that binds before any `configure` makes a later first call throw for every build.
 - The theme that server components read is not the one of a `ThemeProvider`: they have no context. The
-  providers of the server build send their themes to the browser (`ThemeProvider.server.ts`).
-- No hook or context: `serverGuard.test.ts` lists this file, and `defaultStyled.ts`, among those the server
+  providers of the server build send their themes to the browser (`../theme/ThemeProvider.server.ts`).
+- No hook or context: `../serverGuard.test.ts` lists this file, and `defaultStyled.ts`, among those the server
   build reaches.
 
 ## Decisions

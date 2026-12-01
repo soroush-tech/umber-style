@@ -81,7 +81,7 @@ const tag = createStyleTag(engine.cache)
 
 `createCache(options)` makes the cache an engine uses. Make one when you want to choose where the rules go, or to share it. The sheet is where rules are inserted: `createMemorySheet()` keeps them in an array, `createDomSheet(key, container?)` writes to the `<style data-style="key">` element, and any object with `insert(rule)` and `rules` is a sheet.
 
-`createDomSheet(key, container)` looks up and creates its style elements in the document of `container` (`document.head` by default), and its `document` member is that document. A cache made over it serves that document: it reads the style elements a server left there and those that arrive later as children of its `<head>` or `<body>`, compares the stamp of the options there, and in development checks that page. So a cache for an iframe is `createCache({ prefix: 'frame', sheet: createDomSheet('frame', iframe.contentDocument.head) })` (`cache.document.test.ts`). A sheet with no `document` (one in memory) leaves the cache with the global `document`, where there is one.
+`createDomSheet(key, container)` looks up and creates its style elements in the document of `container` (`document.head` by default), and its `document` member is that document. A cache made over it serves that document: it reads the style elements a server left there and those that arrive later as children of its `<head>` or `<body>`, compares the stamp of the options there, and in development checks that page. So a cache for an iframe is `createCache({ prefix: 'frame', sheet: createDomSheet('frame', iframe.contentDocument.head) })` (`packages/core/src/cache/cache.document.test.ts`). A sheet with no `document` (one in memory) leaves the cache with the global `document`, where there is one.
 
 ```ts
 import { createCache, createEngine, createMemorySheet } from '@umber-style/core'
@@ -98,7 +98,7 @@ When you give an engine a cache, its `hasLayers`, `hasBaseClass`, `hasPruning`, 
 
 ## The engine of another cache
 
-`engine.withCache(cache)` is the engine of the same theme over another cache: the engine itself for its own cache, else one made on the first call and kept while the cache lives. It keeps the token options of the engine; its prefix is the cache's, for classes and variables alike. The two share one base theme: `setTheme` of either is the base of both. From `createEngine.withCache.test.ts`:
+`engine.withCache(cache)` is the engine of the same theme over another cache: the engine itself for its own cache, else one made on the first call and kept while the cache lives. It keeps the token options of the engine; its prefix is the cache's, for classes and variables alike. The two share one base theme: `setTheme` of either is the base of both. From `packages/core/src/engine/createEngine.withCache.test.ts`:
 
 ```ts
 import { createCache, createEngine, createMemorySheet } from '@umber-style/core'

@@ -1,7 +1,7 @@
 // What one operation is, in this file: one `scanVariables(css, '--b-')`, the pass that finds the names
 // of the variables that a rule refers to. "One rule" has three references; "a large rule set" is the
 // text of the large style compiled with 40 references in it. The built core does not export
-// `scanVariables`, so the scan runs the source (`src/variables.ts`), which tsx compiles in the sandbox;
+// `scanVariables`, so the scan runs the source (`src/text/variables.ts`), which tsx compiles in the sandbox;
 // the rules are compiled by the build.
 import type { BenchConfig } from '@soroush.tech/bench'
 import { createLargeStyle } from '../../../bench/src/styles'

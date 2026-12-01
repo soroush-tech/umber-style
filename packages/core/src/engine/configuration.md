@@ -3,7 +3,7 @@
 ## What it does
 
 Four things the default style of every binding shares about `configure`: the one configuration of the program
-(`createConfiguration`, which keeps the options in the registry of `sharedState.ts`), the rule for a second
+(`createConfiguration`, which keeps the options in the registry of `../state/sharedState.ts`), the rule for a second
 call (compared in development and in test, the first call wins anywhere else), the comparison of two sets
 of options by value (`isSameConfiguration`), and the theme of anything with no provider (`pickServerTheme`).
 `resetConfiguration` clears it for tests.
@@ -74,11 +74,11 @@ theme.
   (`replace`).
 - Anywhere else (`production`, no `NODE_ENV`, no `process` at all and no replacement, as in a browser bundle
   with none) a later call does nothing, whatever its options: the first call wins, with no comparison, no throw and no warning. The
-  tests for development and test are written out in front as `devChecks.md` says, so a bundler that writes
+  tests for development and test are written out in front as `../dev/devChecks.md` says, so a bundler that writes
   `"production"` for `process.env.NODE_ENV` leaves the comparison, the replacing and the warning text out.
 - `pickServerTheme` gives `serverTheme`, else `theme` (the deprecated alias, now a pure alias); with both,
   `serverTheme` and, in development, one warning for each set of options, however often a style reads them.
-- `resetConfiguration` (the `resetForTests` of `testing.ts`) forgets the options and unbinds every style, so
+- `resetConfiguration` (the `resetForTests` of `../testing.ts`) forgets the options and unbinds every style, so
   the next `configure` is a first call.
 
 ## Decisions

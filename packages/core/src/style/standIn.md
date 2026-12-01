@@ -12,7 +12,7 @@ tells one from any other value, and `readStandIn` gives the path text of a stand
 keyframes name) are made before a theme exists. Calling the function with a stand-in turns every token it
 reads into a text path (`palette.primary`), so the name can be a hash of that text, independent of the
 theme's values. The helpers that compute with a token (`alpha`, `calc`) take a stand-in as the text of a
-reference. Importers: `alpha.ts`, `calc.ts`, `keyframes.ts`, `globalStyles.ts`.
+reference. Importers: `alpha.ts`, `calc.ts`, `../sheet/keyframes.ts`, `../sheet/globalStyles.ts`.
 
 ## The logic
 

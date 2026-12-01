@@ -254,8 +254,8 @@ The one kind of writing that does live in a package is the sidecar: every source
 `.md` of the same name, written in the same change as the code (`AGENTS.md`, guidelines 7 and 8).
 `docs/` is for the people who use the packages; a sidecar is for whoever changes the file.
 
-- **One for each source file:** `src/cache.ts` has `src/cache.md`; `src/styledParts.ts` has
-  `src/styledParts.md`. The same holds for a `.tsx` file, and for a script in `scripts/`.
+- **One for each source file:** `src/cache/cache.ts` has `src/cache/cache.md`; `src/styled/styledParts.ts` has
+  `src/styled/styledParts.md`. The same holds for a `.tsx` file, and for a script in `scripts/`.
 - **What it holds:** what the file is for, the shape of the data it works on, the invariants it keeps,
   what was decided and what was rejected. Not the signatures: the comments in the code say what each
   function does, and a sidecar that repeats them drifts from them.

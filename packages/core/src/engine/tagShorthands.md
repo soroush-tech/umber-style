@@ -11,8 +11,8 @@ returns a `Proxy` that also makes a member for any other key that looks like a t
 Every web binding offers `styled.div`, `styled.button` and so on. Writing that list and the lazy creation
 once, in core, means React, React server and Vue share it. The members are getters so nothing is built
 until it is read, and enumerable so `Object.assign(wrapper, styled)` copies them to a wrapper. Importers
-are the bindings: React `styled.ts`, `styled.server.ts`, `defaultStyle.ts`, `defaultStyle.server.ts`, and
-Vue `styled.ts`, `defaultStyle.ts`.
+are the bindings: React `packages/react/src/styled/styled.ts`, `packages/react/src/styled/styled.server.ts`, `packages/react/src/style/defaultStyle.ts`, `packages/react/src/style/defaultStyle.server.ts`, and
+Vue `packages/vue/src/styled.ts`, `packages/vue/src/defaultStyle.ts`.
 
 ## The logic
 

@@ -12,8 +12,8 @@ cache of the nearest provider, or `undefined` with none above.
 
 An app can need two caches in one program: one for each iframe, one for each request of a server render, a
 registry that a server-rendering set-up reads. Without a provider the engine has a single cache, and the
-rules of every tree land in it. `styled.ts`, `createStyle.ts`, `Global.ts`, `ThemeProvider.tsx` and
-`ThemeValue.tsx` all call `useProvidedCache` and switch to `engine.withCache(cache)` when it returns a
+rules of every tree land in it. `../styled/styled.ts`, `../style/createStyle.ts`, `../global/Global.ts`, `../theme/ThemeProvider.tsx` and
+`../theme/ThemeValue.tsx` all call `useProvidedCache` and switch to `engine.withCache(cache)` when it returns a
 cache. It is its own file so that all of them import one context without importing each other.
 
 ## The logic

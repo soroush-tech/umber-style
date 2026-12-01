@@ -5,11 +5,11 @@
 `readPageNonce(page)` gives the nonce of a page in the browser: the `.nonce` of a style element that the
 policy let in (it has a sheet), else the `.nonce` of the first script that carries one, else `undefined`.
 The cache gives it to the style elements it makes for itself when it was given no nonce
-(`createOwnSheet` of `sheets.ts`), and the element of the live values does the same (`liveValue.ts`). The
-React binding reads it after the nonce it recorded at hydration (`readDocumentNonce` of `NonceStyles.tsx`,
+(`createOwnSheet` of `../cache/sheets.ts`), and the element of the live values does the same (`liveValue.ts`). The
+React binding reads it after the nonce it recorded at hydration (`readDocumentNonce` of `packages/react/src/server/NonceStyles.tsx`,
 through `@umber-style/core/internal`), so both read the page by one definition. `findPageNonce(page)` is
 the same read that also says where the nonce came from (`from: 'style'` or `'script'`); `readPageNonce`
-is its `nonce`. Only `sheets.ts` uses `findPageNonce`, and it is not exported by `internal.ts`.
+is its `nonce`. Only `../cache/sheets.ts` uses `findPageNonce`, and it is not exported by `../internal.ts`.
 
 ## Why it exists
 

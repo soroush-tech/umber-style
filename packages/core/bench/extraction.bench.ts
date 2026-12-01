@@ -6,7 +6,7 @@
 //                  the classes of ten pages (40 classes each). The HTML has 300 elements. Result: the CSS
 //                  of the one page, and the theme classes trimmed to the variables that page uses.
 //   scan HTML      one `scanHtml(html)` of that page: the pass that reads the class attributes. The built
-//                  core does not export it, so this one case runs the source (`src/scanHtml.ts`), which
+//                  core does not export it, so this one case runs the source (`src/server/scanHtml.ts`), which
 //                  tsx compiles in the sandbox; the other cases run the build.
 // The cache is built once, before the cases, and is not changed by any of them (extraction only reads).
 import type { BenchConfig } from '@soroush.tech/bench'

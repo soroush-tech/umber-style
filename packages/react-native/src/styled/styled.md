@@ -5,7 +5,7 @@
 `createStyled(useTheme, useCondition, remBase, motion?)` returns `styled` for React Native. `styled(Component,
 options)` takes a component (never a string tag) and the styles, and returns a function component that renders
 the component with a `style` array, or, for a `Pressable` whose styles name `pressed`, with a `style` function.
-With `motion` (the `animated` option, `types.ts`), a component whose styles have an animation or transition key
+With `motion` (the `animated` option, `../types.ts`), a component whose styles have an animation or transition key
 renders the animated form of its component (`motion.wrap`) with a `style` array that keeps those keys,
 translated by `toNativeStyle`.
 
@@ -14,7 +14,7 @@ translated by `toNativeStyle`.
 On the web a styled component writes one class. Here it must build a native style array, and the work it does
 on each render depends on what its styles need. This file picks the cheapest component for the styles it was
 given, so a component with fixed styles reads no context and subscribes to nothing, and a component whose
-styles name no state key renders exactly as it did before the state keys. `createStyle.ts` is the only
+styles name no state key renders exactly as it did before the state keys. `../style/createStyle.ts` is the only
 importer.
 
 ## The logic
@@ -46,7 +46,7 @@ flowchart TD
   wnd --> render
   stat --> render
   render --> handleQ{"style holds a handle?"}
-  handleQ -->|"yes"| themed["ThemedStyle (themedStyle.ts): resolves the handles, renders this component again"]
+  handleQ -->|"yes"| themed["ThemedStyle (../theme/themedStyle.ts): resolves the handles, renders this component again"]
   handleQ -->|"no"| used{"states named: object styles, then this render's function results"}
   used -->|"none"| arr["style: resolved styles, then the style prop, flat"]
   used -->|"some"| pressable{"component is the platform Pressable and names pressed, or its style prop is a function?"}
@@ -88,7 +88,7 @@ states among the object styles' that are kept from events (`hovered`, `focused`)
 object styles animate and name it. `isAnimated` says whether an object style has an animation or transition
 key (only with `motion`); `isWrapped`, a variable of the closure of one component type, starts as
 `isAnimated` and turns true, for good, the first time a function style returns such a key. The interaction of a
-render is `InteractionState` (`interaction.ts`). The conditional object styles as resolved are kept in a
+render is `InteractionState` (`../state/interaction.ts`). The conditional object styles as resolved are kept in a
 `WeakMap` from the theme of the condition (held weakly; a `Map` without a theme) to a `Map` keyed by the index
 of the style, the media key of the render, the color scheme of the provider and the four states as bits: an
 entry leaves with its theme object, and a component has at most 16 for each theme, scheme and window key.
@@ -98,7 +98,7 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - The fixed styles are registered once, when the component is made.
 - A handle of a sheet made from a function of the theme among the styles of `styled` throws a `TypeError`
   (`styled()`) when the component is made. Given in `style`, alone or in lists, it is resolved by
-  `ThemedStyle` (`themedStyle.md`) into the entry `useStyle(sheet)` gives, which follows the window and the
+  `ThemedStyle` (`../theme/themedStyle.md`) into the entry `useStyle(sheet)` gives, which follows the window and the
   providers. `render` checks for it after the hooks of the component, so the hooks stay in order when
   `style` switches; a component given no handle pays that one check.
 - A function style runs on each render with the props and `theme`, and may return nothing or `false`. Its
@@ -110,7 +110,7 @@ entry leaves with its theme object, and a component has at most 16 for each them
   function `style` prop while its styles name a state, gets `style` as a function of `{ pressed }`: the
   platform calls it on each of its renders, and `Pressable` renders again on a press only because the
   style is a function (`Pressable.js` 248-249 of React Native 0.88.1). A pressable whose styles name no
-  state, or `disabled` only, keeps an array, and a press does not render it again (`states.test.tsx`
+  state, or `disabled` only, keeps an array, and a press does not render it again (`../states.test.tsx`
   counts the renders).
 - No other component gets a function: the component is compared by identity with `platformPressable`, so
   a component that cannot read a function `style` is never handed one.
@@ -130,13 +130,13 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - Without `motion` nothing here differs from the binding before the animated entry: `isMovingStyle` answers
   false without reading the style, `isAnimated` and `isWrapped` stay false, and the media key is the same.
 - With `motion`, a component whose styles never animate is not wrapped and has the shape and the hooks it
-  has without `motion` (`animated.test.tsx` compares the component made with and without the option).
+  has without `motion` (`../animated.test.tsx` compares the component made with and without the option).
 - A component that animates renders `motion.wrap` of its component, the same object for every instance and
   render (`motion` keeps one for each component), and its `useMediaKey` watches reduced motion, so that it
   renders again when the setting changes; while the setting is on, each entry of its list goes through
   `motion.reduce`.
 - A component whose object styles animate and name `pressed` keeps the press with `onPressIn` and
-  `onPressOut` (`interaction.ts`) and is never given a function `style`: the animated component of the
+  `onPressOut` (`../state/interaction.ts`) and is never given a function `style`: the animated component of the
   library reads the style of its props as a list, and a function there would hide the transition from it.
 
 ## Decisions
@@ -146,7 +146,7 @@ entry leaves with its theme object, and a component has at most 16 for each them
   features cost nothing.
 - Function styles are given the theme `useTheme` reads: the native theme (lengths are numbers). The functions of an
   element share one argument in a render, `{ ...props, theme }`, made in the render and never kept. In development
-  (`devGuard.ts`) it is frozen and its theme guarded, and each call goes through `callCheckedStyle` of the core, so a
+  (`../window/devGuard.ts`) it is frozen and its theme guarded, and each call goes through `callCheckedStyle` of the core, so a
   function that writes into the argument or the theme throws, naming the component; in production a change to the
   argument is seen by the later functions of the element.
 - How the binding knows a pressable: by identity with the platform's `Pressable`. Rejected: an option of

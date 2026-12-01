@@ -13,7 +13,7 @@ returns. `SerializedStyles` is a sheet entry with `name` and `styles`. `Interpol
 The web bindings and the plain `css` package must accept the same inputs, and a type that two of them need
 belongs in core. Keeping the shapes here means the bindings re-export one definition, and an app can
 import `CSSObject` or `Interpolation` from any of them. The file has no runtime code, so it adds nothing to
-a bundle. Importers: `css.ts`, `globalStyles.ts`, `keyframes.ts`, `createEngine.ts`, and `index.ts` for
+a bundle. Importers: `../engine/css.ts`, `globalStyles.ts`, `keyframes.ts`, `../engine/createEngine.ts`, and `index.ts` for
 re-export.
 
 ## The logic
@@ -51,12 +51,12 @@ doc comment). Reading `name` or `styles` writes no rule.
 ## Decisions
 
 - Types live in core, not in a binding, so that `css`, React and Vue share them.
-- The default theme type of `Interpolation` and `TemplateValue` is `Theme` from `types.ts`, which takes the shape of the themes an app registers in `Register` and which an app extends by merging.
+- The default theme type of `Interpolation` and `TemplateValue` is `Theme` from `../types.ts`, which takes the shape of the themes an app registers in `Register` and which an app extends by merging.
 - The reason `ComponentSelector` is typed by the single member `_styles` is not recorded in the code.
 
 ## Limits
 
 - The types say what is accepted, not what is written: a value that no CSS property takes is a runtime
-  matter (`findInvalidValues.ts`).
+  matter (`../cache/findInvalidValues.ts`).
 - Tests for these types are `styleTypes.default.test.ts` and `styleTypes.strict.test.ts`; they check
   assignability only.

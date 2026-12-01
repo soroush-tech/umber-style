@@ -13,9 +13,9 @@ reads `disabled`, `pressed`, `hovered` and `focused` from the props and the stat
 
 React Native has no cascade to decide `:active` or `:hover`. A component tells its state through its props
 (`disabled`, `aria-disabled`, `accessibilityState`, `editable`), through `Pressable`'s style callback
-(`pressed`, handled in `styled.ts`), or through events (`onHoverIn`, `onFocus`). This file is the part of
-`styled.ts` that reads props and keeps event state, so that the component shapes stay readable. Only
-`styled.ts` imports it.
+(`pressed`, handled in `../styled/styled.ts`), or through events (`onHoverIn`, `onFocus`). This file is the part of
+`../styled/styled.ts` that reads props and keeps event state, so that the component shapes stay readable. Only
+`../styled/styled.ts` imports it.
 
 ## The logic
 
@@ -67,7 +67,7 @@ keeps.
   from events would need a hook in every pressable, which is what the function `style` avoids. A component
   that animates (the `animated` option, an animation or transition key in its object styles) and names
   `pressed` keeps it from those events: the animated component of the library reads the style of its props
-  as a list, so it cannot be given the function. `styled.ts` decides it when the component is made, and
+  as a list, so it cannot be given the function. `../styled/styled.ts` decides it when the component is made, and
   `Pressable` calls `onPressIn` and `onPressOut` with the timing of its own `pressed`.
 - Hover and focus are kept in one state object, so a component that keeps both has one hook.
 

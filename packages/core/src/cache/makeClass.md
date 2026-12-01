@@ -51,7 +51,7 @@ flowchart TD
   the oldest leaves first. Measured: about 450 KB for 1000 entries, the same after 10,000 distinct merges of
   10,000 classes (measured with `--expose-gc` on the build, for issue 10).
 - Class name: `[prefix, label, hash].join('-') + suffix`; the hash is of the rules, plus the layer when it is
-  `overrides` and layers are on, plus `after`. The label is `toLabelPart(readLabel(merged))` (`cssName.ts`):
+  `overrides` and layers are on, plus `after`. The label is `toLabelPart(readLabel(merged))` (`../text/cssName.ts`):
   `a-z`, `A-Z`, `0-9`, `_` and `-` are kept, white space at its ends is trimmed and every other code point
   becomes `-`, so a class name never needs an escape (a space would split the class attribute, a `.` or `:`
   would change the selector). `nameClass` is the one place every class name passes; with the development
@@ -63,7 +63,7 @@ flowchart TD
 - A remembered merge gives what merging again would give: the same names, each with the same style object,
   merge to the same class, and nothing is remembered with the development checks on.
 - A handle of a sheet made from a function of the theme among the values is a `TypeError`: no theme is known
-  there (`themedEntry.md`).
+  there (`../sheet/themedEntry.md`).
 - The class name is made from rules compiled without vendor prefixes (`naming`), so the name is the same with
   or without them.
 

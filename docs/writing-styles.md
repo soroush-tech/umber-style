@@ -359,7 +359,7 @@ What is between `${ }`:
 
 Give the props a type with the type argument, as `Title` does: the props are not inferred from the functions in a template. A template that cannot be read throws a `TypeError` with its line and the text around the place.
 
-**What the parser costs.** The parser of the template form is part of `@umber-style/core` and is loaded with it, by every binding, also by code that writes objects only: `css`, `keyframes`, `globalStyles` and `styled` import it statically, so a bundler cannot leave it out. It is about 4.7 kB of the 73.7 kB of the core minified (6.4%), and about 1.6 kB of 26.2 kB gzipped (6.0%). Measured with the bundler of the repository (rolldown 1.3, `--minify`, ESM) on `packages/core/src/index.ts`, once as it is and once with `templateStyle.ts` replaced by functions that read nothing: 73,706 and 68,977 bytes minified, 26,210 and 24,646 bytes after `gzip` at its default level.
+**What the parser costs.** The parser of the template form is part of `@umber-style/core` and is loaded with it, by every binding, also by code that writes objects only: `css`, `keyframes`, `globalStyles` and `styled` import it statically, so a bundler cannot leave it out. It is about 4.7 kB of the 73.7 kB of the core minified (6.4%), and about 1.6 kB of 26.2 kB gzipped (6.0%). Measured with the bundler of the repository (rolldown 1.3, `--minify`, ESM) on `packages/core/src/index.ts`, once as it is and once with `packages/core/src/sheet/templateStyle.ts` replaced by functions that read nothing: 73,706 and 68,977 bytes minified, 26,210 and 24,646 bytes after `gzip` at its default level.
 
 ## A styled component as a selector
 
@@ -509,7 +509,7 @@ function Slider() {
 }
 ```
 
-`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/hooks/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
+`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/hooks/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`packages/react/src/hooks/useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
 
 The two differences from `useState`:
 
@@ -520,7 +520,7 @@ The two differences from `useState`:
 
 **Where it is declared.** While the component is mounted its variable is declared in a rule of its own, `:root{--<prefix>-value-<id>:10%;}`, in the theme layer (`@layer <prefix>-theme`, or no layer without layers), in a style element of its own, `<style data-style="<prefix>-values">`, written with `insertRule`, so a change touches that one declaration and parses nothing. The element carries the nonce of the cache. Under a `CacheProvider` the variable is named after the provider's prefix and declared in its cache's document (an iframe's: tested in Chromium too). The rule is removed when the component unmounts. No `style` attribute is rendered.
 
-**A server render.** The reference carries the first number as its fallback, so the class that a server sends with the page shows it with no rule and no script: `{left:var(--ss-value-..., 25%);}` (`useStyleValue.ssr.test.tsx`). The variable is named from `useId`, so the browser makes the same class, and hydration writes nothing again; the rule is declared once the component is mounted. In the server components build `useStyleValue` gives a value whose reference is its first number, and its setter changes only `get()`, with a warning in development: a server component does not run in the browser.
+**A server render.** The reference carries the first number as its fallback, so the class that a server sends with the page shows it with no rule and no script: `{left:var(--ss-value-..., 25%);}` (`packages/react/src/hooks/useStyleValue.ssr.test.tsx`). The variable is named from `useId`, so the browser makes the same class, and hydration writes nothing again; the rule is declared once the component is mounted. In the server components build `useStyleValue` gives a value whose reference is its first number, and its setter changes only `get()`, with a warning in development: a server component does not run in the browser.
 
 **Vue.** `useStyleValue(initial, unit?)` in `setup` gives the value in the shape of a ref: `${left}` in a style, `left.value = 40` to change it with no render, `left.value` and `left.get()` to read it (`packages/vue/src/useStyleValue.test.ts`).
 

@@ -13,7 +13,7 @@ A function style reads the view of `readTheme()`.
 
 A server component has no hook, so no theme context and no cache context. The theme comes from `readTheme` (the
 base theme, else the theme of the first provider of the request, else an empty one), and the rules go to the
-engine's own cache. `createStyle.server.ts` is the importer.
+engine's own cache. `../style/createStyle.server.ts` is the importer.
 
 ## The logic
 
@@ -41,12 +41,12 @@ flowchart TD
 
 ## What it guarantees
 
-- No hook, no context: `serverGuard.test.ts` checks it.
+- No hook, no context: `../serverGuard.test.ts` checks it.
 - Every element is sent with the style of its class, with the nonce of the request (`readNonce`,
-  `serverContext.ts`): the cache's, or what the source the app registered with `setNonceSource` gave for
+  `../server/serverContext.ts`): the cache's, or what the source the app registered with `setNonceSource` gave for
   this request. Outside inline mode that is a `<style href precedence>` element for each text, which React
   sends once for each `href`; in a request with a nonce (from a source or the cache) it is one `NonceStyles`, which
-  shows a text in place once in the request (`inlineStyles.server.ts`). While a source has not
+  shows a text in place once in the request (`../server/inlineStyles.server.ts`). While a source has not
   answered, the component returns a Promise of its element, which the render awaits.
 - Nothing is held or released: no `Hold`, and `resolve` is called without `canHold`.
 - The statics are those of `styled.ts`, so a component of this build can be wrapped by `styled`.

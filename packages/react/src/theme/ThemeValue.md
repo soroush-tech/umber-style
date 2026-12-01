@@ -13,7 +13,7 @@ which a provider is marked. It re-exports `createThemeContexts` and `ThemeContex
 
 Every component that styles itself with a function, and every app component that reads the theme, needs the
 same answer: the nearest provider's theme, else the base theme, else an empty theme. Keeping the readers in
-one file keeps that rule in one place. `createStyle.ts` and `ThemeProvider.tsx` import it.
+one file keeps that rule in one place. `../style/createStyle.ts` and `ThemeProvider.tsx` import it.
 
 ## The logic
 

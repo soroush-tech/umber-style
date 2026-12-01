@@ -31,7 +31,7 @@ flowchart LR
 ## Decisions
 
 - `RuleLayer` is `(typeof RULE_LAYERS)[number]`, read with `import type`, so the list of layers has one
-  source (`cacheState.ts`) and the type cannot drift from it.
+  source (`./cache/cacheState.ts`) and the type cannot drift from it.
 - The file is not a folder: the check of imports between folders (`pnpm check:structure`) counts folders, and
   a folder for the types would still be above `style/` and `sheet/`, which it names, and below them, which
   name it.

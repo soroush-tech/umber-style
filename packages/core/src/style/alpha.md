@@ -16,8 +16,8 @@ A browser without `color-mix()` drops the whole declaration, so a literal colour
 declaration written before it. The result is an object, not a string, because the serializer needs both
 texts and has to know when the pair is the whole value of a property.
 
-It is its own file because several modules use it: `serialize.ts`, `calc.ts`, `findInvalidValues.ts`,
-`globalStyles.ts`, `keyframes.ts`, `styleTypes.ts`, `templateStyle.ts`, `webStyle.ts`, `index.ts`, `internal.ts` and
+It is its own file because several modules use it: `repairValue.ts`, `declarations.ts`, `mergeStyles.ts`, `calc.ts`, `../cache/findInvalidValues.ts`,
+`../sheet/globalStyles.ts`, `../sheet/keyframes.ts`, `../sheet/styleTypes.ts`, `../sheet/templateStyle.ts`, `webStyle.ts`, `index.ts`, `../internal.ts` and
 `packages/react-native/src/index.ts`.
 
 ## The logic

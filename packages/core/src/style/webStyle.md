@@ -14,8 +14,8 @@ accepted. Types only.
 A style object is the one input to the serializer, written by apps in many shapes. The type must help an
 editor complete property names and values, accept what the engine handles (`alpha()`, numbers for a time,
 nested styles), and let an app choose how strict to be. Without it each binding would define its own style
-type. Importers: `types.ts`, `styleTypes.ts`, `sheetEntry.ts`, `createEngine.ts`, `css.ts`,
-`globalStyles.ts`, `keyframes.ts`, `at.ts` and `index.ts`.
+type. Importers: `../types.ts`, `../sheet/styleTypes.ts`, `../sheet/sheetEntry.ts`, `../engine/createEngine.ts`, `../engine/css.ts`,
+`../sheet/globalStyles.ts`, `../sheet/keyframes.ts`, `at.ts` and `index.ts`.
 
 ## The logic
 
@@ -49,7 +49,7 @@ list (fallbacks tried in order), `null`, `undefined` or `false`.
 ## What it guarantees
 
 - No runtime code.
-- By default a style whose values were widened to `string` is accepted (`styleTypes.default.test.ts`).
+- By default a style whose values were widened to `string` is accepted (`../sheet/styleTypes.default.test.ts`).
 - With `isStrict`, a misspelt property, a wrong value of a closed keyword set, and a key that is not a
   property, selector, at-rule or custom property are errors in an object literal.
 - `display` is the one property whose misspelling is caught by default, because its grammar is a closed set

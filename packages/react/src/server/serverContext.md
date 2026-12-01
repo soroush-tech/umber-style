@@ -1,6 +1,6 @@
 # serverContext.ts
 
-Build: server (imported by `createStyle.server.ts`).
+Build: server (imported by `../style/createStyle.server.ts`).
 
 ## What it does
 
@@ -14,7 +14,7 @@ server build, and `withNonce(nonce, render)` renders with it, at once or once it
 
 A server component has no context, but the server `ThemeProvider` needs to know whether it is the first
 provider of this request, and what theme that one had. `React.cache` keeps one value for the length of a
-request, so the slot is private to a request and never shared between two. `createStyle.server.ts` makes one
+request, so the slot is private to a request and never shared between two. `../style/createStyle.server.ts` makes one
 slot for each engine.
 
 ## The logic

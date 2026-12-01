@@ -60,7 +60,7 @@ flowchart TD
   `registerValues`.
 - `repairMemo` (one for the cache, shared by every set of style options through `plain`): the repaired text
   of each value that value repair was given, by the value, read and written only when nothing is told
-  (`repairValue.md`). `registerValues`, the one way the declared values of the tokens change, empties it. At
+  (`../style/repairValue.md`). `registerValues`, the one way the declared values of the tokens change, empties it. At
   most `REPAIR_MEMO_LIMIT` (10,000) values, then emptied.
 - Layers: `theme`, `global`, `components`, `overrides`, from lowest to highest, named `<prefix>-<layer>`.
 

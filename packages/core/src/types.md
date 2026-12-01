@@ -13,8 +13,8 @@ which give `Theme` its shape. No runtime code.
 The engine and the three bindings talk in these types: a binding passes `EngineOptions` to the engine, a
 styled component is made from `StyleInput` values, a sheet is made from `SheetInput`. Core owns them so
 that the bindings share one definition. `Theme` is the one an app extends by declaration merging:
-`declare module '@umber-style/core' { interface Theme extends MyTheme {} }`. Importers: `createEngine.ts`,
-`styleBase.ts`, `styleTypes.ts`, `css.ts` and `index.ts`.
+`declare module '@umber-style/core' { interface Theme extends MyTheme {} }`. Importers: `./engine/createEngine.ts`,
+`./sheet/styleBase.ts`, `./sheet/styleTypes.ts`, `./engine/css.ts` and `index.ts`.
 
 ## The logic
 

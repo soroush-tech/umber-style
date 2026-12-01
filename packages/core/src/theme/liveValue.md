@@ -6,14 +6,14 @@ The engine side of `useStyleValue`: a value that a style reads through a CSS var
 declares the variable in a document. `createLiveValue(name, initial, unit?)` makes the value,
 `writeLiveValue(value, next)` gives it a new number and returns the text to declare, `declareLiveValue(cache,
 value)` writes the rule and returns what changes it in place (`set`) and takes it away (`remove`), and
-`isLiveValue` tells a value apart. `calc.ts` reads a value as an operand.
+`isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand.
 
 ## Why it exists
 
 A number that changes on every frame, given to a component as a plain object in `style`, is a class for
 each number: one rule written and one removed for each change, and a render for each. A variable lets the
 class be written once: the class reads `var(--<prefix>-value-<id>)`, and a change is one declaration set
-in place, with no render and no new rule. The bindings (`useStyleValue.ts` of React and of Vue) own the
+in place, with no render and no new rule. The bindings (`packages/react/src/hooks/useStyleValue.ts` of React and `packages/vue/src/useStyleValue.ts` of Vue) own the
 lifecycle; what both need, the value and the rule, is here, with no framework.
 
 ## The logic
@@ -54,14 +54,14 @@ flowchart TD
 - A change (`set`) is one `setProperty` on one rule: no rule is inserted or removed, nothing is parsed.
 - The rule goes into a style element of its own, `data-style="<prefix>-values"`, written only with
   `insertRule`: the cache's own element may be written with text nodes, and the two ways of writing never
-  share an element (`sheets.ts`). The cache does not read this element as a page element (its selector names
+  share an element (`../cache/sheets.ts`). The cache does not read this element as a page element (its selector names
   `data-style="<prefix>"` exactly).
 - The element is made in the document of the cache (an iframe's, for a cache whose sheet is there), with
   the cache's nonce set before it is in the document; for a cache with none, the nonce of the page
   (`readPageNonce` of `documentNonce.ts`), as the cache's own elements take, so that a page under a policy
   with a nonce for each request lets the element in.
 - The selector is `:root`, not `:where(:root)`: the cache removes the `:where(:root)` rules that a page sent
-  when it declares its own root theme (`scanStyleText.ts`), and a value's rule must not be one of them.
+  when it declares its own root theme (`../cache/scanStyleText.ts`), and a value's rule must not be one of them.
 - `remove` twice does nothing, and a rule that something else deleted first is left as it is.
 
 ## Decisions

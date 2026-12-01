@@ -13,10 +13,10 @@ whether a `style` holds a handle, at any depth.
 
 On React Native an entry is a registered style object, and the entry of a sheet with a media, `when()` or
 `whenScheme()` key depends on the window and the providers, which only hooks can read (`useStyle` in
-`createStyle.ts`). A styled component reads only what its own styles need, many none at all (`styled.md`),
+`../style/createStyle.ts`). A styled component reads only what its own styles need, many none at all (`../styled/styled.md`),
 and must not call more hooks when it is given a handle. So the handle is resolved one level down, in a
 component of its own, that the styled component renders only when a handle is given (#88, decision 1 of the
-owner). A component given no handle is unchanged and pays one check of its `style`. `styled.ts` is the only
+owner). A component given no handle is unchanged and pays one check of its `style`. `../styled/styled.ts` is the only
 importer.
 
 ## The logic
@@ -39,7 +39,7 @@ flowchart TD
 
 ## The data
 
-- A handle's source is `{ sheet, key }` (`themedEntry.ts` of the core); the sheet is the one
+- A handle's source is `{ sheet, key }` (`packages/core/src/sheet/themedEntry.ts` of the core); the sheet is the one
   `StyleSheet.create` made, with `prepare(theme)` (its registration for that theme: `queries`, `hasScheme`)
   and `resolve(theme, condition)` (the entries now).
 - `ThemedStyle` gets `props` (all the props of the styled component) and `component` (the styled component

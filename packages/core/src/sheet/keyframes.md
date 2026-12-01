@@ -15,8 +15,8 @@ An animation is a global rule that a class refers to by name. The name has to be
 written, long before any theme or engine may exist, and the same steps must give the same name on the
 server, in the browser and in every engine of the process. So the name is a hash of the steps alone, the
 steps go into a registry, and the rule is written only when a class that names the animation is inserted.
-`writeRules.ts` finds the names in the rules it writes and asks for the rule; `createEngine.ts`, `styleTypes.ts`
-and `templateStyle.ts` use the name and types; `index.ts` exports `keyframes` and its types, and `internal.ts` exports `readKeyframesSteps`.
+`../cache/writeRules.ts` finds the names in the rules it writes and asks for the rule; `../engine/createEngine.ts`, `styleTypes.ts`
+and `templateStyle.ts` use the name and types; `index.ts` exports `keyframes` and its types, and `../internal.ts` exports `readKeyframesSteps`.
 
 ## The logic
 

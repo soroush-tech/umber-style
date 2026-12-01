@@ -46,7 +46,7 @@ flowchart TD
 ```
 
 A function of app code that is given the theme gets it through `guardView` (the reference guard of
-`referenceKeys.ts` with the development checks, the theme itself without them), under a label:
+`../dev/referenceKeys.ts` with the development checks, the theme itself without them), under a label:
 
 ```mermaid
 flowchart TD
@@ -70,7 +70,7 @@ Theme classes and root rules are made once for each theme object and colour sche
 `Map`s): `themeId` adopts the theme as base if there is none, declares its variables, and calls
 `createThemeClass`; `declareRoot` also calls `cache.insertRoot` on every call, so the last theme wins. A
 theme object that `declareRoot` has not seen shares the `Map` of the first object seen with the same
-contents (`family.findSameTheme`, `sameTheme.ts`): the same declarations and the same id, without
+contents (`family.findSameTheme`, `../theme/sameTheme.ts`): the same declarations and the same id, without
 declaring the tokens again.
 
 `createThemeView(realTheme)` makes the view where each token is a `var(--name)` reference; a view equal to
@@ -113,15 +113,15 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   by the engines made with `withCache`, so `setTheme` of either is the base of both, and the engine of a
   fresh cache finds the themes of the same contents that the others saw. `findSameTheme` keeps, weakly, what
   each theme object was found to be, and the last 4 themes of distinct contents for the life of the family
-  (`sameTheme.ts`). `givenTheme` is only what was given on
+  (`../theme/sameTheme.ts`). `givenTheme` is only what was given on
   purpose, never one adopted from a provider. `tokens` holds, for each prefix, the tokens last made with
   the theme object and the token options they were made from: one entry for each prefix, replaced when
   the base theme is another object, whatever the number of styles or caches.
 - `Plan`: `{ baseClass, leading, propsStyles }`, one per theme view (`WeakMap`).
-- `labelStyles` (`styleList.ts`): a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a styler puts in its
+- `labelStyles` (`../sheet/styleList.ts`): a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a styler puts in its
   list (`createStyleList`, which a stand-in with no engine uses for its `_styles` too), so a wrapper finds the labels of the components it wraps, also from another copy of the core.
-- Token signature: a hash of the as-is keys (`rawKeys`, read by `readAsIsKeys` and passed on by `toLegacyKeys`, both of `tokenOptions.ts`), `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
-  none is set; it goes into the options stamp (`fingerprint.ts`).
+- Token signature: a hash of the as-is keys (`rawKeys`, read by `readAsIsKeys` and passed on by `toLegacyKeys`, both of `../theme/tokenOptions.ts`), `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
+  none is set; it goes into the options stamp (`../cache/fingerprint.ts`).
 
 ## What it guarantees
 
@@ -145,7 +145,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
 
 - A component's list is split by position into a base class (plain objects and functions that read only the
   theme, made once per view) and a props class (made for each render, written after the base). Reading is
-  tracked by a proxy over the props (`callTracked` in `styleBase.ts`). With no layers there is no order
+  tracked by a proxy over the props (`callTracked` in `../sheet/styleBase.ts`). With no layers there is no order
   between classes, so anything that comes in is merged into one class.
 - A view is planned once with the props of the first call; a function that read no prop then takes the
   same path for every later call with that view.
@@ -175,7 +175,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   each path (the warner keys it `keyword:<path>`), naming the path, the keyword and the variable, and
   saying that it is written as itself. A keyword with no mode asked is written as itself with no warning.
   The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
-- The engine keeps no memory of modes. `createTokens` reads the `$modes` of each theme it walks (`tokens.md`),
+- The engine keeps no memory of modes. `createTokens` reads the `$modes` of each theme it walks (`../theme/tokens.md`),
   so a theme that went through JSON, `structuredClone` or a merge of string keys reads the same modes, and what
   a server sends to the browser is the theme, with its `$modes`. The tokens of a base theme are made once for
   each theme object and prefix; another theme is read with the base's `$modes` and its own.
@@ -184,7 +184,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   that very object, and sharing them between objects of the same contents would change what it answers.
   On a design system's home page, whose provider made its theme in each render, the root rule and the view
   were made in every render (about half of its time on a server); now a new object of the same contents
-  costs a comparison (`sameTheme.md`).
+  costs a comparison (`../theme/sameTheme.md`).
 
 - One argument for the style functions of an element in a render, not a copy for each function (0.7.0):
   on a design system's every-component page each function had made its own copy in each render. It is made

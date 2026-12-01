@@ -86,7 +86,7 @@ beforeEach(() => {
 })
 ```
 
-The tests are `defaultStyle.definitions.test.tsx`, `defaultStyle.definitions.server.test.tsx` and `defaultStyle.shared.test.tsx`, which configures through one build and reads through the other, and the pages of `fixtures/next-config` and of the Vike fixture (`e2e/helpers/config.ts`).
+The tests are `packages/react/src/style/defaultStyle.definitions.test.tsx`, `packages/react/src/style/defaultStyle.definitions.server.test.tsx` and `packages/react/src/style/defaultStyle.shared.test.tsx`, which configures through one build and reads through the other, and the pages of `fixtures/next-config` and of the Vike fixture (`e2e/helpers/config.ts`).
 
 ### A library that wraps the engine
 

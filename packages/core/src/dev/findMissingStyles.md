@@ -17,7 +17,7 @@ style. It is run by the dev checker of a cache (`devChecks.ts`), by the end-to-e
 (`e2e/helpers/rules.ts` and the dev tests), and exported by `index.ts` for anyone who wants it.
 
 The end-to-end tests run this file in the page, the checker that the development mode runs: they bundle
-it with what it imports (`readName` of `cssName.ts`) into one script and send that script into the page
+it with what it imports (`readName` of `../text/cssName.ts`) into one script and send that script into the page
 (`e2e/helpers/rules.ts`). So it imports like any module of the core, and the name reader it uses is the
 one the engine uses.
 
@@ -47,7 +47,7 @@ variables it uses without a fallback (`var(--prefix-x)`) and whether its selecto
 
 ### How a name is read
 
-`readName` of `cssName.ts` reads each name; this is what it does with the text of a rule.
+`readName` of `../text/cssName.ts` reads each name; this is what it does with the text of a rule.
 
 The classes that a rule names, and the variables that it uses, are read from the text of the rule
 (`selectorText`, `cssText`), from the dot (or `var(`) to the first unit that a name of CSS cannot hold. A
@@ -107,7 +107,7 @@ Each unit is tested with comparisons of its code, never with a regular expressio
   (String(entry), entry.className), use the entry itself where the style is used, importing its sheet
   there: a class name carries no rule` (#88). A class name passed as text, from a server component to a client component
   among others, carries no rule; a style passed from a server component to a client component does not
-  carry its CSS either, which `flattenStyle` warns about in development (`sheetEntry.md`).
+  carry its CSS either, which `flattenStyle` warns about in development (`../sheet/sheetEntry.md`).
 
 ## Limits
 

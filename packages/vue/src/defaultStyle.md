@@ -60,7 +60,7 @@ counts the times it was dropped for other options.
 
 ## What it guarantees
 
-- `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
+- `configure` is once for the program and shared with every other binding (`packages/core/src/engine/configuration.md` of the core):
   the first call throws
   `configure must be called before the default style is used.` once the style is made. A later call is
   compared only in development and in test: the same options by value do nothing; other options throw

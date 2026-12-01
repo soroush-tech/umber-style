@@ -12,8 +12,8 @@ the registry. In development it warns when a second copy registers.
 A program can load the core twice: a bundler that bundles one package and leaves another external, or two
 versions in one `node_modules` tree. Module-level state is then per copy, so a name registered by one copy
 (a cache, a keyframes name, a provider context) is invisible to the other. Putting such state in a registry
-on `globalThis` keeps it common. The state that must be common is read here by `cacheRegistry.ts`,
-`keyframes.ts`, `sheets.ts`, `configuration.ts` (the options of `configure`) and the bindings (`CacheProvider`, `ProviderScope` in React, `conditions.ts` in
+on `globalThis` keeps it common. The state that must be common is read here by `../cache/cacheRegistry.ts`,
+`../sheet/keyframes.ts`, `../cache/sheets.ts`, `../engine/configuration.ts` (the options of `configure`) and the bindings (`CacheProvider`, `ProviderScope` in React, `packages/react-native/src/state/conditions.ts` in
 React Native, `CacheProvider` in Vue, and the `index` of `css`, `react`, `react-native` and `vue`).
 
 ## The logic
@@ -67,7 +67,7 @@ entry. The list of copies is the entry `core.copies@1`, an array of version stri
 
 ## Decisions
 
-- The test for development is written out in front of `isDevelopment()` (see `devChecks.md`), so that a
+- The test for development is written out in front of `isDevelopment()` (see `../dev/devChecks.md`), so that a
   production bundle leaves out `describeCopies` and its text.
 - The `Map` never changes shape; versioning is by key (comment at the top of the file), not by changing the
   registry.

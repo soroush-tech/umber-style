@@ -21,10 +21,10 @@ flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> shared["readSharedState react-native.default-style@1"]
   shared --> members["named exports: configure, styled, StyleSheet, ..."]
   core["@umber-style/core"] --> at["at, state, StateName, StateKey, Register"]
-  cp["CacheProvider.ts"] --> out["package entry"]
-  cs["createStyle.ts"] --> out
-  calc["calc.ts, alpha.ts"] --> out
-  types["types.ts, nativeStyle.ts, defaultStyle.ts types"] --> out
+  cp["./style/CacheProvider.ts"] --> out["package entry"]
+  cs["./style/createStyle.ts"] --> out
+  calc["./native/calc.ts, ./native/alpha.ts"] --> out
+  types["types.ts, ./native/nativeStyle.ts, ./style/defaultStyle.ts types"] --> out
   members --> out
   at --> out
 ```
@@ -41,7 +41,7 @@ flowchart LR
 
 ## Decisions
 
-- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => NativeTheme<Theme>`, `styled: Styled<NativeTheme<Theme>>`, with the core's `Theme`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
+- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => NativeTheme<Theme>`, `styled: Styled<NativeTheme<Theme>>`, with the core's `Theme`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`packages/core/src/theme/tokens.md` of the core).
 - The members are destructured from one object, so a name exists once and has one definition.
 - `alpha` and the calc helpers are the package's own here, while the Vue entry re-exports the core's.
   The reason is not recorded in this file.

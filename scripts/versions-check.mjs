@@ -5,7 +5,7 @@
 const CORE_MARKER = "export const CORE_VERSION = '"
 
 /**
- * The version `CORE_VERSION` is set to in the text of sharedState.ts: what sits between the quotes
+ * The version `CORE_VERSION` is set to in the text of packages/core/src/state/sharedState.ts: what sits between the quotes
  * after its declaration. `undefined` when the declaration is not there, or its string is not closed.
  */
 export function readCoreVersion(source) {

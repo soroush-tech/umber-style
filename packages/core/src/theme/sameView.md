@@ -13,10 +13,10 @@ A theme view is the shape of a theme with `var(--name)` references in place of t
 different theme objects that differ only in the values of their variables make views that are equal in
 content but not in identity. A function style that reads the view gives a class name that depends on what
 it returns, and objects of equal content would still be told apart if the engine compared by identity.
-`createEngine.ts` keeps the last few views (`recentViews`, 8) and uses `isSameView` to hand back the earlier
+`../engine/createEngine.ts` keeps the last few views (`recentViews`, 8) and uses `isSameView` to hand back the earlier
 one, so that two themes that differ only in variable values share one view, one base class and one rule
-(`createEngine.base.test.ts`, `shares one base class and one rule between views that differ only in token
-values`). It is its own file because it is a pure comparison with no engine state; only `createEngine.ts`
+(`../engine/createEngine.base.test.ts`, `shares one base class and one rule between views that differ only in token
+values`). It is its own file because it is a pure comparison with no engine state; only `../engine/createEngine.ts`
 imports it.
 
 ## The logic
@@ -65,7 +65,7 @@ pair is never taken off the record.
 
 ## Decisions
 
-- Non-enumerable members are compared: `themeView.test.ts` (`compares the members that are not
+- Non-enumerable members are compared: `../engine/themeView.test.ts` (`compares the members that are not
   enumerable, and the accessors, of a raw value`) and `sameView.test.ts` show the case. The reason for choosing own keys over
   `Object.keys` is that a raw value of the theme (kept as is, such as `breakpoints`) can hold such members.
 - A class instance is by identity, never by structure, because its behaviour is not in its own keys.

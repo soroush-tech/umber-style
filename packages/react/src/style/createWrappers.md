@@ -2,7 +2,7 @@
 
 Build: both. The client build (`createStyle.ts`, `defaultStyle.ts`) and the server components build
 (`createStyle.server.ts`, `defaultStyle.server.ts`) import it. It has no `'use client'`, calls no hook of
-React and makes no context, so `serverGuard.test.ts` lets the server build reach it.
+React and makes no context, so `../serverGuard.test.ts` lets the server build reach it.
 
 ## What it does
 
@@ -40,6 +40,6 @@ flowchart LR
 
 ## Decisions
 
-- The types (`WrappedComponent`, `StyleWrapper` in `types.ts`, and `PropsTaking`, re-exported there from
+- The types (`WrappedComponent`, `StyleWrapper` in `../types.ts`, and `PropsTaking`, re-exported there from
   the core) follow the props of the component: `C` is inferred, its props must take the value at `theme`
   (or `styles`), and the wrapper's props are `ComponentPropsWithRef<C>` without that name.

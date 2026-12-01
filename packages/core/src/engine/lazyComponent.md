@@ -39,7 +39,7 @@ styling the stand-in again (`styled(Card)`) reads the same values as styling the
 `_tag` is the `_tag` of the component it wraps, else the tag; `_shouldForwardProp` is the option, else the
 wrapped component's; `_target` is the wrapped one's and the option's, joined with a space; `_styles` is the
 wrapped component's list, the own `{ label }` when `name` or `label` is given, then the arguments read as
-the engine reads them (`createStyleList` of `styleList.ts`). A component is wrapped when it is a function with
+the engine reads them (`createStyleList` of `../sheet/styleList.ts`). A component is wrapped when it is a function with
 `_styles`, a stand-in or a real one.
 
 A `LazyFunction` is `{ standIn, read }`. The stand-in has the `length` it was asked for: Vue gives a

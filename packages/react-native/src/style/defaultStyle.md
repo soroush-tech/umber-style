@@ -55,7 +55,7 @@ so it can be exported before the style exists.
 
 ## What it guarantees
 
-- `configure` is once for the program and shared with every other binding (`configuration.md` of the core):
+- `configure` is once for the program and shared with every other binding (`packages/core/src/engine/configuration.md` of the core):
   the first call throws once any default style of the program is made
   (`configure must be called before the default style is used.`). A later call is compared only in
   development and in test: the same options by value do nothing; other options throw

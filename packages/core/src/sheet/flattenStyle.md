@@ -4,7 +4,7 @@
 
 `flattenStyle(style, findEntry?, cache?)` reads what a `style` prop holds into a flat list, in order, for
 the cache to merge into one class: sheet entries and plain style objects, with arrays flattened and what is
-empty dropped. It is exported from `sheetEntry.ts` and from `internal.ts`, and `css()` and the styled
+empty dropped. It is exported from `sheetEntry.ts` and from `../internal.ts`, and `css()` and the styled
 components of React and Vue call it.
 
 ## Why it exists
@@ -60,7 +60,7 @@ flowchart TD
 - Only a binding that merges style objects (`findEntry` given) looks up the key of a handle: in React such
   a key can only be a leftover, and its id could name another handle of this program.
 - A style given as a string is an error: a text style cannot be merged into a class.
-- `flattenStyle.ts` imports the entry functions of `sheetEntry.ts`, and nothing imports back: its importers (`css.ts`, `internal.ts`) import it from here, so the two modules form no cycle.
+- `flattenStyle.ts` imports the entry functions of `sheetEntry.ts`, and nothing imports back: its importers (`../engine/css.ts`, `../internal.ts`) import it from here, so the two modules form no cycle.
 
 ## Limits
 

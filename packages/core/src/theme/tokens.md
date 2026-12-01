@@ -18,8 +18,8 @@ new names `variable`, `fallback`, `val`, `asIs` and the deprecated `reference`, 
 The engine's central idea is that a style reads `var(--palette-primary)`, never the color, so a theme change
 is a change of declarations and no style is rewritten. Something must walk the theme once, name each
 variable, decide which values are variables and which stay real (breakpoints, functions), and make the
-references. That is this file. Importers: `createEngine.ts` (the whole object), `themeInput.ts` and
-`types.ts` (the types `DeepPartial` and `TokenOptions`), `mergeDeep.ts`, and `index.ts`.
+references. That is this file. Importers: `../engine/createEngine.ts` (the whole object), `themeInput.ts` and
+`../types.ts` (the types `DeepPartial` and `TokenOptions`), `mergeDeep.ts`, and `index.ts`.
 
 ## The logic
 
@@ -54,7 +54,7 @@ flowchart TD
 `modes` (the root, the empty path, has `$modes` only); at one length an entry of `$modes` comes before an
 entry of `modes`, an exact path before a pattern, and of two patterns the one with fewer `*` wins. Without
 either the mode is `asIs` for a top-level key in `rawKeys` (default `breakpoints`, `components`), else
-`variable`. `rawKeys` is read in one place, `readAsIsKeys` of `tokenOptions.ts`, which takes it through a type of its own so that no code names the deprecated member; everything inside reads the result as `asIsKeys`, and `toLegacyKeys` puts it back into options that are passed on (`createEngine.ts`). It stays a field of its own and is not folded into `modes`: as an entry it would beat a `*` pattern of `modes` on a top-level key, which `rawKeys` never did. `collect` is split by what it walks (`collectArray`, `collectObject`, `collectLeaf`). Every name of a mode is read as its current one (`toCurrentMode`), and an entry of `$modes` that
+`variable`. `rawKeys` is read in one place, `readAsIsKeys` of `tokenOptions.ts`, which takes it through a type of its own so that no code names the deprecated member; everything inside reads the result as `asIsKeys`, and `toLegacyKeys` puts it back into options that are passed on (`../engine/createEngine.ts`). It stays a field of its own and is not folded into `modes`: as an entry it would beat a `*` pattern of `modes` on a top-level key, which `rawKeys` never did. `collect` is split by what it walks (`collectArray`, `collectObject`, `collectLeaf`). Every name of a mode is read as its current one (`toCurrentMode`), and an entry of `$modes` that
 names no mode is not read. `own` is the table of the theme that is walked: the base theme's `$modes` for the
 base theme, and for any other theme (a partial theme to `declare`, a real theme to `createView`) the entries
 of the base theme's `$modes` with the walked theme's own over them, made once for each `$modes` object. A name is `--` plus the

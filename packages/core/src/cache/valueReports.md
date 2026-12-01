@@ -43,4 +43,4 @@ flowchart TD
 
 ## Limits
 
-- Only values are checked here; the page is checked by `checkLater` (`devChecks.ts`).
+- Only values are checked here; the page is checked by `checkLater` (`../dev/devChecks.ts`).

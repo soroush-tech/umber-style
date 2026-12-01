@@ -16,9 +16,9 @@ A sheet entry has to work in three places at once: as a class name on a plain el
 spread or merge it on the way (Vue merges the objects of an array). The entry therefore has a branded
 shape, one enumerable key that survives a merge, and a hidden source that a cache fills in so that the
 rule is written when the entry is used, not when it is made. `flattenStyle` (`flattenStyle.ts`) reads a
-`style` prop back into entries after such a merge. Importers: `makeClass.ts`, `createEngine.ts`, `css.ts`, `globalStyles.ts`,
-`templateStyle.ts`, `styleTypes.ts`, `types.ts`, and the bindings (`createStyle.ts`, `styledParts.ts`,
-`styled.ts`).
+`style` prop back into entries after such a merge. Importers: `../cache/makeClass.ts`, `../engine/createEngine.ts`, `../engine/css.ts`, `globalStyles.ts`,
+`templateStyle.ts`, `styleTypes.ts`, `../types.ts`, and the bindings (`packages/react/src/style/createStyle.ts`, `packages/react/src/styled/styledParts.ts`,
+`packages/react/src/styled/styled.ts`).
 
 ## The logic
 

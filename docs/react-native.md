@@ -440,7 +440,7 @@ A value that is not valid is dropped where it is written, so the value of an ear
 
 ### Transitions and state keys
 
-A transition runs when a style changes: a state key, a theme, a prop. From the tests (`animated.test.tsx`):
+A transition runs when a style changes: a state key, a theme, a prop. From the tests (`packages/react-native/src/animated.test.tsx`):
 
 ```tsx
 const { styled } = createStyle(theme, { animated })

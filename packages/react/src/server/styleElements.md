@@ -17,12 +17,12 @@ and the sets of the global styles of `Global` (`readGlobalSets`).
 
 In a server render the style of a class must be sent with the element, and React must send it once however
 many elements name it (the `href`). The same text is also sent as data to a client component
-(`StyleText`), which `ThemeProvider.server.ts` and `ProviderScope.tsx` use, and which the server build sends to
+(`StyleText`), which `../theme/ThemeProvider.server.ts` and `../theme/ProviderScope.tsx` use, and which the server build sends to
 `NonceStyles` in a request with a nonce, from a nonce source or the cache (`inlineStyles.server.ts`, which also makes the
 hoisted elements of the other requests with `createTextElements`). Only `createStyleElements` (the client build of
 `styled` and `ThemeProvider`) keeps its list: the server build asks for texts and makes its elements from them, with
-the nonce of the request, and keeps none. `Global.ts`, `Global.server.ts`,
-`createStyle.ts`, `styled.ts`, `styled.server.ts`, `ThemeProvider.server.ts` and `inlineStyles.server.ts` import it.
+the nonce of the request, and keeps none. `../global/Global.ts`, `../global/Global.server.ts`,
+`../style/createStyle.ts`, `../styled/styled.ts`, `../styled/styled.server.ts`, `../theme/ThemeProvider.server.ts` and `inlineStyles.server.ts` import it.
 
 ## The logic
 
@@ -63,7 +63,7 @@ flowchart TD
   has now has rules where it had none, so each makes a new list; the elements of the old list are not changed.
   A nonce of its own has its own list. A level of the map holds at most `ELEMENT_LIST_LIMIT` (10,000) entries,
   then is emptied; the cache holds them weakly, so they go with it. The list is one array that every render of
-  the string gets: nothing here or in `styled.ts` changes it.
+  the string gets: nothing here or in `../styled/styled.ts` changes it.
 - `readGlobalSets(engine, styles, view)` keeps the sets of `engine.resolveGlobal(styles, view)` in three
   `WeakMap`s, by the engine, the styles (an object, a handle, a function or a list) and the view: they go
   with any of them. Styles that are no object or function are resolved each time.

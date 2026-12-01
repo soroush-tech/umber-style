@@ -4,7 +4,7 @@
 
 The entry `@umber-style/react-native/animated`. It imports four functions of react-native-reanimated
 (`createAnimatedComponent`, `css.keyframes`, `cubicBezier`, `steps`) and exports `animated`, the
-`AnimatedDriver` that `createAnimatedDriver` (`animatedDriver.ts`) makes over them. An app passes it on:
+`AnimatedDriver` that `createAnimatedDriver` (`./motion/animatedDriver.ts`) makes over them. An app passes it on:
 `createStyle(theme, { animated })` or `configure({ animated })`.
 
 ## Why it exists

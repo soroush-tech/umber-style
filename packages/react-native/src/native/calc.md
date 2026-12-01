@@ -7,7 +7,7 @@ percentage string (`'50%'`). An operand is a number, a numeric string (`'8'`, `'
 
 ## Why it exists
 
-React Native has no `calc()` (`warnStyle.ts` warns about one and says "Use add, subtract, multiply and
+React Native has no `calc()` (`../window/warnStyle.ts` warns about one and says "Use add, subtract, multiply and
 divide, which return numbers"), so on this platform the helpers compute the result at once. A source that writes
 `multiply(theme.space[2], 2)` then runs on both platforms. `index.ts` re-exports the file with
 `export * from './calc'`. It reads strings with `readNumber` of `units.ts`.

@@ -18,7 +18,7 @@
     "src/**/vitest.*.ts",
     // Compiled with the `react-server` condition: tsconfig.server.json.
     "src/serverTypes.test.tsx",
-    // These give the default style an app's `Theme` (the one that augmentation.test.tsx declares for
+    // These give the default style an app's `Theme` (the one that packages/react/src/style/augmentation.test.tsx declares for
     // the whole program), so they are compiled together with it: tsconfig.augmentation.json.
     "src/style/augmentation.test.tsx",
     "src/style/defaultStyle.test.tsx",

@@ -14,8 +14,8 @@ A static page or a server render has to ship the rules its markup uses. A cache 
 process holds the rules of every page it ever rendered, so taking all of it leaks the rules of other pages
 and depends on render order. `extractPageStyles` reads the class names out of the HTML and asks the cache for
 only those rules, so the result depends on the page alone. The element carries the stamp of the cache's
-options (`data-options`) for the browser to compare (see `fingerprint.ts`). It is used by `index.ts` (the
-public export; `createNonceAttribute` is exported by `internal.ts`), `packages/server/src/createInstance.ts`, `packages/react/src/server/styleElements.ts` and
+options (`data-options`) for the browser to compare (see `../cache/fingerprint.ts`). It is used by `index.ts` (the
+public export; `createNonceAttribute` is exported by `../internal.ts`), `packages/server/src/createInstance.ts`, `packages/react/src/server/styleElements.ts` and
 `packages/vue/src/Global.ts`.
 
 ## The logic

@@ -13,8 +13,8 @@ On the web a condition becomes a CSS scope or scheme rule that the browser's cas
 has no cascade, so the binding keeps the condition key in the style and compares it at render time against
 the theme object and color scheme of the nearest provider. The key syntax and `readCondition` are the
 core's; this file adds the native meaning of a theme key: an id that stands for one theme object, compared
-by identity. Importers: `ThemeValue.tsx` (`readSchemeName`, `NativeCondition`), `toNativeStyle.ts`
-(`matchesCondition`), `createStyle.ts` (`createNativeThemeKey`), `styled.ts` (the type).
+by identity. Importers: `../theme/ThemeValue.tsx` (`readSchemeName`, `NativeCondition`), `../styled/toNativeStyle.ts`
+(`matchesCondition`), `../style/createStyle.ts` (`createNativeThemeKey`), `../styled/styled.ts` (the type).
 
 ## The logic
 
@@ -37,8 +37,8 @@ flowchart TD
 ## The data
 
 `InteractionState` is `{ hovered?, pressed?, focused?, disabled? }`, booleans named as the platform names
-them (`Pressable` gives `{ pressed }`); a state that is not given does not hold. `styled.ts` makes it
-(`interaction.ts`), `toNativeStyle.ts` passes it down.
+them (`Pressable` gives `{ pressed }`); a state that is not given does not hold. `../styled/styled.ts` makes it
+(`interaction.ts`), `../styled/toNativeStyle.ts` passes it down.
 
 `NativeCondition` is `{ theme: object | undefined, colorScheme: SchemeName | undefined }`: the object given to
 the nearest provider's `theme` prop (the base theme with no provider) and the scheme of the nearest provider
@@ -49,7 +49,7 @@ that has one. The id table is two maps, `themesById` (a `Map`) and `idsByTheme` 
 
 - The same theme object always gets the same id, so equal `when(theme)` calls give equal keys.
 - The tables are shared state under the name `react-native.theme-ids@1`, so two copies of the binding in one
-  program never give one id to two themes (the comment on the declaration says so; `copies.test.tsx`).
+  program never give one id to two themes (the comment on the declaration says so; `../copies.test.tsx`).
 - `matchesCondition` returns `false` for a key that is not a condition key, and for no `current`; a state key
   is decided by `interaction` alone, and with no `interaction` it does not hold.
 - A scheme key with no scheme on the provider falls back to `Appearance.getColorScheme()`.
@@ -58,11 +58,11 @@ that has one. The id table is two maps, `themesById` (a `Map`) and `idsByTheme` 
 ## Decisions
 
 - The theme is matched by identity of the object given to `ThemeProvider`, not by its contents.
-  `ThemeValue.tsx` stores that given object (not the merged one) in the condition for this reason.
+  `../theme/ThemeValue.tsx` stores that given object (not the merged one) in the condition for this reason.
 - Ids are counted (`n` plus the table size), which is why the tables must be shared between copies.
 
 ## Limits
 
 - `themesById` is a `Map` that holds each theme object for the life of the program (not weak), so an object
   passed to `when` is never freed. The code shows it; no reason is recorded.
-- The `colorScheme` argument of `when` is not used on this platform (`types.ts`).
+- The `colorScheme` argument of `when` is not used on this platform (`../types.ts`).

@@ -5,7 +5,7 @@ Build: server (components build: no hook, no context). The client counterpart is
 ## What it does
 
 `bindEngine(engine, cache?)` assembles the styling for server components over one engine: `styled`,
-`StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (`useStyleValue.server.ts`: the first number, a setter that warns), `apply`, `css`, `ThemeProvider`, `useTheme` (also exported as `readTheme`), `withTheme`,
+`StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (`../hooks/useStyleValue.server.ts`: the first number, a setter that warns), `apply`, `css`, `ThemeProvider`, `useTheme` (also exported as `readTheme`), `withTheme`,
 `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles` and `Global`. `createStyle(theme, options)`
 makes the engine, gives it the theme as base theme, and binds it. There is no `ThemeScope`,
 `useThemeClass` or `ThemeContext` in this build.
@@ -15,10 +15,10 @@ makes the engine, gives it the theme as base theme, and binds it. There is no `T
 A server component reads no context, so the theme must come from somewhere else: the base theme the app
 gave, else the theme of the first provider of the request. This file builds that reading (`readViewTheme`)
 and passes it to the server `styled` and `Global`, and passes the request slot to the server `ThemeProvider`.
-It also makes the reader of the nonce of a request (`createNonceReader`, `serverContext.ts`), with the
+It also makes the reader of the nonce of a request (`createNonceReader`, `../server/serverContext.ts`), with the
 nonce of the cache as its fallback, and gives it to all three, so that every style element of a request
 carries the nonce that a source registered with `setNonceSource` gave it. And it makes what the three
-send their style texts with (`createStyleSender`, `inlineStyles.server.ts`): the `<style href precedence>`
+send their style texts with (`createStyleSender`, `../server/inlineStyles.server.ts`): the `<style href precedence>`
 elements of React, or, in a request with a nonce (from a source or the cache), `NonceStyles`, with the slot of the
 request that keeps what that request has shown in place.
 `defaultStyle.server.ts` and `index.server.ts` use it.
@@ -52,7 +52,7 @@ flowchart TD
 ## The data
 
 The request slot is `{ current: DeepPartial<T> | undefined, isSet }`, made by `React.cache` in
-`serverContext.ts`.
+`../server/serverContext.ts`.
 
 ## What it guarantees
 
@@ -65,13 +65,13 @@ The request slot is `{ current: DeepPartial<T> | undefined, isSet }`, made by `R
   build's `useStyle`: the class a server component gets from `useStyle(sheet).card`. A handle, an entry
   or a class name passed to a client component as a prop crosses with no CSS and is unstyled there: a
   client component imports the sheet and is given a plain value that chooses the style
-  (`sheetEntry.md`, which warns about what crossed).
+  (`packages/core/src/sheet/sheetEntry.md`, which warns about what crossed).
 - The handles of this build are made with `isMerged`: their key holds `null`. React reads every key of a
   prop for its messages of development, and a key that throws made the page fail on the development
   server. A plain element in a server component given a
   handle in `style` therefore writes nothing and raises no error; the types reject it, and `String(handle)`
   still throws.
-- No hook is called; `serverGuard.test.ts` checks it for the files of this build.
+- No hook is called; `../serverGuard.test.ts` checks it for the files of this build.
 
 ## Decisions
 

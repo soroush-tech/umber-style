@@ -9,9 +9,9 @@ fallback, which may refer to others. It is one pass over the text.
 ## Why it exists
 
 The cache needs to know which variables the rules use, so that a theme class declares only those
-(`hasPruning`) and so that a page read at start-up (`scanStyleText.ts`) gives the same picture as a page
+(`hasPruning`) and so that a page read at start-up (`../cache/scanStyleText.ts`) gives the same picture as a page
 written by the cache. A pattern over the text could backtrack on a long input; a scan by index cannot.
-Importers: `writeRules.ts`, `extractPage.ts` and `scanStyleText.ts`.
+Importers: `../cache/writeRules.ts`, `../cache/extractPage.ts` and `../cache/scanStyleText.ts`.
 
 ## The logic
 
@@ -48,7 +48,7 @@ From the test: `scanVariables('x:var(--u-a, 8px);y:var(--u-b,var(--u-c,var(--oth
 ## Decisions
 
 - A name ends at the first character that is not a lowercase letter, a digit, `-` or `_`, so `--u-aB`
-  gives `--u-a`: engine variables are lowercase by construction (`toSegment` in `tokens.ts` lowers them).
+  gives `--u-a`: engine variables are lowercase by construction (`toSegment` in `../theme/tokens.ts` lowers them).
 
 ## Limits
 

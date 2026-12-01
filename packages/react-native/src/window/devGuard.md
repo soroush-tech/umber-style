@@ -14,7 +14,7 @@ component `name` starts with (what `callCheckedStyle` of the core is given), and
 The theme a function gets on React Native is one object for every render: the base theme, or the theme of
 a provider above, converted once. A write into it from a style function, a function sheet, a function of
 `keyframes` or a provider function changes it for every later render, with no error. The web engine guards
-the same functions with its development checks (`referenceKeys.ts` and `createEngine.ts` of the core); this
+the same functions with its development checks (`packages/core/src/dev/referenceKeys.ts` and `packages/core/src/engine/createEngine.ts` of the core); this
 binding has no engine, so it builds the guard once here, with the prefix of its own warnings, and turns it
 on with the switch its warnings use (`isDevelopment` of `warnStyle.ts`: `NODE_ENV` is not `production`).
 
@@ -30,9 +30,9 @@ flowchart TD
   devOwner -->|no| none["undefined: the binding calls the style functions directly"]
 ```
 
-Who calls it: `styled.ts` (the theme in the argument of the style functions, and the owner, read once when
-the component is made), `createStyle.ts` (a function sheet, label `StyleSheet`), `ThemeValue.tsx` (a
-provider function, through `resolveThemeInput` of the core, label `ThemeProvider`) and `animatedDriver.ts`
+Who calls it: `../styled/styled.ts` (the theme in the argument of the style functions, and the owner, read once when
+the component is made), `../style/createStyle.ts` (a function sheet, label `StyleSheet`), `../theme/ThemeValue.tsx` (a
+provider function, through `resolveThemeInput` of the core, label `ThemeProvider`) and `../motion/animatedDriver.ts`
 (steps of `keyframes` written as a function, label `keyframes <name>`).
 
 ## The data
@@ -59,5 +59,5 @@ so the same part read by the same function is the same object in every render. A
 ## Limits
 
 - `useTheme()` gives the theme itself, not guarded.
-- What `createThemeGuard` does not see is not seen here either (`referenceKeys.md` of the core: a part
+- What `createThemeGuard` does not see is not seen here either (`packages/core/src/dev/referenceKeys.md` of the core: a part
   copied out first, a write into a function, a `Date` or a `Map`).

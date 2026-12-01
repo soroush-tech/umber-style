@@ -48,7 +48,7 @@ flowchart TD
   nested lists of them. A plain object and a string are type errors. It is assignable to `StyleProp`, so a
   design system passes it on to a part as it is.
 - `Style.StyleSheet.create` given a function returns `SheetDefinition & ThemedEntries<K>`: one handle for
-  each name, the names that pass through excepted (`themedEntry.md`), so a misspelt name is a type error.
+  each name, the names that pass through excepted (`packages/core/src/sheet/themedEntry.md`), so a misspelt name is a type error.
   `useStyle` has an overload for that intersection, before the general one, which returns the entries.
 - `withTheme` and `withStyle(sheet)` take a component `C` whose props take the value at `theme` (or
   `styles`): `PropsTaking` puts the value there where the prop does not take it, so a component whose prop
@@ -56,7 +56,7 @@ flowchart TD
   returns a `StyleWrapper` of what that overload returns. The wrapper is `WrappedComponent<C, Name>`:
   `ComponentPropsWithRef<C>` without `Name`, and `C` without the statics React reads (`WrapperOwnStatics`
   of the core). `PropsTaking` and `WrapperOwnStatics` need no type of React, so they are in the core,
-  once for both bindings (`createComponentWrappers.md`); the two types built on React's are here.
+  once for both bindings (`packages/core/src/engine/createComponentWrappers.md`); the two types built on React's are here.
 - `StyledComponent` removes from the tag's props the keys that the component's own props name, in a form
   chosen to cost the compiler less (the comment in the file explains the order of the tests).
 

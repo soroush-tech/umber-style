@@ -1,6 +1,6 @@
 # useStyleValue.server.ts
 
-Build: server (`createStyle.server.ts` gives each style one).
+Build: server (`../style/createStyle.server.ts` gives each style one).
 
 ## What it does
 

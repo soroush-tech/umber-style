@@ -64,7 +64,7 @@ flowchart TD
   a sheet made from a function of the theme is resolved there with the theme of this render. With that
   cache and no `findEntry`, what an entry or a handle becomes when a server component passes it to a
   client component (an object of one `--umber-entry-` or `--umber-themed-` key, with no CSS) is warned
-  about in development, with the prefix of the cache (`sheetEntry.md`). A component given neither does no
+  about in development, with the prefix of the cache (`packages/core/src/sheet/sheetEntry.md`). A component given neither does no
   more than before: one check of each value.
 - `target` classes of wrapped components and of this one are joined and added after the engine's classes.
 - `forwarded.className` is `undefined` when empty.

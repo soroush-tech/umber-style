@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "include": ["src"],
-  // styledWrapper.types.test.tsx types the default style as an app that declares no member of `Theme`;
+  // packages/react/src/styled/styledWrapper.types.test.tsx types the default style as an app that declares no member of `Theme`;
   // the strict style types are compiled by tsconfig.strict.json.
   "exclude": [
     "src/**/vitest.*.ts",

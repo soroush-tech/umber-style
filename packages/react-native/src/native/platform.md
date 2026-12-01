@@ -9,8 +9,8 @@ Re-exports five objects of the `react-native` package under the names `platformA
 
 The binding reads the platform in one place, so a test can stand in for it by resolving `react-native` to a
 stand-in (the comment at the top of the file says so). Every other module imports these names, never
-`react-native` itself, for values: `conditions.ts`, `windowState.ts`, `styled.ts`, `createStyle.ts` and
-`defaultStyle.ts`. `types.ts` imports the type of `platformStyleSheet`. `nativeStyle.ts` imports only
+`react-native` itself, for values: `../state/conditions.ts`, `../window/windowState.ts`, `../styled/styled.ts`, `../style/createStyle.ts` and
+`../style/defaultStyle.ts`. `../types.ts` imports the type of `platformStyleSheet`. `nativeStyle.ts` imports only
 types from `react-native`.
 
 ## The logic
@@ -36,7 +36,7 @@ flowchart LR
 
 ## Decisions
 
-- `platformPressable` is read only to compare: `styled.ts` gives a function `style` to a component that is
+- `platformPressable` is read only to compare: `../styled/styled.ts` gives a function `style` to a component that is
   this object (the platform's memoized `Pressable`), and to no other.
 - The `platform` prefix keeps these names apart from the engine's own `StyleSheet`, which spreads
   `platformStyleSheet` and replaces `create`.

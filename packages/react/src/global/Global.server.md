@@ -14,7 +14,7 @@ followed by a `GlobalRelease` element when any set has rules.
 A server component cannot use a hook or an effect, and nothing unmounts on a server, so the rules are
 written once during the render and sent as elements. The browser still needs to know about them, so that a
 navigation away can release them: that is the job of the client component `GlobalRelease`, which this file
-renders with the sets as plain JSON text. `createStyle.server.ts` is the importer.
+renders with the sets as plain JSON text. `../style/createStyle.server.ts` is the importer.
 
 ## The logic
 
@@ -43,12 +43,12 @@ The props of `GlobalRelease`: `prefix` (the cache prefix) and `sets`, the `JSON.
 
 ## What it guarantees
 
-- No hook, no context. `serverGuard.test.ts` checks that the files of the server build call none.
+- No hook, no context. `../serverGuard.test.ts` checks that the files of the server build call none.
 - `GlobalRelease` is imported from a `'use client'` file, so in a bundler of server components the import is
-  a reference to it; it is never run on the server (`vitest.clientReferences.ts` mocks it the same way).
+  a reference to it; it is never run on the server (`../vitest.clientReferences.ts` mocks it the same way).
 - Each `href` is sent once, however many components render the same set: React sends a hoisted element
   once, and in inline mode (a request with a nonce, from a source or the cache) `NonceStyles` shows a text in place once
-  in the request (`inlineStyles.server.ts`).
+  in the request (`../server/inlineStyles.server.ts`).
 - The style carries the nonce of the request (`readNonce`): the cache's, or the answer of the source
   registered with `setNonceSource`; it returns a Promise of its elements while that has not come.
 
@@ -57,7 +57,7 @@ The props of `GlobalRelease`: `prefix` (the cache prefix) and `sets`, the `JSON.
 - The sets are sent as text, not as an object, so the same sets in a new payload are equal (comment in
   `GlobalRelease.ts`).
 - The view of the theme comes from `readTheme`: base theme, else the first provider of the request, else empty.
-- The sets are those of `readGlobalSets` (`styleElements.ts`): a render with the styles and the view of a
+- The sets are those of `readGlobalSets` (`../server/styleElements.ts`): a render with the styles and the view of a
   render before gets the sets resolved then, so a function of the theme is not called again (nor the `css`
   template it returns read again).
 

@@ -25,9 +25,9 @@ In a style function a token is a reference (`var(--ds-layout-margin)`), not its 
 `theme.space[theme.layout.margin]` reads `theme.space['var(--ds-layout-margin)']` and gives `undefined` with
 no error. The reference guard makes that visible too.
 
-`createEngine.ts` builds the reference guard when the development checks are on (`createEngineChecks`) and
+`../engine/createEngine.ts` builds the reference guard when the development checks are on (`createEngineChecks`) and
 passes the theme as it is when they are off; the React Native binding builds `createThemeGuard` once
-(`devGuard.ts`) and uses it in development only.
+(`packages/react-native/src/window/devGuard.ts`) and uses it in development only.
 
 ## The logic
 

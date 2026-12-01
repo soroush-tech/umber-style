@@ -63,7 +63,7 @@ every report is still given. The text of a report (`owner`) is made only when a 
 - The memo of repaired values depends on one fact: what a value is repaired to is a function of the value and
   of the declared values of the tokens (`readValue`), nothing else (the report is a side effect only). So
   the cache empties it in `registerValues`, the one place the declared values change. A memo that was kept
-  through a change would give the repair of the old values (`createEngine.repair.test.ts`: "repairs a value
+  through a change would give the repair of the old values (`../engine/createEngine.repair.test.ts`: "repairs a value
   again after the declared values change"). It is not used with a report because the report is the point of
   the repair then; the output is the same either way. Measured on a patched copy of 0.6.0 with the design
   system's every-component page (warm render, repair on): 0.44 to 0.47 ms and 700 KB less a render.
