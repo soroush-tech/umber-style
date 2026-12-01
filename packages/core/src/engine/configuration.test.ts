@@ -52,6 +52,16 @@ describe('isSameConfiguration', () => {
     expect(isSameConfiguration({ f: make() }, { f: 1 })).toBe(false)
   })
 
+  it('compares the plugins by their names, which a bundle cannot change', () => {
+    const first = { name: 'rtl', declaration: () => undefined }
+    const again = { name: 'rtl', declaration: () => [] }
+    expect(isSameConfiguration({ plugins: [first] }, { plugins: [again] })).toBe(true)
+    expect(isSameConfiguration({ plugins: [first] }, { plugins: [{ ...first, name: 'x' }] })).toBe(
+      false
+    )
+    expect(isSameConfiguration({ plugins: [first] }, { plugins: [] })).toBe(false)
+  })
+
   it('compares a cache by its key, and any other object that is no literal by identity', () => {
     expect(
       isSameConfiguration({ cache: { prefix: 'k' } }, { cache: { prefix: 'k', other: 1 } })

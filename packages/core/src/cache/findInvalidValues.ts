@@ -1,4 +1,4 @@
-import { isAlphaColor, readCondition } from '../style'
+import { isAlphaColor, isMarkedValue, readCondition } from '../style'
 import type { StyleObject } from '../style'
 
 /** A declared value that no CSS property takes, found by the engine on its own: the key it is under, and what it is. */
@@ -43,7 +43,7 @@ function addInvalidValue(key: string, value: unknown, found: InvalidValue[]): vo
     for (const item of value) addKind(key, describeItem(item), found)
     return
   }
-  if (typeof value === 'object' && !isAlphaColor(value)) {
+  if (typeof value === 'object' && !isAlphaColor(value) && !isMarkedValue(value)) {
     addInvalidValues(value as StyleObject, found)
     return
   }

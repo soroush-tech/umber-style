@@ -36,7 +36,10 @@ flowchart TD
   at -->|yes| wrap["rules of the value, each wrapped in key{...}"]
   at -->|no| sel["resolveSelector (selectors.ts): & is the parent, ':' is the parent itself, else a descendant"]
   obj -->|no| decl["toDeclarations(key, value) (declarations.ts)"]
-  decl --> out["own rule: selector{declarations}, then the nested rules"]
+  decl --> out["own rule: selector{declarations}, then the conditional rules, then the nested rules"]
+  decl --> condq{"plugins put declarations under conditions?"}
+  condq -->|yes| condr["toConditionalRules: selector with the condition (conditionSelector) for each; then the fallback at-rule of a plugin around selector{its default condition}"]
+  condr --> out
   scoped --> out
   wrap --> out
   sel --> out
@@ -49,7 +52,9 @@ class name. A `@state` key with another name is an at-rule, as before.
 ## The data
 
 `CompileContext` (`declarations.ts`) has `hasColorFallbacks`, `hasValueRepair`, `scoping`, and the optional
-`readValue`, `report`, `repairMemo` and `hasVendorPrefixes`.
+`readValue`, `report`, `repairMemo`, `hasVendorPrefixes`, `plugins`, `condition` and `readAnimation`. With
+plugins and no `condition`, a rule has a map of its conditional declarations (`plugins.ts`), made for that
+rule alone; the rules of a nested key, a state or an at-rule have their own.
 
 ## What it guarantees
 
@@ -58,6 +63,10 @@ class name. A `@state` key with another name is an at-rule, as before.
 - Nothing is written for a rule with no declarations: the own rule is omitted and an empty condition gives
   no rule.
 - No browser global is touched.
+- With no plugins, or plugins that put nothing under a condition, the rules are those of a style with no
+  plugin: the own rule, then the nested rules. Otherwise the rules of the conditions come right after the
+  own rule, in the order their first declaration came, and the fallback of each plugin after them: an
+  at-rule (`@media`) around them wraps each one, as it wraps the own rule.
 
 ## Decisions
 

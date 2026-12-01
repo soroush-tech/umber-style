@@ -1,0 +1,265 @@
+import { type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { userEvent } from 'vitest/browser'
+import { dir, rtl } from '@umber-style/rtl'
+import { Direction } from '@umber-style/rtl/react'
+import { configure, styled, StyleSheet } from '../index'
+
+// The default style of the program, configured as an app that speaks right to left configures it.
+configure({ prefix: 'dirs', plugins: [rtl()] })
+
+const roots: Root[] = []
+
+afterEach(() => {
+  for (const root of roots.splice(0)) flushSync(() => root.unmount())
+  document.body.innerHTML = ''
+  document.documentElement.removeAttribute('dir')
+})
+
+/** A real React render into the real document; it returns the container and how to render again. */
+function renderInPage(node: ReactNode) {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  roots.push(root)
+  flushSync(() => root.render(node))
+  const find = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement
+  return { container, find }
+}
+
+/** The box an element is placed in: 300 pixels wide. */
+const Frame = styled('div', { name: 'Frame' })({ position: 'relative', width: 300, height: 60 })
+
+/** An element with something on each kind of side: position, margin, padding, border, corner, translation. */
+const Box = styled('div', { name: 'Box' })({
+  position: 'absolute',
+  left: 10,
+  top: 5,
+  width: 50,
+  height: 20,
+  marginLeft: 7,
+  paddingLeft: 3,
+  paddingRight: 1,
+  borderLeftWidth: 4,
+  borderLeftStyle: 'solid',
+  borderTopLeftRadius: 6,
+  transform: 'translateX(5px)',
+})
+
+/** How far the box is from the left edge of its frame, and from the right one. */
+function readOffsets(frame: HTMLElement, box: HTMLElement) {
+  const outer = frame.getBoundingClientRect()
+  const inner = box.getBoundingClientRect()
+  return {
+    fromLeft: inner.left - outer.left,
+    fromRight: outer.right - inner.right,
+    width: inner.width,
+  }
+}
+
+const PAIRS: [keyof CSSStyleDeclaration, keyof CSSStyleDeclaration][] = [
+  ['left', 'right'],
+  ['marginLeft', 'marginRight'],
+  ['paddingLeft', 'paddingRight'],
+  ['paddingRight', 'paddingLeft'],
+  ['borderLeftWidth', 'borderRightWidth'],
+  ['borderLeftStyle', 'borderRightStyle'],
+  ['borderTopLeftRadius', 'borderTopRightRadius'],
+]
+
+describe('one class for both directions, in a real browser', () => {
+  it('gives an element under dir="rtl" the mirrored box of the same element under dir="ltr"', () => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Frame data-testid="ltr-frame">
+            <Box data-testid="ltr" />
+          </Frame>
+        </Direction>
+        <Direction dir="rtl">
+          <Frame data-testid="rtl-frame">
+            <Box data-testid="rtl" />
+          </Frame>
+        </Direction>
+      </>
+    )
+    const [ltr, rtlBox] = [page.find('ltr'), page.find('rtl')]
+    expect(rtlBox.className).toBe(ltr.className)
+    const ltrOffsets = readOffsets(page.find('ltr-frame'), ltr)
+    const rtlOffsets = readOffsets(page.find('rtl-frame'), rtlBox)
+    // left 10 + margin 7 + translation 5 from the left edge, and the same from the right edge.
+    expect(ltrOffsets.fromLeft).toBe(22)
+    expect(rtlOffsets.fromRight).toBe(22)
+    expect(rtlOffsets.width).toBe(ltrOffsets.width)
+    const ltrStyle = getComputedStyle(ltr)
+    const rtlStyle = getComputedStyle(rtlBox)
+    for (const [side, mirror] of PAIRS) {
+      expect(rtlStyle[mirror]).toBe(ltrStyle[side])
+      expect(rtlStyle[side]).toBe(ltrStyle[mirror])
+    }
+    expect(ltrStyle.transform).toBe('matrix(1, 0, 0, 1, 5, 0)')
+    expect(rtlStyle.transform).toBe('matrix(1, 0, 0, 1, -5, 0)')
+    // The wrapper of Direction takes no space.
+    expect(getComputedStyle(ltr.closest('[dir]') as Element).display).toBe('contents')
+  })
+
+  it('does not mirror an area under Direction dir="ltr" inside a right-to-left page', () => {
+    document.documentElement.dir = 'rtl'
+    const page = renderInPage(
+      <>
+        <Frame data-testid="page-frame">
+          <Box data-testid="page" />
+        </Frame>
+        <Direction dir="ltr">
+          <Frame data-testid="area-frame">
+            <Box data-testid="area" />
+          </Frame>
+        </Direction>
+      </>
+    )
+    expect(readOffsets(page.find('page-frame'), page.find('page')).fromRight).toBe(22)
+    expect(readOffsets(page.find('area-frame'), page.find('area')).fromLeft).toBe(22)
+  })
+
+  it('mirrors the page when <html dir> changes at run time, with no render and no new class', () => {
+    let renders = 0
+    function Counted() {
+      renders++
+      return <Box data-testid="box" />
+    }
+    const page = renderInPage(
+      <Frame data-testid="frame">
+        <Counted />
+      </Frame>
+    )
+    const box = page.find('box')
+    const { className } = box
+    expect(readOffsets(page.find('frame'), box).fromLeft).toBe(22)
+    document.documentElement.dir = 'rtl'
+    expect(readOffsets(page.find('frame'), box).fromRight).toBe(22)
+    expect(box.className).toBe(className)
+    expect(renders).toBe(1)
+    document.documentElement.dir = 'ltr'
+    expect(readOffsets(page.find('frame'), box).fromLeft).toBe(22)
+  })
+
+  it('writes each side of a dir() value under its direction, and nothing for a side left out', () => {
+    const Tagged = styled('div', { name: 'Tagged' })({
+      marginTop: dir({ ltr: 2, rtl: 4 }),
+      marginLeft: dir({ rtl: 6 }),
+    })
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Tagged data-testid="ltr" />
+        </Direction>
+        <Direction dir="rtl">
+          <Tagged data-testid="rtl" />
+        </Direction>
+      </>
+    )
+    const ltrStyle = getComputedStyle(page.find('ltr'))
+    const rtlStyle = getComputedStyle(page.find('rtl'))
+    expect([ltrStyle.marginTop, ltrStyle.marginLeft, ltrStyle.marginRight]).toEqual([
+      '2px',
+      '0px',
+      '0px',
+    ])
+    expect([rtlStyle.marginTop, rtlStyle.marginLeft, rtlStyle.marginRight]).toEqual([
+      '4px',
+      '6px',
+      '0px',
+    ])
+  })
+})
+
+describe('the order of the classes of a component under both directions, in a real browser', () => {
+  /** The margin of `element` on the side of the start of its direction. */
+  const startMargin = (element: Element) => {
+    const computed = getComputedStyle(element)
+    return element.closest('[dir="rtl"]') ? computed.marginRight : computed.marginLeft
+  }
+
+  /** `node` rendered once under each direction. */
+  const renderBoth = (node: (id: string) => ReactNode) =>
+    renderInPage(
+      <>
+        <Direction dir="ltr">{node('ltr')}</Direction>
+        <Direction dir="rtl">{node('rtl')}</Direction>
+      </>
+    )
+
+  it('lets the style prop beat the own plain property and the own :hover rule, also while hovered', async () => {
+    const sheet = StyleSheet.create({ outside: { marginLeft: 9 } })
+    const Button = styled('button', { name: 'Shift' })({
+      marginLeft: 1,
+      '&:hover': { marginLeft: 2 },
+    })
+    const page = renderBoth((id) => <Button data-testid={id} style={sheet.outside} />)
+    for (const id of ['ltr', 'rtl']) {
+      const element = page.find(id)
+      expect(startMargin(element)).toBe('9px')
+      await userEvent.hover(element)
+      expect(startMargin(element)).toBe('9px')
+    }
+  })
+
+  it('lets the props class beat the base class, and a base :hover win over a plain props property while hovered', async () => {
+    const Card = styled('div', { name: 'Card' })<{ shift: number }>(
+      { marginLeft: 1, height: 10, '&:hover': { marginLeft: 3 } },
+      ({ shift }) => ({ marginLeft: shift })
+    )
+    const page = renderBoth((id) => <Card data-testid={id} shift={5} />)
+    for (const id of ['ltr', 'rtl']) {
+      const element = page.find(id)
+      expect(element.className.split(' ').length).toBe(2)
+      expect(startMargin(element)).toBe('5px')
+      await userEvent.hover(element)
+      expect(startMargin(element)).toBe('3px')
+      await userEvent.unhover(element)
+    }
+  })
+
+  it('lets a later class with a symmetric value of the same property win over an earlier side', () => {
+    const Card = styled('div', { name: 'Flat' })<{ isFlat: boolean }>(
+      { margin: '0 0 0 8px' },
+      ({ isFlat }) => (isFlat ? { margin: 0 } : {})
+    )
+    const page = renderBoth((id) => <Card data-testid={id} isFlat />)
+    expect(startMargin(page.find('ltr'))).toBe('0px')
+    expect(startMargin(page.find('rtl'))).toBe('0px')
+  })
+})
+
+describe('a browser without :dir(), in a real browser', () => {
+  it('gets the left-to-right box from the fallback rule, whatever the direction', () => {
+    const page = renderInPage(
+      <Direction dir="rtl">
+        <Frame data-testid="frame">
+          <Box data-testid="box" />
+        </Frame>
+      </Direction>
+    )
+    const box = page.find('box')
+    const boxClass = box.className
+    const rules = [...document.querySelectorAll('style')].flatMap((element) =>
+      [...(element.sheet?.cssRules ?? [])].map((rule) => rule.cssText)
+    )
+    const fallback = '@supports not selector(:dir(ltr))'
+    expect(rules.some((rule) => rule.includes(fallback))).toBe(true)
+    // What such a browser keeps: the rules with no :dir(), and the fallback, whose condition holds there.
+    const kept = rules.flatMap((rule) => {
+      if (rule.includes(fallback)) return [rule.replace(fallback, '@supports (display: block)')]
+      return rule.includes(':dir(') ? [] : [rule]
+    })
+    for (const element of document.querySelectorAll('style')) element.remove()
+    const simulated = document.createElement('style')
+    simulated.textContent = kept.join(' ')
+    document.head.appendChild(simulated)
+    expect(box.className).toBe(boxClass)
+    expect(readOffsets(page.find('frame'), box).fromLeft).toBe(22)
+    expect(getComputedStyle(box).marginLeft).toBe('7px')
+    expect(getComputedStyle(box).borderLeftWidth).toBe('4px')
+  })
+})

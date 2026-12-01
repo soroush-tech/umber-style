@@ -50,3 +50,28 @@ export function suffixSelector(selector: string, text: string): string {
     .map((part) => part + text)
     .join(',')
 }
+
+/** Where the pseudo-element of `part` starts (its `::` outside parentheses and brackets), or its end when it has none. */
+function findPseudoElement(part: string): number {
+  let depth = 0
+  for (let index = 0; index < part.length - 1; index++) {
+    const char = part[index]
+    if (char === '(' || char === '[') depth++
+    else if (char === ')' || char === ']') depth--
+    else if (depth === 0 && char === ':' && part[index + 1] === ':') return index
+  }
+  return part.length
+}
+
+/**
+ * `selector`, a list or one, with the condition `condition` (`:dir(rtl)`) added to the element that each of
+ * its parts selects: at its end, or in front of its pseudo-element (`.a::before` is `.a:dir(rtl)::before`).
+ */
+export function conditionSelector(selector: string, condition: string): string {
+  return splitSelectors(selector)
+    .map((part) => {
+      const at = findPseudoElement(part)
+      return part.slice(0, at) + condition + part.slice(at)
+    })
+    .join(',')
+}

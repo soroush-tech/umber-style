@@ -28,7 +28,7 @@ core and the bindings stay thin. It is used by `css.ts`, `index.ts` and every bi
 flowchart TD
   opts["createFamilyEngine(options, family)"] --> pre{"cache given with another prefix?"}
   pre -->|yes| err["throw TypeError"]
-  pre -->|no| cache["selectCache: the given cache with style options, or createCache from options"]
+  pre -->|no| cache["selectCache: the given cache with style options (and the plugins of the family, withPlugins), or createPluginCache from options and those plugins"]
   cache --> checks["createEngineChecks: dev checks on? warner, view guard"]
   checks --> engine["engine; stored in family.engines by cache"]
   gc["styler.getClassName(props, extra, theme)"] --> extras{"anything comes in from outside?"}
@@ -149,6 +149,10 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   between classes, so anything that comes in is merged into one class.
 - A view is planned once with the props of the first call; a function that read no prop then takes the
   same path for every later call with that view.
+- The plugins of `configure` are the family's (`createPluginEngine`, not public): every engine of the family
+  writes through them, over the cache it makes, a cache it is given and the cache of a provider
+  (`withCache`). `createEngine` and `createLazyEngine` make a family with none, so plugins reach no engine
+  but the default style's.
 - Engine options that only a cache holds (`CACHE_OPTIONS`: `suffix`, `hasLabels`, `hasLayers`, `hasPruning`,
   `hasScope`, `hasStyleMemo`, `speedy`, `nonce`) are ignored, with a warning, when a cache is given: the cache decides.
   `nonce` is passed to the cache the engine makes, for its style element and the tags made from it.

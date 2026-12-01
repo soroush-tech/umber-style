@@ -62,7 +62,8 @@ it imports take at most `REACT_CLIENT_LIMIT` bytes (55,000) before minification 
 `ENTRIES` and also checks that each entry of `NAMED_DEFAULTS` exports its default by name, the same
 function, that the bindings and the umbrella hand out the very functions of one core,
 that each prop filter answers for its platform, that `@umber-style/is-prop-valid` has no root entry, that
-`css` writes its rule into its cache, that a styled React component renders to a class with its CSS and no
+`css` writes its rule into its cache, that the engine of the default style configured with the plugin of
+`@umber-style/rtl` writes both directions of a class under `:dir()` with the fallback rule, that a styled React component renders to a class with its CSS and no
 `style=`, and that `@umber-style/server` puts `<style data-umber>` elements first. Step 3b runs
 `interop.cjs` once for each entry of `NAMED_DEFAULTS`: it loads the entry as the helper of a bundler does
 for an ES module package's CommonJS build (`__toESM(require(id), 1)`: the default is the whole
@@ -100,7 +101,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 ## The data
 
 - `PACKAGES`: dir and name, in publish order (core, cache, server, css, is-prop-valid, react, styled,
-  react-native, vue, umber-style).
+  react-native, vue, rtl, umber-style).
 - `ENTRIES`: specifier -> the names that entry must export (`'@umber-style/react': ['createStyle',
   'styled', ...]`, `'@umber-style/css/create-instance': []`). For the two entries of the core the names
   are the full lists, `CORE_EXPORTS` (what apps use) and `CORE_INTERNAL_EXPORTS` (what the family

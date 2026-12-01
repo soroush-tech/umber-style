@@ -36,7 +36,7 @@ flowchart TD
   page -->|no| compilers
   adopt --> compilers["createCompilers(written): css, cssIn, cssWith, cssHeld, entries, global, keyframes"]
   maker --> compilers
-  compilers --> self["self: the Cache; withStyleOptions makes a view with other style options"]
+  compilers --> self["self: the Cache; withStyleOptions makes a view with other style options, withPlugins one with other plugins too"]
   self --> reg{"the sheet is in a document?"}
   reg -->|yes| registry["registerCache (cacheRegistry.ts)"]
 ```
@@ -48,12 +48,27 @@ over the same state, so it shares the sheet, the classes, the themes and the glo
 options give the same object. The compilers choose `cssWithMemo` or `cssWith` once, when they are made, so
 without `hasStyleMemo` the path is the one before the memo, with no check added.
 
+**Plugins.** `createCache` is `createPluginCache(options, [])`. `createPluginCache` is not public: the engine
+of the default style calls it with the plugins of `configure` (`../engine/deferredStyle.ts`), and their names
+are part of the fingerprint (`fingerprint.ts`). The plugins are put on the context of each set of style
+options (`plain`, and so `naming` and `reported`) only when there is one, so a cache without them compiles
+with the context it always had. With plugins of two conditions or more, the context also reads the value
+of an `animation` under each condition (`addAnimationReader`): the names of each animation under the
+conditions, compiled once and forgotten with the declared values when value repair is on. `withPlugins(cache,
+options, plugins)` is the view of a cache with other style options and plugins, made once for each list of
+plugins and style options: the engine of the default style works over a cache it is given, or that a
+`CacheProvider` gives, through it. A cache that `createPluginCache` did not make (a copy of one) gets the
+style options alone (`withStyleOptions`).
+
 ## The data
 
 `CacheState` (`cacheState.md`) holds everything the parts share. The cache's members read it and the views
 share it.
 
 ## What it guarantees
+
+- Without plugins (`createCache`, or an empty list) the rules, the class names and the stamp are those of a
+  cache before plugins existed (`cache.plugins.test.ts`).
 
 - A class's rules are written once; the same style gives the same class; a class made in two layers or
   after two classes is two classes.

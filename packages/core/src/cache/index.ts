@@ -1,5 +1,5 @@
 export { RULE_LAYERS } from './cacheState'
-export { createCache } from './cache'
+export { createCache, createPluginCache, withPlugins } from './cache'
 export { findCache } from './cacheRegistry'
 export {
   createDomSheet,

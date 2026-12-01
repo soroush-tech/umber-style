@@ -7,7 +7,7 @@ import type {
   KeyframesSteps,
   TemplateValue,
 } from '../sheet'
-import type { SchemeKey, SchemeName, ThemeKey, WebStyleObject } from '../style'
+import type { CachePlugin, SchemeKey, SchemeName, ThemeKey, WebStyleObject } from '../style'
 import type {
   ColorScheme,
   EngineOptions,
@@ -206,6 +206,8 @@ export interface EngineFamily<T> {
   tokens: Map<string, FamilyTokens<T>>
   /** The first theme object seen with the contents of a theme (`createThemeMemo`): what a root rule and a view are kept by. */
   findSameTheme: <V extends object>(theme: V) => V
+  /** The plugins of the caches of the family (`configure({ plugins })`): none but for the default style. */
+  plugins: readonly CachePlugin[]
 }
 
 /** The tokens of one theme object for one set of token options. */

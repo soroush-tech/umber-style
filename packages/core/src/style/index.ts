@@ -3,6 +3,13 @@ export * from './at'
 export * from './calc'
 export * from './scope'
 export { type CompileContext } from './declarations'
+export { isMarkedValue, markValue, type MarkedValue } from './markedValue'
+export {
+  type CachePlugin,
+  type PluginDeclaration,
+  type PluginResult,
+  readPluginConditions,
+} from './plugins'
 export {
   joinLabels,
   mergeStyles,

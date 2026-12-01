@@ -44,10 +44,20 @@ function isSameValue(first: unknown, second: unknown, ancestors: Set<object>): b
   return isSame
 }
 
-/** The options as they are compared: a cache is its key (its prefix), which a module that runs again makes anew. */
+/**
+ * The options as they are compared: a cache is its key (its prefix), which a module that runs again makes
+ * anew; a plugin is its name, as the stamp of the options has it, since each bundle of an app compiles
+ * the code of a plugin into a function of other source text.
+ */
 function toComparable(options: Options): Options {
-  const { cache } = options as { cache?: { prefix?: unknown } }
-  return cache === undefined ? options : { ...options, cache: cache.prefix }
+  const { cache, plugins } = options as {
+    cache?: { prefix?: unknown }
+    plugins?: readonly { name?: unknown }[]
+  }
+  const comparable = cache === undefined ? options : { ...options, cache: cache.prefix }
+  return Array.isArray(plugins)
+    ? { ...comparable, plugins: plugins.map((plugin) => plugin.name) }
+    : comparable
 }
 
 /** Whether two sets of options of `configure` are the same by value: the same prefix, cache key, theme, modes and the rest, functions by their source text. */

@@ -7,7 +7,13 @@ import {
   type WebProperties,
 } from '../style'
 import { hashString } from '../text'
-import { compileStyleRules, mergeStyles, type CompileContext, type StyleObject } from '../style'
+import {
+  compileStyleRules,
+  mergeStyles,
+  readPluginConditions,
+  type CompileContext,
+  type StyleObject,
+} from '../style'
 import { readSharedState } from '../state'
 import type { TemplateValue } from './styleTypes'
 import { isTemplateStrings, parseKeyframesTemplate } from './templateStyle'
@@ -153,18 +159,90 @@ export function readKeyframesSteps(name: string): KeyframesInput<unknown> | unde
   return registry.get(name) as KeyframesInput<unknown> | undefined
 }
 
+/** The `@keyframes` rules of an animation, and its name under each condition of the plugins. */
+export interface KeyframesRules {
+  /** The rule of the name, then a rule for each condition under which the steps are written otherwise. */
+  readonly rules: readonly string[]
+  /** The name of the animation under each condition, by the condition, when it has another name under one; else undefined. */
+  readonly names: Readonly<Record<string, string>> | undefined
+}
+
+/** The name of the animation `name` under `condition`: the name, then a hash of the condition. */
+function toConditionName(name: string, condition: string): string {
+  return `${name}-${hashString(condition)}`
+}
+
 /**
- * The `@keyframes` rule of the registered `name`, written as `context` says: steps given as a function are
- * resolved against the theme that `readTheme` gives for `name`, which is read only then.
+ * The `@keyframes` rules of the registered `name`, written as `context` says: steps given as a function are
+ * resolved against the theme that `readTheme` gives for `name`, which is read only then. With plugins, a
+ * step keeps its declarations of no condition and those of one condition: the rule of `name` has those of
+ * the default condition (the first of the plugins'), and each other condition under which the steps are
+ * written otherwise gets a rule of its own, under another name.
  */
-export function createKeyframesRule(
+export function createKeyframesRules(
   name: string,
   readTheme: (name: string) => unknown,
   context: CompileContext
-): string {
+): KeyframesRules {
   const steps = registry.get(name) as KeyframesInput<unknown>
   const resolved = typeof steps === 'function' ? steps(readTheme(name)) : steps
-  return `@keyframes ${name}{${compileSteps(resolved, context)}}`
+  if (context.plugins === undefined) {
+    return { rules: [`@keyframes ${name}{${compileSteps(resolved, context)}}`], names: undefined }
+  }
+  const [first = '', ...others] = readPluginConditions(context.plugins)
+  const base = compileSteps(resolved, { ...context, condition: first })
+  const rules = [`@keyframes ${name}{${base}}`]
+  const names: Record<string, string> = { [first]: name }
+  for (const condition of others) {
+    const text = compileSteps(resolved, { ...context, condition })
+    names[condition] = text === base ? name : toConditionName(name, condition)
+    if (text !== base) rules.push(`@keyframes ${names[condition]}{${text}}`)
+  }
+  return { rules, names: rules.length > 1 ? names : undefined }
+}
+
+/** Whether `char` can be part of an identifier: a letter, a digit, `-` or `_`. */
+function isNameChar(char: string): boolean {
+  const lower = char.toLowerCase()
+  return (
+    (lower >= 'a' && lower <= 'z') || (char >= '0' && char <= '9') || char === '-' || char === '_'
+  )
+}
+
+/** `value` with each identifier that is `name` written as `other`. */
+function replaceName(value: string, name: string, other: string): string {
+  let text = ''
+  let start = 0
+  for (let index = 0; index <= value.length; index++) {
+    if (index < value.length && isNameChar(value[index])) continue
+    const word = value.slice(start, index)
+    text += (word === name ? other : word) + value.slice(index, index + 1)
+    start = index + 1
+  }
+  return text
+}
+
+/**
+ * The value of an `animation` or `animation-name` declaration under each condition, when an animation that it
+ * names has another name under a condition (`readNames` gives the names of an animation, as
+ * `createKeyframesRules` does); undefined when none has.
+ */
+export function toAnimationValues(
+  value: string,
+  readNames: (name: string) => Readonly<Record<string, string>> | undefined
+): Record<string, string> | undefined {
+  const used: string[] = []
+  addRegistered(value, used)
+  let values: Record<string, string> | undefined
+  for (const name of used) {
+    const names = readNames(name)
+    if (names === undefined) continue
+    values ??= Object.fromEntries(Object.keys(names).map((condition) => [condition, value]))
+    for (const [condition, other] of Object.entries(names)) {
+      values[condition] = replaceName(values[condition], name, other)
+    }
+  }
+  return values
 }
 
 /** Adds to `names` each identifier of `value` that is a registered name. */

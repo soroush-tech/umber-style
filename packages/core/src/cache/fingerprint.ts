@@ -22,6 +22,8 @@ export interface FingerprintOptions {
   hasVendorPrefixes: boolean
   /** A hash of the token options (modes, raw and length keys, registered tokens, always-declared paths). */
   tokens: string
+  /** The names of the plugins, in order, joined by commas; '' with none. */
+  plugins: string
 }
 
 /**
@@ -41,6 +43,7 @@ const CODES: readonly (readonly [string, keyof FingerprintOptions, string?])[] =
   ['v', 'hasValueRepair', '0'],
   ['w', 'hasVendorPrefixes', '1'],
   ['t', 'tokens'],
+  ['g', 'plugins', ''],
 ]
 
 /** The text of one option in the stamp: a flag is 1 or 0, a string is encoded. */

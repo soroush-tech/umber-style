@@ -2,9 +2,10 @@
 
 Conventions for everything under `packages/` - the workspace's code. UmberStyle is a styling engine
 (`core`) with one thin binding per platform (`react`, `react-native`, `vue`) and an umbrella
-(`umber-style`) that re-exports them. Three packages build on `core` with no framework: `css`
-(class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap) and
-`server` (the CSS of one page as chunks). `is-prop-valid` depends on nothing: one prop filter for each
+(`umber-style`) that re-exports them. Four packages build on `core` with no framework: `css`
+(class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap),
+`server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
+class under `:dir()`). `is-prop-valid` depends on nothing: one prop filter for each
 platform, which the React binding uses as its default. `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
@@ -27,7 +28,7 @@ published on its own. Until then, keep the code where it is used - don't pre-ext
 ## Folder structure
 
 The folder is the package name without the `@umber-style/` scope: `core`, `cache`, `server`, `css`,
-`is-prop-valid`, `react`, `react-native`, `vue`, `styled`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
+`rtl`, `is-prop-valid`, `react`, `react-native`, `vue`, `styled`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
 follows the same rule (`@umber-style/eslint-config` is `packages/eslint-config`).
 
 ```
@@ -130,7 +131,7 @@ fails the check until the entry is removed, so the list only shrinks.
 
 ## Publishing
 
-Every package but `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `is-prop-valid`, `react`,
+Every package but `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `rtl`, `is-prop-valid`, `react`,
 `react-native`, `vue`, `styled`, `umber-style`); `eslint-config` stays `"private": true` and is never built. Internal-only packages consume source directly. A
 publishable package has:
 
@@ -185,7 +186,7 @@ publishable package has:
 - Keep every export condition of the source exports in `publishConfig.exports`, each split into
   `import` and `require` with their own `types`. The order of the conditions is part of the meaning
   (`react-server` before `react-native` before the default).
-- A peer on a **sibling package** (none has one today) follows the same rule, `workspace:^`: pnpm
+- A peer on a **sibling package** (`rtl` has two, `@umber-style/react` and `@umber-style/vue`, optional, for its `/react` and `/vue` entries) follows the same rule, `workspace:^`: pnpm
   freezes it to `^<the sibling's version at publish time>`, which under 1.0.0 holds the minor, so a
   new minor of the sibling needs a release of the package that names it as a peer.
 - `prepublishOnly: pnpm build`; verify the tarball with `pnpm pack` before publishing: `pnpm smoke:packed`

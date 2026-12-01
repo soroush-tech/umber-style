@@ -6,7 +6,9 @@ The selector stage of the serializer. `splitSelectors(selector)` splits a select
 inside brackets or parentheses. `toSelectorText(selector)` is the selector as the engine writes a list: each
 part trimmed, joined by `,` with no space. `resolveSelector(parent, key)` is the selector a nested key makes
 inside its parent, with `&` standing for the parent. `prefixSelector` and `suffixSelector` put text in front
-of, or at the end of, each part of a list.
+of, or at the end of, each part of a list. `conditionSelector(selector, condition)` adds the condition of a
+plugin (`:dir(rtl)`) to the element each part selects: at its end, or in front of its pseudo-element
+(`.a::before` is `.a:dir(rtl)::before`), which no pseudo-class may follow.
 
 ## Why it exists
 
@@ -42,3 +44,5 @@ flowchart TD
 ## Limits
 
 - Selector splitting counts only `()` and `[]`; a comma inside a string in a selector is not protected.
+- `conditionSelector` finds a pseudo-element by its `::`; the old one-colon forms (`:before`) get the
+  condition after them, which a browser drops.

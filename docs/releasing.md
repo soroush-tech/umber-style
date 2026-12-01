@@ -2,7 +2,7 @@
 
 After this page you can publish the packages to npm, try a change in a real app before it reaches everyone, install a prerelease as a consumer, and check that what npm holds is what you meant to ship.
 
-The packages are `@umber-style/core`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/is-prop-valid`, `@umber-style/react`, `@umber-style/react-native`, `@umber-style/vue`, `@umber-style/styled` and `umber-style`: every folder of `packages/` that is not private. They are published by one workflow, by hand, never from a push or a merge.
+The packages are `@umber-style/core`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl`, `@umber-style/is-prop-valid`, `@umber-style/react`, `@umber-style/react-native`, `@umber-style/vue`, `@umber-style/styled` and `umber-style`: every folder of `packages/` that is not private. They are published by one workflow, by hand, never from a push or a merge.
 
 ## Channels
 
@@ -38,9 +38,9 @@ The packages depend on each other, so they go out dependencies first:
 1. `@umber-style/core` and `@umber-style/is-prop-valid`, which depend on no other package of the family
 2. `@umber-style/cache`, `@umber-style/server` and `@umber-style/css`, which depend on the core alone
 3. `@umber-style/react-native` and `@umber-style/vue`, which depend on the core and `@umber-style/cache` (the `createCache` they re-export), and `@umber-style/react`, which depends on the core, `@umber-style/cache` and `@umber-style/is-prop-valid`
-4. `@umber-style/styled`, which depends on `@umber-style/react` alone, and `umber-style`, which depends on the core and the three bindings
+4. `@umber-style/styled`, which depends on `@umber-style/react` alone, and `umber-style`, which depends on the core and the three bindings, and `@umber-style/rtl`, which depends on the core and names `@umber-style/react` and `@umber-style/vue` as optional peers
 
-The server and css packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
+The server, css and rtl packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
 
 `all` orders itself. With a named package, publish its dependencies first: a prerelease run points each dependency that is not in the run at its newest version on the same channel, and stops with a message to publish that dependency first when there is none. A stable run stops the same way when the version of a dependency is not on npm.
 
@@ -103,6 +103,7 @@ If a broken version went out, it cannot be overwritten: bump, publish again, the
 - The `react-server` condition gives the server build of the React binding (`useTheme` and `readTheme`, no `ThemeContext`), and under the `react-native` condition `umber-style/react` is the React Native binding.
 - The bindings and the umbrella share one copy of `@umber-style/core`, and only one is installed.
 - `@umber-style/css` makes a class whose rule is in its cache, and its `create-instance` makes a class with its own key.
+- The default style configured with the plugin of `@umber-style/rtl` writes both directions of a class under `:dir()`, with the fallback rule for a browser without it.
 - A styled component renders on the server with a class, and the cache holds its CSS.
 - A styled component over a cache of `@umber-style/cache` renders, and `renderStylesToString` of `@umber-style/server` puts its `<style data-umber>` elements first.
 - TypeScript resolves the declarations of every entry under `moduleResolution` `bundler` and `node16`, with `skipLibCheck` off, including a styled component with a typed theme.

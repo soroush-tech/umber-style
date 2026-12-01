@@ -40,11 +40,14 @@ flowchart TD
 
 `CODES` is the ordered list of `[code, optionName, omittedValue?]`: `p` prefix, `x` suffix, `l` labels, `y`
 layers, `r` pruning, `b` base class, `s` scope, `f` colour fallbacks, `v` value repair (omitted when `'0'`),
-`w` vendor prefixes (omitted when `'1'`), `t` tokens (a hash). Examples from `fingerprint.test.ts`:
+`w` vendor prefixes (omitted when `'1'`), `t` tokens (a hash), `g` the names of the plugins joined by commas
+(omitted when `''`, so a cache with no plugin writes the stamp it wrote before plugins existed). Examples
+from `fingerprint.test.ts`:
 
 ```
 createFingerprint(base)                       -> 'p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;t='
 createFingerprint({ ...base, hasValueRepair: true }) -> 'p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;v=1;t='
+createFingerprint({ ...base, plugins: 'rtl,mark' }) -> 'p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;t=;g=rtl%2Cmark'
 ```
 
 ## What it guarantees
@@ -60,6 +63,9 @@ createFingerprint({ ...base, hasValueRepair: true }) -> 'p=umber;x=;l=1;y=1;r=1;
 - Options with an omitted value are left out of the stamp rather than written, to keep old stamps unchanged
   (the comment on `CODES`).
 - The tokens are one hash (`tokens`), not a list, to keep the stamp short.
+- The plugins are stamped by their names, not by their code: a plugin's `name` is what tells two of them
+  apart, so a plugin whose output depends on its options says them in its name. Two plugins of one name
+  and different output are not told apart.
 
 ## Limits
 

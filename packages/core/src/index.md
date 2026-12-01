@@ -8,7 +8,7 @@ The public entry of `@umber-style/core`: what an app uses. It re-exports the eng
 page extraction (`createStyleTag`, `extractPageStyles`, `extractPageStyleParts`), the development checks,
 `keyframes`, `globalStyles`, the serializer (`compileRules`, `mergeStyles`, `readLabel`,
 `DEFAULT_SCOPING`), the tests for an alpha colour, a live value, a sheet entry and a function sheet, and
-`setNonceSource`. It holds no logic of its own. It also exports the types `PropsTaking` and `WrapperOwnStatics` of `./engine/createComponentWrappers.ts` (which `internal.ts` exports too): the declarations of every binding name them, and a binding re-exports each type it names from this entry, not from the entry for the bindings (#108).
+`setNonceSource`, and the hook of plugins (#113): `markValue` and the types `CachePlugin`, `PluginDeclaration`, `PluginResult` and `MarkedValue`, which `configure({ plugins })` of a binding and a plugin package name. It holds no logic of its own. It also exports the types `PropsTaking` and `WrapperOwnStatics` of `./engine/createComponentWrappers.ts` (which `internal.ts` exports too): the declarations of every binding name them, and a binding re-exports each type it names from this entry, not from the entry for the bindings (#108).
 
 ## Why it exists
 

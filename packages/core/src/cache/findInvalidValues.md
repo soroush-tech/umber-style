@@ -52,7 +52,8 @@ as `true`, `a function`, `NaN` or `an object in a list of values`. A scheme prob
 
 ## Decisions
 
-- An object under a key is a nested rule, not an invalid value, so it is searched instead of reported.
+- An object under a key is a nested rule, not an invalid value, so it is searched instead of reported. A
+  marked value (`../style/markedValue.ts`) is a value, and is neither.
 - A key is skipped when it is `native`: the native part of a shared style is not written on the web.
 - A scheme key is judged by `readCondition` of `../style/scope.ts`, so the list of schemes lives in one place.
 

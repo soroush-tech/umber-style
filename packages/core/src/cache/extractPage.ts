@@ -33,7 +33,7 @@ function addThemeReferences(
 export function createExtractor(state: CacheState, writer: ReturnType<typeof createRuleWriter>) {
   const { prefix, hasLayers, hasPruning, layerOrder, pinned, themes, roots, themeNames } = state
   const { insertedRules, afters, animations, globals, fullThemeRules } = state
-  const { createRootRules, readKeyframesRule, wrapInLayer } = writer
+  const { createRootRules, readKeyframesRules, wrapInLayer } = writer
 
   /** The full rules of the theme class or root theme `id`, which declares the variables `names`. */
   const createFullThemeRules = (id: string, names: readonly string[]): readonly string[] => {
@@ -134,7 +134,7 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     const keyframesRules = [...new Set([...pageAnimations, ...named])]
       .filter((name) => isKeyframesName(name) && !carried.has(name))
       .sort(compareCodeUnits)
-      .map((name) => readKeyframesRule(name))
+      .flatMap((name) => readKeyframesRules(name))
     const allGlobalRules = pageSets.flatMap(([, entry]) => entry.rules)
     // The root theme of the page is the one in the sheet: the one that the last render declared.
     const { root } = state

@@ -268,6 +268,7 @@ export type { DefinedTheme, SheetEntry, Theme, ThemedEntry, ThemeModes }
 export type { Register, ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,
+  CachePlugin,
   ColorScheme,
   DeepPartial,
   GlobalInput,

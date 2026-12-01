@@ -1,0 +1,137 @@
+{
+  "name": "@umber-style/rtl",
+  "version": "0.10.0",
+  "description": "The plugin of the UmberStyle default style that writes both directions of a style in one class: each declaration that has a side under :dir(ltr) as written and under :dir(rtl) flipped.",
+  "keywords": [
+    "styling",
+    "rtl",
+    "right-to-left",
+    "bidi",
+    "css",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Masoud Soroush <masoud@soroush.tech>",
+  "homepage": "https://umber-style.soroush.design",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soroush-tech/umber-style.git",
+    "directory": "packages/rtl"
+  },
+  "bugs": {
+    "url": "https://github.com/soroush-tech/umber-style/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts",
+    "./vue": "./src/vue.ts",
+    "./react-native": "./src/react-native.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/index.d.mts",
+          "default": "./dist/index.mjs"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
+      },
+      "./react": {
+        "import": {
+          "types": "./dist/react.d.mts",
+          "default": "./dist/react.mjs"
+        },
+        "require": {
+          "types": "./dist/react.d.cts",
+          "default": "./dist/react.cjs"
+        }
+      },
+      "./vue": {
+        "import": {
+          "types": "./dist/vue.d.mts",
+          "default": "./dist/vue.mjs"
+        },
+        "require": {
+          "types": "./dist/vue.d.cts",
+          "default": "./dist/vue.cjs"
+        }
+      },
+      "./react-native": {
+        "import": {
+          "types": "./dist/react-native.d.mts",
+          "default": "./dist/react-native.mjs"
+        },
+        "require": {
+          "types": "./dist/react-native.d.cts",
+          "default": "./dist/react-native.cjs"
+        }
+      }
+    },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.mts"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "prepublishOnly": "pnpm build"
+  },
+  "dependencies": {
+    "@umber-style/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "@umber-style/react": "workspace:^",
+    "@umber-style/vue": "workspace:^",
+    "react": "^19.0.0",
+    "react-native": ">=0.76.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@umber-style/react": {
+      "optional": true
+    },
+    "@umber-style/vue": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@umber-style/eslint-config": "workspace:*",
+    "@umber-style/react": "workspace:*",
+    "@umber-style/vue": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.0",
+    "jsdom": "^31.0.0",
+    "oxlint": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-native": "^0.88.1",
+    "tsdown": "^0.23.7",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.0",
+    "vue": "^3.5.45"
+  }
+}

@@ -6,7 +6,9 @@
 with the options `configure` gave, and the members that stand in for it before then. It returns
 `getStyle` (bind on first use), `peekStyle` (the bound style, or undefined), `readVersion`, `readOptions`,
 `configure`, `forward(key)`, `css` and `createSheet(methods, entries)`. `createConfiguredEngine(options)` is
-the engine that a binding that has one binds: the one the options give, else a new one, with the base theme.
+the engine that a binding that has one binds: the one the options give, else a new one, with the base theme,
+whose caches write each declaration through the `plugins` of the options (`createPluginEngine`): the only
+way plugins reach a cache.
 
 ## Why it exists
 
@@ -38,7 +40,7 @@ flowchart TD
   css["css(...args)"] --> obj["a deferred object: made on first use"]
   engine["createConfiguredEngine(options)"] --> own{"options.engine?"}
   own -->|yes| eng["that engine"]
-  own -->|no| lazy["createLazyEngine(options)"]
+  own -->|no| lazy["createPluginEngine(options, options.plugins)"]
   eng --> theme{"pickServerTheme(options)?"}
   lazy --> theme
   theme -->|yes| set["engine.setTheme"]

@@ -4,7 +4,8 @@
 
 `keyframes(steps, options?)` registers an animation and returns its name, `<label>-<hash>`, at once. Nothing
 is written to a sheet then. The rest of the file lets the cache use the registry: `isKeyframesName`,
-`createKeyframesRule` (the `@keyframes` text of a name) and `findAnimationNames` (which registered names the
+`createKeyframesRules` (the `@keyframes` rules of a name, and its name under each condition of the plugins),
+`toAnimationValues` (the value of an `animation` declaration under each condition) and `findAnimationNames` (which registered names the
 `animation` and `animation-name` declarations of some compiled rules use). `readKeyframesSteps` gives the
 steps of a name as they were registered, for a platform that runs an animation from its steps and writes no
 rule: the animated entry of the React Native binding (`packages/react-native/src/motion/motionSteps.ts`).
@@ -41,9 +42,30 @@ flowchart TD
 `compileSteps` calls `normalizeSteps` first: each key is split on commas, `from` is 0 and `to` is 100, an
 offset must be a percentage from 0% to 100%, steps of one offset are merged with the later winning, and the
 result is sorted. A stand-in value is turned into its path, and a nested style in a step throws a
-`TypeError`. Later, `createKeyframesRule(name, readTheme, context)` compiles the registered steps again with
+`TypeError`. Later, `createKeyframesRules(name, readTheme, context)` compiles the registered steps again with
 the cache's own context, reading the real theme only for a function: `readTheme(name)`, so that the engine
 can give the function its theme under the name of the animation (guarded, in development).
+
+With plugins, a step cannot hold a rule of a condition (`0%:dir(rtl)` is no selector), so the steps are
+compiled once for each condition of the plugins (`readPluginConditions`), keeping the declarations of no
+condition and those of that one (`CompileContext.condition`). The rule of the name holds those of the default
+condition, the first; each other condition whose steps are written otherwise gets a rule of its own, under
+`<name>-<hash of the condition>`. `names` maps each condition to the name of the animation there, and is
+undefined when the steps are the same under every condition. The cache gives a class's `animation` the name
+of each condition through `toAnimationValues` (`../style/declarations.ts`, `readAnimation`), which replaces
+each registered name of the value as a whole identifier.
+
+```mermaid
+flowchart TD
+  rules["createKeyframesRules(name, readTheme, context)"] --> plug{"plugins?"}
+  plug -->|no| one["one rule: @keyframes name{steps}"]
+  plug -->|yes| conds["the conditions of the plugins, the default first"]
+  conds --> base["the steps under the default: the rule of the name"]
+  conds --> other["the steps under each other condition"]
+  other --> same{"the same text as the default?"}
+  same -->|yes| keep["the same name"]
+  same -->|no| more["a rule of its own, under name-hash"]
+```
 
 ```mermaid
 flowchart TD

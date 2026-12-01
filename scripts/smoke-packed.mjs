@@ -82,6 +82,7 @@ const PACKAGES = [
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
+  { dir: 'rtl', name: '@umber-style/rtl' },
   { dir: 'umber-style', name: 'umber-style' },
 ]
 // Every value the main entry of the core exports: what an app uses (the table of docs/plain-javascript.md).
@@ -117,6 +118,7 @@ const CORE_EXPORTS = [
   'isSheetEntry',
   'isThemedSheet',
   'keyframes',
+  'markValue',
   'mergeDeep',
   'mergeStyles',
   'multiply',
@@ -223,6 +225,10 @@ const ENTRIES = {
     'merge',
   ],
   '@umber-style/css/create-instance': ['default', 'createInstance'],
+  '@umber-style/rtl': ['rtl', 'dir'],
+  '@umber-style/rtl/react': ['Direction'],
+  '@umber-style/rtl/vue': ['Direction'],
+  '@umber-style/rtl/react-native': ['Direction'],
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
@@ -574,6 +580,7 @@ try {
       'exports.Dimensions = { get: () => ({ width: 400, height: 800, scale: 1, fontScale: 1 }), addEventListener: () => ({ remove() {} }) }',
       'exports.AccessibilityInfo = { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove() {} }) }',
       'exports.Pressable = function Pressable() { return null }',
+      'exports.View = function View() { return null }',
       '',
     ].join('\n')
   )
@@ -588,6 +595,7 @@ try {
       'export const Dimensions: { get(dimension: string): { width: number; height: number; scale: number; fontScale: number }; addEventListener(type: "change", handler: Function): { remove(): void } }',
       'export const AccessibilityInfo: { isReduceMotionEnabled(): Promise<boolean>; addEventListener(eventName: "reduceMotionChanged", handler: (isEnabled: boolean) => void): { remove(): void } }',
       'export function Pressable(props: { style?: unknown; children?: unknown }): null',
+      'export function View(props: { style?: unknown; children?: unknown }): null',
       '',
     ].join('\n')
   )
@@ -735,6 +743,13 @@ const card = plain.css({ padding: 8 })
 if (!plain.cache.extract().css.includes('.' + card + '{padding:8px;}')) throw new Error('no rule for ' + card)
 const createInstance = mods['@umber-style/css/create-instance'].default
 if (!createInstance({ key: 'plain' }).css({ color: 'red' }).startsWith('plain-')) throw new Error('no class from create-instance')
+// The plugin of right to left, as configure gives it to the default style: both directions in one class.
+const rtlEngine = mods['@umber-style/core/internal'].createConfiguredEngine({ prefix: 'smoke-rtl', hasLayers: false, plugins: [mods['@umber-style/rtl'].rtl()] })
+const mirrored = rtlEngine.css({ marginLeft: 4, color: 'red', marginTop: mods['@umber-style/rtl'].dir({ ltr: 1, rtl: 2 }) })
+const mirroredCss = rtlEngine.cache.extract().css
+for (const rule of ['.' + mirrored + '{color:red;}', '.' + mirrored + ':dir(ltr){margin-left:4px;margin-top:1px;}', '.' + mirrored + ':dir(rtl){margin-right:4px;margin-top:2px;}', '@supports not selector(:dir(ltr)){.' + mirrored + '{margin-left:4px;margin-top:1px;}}']) {
+  if (!mirroredCss.includes(rule)) throw new Error('no ' + rule + ' in ' + mirroredCss)
+}
 // Server rendering of a styled component: a class, and its CSS.
 const React = await load('react')
 const { renderToStaticMarkup } = await load('react-dom/server')
@@ -940,7 +955,7 @@ import { createCssEntry as mainCssEntry } from '@umber-style/core'
 import type { LiveRule as MainLiveRule } from '@umber-style/core'
 import { css, cx } from '@umber-style/css'
 import createCssInstance from '@umber-style/css/create-instance'
-import { createStyle } from '@umber-style/react'
+import { configure, createStyle } from '@umber-style/react'
 import type { CSSObject, Keyframes, SerializedStyles } from '@umber-style/react'
 import styled from '@umber-style/styled'
 import type { FilteringStyledOptions, StyledOptions } from '@umber-style/styled'
@@ -950,6 +965,11 @@ import { createEngine as createUmbrellaEngine } from 'umber-style'
 import createCache from '@umber-style/cache'
 import type { UmberCache } from '@umber-style/cache'
 import createInstance from '@umber-style/server/create-instance'
+import { dir, rtl } from '@umber-style/rtl'
+import { Direction } from '@umber-style/rtl/react'
+import { Direction as VueDirection } from '@umber-style/rtl/vue'
+import { Direction as NativeDirection } from '@umber-style/rtl/react-native'
+import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import isPropValid from '@umber-style/is-prop-valid/react'
 import isVuePropValid from '@umber-style/is-prop-valid/vue'
 import isNativePropValid from '@umber-style/is-prop-valid/react-native'
@@ -969,6 +989,15 @@ export const cssEntry: unknown = [createCssEntry, mainCssEntry]
 export const liveRules: [LiveRule?, MainLiveRule?] = []
 export const umbrellaEngine = createUmbrellaEngine(theme)
 export const umberCache: UmberCache = createCache({ key: 'smoke' })
+const rtlOptions: RtlOptions = { urls: true }
+const plugin: CachePlugin = rtl(rtlOptions)
+export const configureRtl = () => configure({ prefix: 'smoke-rtl', plugins: [plugin] })
+export const RtlBox = styled.div({ marginTop: dir({ ltr: 2, rtl: 4 }), float: dir({ rtl: 'left' }) })
+export const Nested = () => Direction({ dir: 'ltr', children: null })
+export const VueNested = VueDirection
+export const NativeNested = () => NativeDirection({ dir: 'rtl', children: null })
+// @ts-expect-error plugins are set only through configure
+export const noCachePlugins = createCache({ key: 'smoke-x', plugins: [plugin] })
 export const tags: string = createInstance(umberCache).constructStyleTagsFromChunks(
   createInstance(umberCache).extractCriticalToChunks('<p></p>')
 )

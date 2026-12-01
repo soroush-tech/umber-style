@@ -1,7 +1,7 @@
 import { alpha, DEFAULT_SCOPING } from '../style'
 import { multiply } from '../style/calc'
 import {
-  createKeyframesRule,
+  createKeyframesRules,
   findAnimationNames,
   isKeyframesName,
   keyframes,
@@ -25,11 +25,11 @@ const ruleOf = (
   hasColorFallbacks = true,
   hasValueRepair = false
 ) =>
-  createKeyframesRule(name, () => theme, {
+  createKeyframesRules(name, () => theme, {
     hasColorFallbacks,
     hasValueRepair,
     scoping: DEFAULT_SCOPING,
-  })
+  }).rules.join('')
 
 /** The compile options of a cache made with the defaults. */
 const PLAIN = { hasColorFallbacks: true, hasValueRepair: false, scoping: DEFAULT_SCOPING }
@@ -187,7 +187,7 @@ describe('keyframes', () => {
   })
 })
 
-describe('createKeyframesRule', () => {
+describe('createKeyframesRules', () => {
   it('sorts the steps, expands comma lists, and writes from and to as 0% and 100%', () => {
     const name = keyframes({
       to: { opacity: 1 },
@@ -245,11 +245,11 @@ describe('createKeyframesRule', () => {
 
   it('reads the theme only for steps that are a function of it, and only then', () => {
     const plain = keyframes({ to: { opacity: 0.25 } })
-    expect(createKeyframesRule(plain, NO_THEME, PLAIN)).toBe(
-      `@keyframes ${plain}{100%{opacity:0.25;}}`
-    )
+    expect(createKeyframesRules(plain, NO_THEME, PLAIN).rules).toEqual([
+      `@keyframes ${plain}{100%{opacity:0.25;}}`,
+    ])
     const themed = keyframes((theme: StandInTheme) => ({ to: { color: theme.palette.muted } }))
-    expect(() => createKeyframesRule(themed, NO_THEME, PLAIN)).toThrow('no theme')
+    expect(() => createKeyframesRules(themed, NO_THEME, PLAIN)).toThrow('no theme')
     expect(ruleOf(themed, { palette: { muted: 'var(--u-palette-muted)' } })).toBe(
       `@keyframes ${themed}{100%{color:var(--u-palette-muted);}}`
     )

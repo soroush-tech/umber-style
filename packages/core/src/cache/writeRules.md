@@ -5,7 +5,8 @@
 `createRuleWriter(state)` makes what writes rules into the sheet of a cache: the layer order statement
 (`insertLayerOrder`), a rule once under an id (`insertOnce`), the theme classes (`insertTheme`) and the root
 rule (`insertRoot`) with the variables used so far, the `@property` rules (`registerProperties`), the
-`@keyframes` rules (`writeKeyframes`, `insertKeyframes`) the rules of a class after the animations it
+`@keyframes` rules (`writeKeyframes`, `insertKeyframes`; with plugins, one for each name an animation has
+under their conditions, all under the id of its name) the rules of a class after the animations it
 uses (`insertClass`), and the global rules (`compileGlobal`, `insertGlobal`, below). `markUsed` adds variables to what is used and writes what that makes needed.
 
 ## Why it exists

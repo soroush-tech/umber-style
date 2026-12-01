@@ -1,11 +1,16 @@
 import { createConfiguration, pickServerTheme } from './configuration'
-import { createLazyEngine } from './createEngine'
+import { createPluginEngine } from './createEngine'
+import type { CachePlugin } from '../style'
 import type { BindingOptions, Engine } from './engineTypes'
 import { createDeferredObject, createDeferredRecord } from './lazyRecord'
 import { createDeferredThemedSheet } from './lazyComponent'
 
-/** The options of a default style: those of its engine, or an engine to share, and the base theme under its two names. */
-export type ConfiguredOptions<T> = BindingOptions<T> & { serverTheme?: T; theme?: T }
+/** The options of a default style: those of its engine, or an engine to share, the base theme under its two names, and the plugins of its caches. */
+export type ConfiguredOptions<T> = BindingOptions<T> & {
+  serverTheme?: T
+  theme?: T
+  plugins?: readonly CachePlugin[]
+}
 
 /** What a default style needs of the style it binds to, which the forwarders and the deferred sheet read. */
 interface BoundStyle {
@@ -18,7 +23,7 @@ interface BoundStyle {
  * base theme (`serverTheme`, else `theme`) when they have one.
  */
 export function createConfiguredEngine<T extends object>(options: ConfiguredOptions<T>): Engine<T> {
-  const engine = options.engine ?? createLazyEngine<T>(options)
+  const engine = options.engine ?? createPluginEngine<T>(options, options.plugins ?? [])
   const base = pickServerTheme(options)
   if (base) engine.setTheme(base)
   return engine

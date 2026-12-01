@@ -10,8 +10,20 @@ import type {
   StyleOptions,
 } from '../cacheTypes'
 import { createDevChecker, createWarner, isDevelopment, warnRenamedOption } from '../dev'
-import type { GlobalStyleObject, SheetEntry } from '../sheet'
-import { type CompileContext, readLabel, type StyleObject, type WebStyleObject } from '../style'
+import {
+  createKeyframesRules,
+  type GlobalStyleObject,
+  type SheetEntry,
+  toAnimationValues,
+} from '../sheet'
+import {
+  type CachePlugin,
+  type CompileContext,
+  readLabel,
+  readPluginConditions,
+  type StyleObject,
+  type WebStyleObject,
+} from '../style'
 import { adoptPage, assertServerStamp, readPage } from './adoptPage'
 import { joinPageCheck, registerCache } from './cacheRegistry'
 import { type CacheState, type MergeMemo, RULE_LAYERS, type WrittenAs } from './cacheState'
@@ -39,8 +51,39 @@ function createCheckLater(
     : createDevChecker(prefix, undefined, page, readClassLabel)
 }
 
+/** No plugin: the cache that `createCache` makes. */
+const NO_PLUGINS: readonly CachePlugin[] = []
+
+/** What makes a view of a cache made here with other style options and plugins (`withPlugins`). */
+const pluginViews = new WeakMap<
+  Cache,
+  (options: StyleOptions, plugins: readonly CachePlugin[]) => Cache
+>()
+
+/**
+ * `cache` with other style options (`Cache.withStyleOptions`) and with `plugins`, which every declaration
+ * it compiles goes through: how the engine of the default style, configured with plugins, works over a
+ * cache it is given or that a provider gives. A cache made elsewhere gets the style options alone.
+ */
+export function withPlugins(
+  cache: Cache,
+  options: StyleOptions,
+  plugins: readonly CachePlugin[]
+): Cache {
+  const make = pluginViews.get(cache)
+  return make === undefined ? cache.withStyleOptions(options) : make(options, plugins)
+}
+
 /** Makes a cache: it turns styles into classes and inserts each class's rules once. */
 export function createCache(options: CacheOptions = {}): Cache {
+  return createPluginCache(options, NO_PLUGINS)
+}
+
+/**
+ * `createCache` whose declarations go through `plugins` (the default style configured with them): their
+ * names are part of its stamp. Not a public option: plugins are set only through `configure`.
+ */
+export function createPluginCache(options: CacheOptions, plugins: readonly CachePlugin[]): Cache {
   const {
     prefix = 'css',
     suffix = '',
@@ -70,6 +113,7 @@ export function createCache(options: CacheOptions = {}): Cache {
     hasValueRepair,
     hasVendorPrefixes,
     tokens: options.tokenSignature ?? '',
+    plugins: plugins.map((plugin) => plugin.name).join(','),
   })
   const page = readPage(options)
   if (page) assertServerStamp(page, prefix, fingerprint)
@@ -99,8 +143,39 @@ export function createCache(options: CacheOptions = {}): Cache {
   const reportRepair = warnValue
     ? (message: string) => (warnValue as (key: string, message: string) => void)(message, message)
     : undefined
-  const toWrittenAs = (styleOptions: Required<StyleOptions>): WrittenAs => {
+  /**
+   * With plugins that put declarations under more than one condition, what tells the value of an
+   * `animation` under each condition: the names of each animation, made once (forgotten with the values
+   * of the tokens when they are repaired).
+   */
+  const addAnimationReader = (
+    plain: CompileContext,
+    readWritten: () => WrittenAs,
+    hasValueRepair: boolean
+  ): void => {
+    const names = new Map<string, Readonly<Record<string, string>> | undefined>()
+    if (hasValueRepair) repairingMemos.push(names)
+    const readNames = (name: string) => {
+      if (!names.has(name)) {
+        const { reported } = readWritten()
+        names.set(name, createKeyframesRules(name, state.readKeyframesTheme, reported).names)
+      }
+      return names.get(name)
+    }
+    plain.readAnimation = (value) => toAnimationValues(value, readNames)
+  }
+  const toWrittenAs = (
+    styleOptions: Required<StyleOptions>,
+    withPlugins: readonly CachePlugin[] = plugins
+  ): WrittenAs => {
     const plain: CompileContext = { ...styleOptions, scoping, readValue, repairMemo }
+    // With none, the declarations are written as they always were: the context has no plugins.
+    if (withPlugins.length > 0) {
+      plain.plugins = withPlugins
+      if (readPluginConditions(withPlugins).length > 1) {
+        addAnimationReader(plain, () => written, styleOptions.hasValueRepair)
+      }
+    }
     const contents = hasStyleMemo && !warnValue ? createContentMemo() : undefined
     const merges = new Map<string, MergeMemo>()
     if (styleOptions.hasValueRepair) repairingMemos.push(merges)
@@ -184,23 +259,31 @@ export function createCache(options: CacheOptions = {}): Cache {
     }
   }
 
-  // The cache with other style options, by those options: made once each.
+  // The cache with other style options, by those options: made once each; and with other plugins, by them.
   const views = new Map<string, Cache>()
-  const withStyleOptions = (styleOptions: StyleOptions): Cache => {
+  const pluginViewMaps = new WeakMap<readonly CachePlugin[], Map<string, Cache>>()
+  const makeView = (styleOptions: StyleOptions, viewPlugins: readonly CachePlugin[]): Cache => {
     const viewOptions: Required<StyleOptions> = {
       hasColorFallbacks: styleOptions.hasColorFallbacks ?? hasColorFallbacks,
       hasValueRepair: styleOptions.hasValueRepair ?? hasValueRepair,
       hasVendorPrefixes: styleOptions.hasVendorPrefixes ?? hasVendorPrefixes,
     }
     const key = Object.values(viewOptions).join(':')
-    if (key === `${hasColorFallbacks}:${hasValueRepair}:${hasVendorPrefixes}`) return self
-    let view = views.get(key)
+    const isOwn = viewPlugins === plugins
+    if (isOwn && key === `${hasColorFallbacks}:${hasValueRepair}:${hasVendorPrefixes}`) return self
+    let byKey = isOwn ? views : pluginViewMaps.get(viewPlugins)
+    if (byKey === undefined) {
+      byKey = new Map()
+      pluginViewMaps.set(viewPlugins, byKey)
+    }
+    let view = byKey.get(key)
     if (view === undefined) {
-      view = { ...self, ...createCompilers(toWrittenAs(viewOptions)) }
-      views.set(key, view)
+      view = { ...self, ...createCompilers(toWrittenAs(viewOptions, viewPlugins)) }
+      byKey.set(key, view)
     }
     return view
   }
+  const withStyleOptions = (styleOptions: StyleOptions): Cache => makeView(styleOptions, plugins)
 
   const self: Cache = {
     prefix,
@@ -243,5 +326,6 @@ export function createCache(options: CacheOptions = {}): Cache {
   }
   // A cache that writes into a style element of a document is the one `findCache` gives for its prefix there.
   if (sheet.document) registerCache(sheet.document, self)
+  pluginViews.set(self, makeView)
   return self
 }

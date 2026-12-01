@@ -1,0 +1,73 @@
+# plugins.ts
+
+## What it does
+
+The hook of plugins. `CachePlugin` is what `configure({ plugins })` takes: a `name`, a `declaration(property,
+value)` that answers for each declaration a cache writes, and, for a plugin that writes declarations under
+conditions of the rule's selector, its `conditions` (the default first) and a `fallback` at-rule.
+`applyPlugins` runs the plugins over one declaration and writes what they return: plain text for the rule,
+or text under a condition into the `ConditionalDeclarations` of the rule. `readPluginConditions` lists the
+conditions of the plugins once each.
+
+## Why it exists
+
+The serializer turns a style object into declarations, each a property and a value, and joins them into
+text. A plugin has to stand between the two: after the declarations are known and before they are text,
+so that it reads pairs and not CSS. It is generic: the plugin of right to left (`@umber-style/rtl`) is the
+first, and it needs more than a replacement, because it writes both directions of a declaration in one
+class, each under a `:dir()` of the rule's selector.
+
+## The data
+
+- A declaration a plugin returns is `[property, value]`, or `[property, value, condition]` with a condition
+  of the rule's selector (`:dir(rtl)`). It returns one, a list of them (an empty list writes nothing), or
+  undefined to keep the declaration.
+- The value given to a plugin is the text of the declaration (`4px`), or a marked value
+  (`markedValue.ts`) with each of its values as text. A marked value that no plugin answers writes nothing.
+- `PluginTarget` says where the result goes: `conditional`, a map from a condition to the declarations
+  written under it, in the order they came; or, with `condition` set (the steps of an animation), only the
+  declarations of no condition and of that one, as plain text.
+
+## The logic
+
+```mermaid
+flowchart TD
+  given["applyPlugins(property, value, condition, target, index)"] --> last{"no plugin left?"}
+  last -->|yes| write["writeDeclaration"]
+  last -->|no| ask["plugins[index].declaration(property, value)"]
+  ask --> answer{"what it returns"}
+  answer -->|undefined| next["the same pair to the next plugin"]
+  answer -->|"a pair, or a list of pairs"| each["each pair to the next plugin, its condition added after the one it has"]
+  next --> last
+  each --> last
+  write --> marked{"a marked value?"}
+  marked -->|yes| none["nothing: no plugin read it"]
+  marked -->|no| cond{"a condition?"}
+  cond -->|no| plain["property:value; in the rule"]
+  cond -->|yes| mode{"target.condition set?"}
+  mode -->|yes| keep{"the same condition?"}
+  keep -->|yes| plain
+  keep -->|no| none
+  mode -->|no| group["added to conditional, under its condition"]
+```
+
+## What it guarantees
+
+- Each plugin is given what the one before it returned, so plugins compose as two calls would.
+- A declaration with no condition is written in the rule where it was; one under a condition goes to the
+  rule of that condition, which the serializer writes after the rule (`serialize.ts`).
+- With no plugin this file is never reached: the declarations are written as they always were.
+
+## Decisions
+
+- A condition is text that the serializer adds to each part of the selector (`selectors.ts`,
+  `conditionSelector`): generic, and enough for `:dir()`, `:hover` and the like.
+- The fallback is the plugin's, not the declaration's: one at-rule for the default condition of all the
+  declarations of a rule.
+- Rejected: a plugin over the text of a rule. A pair is what a plugin needs, and the serializer has it.
+
+## Limits
+
+- A plugin is not told the selector of its rule.
+- A condition that no plugin lists in `conditions` is written as a rule of its own in a class, and left out
+  of the steps of an animation.

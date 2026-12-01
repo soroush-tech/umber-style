@@ -1,4 +1,4 @@
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { type CachePlugin, createCache, createMemorySheet } from '@umber-style/core'
 import { EMPTY_THEME } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle.server'
 import { resetForTests } from '../testing'
@@ -63,6 +63,34 @@ describe('the default style for server components', () => {
     const [, override] = (findAll(tree, 'div')[0].props.className as string).split(' ')
     expect(override).toMatch(/^late-/)
     expect(sheet.rules).toContain(`@layer late-overrides{.${override}{padding:8px;}}`)
+  })
+
+  it('writes its rules through the plugins of configure, conditions and all, as the client build does', async () => {
+    const style = createDefaultStyle()
+    const swap: CachePlugin = {
+      name: 'swap',
+      conditions: [':dir(ltr)', ':dir(rtl)'],
+      declaration: (property, value) =>
+        property === 'margin-left' && typeof value === 'string'
+          ? [
+              [property, value, ':dir(ltr)'],
+              ['margin-right', value, ':dir(rtl)'],
+            ]
+          : undefined,
+    }
+    style.configure({ prefix: 'plug', plugins: [swap] })
+    const Box = style.styled('div', { name: 'Box' })({ marginLeft: 4, color: 'red' })
+    const tree = playScopes(await resolveTree(<Box />))
+    const [box] = findAll(tree, 'div')
+    const [element] = findAll(tree, 'style')
+    const className = box.props.className as string
+    expect(element.props.href).toBe(className)
+    expect(element.children).toEqual([
+      expect.stringContaining(
+        `{.${className}{color:red;}}@layer plug-components{.${className}:dir(ltr){margin-left:4px;}}@layer plug-components{.${className}:dir(rtl){margin-right:4px;}}`
+      ),
+    ])
+    expect(style.getEngine().cache.fingerprint).toContain(';g=swap')
   })
 
   it('has a sheet, useStyle, apply and themeClass, and the base theme of configure', () => {

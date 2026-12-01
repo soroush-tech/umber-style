@@ -16,6 +16,7 @@ const base: FingerprintOptions = {
   hasValueRepair: false,
   hasVendorPrefixes: true,
   tokens: '',
+  plugins: '',
 }
 
 describe('the fingerprint of the options', () => {
@@ -72,6 +73,18 @@ describe('the fingerprint of the options', () => {
     expect(off).toBe('p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;w=0;t=')
     expect(describeFingerprintDifferences(createFingerprint(base), off)).toContain(
       'hasVendorPrefixes (server: 1, browser: 0)'
+    )
+  })
+
+  it('writes the names of the plugins only when there are some, so that the stamp without them stays the same text', () => {
+    const plugged = createFingerprint({ ...base, plugins: 'rtl,mark' })
+    expect(plugged).toBe('p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;t=;g=rtl%2Cmark')
+    expect(describeFingerprintDifferences(plugged, plugged)).toBe('')
+    expect(describeFingerprintDifferences(plugged, createFingerprint(base))).toContain(
+      'Differing options: plugins (server: rtl,mark, browser: ).'
+    )
+    expect(describeFingerprintDifferences(createFingerprint(base), plugged)).toContain(
+      'Differing options: plugins (server: , browser: rtl,mark).'
     )
   })
 })

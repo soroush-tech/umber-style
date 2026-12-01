@@ -55,7 +55,8 @@ The machinery that the four default styles share (the options and the rule for a
 
 ## The data
 
-`DefaultStyleOptions` is `BindingOptions<Theme>` plus `serverTheme` and its deprecated alias `theme`. Vue has no
+`DefaultStyleOptions` is `BindingOptions<Theme>` plus `serverTheme`, its deprecated alias `theme`, and `plugins`
+(what each declaration goes through before it is written, as in the React binding). Vue has no
 server components, so either one is the base theme that components read with no provider above (the name is
 the React binding's, so one setup module runs on both); with both, `serverTheme` wins and a development
 build warns. The options are the shared configuration (`createConfiguration`: one for the program, read by every

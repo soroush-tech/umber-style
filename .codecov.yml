@@ -21,6 +21,7 @@ coverage:
           - is-prop-valid
           - react
           - react-native
+          - rtl
           - server
           - styled
           - umber-style
@@ -56,6 +57,9 @@ flag_management:
     - name: react-native
       paths:
         - packages/react-native/
+    - name: rtl
+      paths:
+        - packages/rtl/
     - name: server
       paths:
         - packages/server/
@@ -107,6 +111,10 @@ component_management:
       name: react-native
       paths:
         - packages/react-native/**
+    - component_id: rtl
+      name: rtl
+      paths:
+        - packages/rtl/**
     - component_id: server
       name: server
       paths:

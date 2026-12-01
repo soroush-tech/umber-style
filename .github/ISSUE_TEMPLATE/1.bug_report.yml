@@ -17,6 +17,7 @@ body:
         - is-prop-valid
         - react
         - react-native
+        - rtl
         - server
         - styled
         - umber-style

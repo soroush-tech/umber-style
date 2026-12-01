@@ -16,9 +16,10 @@ import {
 } from '../theme'
 import { hashString } from '../text'
 import { createLazyRecord } from './lazyRecord'
-import { type Cache, createCache, type GlobalRules } from '../cache'
+import { type Cache, createPluginCache, type GlobalRules, withPlugins } from '../cache'
 import { type GlobalInput, keyframes, readGlobalInput } from '../sheet'
 import {
+  type CachePlugin,
   createSchemeKey,
   createThemeClassName,
   createThemeKey,
@@ -95,40 +96,71 @@ function createTokenSignature(values: readonly unknown[]): string {
 
 /**
  * The cache of an engine with the prefix `prefix`: over a cache it was given, that cache with the options
- * that describe how the engine's styles are written (`withStyleOptions`); else one made from `options`.
+ * that describe how the engine's styles are written (`withStyleOptions`), and the plugins of its family;
+ * else one made from `options`, with those plugins.
  */
-function selectCache(options: EngineOptions, prefix: string): Cache {
+function selectCache(
+  options: EngineOptions,
+  prefix: string,
+  plugins: readonly CachePlugin[]
+): Cache {
   const { cache: given, hasColorFallbacks, hasValueRepair, hasVendorPrefixes } = options
-  if (given) return given.withStyleOptions({ hasColorFallbacks, hasValueRepair, hasVendorPrefixes })
+  if (given) {
+    const styleOptions = { hasColorFallbacks, hasValueRepair, hasVendorPrefixes }
+    return plugins.length > 0
+      ? withPlugins(given, styleOptions, plugins)
+      : given.withStyleOptions(styleOptions)
+  }
   const { lengthKeys, modes, registered, alwaysDeclare = [] } = options
   const asIsKeys = readAsIsKeys(options)
-  return createCache({
-    prefix,
-    suffix: options.suffix,
-    hasLabels: options.hasLabels,
-    hasLayers: options.hasLayers,
-    hasPruning: options.hasPruning,
-    hasColorFallbacks,
-    hasValueRepair,
-    hasVendorPrefixes,
-    hasScope: options.hasScope,
-    hasBaseClass: options.hasBaseClass,
-    hasDevChecks: options.hasDevChecks,
-    hasStyleMemo: options.hasStyleMemo,
-    speedy: options.speedy,
-    nonce: options.nonce,
-    tokenSignature: createTokenSignature([asIsKeys, lengthKeys, modes, registered, alwaysDeclare]),
-  })
+  return createPluginCache(
+    {
+      prefix,
+      suffix: options.suffix,
+      hasLabels: options.hasLabels,
+      hasLayers: options.hasLayers,
+      hasPruning: options.hasPruning,
+      hasColorFallbacks,
+      hasValueRepair,
+      hasVendorPrefixes,
+      hasScope: options.hasScope,
+      hasBaseClass: options.hasBaseClass,
+      hasDevChecks: options.hasDevChecks,
+      hasStyleMemo: options.hasStyleMemo,
+      speedy: options.speedy,
+      nonce: options.nonce,
+      tokenSignature: createTokenSignature([
+        asIsKeys,
+        lengthKeys,
+        modes,
+        registered,
+        alwaysDeclare,
+      ]),
+    },
+    plugins
+  )
 }
 
 /** Makes an engine that has no theme yet: it takes one from `setTheme`, or from the first `themeClass`. It needs no framework. */
 export function createLazyEngine<T extends object = Theme>(options: EngineOptions = {}): Engine<T> {
+  return createPluginEngine(options, [])
+}
+
+/**
+ * `createLazyEngine` whose caches (the one it makes, and those it works over) write each declaration
+ * through `plugins`: the engine of the default style, configured with them. Not a public option.
+ */
+export function createPluginEngine<T extends object = Theme>(
+  options: EngineOptions,
+  plugins: readonly CachePlugin[]
+): Engine<T> {
   return createFamilyEngine(options, {
     theme: undefined,
     givenTheme: undefined,
     engines: new WeakMap(),
     tokens: new Map(),
     findSameTheme: createThemeMemo(),
+    plugins,
   })
 }
 
@@ -149,7 +181,7 @@ function createFamilyEngine<T extends object>(
   }
   const prefix = given?.prefix ?? optionPrefix ?? 'css'
   warnRenamedOption(prefix, options)
-  const cache = selectCache(options, prefix)
+  const cache = selectCache(options, prefix, family.plugins)
   const { isChecked, warn, guardView, reportGlobal } = createEngineChecks(options, cache, () =>
     readTokens()
   )

@@ -10,7 +10,8 @@ import {
 } from './scope'
 import { type CompileContext, toDeclarations } from './declarations'
 import { isStyleObject, type StyleObject } from './mergeStyles'
-import { prefixSelector, resolveSelector, suffixSelector } from './selectors'
+import { type CachePlugin, type ConditionalDeclarations } from './plugins'
+import { conditionSelector, prefixSelector, resolveSelector, suffixSelector } from './selectors'
 import { readState, STATE_SELECTORS } from './state'
 
 /**
@@ -74,6 +75,27 @@ function compileNested(
   return compileStyle(selector, value, context).map((rule) => `${key}{${rule}}`)
 }
 
+/**
+ * The rules of the declarations that plugins put under conditions: one rule for each condition, its
+ * selector with the condition (`.a:dir(rtl)`), then, for each plugin with a fallback, the declarations of
+ * its default condition in the rule of `selector` itself, inside the fallback's at-rule.
+ */
+function toConditionalRules(
+  selector: string,
+  conditional: ConditionalDeclarations,
+  plugins: readonly CachePlugin[]
+): string[] {
+  const rules: string[] = []
+  for (const [condition, declarations] of conditional) {
+    rules.push(`${conditionSelector(selector, condition)}{${declarations}}`)
+  }
+  for (const { conditions, fallback } of plugins) {
+    const declarations = conditions && fallback ? conditional.get(conditions[0]) : undefined
+    if (declarations !== undefined) rules.push(`${fallback}{${selector}{${declarations}}}`)
+  }
+  return rules
+}
+
 /** The rules of `style` for `selector`, with the options of `context`. */
 export function compileStyle(
   selector: string,
@@ -82,16 +104,25 @@ export function compileStyle(
 ): string[] {
   let declarations = ''
   const nested: string[] = []
+  const { plugins } = context
+  // Declarations under a condition are written in rules of their own; a step of an animation writes one.
+  const conditional: ConditionalDeclarations | undefined =
+    plugins !== undefined && context.condition === undefined ? new Map() : undefined
 
   for (const key of Object.keys(style)) {
     const value = style[key]
     if (key === 'label' || value === null || value === undefined || value === false) continue
     if (isStyleObject(value)) {
       for (const rule of compileNested(selector, key, value, context)) nested.push(rule)
-    } else declarations += toDeclarations(key, value, style, selector, context)
+    } else declarations += toDeclarations(key, value, style, selector, context, conditional)
   }
 
-  return declarations ? [`${selector}{${declarations}}`, ...nested] : nested
+  if (conditional === undefined || conditional.size === 0) {
+    return declarations ? [`${selector}{${declarations}}`, ...nested] : nested
+  }
+  const own = declarations ? [`${selector}{${declarations}}`] : []
+  const rules = toConditionalRules(selector, conditional, plugins as readonly CachePlugin[])
+  return [...own, ...rules, ...nested]
 }
 
 /**

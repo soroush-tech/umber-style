@@ -155,7 +155,7 @@ jobs:
           }
           const fixtures = folders("fixtures").filter((fixture) => fixture !== "shared")
           // The fixtures with a devPort in e2e/fixtures.ts.
-          const devFixtures = ["vike-ssg", "next-app", "next-ppr", "next-config", "spa"]
+          const devFixtures = ["vike-ssg", "next-app", "next-ppr", "next-config", "next-rtl", "spa"]
 
           const matrix = {
             packages: packages.flatMap(({ dir, pkg }) => rowsOf({ dir, filter: pkg.name, flag: dir }, pkg)),

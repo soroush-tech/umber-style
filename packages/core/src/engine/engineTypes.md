@@ -25,7 +25,8 @@ flowchart LR
 ## The data
 
 `EngineFamily<T>` is what the engines of one theme share (`createEngine.md`): the base theme, the theme as it
-was given, the engine of each cache, the tokens last made for each prefix and the memo of themes by contents.
+was given, the engine of each cache, the tokens last made for each prefix, the memo of themes by contents,
+and the plugins of their caches (`configure({ plugins })`; none for an engine of `createEngine`).
 
 ## Decisions
 

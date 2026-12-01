@@ -1,4 +1,4 @@
-import { type BindingOptions, globalStyles, keyframes } from '@umber-style/core'
+import { type BindingOptions, type CachePlugin, globalStyles, keyframes } from '@umber-style/core'
 import {
   createConfiguredEngine,
   createDeferredStyle,
@@ -22,6 +22,12 @@ export interface DefaultStyleOptions extends BindingOptions<Theme> {
    * @deprecated The same as `serverTheme`, which is its name now.
    */
   theme?: Theme
+  /**
+   * What each declaration of the default style goes through before it is written, in order (`rtl()` of
+   * `@umber-style/rtl`). Set only here; the configuration is shared with the other bindings of the page.
+   * Default none: the output is the same as without the option.
+   */
+  plugins?: readonly CachePlugin[]
 }
 
 /** Makes the default styling: one engine, made on first use, behind `styled`, `ThemeProvider` and the rest. */

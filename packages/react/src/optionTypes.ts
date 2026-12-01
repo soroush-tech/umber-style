@@ -1,4 +1,4 @@
-import type { BindingOptions, StylerOptions } from '@umber-style/core'
+import type { BindingOptions, CachePlugin, StylerOptions } from '@umber-style/core'
 import type { Theme } from './themeTypes'
 
 /** What only the client build of the React binding takes: it can render the style of its classes on a server. */
@@ -38,6 +38,14 @@ export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleO
    * @deprecated The same as `serverTheme`, which is its name now.
    */
   theme?: Theme
+  /**
+   * What each declaration of the default style goes through before it is written, in order: in the cache it
+   * makes, a cache it is given and the cache of a `CacheProvider`, in client and server components. A plugin
+   * keeps a declaration, changes it, replaces it with several, or puts them under a condition of the rule's
+   * selector (`rtl()` of `@umber-style/rtl`). Set only here; their names are part of the stamp of the cache
+   * that the default style makes. Default none: the output is the same as without the option.
+   */
+  plugins?: readonly CachePlugin[]
 }
 
 /**

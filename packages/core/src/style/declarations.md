@@ -7,8 +7,13 @@ of one property of a style: one declaration for a value, one for each item of a 
 and then the mix for an `alpha()` result, and, with `hasVendorPrefixes`, the prefixed forms before the
 standard one (`PREFIXED_FORMS`). `toValue` is the text of one value: a number is a time in `ms` (0 too: a
 time needs its unit), or a length in `px` unless it is 0 or the property takes a plain number (`UNITLESS`);
-a string goes through `repairValue` when value repair is on. It also declares `CompileContext`, the options
-the serializer reads, and `REPAIR_MEMO_LIMIT`.
+a string goes through `repairValue` when value repair is on. With plugins (`CompileContext.plugins`, the
+default style's `configure({ plugins })`), each declaration goes through them once its property and its
+value are text (`plugins.ts`); a declaration they put under a condition goes to the `conditional` map of
+the rule; a marked value (`markedValue.ts`) has each of its values written as text and is given to them; and
+an `animation` that names an animation with another name under a condition is written once for each
+condition (`readAnimation`). It also declares `CompileContext`, the options the serializer reads, and
+`REPAIR_MEMO_LIMIT`.
 
 ## Why it exists
 
@@ -40,12 +45,21 @@ flowchart TD
   pre -->|yes| pf["prefixed forms first, unless the author wrote them"]
   pre -->|no| out["the declarations"]
   pf --> out
+  item --> marked{"a marked value?"}
+  marked -->|yes| mv["each value as text, given to the plugins; nothing without plugins"]
+  item --> anim{"readAnimation, and animation or animation-name?"}
+  anim -->|"another name under a condition"| per["one declaration for each condition, through the plugins"]
+  val --> one["toDeclaration"]
+  one --> plug{"plugins in the context?"}
+  plug -->|no| text["property:value;"]
+  plug -->|yes| apply["applyPlugins (plugins.ts): in the rule, or under a condition in conditional"]
 ```
 
 ## The data
 
 `CompileContext` has `hasColorFallbacks`, `hasValueRepair`, `scoping`, and the optional `readValue`, `report`,
-`repairMemo` and `hasVendorPrefixes`. When nothing is told (`report` is none) and the context has a
+`repairMemo`, `hasVendorPrefixes`, `plugins`, `condition` (the one condition whose declarations a step of an
+animation keeps) and `readAnimation` (the value of an `animation` for each condition, from the cache). When nothing is told (`report` is none) and the context has a
 `repairMemo`, a value is repaired once: the text it gave is kept by the value, and a compile that only names
 a class already written (the compile of the class's name) takes it. The memo is the cache's and holds up to
 `REPAIR_MEMO_LIMIT` values, emptied when it is full. With a `report` the memo is not read or written, so
@@ -56,7 +70,12 @@ every report is still given. The text of a report (`owner`) is made only when a 
 - A custom property value is never repaired and never gets an alpha fallback (it would always win there).
 - A function value is never written as CSS; it is left out.
 - A prefixed form is written before the standard declaration in the same rule, and not at all when the
-  author declared that form under either spelling (`vendorPrefixes.test.ts`).
+  author declared that form under either spelling (`vendorPrefixes.test.ts`). With plugins the prefixed
+  forms are given to them before the standard one, so their conditional declarations keep that order too.
+- With no plugins in the context, each declaration is `property:value;`, the text it always was, and a
+  marked value writes nothing.
+- Every declaration this file writes goes through the plugins: a value, each item of a list, the fallback
+  and the mix of `alpha()`, and each prefixed form, of a property or of a value.
 
 ## Decisions
 

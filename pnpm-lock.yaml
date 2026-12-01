@@ -212,6 +212,40 @@ importers:
         specifier: ~7.0.2
         version: 7.0.2
 
+  fixtures/next-rtl:
+    dependencies:
+      '@umber-style/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@umber-style/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      '@umber-style/rtl':
+        specifier: workspace:*
+        version: link:../../packages/rtl
+      next:
+        specifier: 16.4.6
+        version: 16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
   fixtures/register-bridge/app:
     dependencies:
       '@umber-fixtures/register-bridge-lib':
@@ -594,6 +628,9 @@ importers:
       '@umber-style/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@umber-style/rtl':
+        specifier: workspace:*
+        version: link:../rtl
       '@vitest/browser-playwright':
         specifier: ^5.1.1
         version: 5.1.1(playwright@1.65.0)(vite@8.3.8(@types/node@26.6.6)(terser@5.51.2))(vitest@5.1.1)
@@ -694,6 +731,64 @@ importers:
       vitest:
         specifier: ^5.1.0
         version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(terser@5.51.2))
+
+  packages/rtl:
+    dependencies:
+      '@umber-style/core':
+        specifier: workspace:^
+        version: link:../core
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@umber-style/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@umber-style/react':
+        specifier: workspace:*
+        version: link:../react
+      '@umber-style/vue':
+        specifier: workspace:*
+        version: link:../vue
+      '@vitest/coverage-v8':
+        specifier: ^5.1.0
+        version: 5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1)
+      jsdom:
+        specifier: ^31.0.0
+        version: 31.0.1
+      oxlint:
+        specifier: ^1.93.0
+        version: 1.94.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-native:
+        specifier: ^0.88.1
+        version: 0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1)
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(typescript@7.0.2)
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(terser@5.51.2))
+      vue:
+        specifier: ^3.5.45
+        version: 3.5.45(typescript@7.0.2)
 
   packages/server:
     dependencies:
@@ -5672,7 +5767,7 @@ snapshots:
   '@react-native/codegen@0.88.1(@babel/core@7.29.13)':
     dependencies:
       '@babel/core': 7.29.13
-      '@babel/parser': 7.29.14
+      '@babel/parser': 7.29.15
       flow-parser: 0.327.0
       invariant: 2.2.4
       nullthrows: 1.1.1
@@ -7215,8 +7310,8 @@ snapshots:
   metro-source-map@0.87.3:
     dependencies:
       '@babel/core': 7.29.13
-      '@babel/traverse': 7.29.14
-      '@babel/types': 7.29.14
+      '@babel/traverse': 7.29.15
+      '@babel/types': 7.29.15
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
       metro-symbolicate: 0.87.3
@@ -7252,7 +7347,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.13
       '@babel/generator': 7.29.15
-      '@babel/parser': 7.29.14
+      '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       '@jridgewell/sourcemap-codec': 1.6.0
       flow-enums-runtime: 0.0.6
@@ -7274,7 +7369,7 @@ snapshots:
       '@babel/code-frame': 7.29.7
       '@babel/core': 7.29.13
       '@babel/generator': 7.29.15
-      '@babel/parser': 7.29.14
+      '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
       '@babel/traverse': 7.29.15
       '@babel/types': 7.29.15

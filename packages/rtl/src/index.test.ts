@@ -1,0 +1,198 @@
+import { createConfiguredEngine } from '@umber-style/core/internal'
+import { dir, rtl, type RtlOptions } from './index'
+
+/** What the plugin writes for `property: value` under `:dir(rtl)`, or the declaration as it was when it writes nothing. */
+function write(property: string, value: string, options?: RtlOptions): readonly string[] {
+  const result = rtl(options).declaration(property, value) as
+    | readonly (readonly string[])[]
+    | undefined
+  if (result === undefined) return [property, value]
+  // The declaration as it is written goes under :dir(ltr), and its flipped form under :dir(rtl).
+  expect(result[0]).toEqual([property, value, ':dir(ltr)'])
+  expect(result[1][2]).toBe(':dir(rtl)')
+  return result[1].slice(0, 2)
+}
+
+/** One declaration of each kind, what `rtl()` writes for it, and the switch that turns it off. */
+const KINDS: [keyof RtlOptions, [string, string], [string, string]][] = [
+  ['margin', ['margin-left', '3px'], ['margin-right', '3px']],
+  ['margin', ['margin-right', 'auto'], ['margin-left', 'auto']],
+  ['margin', ['margin', '1px 2px 3px 4px'], ['margin', '1px 4px 3px 2px']],
+  ['padding', ['padding-left', '2em'], ['padding-right', '2em']],
+  ['padding', ['padding-right', '0'], ['padding-left', '0']],
+  ['padding', ['padding', '0 6px 0 9px'], ['padding', '0 9px 0 6px']],
+  ['inset', ['left', '-8px'], ['right', '-8px']],
+  ['inset', ['right', '50%'], ['left', '50%']],
+  ['inset', ['inset', '0 auto 0 12px'], ['inset', '0 12px 0 auto']],
+  ['border', ['border-left', '1px solid red'], ['border-right', '1px solid red']],
+  ['border', ['border-right', 'none'], ['border-left', 'none']],
+  ['border', ['border-left-width', '2px'], ['border-right-width', '2px']],
+  ['border', ['border-right-width', 'thin'], ['border-left-width', 'thin']],
+  ['border', ['border-left-color', 'teal'], ['border-right-color', 'teal']],
+  ['border', ['border-right-color', 'var(--line)'], ['border-left-color', 'var(--line)']],
+  ['border', ['border-left-style', 'dashed'], ['border-right-style', 'dashed']],
+  ['border', ['border-right-style', 'solid'], ['border-left-style', 'solid']],
+  ['border', ['border-width', '1px 2px 1px 0'], ['border-width', '1px 0 1px 2px']],
+  ['border', ['border-color', 'red green blue gold'], ['border-color', 'red gold blue green']],
+  [
+    'border',
+    ['border-style', 'solid none dotted double'],
+    ['border-style', 'solid double dotted none'],
+  ],
+  ['borderRadius', ['border-top-left-radius', '4px'], ['border-top-right-radius', '4px']],
+  ['borderRadius', ['border-top-right-radius', '1em'], ['border-top-left-radius', '1em']],
+  ['borderRadius', ['border-bottom-left-radius', '0'], ['border-bottom-right-radius', '0']],
+  ['borderRadius', ['border-bottom-right-radius', '9px'], ['border-bottom-left-radius', '9px']],
+  ['borderRadius', ['border-radius', '8px 0 0 8px'], ['border-radius', '0 8px 8px 0']],
+  ['float', ['float', 'left'], ['float', 'right']],
+  ['float', ['clear', 'right'], ['clear', 'left']],
+  ['textAlign', ['text-align', 'left'], ['text-align', 'right']],
+  ['direction', ['direction', 'ltr'], ['direction', 'rtl']],
+  ['boxShadow', ['box-shadow', '3px 4px 5px black'], ['box-shadow', '-3px 4px 5px black']],
+  ['textShadow', ['text-shadow', '-1px 0 white'], ['text-shadow', '1px 0 white']],
+  [
+    'translateX',
+    ['transform', 'translateX(20px) rotate(5deg)'],
+    ['transform', 'translateX(-20px) rotate(5deg)'],
+  ],
+  ['backgroundPosition', ['background-position', '25% 0'], ['background-position', '75% 0']],
+  ['backgroundPosition', ['background-position-x', 'right'], ['background-position-x', 'left']],
+  ['cursor', ['cursor', 'nw-resize'], ['cursor', 'ne-resize']],
+  ['cursor', ['cursor', 'nesw-resize'], ['cursor', 'nwse-resize']],
+  [
+    'translateX',
+    ['transform', 'translate3d(6px, 1px, 0)'],
+    ['transform', 'translate3d(-6px, 1px, 0)'],
+  ],
+  ['translateX', ['translate', '9px 2px'], ['translate', '-9px 2px']],
+]
+
+describe('rtl', () => {
+  it.each(KINDS)('flips %s by default: %j becomes %j', (_name, given, flipped) => {
+    expect(write(...given)).toEqual(flipped)
+  })
+
+  it.each(KINDS)('leaves %s alone when it is switched off: %j', (name, given) => {
+    expect(write(...given, { [name]: false })).toEqual(given)
+    expect(rtl({ [name]: false }).declaration(...given)).toBeUndefined()
+  })
+
+  it('flips the address of a url() only with urls on, in any declaration', () => {
+    const image: [string, string] = ['background-image', 'url(/img/arrow-left.png)']
+    expect(write(...image)).toEqual(image)
+    expect(write(...image, { urls: true })).toEqual([
+      'background-image',
+      'url(/img/arrow-right.png)',
+    ])
+    expect(write('cursor', 'url(hand-rtl.cur), e-resize', { urls: true })).toEqual([
+      'cursor',
+      'url(hand-ltr.cur), w-resize',
+    ])
+    expect(write('cursor', 'url(hand-rtl.cur), e-resize', { urls: true, cursor: false })).toEqual([
+      'cursor',
+      'url(hand-ltr.cur), e-resize',
+    ])
+  })
+
+  it('keeps a switch that is given as undefined at its default', () => {
+    expect(write('margin-left', '1px', { margin: undefined })).toEqual(['margin-right', '1px'])
+  })
+
+  it('never touches a logical property, a vertical value or an unknown property', () => {
+    const kept: [string, string][] = [
+      ['margin-inline-start', '4px'],
+      ['margin-inline', '1px 2px'],
+      ['padding-inline-end', '3px'],
+      ['inset-inline-start', '0'],
+      ['inset-inline', '0 auto'],
+      ['border-inline-start', '1px solid'],
+      ['border-start-end-radius', '6px'],
+      ['margin-top', '5px'],
+      ['top', '0'],
+      ['background-position-y', '20%'],
+      ['background-image', 'linear-gradient(90deg, red 20%, blue 80%)'],
+      ['color', 'left'],
+      ['--side', 'left'],
+      ['grid-template-areas', '"left right"'],
+      ['constructor', 'left'],
+    ]
+    for (const [property, value] of kept) {
+      expect(rtl({ urls: true }).declaration(property, value)).toBeUndefined()
+    }
+  })
+
+  it('writes start, end, vertical and symmetric values of a property it reads under both conditions, as they are', () => {
+    const same: [string, string][] = [
+      ['text-align', 'start'],
+      ['text-align', 'end'],
+      ['float', 'inline-start'],
+      ['clear', 'inline-end'],
+      ['transform', 'translateY(10px)'],
+      ['margin', '1px 2px 3px'],
+      ['margin', '0'],
+      ['background-position', 'calc(10% + 2px) 0'],
+      ['cursor', 'pointer'],
+    ]
+    for (const declaration of same) expect(write(...declaration)).toEqual(declaration)
+  })
+
+  it('writes each side of a dir() value under its own condition, never flipped, and only the sides it has', () => {
+    const plugin = rtl()
+    expect(
+      plugin.declaration('margin-left', { mark: 'dir', values: { ltr: '2px', rtl: '4px' } })
+    ).toEqual([
+      ['margin-left', '2px', ':dir(ltr)'],
+      ['margin-left', '4px', ':dir(rtl)'],
+    ])
+    expect(plugin.declaration('margin-left', { mark: 'dir', values: { rtl: '2px' } })).toEqual([
+      ['margin-left', '2px', ':dir(rtl)'],
+    ])
+    expect(plugin.declaration('float', { mark: 'dir', values: { ltr: 'left' } })).toEqual([
+      ['float', 'left', ':dir(ltr)'],
+    ])
+    expect(
+      plugin.declaration('margin-left', { mark: 'other', values: { a: '1px' } })
+    ).toBeUndefined()
+  })
+
+  it('puts its declarations under :dir(ltr) and :dir(rtl), with a fallback for a browser without :dir()', () => {
+    expect(rtl().conditions).toEqual([':dir(ltr)', ':dir(rtl)'])
+    expect(rtl().fallback).toBe('@supports not selector(:dir(ltr))')
+  })
+
+  it('is named rtl, followed by each switch that differs from its default', () => {
+    expect(rtl().name).toBe('rtl')
+    expect(rtl({ margin: true, urls: false }).name).toBe('rtl')
+    expect(rtl({ margin: false, urls: true }).name).toBe('rtl:margin=false,urls=true')
+  })
+})
+
+describe('rtl in the default style', () => {
+  it('writes both directions of a class in one class: the sides under :dir(), the rest in the class itself', () => {
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const className = engine.css({
+      marginLeft: 4,
+      paddingInlineStart: 2,
+      color: 'red',
+      marginTop: dir({ ltr: 1, rtl: 3 }),
+      '&:hover': { left: 0 },
+    })
+    expect(engine.cache.extract().css).toBe(
+      [
+        `.${className}{padding-inline-start:2px;color:red;}`,
+        `.${className}:dir(ltr){margin-left:4px;margin-top:1px;}`,
+        `.${className}:dir(rtl){margin-right:4px;margin-top:3px;}`,
+        `@supports not selector(:dir(ltr)){.${className}{margin-left:4px;margin-top:1px;}}`,
+        `.${className}:hover:dir(ltr){left:0;}`,
+        `.${className}:hover:dir(rtl){right:0;}`,
+        `@supports not selector(:dir(ltr)){.${className}:hover{left:0;}}`,
+      ].join('')
+    )
+    expect(engine.cache.fingerprint).toContain(';g=rtl')
+  })
+})

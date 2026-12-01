@@ -2,7 +2,7 @@ import type { ClassLayer, GlobalInsertOptions, GlobalRules, RuleLayer } from '..
 import { scanVariables, hashString } from '../text'
 import {
   compileGlobalRules,
-  createKeyframesRule,
+  createKeyframesRules,
   findAnimationNames,
   type GlobalStyleObject,
   isKeyframesName,
@@ -129,18 +129,18 @@ export function createRuleWriter(state: CacheState) {
     }
   }
 
-  /** The `@keyframes` rule of `name`: the one written, else made now, written as `written` says. */
-  const readKeyframesRule = (name: string, written: WrittenAs = state.own): string =>
-    insertedRules.get(name)?.[0] ??
-    createKeyframesRule(name, state.readKeyframesTheme, written.reported)
+  /** The `@keyframes` rules of `name` (one, or one for each name it has under the conditions of plugins): those written, else made now, written as `written` says. */
+  const readKeyframesRules = (name: string, written: WrittenAs = state.own): readonly string[] =>
+    insertedRules.get(name) ??
+    createKeyframesRules(name, state.readKeyframesTheme, written.reported).rules
 
-  /** Writes the `@keyframes` rule of the registered `name` once, outside every layer, unless the page has it. */
+  /** Writes the `@keyframes` rules of the registered `name` once, outside every layer, unless the page has them. */
   const writeKeyframes = (name: string, written: WrittenAs): void => {
     const id = `@keyframes:${name}`
     if (insertedIds.has(id)) return
-    const rule = readKeyframesRule(name, written)
-    insertOnce(id, [rule])
-    insertedRules.set(name, [rule])
+    const rules = readKeyframesRules(name, written)
+    insertOnce(id, rules)
+    insertedRules.set(name, rules)
   }
 
   /** Inserts the rules of a class once, after the `@keyframes` rules of the animations they use (written as `written` says); with `indexes`, the places of its rules are added to it. */
@@ -386,7 +386,7 @@ export function createRuleWriter(state: CacheState) {
     createRootRules,
     removeAt,
     registerProperties,
-    readKeyframesRule,
+    readKeyframesRules,
     writeKeyframes,
     insertClass,
     insertKeyframes,

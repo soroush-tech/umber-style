@@ -93,6 +93,10 @@ theme.
 - Functions are compared by source text, as the owner asked: two closures of the same source over other
   values are taken as the same. A theme module that gives the same function twice is the common case, and
   the other reading (identity) would throw for every hot reload.
+- A plugin is compared by its `name`, not by its code: the entries of an app that each configure (the
+  server, the browser, a root layout) are bundles of their own, each compiling the plugin into a function of
+  other source text, which would read as other options and replace the first ones in development. The name
+  is also what the stamp of the cache writes, and a plugin with options says them in it (`rtl:urls=true`).
 - Production does not compare. Values cannot be compared across two bundles of one app: each minifies the
   theme module on its own, so the same function has two source texts, and a class instance (an `engine`)
   is two objects. The first call wins, which is deterministic: the options a style binds with never change

@@ -4,7 +4,7 @@ Build: both (types only; it has no runtime code).
 
 ## What it does
 
-Declares the options of the binding: `ServerStyleOptions` (what only the client build takes), `StyleOptions` (of `createStyle`), `DefaultStyleOptions` (of `configure`, with `serverTheme` and its deprecated alias `theme`), `StyledOptions` and `FilteringStyledOptions` (of `styled(tag, options)`). `types.ts` re-exports all of them.
+Declares the options of the binding: `ServerStyleOptions` (what only the client build takes), `StyleOptions` (of `createStyle`), `DefaultStyleOptions` (of `configure`, with `serverTheme` and its deprecated alias `theme`, and `plugins`, which nothing else of the binding takes), `StyledOptions` and `FilteringStyledOptions` (of `styled(tag, options)`). `types.ts` re-exports all of them.
 
 ## Why it exists
 
@@ -14,7 +14,7 @@ Part of the split of `types.ts`. The options sit between the theme (`themeTypes.
 
 ```mermaid
 flowchart TD
-  theme["Theme of themeTypes.ts"] --> defaults["DefaultStyleOptions: BindingOptions of Theme, serverTheme, theme"]
+  theme["Theme of themeTypes.ts"] --> defaults["DefaultStyleOptions: BindingOptions of Theme, serverTheme, theme, plugins"]
   core["BindingOptions, StylerOptions of the core"] --> opt["StyleOptions: BindingOptions and ServerStyleOptions"]
   core --> defaults
   core --> styled["StyledOptions: shouldForwardProp, target"]
