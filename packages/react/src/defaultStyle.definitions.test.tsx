@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { createDefaultStyle } from './defaultStyle'
+import { createStyle } from './createStyle'
 import { readPrefixStyle } from './ProviderScope'
 
 const light = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4, 8] }
@@ -121,6 +122,81 @@ describe('a module that defines before configure', () => {
     const Themed = style.withTheme(Card as never) as unknown as Record<string, unknown>
     style.configure(options('with'))
     expect(Themed._tag).toBe('div')
+  })
+})
+
+describe('the statics of a definition', () => {
+  /** A wrapper made as a library does, copying the statics of the component it wraps when it is defined. */
+  function wrap<C extends object>(Root: C & Record<string, unknown>) {
+    return Object.assign(() => null, {
+      _styles: Root._styles,
+      _tag: Root._tag,
+      _shouldForwardProp: Root._shouldForwardProp,
+      _target: Root._target,
+      toString: () => String(Root),
+    })
+  }
+
+  it('never bind: a wrapper that copies them, and styled over it, leave configure open', () => {
+    const style = createDefaultStyle()
+    const Root = style.styled('div', { target: 'root' })({ color: 'red' })
+    const Wrapper = wrap(Root as never)
+    const Over = style.styled(Wrapper as never)({ margin: 0 })
+    const Further = style.styled(Over)({ padding: 0 })
+    expect(Wrapper._tag).toBe('div')
+    expect([Further._tag, Further._target]).toEqual(['div', 'root'])
+    // Nothing bound the default style, so configure still takes its options.
+    const { sheet, ...settings } = options('never')
+    style.configure(settings)
+    render(<Further data-testid="further" />)
+    expect(screen.getByTestId('further').className).toContain('root')
+    expect(sheet.rules.length).toBeGreaterThan(0)
+  })
+
+  it('give the same as the real component, so that composing a stand-in composes the real one', () => {
+    const style = createDefaultStyle()
+    const filter = (prop: string) => prop !== 'skip'
+    const Inner = style.styled('span', { name: 'Inner', target: 'in', shouldForwardProp: filter })({
+      color: 'red',
+    })
+    const Outer = style.styled(Inner, { name: 'Outer', target: 'out' })`
+      margin: 0;
+    `
+    const recorded = {
+      Inner: [Inner._styles, Inner._tag, Inner._shouldForwardProp, Inner._target],
+      Outer: [Outer._styles, Outer._tag, Outer._shouldForwardProp, Outer._target],
+    }
+    const { sheet, ...settings } = options('same')
+    style.configure(settings)
+    render(<Outer data-testid="outer" {...{ skip: 'x' }} />)
+    // What the engine's own styled gives, read from the real components after binding.
+    const real = createStyle({}, { prefix: 'same' })
+    const RealInner = real.styled('span', {
+      name: 'Inner',
+      target: 'in',
+      shouldForwardProp: filter,
+    })({
+      color: 'red',
+    })
+    const RealOuter = real.styled(RealInner, { name: 'Outer', target: 'out' })`
+      margin: 0;
+    `
+    expect(recorded.Inner).toEqual([
+      RealInner._styles,
+      RealInner._tag,
+      RealInner._shouldForwardProp,
+      RealInner._target,
+    ])
+    expect(recorded.Outer).toEqual([
+      RealOuter._styles,
+      RealOuter._tag,
+      RealOuter._shouldForwardProp,
+      RealOuter._target,
+    ])
+    const { className } = screen.getByTestId('outer')
+    expect(className).toContain('in out')
+    expect(sheet.rules.join('')).toContain('margin:0')
+    expect(screen.getByTestId('outer').getAttribute('skip')).toBeNull()
   })
 })
 

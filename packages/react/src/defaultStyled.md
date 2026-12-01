@@ -19,12 +19,12 @@ does all the work: this file adds no behaviour of its own to a component.
 
 ```mermaid
 flowchart TD
-  def["styled(tag, options)(...args)"] --> lazy["createLazyStyled of the core: a stand-in, the target of the options"]
+  def["styled(tag, options)(...args)"] --> lazy["createLazyStyled of the core: a stand-in, given tag, options and arguments"]
   render["the stand-in renders"] --> real{"real component made for this version?"}
   real -->|no| make["readStyled()(tag, options)(...args)"]
   real -->|yes| callIt["call it with the props: its hooks are the stand-in's"]
   make --> callIt
-  statics["_styles, _tag, _shouldForwardProp, _target read"] --> make
+  statics["_styles, _tag, _shouldForwardProp, _target read"] --> defined["worked out from tag, options and arguments: no engine"]
   selector["toString"] --> target{"options.target?"}
   target -->|yes| own["the selector of the target, no engine"]
   target -->|no| make
@@ -33,18 +33,20 @@ flowchart TD
 ## The data
 
 The stand-in is a function with four getters (`_styles`, `_tag`, `_shouldForwardProp`, `_target`, enumerable,
-which `withTheme` and `withStyle` copy as getters) and its own `toString`. `readVersion` is the count of times
+which `withTheme` and `withStyle` copy as getters) and its own `toString`. The getters give what the
+definition was given (`lazyComponent.md`), never the real component's. `readVersion` is the count of times
 the default style was bound again; the real component is made again when it changed (development: a hot
 reload of the setup module).
 
 ## What it guarantees
 
-- Nothing is read or made until the component renders, a static is read, or a selector without a `target` is
-  read.
+- Nothing is read or made until the component renders or a selector without a `target` is read. A static
+  is read from the definition and makes nothing, so a wrapper that copies the statics when it is defined,
+  and `styled(Wrapper)` over it, leave `configure` open.
 - The tree has no level more than a component made by the engine's own `styled`: the stand-in calls the real
   function inside its render.
-- `styled(Card)` of a stand-in reads `Card`'s statics when the outer one is made, at its first render, when
-  the style is bound anyway.
+- `styled(Card)` of a stand-in reads `Card`'s statics, which are the recorded ones, with the engine's own
+  rules for them: the same values the real component would give.
 
 ## Decisions
 
@@ -53,5 +55,4 @@ reload of the setup module).
 
 ## Limits
 
-- A component selector of a component with no `target`, and code that reads the statics at module level,
-  bind the default style.
+- A component selector of a component with no `target` binds the default style.

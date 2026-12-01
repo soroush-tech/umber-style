@@ -75,6 +75,21 @@ describe('a module that defines before configure, on React Native', () => {
   })
 })
 
+describe('a wrapper of a definition, on React Native', () => {
+  it('leaves configure open: a component made by styled has no statics to read, and styling it again binds nothing', () => {
+    const style = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Root = style.styled(View)({ margin: 1 })
+    const Wrapper = Object.assign(() => null, { toString: () => String(Root) })
+    const Over = style.styled(Wrapper as never)({ padding: 1 })
+    const Further = style.styled(Over as never)({ opacity: 1 })
+    expect(Object.keys(Root)).toEqual([])
+    style.configure({ serverTheme: light })
+    render(createElement(Further as never))
+    expect(calls).toEqual([])
+  })
+})
+
 describe('configure once, on React Native', () => {
   it('does nothing for the same options by value, and keeps the first options for other ones in production', () => {
     vi.stubEnv('NODE_ENV', 'production')

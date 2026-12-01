@@ -1363,6 +1363,54 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
     check(result.isOk, `types: the app of the register chain ${what}`)
     if (!result.isOk) console.error(result.out)
   }
+
+  // 5c. A library that leaves types to inference (`createCache(...)`, a `css` result), installed as pnpm
+  // installs: a package sees only what it lists, so the library, which depends on the React binding
+  // alone, cannot resolve `@umber-style/core`. Its declarations, built with `skipLibCheck` off, must name
+  // the binding (#111). The flat npm folder above cannot show it: it hands the core to every package.
+  const inferredDir = join(work, 'inferred')
+  const inferred = join(repoRoot, 'fixtures', 'register-bridge', 'inferred')
+  cpSync(inferred, inferredDir, { recursive: true, filter: isSource })
+  const tarballUrl = (name) => `file:${join(tarballs, files[name]).replaceAll('\\', '/')}`
+  writeFileSync(
+    join(inferredDir, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'umber-smoke-inferred',
+        private: true,
+        type: 'module',
+        dependencies: {
+          '@umber-style/react': tarballUrl('@umber-style/react'),
+          react: readVersion('react', 'devDependencies', 'react'),
+          '@types/react': readVersion('react', 'devDependencies', '@types/react'),
+          typescript: readVersion('react', 'devDependencies', 'typescript'),
+        },
+        pnpm: {
+          overrides: Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)])),
+        },
+      },
+      null,
+      2
+    )
+  )
+  const isInstalled = run('pnpm', ['install', '--ignore-scripts'], { cwd: inferredDir })
+  check(isInstalled.isOk, 'types: the library of inferred types installs under pnpm')
+  if (isInstalled.isOk) {
+    const emitted = run('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], { cwd: inferredDir })
+    check(
+      emitted.isOk,
+      'types: the library of inferred types builds its declarations, skipLibCheck off'
+    )
+    if (!emitted.isOk) console.error(emitted.out)
+    const declarations = readFileSync(join(inferredDir, 'dist', 'index.d.ts'), 'utf8')
+    check(
+      !declarations.includes('@umber-style/core') && declarations.includes('@umber-style/react'),
+      'types: the inferred types of a library that depends on the binding alone name the binding, not the core'
+    )
+    if (declarations.includes('@umber-style/core')) console.error(declarations)
+  } else {
+    console.error(isInstalled.out)
+  }
 } finally {
   if (shouldKeep) console.log(`kept ${work}`)
   else rmSync(work, { recursive: true, force: true })

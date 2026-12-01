@@ -44,7 +44,8 @@ flowchart TD
   s3b --> s4["4: conditions.mjs and conditions.cjs under none, react-server, react-native"]
   s4 --> s5["5: tsc on one tsconfig for each program"]
   s5 --> s5b["5b: the register chain: build the styling and design layers, put them in node_modules, tsc the app twice"]
-  s5b --> end1{"any FAIL?"}
+  s5b --> s5c["5c: a library of inferred types, installed by pnpm from the tarballs: tsc, its declarations name the binding and not the core"]
+  s5c --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]
 ```
@@ -88,7 +89,11 @@ their `node_modules` and `dist`) into the consumer, builds the declarations of t
 consumer's TypeScript (their own tsconfigs, `skipLibCheck` off), copies each `package.json` and `dist` into
 `node_modules/@umber-fixtures/`, as an install would, and compiles the app's two programs: with its themes
 registered in the design-system layer (`tsconfig.json`) and with none (`tsconfig.default.json`). A layer
-that does not build fails its check and the app is not compiled. Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
+that does not build fails its check and the app is not compiled. Step 5c copies `fixtures/register-bridge/inferred`
+(a library that depends on the React binding alone and leaves `createCache(...)` and a `css` result to inference)
+into a folder of its own, installs it with `pnpm` (the binding from its tarball, every other package of the
+family overridden to its tarball), builds its declarations with `skipLibCheck` off and fails when they name
+`@umber-style/core` or do not name the binding (#111). Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
 the stand-in of `next`, and requires `umber-style/react/next` for the same component; neither is
 imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
 
@@ -157,6 +162,12 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
   on it, but they do not prove it). The strict resolution is proven by the workspace typecheck: the layers
   list no core, `skipLibCheck` is off and they fail when a declaration names it. Here the guarantee is
   the export check: every type the core would be named by is exported by the binding.
+- Step 5c is the one place where strict resolution is proven for types that a library leaves to inference
+  (`createCache(...)`, a `css` result), and it needs `pnpm` and the network for `typescript` and
+  `@types/react`. In the workspace the fixture `fixtures/register-bridge/inferred` names the core (a linked
+  package is resolved by its real path), so only the install of the tarballs says anything. Only the case with
+  no `@umber-style/core` in the library is checked; the case that lists it prints the core, which is why the
+  docs tell a library not to add it.
 - The public-types check reads names, not types (`public-types.md`); `SECONDARY_ENTRIES` is a list of
   entry names, and a new secondary entry of a package has to be added to it.
 - `tarballs` are matched to a package by "the first `.tgz` not yet used", which relies on `pnpm pack`

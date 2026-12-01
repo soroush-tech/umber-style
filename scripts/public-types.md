@@ -51,6 +51,11 @@ flowchart TD
 
 ## Decisions
 
+- A type that a library leaves to inference is not in this check: what the declaration emit prints for it
+  depends on what the library can resolve, so `smoke-packed.mjs` builds the fixture
+  `fixtures/register-bridge/inferred` under pnpm's install of the tarballs and reads its declarations (step
+  5c of `smoke-packed.md`).
+
 - The check is text, not the checker: it runs on the built declarations in a tarball in milliseconds,
   and the proof that a library builds is the register chain (`fixtures/register-bridge`), which the same
   smoke test builds. The two together say that the names are there and that they work.

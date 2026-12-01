@@ -251,6 +251,19 @@ importers:
         specifier: ~7.0.2
         version: 7.0.2
 
+  fixtures/register-bridge/inferred:
+    dependencies:
+      '@umber-style/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
   fixtures/register-bridge/lib:
     dependencies:
       '@umber-style/react':

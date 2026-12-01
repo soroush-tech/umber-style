@@ -121,6 +121,31 @@ async function readLiveCss(page: Page): Promise<string> {
   )
 }
 
+/** How many rules of the document are a theme rule of the prefix `cfg`: `:root` with the variables of the theme. */
+async function countRootRules(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    let count = 0
+    const visit = (list: CSSRuleList) => {
+      for (const rule of list) {
+        if (rule instanceof CSSStyleRule) {
+          if (
+            rule.selectorText.includes(':root') &&
+            rule.cssText.includes('--cfg-palette-primary')
+          ) {
+            count += 1
+          }
+        } else if ('cssRules' in rule) {
+          visit((rule as CSSGroupingRule).cssRules)
+        }
+      }
+    }
+    for (const element of document.querySelectorAll('style')) {
+      if (element.sheet) visit(element.sheet.cssRules)
+    }
+    return count
+  })
+}
+
 /**
  * What the production build wrote for the route: the file is there for a prerendered page and not for a
  * page that is rendered for each request, and for a prerendered page the HTML the server sent is the one
@@ -165,6 +190,12 @@ export async function runConfigScenario(
   // The first HTML: the prefix of configure, the root theme that declares the tokens but not the asIs part,
   // which the client badge's rule has as its real value.
   expect(sentCss).toContain('--cfg-palette-primary:#1b5fd1')
+  // One theme, one root rule: the provider's theme and the configured base are one, though the two bundles
+  // of a Next.js app each hold a copy of the theme module.
+  expect(
+    sentCss.match(/:where\(:root\)\s*\{[^}]*--cfg-palette-primary/g),
+    'the root rules of the first HTML'
+  ).toHaveLength(1)
   expect(sentCss).not.toContain('--cfg-breakpoints')
   expect(sentCss).toMatch(/width:840px/)
   for (const probe of route.probes) {
@@ -182,6 +213,7 @@ export async function runConfigScenario(
     const classes = await page.getByTestId(testId).getAttribute('class')
     expect(classes, `the class of ${testId} after hydration`).toBe(readSentClass(html, testId))
   }
+  expect(await countRootRules(page), 'the root rules of the hydrated page').toBe(1)
   const live = await readLiveCss(page)
   expect(live).not.toContain('--cfg-breakpoints')
   // The declarations of the prefix are the same in the first HTML and in the browser.

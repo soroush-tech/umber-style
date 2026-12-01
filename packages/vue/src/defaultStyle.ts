@@ -77,7 +77,7 @@ export function createDefaultStyle() {
           (getStyle().styled(tag, options) as (...styles: unknown[]) => never)(
             ...args
           ) as unknown as (...all: never[]) => unknown,
-        options?.target,
+        { tag, options, args },
         () => version,
         // Vue gives a functional component its context when it declares two parameters.
         2

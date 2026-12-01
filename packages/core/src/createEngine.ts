@@ -21,7 +21,7 @@ import {
   type KeyframesSteps,
 } from './keyframes'
 import { joinLabels } from './serialize'
-import { readSharedState } from './sharedState'
+import { createLabel, createStyleList, labelStyles } from './styleList'
 import { callCheckedStyle, createStyleArgument, isStyleFunction, splitLeading } from './styleBase'
 import { createReferenceGuard } from './referenceKeys'
 import { isSameView } from './sameView'
@@ -292,28 +292,14 @@ function readFamilyTokens<T extends object>(
   return tokens
 }
 
-/** `text` in kebab-case: ButtonBase gives button-base. */
-function toKebabCase(text: string): string {
-  return text.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
-}
-
 /** Whether `value`, given to a styled component from outside, is a plain style object: not a sheet entry, not a class name. */
 function isPlainStyle(value: ClassValue): boolean {
   return typeof value === 'object' && value !== null && !isSheetEntry(value)
 }
 
-/** The `{ label }` styles that `createStyler` puts before the styles of each component: a wrapper finds the labels of the components it wraps among their styles, also those of a component made by another copy of the core. */
-const labelStyles = readSharedState('core.label-styles@1', () => new WeakSet<object>())
-
 /** What the development guard of the theme names a function of a sheet and of global styles by. */
 const SHEET_LABEL = 'StyleSheet'
 const GLOBAL_LABEL = 'Global'
-
-/** The label of a styled component: `label` as it is, else `name-slot`, or '' with neither. */
-function createLabel({ name, slot = 'root', label }: StylerOptions): string {
-  if (label) return label
-  return name ? `${toKebabCase(name)}-${toKebabCase(slot)}` : ''
-}
 
 /** The messages already warned about by `checkStyleResult`: each is warned about once. */
 const warnedResults = new Set<string>()
@@ -728,9 +714,7 @@ function createFamilyEngine<T extends object>(
     // A handle of a sheet made from a function of the theme has no theme among the styles of a component.
     rejectThemedEntries(styles, 'styled()')
     const label = createLabel(stylerOptions)
-    const ownLabel = label ? [{ label }] : []
-    for (const style of ownLabel) labelStyles.add(style)
-    const list = [...inherited, ...ownLabel, ...styles]
+    const list = createStyleList(stylerOptions, styles, inherited)
     // The labels of the components of the chain, inner first: every class of the styles carries them all.
     const labels = list.filter((style) => labelStyles.has(style as object)) as { label: string }[]
     const fullLabel = labels.reduce((joined, style) => joinLabels(joined, style.label), '')

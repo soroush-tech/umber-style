@@ -112,8 +112,8 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   the theme object and the token options they were made from: one entry for each prefix, replaced when
   the base theme is another object, whatever the number of styles or caches.
 - `Plan`: `{ baseClass, leading, propsStyles }`, one per theme view (`WeakMap`).
-- `labelStyles`: a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a styler puts in its
-  list, so a wrapper finds the labels of the components it wraps, also from another copy of the core.
+- `labelStyles` (`styleList.ts`): a shared `WeakSet` (`core.label-styles@1`) of the `{ label }` objects a styler puts in its
+  list (`createStyleList`, which a stand-in with no engine uses for its `_styles` too), so a wrapper finds the labels of the components it wraps, also from another copy of the core.
 - Token signature: a hash of the as-is keys (`rawKeys`, read by `readAsIsKeys` and passed on by `toLegacyKeys`, both of `tokenOptions.ts`), `lengthKeys`, `modes`, `registered` and `alwaysDeclare`, `''` when
   none is set; it goes into the options stamp (`fingerprint.ts`).
 
