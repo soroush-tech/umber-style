@@ -17,17 +17,10 @@ import {
   readSharedState,
   ROOT_SELECTOR,
   toDeclarationText,
+  type ThemeScopeValue,
 } from '@umber-style/core/internal'
 import { mergeCrossed } from './crossedTheme'
 import { NonceStyles, type StyleText } from '../server'
-
-/** The wrapper of a nested provider: its element and its class string, which `ThemeScope` repeats. */
-export interface ThemeScopeValue {
-  /** The element of the wrapper. */
-  readonly as: string
-  /** The classes of the wrapper. */
-  readonly className: string
-}
 
 /** What a provider tells the components below it about itself, for its engine. */
 export interface ProviderMark {

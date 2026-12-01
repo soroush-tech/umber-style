@@ -61,3 +61,8 @@ export function mergeTheme<T>(outer: T | undefined, given: DeepPartial<T>): T {
   byGiven.set(given, merged)
   return merged
 }
+
+/** `theme`, or `EMPTY_THEME` where there is none: the theme that what has no provider and no base theme reads. */
+export function readThemeOrEmpty<T extends object>(theme: T | undefined): T {
+  return theme ?? (EMPTY_THEME as T)
+}

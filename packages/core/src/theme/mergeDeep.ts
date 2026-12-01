@@ -1,11 +1,5 @@
+import { isPlainObject } from './isPlainObject'
 import type { DeepPartial } from './tokens'
-
-/** Whether `value` is an object made by a literal, not a class instance. */
-function isPlainObject(value: unknown): value is Record<PropertyKey, unknown> {
-  if (typeof value !== 'object' || value === null) return false
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
-}
 
 /**
  * `override` over `base`: plain objects merge key by key, everything else is replaced, undefined keeps

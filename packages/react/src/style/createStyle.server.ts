@@ -1,21 +1,16 @@
 import {
-  createEngine,
   isDevelopment,
   type ColorScheme,
   type DeepPartial,
   type Engine,
   globalStyles,
   isThemedSheet,
-  type ObjectSheet,
-  type SheetEntries,
-  type SheetEntry,
-  type SheetStyles,
-  type WebStyleObject,
 } from '@umber-style/core'
 import {
   createCssEntry,
-  createThemedSheet,
-  EMPTY_THEME,
+  createSheetCreator,
+  createStyleEngine,
+  readThemeOrEmpty,
   rejectThemedEntries,
 } from '@umber-style/core/internal'
 import { createWrappers } from './createWrappers'
@@ -28,15 +23,10 @@ import {
 } from '../server/index.server'
 import { createStyled } from '../styled/index.server'
 import { createThemeProvider } from '../theme/index.server'
-import type { ServerStyle, SheetDefinition, StyleOptions, ThemedEntries } from '../types'
+import type { ServerStyle, StyleOptions } from '../types'
 import { createServerStyleValue } from '../hooks/index.server'
 
 export type { StyleOptions } from '../types'
-
-/** A sheet on the server: it makes its class names on first use. */
-interface ServerSheet<S extends SheetStyles> extends SheetDefinition<S, SheetEntry> {
-  resolve(theme?: unknown): { [K in keyof S]: SheetEntry }
-}
 
 /** Makes the styling for server components over an engine; `cache` makes the slot of a request, `React.cache` unless a test gives one. */
 export function bindEngine<T extends object>(
@@ -51,7 +41,7 @@ export function bindEngine<T extends object>(
   const sendStyles = createStyleSender(engine.cache, cache)
   let hasWarned = false
 
-  const readBaseTheme = (): T => engine.givenTheme ?? (EMPTY_THEME as T)
+  const readBaseTheme = (): T => readThemeOrEmpty(engine.givenTheme)
 
   /**
    * The base theme: the one given to `createStyle(theme)` or `configure({ theme })`, the same in every
@@ -72,7 +62,7 @@ export function bindEngine<T extends object>(
   // The theme whose view function styles read: the given base theme. With none, the theme of the first
   // provider of the request gives the shape (tokens are references either way), else there is none.
   const readViewTheme = (): T =>
-    engine.givenTheme ?? (readFirstSlot().current as T | undefined) ?? (EMPTY_THEME as T)
+    readThemeOrEmpty(engine.givenTheme ?? (readFirstSlot().current as T | undefined))
 
   const themeClass = (partial: DeepPartial<T>, colorScheme?: ColorScheme) =>
     engine.themeClass(partial, colorScheme)
@@ -83,26 +73,6 @@ export function bindEngine<T extends object>(
       ? sheet.resolve(engine.createThemeView(readViewTheme()))
       : sheet) as ServerStyle<T>['useStyle']
 
-  function create<K extends string>(styles: ObjectSheet<K>): SheetEntries<K>
-  function create<K extends string>(
-    styles: (theme: T) => Record<K, WebStyleObject>
-  ): ServerSheet<Record<K, WebStyleObject>> & ThemedEntries<K>
-  function create(
-    styles: ObjectSheet<string> | ((theme: T) => Record<string, WebStyleObject>)
-  ): unknown {
-    if (typeof styles !== 'function') return engine.createSheet(styles)
-    // `sheet.card` is a handle that a styled component resolves with the theme of a server component.
-    const sheet = engine.createSheet(styles)
-    // A plain function in this build, named as the hook of the client build is.
-    const useEntry = (key: string) => (useStyle(sheet as never) as Record<string, SheetEntry>)[key]
-    return createThemedSheet(sheet, {
-      readEntry: useEntry,
-      // React serializes the props of a client component, and reads every key of a prop for its messages
-      // of development: the key of a handle of this build must not throw there.
-      isMerged: true,
-    })
-  }
-
   // The plain functions of this build, called in the render of the wrapper as the hooks are in the client build.
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
@@ -110,7 +80,12 @@ export function bindEngine<T extends object>(
     engine,
     cache: engine.cache,
     styled: createStyled(engine, readViewTheme, readNonce, sendStyles),
-    StyleSheet: { create },
+    // `sheet.card` is a handle that a styled component resolves with the theme of a server component. React
+    // serializes the props of a client component, and reads every key of a prop for its messages of
+    // development: the key of a handle of this build must not throw there.
+    StyleSheet: {
+      create: createSheetCreator(engine, useStyle, true) as ServerStyle<T>['StyleSheet']['create'],
+    },
     useStyle,
     withStyle: withStyle as ServerStyle<T>['withStyle'],
     useStyleValue: createServerStyleValue(engine.cache),
@@ -144,7 +119,5 @@ export function createStyle<T extends object>(
   theme: T,
   options: StyleOptions<T> = {}
 ): ServerStyle<T> {
-  const engine = options.engine ?? createEngine(theme, options)
-  if (engine.givenTheme === undefined) engine.setTheme(theme)
-  return bindEngine(engine)
+  return bindEngine(createStyleEngine(theme, options))
 }

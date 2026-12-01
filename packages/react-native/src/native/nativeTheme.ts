@@ -1,4 +1,5 @@
 import { mergeDeep, type DeepPartial } from '@umber-style/core'
+import { isPlainObject } from '@umber-style/core/internal'
 import { toLength } from './units'
 
 /** The top-level theme keys whose values are lengths when no `lengthKeys` option is given: the default of the web. */
@@ -30,13 +31,6 @@ export type NativeLength<V> = V extends `${number}px` | `${number}rem` | `${numb
  */
 export type NativeTheme<T> = {
   [K in keyof T]: K extends DefaultLengthKey ? NativeLength<T[K]> : T[K]
-}
-
-/** Whether `value` is an object made by a literal, not a class instance. */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
 }
 
 /** `node` with each string that is a length (`px`, `rem` or no unit) a number; `node` itself when nothing changes. */

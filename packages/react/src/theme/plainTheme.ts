@@ -1,3 +1,5 @@
+import { isPlainObject } from '@umber-style/core/internal'
+
 /** The part of a theme that crosses from a server component to a client component, and what was left out. */
 export interface PlainTheme {
   /** The theme with only plain data: `theme` itself when all of it is. */
@@ -8,12 +10,6 @@ export interface PlainTheme {
 
 /** What `toPlain` returns for a value that cannot cross. */
 const DROPPED: unique symbol = Symbol('dropped')
-
-/** Whether `value` is an object made by a literal, or with no prototype. */
-function isPlainObject(value: object): boolean {
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
-}
 
 /**
  * `value` as plain data, the same value when it already is; `DROPPED` for a value that cannot cross.

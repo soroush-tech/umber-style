@@ -18,6 +18,7 @@ import type { WindowState } from '../window'
 import {
   collectKeys,
   hasMotion,
+  NO_KEYS,
   toNativeStyle,
   type NativeSettings,
   type StyleKeys,
@@ -44,8 +45,6 @@ type OwnStyle = (press: PressState) => unknown
  * that depends on the providers or on what the component is doing, resolved on each render.
  */
 type Kind = 'function' | 'fixed' | 'window' | 'conditional'
-
-const NO_KEYS: StyleKeys = { isConditional: false, hasScheme: false, queries: [], states: [] }
 
 /** The states, in the order of the part of the key of a resolved style that says which of them hold. */
 const STATE_ORDER: readonly StateName[] = ['hovered', 'pressed', 'focused', 'disabled']

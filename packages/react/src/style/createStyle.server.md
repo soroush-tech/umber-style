@@ -59,6 +59,7 @@ The request slot is `{ current: DeepPartial<T> | undefined, isSet }`, made by `R
 - `useTheme()` returns the base theme, the same in every render; it never reads a provider.
 - With no base theme it returns an empty object, and warns once in development.
 - An object sheet works with no theme; a themed sheet resolves against `engine.createThemeView(readViewTheme())`.
+- `StyleSheet.create` is `createSheetCreator` of the core (`packages/core/src/engine/styleParts.ts`) with `isMerged`, and `createStyle` makes its engine with `createStyleEngine`.
 - `apply` and `css` use the engine's own cache; there is no `CacheProvider` in this build. `apply` given a
   handle throws the `TypeError` of `apply()`.
 - A handle of a function sheet (`sheet.card`) given to a styled server component is the entry of this

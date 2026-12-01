@@ -29,6 +29,14 @@ export interface StyleKeys {
   states: StateName[]
 }
 
+/** The keys of a style that depends on nothing, which the styles with no key share. */
+export const NO_KEYS: StyleKeys = {
+  isConditional: false,
+  hasScheme: false,
+  queries: [],
+  states: [],
+}
+
 /** What a key of a part stands for: a media query, a state, or a condition of the providers. */
 type PartKey =
   | { readonly kind: 'media' }

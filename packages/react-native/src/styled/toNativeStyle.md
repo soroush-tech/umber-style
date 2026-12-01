@@ -49,7 +49,7 @@ and the reverse.
 
 `NativeSettings` is `{ remBase, name?, motion? }` (`name` only feeds the warnings; `motion` is the `Motion` of
 the `animated` option, `../types.ts`). `StyleKeys` is
-`{ isConditional, hasScheme, queries, states }`: `queries` holds each media key once and `states` each
+`{ isConditional, hasScheme, queries, states }` (`NO_KEYS` is the one value of a style that has none, which `styled.ts` and `../style/createStyle.ts` share): `queries` holds each media key once and `states` each
 state name once, in the order met. `isConditional` stays for `when()` and `whenScheme()` only; a state key
 does not set it. A
 `collectKeys` result is `undefined` when the style has none and no `into` was given, so a plain style costs

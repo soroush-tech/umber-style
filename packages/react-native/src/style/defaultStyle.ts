@@ -1,29 +1,17 @@
 import { createContext, type ElementType } from 'react'
 import { globalStyles, keyframes, type Theme } from '@umber-style/core'
 import {
-  createConfiguration,
-  createDeferredObject,
-  createDeferredRecord,
-  createDeferredThemedSheet,
+  createDeferredStyle,
   createLazyFunction,
   pickServerTheme,
 } from '@umber-style/core/internal'
-import type { NativeStyleObject } from '../native'
 import { bindHolder } from './createStyle'
 import { createWrappers } from './createWrappers'
 import type { ThemeHolder } from '../theme'
 import type { NativeTheme } from '../native'
 import { platformStyleSheet } from '../native'
 import { assertNativeTag } from '../styled'
-import type {
-  GlobalProps,
-  NativeStyle,
-  Styled,
-  StyledOptions,
-  StyleOptions,
-  ThemeProviderProps,
-  ThemeScopeProps,
-} from '../types'
+import type { NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
 import { DEFAULT_REM_BASE } from '../native'
 import { useMediaMatch, type MediaQueryOptions } from '../window'
 
@@ -45,28 +33,20 @@ export interface DefaultStyleOptions extends StyleOptions<Theme> {
 /** Makes the default styling: one holder of the base theme, behind `styled`, `ThemeProvider` and the rest. */
 export function createDefaultStyle() {
   const holder: ThemeHolder<Theme> = { baseTheme: undefined }
-  let bound: NativeStyle<Theme> | undefined
-  // Counts the times the default style was bound again after other options replaced the first ones
-  // (development): the components that stand in for a styled component are made again for the new one.
-  let version = 0
-  const configuration = createConfiguration<DefaultStyleOptions>({
-    isBound: () => bound !== undefined,
-    replace: () => {
-      bound = undefined
-      version++
-    },
-  })
   // The context exists before the style is used, so that it can be exported.
   const ThemeContext = createContext<NativeTheme<Theme> | undefined>(undefined)
-
-  const getStyle = (): NativeStyle<Theme> => {
-    if (bound === undefined) {
-      const settings = configuration.read()
-      holder.baseTheme = pickServerTheme(settings)
-      bound = bindHolder(holder, ThemeContext, settings)
-    }
-    return bound
-  }
+  const {
+    getStyle,
+    readOptions,
+    readVersion,
+    forward,
+    css,
+    createSheet,
+    configure: set,
+  } = createDeferredStyle<DefaultStyleOptions, NativeStyle<Theme>>((settings) => {
+    holder.baseTheme = pickServerTheme(settings)
+    return bindHolder(holder, ThemeContext, settings)
+  })
 
   /**
    * Gives the default style a base theme and its options (`remBase`, `lengthKeys`, `animated`). Call it
@@ -75,7 +55,7 @@ export function createDefaultStyle() {
    * anywhere else the first call wins.
    */
   function configure(options: DefaultStyleOptions): void {
-    configuration.set(options)
+    set(options)
   }
 
   // `styled(tag)(...)` makes a stand-in, so a module can define components before `configure` is called:
@@ -88,60 +68,26 @@ export function createDefaultStyle() {
           (getStyle().styled(tag, options) as (...all: unknown[]) => (props: object) => unknown)(
             ...styles
           ),
-        () => version
+        readVersion
       ).standIn
   }) as unknown as Styled<NativeTheme<Theme>>
 
-  // A sheet is registered on first read, so a module can create one before `configure` is called: an
-  // object sheet is its entries, registered when a key is read; a sheet of a function of the theme is a
-  // stand-in whose handles (`sheet.card`) can be read at once and whose entries are made when it is resolved.
-  const StyleSheet: NativeStyle<Theme>['StyleSheet'] = {
-    ...platformStyleSheet,
-    create: ((styles: Record<string, NativeStyleObject> | ((theme: NativeTheme<Theme>) => never)) =>
-      typeof styles === 'function'
-        ? createDeferredThemedSheet(
-            () =>
-              getStyle().StyleSheet.create(styles) as unknown as {
-                prepare(theme: unknown): object
-                resolve(theme: unknown, condition?: unknown): object
-              },
-            ['prepare', 'resolve'],
-            () => ({})
-          )
-        : createDeferredRecord(styles, () =>
-            getStyle().StyleSheet.create(styles)
-          )) as NativeStyle<Theme>['StyleSheet']['create'],
-  }
-
-  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as NativeStyle<Theme>['useStyle']
-
-  function useTheme(): NativeTheme<Theme> {
-    return getStyle().useTheme()
-  }
+  const useStyle = forward('useStyle')
+  const useTheme = forward('useTheme')
 
   // Over the hooks above, which bind the style in the wrapper's render: wrapping a component leaves
   // `configure` open.
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
-  function ThemeProvider(props: ThemeProviderProps<Theme>) {
-    return getStyle().ThemeProvider(props)
-  }
-
-  function Global(props: GlobalProps<Theme>) {
-    return getStyle().Global(props)
-  }
-
-  function ThemeScope(props: ThemeScopeProps) {
-    return getStyle().ThemeScope(props)
-  }
-
-  function useThemeClass(): string | undefined {
-    return getStyle().useThemeClass()
-  }
-
   /** Whether the media query `query` matches the window; a `rem` or `em` length in it is the `remBase` of `configure`. */
   function useMediaQuery(query: string, options: MediaQueryOptions = {}): boolean {
-    return useMediaMatch(query, options, configuration.read().remBase ?? DEFAULT_REM_BASE)
+    return useMediaMatch(query, options, readOptions().remBase ?? DEFAULT_REM_BASE)
+  }
+
+  // A sheet is registered on first read, so a module can create one before `configure` is called.
+  const StyleSheet: NativeStyle<Theme>['StyleSheet'] = {
+    ...platformStyleSheet,
+    create: createSheet(['prepare', 'resolve']),
   }
 
   return {
@@ -152,24 +98,19 @@ export function createDefaultStyle() {
     withStyle: withStyle as NativeStyle<Theme>['withStyle'],
     useTheme,
     withTheme: withTheme as NativeStyle<Theme>['withTheme'],
-    ThemeProvider,
-    ThemeScope,
-    useThemeClass,
+    ThemeProvider: forward('ThemeProvider'),
+    ThemeScope: forward('ThemeScope'),
+    useThemeClass: forward('useThemeClass'),
     useMediaQuery,
     ThemeContext,
-    apply: ((...entries) => getStyle().apply(...entries)) as NativeStyle<Theme>['apply'],
+    apply: forward('apply'),
     // The style is made on first use, so a module can call it before `configure`.
-    css: ((...args: unknown[]) =>
-      createDeferredObject(() =>
-        (getStyle().css as (...all: unknown[]) => object)(...args)
-      )) as NativeStyle<Theme>['css'],
-    when: ((theme, colorScheme) =>
-      getStyle().when(theme, colorScheme)) as NativeStyle<Theme>['when'],
-    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as NativeStyle<Theme>['whenScheme'],
-    themeClass: ((theme, colorScheme) =>
-      getStyle().themeClass(theme, colorScheme)) as NativeStyle<Theme>['themeClass'],
+    css,
+    when: forward('when'),
+    whenScheme: forward('whenScheme'),
+    themeClass: forward('themeClass'),
     keyframes: keyframes as NativeStyle<Theme>['keyframes'],
     globalStyles: globalStyles as NativeStyle<Theme>['globalStyles'],
-    Global,
+    Global: forward('Global'),
   }
 }

@@ -214,3 +214,17 @@ export interface FamilyTokens<T> {
   options: TokenOptions
   tokens: Tokens<T>
 }
+
+/** The wrapper of a nested theme provider: its element and its class string, which a `ThemeScope` repeats. */
+export interface ThemeScopeValue {
+  /** The element of the wrapper. */
+  readonly as: string
+  /** The classes of the wrapper: its theme class and markers. */
+  readonly className: string
+}
+
+/** The options of `useMediaQuery`, the same on every platform. */
+export interface MediaQueryOptions {
+  /** The answer where it cannot be known yet: a server render, or the first render of a hydration, or a window that is not there. Default false. */
+  defaultMatches?: boolean
+}

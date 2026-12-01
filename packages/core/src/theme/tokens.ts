@@ -1,3 +1,4 @@
+import { isPlainObject } from './isPlainObject'
 import { createPropertyRule, type RegisteredSyntax } from './registered'
 import { readAsIsKeys } from './tokenOptions'
 import {
@@ -92,13 +93,6 @@ export type KeywordReport = (path: string, keyword: string, name: string) => voi
 
 const DEFAULT_RAW_KEYS = ['breakpoints', 'components']
 const DEFAULT_LENGTH_KEYS = ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']
-
-/** Whether `value` is an object made by a literal, not a class instance. */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
-}
 
 /** Whether `value` is a string or a number, the values that get a variable. */
 function isLeaf(value: unknown): value is string | number {

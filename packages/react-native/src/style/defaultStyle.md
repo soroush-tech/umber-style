@@ -44,13 +44,17 @@ flowchart TD
   mq["useMediaQuery"] --> mm["useMediaMatch with the configured remBase"]
 ```
 
+## What stays here
+
+The machinery that the four default styles share (the options and the rule for a second `configure`, the bind on first use, the `version`, the forwarding of each member by name and the deferred `StyleSheet.create` and `css`) is `createDeferredStyle` of the core (`packages/core/src/engine/deferredStyle.ts`), and the engine of the options is `createConfiguredEngine`. This file keeps what only React Native has: the holder of the base theme and the `ThemeContext`, `bindHolder(holder, ThemeContext, settings)` (there is no engine), `styled` as a stand-in over `assertNativeTag`, the members of the platform `StyleSheet` with a `create` whose sheets have `prepare` and `resolve` and no entry of their own, `withTheme`, `withStyle`, and `useMediaQuery`, which reads `remBase` from the options.
+
 ## The data
 
 `DefaultStyleOptions` extends `StyleOptions<Theme>` with `serverTheme` and its deprecated alias `theme`. React
 Native has no server components, so either one is the base theme that components read with no provider
 above (the name is the web binding's, so one setup module runs on both); with both, `serverTheme` wins and a
 development build warns (`pickServerTheme` of the core). The state is a holder `{ baseTheme }`, the options
-of the shared configuration (`createConfiguration`: one for the program, read by every binding), the bound style (or none), a `version` and one `ThemeContext` created at once,
+of the shared configuration (`createConfiguration`: one for the program, read by every binding), the bound style (or none) and a `version` (both `createDeferredStyle`'s), and one `ThemeContext` created at once,
 so it can be exported before the style exists.
 
 ## What it guarantees

@@ -32,11 +32,11 @@ flowchart TD
   resolveNow --> effect
   keptSets --> effect
   effect["insertion effect"]
-  effect --> write["insertSets: write the new sets"]
+  effect --> write["insertGlobalSets: write the new sets"]
   write --> drop["release the previous sets"]
   effect --> doc{"document defined?"}
   doc -->|yes| null["return null"]
-  doc -->|no| forever["insertSets during render, never released"]
+  doc -->|no| forever["insertGlobalSets during render, never released"]
   forever --> elems["createServerElements(sets, cache, registry)"]
   elems --> out["Fragment of elements, or null"]
 ```

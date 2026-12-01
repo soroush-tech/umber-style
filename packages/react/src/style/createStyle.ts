@@ -1,20 +1,19 @@
 import {
   type Cache,
   type ColorScheme,
-  createEngine,
   type DeepPartial,
   type Engine,
-  findEntryCache,
   globalStyles,
   type GlobalRules,
   isThemedSheet,
-  type ObjectSheet,
   type SheetEntries,
-  type SheetEntry,
-  type SheetStyles,
-  type WebStyleObject,
 } from '@umber-style/core'
-import { createCssEntry, createThemedSheet, rejectThemedEntries } from '@umber-style/core/internal'
+import {
+  applyEntries,
+  createCssEntry,
+  createSheetCreator,
+  createStyleEngine,
+} from '@umber-style/core/internal'
 import type { ReactElement } from 'react'
 import { useProvidedCache } from '../cache'
 import { createGlobal } from '../global'
@@ -36,13 +35,7 @@ import {
 } from '../server'
 import { createStyled } from '../styled'
 import { createWrappers } from './createWrappers'
-import type {
-  ServerStyleOptions,
-  SheetDefinition,
-  StyleOptions,
-  ThemedEntries,
-  WebStyle,
-} from '../types'
+import type { ServerStyleOptions, StyleOptions, WebStyle } from '../types'
 import { createUseStyleValue } from '../hooks'
 
 export type { StyleOptions } from '../types'
@@ -53,11 +46,6 @@ export type { StyleOptions } from '../types'
  * rendering it again (its props are the same object).
  */
 const NO_STYLE_ELEMENTS: readonly ReactElement[] = Object.freeze([])
-
-/** A sheet on the web: it makes its class names on first use. */
-interface WebSheet<S extends SheetStyles> extends SheetDefinition<S, SheetEntry> {
-  resolve(theme?: unknown): { [K in keyof S]: SheetEntry }
-}
 
 /** The contexts of the prefix of `engine`, which every style of that prefix shares; this engine's base theme is the one a provider of the server build merges over, unless another style of the prefix gave one. */
 function readSharedContexts<T>(engine: Engine<T>): ThemeContexts<T> {
@@ -120,39 +108,22 @@ export function bindEngine<T extends object>(
     return cache === undefined ? entries : engine.withCache(cache).adoptSheet(entries)
   }) as WebStyle<T>['useStyle']
 
-  function create<K extends string>(styles: ObjectSheet<K>): SheetEntries<K>
-  function create<K extends string>(
-    styles: (theme: T) => Record<K, WebStyleObject>
-  ): WebSheet<Record<K, WebStyleObject>> & ThemedEntries<K>
-  function create(
-    styles: ObjectSheet<string> | ((theme: T) => Record<string, WebStyleObject>)
-  ): unknown {
-    if (typeof styles !== 'function') return engine.createSheet(styles)
-    // `sheet.card` is a handle that a styled component resolves with `useStyle`, under its provider.
-    const sheet = engine.createSheet(styles)
-    // Called in the render of a styled component: a hook.
-    const useEntry = (key: string) => (useStyle(sheet as never) as Record<string, SheetEntry>)[key]
-    return createThemedSheet(sheet, {
-      readEntry: useEntry,
-    })
-  }
-
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
   return {
     engine,
     cache: engine.cache,
     styled: createStyled(engine, useThemeView, renderStyleElements),
-    StyleSheet: { create },
+    // `sheet.card` is a handle that a styled component resolves with `useStyle`, under its provider.
+    StyleSheet: {
+      create: createSheetCreator(engine, useStyle) as WebStyle<T>['StyleSheet']['create'],
+    },
     useStyle,
     withStyle: withStyle as WebStyle<T>['withStyle'],
     useStyleValue: createUseStyleValue(() => engine.cache),
     // The class is made in the cache of the entries: under a cache provider, the entries of `useStyle`
     // are that cache's.
-    apply: (...entries) => {
-      rejectThemedEntries(entries, 'apply()')
-      return { className: (findEntryCache(entries) ?? engine.cache).css(...entries) || undefined }
-    },
+    apply: (...entries) => applyEntries(engine, entries, 'className'),
     css: ((...args: unknown[]) => createCssEntry(engine.cache, args)) as WebStyle<T>['css'],
     ThemeProvider: createThemeProvider({
       engine,
@@ -187,7 +158,5 @@ export function createStyle<T extends object>(
   theme: T,
   options: StyleOptions<T> = {}
 ): WebStyle<T> {
-  const engine = options.engine ?? createEngine(theme, options)
-  if (engine.givenTheme === undefined) engine.setTheme(theme)
-  return bindEngine(engine, options)
+  return bindEngine(createStyleEngine(theme, options), options)
 }

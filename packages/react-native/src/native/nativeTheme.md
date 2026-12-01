@@ -47,7 +47,7 @@ with `space: ['8px']` gives `native.space` equal to `[8]`, and a `space` array t
 
 - A theme with nothing to convert is returned as the same object (`nativeTheme.test.ts` checks `toBe`).
 - Unchanged members keep their identity (`breakpoints`, `palette`, functions under a length key).
-- Only plain objects and arrays are walked; a class instance is left alone.
+- Only plain objects and arrays are walked (`isPlainObject` of the core, `packages/core/src/theme/isPlainObject.ts`); a class instance is left alone.
 - The input theme is never mutated: a changed node is a copy.
 - A string that is not a length (`'50%'`, `'auto'`) stays a string.
 

@@ -10,9 +10,15 @@ import {
   type ReactElement,
 } from 'react'
 import { type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
-import { EMPTY_THEME, mergeTheme, resolveThemeInput } from '@umber-style/core/internal'
+import {
+  createScopeClassName,
+  mergeTheme,
+  readThemeOrEmpty,
+  resolveThemeInput,
+  type ThemeScopeValue,
+} from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import { addMark, completeTheme, getMarksContext, type ThemeScopeValue } from './ProviderScope'
+import { addMark, completeTheme, getMarksContext } from './ProviderScope'
 import { useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import type { WebThemeProviderProps } from '../types'
@@ -99,11 +105,7 @@ export function createThemeProvider<T extends object>({
     const isNested = above !== undefined && !isRoot
     const given = useMemo(
       () =>
-        resolveThemeInput(
-          theme as ThemeInput<T>,
-          outer ?? (EMPTY_THEME as T),
-          baseEngine.guardTheme
-        ),
+        resolveThemeInput(theme as ThemeInput<T>, readThemeOrEmpty(outer), baseEngine.guardTheme),
       [theme, outer]
     )
     // The first provider gives the engine the shape of its tokens, before its children render. It is not
@@ -117,10 +119,16 @@ export function createThemeProvider<T extends object>({
     )
     const wrapper = useMemo((): ThemeScopeValue | undefined => {
       if (!isNested) return undefined
-      const own = engine.themeClass(given, colorScheme)
-      const full = engine.themeId(nested as DeepPartial<T>, colorScheme)
-      const names = [own, own.startsWith(`${full} `) ? '' : full, engine.scopeClass(), className]
-      return { as, className: names.filter(Boolean).join(' ') }
+      return {
+        as,
+        className: createScopeClassName(
+          engine,
+          given,
+          nested as DeepPartial<T>,
+          colorScheme,
+          className
+        ),
+      }
     }, [engine, isNested, given, nested, colorScheme, className, as])
     const below = useMemo(
       () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),

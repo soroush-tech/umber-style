@@ -1,20 +1,11 @@
+import { type BindingOptions, globalStyles, keyframes } from '@umber-style/core'
 import {
-  type BindingOptions,
-  createLazyEngine,
-  globalStyles,
-  keyframes,
-  type WebStyleObject,
-} from '@umber-style/core'
-import {
-  createConfiguration,
-  createDeferredObject,
-  createDeferredRecord,
-  createDeferredThemedSheet,
+  createConfiguredEngine,
+  createDeferredStyle,
   createLazyStyled,
-  pickServerTheme,
   withTagShorthands,
 } from '@umber-style/core/internal'
-import { defineComponent, h, type Component, type ComputedRef } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import { bindEngine } from './createStyle'
 import type { Style, StyledOptions, Theme } from './types'
 
@@ -35,28 +26,16 @@ export interface DefaultStyleOptions extends BindingOptions<Theme> {
 
 /** Makes the default styling: one engine, made on first use, behind `styled`, `ThemeProvider` and the rest. */
 export function createDefaultStyle() {
-  let bound: Style<Theme> | undefined
-  // Counts the times the default style was bound again after other options replaced the first ones
-  // (development): the components that stand in for a styled component are made again for the new one.
-  let version = 0
-  const configuration = createConfiguration<DefaultStyleOptions>({
-    isBound: () => bound !== undefined,
-    replace: () => {
-      bound = undefined
-      version++
-    },
-  })
-
-  const getStyle = (): Style<Theme> => {
-    if (!bound) {
-      const pending = configuration.read()
-      const engine = pending.engine ?? createLazyEngine<Theme>(pending)
-      const base = pickServerTheme(pending)
-      if (base) engine.setTheme(base)
-      bound = bindEngine(engine)
-    }
-    return bound
-  }
+  const {
+    getStyle,
+    readVersion,
+    createSheet,
+    css,
+    forward,
+    configure: set,
+  } = createDeferredStyle<DefaultStyleOptions, Style<Theme>>((options) =>
+    bindEngine(createConfiguredEngine<Theme>(options))
+  )
 
   /**
    * Sets the options of the default engine, and gives it a base theme or an engine to share. Call it once,
@@ -65,7 +44,7 @@ export function createDefaultStyle() {
    * anywhere else the first call wins.
    */
   function configure(options: DefaultStyleOptions): void {
-    configuration.set(options)
+    set(options)
   }
 
   // `styled(...)(...)` makes a stand-in, so a module can define components before `configure` is called:
@@ -78,7 +57,7 @@ export function createDefaultStyle() {
             ...args
           ) as unknown as (...all: never[]) => unknown,
         { tag, options, args },
-        () => version,
+        readVersion,
         // Vue gives a functional component its context when it declares two parameters.
         2
       )
@@ -86,39 +65,6 @@ export function createDefaultStyle() {
       Object.assign(component, { inheritAttrs: false })
       return component
     }) as unknown as Style<Theme>['styled'])
-
-  // A sheet is made on first read, so a module can create one before `configure` is called: an object
-  // sheet is its entries, made when a key is read; a sheet of a function of the theme is a stand-in whose
-  // handles (`sheet.card`) can be read at once and whose entries are made when it is resolved.
-  const StyleSheet: Style<Theme>['StyleSheet'] = {
-    create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
-      typeof styles === 'function'
-        ? createDeferredThemedSheet(
-            () =>
-              getStyle().StyleSheet.create(styles) as unknown as {
-                resolve(theme?: unknown): object
-              },
-            ['resolve'],
-            (standIn) => ({
-              readEntry: (key) =>
-                (getStyle().useStyle(standIn as never) as Record<string, unknown>)[key],
-              // Vue merges the objects of a list into one: the key of a handle is kept and found by its id.
-              isMerged: true,
-            })
-          )
-        : createDeferredRecord(styles, () =>
-            getStyle().StyleSheet.create(styles)
-          )) as Style<Theme>['StyleSheet']['create'],
-  }
-
-  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as Style<Theme>['useStyle']
-
-  const useStyleValue: Style<Theme>['useStyleValue'] = (initial, unit) =>
-    getStyle().useStyleValue(initial, unit)
-
-  function useTheme(): ComputedRef<Theme> {
-    return getStyle().useTheme()
-  }
 
   // A stand-in that renders the real provider, which exists only once the engine does.
   const ThemeProvider = defineComponent({
@@ -139,10 +85,6 @@ export function createDefaultStyle() {
     },
   }) as unknown as Style<Theme>['ThemeScope']
 
-  function useThemeClass(): ComputedRef<string | undefined> {
-    return getStyle().useThemeClass()
-  }
-
   // A stand-in that renders the real Global, as the provider does.
   const Global = defineComponent({
     name: 'Global',
@@ -153,27 +95,29 @@ export function createDefaultStyle() {
     },
   }) as unknown as Style<Theme>['Global']
 
+  // A sheet is made on first read, so a module can create one before `configure` is called. Vue merges the
+  // objects of a list into one: the key of a handle is kept and found by its id.
+  const StyleSheet: Style<Theme>['StyleSheet'] = {
+    create: createSheet(['resolve'], { isMerged: true }),
+  }
+
   return {
     configure,
     getEngine: () => getStyle().engine,
     styled,
     StyleSheet,
-    useStyle,
-    useStyleValue,
-    useTheme,
+    useStyle: forward('useStyle'),
+    useStyleValue: forward('useStyleValue'),
+    useTheme: forward('useTheme'),
     ThemeProvider,
     ThemeScope,
-    useThemeClass,
-    apply: ((...entries) => getStyle().apply(...entries)) as Style<Theme>['apply'],
+    useThemeClass: forward('useThemeClass'),
+    apply: forward('apply'),
     // The entry is made on first use, so a module can call it before `configure`.
-    css: ((...args: unknown[]) =>
-      createDeferredObject(() =>
-        (getStyle().css as (...all: unknown[]) => object)(...args)
-      )) as Style<Theme>['css'],
-    when: ((theme, colorScheme) => getStyle().when(theme, colorScheme)) as Style<Theme>['when'],
-    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as Style<Theme>['whenScheme'],
-    themeClass: ((theme, colorScheme) =>
-      getStyle().themeClass(theme, colorScheme)) as Style<Theme>['themeClass'],
+    css,
+    when: forward('when'),
+    whenScheme: forward('whenScheme'),
+    themeClass: forward('themeClass'),
     // They need no engine, so a module can call them before `configure`.
     keyframes: keyframes as Style<Theme>['keyframes'],
     globalStyles: globalStyles as Style<Theme>['globalStyles'],

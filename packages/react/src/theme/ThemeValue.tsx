@@ -2,14 +2,9 @@
 
 import { createElement, Fragment, use, useContext } from 'react'
 import { type Cache, type Engine } from '@umber-style/core'
-import { EMPTY_THEME } from '@umber-style/core/internal'
+import { readThemeOrEmpty, type ThemeScopeValue } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import {
-  completeTheme,
-  getMarksContext,
-  type ThemeContexts,
-  type ThemeScopeValue,
-} from './ProviderScope'
+import { completeTheme, getMarksContext, type ThemeContexts } from './ProviderScope'
 import type { ThemeScopeProps } from '../types'
 
 // The contexts of a style are shared by every style of its prefix, and by the browser part of a provider
@@ -44,7 +39,7 @@ export function createThemeValue<T extends object>(
    * The theme where no provider is above: the base theme given on purpose, or the empty theme. A theme
    * that a provider gave the engine (`adoptTheme`) is not it: it would outlive that provider.
    */
-  const readOwnTheme = () => holder.givenTheme ?? (EMPTY_THEME as T)
+  const readOwnTheme = () => readThemeOrEmpty(holder.givenTheme)
 
   /** The real theme of the nearest provider, the given base theme, or an empty object. */
   function useTheme(): T {

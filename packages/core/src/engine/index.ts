@@ -8,7 +8,15 @@ export {
   readStyleArguments,
   rejectFunctions,
 } from './css'
-export type { BindingOptions, Engine, Styler, ThemeText } from './engineTypes'
+export * from './deferredStyle'
+export type {
+  BindingOptions,
+  Engine,
+  MediaQueryOptions,
+  Styler,
+  ThemeScopeValue,
+  ThemeText,
+} from './engineTypes'
 export {
   createDeferredThemedSheet,
   createLazyFunction,
@@ -17,4 +25,6 @@ export {
   type LazyFunction,
 } from './lazyComponent'
 export * from './lazyRecord'
+export * from './styledParts'
+export * from './styleParts'
 export * from './tagShorthands'

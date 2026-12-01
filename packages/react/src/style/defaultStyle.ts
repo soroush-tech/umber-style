@@ -1,15 +1,7 @@
+import { globalStyles, isDevelopment, keyframes } from '@umber-style/core'
 import {
-  createLazyEngine,
-  globalStyles,
-  isDevelopment,
-  keyframes,
-  type WebStyleObject,
-} from '@umber-style/core'
-import {
-  createConfiguration,
-  createDeferredObject,
-  createDeferredRecord,
-  createDeferredThemedSheet,
+  createConfiguredEngine,
+  createDeferredStyle,
   pickServerTheme,
 } from '@umber-style/core/internal'
 import { bindEngine } from './createStyle'
@@ -18,32 +10,13 @@ import { createDefaultStyled } from './defaultStyled'
 import { claimPrefixStyle, type PrefixStyle } from '../theme'
 import { createThemeContexts } from '../theme'
 import { watchProvidedCaches } from '../cache'
-import type {
-  DefaultStyleOptions,
-  GlobalProps,
-  Styled,
-  Theme,
-  ThemeScopeProps,
-  WebStyle,
-  WebThemeProviderProps,
-} from '../types'
+import type { DefaultStyleOptions, Styled, Theme, WebStyle } from '../types'
 
 /** `process` where there is one, as `packages/core/src/dev/devChecks.ts` of the core declares it: not every program of the package has the types of Node. */
 declare const process: { env: { NODE_ENV?: string } }
 
 /** Makes the default styling: one engine, made on first use, behind `styled`, `ThemeProvider` and the rest. */
 export function createDefaultStyle() {
-  let bound: WebStyle<Theme> | undefined
-  // Counts the times the default style was bound again after other options replaced the first ones
-  // (development): the components that stand in for a styled component are made again for the new one.
-  let version = 0
-  const configuration = createConfiguration<DefaultStyleOptions>({
-    isBound: () => bound !== undefined,
-    replace: () => {
-      bound = undefined
-      version++
-    },
-  })
   // The contexts exist before the engine, so that the theme context can be exported.
   const contexts = createThemeContexts<Theme>()
 
@@ -53,47 +26,51 @@ export function createDefaultStyle() {
     contexts: contexts as never,
     holder: {
       get givenTheme() {
-        const pending = configuration.read()
-        return bound?.engine.givenTheme ?? pickServerTheme(pending) ?? pending.engine?.givenTheme
+        const pending = readOptions()
+        return (
+          peekStyle()?.engine.givenTheme ?? pickServerTheme(pending) ?? pending.engine?.givenTheme
+        )
       },
       get tokenOptions() {
-        const pending = configuration.read()
-        return bound?.engine.tokenOptions ?? pending.engine?.tokenOptions ?? pending
+        const pending = readOptions()
+        return peekStyle()?.engine.tokenOptions ?? pending.engine?.tokenOptions ?? pending
       },
     },
   }
 
-  const getStyle = (): WebStyle<Theme> => {
-    if (!bound) {
-      const pending = configuration.read()
-      const engine = pending.engine ?? createLazyEngine<Theme>(pending)
-      // A style that was never configured, under a cache of another key, is the sign of a configure call
-      // that did not run in time: said once, in development. What `isDevelopment()` reads is written out
-      // in front of it, so that a bundler that writes in production for `process.env.NODE_ENV` leaves
-      // the watch and its text out of the bundle.
-      if (
-        !configuration.isConfigured &&
-        typeof process === 'object' &&
-        process.env != null &&
-        process.env.NODE_ENV !== 'production' &&
-        isDevelopment()
-      ) {
-        watchProvidedCaches(engine)
-      }
-      // The theme of anything with no provider above: `serverTheme`, else `theme`, its deprecated alias.
-      const base = pickServerTheme(pending)
-      if (base) engine.setTheme(base)
-      bound = bindEngine(engine, pending, contexts)
+  const {
+    getStyle,
+    peekStyle,
+    readOptions,
+    readVersion,
+    forward,
+    css,
+    createSheet,
+    configure: set,
+  } = createDeferredStyle<DefaultStyleOptions, WebStyle<Theme>>((options, isConfigured) => {
+    const engine = createConfiguredEngine<Theme>(options)
+    // A style that was never configured, under a cache of another key, is the sign of a configure call
+    // that did not run in time: said once, in development. What `isDevelopment()` reads is written out
+    // in front of it, so that a bundler that writes in production for `process.env.NODE_ENV` leaves
+    // the watch and its text out of the bundle.
+    if (
+      !isConfigured &&
+      typeof process === 'object' &&
+      process.env != null &&
+      process.env.NODE_ENV !== 'production' &&
+      isDevelopment()
+    ) {
+      watchProvidedCaches(engine)
     }
-    return bound
-  }
+    return bindEngine(engine, options, contexts)
+  })
 
   // The contexts are those of the prefix it will have, for a provider of the server build of that prefix,
   // which may render before the style is first used: the prefix is read from the options until then.
   claimPrefixStyle(() => {
-    const pending = configuration.read()
+    const pending = readOptions()
     return (
-      bound?.cache.prefix ??
+      peekStyle()?.cache.prefix ??
       pending.engine?.cache.prefix ??
       pending.cache?.prefix ??
       pending.prefix ??
@@ -108,66 +85,22 @@ export function createDefaultStyle() {
    * anywhere else the first call wins.
    */
   function configure(options: DefaultStyleOptions): void {
-    configuration.set(options)
+    set(options)
   }
 
   // `styled(...)(...)` makes a stand-in, so a module can define components before `configure` is called:
   // the real component is made through the engine's own `styled` when it first renders.
-  const styled = createDefaultStyled(
-    () => getStyle().styled,
-    () => version
-  )
+  const styled = createDefaultStyled(() => getStyle().styled, readVersion)
 
-  // A sheet is made on first read, so a module can create one before `configure` is called: an object
-  // sheet is its entries, made when a key is read; a sheet of a function of the theme is a stand-in whose
-  // handles (`sheet.card`) can be read at once and whose entries are made when it is resolved.
-  const StyleSheet: WebStyle<Theme>['StyleSheet'] = {
-    create: ((styles: Record<string, WebStyleObject> | ((theme: Theme) => never)) =>
-      typeof styles === 'function'
-        ? createDeferredThemedSheet(
-            () =>
-              getStyle().StyleSheet.create(styles) as unknown as {
-                resolve(theme?: unknown): object
-              },
-            ['resolve'],
-            (standIn) => ({
-              readEntry: (key) =>
-                (getStyle().useStyle(standIn as never) as Record<string, unknown>)[key],
-            })
-          )
-        : createDeferredRecord(styles, () =>
-            getStyle().StyleSheet.create(styles)
-          )) as WebStyle<Theme>['StyleSheet']['create'],
-  }
-
-  const useStyle = ((sheet: never) => getStyle().useStyle(sheet)) as WebStyle<Theme>['useStyle']
-
-  const useStyleValue: WebStyle<Theme>['useStyleValue'] = (initial, unit) =>
-    getStyle().useStyleValue(initial, unit)
-
-  function useTheme(): Theme {
-    return getStyle().useTheme()
-  }
+  const useStyle = forward('useStyle')
+  const useTheme = forward('useTheme')
 
   // Over the hooks above, which bind the style in the wrapper's render: wrapping a component leaves
   // `configure` open.
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
-  function ThemeProvider(props: WebThemeProviderProps<Theme>) {
-    return getStyle().ThemeProvider(props)
-  }
-
-  function Global(props: GlobalProps<Theme>) {
-    return getStyle().Global(props)
-  }
-
-  function ThemeScope(props: ThemeScopeProps) {
-    return getStyle().ThemeScope(props)
-  }
-
-  function useThemeClass(): string | undefined {
-    return getStyle().useThemeClass()
-  }
+  // A sheet is made on first read, so a module can create one before `configure` is called.
+  const StyleSheet: WebStyle<Theme>['StyleSheet'] = { create: createSheet(['resolve'], {}) }
 
   return {
     configure,
@@ -176,26 +109,22 @@ export function createDefaultStyle() {
     StyleSheet,
     useStyle,
     withStyle: withStyle as WebStyle<Theme>['withStyle'],
-    useStyleValue,
+    useStyleValue: forward('useStyleValue'),
     useTheme,
     withTheme: withTheme as WebStyle<Theme>['withTheme'],
-    ThemeProvider,
-    ThemeScope,
-    useThemeClass,
+    ThemeProvider: forward('ThemeProvider'),
+    ThemeScope: forward('ThemeScope'),
+    useThemeClass: forward('useThemeClass'),
     ThemeContext: contexts.ThemeContext,
-    apply: ((...entries) => getStyle().apply(...entries)) as WebStyle<Theme>['apply'],
+    apply: forward('apply'),
     // The entry is made on first use, so a module can call it before `configure`.
-    css: ((...args: unknown[]) =>
-      createDeferredObject(() =>
-        (getStyle().css as (...all: unknown[]) => object)(...args)
-      )) as WebStyle<Theme>['css'],
-    when: ((theme, colorScheme) => getStyle().when(theme, colorScheme)) as WebStyle<Theme>['when'],
-    whenScheme: ((scheme) => getStyle().whenScheme(scheme)) as WebStyle<Theme>['whenScheme'],
-    themeClass: ((theme, colorScheme) =>
-      getStyle().themeClass(theme, colorScheme)) as WebStyle<Theme>['themeClass'],
+    css,
+    when: forward('when'),
+    whenScheme: forward('whenScheme'),
+    themeClass: forward('themeClass'),
     // They need no engine, so a module can call them before `configure`.
     keyframes: keyframes as WebStyle<Theme>['keyframes'],
     globalStyles: globalStyles as WebStyle<Theme>['globalStyles'],
-    Global,
+    Global: forward('Global'),
   }
 }

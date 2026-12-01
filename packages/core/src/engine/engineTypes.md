@@ -4,7 +4,8 @@
 
 Declares the types of the engine: `Engine<T>`, the object a binding builds on; `Styler`, what `createStyler`
 makes for one component; `ThemeText`, the variables of a theme as text; `BindingOptions`, the options of a
-binding's `createStyle`; and, for the parts of the engine, `EngineFamily` and `FamilyTokens`. It holds no
+binding's `createStyle`; `ThemeScopeValue`, the wrapper of a nested theme provider, and `MediaQueryOptions`, the
+options of `useMediaQuery`, which React Native and the umbrella declared each for itself; and, for the parts of the engine, `EngineFamily` and `FamilyTokens`. It holds no
 value and no code.
 
 ## Why it exists

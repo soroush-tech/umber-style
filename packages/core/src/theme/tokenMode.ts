@@ -1,3 +1,4 @@
+import { isPlainObject } from './isPlainObject'
 import type { TokenMode } from './tokens'
 
 /** A mode by its current name: `reference`, `inline` and `raw` are read as `fallback`, `val` and `asIs`. */
@@ -31,13 +32,6 @@ export function toCurrentMode(mode: TokenMode): CurrentMode {
 /** Whether `value` is the name of a mode, current or old. */
 export function isModeName(value: unknown): value is TokenMode {
   return typeof value === 'string' && MODE_NAMES.has(value)
-}
-
-/** Whether `value` is an object made by a literal, or with no prototype. */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
 }
 
 /** Whether `value` is an array or an object made by a literal: what a theme is walked into. */

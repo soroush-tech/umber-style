@@ -1,5 +1,6 @@
 import { createComponentSelector, readStyleArguments } from './css'
 import { createStyleList } from '../sheet'
+import { isStyledTag, joinTargets } from './styledParts'
 import { createThemedSheet, type ThemedSheetOptions } from '../sheet'
 import type { StyleInput, StylerOptions } from '../types'
 
@@ -100,11 +101,6 @@ interface StyledStatics {
 /** The name of a static, and the others the same code reads. */
 const STYLED_STATICS = ['_styles', '_tag', '_shouldForwardProp', '_target'] as const
 
-/** Whether `tag` is a styled component of any binding: a function that has `_styles`. */
-function isStyledTag(tag: unknown): tag is StyledStatics {
-  return typeof tag === 'function' && '_styles' in tag
-}
-
 /**
  * The statics a styled component has, from what was given at its definition, with no engine: the tag
  * and the shouldForwardProp of the component it wraps unless the options give their own, the targets
@@ -117,7 +113,7 @@ function readDefinedStatics({ tag, options = {}, args }: StyledDefinition): Styl
     _styles: createStyleList(options, readStyleArguments(args), inner?._styles),
     _tag: inner?._tag ?? tag,
     _shouldForwardProp: options.shouldForwardProp ?? inner?._shouldForwardProp,
-    _target: [inner?._target, options.target].filter(Boolean).join(' ') || undefined,
+    _target: joinTargets(inner?._target, options.target),
   }
 }
 

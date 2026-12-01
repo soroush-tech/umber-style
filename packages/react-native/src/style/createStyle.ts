@@ -5,7 +5,7 @@ import {
   createLazyRecord,
   createSchemeKey,
   createThemedSheet,
-  EMPTY_THEME,
+  readThemeOrEmpty,
   readStaticTemplate,
   rejectFunctions,
   rejectThemedEntries,
@@ -30,7 +30,7 @@ import type {
 import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from '../native'
 import { createStyled } from '../styled'
 import { platformStyleSheet } from '../native'
-import { collectKeys, toNativeStyle, type NativeSettings, type StyleKeys } from '../styled'
+import { collectKeys, NO_KEYS, toNativeStyle, type NativeSettings, type StyleKeys } from '../styled'
 import { DEFAULT_REM_BASE } from '../native'
 import { readMediaKey, readWindowState, useMediaKey } from '../window'
 import { warnAboutIgnoredOptions } from '../window'
@@ -62,7 +62,6 @@ interface RegisteredSheet<S extends NativeSheetStyles> {
 }
 
 const NO_QUERIES: readonly string[] = []
-const NO_KEYS: StyleKeys = { isConditional: false, hasScheme: false, queries: [], states: [] }
 
 /** The name of the sheet entry `key` in the development warnings. */
 const toEntryName = (key: string) => `sheet entry "${key}"`
@@ -198,7 +197,7 @@ export function bindHolder<T extends object>(
   const { remBase = DEFAULT_REM_BASE, lengthKeys = DEFAULT_LENGTH_KEYS, animated } = options
   warnAboutIgnoredOptions(options)
   // Steps that are a function of the theme are resolved against the base theme as it was given.
-  const motion = animated?.bind({ remBase, readTheme: () => holder.baseTheme ?? EMPTY_THEME })
+  const motion = animated?.bind({ remBase, readTheme: () => readThemeOrEmpty(holder.baseTheme) })
   const base: SheetSettings = { remBase, motion }
   const { ThemeContext, ThemeValueProvider, useTheme, useCondition } = createThemeValue(
     holder,

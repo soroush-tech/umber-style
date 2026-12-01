@@ -8,6 +8,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | `defineTheme.ts`   | `defineTheme`: makes the token modes of a theme part of it.                                        |
 | `documentNonce.ts` | The nonce of a page in the browser, read from a style or a script element.                         |
+| `isPlainObject.ts` | Whether a value is a plain object: made by a literal, or with no prototype.                        |
 | `liveValue.ts`     | The engine side of `useStyleValue`: a value read through a variable and the rule that declares it. |
 | `mergeDeep.ts`     | `mergeDeep(base, override)`: an override laid over a base, never changing either.                  |
 | `registered.ts`    | The `@property` rule of a token a theme registers.                                                 |

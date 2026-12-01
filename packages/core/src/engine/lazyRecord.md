@@ -14,7 +14,7 @@ A sheet or a default style is defined at module level, before the engine it need
 `configure` is called) or before a platform call may run. The helpers let the names exist now and the work
 happen later. Without them a module that defines a style would force an engine at import time. `createEngine.ts`
 uses `createLazyRecord` for the entries of a sheet, `../internal.ts` exports all three, and
-`packages/react/src/style/defaultStyle.ts` and `packages/react/src/style/defaultStyle.server.ts` use `createDeferredRecord` and
+`deferredStyle.ts`, which the default style of every binding uses, calls `createDeferredRecord` and
 `createDeferredObject`.
 
 ## The logic

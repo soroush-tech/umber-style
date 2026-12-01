@@ -10,17 +10,15 @@ import {
   type InjectionKey,
   type PropType,
 } from 'vue'
-import { type ColorScheme, type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
-import { EMPTY_THEME, mergeTheme, resolveThemeInput } from '@umber-style/core/internal'
+import { type ColorScheme, type Engine, type ThemeInput } from '@umber-style/core'
+import {
+  createScopeClassName,
+  mergeTheme,
+  readThemeOrEmpty,
+  resolveThemeInput,
+  type ThemeScopeValue,
+} from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
-
-/** The wrapper of a nested provider: its element and its class string, which `ThemeScope` repeats. */
-export interface ThemeScopeValue {
-  /** The element of the wrapper. */
-  readonly as: string
-  /** The class string of the wrapper: its theme class and markers. */
-  readonly className: string
-}
 
 /**
  * What the providers of one style give below them: the real theme, its view (references for tokens,
@@ -98,7 +96,7 @@ export function createThemeProvider<T extends object>(baseEngine: Engine<T>, key
       const given = computed(() =>
         resolveThemeInput(
           props.theme as ThemeInput<T>,
-          readOuter() ?? (EMPTY_THEME as T),
+          readThemeOrEmpty(readOuter()),
           baseEngine.guardTheme
         )
       )
@@ -110,12 +108,9 @@ export function createThemeProvider<T extends object>(baseEngine: Engine<T>, key
       const nested = computed(() =>
         isNested ? mergeTheme(above?.value, given.value) : above?.value
       )
-      const classes = computed(() => {
-        const own = engine.themeClass(given.value, props.colorScheme)
-        const full = engine.themeId(nested.value as DeepPartial<T>, props.colorScheme)
-        const names = [own, own.startsWith(`${full} `) ? '' : full, engine.scopeClass()]
-        return names.filter(Boolean).join(' ')
-      })
+      const classes = computed(() =>
+        createScopeClassName(engine, given.value, nested.value as never, props.colorScheme)
+      )
       provide(keys.engine, engine)
       provide(keys.theme, merged)
       provide(keys.nested, nested)

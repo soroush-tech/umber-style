@@ -41,6 +41,10 @@ flowchart TD
   reuse --> forward["forward the call"]
 ```
 
+## What stays here
+
+The machinery that the four default styles share (the options and the rule for a second `configure`, the bind on first use, the `version`, the forwarding of each member by name and the deferred `StyleSheet.create` and `css`) is `createDeferredStyle` of the core (`packages/core/src/engine/deferredStyle.ts`), and the engine of the options is `createConfiguredEngine`. This file keeps what only the server components build has: `bindEngine(engine)` of `createStyle.server`, `readTheme` (the same function as `useTheme`), `withTheme` and `withStyle`, the `styled` stand-in (`defaultStyled.ts`) and sheets whose handles hold `null` (`isMerged`).
+
 ## The data
 
 `DefaultStyleOptions` (`../types.ts`): engine options, `hasServerStyleElements` (ignored here: this build always
@@ -64,7 +68,7 @@ both builds (`defaultStyle.shared.test.tsx`).
 
 ## Decisions
 
-- It repeats the structure of `defaultStyle.ts` instead of sharing it. The code does not record a reason.
+- It shares the machinery of `defaultStyle.ts` through `createDeferredStyle` of the core, and keeps only its adapter.
 - `serverTheme` and `theme` are one engine base theme here, and the same one the client build reads.
 
 ## Limits

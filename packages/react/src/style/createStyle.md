@@ -49,6 +49,7 @@ flowchart TD
 
 - `StyleOptions`: engine options plus `hasServerStyleElements` (default true).
 - A themed sheet is resolved against the view in `useStyle`; an object sheet is its own entries.
+- `StyleSheet.create` is `createSheetCreator` of the core (`packages/core/src/engine/styleParts.ts`), given the type of `WebStyle<T>['StyleSheet']['create']`; `apply` is `applyEntries` of the core with the attribute `className`; `createStyle` makes its engine with `createStyleEngine`.
 - A themed sheet is returned wrapped by `createThemedSheet` (`packages/core/src/sheet/themedEntry.md`): each of its names is a
   handle. A styled component resolves one with this file's `useStyle(sheet)[key]` in its render. Its key
   is a getter that throws: a plain element of the client build that reads it gets the `TypeError` of a

@@ -13,7 +13,7 @@ A style with media keys depends on the window, and a component must render again
 but not on every pixel of a resize. The file turns "which queries match now" into a short string key and
 subscribes through `useSyncExternalStore`, so a component renders again only when the key changes.
 `../styled/styled.ts` and `../style/createStyle.ts` use the key to register one set of styles for each combination of matching
-queries; `../style/defaultStyle.ts` calls `useMediaMatch`; `index.ts` re-exports the `MediaQueryOptions` type.
+queries; `../style/defaultStyle.ts` calls `useMediaMatch`; `index.ts` re-exports the `MediaQueryOptions` type, which is the core's (`packages/core/src/engine/engineTypes.ts`), the one option type of `useMediaQuery` on every platform.
 
 ## The logic
 

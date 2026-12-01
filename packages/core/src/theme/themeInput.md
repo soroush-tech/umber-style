@@ -6,7 +6,8 @@ Defines what a theme provider is given and how it is merged. `ThemeInput<T>` is 
 or a function of the theme above that returns that. `resolveThemeInput(input, outer, guard?)` calls the
 function (with `outer` through `guard` when one is given) or returns the object. `mergeTheme(outer, given)` merges `given` over the theme above, or takes `given` as
 it is when there is none above; a `given` with the contents of one merged over the same theme above before
-gets the theme that merge made. `EMPTY_THEME` is a frozen empty object for where there is no theme.
+gets the theme that merge made. `EMPTY_THEME` is a frozen empty object for where there is no theme, and `readThemeOrEmpty(theme)` is the theme or
+that object, which the bindings read where no provider and no base theme is above.
 
 ## Why it exists
 

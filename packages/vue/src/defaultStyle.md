@@ -49,14 +49,18 @@ flowchart TD
   stand["ThemeProvider, ThemeScope, Global"] --> d3["stand-in components that render the real one after setup"]
 ```
 
+## What stays here
+
+The machinery that the four default styles share (the options and the rule for a second `configure`, the bind on first use, the `version`, the forwarding of each member by name and the deferred `StyleSheet.create` and `css`) is `createDeferredStyle` of the core (`packages/core/src/engine/deferredStyle.ts`), and the engine of the options is `createConfiguredEngine`. This file keeps what only Vue has: `bindEngine(engine)`, `styled` as a stand-in function that declares two parameters (so Vue gives it its context) and has `inheritAttrs: false`, `ThemeProvider`, `ThemeScope` and `Global` as `defineComponent` stand-ins that look up the real component in `setup`, and sheets whose handles hold `null` (`isMerged`).
+
 ## The data
 
 `DefaultStyleOptions` is `BindingOptions<Theme>` plus `serverTheme` and its deprecated alias `theme`. Vue has no
 server components, so either one is the base theme that components read with no provider above (the name is
 the React binding's, so one setup module runs on both); with both, `serverTheme` wins and a development
 build warns. The options are the shared configuration (`createConfiguration`: one for the program, read by every
-binding); `bound` is the style once made, and `version`
-counts the times it was dropped for other options.
+binding); the style once made, and the `version` that counts the times it was dropped for other options,
+are `createDeferredStyle`'s.
 
 ## What it guarantees
 

@@ -59,6 +59,7 @@ the root path is `''`. A whole theme that cannot cross gives `{}`.
 - An object with no prototype is copied, as only an object with `Object.prototype` crosses as it is.
 - The result for a theme object is made once (`WeakMap`), so a payload that names one theme in several
   places holds one object.
+- What is a plain object is `isPlainObject` of the core (`packages/core/src/theme/isPlainObject.ts`).
 - Only own enumerable members are read. A plain object with any other own member (`Reflect.ownKeys` is
   longer than its enumerable string keys) is copied, so the original, with its hidden members, never
   crosses: React's development build prints "Only plain objects can be passed to Client Components" for

@@ -32,6 +32,12 @@ and an app never does:
   (the rule for a second `configure`), `isSameConfiguration`, `pickServerTheme` (`./engine/configuration.ts`),
   `createLazyFunction`, `createLazyStyled`, `defineLazyStatics` and `createDeferredThemedSheet`
   (`./engine/lazyComponent.ts`);
+- what the default styles and the web styles of the bindings share (#51): `createDeferredStyle` and
+  `createConfiguredEngine` (`./engine/deferredStyle.ts`), `prepareStyled`, `forwardProps`, `addTarget` and
+  `isStyledTag` (`./engine/styledParts.ts`), `insertGlobalSets`, `createStyleEngine`, `createSheetCreator`,
+  `applyEntries` and `createScopeClassName` (`./engine/styleParts.ts`), `readThemeOrEmpty`
+  (`./theme/themeInput.ts`), `isPlainObject` (`./theme/isPlainObject.ts`), and the types `ThemeScopeValue`,
+  `MediaQueryOptions`, `StyledMarks`, `StyledPartsOptions` and `ConfiguredOptions`;
 - what the browser needs to read the `$modes` of a theme that crossed as plain data, and to send them with the
   token options: `readThemeModes` (`./theme/tokenMode.ts`);
 - `readSharedState` (`./state/sharedState.ts`) and `hashString` (`./text/hash.ts`).

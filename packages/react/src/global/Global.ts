@@ -7,6 +7,7 @@ import {
   type ReactElement,
 } from 'react'
 import type { Cache, Engine, GlobalRules } from '@umber-style/core'
+import { insertGlobalSets } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { readGlobalSets, useStyleRegistry, type StyleRegistryStore } from '../server'
 import type { GlobalProps } from '../types'
@@ -14,14 +15,6 @@ import type { GlobalProps } from '../types'
 /** What is released while nothing is written. */
 function releaseNothing(): void {
   // Nothing was written, so there is nothing to release.
-}
-
-/** Writes `sets` into the cache of `engine`, in order, as rules that a component rendered, and returns the function that releases them all. */
-function insertSets<T>(engine: Engine<T>, sets: readonly GlobalRules[]): () => void {
-  const releases = sets.map((set) => engine.cache.insertGlobal(set, { isRendered: true }))
-  return () => {
-    for (const release of releases) release()
-  }
 }
 
 /**
@@ -65,7 +58,7 @@ export function createGlobal<T>(
     const held = useRef(releaseNothing)
     useInsertionEffect(() => {
       const previous = held.current
-      held.current = insertSets(local, sets)
+      held.current = insertGlobalSets(local, sets)
       previous()
     }, [local, sets])
     useInsertionEffect(
@@ -76,7 +69,7 @@ export function createGlobal<T>(
       []
     )
     if (typeof document !== 'undefined') return null
-    insertSets(local, sets)
+    insertGlobalSets(local, sets)
     const elements = createServerElements(sets, cache, registry)
     return elements.length === 0 ? null : createElement(Fragment, null, ...elements)
   }

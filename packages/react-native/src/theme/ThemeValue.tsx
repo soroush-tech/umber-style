@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type Context, type ReactNode } from 'react'
 import { type ColorScheme, type ThemeInput } from '@umber-style/core'
-import { EMPTY_THEME, mergeTheme, resolveThemeInput } from '@umber-style/core/internal'
+import { mergeTheme, readThemeOrEmpty, resolveThemeInput } from '@umber-style/core/internal'
 import { readSchemeName, type NativeCondition } from '../state'
 import { guardTheme } from '../window'
 import type { NativeTheme } from '../native'
@@ -52,7 +52,7 @@ export function createThemeValue<T extends object>(
   }
 
   /** The theme where no provider is above: the base theme given by the app, or the empty theme. */
-  const readOwnTheme = () => holder.baseTheme ?? (EMPTY_THEME as T)
+  const readOwnTheme = () => readThemeOrEmpty(holder.baseTheme)
 
   function ThemeValueProvider({ theme, colorScheme, children }: ThemeValueProviderProps<T>) {
     const above = useContext(ThemeContext)
@@ -61,7 +61,7 @@ export function createThemeValue<T extends object>(
       above === undefined ? holder.baseTheme : (themeByNative.get(above) ?? (above as T))
     const outerScheme = useContext(ConditionContext)?.colorScheme
     const given = useMemo(
-      () => resolveThemeInput(theme, outer ?? (EMPTY_THEME as T), guardTheme),
+      () => resolveThemeInput(theme, readThemeOrEmpty(outer), guardTheme),
       [theme, outer]
     )
     const value = useMemo(() => toNative(mergeTheme(outer, given)), [outer, given])

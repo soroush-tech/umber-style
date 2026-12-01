@@ -20,7 +20,7 @@ provider. It is a wiring file: most members are members of the engine, or of the
 flowchart TD
   cs["createStyle(theme, options)"] --> eng{"options.engine?"}
   eng -->|"yes"| use["use it"]
-  eng -->|"no"| mk["createEngine(theme, options)"]
+  eng -->|"no"| mk["createEngine(theme, options): createStyleEngine of the core"]
   use --> gt{"engine has a given theme?"}
   mk --> gt
   gt -->|"no"| st["engine.setTheme(theme)"]
@@ -45,7 +45,7 @@ flowchart TD
 ## The data
 
 `readOwnTheme` is the theme where no provider is above: the base theme given on purpose, else the empty
-theme, never one that a provider gave the engine. `useThemeView(cache?)` returns the injected view of the
+theme (`readThemeOrEmpty` of the core), never one that a provider gave the engine. `useThemeView(cache?)` returns the injected view of the
 nearest provider; under a cache provider it builds a view of the engine over that cache from the injected real
 theme.
 
@@ -69,6 +69,7 @@ theme.
 
 - `createStyle` sets the theme on the engine only when the engine has none given, so an engine passed in
   with its own base theme is kept.
-- `create` is the engine's `createSheet`, a function sheet wrapped by `createThemedSheet`; the two overloads
-  type the object and function forms. `useStyle` is a constant of the closure, so that `create` can give
-  it to the handles.
+- `create` is `createSheetCreator` of the core (`packages/core/src/engine/styleParts.ts`): the engine's `createSheet`,
+  a function sheet wrapped by `createThemedSheet` with `isMerged`; it is given the type of `Style<T>['StyleSheet']['create']`,
+  which has the overloads. `useStyle` is a constant of the closure, so that `create` can give it to the handles.
+  `apply` is `applyEntries` of the core, with the attribute `class`.

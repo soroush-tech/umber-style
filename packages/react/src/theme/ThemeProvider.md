@@ -34,7 +34,7 @@ flowchart TD
   adopt --> merged["merged = mergeTheme(outer, given)"]
   above --> nestedTheme["nested = mergeTheme(above.nested, given) when nested, else above.nested"]
   nestedTheme --> classes
-  nested --> classes["own theme class, class of the nested themes merged (when not the own one), scope class, className"]
+  nested --> classes["createScopeClassName: own theme class, class of the nested themes merged (when not the own one), scope class, className"]
   merged --> contexts["Marks, Theme, View context providers"]
   classes --> contexts
   contexts --> place{"no CacheProvider, and hasServerStyleElements?"}

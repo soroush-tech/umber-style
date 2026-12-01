@@ -44,6 +44,10 @@ flowchart TD
   reuse --> forward["forward the call"]
 ```
 
+## What stays here
+
+The machinery that the four default styles share (the options and the rule for a second `configure`, the bind on first use, the `version`, the forwarding of each member by name and the deferred `StyleSheet.create` and `css`) is `createDeferredStyle` of the core (`packages/core/src/engine/deferredStyle.ts`), and the engine of the options is `createConfiguredEngine`. This file keeps what only the client build has: the theme contexts, made before the engine; the claim of the prefix and the holder of the base theme for the providers of the server build; the watch of the caches that a style never configured warns with, in development; `bindEngine(engine, options, contexts)`; `withTheme` and `withStyle`; and the `styled` stand-in (`defaultStyled.ts`).
+
 ## The data
 
 `DefaultStyleOptions`: engine options, `hasServerStyleElements`, `serverTheme` and `theme`, its deprecated
@@ -64,7 +68,7 @@ else `'css'`.
   `_shouldForwardProp`, `_target`) are getters that give what the definition was given and make nothing, and
   its `toString` is the selector of its `target` with no engine. Reading `styled.div` alone binds nothing either.
 - `StyleSheet.create` binds nothing: an object sheet is deferred (`createDeferredRecord`), a function sheet
-  is a stand-in with its handles (`createDeferredThemedSheet`), so `sheet.card` can be read at module
+  is a stand-in with its handles (`createDeferredThemedSheet`), both made by `createSheet` of `createDeferredStyle`, so `sheet.card` can be read at module
   level. A `css()` entry is deferred; `keyframes` and `globalStyles` need no engine and are the core's.
   `withTheme` and `withStyle` bind in the render of the wrapper.
 - What does bind when called: `getEngine()`, `useTheme`, `useStyle`, `ThemeProvider` and the other
@@ -98,6 +102,7 @@ else `'css'`.
   function in its own render, so the tree has no extra level and the hooks of the real component are the
   stand-in's. Rejected: binding at definition and throwing a clearer error later, which is what failed a
   Next.js build.
+- The forwarders are `forward(key)` of the core, which gives back the type of that member of `WebStyle<Theme>`, so no member is cast one by one. A forwarded function is named after its member. The order of two steps of the bind is not the one of before: the engine has its base theme before `watchProvidedCaches` wraps its `withCache`, which nothing reads between the two.
 - `serverTheme` is read by the client build too, so that one theme is the theme of anything with no provider,
   on the server and in the browser, and `useTheme()` of a client component with no provider is the one a
   server component reads. Rejected: leaving it to server components, which made the default theme of the

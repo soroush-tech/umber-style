@@ -4,8 +4,9 @@ Build: both (no hook, no context; the server guard lists it).
 
 ## What it does
 
-`prepareStyled(engine, tag, options, styles)` does what both `styled` builds share. It makes the engine's
-`Styler` for a component, and returns `{ styler, resolve, statics }`. `resolve(props, theme, canHold, cache)`
+`prepareStyled(engine, tag, options, styles)` does what both `styled` builds share. It prepares the component with
+`prepareStyled` of the core (`packages/core/src/engine/styledParts.ts`: the tag, the filter, the `target`, the `Styler` and
+the statics), and returns `{ styler, resolve, statics }`. `resolve(props, theme, canHold, cache)`
 gives `{ element, forwarded, className, isHeld, hold }` for one render: the element to render, the props that
 reach it, the class, whether the `style` prop holds a plain object, and the hold of the class made from it.
 
@@ -71,8 +72,8 @@ flowchart TD
 - `isHeld` depends on the props only, so a server and the browser agree on it: `styled.ts` renders a place
   after the element on both sides when it is true (the browser's `Hold`, `null` on a server). A plain object
   is an object that is not a sheet entry, the same test as `getHeldClass` of the core.
-- `isStyledComponent` is exported for `styled.ts`, which reads the `_tag` of a styled element below an
-  element to know whether a component is below it.
+- `styled.ts` reads the `_tag` of a styled element below an element with `isStyledTag` of the core, to know whether
+  a component is below it.
 
 ## Decisions
 

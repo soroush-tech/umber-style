@@ -1,4 +1,4 @@
-import { EMPTY_THEME, mergeTheme, resolveThemeInput } from './themeInput'
+import { EMPTY_THEME, mergeTheme, readThemeOrEmpty, resolveThemeInput } from './themeInput'
 
 describe('resolveThemeInput', () => {
   it('calls a function with the theme above, and gives an object as it is', () => {
@@ -83,5 +83,13 @@ describe('resolveThemeInput with a guard', () => {
     const given = { a: 5 }
     expect(resolveThemeInput(given, outer, guard)).toBe(given)
     expect(calls).toEqual([[outer, 'ThemeProvider']])
+  })
+})
+
+describe('readThemeOrEmpty', () => {
+  it('is the theme it is given, or the empty theme for none', () => {
+    const theme = { space: 1 }
+    expect(readThemeOrEmpty(theme)).toBe(theme)
+    expect(readThemeOrEmpty(undefined)).toBe(EMPTY_THEME)
   })
 })

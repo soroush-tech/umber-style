@@ -1,13 +1,10 @@
 import { useSyncExternalStore } from 'react'
+import type { MediaQueryOptions } from '@umber-style/core/internal'
 import { readMediaQuery, type WindowState } from './mediaQuery'
 import { platformAccessibility, platformAppearance, platformDimensions } from '../native'
 import { warnAboutQuery } from './warnStyle'
 
-/** The options of `useMediaQuery`. */
-export interface MediaQueryOptions {
-  /** The answer of a render to a string, where there is no window. Default false. */
-  defaultMatches?: boolean
-}
+export type { MediaQueryOptions }
 
 /**
  * Whether the system asks for reduced motion. The platform answers asynchronously, so this is false (no

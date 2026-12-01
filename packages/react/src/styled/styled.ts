@@ -7,9 +7,9 @@ import {
   type ReactNode,
 } from 'react'
 import { type Cache, type Engine } from '@umber-style/core'
-import { readStyleArguments, withTagShorthands } from '@umber-style/core/internal'
+import { isStyledTag, readStyleArguments, withTagShorthands } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import { isStyledComponent, prepareStyled } from './styledParts'
+import { prepareStyled } from './styledParts'
 import { useStyleRegistry, type StyleRegistryStore } from '../server'
 import type { Styled, StyledOptions } from '../types'
 
@@ -39,7 +39,7 @@ function hasComponent(node: unknown): boolean {
   if (Array.isArray(node)) return node.some(hasComponent)
   if (!isValidElement<{ as?: unknown; children?: unknown }>(node)) return true
   const { type, props } = node
-  const tag = isStyledComponent(type) ? type._tag : type
+  const tag = isStyledTag(type) ? type._tag : type
   if (typeof tag !== 'string' || (props.as !== undefined && typeof props.as !== 'string'))
     return true
   return hasComponent(props.children)

@@ -8,6 +8,7 @@ export {
   type LiveValue,
   writeLiveValue,
 } from './liveValue'
+export { isPlainObject } from './isPlainObject'
 export * from './mergeDeep'
 export { type RegisteredSyntax } from './registered'
 export { createThemeMemo } from './sameTheme'

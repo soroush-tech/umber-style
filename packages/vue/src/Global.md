@@ -37,8 +37,8 @@ an empty theme); under a cache provider, a view of the local engine over the inj
 
 ## The data
 
-`GlobalRules` sets have an `id`. `insertSets` calls `engine.cache.insertGlobal(set, { isRendered: true })` for
-each and returns one function that releases all. The server marker is the comment
+`GlobalRules` sets have an `id`. `insertGlobalSets` of the core (`packages/core/src/engine/styleParts.ts`) calls
+`engine.cache.insertGlobal(set, { isRendered: true })` for each and returns one function that releases all. The server marker is the comment
 `<!--<prefix>-global <ids>-->` (`createGlobalMarker`).
 
 ## What it guarantees

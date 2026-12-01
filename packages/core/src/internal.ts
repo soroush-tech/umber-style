@@ -31,27 +31,43 @@ export { createStyleSelector, findCache } from './cache'
 export { readSharedState } from './state'
 export { createThemeGuard, type ThemeGuard } from './dev'
 export {
+  addTarget,
+  applyEntries,
   type ComponentWrapperOptions,
   type Configuration,
   type ConfigurationHooks,
+  type ConfiguredOptions,
   createComponentSelector,
   createComponentWrappers,
   createConfiguration,
+  createConfiguredEngine,
   createCssEntry,
   createDeferredObject,
   createDeferredRecord,
+  createDeferredStyle,
   createDeferredThemedSheet,
   createLazyFunction,
   createLazyRecord,
   createLazyStyled,
+  createScopeClassName,
+  createSheetCreator,
+  createStyleEngine,
   defineLazyStatics,
+  forwardProps,
+  insertGlobalSets,
   isSameConfiguration,
+  isStyledTag,
   type LazyFunction,
+  type MediaQueryOptions,
   pickServerTheme,
+  prepareStyled,
   type PropsTaking,
   readStaticTemplate,
   readStyleArguments,
   rejectFunctions,
+  type StyledMarks,
+  type StyledPartsOptions,
+  type ThemeScopeValue,
   withTagShorthands,
   type WrapperOwnStatics,
 } from './engine'
@@ -76,4 +92,11 @@ export {
   toRgba,
 } from './style'
 export { hashString } from './text'
-export { EMPTY_THEME, mergeTheme, readThemeModes, resolveThemeInput } from './theme'
+export {
+  EMPTY_THEME,
+  isPlainObject,
+  mergeTheme,
+  readThemeModes,
+  readThemeOrEmpty,
+  resolveThemeInput,
+} from './theme'
