@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { expectTypeOf } from 'vitest'
 import { add, divide, multiply, negate, subtract } from './calc'
-import { createStyle } from './createStyle'
+import { createStyle } from '../style'
 import type { NativeSheetEntry, NativeStyleObject } from './nativeStyle'
 
 const theme = { palette: { primary: '#0000ff' }, space: [0, 4, 8] }

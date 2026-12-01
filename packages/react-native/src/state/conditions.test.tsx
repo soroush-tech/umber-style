@@ -2,8 +2,8 @@ import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { Appearance } from 'react-native'
 import { createNativeThemeKey, matchesCondition, readSchemeName } from './conditions'
-import { createStyle } from './createStyle'
-import { collectKeys, toNativeStyle } from './toNativeStyle'
+import { createStyle } from '../style'
+import { collectKeys, toNativeStyle } from '../styled'
 
 const base = { palette: { primary: '#0000ff' } }
 const dark = { palette: { primary: '#8888ff' } }

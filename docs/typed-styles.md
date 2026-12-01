@@ -222,7 +222,7 @@ styled(View)({ display: 'grid' })
 styled(View)({ padding: 8, paddng: 8 })
 ```
 
-(These are the cases of `packages/react-native/src/nativeStyle.test.tsx`, which `pnpm typecheck` compiles.)
+(These are the cases of `packages/react-native/src/native/nativeStyle.test.tsx`, which `pnpm typecheck` compiles.)
 
 The types come from the platform's own `ViewStyle`, `TextStyle` and `ImageStyle`, so `react-native` is a development dependency of the binding and a peer of your app. What the types cannot reject is warned about in development, once for each message:
 
@@ -296,7 +296,7 @@ const text: SheetStyleProp = 'x'
 
 `themed.b` is a handle, typed `ThemedEntry` ([Style sheets](style-sheets.md#a-sheet-of-the-theme-without-a-hook)). It carries its sheet's names, so a misspelt name is a type error, and it is not taken by `apply`, `css()`, `useStyle` or the `style` of a plain element.
 
-On React Native an entry of the binding is typed `NativeSheetEntry`: a native style with a mark that exists for the compiler only, which a plain object and a style of the platform's `StyleSheet.create` do not have; `StyleProp` still takes both. `S` is the kind of the component the prop is for, `ViewStyle`, `TextStyle` or `ImageStyle`, and picks the keys the entry is typed with; an entry of the binding has every key, so it fits every kind. From `packages/react-native/src/themedStyle.test.tsx`:
+On React Native an entry of the binding is typed `NativeSheetEntry`: a native style with a mark that exists for the compiler only, which a plain object and a style of the platform's `StyleSheet.create` do not have; `StyleProp` still takes both. `S` is the kind of the component the prop is for, `ViewStyle`, `TextStyle` or `ImageStyle`, and picks the keys the entry is typed with; an entry of the binding has every key, so it fits every kind. From `packages/react-native/src/theme/themedStyle.test.tsx`:
 
 ```tsx
 const object = StyleSheet.create({ box: { margin: 1 }, label: { fontSize: 12 } })

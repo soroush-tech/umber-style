@@ -11,7 +11,9 @@ const IMPORT_PATTERN = /(?:from|import)\s+'([^']+)'/g
 /** The file a relative import points to. */
 function resolveImport(from: string, specifier: string): string {
   const base = join(dirname(from), specifier)
-  return [`${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate)) as string
+  return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find((candidate) =>
+    existsSync(candidate)
+  ) as string
 }
 
 describe('the entry of @umber-style/react-native', () => {

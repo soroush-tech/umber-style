@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { createDefaultStyle } from './defaultStyle'
-import { resetForTests } from './testing'
+import { resetForTests } from '../testing'
 import { createStyle } from './createStyle'
 
 // The shape of the theme that these tests give the default style.

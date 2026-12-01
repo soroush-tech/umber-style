@@ -2,7 +2,7 @@
 // library, which throws when it is imported where its native part is not built in. The rest of the binding
 // never imports this file; an app turns it on by passing `animated` to `createStyle` or `configure`.
 import { createAnimatedComponent, css, cubicBezier, steps } from 'react-native-reanimated'
-import { createAnimatedDriver } from './animatedDriver'
+import { createAnimatedDriver } from './motion'
 import type { AnimatedDriver } from './types'
 
 /**

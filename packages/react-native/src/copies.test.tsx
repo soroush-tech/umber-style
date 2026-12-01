@@ -18,8 +18,8 @@ describe('two copies of the React Native binding', () => {
   })
 
   it('give two themes two keys, and match a key of one copy in the other', async () => {
-    const first = await loadCopy(() => import('./conditions'))
-    const second = await loadCopy(() => import('./conditions'))
+    const first = await loadCopy(() => import('./state'))
+    const second = await loadCopy(() => import('./state'))
     const darkKey = first.createNativeThemeKey(dark)
     const otherKey = second.createNativeThemeKey(other)
     expect(otherKey).not.toBe(darkKey)

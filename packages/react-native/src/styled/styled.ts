@@ -1,8 +1,8 @@
 import { createElement, type ElementType, type ReactNode } from 'react'
 import { type StateName } from '@umber-style/core'
 import { callCheckedStyle, rejectThemedEntries } from '@umber-style/core/internal'
-import { guardTheme, readStyleOwner } from './devGuard'
-import type { InteractionState, NativeCondition } from './conditions'
+import { guardTheme, readStyleOwner } from '../window'
+import type { InteractionState, NativeCondition } from '../state'
 import {
   createHeldHandlers,
   isHeldName,
@@ -11,10 +11,10 @@ import {
   useHeldStates,
   type HeldName,
   type HeldStates,
-} from './interaction'
-import type { NativeStyleInput, NativeStyleObject } from './nativeStyle'
-import { platformPressable, platformStyleSheet } from './platform'
-import type { WindowState } from './mediaQuery'
+} from '../state'
+import type { NativeStyleInput, NativeStyleObject } from '../native'
+import { platformPressable, platformStyleSheet } from '../native'
+import type { WindowState } from '../window'
 import {
   collectKeys,
   hasMotion,
@@ -22,10 +22,10 @@ import {
   type NativeSettings,
   type StyleKeys,
 } from './toNativeStyle'
-import { createThemedStyle, hasThemedEntry } from './themedStyle'
-import type { Motion, Styled, StyledOptions } from './types'
-import { warnAboutLateMotion, warnAboutUnheldState } from './warnStyle'
-import { readReducedMotion, readWindowState, useMediaKey } from './windowState'
+import { createThemedStyle, hasThemedEntry } from '../theme'
+import type { Motion, Styled, StyledOptions } from '../types'
+import { warnAboutLateMotion, warnAboutUnheldState } from '../window'
+import { readReducedMotion, readWindowState, useMediaKey } from '../window'
 
 type StyleResult = Record<string, never> | null | undefined | false
 type StyleFunction = (props: Record<string, unknown>) => StyleResult

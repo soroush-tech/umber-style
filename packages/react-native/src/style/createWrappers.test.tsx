@@ -1,10 +1,10 @@
 import { act, render } from '@testing-library/react'
 import { Component, createElement, createRef, type Ref } from 'react'
-import { platform } from '../vitest.react-native'
+import { platform } from '../../vitest.react-native'
 import { createStyle } from './createStyle'
 import { createDefaultStyle } from './defaultStyle'
-import type { NativeSheetEntry } from './nativeStyle'
-import type { NativeTheme } from './nativeTheme'
+import type { NativeSheetEntry } from '../native'
+import type { NativeTheme } from '../native'
 
 const theme = { palette: { primary: '#0000ff' }, space: [0, 4, 8] }
 const dark = { palette: { primary: '#8888ff' }, space: [0, 2, 4] }

@@ -1,5 +1,5 @@
 import { createElement, Fragment, type Context, type ReactElement } from 'react'
-import { createNativeThemeKey, type NativeCondition } from './conditions'
+import { createNativeThemeKey, type NativeCondition } from '../state'
 import { globalStyles, isThemedSheet, keyframes, type ThemedEntries } from '@umber-style/core'
 import {
   createLazyRecord,
@@ -11,8 +11,8 @@ import {
   rejectThemedEntries,
 } from '@umber-style/core/internal'
 import { createWrappers } from './createWrappers'
-import { guardTheme } from './devGuard'
-import { createThemeValue, type ThemeHolder } from './ThemeValue'
+import { guardTheme } from '../window'
+import { createThemeValue, type ThemeHolder } from '../theme'
 import type {
   GlobalProps,
   NativeStyle,
@@ -20,22 +20,22 @@ import type {
   StyleOptions,
   ThemeProviderProps,
   ThemeScopeProps,
-} from './types'
+} from '../types'
 import type {
   NativeObjectSheet,
   NativeSheetEntry,
   NativeSheetStyles,
   NativeStyleObject,
-} from './nativeStyle'
-import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from './nativeTheme'
-import { createStyled } from './styled'
-import { platformStyleSheet } from './platform'
-import { collectKeys, toNativeStyle, type NativeSettings, type StyleKeys } from './toNativeStyle'
-import { DEFAULT_REM_BASE } from './units'
-import { readMediaKey, readWindowState, useMediaKey } from './windowState'
-import { warnAboutIgnoredOptions } from './warnStyle'
+} from '../native'
+import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from '../native'
+import { createStyled } from '../styled'
+import { platformStyleSheet } from '../native'
+import { collectKeys, toNativeStyle, type NativeSettings, type StyleKeys } from '../styled'
+import { DEFAULT_REM_BASE } from '../native'
+import { readMediaKey, readWindowState, useMediaKey } from '../window'
+import { warnAboutIgnoredOptions } from '../window'
 
-export type { StyleOptions } from './types'
+export type { StyleOptions } from '../types'
 
 /** A sheet made from a function on React Native: its styles are registered with the platform once for each theme. */
 interface NativeSheet<S extends NativeSheetStyles, T> extends SheetDefinition<S, NativeSheetEntry> {

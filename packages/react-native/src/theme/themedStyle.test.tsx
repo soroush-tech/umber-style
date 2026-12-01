@@ -7,10 +7,10 @@ import {
   type ViewStyle,
 } from 'react-native'
 import type { ThemedEntry } from '@umber-style/core'
-import { platform } from '../vitest.react-native'
-import { createStyle } from './createStyle'
-import type { NativeSheetEntry } from './nativeStyle'
-import type { SheetStyleProp, StyleProp } from './types'
+import { platform } from '../../vitest.react-native'
+import { createStyle } from '../style'
+import type { NativeSheetEntry } from '../native'
+import type { SheetStyleProp, StyleProp } from '../types'
 
 const theme = { palette: { primary: '#0000ff' }, space: [0, 4, 8] }
 const dark = { palette: { primary: '#8888ff' }, space: [0, 2, 4] }

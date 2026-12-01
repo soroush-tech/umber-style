@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { expectTypeOf } from 'vitest'
-import { createDefaultStyle } from './defaultStyle'
+import { createDefaultStyle } from './style'
 
 declare module '@umber-style/core' {
   interface Theme {

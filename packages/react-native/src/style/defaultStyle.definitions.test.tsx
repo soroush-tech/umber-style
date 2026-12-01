@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { readThemedSource } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
-import { resetForTests } from './testing'
+import { resetForTests } from '../testing'
 
 // The shape of the theme that these tests give the default style.
 declare module '@umber-style/core' {

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { createCache, createMemorySheet } from '@umber-style/core'
-import { CacheProvider } from './index'
+import { CacheProvider } from '../index'
 
 describe('CacheProvider on React Native', () => {
   it('renders its children, so that one source runs on both platforms', () => {

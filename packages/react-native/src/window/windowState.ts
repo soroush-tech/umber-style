@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { readMediaQuery, type WindowState } from './mediaQuery'
-import { platformAccessibility, platformAppearance, platformDimensions } from './platform'
+import { platformAccessibility, platformAppearance, platformDimensions } from '../native'
 import { warnAboutQuery } from './warnStyle'
 
 /** The options of `useMediaQuery`. */

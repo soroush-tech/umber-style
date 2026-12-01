@@ -3,11 +3,11 @@ import { createElement, useState } from 'react'
 import { Pressable } from 'react-native'
 import { at, state } from '@umber-style/core'
 import { platform } from '../vitest.react-native'
-import { matchesCondition } from './conditions'
-import { createStyle } from './createStyle'
-import { createDefaultStyle } from './defaultStyle'
-import { collectKeys, toNativeStyle } from './toNativeStyle'
-import { warnAboutDroppedKey } from './warnStyle'
+import { matchesCondition } from './state'
+import { createStyle } from './style'
+import { createDefaultStyle } from './style'
+import { collectKeys, toNativeStyle } from './styled'
+import { warnAboutDroppedKey } from './window'
 
 const theme = { palette: { primary: '#0000ff' } }
 const dark = { palette: { primary: '#8888ff' } }

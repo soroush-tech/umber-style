@@ -1,7 +1,7 @@
 import type { KeyframesSteps } from '@umber-style/core'
 import { readTransform } from './motionText'
-import { isMotionKey, toNativeStyle } from './toNativeStyle'
-import { warnAboutMotion } from './warnStyle'
+import { isMotionKey, toNativeStyle } from '../styled'
+import { warnAboutMotion } from '../window'
 
 /** The steps of an animation as the animation library takes them: by offset (`'0%'` to `'100%'`), each a native style. */
 export type LibrarySteps = Record<string, Record<string, unknown>>

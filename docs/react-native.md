@@ -148,7 +148,7 @@ White space around the value is cut first, as the arithmetic helpers do. A value
 - **Length keys:** `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `top`, `right`, `bottom`, `left`, `start`, `end`, `inset` and its `Block` and `Inline` forms, `margin` and `padding` with every side and axis (`marginTop`, `paddingHorizontal`, `marginBlockStart`, ...), `gap`, `rowGap`, `columnGap`, `flexBasis`, `borderWidth` and every side of it, `borderRadius` and every corner of it, `outlineOffset`, `outlineWidth`, `shadowRadius`, `textShadowRadius`, `elevation`, `fontSize`, `letterSpacing` and `lineHeight`.
 - **Number keys:** `opacity`, `shadowOpacity`, `zIndex`, `flex`, `flexGrow`, `flexShrink` and `aspectRatio`.
 
-The lists are `LENGTH_KEYS` and `NUMBER_KEYS` in `packages/react-native/src/units.ts`; a type test checks them against the platform's view, text and image style types, so a key the platform adds or changes fails `pnpm typecheck`.
+The lists are `LENGTH_KEYS` and `NUMBER_KEYS` in `packages/react-native/src/native/units.ts`; a type test checks them against the platform's view, text and image style types, so a key the platform adds or changes fails `pnpm typecheck`.
 
 ### In the theme
 
@@ -506,7 +506,7 @@ Once for each distinct message, with the component's name, in development only:
 
 ## Handles of a sheet of the theme
 
-A styled component takes a handle of a sheet made from a function of the theme in `style`, as on the web ([Style sheets](style-sheets.md#a-sheet-of-the-theme-without-a-hook)). From `packages/react-native/src/themedStyle.test.tsx`:
+A styled component takes a handle of a sheet made from a function of the theme in `style`, as on the web ([Style sheets](style-sheets.md#a-sheet-of-the-theme-without-a-hook)). From `packages/react-native/src/theme/themedStyle.test.tsx`:
 
 ```tsx
 const wide: string = '@media (min-width: 600px)'
@@ -568,7 +568,7 @@ export const ThemedCard = withTheme(withStyle(sheet)(Card))
 ```
 
 - `theme` is the real theme of the nearest provider, with the lengths as numbers (`NativeTheme<T>`), as `useTheme()` gives it.
-- `styles` holds the registered style objects that `useStyle(sheet)` gives, the same objects. Since the wrapper calls `useStyle`, it follows what the hook follows: the providers for a `when()` key, the window for a media key and the system color scheme for a `whenScheme()` key. In `packages/react-native/src/createWrappers.test.tsx` a class component given `withStyle` of a sheet with a media key, a `when()` key and a `whenScheme()` key gets `{ padding: 2 }` under the dark provider at 400 by 800, `{ padding: 4 }` after a resize to 800 by 400, and the margin of its `whenScheme('dark')` key once the system turns dark.
+- `styles` holds the registered style objects that `useStyle(sheet)` gives, the same objects. Since the wrapper calls `useStyle`, it follows what the hook follows: the providers for a `when()` key, the window for a media key and the system color scheme for a `whenScheme()` key. In `packages/react-native/src/style/createWrappers.test.tsx` a class component given `withStyle` of a sheet with a media key, a `when()` key and a `whenScheme()` key gets `{ padding: 2 }` under the dark provider at 400 by 800, `{ padding: 4 }` after a resize to 800 by 400, and the margin of its `whenScheme('dark')` key once the system turns dark.
 - The wrapper takes the props of the component without `theme` (or `styles`), forwards `ref` (React 19: a prop), keeps the statics that are not React's own, and is named `withTheme(Card)` or `withStyle(Card)`. The types are those of the web: a `theme` or `styles` prop on the wrapper, a component whose `theme` is of another type, and a `styles` that names an entry the sheet does not have are type errors.
 
 ## Development warnings
@@ -612,7 +612,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 - Only a styled component is wrapped and watches reduced motion. A sheet entry with animation keys (`useStyle`, `StyleSheet.create`) is translated, but it animates only on a component the library animates, and reduced motion is not applied to it.
 - A component that starts animating only through a function style mounts again once, when it starts; a `Pressable` that animates only through a function style, or that is given a function `style` prop while it animates, does not report its press to the binding (its `pressed` follows the prop).
 - `linear(...)` easings are not read (dropped with a warning). `none` in a list of animation names is left out, so the other lists no longer line up with the names after it.
-- The list of properties the library animates (`ANIMATED_KEYS` in `packages/react-native/src/motionSteps.ts`) is copied from 4.8.0; a property it adds later is dropped from a step until the list follows.
+- The list of properties the library animates (`ANIMATED_KEYS` in `packages/react-native/src/motion/motionSteps.ts`) is copied from 4.8.0; a property it adds later is dropped from a step until the list follows.
 - A transform written as text is checked in a step only: in the plain style of a component that animates it is passed as it is, and 4.7 throws for text it cannot read.
 - **The state keys were seen on an iPhone for `pressed` and `disabled` only.** In the example app in Expo Go, a button built on `Pressable` faded while held and a disabled one stayed faint. The tests use a stand-in `Pressable` with the contract of `Pressable.js` of React Native 0.88.1 (its state, `shouldUpdatePressed`, the function `style`, `memo`), which does not model Pressability's timing (the 130 ms, the press area). Android, hover with the pointer-event flag on, focus with a hardware keyboard on Android, and full keyboard access on iOS were not observed.
 - `hovered` does nothing on a default iOS or Android build: React Native does not call `onHoverIn` there (`Pressability.js`: the mouse handlers are `null` on both, and the pointer-event path is behind a flag that is off by default). It applies where the platform reports hover: a desktop or web target, or an app that turns the flag on.

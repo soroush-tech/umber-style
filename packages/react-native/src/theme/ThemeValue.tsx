@@ -3,9 +3,9 @@
 import { createContext, useContext, useMemo, type Context, type ReactNode } from 'react'
 import { type ColorScheme, type ThemeInput } from '@umber-style/core'
 import { EMPTY_THEME, mergeTheme, resolveThemeInput } from '@umber-style/core/internal'
-import { readSchemeName, type NativeCondition } from './conditions'
-import { guardTheme } from './devGuard'
-import type { NativeTheme } from './nativeTheme'
+import { readSchemeName, type NativeCondition } from '../state'
+import { guardTheme } from '../window'
+import type { NativeTheme } from '../native'
 
 /** The props of the provider that `createThemeValue` makes, which `ThemeProvider` renders. */
 export interface ThemeValueProviderProps<T> {

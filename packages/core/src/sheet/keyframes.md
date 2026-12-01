@@ -7,7 +7,7 @@ is written to a sheet then. The rest of the file lets the cache use the registry
 `createKeyframesRule` (the `@keyframes` text of a name) and `findAnimationNames` (which registered names the
 `animation` and `animation-name` declarations of some compiled rules use). `readKeyframesSteps` gives the
 steps of a name as they were registered, for a platform that runs an animation from its steps and writes no
-rule: the animated entry of the React Native binding (`packages/react-native/src/motionSteps.ts`).
+rule: the animated entry of the React Native binding (`packages/react-native/src/motion/motionSteps.ts`).
 
 ## Why it exists
 

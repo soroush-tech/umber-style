@@ -1,8 +1,8 @@
 import { createElement, type ElementType } from 'react'
 import { readThemedSource, type ThemedSource } from '@umber-style/core/internal'
-import type { NativeCondition } from './conditions'
-import type { NativeStyleObject } from './nativeStyle'
-import { useMediaKey } from './windowState'
+import type { NativeCondition } from '../state'
+import type { NativeStyleObject } from '../native'
+import { useMediaKey } from '../window'
 
 /** What a sheet made from a function of the theme has on React Native, for the handles read from it. */
 interface HandleSheet {

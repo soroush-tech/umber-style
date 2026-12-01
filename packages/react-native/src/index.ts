@@ -1,5 +1,5 @@
 import { readSharedState } from '@umber-style/core/internal'
-import { createDefaultStyle } from './defaultStyle'
+import { createDefaultStyle } from './style'
 
 // One default style for every copy of the binding in the program, so that a component of one copy reads
 // the provider of another.
@@ -45,12 +45,28 @@ export {
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
-export { CacheProvider } from './CacheProvider'
-export * from './alpha'
-export * from './calc'
-export { createStyle } from './createStyle'
-export * from './defaultStyle'
-export * from './nativeStyle'
-export type { NativeLength, NativeTheme } from './nativeTheme'
+export {
+  add,
+  alpha,
+  divide,
+  multiply,
+  negate,
+  subtract,
+  type NativeLength,
+  type NativeMotionStyle,
+  type NativeObjectSheet,
+  type NativeSheetEntry,
+  type NativeSheetInput,
+  type NativeSheetMark,
+  type NativeSheetStyles,
+  type NativeStyleFunction,
+  type NativeStyleInput,
+  type NativeStyleObject,
+  type NativeStyleResult,
+  type NativeTheme,
+  type Operand,
+  type Percent,
+} from './native'
+export { CacheProvider, createDefaultStyle, createStyle, type DefaultStyleOptions } from './style'
 export * from './types'
-export type { MediaQueryOptions } from './windowState'
+export type { MediaQueryOptions } from './window'

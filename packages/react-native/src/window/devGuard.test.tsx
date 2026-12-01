@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { keyframes } from '@umber-style/core'
-import { animated } from './animated'
-import { createStyle } from './createStyle'
+import { animated } from '../animated'
+import { createStyle } from '../style'
 import { guardTheme, readStyleOwner } from './devGuard'
-import { toNativeStyle } from './toNativeStyle'
+import { toNativeStyle } from '../styled'
 
 const theme = { palette: { primary: '#0000ff', text: '#111111' }, space: [0, 4, 8] }
 type AppTheme = typeof theme

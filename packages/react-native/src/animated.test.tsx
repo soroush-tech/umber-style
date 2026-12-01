@@ -5,9 +5,9 @@ import * as library from 'react-native-reanimated'
 import { at, keyframes, state } from '@umber-style/core'
 import { platform } from '../vitest.react-native'
 import { animated } from './animated'
-import { createStyle } from './createStyle'
-import { createDefaultStyle } from './defaultStyle'
-import { toNativeStyle } from './toNativeStyle'
+import { createStyle } from './style'
+import { createDefaultStyle } from './style'
+import { toNativeStyle } from './styled'
 
 // The library's official mock (`react-native-reanimated/mock`, see vitest.config.ts), with a spy on the one
 // function whose calls the tests count. The mock's `createAnimatedComponent` returns the component itself.

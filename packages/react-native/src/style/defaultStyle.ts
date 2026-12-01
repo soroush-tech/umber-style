@@ -8,13 +8,13 @@ import {
   createLazyFunction,
   pickServerTheme,
 } from '@umber-style/core/internal'
-import type { NativeStyleObject } from './nativeStyle'
+import type { NativeStyleObject } from '../native'
 import { bindHolder } from './createStyle'
 import { createWrappers } from './createWrappers'
-import type { ThemeHolder } from './ThemeValue'
-import type { NativeTheme } from './nativeTheme'
-import { platformStyleSheet } from './platform'
-import { assertNativeTag } from './styled'
+import type { ThemeHolder } from '../theme'
+import type { NativeTheme } from '../native'
+import { platformStyleSheet } from '../native'
+import { assertNativeTag } from '../styled'
 import type {
   GlobalProps,
   NativeStyle,
@@ -23,9 +23,9 @@ import type {
   StyleOptions,
   ThemeProviderProps,
   ThemeScopeProps,
-} from './types'
-import { DEFAULT_REM_BASE } from './units'
-import { useMediaMatch, type MediaQueryOptions } from './windowState'
+} from '../types'
+import { DEFAULT_REM_BASE } from '../native'
+import { useMediaMatch, type MediaQueryOptions } from '../window'
 
 /** The options of `configure()`: those of `createStyle` for the default style, and its base theme. */
 export interface DefaultStyleOptions extends StyleOptions<Theme> {

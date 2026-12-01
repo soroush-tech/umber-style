@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { EMPTY_THEME } from '@umber-style/core/internal'
-import type { NativeTheme } from './nativeTheme'
+import type { NativeTheme } from '../native'
 import { createThemeValue } from './ThemeValue'
 
 const base = { a: { b: 1, c: 2 } }

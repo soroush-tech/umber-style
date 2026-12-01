@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import isPropValid from '@umber-style/is-prop-valid/react-native'
-import { createStyle } from './createStyle'
+import { createStyle } from './style'
 
 // The React Native example of docs/prop-filters.md, with a stand-in for View that records its props: the
 // binding forwards every prop by default, and the entry is given as shouldForwardProp.
