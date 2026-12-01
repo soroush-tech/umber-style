@@ -44,6 +44,7 @@ flowchart LR
 - The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => Theme`, `styled: Styled<Theme>`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`tokens.md` of the core).
 - `readTheme` is the same function as `useTheme`: a server component calls it without the name of a hook.
 - The shared-state key is not the client's, so one program may hold both builds.
+- Every folder has two indexes, `index.ts` for the client build and `index.server.ts` for this one, and this entry reaches the folders only through `style/index.server.ts`: a folder's `index.ts` names files that call a hook or make a context, and an import of it would load them in the server build. `serverGuard.test.ts` fails when a file of this build imports an `index.ts`.
 
 ## Limits
 

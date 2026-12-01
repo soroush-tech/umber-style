@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import type * as React from 'react'
 import { prepareBuiltPackages } from '../../../bench/src/built'
 import type * as ServerBinding from '../src/index.server'
-import type { CacheFunction } from '../src/serverContext'
+import type { CacheFunction } from '../src/server/serverContext'
 import type * as ResolveTree from '../src/vitest.resolveTree'
 import { createFixtures, theme, type BenchStyle } from './fixtures'
 

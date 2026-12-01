@@ -11,6 +11,8 @@ const config: NextConfig = {
   ],
   // The production build is what the tests run against.
   reactStrictMode: true,
+  // Next writes an AGENTS.md of its own into the app in development.
+  agentRules: false,
 }
 
 export default config

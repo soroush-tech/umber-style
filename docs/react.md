@@ -189,7 +189,7 @@ The outermost provider (no provider of its engine above it in the page, of eithe
 
 ## Class components: `withTheme` and `withStyle`
 
-A class component cannot call a hook. `withTheme(Component)` renders `Component` with `theme` set to `useTheme()`, and `withStyle(sheet)(Component)` renders it with `styles` set to `useStyle(sheet)`: the wrapper is a function component that calls the hook in its own render. From `packages/react/src/wrappers.types.test.tsx`, which compiles it and renders it:
+A class component cannot call a hook. `withTheme(Component)` renders `Component` with `theme` set to `useTheme()`, and `withStyle(sheet)(Component)` renders it with `styles` set to `useStyle(sheet)`: the wrapper is a function component that calls the hook in its own render. From `packages/react/src/styled/wrappers.types.test.tsx`, which compiles it and renders it:
 
 ```tsx
 import { Component } from 'react'

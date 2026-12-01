@@ -430,7 +430,7 @@ compileRules('.x', {
 // '.x:disabled,.x[aria-disabled="true"]{opacity:0.4;}'
 ```
 
-No script runs for them, server rendering and extraction write the same CSS, and a state key nests and combines with `when()`, `whenScheme()`, media keys, selectors and other state keys as the selector would: `at(state('pressed'), { ...at(state('disabled'), { opacity: 0.2 }) })` is `:active:disabled, :active[aria-disabled="true"]`. In Chromium each key changes the computed style (`packages/react/src/states.browser.test.tsx`): hover, a pointer held down, keyboard focus and not the focus a click gives, the `disabled` attribute and `aria-disabled="true"`.
+No script runs for them, server rendering and extraction write the same CSS, and a state key nests and combines with `when()`, `whenScheme()`, media keys, selectors and other state keys as the selector would: `at(state('pressed'), { ...at(state('disabled'), { opacity: 0.2 }) })` is `:active:disabled, :active[aria-disabled="true"]`. In Chromium each key changes the computed style (`packages/react/src/style/states.browser.test.tsx`): hover, a pointer held down, keyboard focus and not the focus a click gives, the `disabled` attribute and `aria-disabled="true"`.
 
 **On React Native** each key is a condition that the binding evaluates when the component renders, as it does for `when()` and a media key. A `Pressable` needs nothing more; another component is told the state through the props `pressed`, `hovered` and `focused`. How each state is learned, and what it costs, is in [React Native](react-native.md#interaction-states). A change of state can be animated on both platforms with a `transition` (`transition: 'opacity 150ms ease-out'` next to the state key): the web's CSS runs it, and React Native runs it with the animated entry, see [Transitions and state keys](react-native.md#transitions-and-state-keys).
 
@@ -509,7 +509,7 @@ function Slider() {
 }
 ```
 
-`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
+`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/hooks/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
 
 The two differences from `useState`:
 

@@ -13,7 +13,7 @@ import type {
   JSX,
 } from 'react'
 import { expectTypeOf } from 'vitest'
-import { createStyle } from './createStyle'
+import { createStyle } from './style/createStyle'
 import type {
   CreateStyled,
   CreateStyledComponent,

@@ -272,7 +272,7 @@ Each binding and `umber-style/react` export two types for a `style` prop: `Style
 | `@umber-style/react-native` | native style objects (the platform's own included), handles, falsy, lists                       | `SheetStyleProp<S = ViewStyle>`: the entries of the binding (`StyleSheet.create`, `useStyle`), handles, falsy, nested lists |
 | `umber-style/react`         | `SharedStyleProp`: shared entries, handles, shared style objects, falsy, lists                  | shared entries (`StyleSheet.create`, `useStyle`, `css()`), handles, falsy, nested lists                                     |
 
-A plain style object and a string are type errors in `SheetStyleProp`, on every platform. A `SheetStyleProp` is a `StyleProp`, so a component passes it on to the `style` of one of its parts as it is. From `packages/react/src/sheetStyleProp.types.test.tsx`:
+A plain style object and a string are type errors in `SheetStyleProp`, on every platform. A `SheetStyleProp` is a `StyleProp`, so a component passes it on to the `style` of one of its parts as it is. From `packages/react/src/style/sheetStyleProp.types.test.tsx`:
 
 ```tsx
 const object = StyleSheet.create({ a: { color: 'red' } })
@@ -420,7 +420,7 @@ const Box = styled('div', { name: 'Box', label: 'Box' })<{ tone?: 'primary' | 't
 )
 ```
 
-`theme` is `AppTheme` and `props` holds the props of a `div`, with no annotation, under `strict`. `Object.assign` copies the tag shorthands, which are own members of `styled` (see [Writing styles](writing-styles.md#tag-shorthands)). The whole wrapper, with five forms, a class component with a `ref`, and a function of the theme that returns a list, is `packages/react/src/styledWrapper.types.test.tsx`.
+`theme` is `AppTheme` and `props` holds the props of a `div`, with no annotation, under `strict`. `Object.assign` copies the tag shorthands, which are own members of `styled` (see [Writing styles](writing-styles.md#tag-shorthands)). The whole wrapper, with five forms, a class component with a `ref`, and a function of the theme that returns a list, is `packages/react/src/styled/styledWrapper.types.test.tsx`.
 
 The `theme` of `ThemeProvider` of the default style takes the theme of such an app as it is, an object or a function of the theme above whose parameter the app types, while the app has not declared its members in `Theme`:
 
@@ -459,7 +459,7 @@ declare module '@umber-style/react' {
 }
 ```
 
-The theme of `@umber-style/react` then has `palette`, `space` and `radii`. The same works with `@umber-style/vue`. Both forms are compiled together by the repository's type tests (`packages/react/src/augmentation.test.tsx`, `packages/vue/src/defaultStyle.test.ts`). `@umber-style/react-native` has no `Theme` of its own: it reads the core's. The types of `umber-style/react` use the `Theme` of `@umber-style/react`.
+The theme of `@umber-style/react` then has `palette`, `space` and `radii`. The same works with `@umber-style/vue`. Both forms are compiled together by the repository's type tests (`packages/react/src/style/augmentation.test.tsx`, `packages/vue/src/defaultStyle.test.ts`). `@umber-style/react-native` has no `Theme` of its own: it reads the core's. The types of `umber-style/react` use the `Theme` of `@umber-style/react`.
 
 An engine made for the default style of a binding (`configure({ engine })`) is typed with that binding's `Theme`: `createLazyEngine<Theme>()`, with `Theme` imported from the binding. One made with the core's `Theme` is accepted while the binding adds no required member of its own.
 
@@ -520,5 +520,5 @@ The number is a count of instantiations: how many times the checker made a gener
 - With the strict switch, the `style` prop of a styled component takes sheet entries and web style objects, not React's `CSSProperties`: props spread from `HTMLAttributes` into a styled component (`<Root {...rest} />` with `style` in `rest`) are a type error. TypeScript reports it twice: the error, and "Expression produces a union type that is too complex to represent", which it hits while it explains the first. It was reproduced with a union that holds the strict style and an object of many keys that does not fit it; a union that holds only the properties does not give it, which points at the pattern index signatures of the strict style. The default types give neither error.
 - With the strict switch, a style object whose type was inferred where nothing typed it (a function with no return type that is not written in the call, or a variable) has `display: string`, which is not one of the values of `display`: give it a return type of `WebStyleObject`, use `satisfies`, or write `'flex' as const`.
 - The examples of `Register` were compiled by the type tests of `packages/umber-style/register-types/` and by the bridge of `fixtures/register-bridge`.
-- The examples were compiled by the type tests of `packages/react/src/styleTypes.default.test.tsx`, `packages/react/src/typeNames.types.test.tsx`, `packages/react/src/styledWrapper.types.test.tsx`, `packages/react/src/augmentation.test.tsx` and `packages/vue/src/css.test.ts`; the strict ones with the switch (`packages/react/src/webStyle.test.tsx`, `packages/core/src/sheet/globalStyles.test.ts`). The wrapper of `styledWrapper.types.test.tsx` has the shape of the one of a design system that was compiled against these types; `styleTypes.default.test.tsx` holds the shapes of its components that the strict types reject: the `CSSProperties` of a spread, a widened value, a computed key.
+- The examples were compiled by the type tests of `packages/react/src/styleTypes.default.test.tsx`, `packages/react/src/typeNames.types.test.tsx`, `packages/react/src/styled/styledWrapper.types.test.tsx`, `packages/react/src/style/augmentation.test.tsx` and `packages/vue/src/css.test.ts`; the strict ones with the switch (`packages/react/src/webStyle.test.tsx`, `packages/core/src/sheet/globalStyles.test.ts`). The wrapper of `styledWrapper.types.test.tsx` has the shape of the one of a design system that was compiled against these types; `styleTypes.default.test.tsx` holds the shapes of its components that the strict types reject: the `CSSProperties` of a spread, a widened value, a computed key.
 - The examples were compiled with TypeScript 7.0.2. Other versions were not tried.

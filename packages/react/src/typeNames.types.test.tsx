@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import type { ComponentProps, ElementType } from 'react'
 import { expectTypeOf } from 'vitest'
-import { createStyle } from './createStyle'
+import { createStyle } from './style/createStyle'
 import type {
   CreateStyled,
   CSSObject,

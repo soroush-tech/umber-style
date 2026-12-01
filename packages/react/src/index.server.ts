@@ -1,5 +1,5 @@
 import { readSharedState } from '@umber-style/core/internal'
-import { createDefaultStyle } from './defaultStyle.server'
+import { createDefaultStyle } from './style/index.server'
 
 // One default style for every copy of the binding in the program, so that a component of one copy reads
 // the provider and the cache of another.
@@ -47,6 +47,5 @@ export {
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
-export * from './createStyle.server'
-export * from './defaultStyle.server'
+export * from './style/index.server'
 export * from './types'

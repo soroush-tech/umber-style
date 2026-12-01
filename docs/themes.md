@@ -85,7 +85,7 @@ The result:
 @media (min-width: 480px){.umber-card-root-1h3unrm{padding:var(--umber-space-3);}}
 ```
 
-(Each rule is inside its cascade layer; the layers and the `umber-scope` rule are left out here. The markup is shown with line breaks; the CSS is the engine's text, one rule on a line. It is the output of a classic server render, asserted in `packages/react/src/providers.docs.ssr.test.tsx`.)
+(Each rule is inside its cascade layer; the layers and the `umber-scope` rule are left out here. The markup is shown with line breaks; the CSS is the engine's text, one rule on a line. It is the output of a classic server render, asserted in `packages/react/src/theme/providers.docs.ssr.test.tsx`.)
 
 - The outermost provider has no element: the first Card is at the top, and its theme is on `:root`.
 - The second provider changes one token. Its theme class declares one variable, and the Card inside has the same class as the first, because only a variable changed.
@@ -132,7 +132,7 @@ A provider rendered inside portal content is merged over the providers above it 
 
 Both exist in the React client build and in Vue (where `useThemeClass()` returns a computed ref). The server components build has no portal and has neither; in a client component below a nested provider of the server build they give that provider's wrapper, which declares the theme it was given. `useTheme()` in portal content reads the theme of the nearest provider in the tree, with `ThemeScope` or without it. On React Native `ThemeScope` renders its children and `useThemeClass()` returns `undefined`: a modal stays inside the React tree, so its content already reads the theme of the provider above it.
 
-These cases are checked in a real browser (Chromium) by `packages/react/src/themeProvider.browser.test.tsx`: the computed values below the wrapper of a nested provider, plain elements too; portal content with and without `ThemeScope`; a provider inside portal content under a nested provider; and, with the class of a theme on `<html>` (`isRoot`), a nested provider two and three deep, in the tree and in a portal, that follows a switch of that class for the tokens that no nested provider above it changes.
+These cases are checked in a real browser (Chromium) by `packages/react/src/theme/themeProvider.browser.test.tsx`: the computed values below the wrapper of a nested provider, plain elements too; portal content with and without `ThemeScope`; a provider inside portal content under a nested provider; and, with the class of a theme on `<html>` (`isRoot`), a nested provider two and three deep, in the tree and in a portal, that follows a switch of that class for the tokens that no nested provider above it changes.
 
 ### The theme context
 

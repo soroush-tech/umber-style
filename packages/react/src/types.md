@@ -4,7 +4,7 @@ Build: both (types only; it has no runtime code).
 
 ## What it does
 
-It holds the public types of the binding: the options (`StyleOptions`, `DefaultStyleOptions`,
+It is the entry of the public types of the binding. It holds the types of the core that an app annotates with (the re-export below), and re-exports, with `export type *`, the four files that hold the rest: `themeTypes.ts` (`Theme`, `Interpolation`, the props of the providers and of `Global`), `optionTypes.ts` (the options), `styledTypes.ts` (the styled component types, `CssFunction`, `SheetDefinition`) and `wholeStyleTypes.ts` (`Style`, `WebStyle`, `ServerStyle`, the wrappers). Together they hold: the options (`StyleOptions`, `DefaultStyleOptions`,
 `ServerStyleOptions`, `StyledOptions`), the theme (`Theme`), the styled component types (`Styled`,
 `StyledComponent`, `CreateStyledComponent`, `StyledStatics`, `StyleProp`, `SheetStyleProp`, `PropsOf`),
 the props of the
@@ -20,8 +20,9 @@ its base theme (`@deprecated` in the JSDoc); when both are given `serverTheme` w
 ## Why it exists
 
 Every other file of the package types its API against these, and both entries re-export them
-(`export * from './types'`). They are in one file so the client and server builds name the same types, and an
-app augments one `Theme`.
+(`export * from './types'`). They have one entry so the client and server builds name the same types, and an
+app augments one `Theme`. The types lived in one file of 663 lines until they were split by concern; the
+four files import one another in a line (`themeTypes`, `optionTypes`, `styledTypes`, `wholeStyleTypes`), never back.
 
 ## The logic
 

@@ -50,6 +50,10 @@ flowchart LR
   alone can make the cache of a page. The package depends on `@umber-style/cache` for it. Rejected: the
   core's `createCache({ prefix })`, which is a different shape and stays in the core.
 
+## Decisions
+
+- The files are in folders by concern (`style/`, `styled/`, `theme/`, `global/`, `cache/`, `server/`, `hooks/`; each `README.md` lists its files), and this entry reads them through each folder's `index.ts`. The built output is the same files, one for each source file: the bundler follows a folder's `index.ts` to the file a name comes from, so the indexes add no module to a build.
+
 ## Limits
 
 - `index.test.ts` checks the exports. Anything not in this file or the `export *` lines is not public.

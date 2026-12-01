@@ -162,7 +162,7 @@ The CSS of the page, one rule on a line:
 @layer umber-components{.umber-page-root-1h3tp5s{background-color:var(--umber-palette-surface);color:var(--umber-palette-text);padding:var(--umber-space-3);}}
 ```
 
-The body is `<main class="umber-page-root-1h3tp5s">Hello</main>`, with no wrapper. That the dark class on `<html>` wins over `:root` was checked in Chromium (`packages/react/src/themeProvider.browser.test.tsx`); the CSS above is asserted in `packages/react/src/providers.docs.ssr.test.tsx`. Under the default light theme, `whenScheme('dark')` at the root follows the system preference (see above); under the dark class it has the scheme marker. The script is an inline script: a strict content security policy needs a nonce or a hash for it. See [No inline styles](no-inline-styles.md).
+The body is `<main class="umber-page-root-1h3tp5s">Hello</main>`, with no wrapper. That the dark class on `<html>` wins over `:root` was checked in Chromium (`packages/react/src/theme/themeProvider.browser.test.tsx`); the CSS above is asserted in `packages/react/src/theme/providers.docs.ssr.test.tsx`. Under the default light theme, `whenScheme('dark')` at the root follows the system preference (see above); under the dark class it has the scheme marker. The script is an inline script: a strict content security policy needs a nonce or a hash for it. See [No inline styles](no-inline-styles.md).
 
 ## Switching at run time
 

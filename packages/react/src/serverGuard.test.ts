@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, sep } from 'node:path'
+import { basename, dirname, extname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SOURCE = dirname(fileURLToPath(import.meta.url))
@@ -50,29 +50,39 @@ describe('the server build', () => {
 
   it('reaches the files of the server build, and no more', () => {
     expect([...files.keys()].map(nameOf).sort()).toEqual([
-      'Global.server.ts',
-      'ThemeProvider.server.ts',
-      'createStyle.server.ts',
-      'createWrappers.ts',
-      'defaultStyle.server.ts',
-      'defaultStyled.ts',
+      'global/Global.server.ts',
+      'global/index.server.ts',
+      'hooks/index.server.ts',
+      'hooks/useStyleValue.server.ts',
       'index.server.ts',
-      'inlineStyles.server.ts',
-      'plainTheme.ts',
-      'serverContext.ts',
-      'styleElements.ts',
-      'styled.server.ts',
-      'styledParts.ts',
+      'optionTypes.ts',
+      'server/index.server.ts',
+      'server/inlineStyles.server.ts',
+      'server/serverContext.ts',
+      'server/styleElements.ts',
+      'style/createStyle.server.ts',
+      'style/createWrappers.ts',
+      'style/defaultStyle.server.ts',
+      'style/defaultStyled.ts',
+      'style/index.server.ts',
+      'styled/index.server.ts',
+      'styled/styled.server.ts',
+      'styled/styledParts.ts',
+      'styledTypes.ts',
+      'theme/ThemeProvider.server.ts',
+      'theme/index.server.ts',
+      'theme/plainTheme.ts',
+      'themeTypes.ts',
       'types.ts',
-      'useStyleValue.server.ts',
+      'wholeStyleTypes.ts',
     ])
   })
 
   it('reaches three client components, by reference: the browser parts of Global, of ThemeProvider and of the styles of a request under a nonce source', () => {
     expect([...references.keys()].map(nameOf).sort()).toEqual([
-      'GlobalRelease.ts',
-      'NonceStyles.tsx',
-      'ProviderScope.tsx',
+      'global/GlobalRelease.ts',
+      'server/NonceStyles.tsx',
+      'theme/ProviderScope.tsx',
     ])
   })
 
@@ -87,7 +97,11 @@ describe('the server build', () => {
     const client = ['createStyle', 'defaultStyle', 'styled', 'ThemeProvider', 'Global', 'index']
     for (const [file, text] of files) {
       for (const [, specifier] of text.matchAll(IMPORT_PATTERN)) {
-        expect(client, `${file}: ${specifier}`).not.toContain(specifier.replace('./', ''))
+        const target = basename(
+          resolveImport(file, specifier),
+          extname(resolveImport(file, specifier))
+        )
+        expect(client, `${file}: ${specifier}`).not.toContain(target)
       }
     }
   })

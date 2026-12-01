@@ -1,5 +1,5 @@
 // The server build takes the same style type: `pnpm typecheck` compiles this file.
-import { createStyle } from './createStyle.server'
+import { createStyle } from './style/createStyle.server'
 
 describe('the style type of the server build', () => {
   it('accepts a web style and rejects a misspelt property', () => {

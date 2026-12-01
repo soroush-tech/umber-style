@@ -12,7 +12,7 @@ import {
   type WebStyleObject,
 } from '@umber-style/core'
 import { expectTypeOf } from 'vitest'
-import { createStyle } from './createStyle'
+import { createStyle } from './style/createStyle'
 import {
   at,
   type AlphaColor as ClientAlpha,

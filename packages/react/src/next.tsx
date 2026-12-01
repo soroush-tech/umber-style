@@ -3,14 +3,14 @@
 import { createElement, useState, type ReactElement, type ReactNode } from 'react'
 import { useServerInsertedHTML } from 'next/navigation'
 import type { UmberCache } from '@umber-style/core'
-import { CacheProvider } from './CacheProvider'
+import { CacheProvider } from './cache'
 import {
   createRegistryStore,
   getRegistryContext,
   markRegistryRendered,
   renderRegistered,
   watchCache,
-} from './styleRegistry'
+} from './server'
 
 /** The cache that `StyleRegistry` takes: a library that hands on `StyleRegistry` names it through this entry (#108). */
 export type { UmberCache }

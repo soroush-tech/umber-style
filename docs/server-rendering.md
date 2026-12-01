@@ -89,7 +89,7 @@ const page = [
 </html>
 ```
 
-(The markup of the root and the CSS are asserted in `packages/react/src/providers.docs.ssr.test.tsx`; the markup is shown with line breaks, the CSS as the engine writes it.)
+(The markup of the root and the CSS are asserted in `packages/react/src/theme/providers.docs.ssr.test.tsx`; the markup is shown with line breaks, the CSS as the engine writes it.)
 
 **The root theme of a page.** No element stands for the outermost provider, so `extractPageStyles` cannot find its theme in the markup. It takes the root theme that the cache declared last, the one of the render that just ran: render a page and extract its CSS before the next page renders, as above (`renderToString` is synchronous). A server that interleaves the renders of two pages (a stream for each, extracted at the end) and gives them different root themes should use the default `hasServerStyleElements`: the provider then sends its root theme as a style element in its own markup, keyed `umber-root-<hash>`, and `extractPageStyles` leaves it out.
 
@@ -105,7 +105,7 @@ hydrateRoot(document.getElementById('root') as HTMLElement, <App />)
 
 The cache of the browser reads the page when it is created: the rules of `style[data-style="umber"]` and of every `style[data-precedence="umber"]` (the elements React hoists). From their text it learns which classes have a rule, which theme classes are written with which variables, which `@property` rules are there, which layer order statement, and which variables the rules use. It inserts none of those again. Nothing is read from a list of ids: `data-ids` is no longer written.
 
-The `:root` rule of the server is the one exception. The outermost provider declares its theme again in the browser, at hydration (in an insertion effect), and the cache then removes the root rules of the page and writes its own, with the same declarations: from then on a change of the theme rewrites the cache's rule, and no rule of the page stands in its way. Hydration does not change the markup or warn: `packages/react/src/themeProvider.hydrate.test.tsx` checks both builds of the page (one style element, and style elements in the markup), with `console.error` watched, the markup compared and the elements kept.
+The `:root` rule of the server is the one exception. The outermost provider declares its theme again in the browser, at hydration (in an insertion effect), and the cache then removes the root rules of the page and writes its own, with the same declarations: from then on a change of the theme rewrites the cache's rule, and no rule of the page stands in its way. Hydration does not change the markup or warn: `packages/react/src/theme/themeProvider.hydrate.test.tsx` checks both builds of the page (one style element, and style elements in the markup), with `console.error` watched, the markup compared and the elements kept.
 
 **How it notices rules that arrive later.** Streamed content and a client-side navigation in the App Router add style elements to the head after the cache was made. The cache watches the children of `<head>` with one `MutationObserver` (`childList` only, no subtree) and reads each matching element once as it arrives. A lazy re-scan on a class it does not know would cover the elements that a client component inserts, but not a navigation that renders only server components: no engine call follows, and the theme class that the browser made (the dark one) would lack the variables that the new rules use. The observer's callback runs only when the head changes. Reading 400 rules at start-up took about 1 ms in Chromium (`page.browser.test.ts`).
 
@@ -195,7 +195,7 @@ Both builds export `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`,
 - **In a server component** it gives the base theme: the theme given to `createStyle(theme)` or `configure({ serverTheme })` (`theme` is its deprecated name; client components with no provider above read the same theme). It is the same value in a full render and in a partial render (a client-side navigation renders only the segment that changed), whatever providers render in the request, and never the theme of a provider. With no base theme it returns an empty object, and warns once in development that the theme should be given to `createStyle` or `configure`.
 - **A component that needs the nearest provider's values in a server tree** is marked `'use client'`, its code unchanged.
 
-The same component as both (`packages/react/src/vitest.themeProbe.tsx`, which `useTheme.server.test.tsx` renders as a server component and `useTheme.test.tsx` as a client component):
+The same component as both (`packages/react/src/theme/vitest.themeProbe.tsx`, which `useTheme.server.test.tsx` renders as a server component and `useTheme.test.tsx` as a client component):
 
 ```tsx
 export function createThemeProbe(style: { useTheme(): typeof probeTheme }) {
@@ -344,7 +344,7 @@ Where a raw value of the provider differs (the server provider was given a theme
 
 The fix is the one it names: register the theme you give the server provider in a module the client loads. Where the theme below is that of a provider above, the message names it (`but the theme of the provider above it has "840px"`) and gives the other fix: a provider in a client file, which passes its own theme object, helpers included. In production the theme is the same, with no message: the merge still compares the raw values, once for each pair of themes, and only where the theme below has hidden members. A theme with no hidden member is merged as before.
 
-The fixture page `/csp-server/helpers` of the App Router fixture renders this, and scenario x of `e2e/helpers/cspServer.ts` checks it on the production build and on the development server: the media query in the first HTML and after hydration, and no "Only plain objects" message in the browser console, where the development server replays what it printed. The unit tests are in `packages/react/src/crossedTheme.test.ts` and `ProviderScope.test.tsx`.
+The fixture page `/csp-server/helpers` of the App Router fixture renders this, and scenario x of `e2e/helpers/cspServer.ts` checks it on the production build and on the development server: the media query in the first HTML and after hydration, and no "Only plain objects" message in the browser console, where the development server replays what it printed. The unit tests are in `packages/react/src/theme/crossedTheme.test.ts` and `ProviderScope.test.tsx`.
 
 #### The server render of a client component
 
@@ -359,7 +359,7 @@ They are still places in the tree for `useId`, which makes an id from the place 
 - An element given a plain object in `style` has a place after it on both sides: in the browser its `Hold`, which holds the class; on a server an empty one.
 - Under a `CacheProvider`, or with the option off, an element with no plain object in `style` is the element alone on both sides, as it was.
 
-The HTML of a server render is the same, byte for byte, as before these places were added (only the ids of `useId` below such an element change, to the ones the browser makes). `packages/react/src/useIdHydration.test.tsx` renders on a server and hydrates, with and without a `CacheProvider`, in strict mode and not, with `console.error` watched; scenario N of the end-to-end suite checks the id that the browser made under a styled element given a plain object, on the Vike, App Router and Pages Router fixtures.
+The HTML of a server render is the same, byte for byte, as before these places were added (only the ids of `useId` below such an element change, to the ones the browser makes). `packages/react/src/hooks/useIdHydration.test.tsx` renders on a server and hydrates, with and without a `CacheProvider`, in strict mode and not, with `console.error` watched; scenario N of the end-to-end suite checks the id that the browser made under a styled element given a plain object, on the Vike, App Router and Pages Router fixtures.
 
 **One story for classic server renders.** The option `hasServerStyleElements` (default `true`) is what turns this on, because the first HTML of a client component in an App Router app needs it without any configuration. A classic server render with the default gets the style elements of the client build inside its markup, and `extractPageStyles` leaves them out of its own element (it reads their `data-href`), so no rule is sent twice. The element it writes then holds the offered themes and the stamp. Choose `hasServerStyleElements: false` if you want the whole page in one element in the head. Either way is correct; use the default for Next.js and Vike, the option for a page that must not have style elements in its markup. The `<meta name="<prefix>-options">` stamp is rendered by each provider build, so an App Router app has up to two of them with the same content: the browser reads the first.
 
@@ -390,7 +390,7 @@ The engine renders no `style` attribute (see [No inline styles](no-inline-styles
 | Server components in a request with a nonce (from `setNonceSource` or from the cache)  | The request's on the element of `StyleRegistry` or in place, the document's on what the browser writes (below)                                                                                    |
 | Vue on a server                                                                        | Vue makes no style element: the `tag` of `extractPageStyles`                                                                                                                                      |
 
-In the browser the element is made when the cache writes its first rule, never when the cache or the style is made, so a cache that writes nothing adds no element; the nonce is set before the element goes into the document. From `packages/react/src/nonce.test.tsx`:
+In the browser the element is made when the cache writes its first rule, never when the cache or the style is made, so a cache that writes nothing adds no element; the nonce is set before the element goes into the document. From `packages/react/src/server/nonce.test.tsx`:
 
 ```tsx
 const { styled } = createStyle(
@@ -405,7 +405,7 @@ render(<Box />)
 document.head.querySelector('style[data-style="nb"]')?.getAttribute('nonce') // 'n0nce'
 ```
 
-A nonce made for each request cannot be put in a bundle made once, so in the browser a cache given no nonce takes the nonce of the page for the style elements it makes for itself, and for the element of its live values: the `.nonce` of a style element that the policy let in (it has a sheet), else that of the first script that carries one, read once, when the first element is made. A nonce given to the cache always wins, and a sheet of `createDomSheet` carries only what it is given. On a page with no nonce nothing changes, and on a server there is no page to read. A style element that the policy refused is never read, so an element injected with a nonce of its own lends it nothing, and only the engine's own rules go into the element. Every class made in the browser, after a client-side navigation, a change of props or state, a component that mounts after a click, or a theme switched at run time, goes into that element. From `packages/react/src/nonce.test.tsx`:
+A nonce made for each request cannot be put in a bundle made once, so in the browser a cache given no nonce takes the nonce of the page for the style elements it makes for itself, and for the element of its live values: the `.nonce` of a style element that the policy let in (it has a sheet), else that of the first script that carries one, read once, when the first element is made. A nonce given to the cache always wins, and a sheet of `createDomSheet` carries only what it is given. On a page with no nonce nothing changes, and on a server there is no page to read. A style element that the policy refused is never read, so an element injected with a nonce of its own lends it nothing, and only the engine's own rules go into the element. Every class made in the browser, after a client-side navigation, a change of props or state, a component that mounts after a click, or a theme switched at run time, goes into that element. From `packages/react/src/server/nonce.test.tsx`:
 
 ```tsx
 const script = document.createElement('script')
@@ -460,7 +460,7 @@ page.css // `.${name}{color:red;}`
 
 The Vue fixture does this in its render, `extractPageStyles(style.cache, html, { themes: [lightClass, darkClass], nonce })`, with a new nonce for each request, sent with `Content-Security-Policy: style-src 'nonce-<n>'; script-src 'self' 'nonce-<n>'` (`fixtures/vue-ssr/server.mjs`). A cache made for each request (a registry, `createInstance`) holds the nonce itself: `createCache({ key: 'app', nonce })`, and its tags are `<style data-umber="app-global ..." nonce="...">` (`packages/server/src/createInstance.test.ts`).
 
-React merges the `<style href precedence>` elements of one precedence into one element, and writes on it the style nonce of its own render, not the prop: give the render the same nonce. React keeps the rules of an element only when its `nonce` prop is that nonce, and in the browser it sets the prop on the element it adds after a client-side navigation. From `packages/react/src/nonce.ssr.test.tsx`:
+React merges the `<style href precedence>` elements of one precedence into one element, and writes on it the style nonce of its own render, not the prop: give the render the same nonce. React keeps the rules of an element only when its `nonce` prop is that nonce, and in the browser it sets the prop on the element it adds after a client-side navigation. From `packages/react/src/server/nonce.ssr.test.tsx`:
 
 ```tsx
 const { styled, Global, ThemeProvider, keyframes } = createStyle(theme, {
@@ -530,7 +530,7 @@ A strict nonce policy on a page rendered on a server needs React 19.2 or later: 
 
 In the App Router a registry with a nonce for each request is verified end to end, on the production build and on the development server: the proxy that makes the nonce and the policy, the layout that reads it from the request and gives it to the providers file as a prop, the cache and the registry's element that take it, and the style of the components that reads the page's nonce in the browser. See [With a nonce, under a strict policy](cache-and-server.md#with-a-nonce-under-a-strict-policy). The set-up with a nonce source, its proxy and what each scenario covers are in [A strict content security policy](nextjs.md#a-strict-content-security-policy) of the Next.js page.
 
-The server components build puts the cache's nonce on every style element it renders: a styled class, its animation, a `Global`, and both outcomes of a provider (`packages/react/src/nonce.server.test.tsx`, `ProviderScope.test.tsx`).
+The server components build puts the cache's nonce on every style element it renders: a styled class, its animation, a `Global`, and both outcomes of a provider (`packages/react/src/server/nonce.server.test.tsx`, `ProviderScope.test.tsx`).
 
 The end-to-end suite loads a page of the Vue fixture under that policy (`e2e/tests/vue-ssr.csp.spec.ts`): its computed styles are those of the page with no policy, it hydrates with no console error, every style element holds the request's nonce, and after a client-side navigation to a page with classes the first HTML did not have, its styles are those of that page loaded with no policy and the browser reports no violation. With the nonce left out of the server's tag, the same test fails with 284 differences and `Applying inline style violates the following Content Security Policy directive`.
 

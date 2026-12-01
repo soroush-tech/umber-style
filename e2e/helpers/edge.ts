@@ -1,14 +1,6 @@
 import { expect } from '@playwright/test'
 import { expectSameStyles } from './computedStyles'
-import {
-  expectQuiet,
-  load,
-  openWatched,
-  readBody,
-  readNonce,
-  readPlain,
-  type CspScenario,
-} from './csp'
+import { expectQuiet, load, openWatched, readBody, readNonce, type CspScenario } from './csp'
 import {
   countInPlace,
   expectSentInOrder,
@@ -115,10 +107,19 @@ export const EDGE_SCENARIOS: readonly CspScenario[] = [
     title:
       '(e5) a page that streams on the edge runtime: the late piece is styled as with no policy, with the nonce, nothing refused',
     async run(_page, tools, tier) {
-      const plain = await readPlain(tools, PAGES.stream, 'csp-server-late')
+      // The page, not the whole body, as in (e2) and (e4): on the development server the number of scripts
+      // before the route announcer of the framework differs between the two pages, which moves its place.
+      const { page: plainPage } = await openWatched(tools)
+      await load(plainPage, `${PAGES.stream}?control=no-policy`, 'csp-server-late')
+      const plain = await readPage(plainPage, 'csp-server-late')
+      await plainPage.context().close()
       const { page, reports } = await openWatched(tools)
       const nonce = readNonce(await load(page, PAGES.stream, 'csp-server-late'))
-      expectSameStyles(await readBody(page), plain, 'the streamed page under the policy')
+      expectSameStyles(
+        await readPage(page, 'csp-server-late'),
+        plain,
+        'the streamed page under the policy'
+      )
       expect(await readStyle(page, 'csp-server-late', 'padding-left')).toBe('28px')
       const nonces = await readNonces(page, tier)
       expect(nonces, 'the nonce of every style element').toEqual(nonces.map(() => nonce))
