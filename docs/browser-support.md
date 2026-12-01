@@ -22,7 +22,7 @@ A rule that a browser rejects is skipped when it is inserted (`createDomSheet` c
 
 ## Vendor-prefixed declarations
 
-A few declarations still need a prefixed form in a browser the engine supports. For each of them the engine writes the prefixed form first, then the standard declaration, in the same rule: `{ userSelect: 'none' }` is written `-webkit-user-select:none;user-select:none;`. The table is fixed (`PREFIXED_FORMS` in `packages/core/src/vendorPrefixes.ts`); it is not an option to extend.
+A few declarations still need a prefixed form in a browser the engine supports. For each of them the engine writes the prefixed form first, then the standard declaration, in the same rule: `{ userSelect: 'none' }` is written `-webkit-user-select:none;user-select:none;`. The table is fixed (`PREFIXED_FORMS` in `packages/core/src/style/vendorPrefixes.ts`); it is not an option to extend.
 
 The supported browsers, for this table: the releases of the last two years of Chrome, Edge, Firefox and Safari, iOS Safari included. The page above states no versions, so this is the range the table was checked against: on 2026-11-22, Chrome and Edge 132 and later, Firefox 133 and later, Safari and iOS Safari 18.2 and later.
 

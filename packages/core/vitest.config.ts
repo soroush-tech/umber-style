@@ -26,7 +26,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'insertRule',
-          include: ['src/cache*.test.ts', 'src/createEngine*.test.ts'],
+          include: ['src/cache/cache*.test.ts', 'src/engine/createEngine*.test.ts'],
           env: { NODE_ENV: 'production' },
         },
       },

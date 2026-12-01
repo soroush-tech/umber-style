@@ -435,7 +435,7 @@ and with no nonce given, no applied style element on the page, and the nonce of 
 [np] The policy of this page refused a style element with the nonce of a script of the page: the page may give its scripts and its styles different nonces. Give the style nonce with createCache({ nonce }), or with setNonceSource for server components.
 ```
 
-In production nothing is checked and nothing is said (`packages/core/src/nonce.browser.test.ts`, under a real policy in Chromium).
+In production nothing is checked and nothing is said (`packages/core/src/cache/nonce.browser.test.ts`, under a real policy in Chromium).
 
 A page can also give the browser its nonce in a place of its own, read where it makes its style. The Vue fixture puts it on a `<meta property="csp-nonce" nonce="...">` (`fixtures/vue-ssr/src/style.ts`):
 
@@ -448,7 +448,7 @@ const readPageNonce = (): string | undefined =>
 export const style = createStyle(lightTheme, { prefix: 'umber', nonce: readPageNonce() })
 ```
 
-A server that renders many requests with one cache gives the nonce of each request to the call that writes its tag. From `packages/core/src/cache.nonce.test.ts`:
+A server that renders many requests with one cache gives the nonce of each request to the call that writes its tag. From `packages/core/src/cache/cache.nonce.test.ts`:
 
 ```ts
 const shared = createCache({ hasLayers: false, prefix: 'u', sheet: createMemorySheet() })

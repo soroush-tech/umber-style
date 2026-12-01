@@ -14,7 +14,7 @@ React binding does.
   objects of the sheet.
 
 The wrappers' rules (`ref` passed on, the value set over a prop of the same name, the statics kept, the
-display names) are in the core's sidecar, `packages/core/src/createComponentWrappers.md`.
+display names) are in the core's sidecar, `packages/core/src/engine/createComponentWrappers.md`.
 
 ## Why it exists
 

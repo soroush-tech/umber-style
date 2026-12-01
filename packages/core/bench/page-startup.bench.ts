@@ -12,7 +12,7 @@
 // memory in five rounds, and no style element arrives during the case, so a real one would report nothing.
 import type { BenchConfig } from '@soroush.tech/bench'
 import { createSmallTheme, type SmallTheme } from '../../../bench/src/themes'
-import { scanStyleText } from '../src/scanStyleText'
+import { scanStyleText } from '../src/cache/scanStyleText'
 import { core } from './core'
 import { window } from './dom'
 

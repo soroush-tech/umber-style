@@ -108,7 +108,7 @@ const nested = {
 }
 ```
 
-On the web a state key is not scoped: it is the selector written by hand for its state (`&:active` for `pressed`), so inside `when(dark)` the rule above is the scoped rule of `.card:active`. On React Native it is matched when the component renders, as `when()` is, against the component's state instead of the nearest provider: see [React Native](react-native.md#interaction-states). `packages/core/src/state.test.ts` checks that the nested form gives the same rules and class as the selectors written by hand, and `packages/react-native/src/states.test.tsx` that a state part inside a `when()` part, and a media and a scheme part inside a state part, apply on React Native.
+On the web a state key is not scoped: it is the selector written by hand for its state (`&:active` for `pressed`), so inside `when(dark)` the rule above is the scoped rule of `.card:active`. On React Native it is matched when the component renders, as `when()` is, against the component's state instead of the nearest provider: see [React Native](react-native.md#interaction-states). `packages/core/src/style/state.test.ts` checks that the nested form gives the same rules and class as the selectors written by hand, and `packages/react-native/src/states.test.tsx` that a state part inside a `when()` part, and a media and a scheme part inside a state part, apply on React Native.
 
 ## Limits
 
@@ -117,7 +117,7 @@ On the web a state key is not scoped: it is the selector written by hand for its
 - A condition inside a `::before` selector cannot take the guard that `whenScheme` needs for the system preference.
 - Call `when(theme)` after the base theme is known (`createStyle(theme)` or `configure({ serverTheme })`). It makes the theme class like `themeClass` does, and if there is no base theme yet, the theme you pass gives the engine its shape (not a given base theme: see [Themes](themes.md#the-base-theme)).
 - `@scope` needs a browser that supports it. One that does not drops those rules and keeps the rest, so the style falls back to the base style. The versions are to be confirmed: see [Browser and platform support](browser-support.md).
-- The "nearest theme" behaviour is checked in a test with jsdom, which evaluates `@scope`, inside a layer too: a card under A, then B, then A gets the conditional style below the first A, not below B, and again below the second A (`packages/core/src/createEngine.conditions.test.ts`). `whenScheme` and the system-preference rule are checked as rule text only. No real browser was used.
+- The "nearest theme" behaviour is checked in a test with jsdom, which evaluates `@scope`, inside a layer too: a card under A, then B, then A gets the conditional style below the first A, not below B, and again below the second A (`packages/core/src/engine/createEngine.conditions.test.ts`). `whenScheme` and the system-preference rule are checked as rule text only. No real browser was used.
 - Typing: with the strict style types, a computed key made by `when()` written directly in a web style object is a type error, because TypeScript types a computed key as `string`: use `at()`, as above. The style inside `at()` is checked like any style. See [Typed styles](typed-styles.md).
 - On React Native the types accept the condition keys and do not check what is inside them.
 - A state key is not a scoped rule on the web: it is a selector, decided by the browser on the element itself. What a state means on React Native, and what was not observed there, is in [React Native](react-native.md#limits).

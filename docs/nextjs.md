@@ -477,7 +477,7 @@ setNonceSource(async () => {
 
 The server components build calls the source once in each request and gives the answer to every style element that request renders: of a styled server component, of `Global` and of a provider. It is read in every request, whatever part of the tree renders, so the request of a client-side navigation, which does not render the root layout, gets its nonce too (scenario (l): every style element of the payload carries the nonce of its own request, in a full render and in the render of a navigation). Reading the headers also makes every page under it render for each request, which a nonce needs. How the source and `NonceStyles` work is in [Server components: a nonce for each request](server-rendering.md#server-components-a-nonce-for-each-request).
 
-The client components need nothing more. The style has no nonce (a nonce for each request cannot be in a bundle made once), and in the browser a cache given no nonce takes the nonce of the page for the style elements it makes (`packages/react/src/nonce.test.tsx`, and `packages/core/src/nonce.browser.test.ts` under a real policy in Chromium).
+The client components need nothing more. The style has no nonce (a nonce for each request cannot be in a bundle made once), and in the browser a cache given no nonce takes the nonce of the page for the style elements it makes (`packages/react/src/nonce.test.tsx`, and `packages/core/src/cache/nonce.browser.test.ts` under a real policy in Chromium).
 
 ### What the policy covers
 

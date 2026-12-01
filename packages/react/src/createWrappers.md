@@ -9,7 +9,7 @@ React and makes no context, so `serverGuard.test.ts` lets the server build reach
 `createWrappers(useTheme, useStyle)` returns `withTheme` and `withStyle` over the two functions of one
 style: it calls `createComponentWrappers` of `@umber-style/core/internal` with them and React's
 `createElement`. What the wrappers do, the statics they keep, their display names and the way they pass
-`ref` are in the core's sidecar (`packages/core/src/createComponentWrappers.md`).
+`ref` are in the core's sidecar (`packages/core/src/engine/createComponentWrappers.md`).
 
 The value is what the function gives in the render of the wrapper: in the client build the nearest
 provider (and under a `CacheProvider` its cache's entries), in the server components build the base theme

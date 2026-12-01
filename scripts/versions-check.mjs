@@ -35,11 +35,11 @@ function findSplitVersions(packages) {
 /** One line when CORE_VERSION is missing, or is not the version of every package. */
 function findCoreMismatch(packages, coreVersion) {
   if (coreVersion === undefined)
-    return ['CORE_VERSION is not declared in packages/core/src/sharedState.ts']
+    return ['CORE_VERSION is not declared in packages/core/src/cache/sharedState.ts']
   const versions = [...new Set(packages.map(({ version }) => version))]
   if (versions.every((version) => version === coreVersion)) return []
   return [
-    `CORE_VERSION is ${coreVersion} in packages/core/src/sharedState.ts, the packages carry ${versions.join(', ')}`,
+    `CORE_VERSION is ${coreVersion} in packages/core/src/cache/sharedState.ts, the packages carry ${versions.join(', ')}`,
   ]
 }
 

@@ -11,7 +11,7 @@
 // The cache is built once, before the cases, and is not changed by any of them (extraction only reads).
 import type { BenchConfig } from '@soroush.tech/bench'
 import { createSmallTheme, type SmallTheme } from '../../../bench/src/themes'
-import { scanHtml } from '../src/scanHtml'
+import { scanHtml } from '../src/server/scanHtml'
 import { core } from './core'
 
 const PAGES = 10

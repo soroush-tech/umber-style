@@ -7,7 +7,7 @@ import type { BenchConfig } from '@soroush.tech/bench'
 import { createLargeStyle } from '../../../bench/src/styles'
 import { createLargeTheme, type LargeTheme } from '../../../bench/src/themes'
 import type { StyleObject } from '../src/index'
-import { scanVariables } from '../src/variables'
+import { scanVariables } from '../src/text/variables'
 import { core } from './core'
 
 /** A large style that uses `count` tokens of the theme, as references. */

@@ -413,7 +413,7 @@ const Button = styled(Pressable)({
 | `state('focused')`  | `&:focus-visible` (keyboard focus)        | the component has any focus (`onFocus` / `onBlur`): React Native cannot tell keyboard focus from touch focus                                                              |
 | `state('disabled')` | `&:disabled, &[aria-disabled="true"]`     | `disabled`, `aria-disabled` or `accessibilityState.disabled` is true, or `editable` is false (a `TextInput`)                                                              |
 
-**On the web** a state key is the selector key written by hand. The rules, the class name and their order are the same, byte for byte, as with `'&:active': { ... }` (`packages/core/src/state.test.ts`, and the tests of the React client and server builds and of Vue compare the two forms):
+**On the web** a state key is the selector key written by hand. The rules, the class name and their order are the same, byte for byte, as with `'&:active': { ... }` (`packages/core/src/style/state.test.ts`, and the tests of the React client and server builds and of Vue compare the two forms):
 
 ```ts
 compileRules('.x', {
