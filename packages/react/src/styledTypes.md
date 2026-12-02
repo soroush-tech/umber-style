@@ -6,6 +6,8 @@ Build: both (types only; it has no runtime code).
 
 Declares the types of a styled component and of what makes one: `PropsOf`, `StyledStatics`, `StyleProp`, `SheetStyleProp`, `StyledComponent`, `CreateStyledComponent`, `StyledFactory`, `StyledTags`, `StyledCall`, `Styled`, `CreateStyled`, and the two small shapes `css()` and a sheet use, `CssFunction` and `SheetDefinition`. `types.ts` re-exports all of them.
 
+`CreateStyledComponent` and `CreateStyled` default their theme to `ThemeRefs<Theme>`, what a style function of the default style sees (#11).
+
 ## Why it exists
 
 Part of the split of `types.ts`: these are the types that cost the compiler most, and `scripts/check-type-cost.mjs` guards their cost, so they sit together. They import `themeTypes.ts` and `optionTypes.ts` and nothing above them.

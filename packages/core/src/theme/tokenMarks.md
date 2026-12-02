@@ -3,8 +3,8 @@
 ## What it does
 
 `variable(value)`, `fallback(value)`, `val(value)` and `asIs(value)` mark an object or an array of a
-theme with a token mode and give the same object back, typed as the argument (`<T extends object>(value:
-T) => T`). The mark covers the object and everything under it until a deeper mark. They are public API of
+theme with a token mode and give the same object back, typed as the argument and with the mark
+(`<T extends object>(value: T) => T & ModeMarked<'asIs'>`, and so on for each mode). The mark covers the object and everything under it until a deeper mark. They are public API of
 the main entry, and the bindings re-export them. A mark is authoring sugar: only `defineTheme`
 (`defineTheme.ts`) reads it, and writes it into the `$modes` of the theme.
 
@@ -35,7 +35,7 @@ as its value. It is enumerable, so a spread and `Object.assign` copy it before `
 
 ## What it guarantees
 
-- The object given is the object returned, with the same type; it is changed in place, and marked again
+- The object given is the object returned, with its own type and the mark (`ModeMarked`, an optional member that exists for the compiler only: `ThemeRefs` reads the mode of a part from it); it is changed in place, and marked again
   by another mark it takes the mode of the last.
 - No mark is a string key: `Object.keys`, `Object.entries`, `Object.values`, `for in` and `JSON.stringify`
   never see it.
@@ -58,6 +58,7 @@ as its value. It is enumerable, so a spread and `Object.assign` copy it before `
 
 ## Limits
 
+- A marked tuple is an intersection, which `ThemeRefs` reads as an array of its items (`themeRefs.md`).
 - A frozen theme cannot be marked after the fact.
 - A mark is lost by a walk that reads only string keys (`Object.keys`, `JSON`) before `defineTheme` has
   read it: call `defineTheme` on the theme as it is written.

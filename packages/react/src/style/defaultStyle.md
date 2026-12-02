@@ -19,6 +19,8 @@ options and the rule for a second `configure` are not this file's: they are the 
 (`packages/core/src/engine/configuration.ts` of the core), so the one call of an app configures this build, the server components
 build and the other bindings alike. `index.ts` calls it once through `readSharedState`.
 
+Its `styled`, `keyframes` and `globalStyles` are typed with the theme as `ThemeRefs<Theme>` (#11): what a web style function of the default style sees, as in `createStyle.md`.
+
 ## The logic
 
 ```mermaid

@@ -15,6 +15,13 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
 // The theme of every API: one shape, with the keys that both themes have.
 type Shape = { readonly _theme?: never; palette: { primary: string }; space: number[] }
 const isTheme = <T>(_ok: Same<T, Shape>) => {}
+// What a style function gets: the references of that theme, `var(--name)` for each token.
+type RefsShape = {
+  readonly _theme?: never
+  palette: { primary: `var(--${string})` }
+  space: `var(--${string})`[]
+}
+const isRefs = <T>(_ok: Same<T, RefsShape>) => {}
 
 export function read() {
   const theme = useTheme()
@@ -24,11 +31,11 @@ export function read() {
 }
 
 export const Box = styled('div')(({ theme }) => {
-  isTheme<typeof theme>(true)
+  isRefs<typeof theme>(true)
   return { color: theme.palette.primary }
 })
 
 export const sheet = StyleSheet.create((theme) => {
-  isTheme<typeof theme>(true)
+  isRefs<typeof theme>(true)
   return { box: { color: theme.palette.primary } }
 })

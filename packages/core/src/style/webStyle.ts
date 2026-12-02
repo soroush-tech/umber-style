@@ -94,10 +94,11 @@ type IsStrict = StyleTypeOptions extends { isStrict: true } ? true : false
 
 /**
  * The value of property `K`: the values the CSS typings know, which editors complete; by default also any
- * string or number, so an object whose values were widened to `string` is accepted.
+ * string or number, so an object whose values were widened to `string` is accepted. With `isStrict` it
+ * also takes a reference to a token, `var(--name)`, which is what a theme token is in a style function.
  */
 type PropertyValue<K extends keyof CssProperties> = IsStrict extends true
-  ? WebValue<KnownValue<K>>
+  ? WebValue<KnownValue<K> | `var(--${string})`>
   : WebValue<KnownValue<K> | (string & {}) | number>
 
 /**

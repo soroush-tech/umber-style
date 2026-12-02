@@ -9,4 +9,4 @@ export type {
   PropsOf,
   StyledOptions,
 } from '../src/index'
-export { styled } from '../src/index'
+export { createStyle, styled } from '../src/index'

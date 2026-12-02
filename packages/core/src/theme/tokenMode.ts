@@ -4,6 +4,15 @@ import type { TokenMode } from './tokens'
 /** A mode by its current name: `reference`, `inline` and `raw` are read as `fallback`, `val` and `asIs`. */
 export type CurrentMode = 'variable' | 'fallback' | 'val' | 'asIs'
 
+/**
+ * What a mark adds to the type of the object it marks: an optional member under the symbol the mark is
+ * kept under, which holds the mode. The type `ThemeRefs` reads it; there is no such member at run time
+ * once `defineTheme` has read the mark, and it is not exported from a package.
+ */
+export interface ModeMarked<M extends CurrentMode> {
+  readonly [MODE_MARK]?: M
+}
+
 /** The key of a theme that holds its token modes, by dotted path: reserved, never a token. */
 export const MODES_KEY = '$modes'
 

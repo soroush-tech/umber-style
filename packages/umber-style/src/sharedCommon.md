@@ -12,6 +12,8 @@ all have), and the declarations of the default style's functions (`styled`, `Sty
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from
 `@umber-style/cache`). Types and declarations only; it is never loaded.
 
+The four marks are `typeof` the core's marks, so they carry its brand (the optional member that `ThemeRefs` reads) without a new export. Shared style functions stay typed on the real theme: the shared code runs on React Native, where a style function gets real values (#11).
+
 ## Why it exists
 
 `shared.ts` and `shared.server.ts` differ in a few members and agree on the rest. This file holds the rest

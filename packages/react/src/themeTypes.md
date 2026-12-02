@@ -15,7 +15,7 @@ Declares the `Theme` of the binding and `Interpolation` over it, and the props o
 ```mermaid
 flowchart TD
   core["types of @umber-style/core"] --> theme["Theme extends core Theme"]
-  theme --> interp["Interpolation: core Interpolation over Theme"]
+  theme --> interp["Interpolation: core Interpolation over ThemeRefs of Theme"]
   core --> input["ProviderThemeInput: ThemeInput, or any object while Theme has no member"]
   input --> props["ThemeProviderProps, WebThemeProviderProps"]
   core --> others["ThemeScopeProps, CacheProviderProps, GlobalProps"]

@@ -15,6 +15,8 @@ module) and a bundler may load the component modules first. The stand-in makes t
 (`readStyled()(tag, options)(...styles)`, the engine's own `styled`) when it first renders, and the real one
 does all the work: this file adds no behaviour of its own to a component.
 
+`styled` is typed `Styled<ThemeRefs<Theme>>`, the web style function's view of the theme (#11); the type is the only thing that changed.
+
 ## The logic
 
 ```mermaid

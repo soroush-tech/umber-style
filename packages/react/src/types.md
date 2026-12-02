@@ -17,6 +17,8 @@ types of the core that an app annotates with, `StateName` and `StateKey` of the 
 function styles of the server build), and `theme`, its deprecated alias that the client build still reads as
 its base theme (`@deprecated` in the JSDoc); when both are given `serverTheme` wins in the server build.
 
+`ThemeRefs` is re-exported from the core with the other types the declarations name (#108): the signatures below name it, and a library's declarations name it through this package.
+
 ## Why it exists
 
 Every other file of the package types its API against these, and both entries re-export them

@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { createLazyStyled, withTagShorthands } from '@umber-style/core/internal'
-import type { Styled, StyledOptions, Theme } from '../types'
+import type { Styled, StyledOptions, Theme, ThemeRefs } from '../types'
 
 /**
  * The `styled` of a default style, of either build: the component it makes is a stand-in that makes the
@@ -10,9 +10,9 @@ import type { Styled, StyledOptions, Theme } from '../types'
  * real components are made again for the new one.
  */
 export function createDefaultStyled(
-  readStyled: () => Styled<Theme>,
+  readStyled: () => Styled<ThemeRefs<Theme>>,
   readVersion: () => number
-): Styled<Theme> {
+): Styled<ThemeRefs<Theme>> {
   const styled =
     (tag: ElementType, options?: StyledOptions) =>
     (...args: unknown[]) =>
@@ -24,5 +24,5 @@ export function createDefaultStyled(
         { tag, options, args },
         readVersion
       )
-  return withTagShorthands(styled) as unknown as Styled<Theme>
+  return withTagShorthands(styled) as unknown as Styled<ThemeRefs<Theme>>
 }

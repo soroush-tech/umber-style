@@ -3,7 +3,7 @@ import { createConfiguredEngine, createDeferredStyle } from '@umber-style/core/i
 import { bindEngine } from './createStyle.server'
 import { createWrappers } from './createWrappers'
 import { createDefaultStyled } from './defaultStyled'
-import type { DefaultStyleOptions, ServerStyle, Styled, Theme } from '../types'
+import type { DefaultStyleOptions, ServerStyle, Styled, Theme, ThemeRefs } from '../types'
 
 /** Makes the default styling for server components: one engine, made on first use. */
 export function createDefaultStyle() {
@@ -30,7 +30,10 @@ export function createDefaultStyle() {
 
   // `styled(...)(...)` makes a stand-in, so a module can define components before `configure` is called:
   // the real component is made through the engine's own `styled` when it first renders.
-  const styled = createDefaultStyled(() => getStyle().styled as Styled<Theme>, readVersion)
+  const styled = createDefaultStyled(
+    () => getStyle().styled as Styled<ThemeRefs<Theme>>,
+    readVersion
+  )
 
   const useStyle = forward('useStyle')
   const useTheme = forward('useTheme')

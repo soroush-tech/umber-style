@@ -261,6 +261,36 @@ The cases above are those of `packages/umber-style/src/sharedTypes.test.tsx`, wh
 
 Vue uses the web types for styles, in the same two modes: `declare module '@umber-style/vue' { interface StyleTypeOptions { isStrict: true } }` switches them to strict. A styled component's props are not typed but for one: `styled` returns a component that takes any attributes, with `style` typed `StyleProp`, so a string (`style: 'width: 3px'`) is a type error, as in React, and `h(Box, useAttrs())` is one too (see [Limits](#limits)). A function style receives the attributes as a `Record<string, unknown>`. `StyleProp` and `SheetStyleProp` are exported for a component of your own that types its `style` (see [Sheet entries only](#sheet-entries-only)).
 
+## The theme of a style function: `ThemeRefs`
+
+On the web a token is `var(--name)` at run time, so a style function is given the theme typed that way: `ThemeRefs<AppTheme>`, from `@umber-style/core`, which `@umber-style/react` and `@umber-style/vue` re-export. A token of mode `variable` or `fallback` is `` `var(--${string})` ``; a token of mode `val`, a part of mode `asIs` (`breakpoints` and `components` by default), a boolean, a function, `null` and `undefined` keep their types. Where the theme is typed as references the compiler catches `theme.space[1] * 2`, which compiled before and produced `NaN` at run time. From `packages/react/src/style/themeRefs.types.test.tsx` and `packages/vue/src/themeRefs.types.test.ts`:
+
+```tsx
+const theme = defineTheme({
+  palette: { primary: '#0000ff' },
+  space: [0, 4, 8],
+  breakpoints: ['40em'],
+  zIndex: val({ modal: 10 }),
+})
+const { styled } = createStyle(theme)
+
+const Box = styled('div')(({ theme: view }) => ({
+  color: view.palette.primary, // `var(--${string})`
+  zIndex: view.zIndex.modal, // number: val keeps the real type
+  padding: view.space[1], // a reference: good where a length goes
+  // @ts-expect-error a reference is not a number: it cannot be multiplied
+  margin: view.space[1] * 2,
+  maxWidth: view.breakpoints[0], // string: breakpoints keep their real type
+  paddingBlock: multiply(view.space[1], 2), // calc(var(--space-1) * 2)
+}))
+```
+
+It applies to `styled` (a function, a template, and the `Interpolation` and `CreateStyled` defaults), to `StyleSheet.create` given a function, to `keyframes`, to `globalStyles` and to `Global`, in both web bindings and in the server build of React. `useTheme()`, `withTheme`, `ThemeContext`, `ThemeProvider`, `themeClass` and `when` keep the real theme. A function that annotates its parameter writes `ThemeRefs<AppTheme>` (`(theme: ThemeRefs<AppTheme>) => ...`).
+
+The mode of a part is read, in this order, from the literal `$modes` of the theme for its path, from its mark (`variable()`, `fallback()`, `val()`, `asIs()`), and from the part around it; the old names `reference`, `inline` and `raw` are read as the new ones. With the strict switch a property also takes a reference, so `position: theme.palette.primary` passes where a closed set of keywords would refuse a string.
+
+To keep a number a number in a style function, mark its part `val()` or `asIs()`, or take it from `useTheme()`; to compute with a token use `multiply`, `divide`, `add`, `subtract` and `negate` ([Tokens](tokens.md#arithmetic-on-tokens)).
+
 ## Sheet entries only
 
 Each binding and `umber-style/react` export two types for a `style` prop: `StyleProp`, what the `style` of a styled component takes, and `SheetStyleProp`, the part of it that takes sheet entries only, for a design system whose components take no plain style objects. The names are the same everywhere.
@@ -326,20 +356,21 @@ These names describe the same shapes as the types that existing apps import toda
 
 One import of an app that moves over changes by more than the scope: the prop filter. Its path names the platform, because each platform takes other props: `import isPropValid from '@umber-style/is-prop-valid/react'` (or `/vue`, `/react-native`), and the package has no root entry. See [Prop filters](prop-filters.md).
 
-| Name                     | What it is                                                                                                                                      | Declared in                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `CSSObject`              | A style written as an object on the web: `WebStyleObject` under another name                                                                    | `@umber-style/core`                                |
-| `Keyframes`              | What `keyframes` returns: the name of the animation, a plain `string`                                                                           | `@umber-style/core`                                |
-| `SerializedStyles`       | What `css()` of a web binding returns: a sheet entry, `SheetEntry`                                                                              | `@umber-style/core`                                |
-| `Interpolation<Props>`   | Anything `styled` takes: a style object, a `css()` value or entry, a function of the props and `theme`, `null`, `undefined`, `false`, or a list | `@umber-style/core`; each binding with its `Theme` |
-| `Theme`                  | The theme of the default style, an interface an app merges its theme into                                                                       | `@umber-style/core`, and each web binding          |
-| `UmberCache`             | The cache of `@umber-style/cache`                                                                                                               | `@umber-style/core`                                |
-| `StyledComponent`        | A component made by `styled`: a React component in `@umber-style/react`, a Vue component in `@umber-style/vue`                                  | each web binding                                   |
-| `StyledOptions`          | The options of `styled(tag, options)`                                                                                                           | each binding                                       |
-| `FilteringStyledOptions` | `StyledOptions` whose `shouldForwardProp` is a type guard                                                                                       | each web binding                                   |
-| `CreateStyled`           | The type of `styled` itself, with its tag shorthands                                                                                            | each web binding                                   |
-| `PropsOf<C>`             | The props of a component or a tag                                                                                                               | each web binding                                   |
-| `CreateStyledComponent`  | What `styled(tag, options)` returns, with the props of the component given as type arguments: the type a wrapper of `styled` returns            | `@umber-style/react`                               |
+| Name                     | What it is                                                                                                                                                                  | Declared in                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `CSSObject`              | A style written as an object on the web: `WebStyleObject` under another name                                                                                                | `@umber-style/core`                                                           |
+| `Keyframes`              | What `keyframes` returns: the name of the animation, a plain `string`                                                                                                       | `@umber-style/core`                                                           |
+| `SerializedStyles`       | What `css()` of a web binding returns: a sheet entry, `SheetEntry`                                                                                                          | `@umber-style/core`                                                           |
+| `Interpolation<Props>`   | Anything `styled` takes: a style object, a `css()` value or entry, a function of the props and `theme` (the references of `Theme`), `null`, `undefined`, `false`, or a list | `@umber-style/core`; each binding with its `Theme`                            |
+| `Theme`                  | The theme of the default style, an interface an app merges its theme into                                                                                                   | `@umber-style/core`, and each web binding                                     |
+| `ThemeRefs<T>`           | The theme `T` as a style function sees it on the web: a reference, `` `var(--${string})` ``, for each token of mode `variable` or `fallback`                                | `@umber-style/core`; `@umber-style/react` and `@umber-style/vue` re-export it |
+| `UmberCache`             | The cache of `@umber-style/cache`                                                                                                                                           | `@umber-style/core`                                                           |
+| `StyledComponent`        | A component made by `styled`: a React component in `@umber-style/react`, a Vue component in `@umber-style/vue`                                                              | each web binding                                                              |
+| `StyledOptions`          | The options of `styled(tag, options)`                                                                                                                                       | each binding                                                                  |
+| `FilteringStyledOptions` | `StyledOptions` whose `shouldForwardProp` is a type guard                                                                                                                   | each web binding                                                              |
+| `CreateStyled`           | The type of `styled` itself, with its tag shorthands                                                                                                                        | each web binding                                                              |
+| `PropsOf<C>`             | The props of a component or a tag                                                                                                                                           | each web binding                                                              |
+| `CreateStyledComponent`  | What `styled(tag, options)` returns, with the props of the component given as type arguments: the type a wrapper of `styled` returns                                        | `@umber-style/react`                                                          |
 
 `@umber-style/react` (both builds) exports all of them, and `@umber-style/vue` all but `CreateStyledComponent`; `@umber-style/css` re-exports the six of the core; `@umber-style/styled` re-exports the component types of `@umber-style/react` with `CSSObject`, `Interpolation` and `Theme`; each of them also re-exports `StyleTypeOptions`; `@umber-style/cache` re-exports `UmberCache`. A file needs one import, from the package of its framework:
 
@@ -392,23 +423,27 @@ TypeScript reads some filters as type guards by themselves: `(prop) => prop === 
 A design system often has a `styled` of its own, which adds options and styles and passes the rest to `styled`. It is typed with `CreateStyledComponent<ComponentProps, SpecificComponentProps, JSXProps>`: the props of the component, in two parts (a wrapper puts its own, such as `theme`, in the first, and the props of the tag in the second), and props that only the element takes (`ref`). Called with styles, it makes a component that takes all of them, the props given as its type argument (`<{ tone?: string }>`), `as` and `style`. A function style reads the same props, the ones of the type argument over the others, and `theme`. `StyledFactory`, what `styled(tag)` returns, is `CreateStyledComponent` with the props of the tag. `StyledOptions<Props>` takes the props of the tag as a type argument that changes nothing, so that a wrapper can name it next to `FilteringStyledOptions<Props, Forwarded>`.
 
 ```tsx
+/** `CreateStyledComponent` over the theme of the app, seen as references: what a style function gets. */
+type AppStyled<
+  Props,
+  Specific extends object = object,
+  JSXProps extends object = object,
+> = CreateStyledComponent<Props & object, Specific, JSXProps, ThemeRefs<AppTheme>>
+
 type WrappedTags = {
-  [Tag in keyof JSX.IntrinsicElements]: CreateStyledComponent<
-    { theme?: AppTheme; as?: ElementType },
-    JSX.IntrinsicElements[Tag]
-  >
+  [Tag in keyof JSX.IntrinsicElements]: AppStyled<{ as?: ElementType }, JSX.IntrinsicElements[Tag]>
 }
 
 interface WrappedStyled extends WrappedTags {
   <Tag extends keyof JSX.IntrinsicElements>(
     tag: Tag,
     options?: StyledOptions<JSX.IntrinsicElements[Tag]> & CustomizationOptions
-  ): CreateStyledComponent<{ theme?: AppTheme; as?: ElementType }, JSX.IntrinsicElements[Tag]>
+  ): AppStyled<{ as?: ElementType }, JSX.IntrinsicElements[Tag]>
   // ...and the forms for a component, and with FilteringStyledOptions.
 }
 
 const styled = Object.assign(
-  createCustomizable as unknown as CreateStyled,
+  createCustomizable as unknown as CreateStyled<ThemeRefs<AppTheme>>,
   baseStyled
 ) as unknown as WrappedStyled
 
@@ -420,7 +455,7 @@ const Box = styled('div', { name: 'Box', label: 'Box' })<{ tone?: 'primary' | 't
 )
 ```
 
-`theme` is `AppTheme` and `props` holds the props of a `div`, with no annotation, under `strict`. `Object.assign` copies the tag shorthands, which are own members of `styled` (see [Writing styles](writing-styles.md#tag-shorthands)). The whole wrapper, with five forms, a class component with a `ref`, and a function of the theme that returns a list, is `packages/react/src/styled/styledWrapper.types.test.tsx`.
+`theme` is `ThemeRefs<AppTheme>` and `props` holds the props of a `div`, with no annotation, under `strict`. A wrapper that used to put `theme?: AppTheme` among the props of the component to type `theme` drops it and gives the theme as the fourth type argument of `CreateStyledComponent` (`CreateStyled<ThemeRefs<AppTheme>>` for `styled` itself): a `theme` among the props would be intersected with the references and make a reference look like the real value again. `Object.assign` copies the tag shorthands, which are own members of `styled` (see [Writing styles](writing-styles.md#tag-shorthands)). The whole wrapper, with five forms, a class component with a `ref`, and a function of the theme that returns a list, is `packages/react/src/styled/styledWrapper.types.test.tsx`.
 
 The `theme` of `ThemeProvider` of the default style takes the theme of such an app as it is, an object or a function of the theme above whose parameter the app types, while the app has not declared its members in `Theme`:
 
@@ -440,15 +475,15 @@ The theme of the default style of every binding is the interface `Theme` (below)
 
 ### The interface `Theme`, the older way
 
-The core declares `Theme`. Each web binding declares its own `Theme`, which extends the core's, and that one is the theme of its default style: of `styled`, `useTheme`, `StyleSheet` and `ThemeProvider` imported directly. An app adds its members in either module, or in both:
+The core declares `Theme`. Each web binding declares its own `Theme`, which extends the core's, and that one is the theme of its default style: of `styled`, `useTheme`, `StyleSheet` and `ThemeProvider` imported directly. An app adds its members in either module, or in both. Derive the declaration from the theme object, as here, so that the type and the value cannot drift apart (the repository's lint rule `no-empty-object-type` allows this one empty `extends`); `createStyle(theme)` needs no declaration at all:
 
 ```ts
-// For every binding: the theme shared by React, Vue and React Native.
+// For every binding: the theme shared by React, Vue and React Native, derived from the object.
+const shared = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4] }
+type SharedTheme = typeof shared
+
 declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string; onPrimary: string }
-    space: number[]
-  }
+  interface Theme extends SharedTheme {}
 }
 
 // For React alone, as apps declare their theme today with the scope changed.
@@ -478,16 +513,21 @@ On the design system these types were measured with (220 `styled` calls, a base 
 
 (The median of three runs, on one machine. The same package with the styling library it moved from counted 1,036,010 instantiations, 223,083 types, 632 MB and 0.652 s.)
 
-`pnpm typecheck` keeps the cost from growing back. The typecheck of `@umber-style/react` ends with `scripts/check-type-cost.mjs`, which compiles `packages/react/type-cost/designSystem.tsx`: the shapes above written fresh, a base component of about 370 props, a wrapper of `styled` with the five overloads, twenty components styled from the base (six with props that extend the base's, fourteen with a few of their own) an element of each, and a theme of about a hundred tokens through `defineTheme`, whose `$modes` are typed from its paths (1,678 instantiations and 355 types of the total). It subtracts the count of `engineOnly.ts`, which imports the same modules and uses nothing, so the number is the cost of those shapes and not of the engine's own source. It fails when the number is above the budget in the script, 164,000: about 20% over the 138,196 that the types count now. The types of 0.1.0 count 175,941 there.
+`pnpm typecheck` keeps the cost from growing back. The typecheck of `@umber-style/react` ends with `scripts/check-type-cost.mjs`, which compiles `packages/react/type-cost/designSystem.tsx`: the shapes above written fresh, a base component of about 370 props, a wrapper of `styled` with the five overloads, twenty components styled from the base (six with props that extend the base's, fourteen with a few of their own) an element of each, a theme of about a hundred tokens through `defineTheme`, whose `$modes` are typed from its paths (1,678 instantiations and 355 types of the total), and the style functions of a `createStyle` over that theme (a function style, a function sheet, `keyframes`), which read tokens of every mode through `ThemeRefs` (about 7,300 instantiations). It subtracts the count of `engineOnly.ts`, which imports the same modules and uses nothing, so the number is the cost of those shapes and not of the engine's own source. It fails when the number is above the budget in the script, 164,000: about 13% over the 145,508 that the types count now (138,196 before the types read the theme as references, #11). The types of 0.1.0 count 175,941 there.
 
-The same script measures the app of the register chain of `fixtures/register-bridge` ([Themes](themes.md)), which reads its registered themes by every API through the built declarations of two libraries: the typecheck of that app ends with `check-type-cost.mjs register-chain`. It subtracts a program that imports the design-system layer and uses nothing (`chain-app/baseline/index.ts`), and fails above 17,100: about 20% over the 14,261 that the types count now.
+The same script measures the app of the register chain of `fixtures/register-bridge` ([Themes](themes.md)), which reads its registered themes by every API through the built declarations of two libraries: the typecheck of that app ends with `check-type-cost.mjs register-chain`. It subtracts a program that imports the design-system layer and uses nothing (`chain-app/baseline/index.ts`), and fails above 17,100: about 24% over the 13,767 that the types count now.
 
 The number is a count of instantiations: how many times the checker made a generic type for some type arguments (a `Pick`, an `Omit`, each member of a conditional type). For one version of TypeScript and of `@types/react` it is the same on every run, where a time is not, so a budget can be exact. The script compiles with `--singleThreaded`: with several checkers, a type that two files need is made once in each, and how the files are shared out moves the total. When TypeScript or `@types/react` is upgraded, the count moves: measure it again and set the budget the same way.
 
 ## Limits
 
+- `ThemeRefs` reads `$modes` and marks only: the `modes` option of the engine and the deprecated `rawKeys` are not seen, so a token given its mode there is typed by the mode of its part in the theme. A mode on one item of an array is typed by the mode of the array, and a marked tuple is typed as an array of its items. A CSS-wide keyword as a token (`inherit`) is typed as a reference. Marks and literal `$modes` paths below `breakpoints` and `components` are read; the search goes six levels down. See [Tokens](tokens.md#limits).
+- Inside a function that is generic over the theme (`<T extends AppTheme>`), the members of `ThemeRefs<T>` are not resolved: use a theme type that is not generic there.
+- `ThemeRefs<any>` is an object whose members are `any`, not `any` itself.
+- The theme of a style function of shared code (`umber-style/react`) is the real one, and React Native gives real values: neither uses `ThemeRefs`. The plain-JavaScript `Engine<T>` and `Tokens.refs` keep the real type `T`.
+- The props of a styled component are still not inferred from its style functions: pass the generic by hand (`styled('div')<{ tone: string }>(...)`).
 - The values of colours and lengths are not checked, on any platform.
-- The `style` attribute of a Vue styled component is typed as `StyleProp`, and nothing else is: a string is a type error and still throws at run time; a string in a list and a static `style="..."` of a template work at run time but are type errors where they are checked, and a template is checked only by `vue-tsc`, which the repository does not run. Forwarding `attrs` to a styled component needs `style` taken out and passed as a `StyleProp` ([Vue](vue.md#limits)); the `CSSProperties` of Vue is not accepted. A `ref<StyleProp>` is "excessively deep" to TypeScript 7.0.2: use `shallowRef`.
+- The `style` attribute of a Vue styled component is typed as `StyleProp`, and nothing else is: a string is a type error and still throws at run time; a string in a list and a static `style="..."` of a template work at run time but are type errors where they are checked, and a template is checked only by `vue-tsc`, which the repository does not run. Forwarding `attrs` to a styled component needs `style` declared as a prop typed `StyleProp` ([Vue](vue.md#limits)); the `CSSProperties` of Vue is not accepted. A `ref<StyleProp>` is "excessively deep" to TypeScript 7.0.2: use `shallowRef`.
 - On React Native the kind `S` of `SheetStyleProp<S>` does not tell a text entry from a view entry: the entries of the binding are typed with every key. The mark of `NativeSheetEntry` is not checked at run time; a value cast to it passes.
 - `SheetEntry` is an interface of one member, `className`: an object of your own with a `className` string type-checks as an entry.
 - `StateKey` is any `@state` key, so a key written by hand (`'@state pressd'`) type-checks: only the argument of `state()` is checked. The state props are typed on every styled component, also one whose styles name no state, where they are forwarded as any prop.
@@ -520,5 +560,5 @@ The number is a count of instantiations: how many times the checker made a gener
 - With the strict switch, the `style` prop of a styled component takes sheet entries and web style objects, not React's `CSSProperties`: props spread from `HTMLAttributes` into a styled component (`<Root {...rest} />` with `style` in `rest`) are a type error. TypeScript reports it twice: the error, and "Expression produces a union type that is too complex to represent", which it hits while it explains the first. It was reproduced with a union that holds the strict style and an object of many keys that does not fit it; a union that holds only the properties does not give it, which points at the pattern index signatures of the strict style. The default types give neither error.
 - With the strict switch, a style object whose type was inferred where nothing typed it (a function with no return type that is not written in the call, or a variable) has `display: string`, which is not one of the values of `display`: give it a return type of `WebStyleObject`, use `satisfies`, or write `'flex' as const`.
 - The examples of `Register` were compiled by the type tests of `packages/umber-style/register-types/` and by the bridge of `fixtures/register-bridge`.
-- The examples were compiled by the type tests of `packages/react/src/styleTypes.default.test.tsx`, `packages/react/src/typeNames.types.test.tsx`, `packages/react/src/styled/styledWrapper.types.test.tsx`, `packages/react/src/style/augmentation.test.tsx` and `packages/vue/src/css.test.ts` and `packages/vue/src/styleProp.types.test.ts`; the strict ones with the switch (`packages/react/src/webStyle.test.tsx`, `packages/core/src/sheet/globalStyles.test.ts`). The wrapper of `packages/react/src/styled/styledWrapper.types.test.tsx` has the shape of the one of a design system that was compiled against these types; `packages/react/src/styleTypes.default.test.tsx` holds the shapes of its components that the strict types reject: the `CSSProperties` of a spread, a widened value, a computed key.
+- The examples were compiled by the type tests of `packages/react/src/styleTypes.default.test.tsx`, `packages/react/src/typeNames.types.test.tsx`, `packages/react/src/styled/styledWrapper.types.test.tsx`, `packages/react/src/style/augmentation.test.tsx`, `packages/react/src/style/themeRefs.types.test.tsx`, `packages/core/src/theme/themeRefs.test.ts`, `packages/vue/src/css.test.ts`, `packages/vue/src/themeRefs.types.test.ts` and `packages/vue/src/styleProp.types.test.ts`; the strict ones with the switch (`packages/react/src/webStyle.test.tsx`, `packages/core/src/sheet/globalStyles.test.ts`). The wrapper of `packages/react/src/styled/styledWrapper.types.test.tsx` has the shape of the one of a design system that was compiled against these types; `packages/react/src/styleTypes.default.test.tsx` holds the shapes of its components that the strict types reject: the `CSSProperties` of a spread, a widened value, a computed key.
 - The examples were compiled with TypeScript 7.0.2. Other versions were not tried.

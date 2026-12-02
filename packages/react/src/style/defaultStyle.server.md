@@ -16,6 +16,8 @@ definitions must bind nothing, so the engine is made on first use. This build ha
 is the client file without `ThemeScope`, `useThemeClass`, `ThemeContext`, the prefix claim and the marks of
 the browser. `index.server.ts` calls it once through `readSharedState`.
 
+Its `styled`, `keyframes` and `globalStyles` are typed with the theme as `ThemeRefs<Theme>` (#11): what a web style function of the default style sees, as in `createStyle.md`.
+
 ## The logic
 
 ```mermaid

@@ -14,6 +14,8 @@ framework, so this file connects it to Vue's injection and reactivity: the keys,
 provider. It is a wiring file: most members are members of the engine, or of the files it calls
 (`styled.ts`, `ThemeProvider.ts`, `Global.ts`). Importers: `defaultStyle.ts` (`bindEngine`) and `index.ts`.
 
+`styled`, `keyframes`, `globalStyles` and `Global` are cast to the `Style<T>` types, which read the theme as `ThemeRefs<T>` (the references a web style function sees) where the engine's own are typed over `T`: a cast, because it is the same function (#11).
+
 ## The logic
 
 ```mermaid

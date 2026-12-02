@@ -52,7 +52,10 @@ describe('the style attribute of a styled component', () => {
     // @ts-expect-error the attributes are Record<string, unknown>: their style is unknown, not a StyleProp
     const forward = () => h(Box, useAttrs())
     expect(forward).toBeTypeOf('function')
-    const { style, ...rest } = {} as ReturnType<typeof useAttrs>
-    expect(h(Box, { ...rest, style: style as StyleProp })).toBeDefined()
+    // A component that declares `style` as a prop typed StyleProp forwards it with no assertion.
+    const Card: FunctionalComponent<{ style?: StyleProp }> = (props, { attrs }) =>
+      h(Box, { ...attrs, style: props.style })
+    Card.props = ['style']
+    expect(h(Card, { style: entries.card, id: 'a' })).toBeDefined()
   })
 })

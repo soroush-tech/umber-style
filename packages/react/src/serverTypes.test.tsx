@@ -28,6 +28,31 @@ describe('the types of the server build', () => {
     expectTypeOf<WebStyleObject>().not.toBeAny()
   })
 
+  it('gives a style function the references of the theme, and useTheme the real values', () => {
+    const style = createStyle({ palette: { primary: '#0000ff' }, space: [0, 4] })
+    style.styled('div')(({ theme }) => {
+      expectTypeOf(theme.space[1]).toEqualTypeOf<`var(--${string})`>()
+      // @ts-expect-error a reference is not a number: it cannot be multiplied
+      return { margin: theme.space[1] * 2 }
+    })
+    style.StyleSheet.create((theme) => {
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
+      return { box: { color: theme.palette.primary } }
+    })
+    style.keyframes((theme) => {
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
+      return { from: { color: theme.palette.primary } }
+    })
+    style.globalStyles((theme) => {
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
+      return { body: { color: theme.palette.primary } }
+    })
+    expectTypeOf(style.useTheme).returns.toEqualTypeOf<{
+      palette: { primary: string }
+      space: number[]
+    }>()
+  })
+
   it('has css, and the type names that apps import', () => {
     expectTypeOf(css).returns.toEqualTypeOf<SerializedStyles>()
     expectTypeOf(createStyle({}).css).returns.toEqualTypeOf<SerializedStyles>()

@@ -6,7 +6,7 @@ A token is a value of your theme that has a CSS variable: `theme.space[2]` is `v
 
 ## Arithmetic on tokens
 
-On the web a token is a reference string, so JavaScript cannot add to it: `theme.space[2] * 2` is not a number. `multiply`, `divide`, `add`, `subtract` and `negate` return CSS that the browser computes. Two numbers are computed directly.
+On the web a token is a reference string, so JavaScript cannot add to it: `theme.space[2] * 2` is not a number, and the types say so: inside a style function `theme.space[2]` is typed `` `var(--${string})` ``, so the product is a type error (see [Themes](themes.md#what-a-style-function-sees-as-theme)). `multiply`, `divide`, `add`, `subtract` and `negate` return CSS that the browser computes. Two numbers are computed directly.
 
 ```ts
 import { add, createEngine, multiply, negate } from '@umber-style/core'
@@ -156,7 +156,7 @@ const className = engine.css({
 
 A theme whose themes declare one token in two units (`4px` in one, `0.25rem` in another) is read in the unit of the base theme. The unit tests are in `packages/core/src/style/serialize.repair.test.ts` and `packages/core/src/engine/createEngine.repair.test.ts`; `packages/core/src/engine/valueRepair.browser.test.ts` checks in Chromium that `var(--x)px` of a `4px` token computes to `4px`, `var(--x)rem` of a `1.25rem` token to `20px`, and a plain `3` with `px` to `3px`.
 
-Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloat(theme.space[2])` run before the engine sees anything, and a reference is not a number. Use one of the three routes: the helpers above (`multiply(space[2], 2)`), `useTheme()` where JavaScript needs the real value (see [Themes](themes.md)), or a token mode that keeps the real value (`val` or `asIs`, below).
+Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloat(theme.space[2])` run before the engine sees anything, and a reference is not a number. On the web, in React and Vue, the compiler catches it where the theme is typed as references. Use one of the three routes: the helpers above (`multiply(space[2], 2)`), `useTheme()` where JavaScript needs the real value (see [Themes](themes.md)), or a token mode that keeps the real value (`val` or `asIs`, below).
 
 ## Colours at an opacity: `alpha`
 
@@ -193,12 +193,12 @@ On React Native, `alpha` follows the same rules, and the result is one colour st
 
 Each token of the theme is written in one of four modes:
 
-| Mode       | In a rule                   | Declared by a theme class | Value in a style function           |
-| ---------- | --------------------------- | ------------------------- | ----------------------------------- |
-| `variable` | `var(--name)`               | yes                       | the reference                       |
-| `fallback` | `var(--name, <base value>)` | yes                       | the reference, with a fallback      |
-| `val`      | the real value              | no                        | the real value of the nearest theme |
-| `asIs`     | never written by the engine | no                        | the real value of the nearest theme |
+| Mode       | In a rule                   | Declared by a theme class | Value in a style function           | Its type in a style function |
+| ---------- | --------------------------- | ------------------------- | ----------------------------------- | ---------------------------- |
+| `variable` | `var(--name)`               | yes                       | the reference                       | `` `var(--${string})` ``     |
+| `fallback` | `var(--name, <base value>)` | yes                       | the reference, with a fallback      | `` `var(--${string})` ``     |
+| `val`      | the real value              | no                        | the real value of the nearest theme | its real type                |
+| `asIs`     | never written by the engine | no                        | the real value of the nearest theme | its real type                |
 
 `variable` is the default.
 
@@ -255,6 +255,7 @@ theme.$modes // { zIndex: 'val', ds: 'asIs', 'ds.inner': 'variable' }
 From `packages/core/src/theme/defineTheme.test.ts`. A library or an app that adds a part to a theme marks that part, so the mode is where the part is written, and calls `defineTheme` on the whole theme once.
 
 - A `$modes` the author wrote is kept and merged with the marks; on a path both have, the author's entry wins. The theme given is not changed: its marks stay on the objects, so an object that is shared with another theme is not touched.
+- A mark adds its mode to the type of the object it marks, so `ThemeRefs` (the theme of a style function, [Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)) reads the mode of a part from its mark, from a literal `$modes` entry of its path, or from the part around it. To keep a number a number in a style function, mark it `val()` or `asIs()`.
 - The result keeps the type of the theme and adds `$modes`, typed as the dotted paths of the theme (to six levels down, an item of a list as `${number}`, no function) to mode names: a path that the theme does not have, and a name that is not a mode, are type errors, in the `$modes` of the theme you give too. Each member is copied with its descriptor, so a helper that is not enumerable (a function on `breakpoints`), a getter, a prototype and a symbol key of your own stay.
 - It throws a `TypeError` for something that is not a plain object, for a `$modes` that is not an object, and for an entry that is no mode name.
 - A mark goes on an object or an array. `val(3)` or `asIs('red')` throws a `TypeError` that says to use `$modes`: a single number or string takes its mode from its path.
@@ -423,6 +424,7 @@ What the tests do check: the rule text and where it is written. In jsdom, which 
 ## Limits
 
 - **Transitions on registered tokens were never observed in a browser.** Both claims above are reasoning from the specification.
+- The types of a style function (`ThemeRefs`) see the modes that the theme states, in its `$modes` and its marks, and nothing else: the `modes` option and the deprecated `rawKeys` are not seen, so a token given a mode only there is typed by the mode of its part in the theme. A mode on one item of an array (`'space.1'`) is typed by the mode of the array. A token whose value is a CSS-wide keyword (`inherit`) is typed as a reference, though the engine writes it as it is. A mark inside `breakpoints` or `components`, which are `asIs` by default, is read; a marked tuple is typed as an array of its items. Shared code (`umber-style/react`) keeps the real types, and React Native has no such type.
 - A token mode is chosen once, when the engine is created. Changing `modes` later is not supported: make another engine.
 - The arithmetic helpers do not know a variable's value. `multiply('var(--x)', 2)` is a `calc()` that the browser computes, so it cannot be used where a plain number is needed (a `z-index`, for example).
 - On React Native, `alpha` cannot mix: a colour it cannot read as a literal (a named colour, `hsl()`) is returned at full opacity, whatever the opacity is.

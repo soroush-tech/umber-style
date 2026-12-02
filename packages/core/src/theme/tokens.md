@@ -13,6 +13,8 @@ and `reportMark` about a mark found in a theme (`tokenMarks.ts`), which is ignor
 theme it walks (`tokenMode.ts`, written by `defineTheme.ts`) and from `options.modes`. It also defines `TokenMode` (the
 new names `variable`, `fallback`, `val`, `asIs` and the deprecated `reference`, `inline`, `raw`), `TokenOptions`, `DeepPartial` (with `DeepPartialObject`, what it is of an object) and `Tokens`.
 
+`Tokens.refs` is typed `T`, the theme itself: that type is for plain JavaScript, which reads the references through the engine. What a web style function sees is `ThemeRefs<T>` (`themeRefs.md`), which the bindings apply; this file does not change with it (#11).
+
 ## Why it exists
 
 The engine's central idea is that a style reads `var(--palette-primary)`, never the color, so a theme change

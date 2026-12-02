@@ -145,11 +145,11 @@ export function bindEngine<T extends object>(
     themeClass,
     when: engine.when,
     whenScheme: engine.whenScheme,
-    keyframes: engine.keyframes,
-    globalStyles,
+    keyframes: engine.keyframes as WebStyle<T>['keyframes'],
+    globalStyles: globalStyles as WebStyle<T>['globalStyles'],
     // A server render sends the style elements of the sets, or, where it sends none, the marker that
     // names them in the markup, with the prefix of the cache that holds them.
-    Global: createGlobal(engine, useThemeView, renderGlobalElements),
+    Global: createGlobal(engine, useThemeView, renderGlobalElements) as WebStyle<T>['Global'],
   }
 }
 

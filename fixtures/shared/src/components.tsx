@@ -1,4 +1,4 @@
-import { at } from '@umber-style/react'
+import { at, type ThemeRefs } from '@umber-style/react'
 import { css, Global, globalStyles, keyframes, omitProps, styled } from './style'
 import type { AppTheme } from './themes'
 
@@ -228,7 +228,7 @@ export function FrameStyles() {
 // The outline is not among the properties that the other scenarios compare: a rule that is left in the
 // page shows in the tests of the promo page, not as a difference in theirs. It is a function of the theme
 // that returns a `css` template, the form an app's reset has: its selector is a global rule's.
-const headerOverride = (theme: AppTheme) => css`
+const headerOverride = (theme: ThemeRefs<AppTheme>) => css`
   [data-testid='nav'] {
     outline: 3px solid ${theme.palette.accent};
   }

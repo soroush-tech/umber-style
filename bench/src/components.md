@@ -40,7 +40,7 @@ from `gap`, so the 48 keys are still distinct.
 
 - `createFixedStyle` and `createSheetEntries` return a new object on each call, so no case mutates
   another's input.
-- The style functions are typed on `SmallTheme` and read only theme tokens.
+- The style functions are typed on `ThemeRefs<SmallTheme>`, what a web style function sees, and read only theme tokens.
 - No top-level browser access.
 
 ## Decisions

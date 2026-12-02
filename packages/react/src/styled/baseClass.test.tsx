@@ -3,6 +3,7 @@ import {
   createCache,
   createLazyEngine,
   type Theme,
+  type ThemeRefs,
   createEngine,
   createMemorySheet,
   createStyleTag,
@@ -77,7 +78,7 @@ describe('a styled component with a base class and a props class', () => {
     const { styled, ThemeProvider, rules } = setup()
     const Card = styled('div', { name: 'Card' })<FlexProps>(
       { display: 'block' },
-      ({ theme }: { theme: AppTheme }) => ({ color: theme.palette.primary }),
+      ({ theme }: { theme: ThemeRefs<AppTheme> }) => ({ color: theme.palette.primary }),
       ({ gap }) => ({ gap })
     )
     const dark = { palette: { primary: '#111111' } }

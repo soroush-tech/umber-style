@@ -5,14 +5,13 @@ import { createDefaultStyle } from './defaultStyle'
 import { resetForTests } from '../testing'
 
 // The shape of the theme that these tests give the default style.
+const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
+type AppTheme = typeof light
+
 declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string }
-    space: { small: number }
-  }
+  interface Theme extends AppTheme {}
 }
 
-const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
 const other = { palette: { primary: '#ff0000' }, space: { small: 8 } }
 
 type Props = Record<string, unknown>

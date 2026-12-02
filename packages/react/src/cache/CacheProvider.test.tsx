@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { createCache, createMemorySheet, type Cache } from '@umber-style/core'
+import { createCache, createMemorySheet, type Cache, type ThemeRefs } from '@umber-style/core'
 import { CacheProvider } from './CacheProvider'
 import { createStyle } from '../style/createStyle'
 import { createDefaultStyle } from '../style/defaultStyle'
@@ -76,7 +76,7 @@ describe('a subtree under a CacheProvider', () => {
     const { styled, StyleSheet, useStyle, apply, css, base } = setup()
     const sub = createSheetCache('sub')
     const sheet = StyleSheet.create({ box: { padding: 2 } })
-    const themed = StyleSheet.create((view: typeof theme) => ({
+    const themed = StyleSheet.create((view: ThemeRefs<typeof theme>) => ({
       text: { color: view.palette.accent },
     }))
     const value = css({ margin: 3 })
@@ -117,7 +117,9 @@ describe('a subtree under a CacheProvider', () => {
       <ThemeProvider theme={theme}>
         <CacheProvider value={sub.cache}>
           <ThemeProvider theme={theme}>
-            <Global styles={(view: typeof theme) => ({ body: { margin: view.space[1] } })} />
+            <Global
+              styles={(view: ThemeRefs<typeof theme>) => ({ body: { margin: view.space[1] } })}
+            />
             <ThemeProvider theme={dark}>
               <Moving />
             </ThemeProvider>

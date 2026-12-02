@@ -13,6 +13,8 @@ As in React (`packages/react/src/styled/Direction.md`): `:dir()` reads the `dir`
 has one, so an area of the other direction needs an element of its own with it, and nothing more. It is in the
 binding, under the same name in each one, so that the plugin package `@umber-style/rtl` knows no framework.
 
+The `styled` it takes is typed `Styled<ThemeRefs<Theme>>`, as the default style's is (#11).
+
 ## The logic
 
 ```mermaid

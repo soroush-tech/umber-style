@@ -25,8 +25,10 @@ function setup<T extends typeof light>(base: T = light as T) {
   const root = createRoot(container)
   roots.push(root)
   const render = (node: ReactNode) => flushSync(() => root.render(node))
-  const Text = style.styled('p', { name: 'Text' })(({ theme: view }) => ({
-    color: view.palette.text,
+  // The references of the engine: inside a function generic over the theme a style function's `theme`
+  // is not resolved, and `engine.refs` is the same value.
+  const Text = style.styled('p', { name: 'Text' })(() => ({
+    color: style.engine.refs.palette.text,
   }))
   const read = (element: Element, name: 'text' | 'surface') =>
     getComputedStyle(element).getPropertyValue(`--${prefix}-palette-${name}`)

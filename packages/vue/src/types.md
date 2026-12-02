@@ -47,6 +47,7 @@ flowchart TD
 
 ## What it guarantees
 
+- A style function, a function sheet, `keyframes`, `globalStyles` and `Global` read the theme as `ThemeRefs<T>` (`@umber-style/core`, `themeRefs.md`); `useTheme`, `ThemeProvider`, `themeClass` and `when` keep the real `T`. `Interpolation` and `CreateStyled` default to `ThemeRefs<Theme>`, and a private `View<T>` is `NoInfer<ThemeRefs<T>>` so that the theme stays out of the inference of a sheet's names (#11).
 - A styled component takes any attribute, with `style` typed `StyleProp`
   (`FunctionalComponent<Record<string, unknown> & { style?: StyleProp }>`): a string is a type error. Vue's
   `CSSProperties` is not added to it, unlike React. Nothing changes at run time (#92).

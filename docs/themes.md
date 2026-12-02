@@ -146,11 +146,22 @@ Each React root's outermost provider writes to `:root`, so several roots on one 
 
 A function style (and a function sheet) gets the theme as a view of the nearest provider:
 
-| Part of the theme                                                         | In the view                                     |
-| ------------------------------------------------------------------------- | ----------------------------------------------- |
-| A token (a string or number in `variable` mode)                           | A `var(--name)` reference                       |
-| A `reference` token                                                       | `var(--name, <base value>)`                     |
-| A `val` or `asIs` token (old names `inline`, `raw`), anything not a token | The real value, taken from the nearest provider |
+| Part of the theme                                                         | In the view                                     | Its type                 |
+| ------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------ |
+| A token (a string or number in `variable` mode)                           | A `var(--name)` reference                       | `` `var(--${string})` `` |
+| A `fallback` token (old name `reference`)                                 | `var(--name, <base value>)`                     | `` `var(--${string})` `` |
+| A `val` or `asIs` token (old names `inline`, `raw`), anything not a token | The real value, taken from the nearest provider | Its real type            |
+
+The types say the same on the web, in React and in Vue: `theme` in a style function, in the function of a sheet, in `keyframes`, in `globalStyles` and in `Global` is `ThemeRefs<AppTheme>`, so `theme.space[1] * 2` is a type error (a reference is not a number), `theme.palette.primary` is a string that goes where a colour goes, and `theme.breakpoints` keeps its real type. `useTheme()`, `withTheme`, `ThemeProvider` and `ThemeContext` keep the real theme: they are where JavaScript needs the numbers. On React Native a style function gets real values, so there is no such type there. See [Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs).
+
+```tsx
+const Card = styled('div')(({ theme }) => ({
+  padding: theme.space[2], // a reference: good where a length goes
+  // margin: theme.space[1] * 2, // a type error: a reference is not a number
+  margin: multiply(theme.space[1], 2), // calc(var(--space-1) * 2)
+  maxWidth: theme.breakpoints[0], // breakpoints keep their type
+}))
+```
 
 By default `breakpoints` and `components` are `asIs`, and everything else is a variable. The `$modes` of the theme (written by hand, or by `defineTheme` from marks such as `asIs()`) or the `modes` option changes that for any path, and a nested provider adds its `$modes` to those of the theme above, path by path: see [Tokens](tokens.md#modes-in-the-theme). Real values are why a nested theme with another breakpoint gets its own class, as above. A function in the theme (a helper, a mixin) is a real value too.
 
@@ -213,21 +224,25 @@ A merge keeps every own member of an object, with its descriptor: a helper funct
 
 ## Typing your theme
 
-A style function's `theme` needs a type. There are three ways: `createStyle(theme)` infers it, the interface `Theme` gives the shape, and `Register` names the themes of the app once, which give `Theme` its shape. The first can be mixed with either of the others, and the other two with each other.
+A style function's `theme` needs a type. There are three ways: `createStyle(theme)` infers it, the interface `Theme` gives the shape, and `Register` names the themes of the app once, which give `Theme` its shape. The first can be mixed with either of the others, and the other two with each other. Each gives the types of [what a style function sees](#what-a-style-function-sees-as-theme): the references of the theme in a style function, the real theme in `useTheme()`.
 
 ### Way 1: `createStyle(theme)` infers it
+
+For an app that uses UmberStyle directly: everything is inferred from the theme object, and nothing is declared.
 
 `createStyle` takes the theme object and returns `styled`, `ThemeProvider`, `useTheme` and the rest, typed for that theme. Nothing else is needed:
 
 ```ts
 const { styled } = createStyle(lightTheme, { prefix: 'umber' })
 
-styled('div')(({ theme }) => ({ color: theme.palette.primary })) // theme.palette.primary is string
+styled('div')(({ theme }) => ({ color: theme.palette.primary })) // theme.palette.primary is a var(--...) reference
 ```
 
 Export the returned functions from one module of your app and import them from there. This is the way the pages use.
 
 ### Way 2: direct imports and one module declaration
+
+For a library built on UmberStyle, such as a design system: its components import `styled` and the rest directly, and the declaration below, derived from the theme object and written once, is hidden from the users of the library. A library whose own code names the type of its theme writes it as `ThemeRefs<AppTheme>` where a style function is annotated.
 
 The functions that `@umber-style/react` exports directly (`styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply`, `themeClass`, `when`, `whenScheme`, `configure`) share one engine that is made on first use, and their theme type is the interface `Theme` of the binding, which extends the interface `Theme` of `@umber-style/core`. Both are empty until you merge your theme into one of them, once, or register your themes (way 3):
 
@@ -348,6 +363,8 @@ A type that a library leaves to inference follows the same rule. `export const c
 
 ## Limits
 
+- The type of what a style function sees (`ThemeRefs`) reads the modes that the theme states: its `$modes`, written or made by `defineTheme`, and the marks. The `modes` option of the engine and `rawKeys` are not seen by the types: a token given a mode only there is typed by the mode of its part in the theme. See [Tokens](tokens.md#limits).
+- A style function of shared code (`umber-style/react`) stays typed on the real theme, because the same code runs on React Native.
 - Themes of different shapes are not compared. `Theme` has the keys that every theme of `Register` has: a key that only one of them has is an error where it is read, and nothing checks that the themes agree (a key one of them lacks is found where it is read, not where `themes` is written).
 - `Theme` is one shape, not the union of the themes, so it cannot be narrowed by one of its values: with `mode: 'light'` in one theme and `mode: 'dark'` in the other, `theme.mode` is `'light' | 'dark'`, but `if (theme.mode === 'dark')` does not make `theme.onlyDark` readable.
 - Themes typed with `Theme` itself (`const light: Theme = { ... }`) cannot be registered: `Theme` would take the shape of themes typed by `Theme`. The checker reports `Type alias 'RegisteredShape' circularly references itself` and `Type 'Theme' recursively references itself as a base type`, in the declaration files of the packages, so with `skipLibCheck` nothing is reported and `Theme` has none of the app's members. Type the themes by their values (`typeof light`) or by an interface of the app's own.

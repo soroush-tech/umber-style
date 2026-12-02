@@ -17,6 +17,8 @@ style (`defaultStyle.ts`) build the same thing. Every other file of the client b
 (`../styled/styled.ts`, `../theme/ThemeProvider.tsx`, `../global/Global.ts`, `../theme/ThemeValue.tsx`); this one passes them the engine, the
 contexts and the server-rendering choices.
 
+The members that take a function of the theme (`styled`, `keyframes`, `globalStyles`, `Global`) are cast to the binding's types, which read the theme as `ThemeRefs<T>` (the references a web style function sees) where the engine's own are typed over `T`: a cast, not a conversion, because it is the same function (#11).
+
 ## The logic
 
 ```mermaid

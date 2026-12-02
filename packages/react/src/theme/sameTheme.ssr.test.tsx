@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server'
-import { createCache, createLazyEngine, globalStyles } from '@umber-style/core'
+import { createCache, createLazyEngine, globalStyles, type ThemeRefs } from '@umber-style/core'
 import { bindEngine } from '../style/createStyle'
 
 const theme = {
@@ -18,7 +18,7 @@ function setup(prefix: string) {
     cache: createCache({ prefix, hasDevChecks: false }),
   })
   const style = bindEngine(engine)
-  const reset = vi.fn((view: PageTheme) => ({ body: { color: view.palette.text } }))
+  const reset = vi.fn((view: ThemeRefs<PageTheme>) => ({ body: { color: view.palette.text } }))
   const styles = globalStyles(reset)
   const Box = style.styled('div', { name: 'Box' })<{ size: number }>(
     ({ theme: view }) => ({ color: view.palette.primary, padding: view.space[1] }),

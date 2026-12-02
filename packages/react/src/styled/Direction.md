@@ -19,6 +19,8 @@ the same component works in React server components, a server render and the bro
 wrap itself in it writes `dir` on `<html>` and changes it at run time. The component lives in the binding,
 under the same name in each one, so the plugin package `@umber-style/rtl` knows no framework.
 
+The `styled` it takes is typed `Styled<ThemeRefs<Theme>>`, as the default style's is (#11).
+
 ## The logic
 
 ```mermaid

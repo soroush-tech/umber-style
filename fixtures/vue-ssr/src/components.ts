@@ -1,11 +1,11 @@
 import type { AppTheme } from '@umber-fixtures/shared/themes'
-import { at } from '@umber-style/vue'
+import { at, type ThemeRefs } from '@umber-style/vue'
 import { globalStyles, keyframes, omitProps, styled } from './style'
 
 // The same components as the React fixtures, written for the Vue binding: attributes, not props.
 // A function style of the Vue binding is not typed by its attributes: each one is `unknown`, and a
-// style narrows the ones it reads.
-type Theme = AppTheme
+// style narrows the ones it reads. Its `theme` is the references of the theme.
+type Theme = ThemeRefs<AppTheme>
 type Attrs = Record<string, unknown> & { theme: Theme }
 
 export const Button = styled('button', { name: 'Button', shouldForwardProp: omitProps('variant') })(

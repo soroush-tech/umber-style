@@ -16,6 +16,7 @@ import type {
 } from 'react'
 import {
   asIs,
+  createStyle,
   defineTheme,
   styled as baseStyled,
   type CreateStyled,
@@ -276,3 +277,33 @@ export const appTheme = defineTheme({
   components: { Button: { height: 40 }, Card: { padding: 16 } },
   $modes: { zIndex: 'val', 'typography.code': 'asIs' },
 })
+
+/**
+ * The style functions of an app that reads its theme as references (#11): the styles of a `createStyle`
+ * over the theme above, each reading tokens of every mode through the theme of the function.
+ */
+const themed = createStyle(appTheme)
+
+export const Surface = themed.styled('div', { name: 'Surface' })(({ theme }) => ({
+  color: theme.palette.text,
+  backgroundColor: theme.palette.surface,
+  padding: theme.space[3],
+  borderRadius: theme.radii.medium,
+  boxShadow: theme.shadows.low,
+  zIndex: theme.zIndex.modal,
+  width: theme.sizes.sidebar,
+  fontSize: theme.fontSizes.body,
+  transition: `opacity ${theme.transitions.duration.short} ${theme.transitions.easing}`,
+  [`@media (min-width: ${theme.breakpoints.md})`]: { padding: theme.space[5] },
+  height: theme.components.Button.height,
+}))
+
+export const surfaceSheet = themed.StyleSheet.create((theme) => ({
+  box: { color: theme.palette.primary, margin: theme.space[2] },
+  title: { fontFamily: theme.typography.body.fontFamily, fontSize: theme.typography.body.fontSize },
+}))
+
+export const fadeIn = themed.keyframes((theme) => ({
+  from: { opacity: 0, color: theme.palette.muted },
+  to: { opacity: 1, color: theme.palette.text },
+}))

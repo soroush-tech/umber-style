@@ -8,11 +8,10 @@ import { resetForTests } from './testing'
 const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
 const other = { palette: { primary: '#ff0000' }, space: { small: 8 } }
 
+type AppTheme = typeof light
+
 declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string }
-    space: { small: number }
-  }
+  interface Theme extends AppTheme {}
 }
 
 /** The options of a default style over a memory sheet. */

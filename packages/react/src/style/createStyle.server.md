@@ -23,6 +23,8 @@ elements of React, or, in a request with a nonce (from a source or the cache), `
 request that keeps what that request has shown in place.
 `defaultStyle.server.ts` and `index.server.ts` use it.
 
+The members that take a function of the theme (`styled`, `keyframes`, `globalStyles`, `Global`) are cast to the binding's types, which read the theme as `ThemeRefs<T>` (the references a web style function sees) where the engine's own are typed over `T`: a cast, not a conversion, because it is the same function (#11).
+
 ## The logic
 
 ```mermaid

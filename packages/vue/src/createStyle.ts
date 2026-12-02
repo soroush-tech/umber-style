@@ -54,7 +54,7 @@ export function bindEngine<T extends object>(engine: Engine<T>): Style<T> {
   return {
     engine,
     cache: engine.cache,
-    styled: createStyled(engine, useThemeView),
+    styled: createStyled(engine, useThemeView) as Style<T>['styled'],
     // Vue merges the objects of a list into one, so the key of a handle is kept, and found again by its id.
     StyleSheet: {
       create: createSheetCreator(engine, useStyle, true) as Style<T>['StyleSheet']['create'],
@@ -71,9 +71,9 @@ export function bindEngine<T extends object>(engine: Engine<T>): Style<T> {
     themeClass: engine.themeClass,
     when: engine.when,
     whenScheme: engine.whenScheme,
-    keyframes: engine.keyframes,
-    globalStyles,
-    Global: createGlobal(engine, keys),
+    keyframes: engine.keyframes as Style<T>['keyframes'],
+    globalStyles: globalStyles as Style<T>['globalStyles'],
+    Global: createGlobal(engine, keys) as Style<T>['Global'],
   }
 }
 

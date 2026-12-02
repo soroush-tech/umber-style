@@ -6,6 +6,7 @@ import type {
   Interpolation as CoreInterpolation,
   Theme as CoreTheme,
   ThemeInput,
+  ThemeRefs,
 } from '@umber-style/core'
 
 /**
@@ -24,7 +25,7 @@ export interface Theme extends CoreTheme {
  * of the props and the theme, nothing, or a list of them. The core's `Interpolation`, with this binding's
  * `Theme` unless another is given.
  */
-export type Interpolation<Props = unknown, T = Theme> = CoreInterpolation<Props, T>
+export type Interpolation<Props = unknown, T = ThemeRefs<Theme>> = CoreInterpolation<Props, T>
 
 /**
  * What the `theme` of a provider of the theme `T` takes: `ThemeInput<T>`. The `Theme` of the default style

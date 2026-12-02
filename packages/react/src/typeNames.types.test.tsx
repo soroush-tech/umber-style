@@ -16,6 +16,7 @@ import type {
   StyledComponent,
   StyledOptions,
   Theme,
+  ThemeRefs,
   UmberCache,
 } from './index'
 
@@ -119,7 +120,7 @@ describe('the type names that apps import', () => {
   it('types a css() result that is passed around, and a list of styles', () => {
     const { css, styled, apply } = setup()
     const card: SerializedStyles = css({ padding: 8 })
-    const styles: Interpolation<{ isOn: boolean }, AppTheme>[] = [
+    const styles: Interpolation<{ isOn: boolean }, ThemeRefs<AppTheme>>[] = [
       card,
       ({ isOn, theme: view }) => isOn && { color: view.palette.primary },
       [false, { margin: 0 }],
@@ -146,7 +147,7 @@ describe('the type names that apps import', () => {
     const typed: UmberCache | undefined = undefined
     expectTypeOf<UmberCache>().toExtend<NonNullable<Parameters<typeof createStyle>[1]>['cache']>()
     const { styled } = setup()
-    const made: CreateStyled<AppTheme> = styled
+    const made: CreateStyled<ThemeRefs<AppTheme>> = styled
     expect(made).toBe(styled)
     expect(typed).toBeUndefined()
     expectTypeOf<Theme>().toHaveProperty('_theme')

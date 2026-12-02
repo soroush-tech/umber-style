@@ -1,9 +1,7 @@
-declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string }
-    space: number[]
-    fromTheme: string
-  }
-}
+import type { light } from './case'
 
-export {}
+type AppTheme = typeof light
+
+declare module '@umber-style/core' {
+  interface Theme extends AppTheme {}
+}

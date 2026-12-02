@@ -4,11 +4,11 @@ import { createDefaultStyle } from './defaultStyle'
 
 // The one line an app writes, once, to type `theme` everywhere: in the core's module, for a theme
 // that every binding shares.
+const shared = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4] }
+type SharedTheme = typeof shared
+
 declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string; onPrimary: string }
-    space: number[]
-  }
+  interface Theme extends SharedTheme {}
 }
 
 // And in the binding's module, for React alone: the binding's `Theme` extends the core's, so it has
@@ -20,20 +20,19 @@ declare module '@umber-style/react' {
   }
 }
 
-const light = {
-  palette: { primary: '#0000ff', onPrimary: '#ffffff' },
-  space: [0, 4],
-  radii: { card: 8 },
-}
+const light = { ...shared, radii: { card: 8 } }
+
+/** What a token is in a style function: a reference, not the number or the colour of the theme. */
+type Ref = `var(--${string})`
 
 describe('the theme type of the default style', () => {
   it('types theme in a style function, in useTheme and in a sheet', () => {
     const { styled, ThemeProvider, useTheme, StyleSheet } = createDefaultStyle()
 
     const Button = styled('button')<{ tone?: 'a' | 'b' }>(({ theme, tone }) => {
-      expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
-      expectTypeOf(theme.space).toEqualTypeOf<number[]>()
-      expectTypeOf(theme.radii).toEqualTypeOf<{ card: number } | undefined>()
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<Ref>()
+      expectTypeOf(theme.space).toEqualTypeOf<Ref[]>()
+      expectTypeOf(theme.radii).toEqualTypeOf<{ card: Ref } | undefined>()
       expectTypeOf(tone).toEqualTypeOf<'a' | 'b' | undefined>()
       return { color: theme.palette.primary }
     })
@@ -42,7 +41,7 @@ describe('the theme type of the default style', () => {
       { card: number } | undefined
     >()
     StyleSheet.create((theme) => {
-      expectTypeOf(theme.palette.onPrimary).toEqualTypeOf<string>()
+      expectTypeOf(theme.palette.onPrimary).toEqualTypeOf<Ref>()
       return { box: { color: theme.palette.onPrimary } }
     })
 

@@ -10,6 +10,7 @@ import type {
   StyleTypeOptions,
   TemplateValue,
   ThemedEntry,
+  ThemeRefs,
   WebStyleObject,
 } from '@umber-style/core'
 import type { Interpolation, Theme } from './themeTypes'
@@ -149,7 +150,7 @@ export interface CreateStyledComponent<
   ComponentProps extends object,
   SpecificComponentProps extends object = object,
   JSXProps extends object = object,
-  T = Theme,
+  T = ThemeRefs<Theme>,
 > {
   // Three forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
@@ -224,7 +225,7 @@ export interface StyledCall<T> {
 export type Styled<T> = StyledCall<T> & StyledTags<T>
 
 /** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */
-export type CreateStyled<T = Theme> = Styled<T>
+export type CreateStyled<T = ThemeRefs<Theme>> = Styled<T>
 
 /** `css()`: one style made once and passed around, from styles or from a tagged template. */
 export interface CssFunction {

@@ -135,6 +135,7 @@ export {
   type ThemeInput,
   type ThemeModes,
   type ThemePath,
+  type ThemeRefs,
   type TokenMode,
   type TokenOptions,
   type Tokens,

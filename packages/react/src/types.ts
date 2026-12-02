@@ -48,6 +48,7 @@ export type {
   ThemedEntry,
   ThemeInput,
   ThemeKey,
+  ThemeRefs,
   WebNested,
   WebProperties,
   WebStyleObject,

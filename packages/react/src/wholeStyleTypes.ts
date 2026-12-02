@@ -27,6 +27,7 @@ import type {
   SheetEntry,
   SheetStyles,
   TemplateValue,
+  ThemeRefs,
   ThemedEntries,
   ThemeKey,
   WebStyleObject,
@@ -61,12 +62,19 @@ export type StyleWrapper<Styles> = <
 ) => WrappedComponent<C, 'styles'>
 
 /**
+ * The theme of a style function on the web: `ThemeRefs<T>`, kept out of the inference of the style
+ * function's own type arguments (the names of a sheet, the props), which would otherwise walk the whole
+ * theme for each call.
+ */
+type View<T> = NoInfer<ThemeRefs<T>>
+
+/**
  * What every platform's styling has, with `E` the entry of a sheet (a class name on the web, a style
  * object on React Native): the exports of the binding of the same names.
  */
 export interface Style<T, E> {
   /** Makes a styled component from a tag or a component and its styles. */
-  styled: Styled<T>
+  styled: Styled<View<T>>
   /** Makes sheets: named styles, from an object or from a function of the theme. */
   StyleSheet: {
     /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
@@ -76,7 +84,7 @@ export interface Style<T, E> {
      * is a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
      */
     create<K extends string>(
-      styles: (theme: T) => Record<K, WebStyleObject>
+      styles: (theme: View<T>) => Record<K, WebStyleObject>
     ): SheetDefinition<Record<K, WebStyleObject>, E> & ThemedEntries<K>
   }
   /** The entries of a sheet; an object sheet is its own entries and is returned as it is. */
@@ -129,25 +137,25 @@ export interface Style<T, E> {
    * `@keyframes` rule is written once, when a class that uses the name is first written. On React Native
    * it only returns the name.
    */
-  keyframes(steps: (theme: T) => KeyframesSteps, options?: KeyframesOptions): Keyframes
+  keyframes(steps: (theme: View<T>) => KeyframesSteps, options?: KeyframesOptions): Keyframes
   /** As a tag: the steps written as CSS text (`from { ... } to { ... }`); a function among the interpolations is called with `{ theme }`. */
-  keyframes(template: TemplateStringsArray, ...values: TemplateValue<unknown, T>[]): Keyframes
-  keyframes(steps: KeyframesInput<T>, options?: KeyframesOptions): Keyframes
+  keyframes(template: TemplateStringsArray, ...values: TemplateValue<unknown, View<T>>[]): Keyframes
+  keyframes(steps: KeyframesInput<View<T>>, options?: KeyframesOptions): Keyframes
   /** Makes global styles (selectors and at-rules as keys) and returns their handle, for `Global`. It writes nothing and needs no engine. */
-  globalStyles(styles: (theme: T) => GlobalStyleObject): GlobalStyles<T>
+  globalStyles(styles: (theme: View<T>) => GlobalStyleObject): GlobalStyles<View<T>>
   /** As a tag: the styles written as CSS text (`body { margin: 0; }`); a function among the interpolations is called with `{ theme }`. */
   globalStyles(
     template: TemplateStringsArray,
-    ...values: TemplateValue<unknown, T>[]
-  ): GlobalStyles<T>
-  globalStyles(styles: GlobalStylesInput<T>): GlobalStyles<T>
+    ...values: TemplateValue<unknown, View<T>>[]
+  ): GlobalStyles<View<T>>
+  globalStyles(styles: GlobalStylesInput<View<T>>): GlobalStyles<View<T>>
   /**
    * Writes global styles into the `global` layer while it is rendered, and renders nothing of its own.
    * In the browser the rules are removed when it unmounts, and replaced when its styles, or what they
    * read of the theme, change. On a server they are written for good, and sent as style elements where
    * the build sends them. Nothing on React Native.
    */
-  Global(props: GlobalProps<T>): ReactElement | null
+  Global(props: GlobalProps<View<T>>): ReactElement | null
 }
 
 /**

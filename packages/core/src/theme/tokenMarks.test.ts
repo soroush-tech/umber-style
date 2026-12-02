@@ -1,5 +1,5 @@
 import { mergeDeep } from './mergeDeep'
-import { MODE_MARK } from './tokenMode'
+import { MODE_MARK, type ModeMarked } from './tokenMode'
 import { asIs, fallback, val, variable } from './tokenMarks'
 
 const marks = [
@@ -13,11 +13,12 @@ const marks = [
 const readMark = (value: unknown) => (value as Record<symbol, unknown>)[MODE_MARK]
 
 describe.each(marks)('%s()', (name, mark) => {
-  it('gives back the same object, typed as its argument', () => {
+  it('gives back the same object, typed as its argument with the mark', () => {
     const theme = { palette: { primary: '#0b57d0' }, list: [1, 2] }
     const marked = mark(theme)
     expect(marked).toBe(theme)
-    expectTypeOf(marked).toEqualTypeOf<{ palette: { primary: string }; list: number[] }>()
+    expectTypeOf(marked).toExtend<{ palette: { primary: string }; list: number[] }>()
+    expectTypeOf(marked).toExtend<ModeMarked<'variable' | 'fallback' | 'val' | 'asIs'>>()
   })
 
   it('sets an own enumerable symbol key that a spread and Object.assign copy', () => {

@@ -108,8 +108,8 @@ export function bindEngine<T extends object>(
     themeClass,
     when: engine.when,
     whenScheme: engine.whenScheme,
-    keyframes: engine.keyframes,
-    globalStyles,
+    keyframes: engine.keyframes as ServerStyle<T>['keyframes'],
+    globalStyles: globalStyles as ServerStyle<T>['globalStyles'],
     Global: createGlobal(engine, readViewTheme, readNonce, sendStyles) as ServerStyle<T>['Global'],
   }
 }

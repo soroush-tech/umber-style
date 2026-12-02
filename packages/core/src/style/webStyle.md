@@ -24,7 +24,7 @@ flowchart TD
   key["a key of the style"] --> isprop{"a CSS property?"}
   isprop -->|yes| strict1{"isStrict in StyleTypeOptions?"}
   strict1 -->|no| loose["known values, or any string or number"]
-  strict1 -->|yes| closed["only the values the CSS typings know"]
+  strict1 -->|yes| closed["only the values the CSS typings know, and a token reference var(--name)"]
   isprop --> extra{"color or time property?"}
   extra -->|color| alphac["also AlphaColor"]
   extra -->|time| numt["also a number of milliseconds"]
@@ -50,6 +50,7 @@ list (fallbacks tried in order), `null`, `undefined` or `false`.
 
 - No runtime code.
 - By default a style whose values were widened to `string` is accepted (`../sheet/styleTypes.default.test.ts`).
+- With `isStrict` a property also takes a reference, `` `var(--${string})` ``: it is what a theme token is in a style function (`../theme/themeRefs.md`), and a closed keyword set such as `position` would otherwise refuse it (#11).
 - With `isStrict`, a misspelt property, a wrong value of a closed keyword set, and a key that is not a
   property, selector, at-rule or custom property are errors in an object literal.
 - `display` is the one property whose misspelling is caught by default, because its grammar is a closed set

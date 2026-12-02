@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server'
-import { createCache, createEngine, createMemorySheet, globalStyles } from '@umber-style/core'
+import {
+  createCache,
+  createEngine,
+  createMemorySheet,
+  globalStyles,
+  type ThemeRefs,
+} from '@umber-style/core'
 import { bindEngine } from './createStyle'
 
 const theme = { palette: { primary: '#0000ff', text: '#111111' }, space: [0, 4, 8] }
@@ -102,7 +108,7 @@ describe('the theme that the functions of a server render get', () => {
       '[umber] theme.palette.text is set by a function of "ThemeProvider".'
     )
     const Card = style.styled('div', { name: 'Card' })(({ theme: view }) => {
-      view.space.push(16)
+      view.space.push('var(--space-9)')
       return null
     })
     expect(() => renderToString(<Card />)).toThrow(
@@ -110,8 +116,8 @@ describe('the theme that the functions of a server render get', () => {
         '[umber] theme.space.3 is set by a function of "card-root". The theme is one object, shared by every render and every request, so a change to it reaches all of them: never change it. Build a new object instead, such as [...theme.space].'
       )
     )
-    const global = globalStyles((view: PageTheme) => {
-      delete (view as Partial<PageTheme>).space
+    const global = globalStyles((view: ThemeRefs<PageTheme>) => {
+      delete (view as Partial<ThemeRefs<PageTheme>>).space
       return {}
     })
     expect(() => renderToString(<style.Global styles={global} />)).toThrow(

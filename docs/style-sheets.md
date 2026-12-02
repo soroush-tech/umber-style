@@ -37,7 +37,7 @@ function Box({ isActive }: { isActive?: boolean }) {
 
 `StyleSheet.create` takes a function of the theme that returns the styles, or an object of styles. They give different things:
 
-- A **function** receives the theme as references, like a function style, and gives a sheet. `useStyle(sheet)` resolves it against the nearest provider and returns one entry for each name: a theme that changes a breakpoint gets its own entries. Each name of the sheet is also a handle, `sheet.box`, that the `style` prop of a styled component resolves with its own theme, with no hook: see "A sheet of the theme without a hook" below. The sheet itself is not an entry: `apply(sheet)` and `style={sheet}` are type errors.
+- A **function** receives the theme as references, like a function style (typed `ThemeRefs<AppTheme>` on the web, so `theme.space[1] * 2` is a type error: see [Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)), and gives a sheet. `useStyle(sheet)` resolves it against the nearest provider and returns one entry for each name: a theme that changes a breakpoint gets its own entries. Each name of the sheet is also a handle, `sheet.box`, that the `style` prop of a styled component resolves with its own theme, with no hook: see "A sheet of the theme without a hook" below. The sheet itself is not an entry: `apply(sheet)` and `style={sheet}` are type errors.
 - An **object** gives the entries themselves, at once, with no hook: see "A sheet without a hook" below.
 
 On the web an entry is a frozen object that holds a class name. It prints as that class name (`String(entry)` and `entry.className` agree). On React Native an entry is a style object. Treat an entry as opaque: pass it on, do not read it, so that your code runs on both platforms.

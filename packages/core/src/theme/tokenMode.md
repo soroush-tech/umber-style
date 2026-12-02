@@ -6,7 +6,7 @@ The small parts of the token modes that `tokens.ts`, `tokenMarks.ts`, `defineThe
 share, kept out of all of them so that none imports another and the main entry does not export them: the
 reserved key of a theme that holds its modes (`MODES_KEY`, `'$modes'`), the symbol a mark is kept under
 (`MODE_MARK`), the names of the modes as they are read now (`CurrentMode`, `toCurrentMode`, `isModeName`),
-and the readers of the data: `readMark(node)` (the mark of an object), `readThemeModes(theme)` (the `$modes`
+the type a mark adds to the object it marks (`ModeMarked<M>`, an optional member under that symbol, which `ThemeRefs` reads; not exported from the folder index or from the package), and the readers of the data: `readMark(node)` (the mark of an object), `readThemeModes(theme)` (the `$modes`
 of a theme) and `toModeEntries(modes)` (its entries that name a mode, by their current name).
 
 ## Why it exists

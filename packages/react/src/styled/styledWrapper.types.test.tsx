@@ -29,6 +29,7 @@ import {
   type Interpolation,
   type PropsOf,
   type StyledOptions,
+  type ThemeRefs,
 } from '../index'
 
 const sheet = createMemorySheet()
@@ -59,11 +60,15 @@ interface CustomizationOptions {
   extraStyles?: ReadonlyArray<Interpolation<never>>
 }
 
+/** `CreateStyledComponent` over the theme of the app, seen as references: what a style function gets. */
+type AppStyled<
+  Props,
+  Specific extends object = object,
+  JSXProps extends object = object,
+> = CreateStyledComponent<Props & object, Specific, JSXProps, ThemeRefs<AppTheme>>
+
 type WrappedTags = {
-  [Tag in keyof JSX.IntrinsicElements]: CreateStyledComponent<
-    { theme?: AppTheme; as?: ElementType },
-    JSX.IntrinsicElements[Tag]
-  >
+  [Tag in keyof JSX.IntrinsicElements]: AppStyled<{ as?: ElementType }, JSX.IntrinsicElements[Tag]>
 }
 
 interface WrappedStyled extends WrappedTags {
@@ -73,22 +78,18 @@ interface WrappedStyled extends WrappedTags {
   >(
     component: C,
     options: FilteringStyledOptions<ComponentProps<C>, Forwarded> & CustomizationOptions
-  ): CreateStyledComponent<
-    Pick<PropsOf<C>, Forwarded> & { theme?: AppTheme },
-    object,
-    { ref?: Ref<InstanceType<C>> }
-  >
+  ): AppStyled<Pick<PropsOf<C>, Forwarded>, object, { ref?: Ref<InstanceType<C>> }>
   <
     C extends ComponentType<ComponentProps<C>>,
     Forwarded extends keyof ComponentProps<C> & string = keyof ComponentProps<C> & string,
   >(
     component: C,
     options: FilteringStyledOptions<ComponentProps<C>, Forwarded> & CustomizationOptions
-  ): CreateStyledComponent<Pick<PropsOf<C>, Forwarded> & { theme?: AppTheme }>
+  ): AppStyled<Pick<PropsOf<C>, Forwarded>>
   <C extends ComponentType<ComponentProps<C>>>(
     component: C,
     options?: StyledOptions<ComponentProps<C>> & CustomizationOptions
-  ): CreateStyledComponent<PropsOf<C> & { theme?: AppTheme }>
+  ): AppStyled<PropsOf<C>>
   <
     Tag extends keyof JSX.IntrinsicElements,
     Forwarded extends keyof JSX.IntrinsicElements[Tag] & string = keyof JSX.IntrinsicElements[Tag] &
@@ -96,14 +97,11 @@ interface WrappedStyled extends WrappedTags {
   >(
     tag: Tag,
     options: FilteringStyledOptions<JSX.IntrinsicElements[Tag], Forwarded> & CustomizationOptions
-  ): CreateStyledComponent<
-    { theme?: AppTheme; as?: ElementType },
-    Pick<JSX.IntrinsicElements[Tag], Forwarded>
-  >
+  ): AppStyled<{ as?: ElementType }, Pick<JSX.IntrinsicElements[Tag], Forwarded>>
   <Tag extends keyof JSX.IntrinsicElements>(
     tag: Tag,
     options?: StyledOptions<JSX.IntrinsicElements[Tag]> & CustomizationOptions
-  ): CreateStyledComponent<{ theme?: AppTheme; as?: ElementType }, JSX.IntrinsicElements[Tag]>
+  ): AppStyled<{ as?: ElementType }, JSX.IntrinsicElements[Tag]>
 }
 
 const createCustomizable = (
@@ -124,7 +122,7 @@ const createCustomizable = (
 }
 
 const styled = Object.assign(
-  createCustomizable as unknown as CreateStyled,
+  createCustomizable as unknown as CreateStyled<ThemeRefs<AppTheme>>,
   baseStyled
 ) as unknown as WrappedStyled
 
@@ -138,7 +136,7 @@ describe('a wrapper of styled, typed as a design system types it', () => {
       tone = 'primary',
       ...props
     }) => {
-      expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
       expectTypeOf(props.id).toEqualTypeOf<string | undefined>()
       return { color: theme.palette[tone], padding: theme.space[1] }
     })

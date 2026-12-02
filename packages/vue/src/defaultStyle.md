@@ -49,6 +49,8 @@ flowchart TD
   stand["ThemeProvider, ThemeScope, Global"] --> d3["stand-in components that render the real one after setup"]
 ```
 
+Its `styled` is typed `Styled<ThemeRefs<Theme>>` through `Style<Theme>['styled']`: the references a web style function sees (#11).
+
 ## What stays here
 
 The machinery that the four default styles share (the options and the rule for a second `configure`, the bind on first use, the `version`, the forwarding of each member by name and the deferred `StyleSheet.create` and `css`) is `createDeferredStyle` of the core (`packages/core/src/engine/deferredStyle.ts`), and the engine of the options is `createConfiguredEngine`. This file keeps what only Vue has: `bindEngine(engine)`, `styled` as a stand-in function that declares two parameters (so Vue gives it its context) and has `inheritAttrs: false`, `ThemeProvider`, `ThemeScope` and `Global` as `defineComponent` stand-ins that look up the real component in `setup`, and sheets whose handles hold `null` (`isMerged`).

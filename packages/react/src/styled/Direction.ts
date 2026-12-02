@@ -1,5 +1,5 @@
 import { createElement, type ReactElement, type ReactNode } from 'react'
-import type { Styled, Theme } from '../types'
+import type { Styled, Theme, ThemeRefs } from '../types'
 
 /** The props of `Direction`. */
 export interface DirectionProps {
@@ -15,7 +15,7 @@ export interface DirectionProps {
  * `rtl()` writes read through `:dir()`. It has no context and no hook, so one function serves both builds
  * and it renders the same in server components, a server render and the browser.
  */
-export function createDirection(styled: Styled<Theme>) {
+export function createDirection(styled: Styled<ThemeRefs<Theme>>) {
   // A `div` whose class of the default style has `display: contents`, so it takes no space.
   const Wrapper = styled('div', { name: 'Direction' })({ display: 'contents' })
   return function Direction({ dir, children }: DirectionProps): ReactElement {

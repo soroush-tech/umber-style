@@ -10,7 +10,7 @@ import { createDefaultStyled } from './defaultStyled'
 import { claimPrefixStyle, type PrefixStyle } from '../theme'
 import { createThemeContexts } from '../theme'
 import { watchProvidedCaches } from '../cache'
-import type { DefaultStyleOptions, Styled, Theme, WebStyle } from '../types'
+import type { DefaultStyleOptions, Styled, Theme, ThemeRefs, WebStyle } from '../types'
 
 /** `process` where there is one, as `packages/core/src/dev/devChecks.ts` of the core declares it: not every program of the package has the types of Node. */
 declare const process: { env: { NODE_ENV?: string } }
@@ -105,7 +105,7 @@ export function createDefaultStyle() {
   return {
     configure,
     getEngine: () => getStyle().engine,
-    styled: styled as Styled<Theme>,
+    styled: styled as Styled<ThemeRefs<Theme>>,
     StyleSheet,
     useStyle,
     withStyle: withStyle as WebStyle<Theme>['withStyle'],
