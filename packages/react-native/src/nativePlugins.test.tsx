@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
-import { DirectionContext } from './styled'
+import { Direction } from './styled'
 import { createDefaultStyle } from './style/defaultStyle'
 import { createStyle } from './style/createStyle'
 import type { NativeDirection, NativePlugin } from './types'
@@ -31,7 +31,7 @@ function createSidePlugin() {
 }
 
 const Provider = ({ dir, children }: { dir: NativeDirection; children: ReactNode }) => (
-  <DirectionContext.Provider value={dir}>{children}</DirectionContext.Provider>
+  <Direction dir={dir}>{children}</Direction>
 )
 
 describe('native plugins', () => {

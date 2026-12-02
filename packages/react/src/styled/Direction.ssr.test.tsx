@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { renderToStaticMarkup } from 'react-dom/server'
-import { configure } from '@umber-style/react'
-import { resetForTests } from '@umber-style/react/testing'
-import { Direction } from './react'
+import { resetForTests } from '../testing'
+import { configure, Direction } from '../index'
 
 afterEach(() => resetForTests())
 

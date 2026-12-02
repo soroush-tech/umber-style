@@ -108,11 +108,12 @@ the fix turns out to move something that was being relied on.
   Anything that needs a platform lives in a binding.
 - **Bindings are thin:** `@umber-style/react`, `@umber-style/react-native` and `@umber-style/vue` adapt
   the engine to one platform and keep the same names (`styled`, `ThemeProvider`, `useTheme`,
-  `StyleSheet`, `useStyle`, `apply`). Logic that two bindings need belongs in core. `umber-style` only
+  `StyleSheet`, `useStyle`, `apply`, `Direction`). Logic that two bindings need belongs in core. `umber-style` only
   re-exports; it holds no logic. `@umber-style/css`, `@umber-style/cache`, `@umber-style/server` and `@umber-style/rtl`
   are built on core and know no framework: class names with no theme, the cache that
   server-rendering set-ups read, the CSS of one page as `data-umber` chunks, and the plugin of
-  `configure` that writes both directions of a class under `:dir()`.
+  `configure` that writes both directions of a class under `:dir()` (the plugin and `dir()` only: `Direction`,
+  the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
 - **Source layout:** the `src` of `core`, `react`, `react-native` and `vue` is folders by concern, each with an
@@ -181,21 +182,21 @@ the fix turns out to move something that was being relied on.
 
 ## Layer conventions
 
-| Layer            | Folder                                                    | What it covers                                                                                                                                                           |
-| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Engine           | `packages/core`                                           | Tokens, class cache, theme classes, style serialization. No framework                                                                                                    |
-| Bindings         | `packages/react`, `packages/react-native`, `packages/vue` | `styled`, `ThemeProvider`, theme hooks, sheets for one platform; thin over core                                                                                          |
-| Umbrella         | `packages/umber-style`                                    | Re-exports core and the bindings as subpaths. Its tests prove one source runs on every one                                                                               |
-| Plain layer      | `packages/css`                                            | `css`, `cx`, `keyframes`, `injectGlobal`: class names with no theme and no framework                                                                                     |
-| Cache            | `packages/cache`                                          | `createCache({ key })`: the engine's cache with the members server-rendering set-ups read                                                                                |
-| Server           | `packages/server`                                         | `/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                                          |
-| Right to left    | `packages/rtl`                                            | `rtl()`, the plugin of `configure` that writes both directions of a class under `:dir()`, and `dir()`; `Direction` in `/react`, `/vue`, `/react-native` (optional peers) |
-| Prop filters     | `packages/is-prop-valid`                                  | `/react`, `/vue`, `/react-native`: whether a prop is one an element takes. No dependency                                                                                 |
-| Legacy entry     | `packages/styled`                                         | The `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                              |
-| Lint config      | `packages/eslint-config`                                  | Private oxlint base and React layers, shared by every package                                                                                                            |
-| Package standard | `packages/packages.md`                                    | Structure, exports, publishing, 100% coverage, licensing, linting                                                                                                        |
-| Releasing        | `docs/releasing.md`, `.github/workflows/cd-packages.yml`  | Channels, the order of the packages, installing a prerelease, verifying a tarball                                                                                        |
-| Documentation    | `docs/`                                                   | One set of pages by topic for every platform, written once; the index is `docs/README.md`                                                                                |
+| Layer            | Folder                                                    | What it covers                                                                                                                                                                |
+| ---------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine           | `packages/core`                                           | Tokens, class cache, theme classes, style serialization. No framework                                                                                                         |
+| Bindings         | `packages/react`, `packages/react-native`, `packages/vue` | `styled`, `ThemeProvider`, theme hooks, sheets for one platform; thin over core                                                                                               |
+| Umbrella         | `packages/umber-style`                                    | Re-exports core and the bindings as subpaths. Its tests prove one source runs on every one                                                                                    |
+| Plain layer      | `packages/css`                                            | `css`, `cx`, `keyframes`, `injectGlobal`: class names with no theme and no framework                                                                                          |
+| Cache            | `packages/cache`                                          | `createCache({ key })`: the engine's cache with the members server-rendering set-ups read                                                                                     |
+| Server           | `packages/server`                                         | `/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                                               |
+| Right to left    | `packages/rtl`                                            | `rtl()`, the plugin of `configure` that writes both directions of a class under `:dir()`, and `dir()`: the plugin only, no framework, no peer; `Direction` is in each binding |
+| Prop filters     | `packages/is-prop-valid`                                  | `/react`, `/vue`, `/react-native`: whether a prop is one an element takes. No dependency                                                                                      |
+| Legacy entry     | `packages/styled`                                         | The `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                                   |
+| Lint config      | `packages/eslint-config`                                  | Private oxlint base and React layers, shared by every package                                                                                                                 |
+| Package standard | `packages/packages.md`                                    | Structure, exports, publishing, 100% coverage, licensing, linting                                                                                                             |
+| Releasing        | `docs/releasing.md`, `.github/workflows/cd-packages.yml`  | Channels, the order of the packages, installing a prerelease, verifying a tarball                                                                                             |
+| Documentation    | `docs/`                                                   | One set of pages by topic for every platform, written once; the index is `docs/README.md`                                                                                     |
 
 ## Quick checklist before pushing
 

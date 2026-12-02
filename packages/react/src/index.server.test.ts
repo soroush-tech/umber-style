@@ -19,6 +19,7 @@ describe('the server entry of @umber-style/react', () => {
       'keyframes',
       'globalStyles',
       'Global',
+      'Direction',
       'getEngine',
       'configure',
       'createStyle',

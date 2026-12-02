@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
 import { render } from '@testing-library/react'
-import { configure, getEngine } from '@umber-style/react'
-import { resetForTests } from '@umber-style/react/testing'
-import { Direction } from './react'
+import { resetForTests } from '../testing'
+import { configure, Direction, getEngine } from '../index'
 
 afterEach(() => resetForTests())
 

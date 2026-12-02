@@ -7,7 +7,7 @@ Build: server (the entry under the `react-server` condition: no hook, no context
 It is the public entry of `@umber-style/react` for server components. It makes the server default style once
 and exports its members: `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useTheme`, `withTheme`,
 `readTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
-`globalStyles`, `Global`. It re-exports the core's math helpers, `defineTheme` (with its types) and the four
+`globalStyles`, `Global`, and `Direction`, made over its `styled` by the same `./styled/Direction.ts` as the client build. It re-exports the core's math helpers, `defineTheme` (with its types) and the four
 marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umber-style/cache`, `createStyle.server` and
 `defaultStyle.server`, and the types.
 
@@ -32,7 +32,7 @@ flowchart LR
 ## What it guarantees
 
 - The files it reaches are exactly `./global/Global.server.ts`, `./theme/ThemeProvider.server.ts`, `./style/createStyle.server.ts`,
-  `./style/createWrappers.ts`, `./style/defaultStyle.server.ts`, `./style/defaultStyled.ts`, `index.server.ts`, `./server/inlineStyles.server.ts`, `./theme/plainTheme.ts`,
+  `./style/createWrappers.ts`, `./style/defaultStyle.server.ts`, `./style/defaultStyled.ts`, `index.server.ts`, `./styled/Direction.ts`, `./server/inlineStyles.server.ts`, `./theme/plainTheme.ts`,
   `./server/serverContext.ts`, `./server/styleElements.ts`, `./styled/styled.server.ts`, `./styled/styledParts.ts`, `types.ts` and
   `./hooks/useStyleValue.server.ts`; it reaches three client components only by reference, `./global/GlobalRelease.ts`,
   `./server/NonceStyles.tsx` and `./theme/ProviderScope.tsx` (`serverGuard.test.ts`).

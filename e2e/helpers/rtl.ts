@@ -10,7 +10,7 @@ declare global {
 
 // The scenario of the fixture `next-rtl`: an App Router app configured with the plugin of right to left,
 // whose root layout writes `<html dir="rtl">`. A server component and a client component sit under the
-// page, and both again under `Direction dir="ltr"` of `@umber-style/rtl/react` (a server component); a
+// page, and both again under `Direction dir="ltr"` of `@umber-style/react` (a server component); a
 // button of a client component writes `dir` on <html>, as the app does when its language changes. Both
 // tiers run it, from
 // `tests/next-rtl.spec.ts` and `dev-tests/rtl.spec.ts`.

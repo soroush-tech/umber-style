@@ -85,6 +85,10 @@ A nested provider (under an outermost one with the theme above) given `{ palette
 
 There is no theme context to export in Vue: the providers use `provide` and `inject`, and `useTheme` reads them.
 
+## Direction
+
+`<Direction dir="ltr">` renders its default slot in a `div` with that `dir` attribute, for an area of the other direction than the page, or around the whole app. The wrapper has the class of a styled component of the default style with `display: contents`, so it takes no space and has no `style` attribute. `dir` is `'ltr'` or `'rtl'` and is required. It provides nothing (`packages/vue/src/Direction.test.ts`). Alone it sets the attribute: text direction and logical properties follow it. With the plugin `rtl()` of `@umber-style/rtl` in `configure`, the classes that hold both directions follow it too: see [Right to left](right-to-left.md). The Vue binding has not been run with the plugin in a browser or an app.
+
 ## A cache for a subtree
 
 `CacheProvider`, with a `value` prop, gives the components in its slot its cache through `provide` and `inject`, with the same guarantees as in React (see [The cache and server packages](cache-and-server.md)): classes, entries of `useStyle` and `apply` of them, entries and `css()` values in `style`, `Global`, keyframes, the root theme and the theme classes go to that cache, by the engine of the same theme over it (`packages/vue/src/CacheProvider.test.ts`). What differs: `value` is read once, in `setup`, as `isRoot` is; to give the subtree another cache, render another provider (a new `key`). Vue has no automatic style elements, so there is nothing to turn off on a server. `inject` has no order to keep, so a styled component of an app that never sets up a `CacheProvider` makes no call for it, and one of an app that does calls `inject` on each render.

@@ -1,4 +1,4 @@
-import { Direction } from '@umber-style/rtl/react'
+import { Direction } from '@umber-style/react'
 import { ClientPanel, DirectionSwitch } from './client-panels'
 import { Frame, ServerBox } from './panels'
 

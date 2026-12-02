@@ -196,3 +196,15 @@ describe('rtl in the default style', () => {
     expect(engine.cache.fingerprint).toContain(';g=rtl')
   })
 })
+
+describe('the native member of rtl()', () => {
+  it('flips what the platform does not mirror under rtl, and gives a style back as it is under ltr', () => {
+    const style = { textAlign: 'left', transform: [{ translateX: 8 }] } as const
+    const plugin = rtl()
+    expect(plugin.native(style, { dir: 'rtl' })).toEqual({
+      textAlign: 'right',
+      transform: [{ translateX: -8 }],
+    })
+    expect(plugin.native(style, { dir: 'ltr' })).toBe(style)
+  })
+})

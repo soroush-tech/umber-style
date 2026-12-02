@@ -38,6 +38,7 @@ describe('the entry of @umber-style/react-native', () => {
       'keyframes',
       'globalStyles',
       'Global',
+      'Direction',
       'configure',
       'createStyle',
       'alpha',
@@ -56,6 +57,7 @@ describe('the entry of @umber-style/react-native', () => {
     ]) {
       expect(entry).toHaveProperty(name)
     }
+    expect(entry).not.toHaveProperty('DirectionContext')
     expect(entry.alpha('#fff', 1)).toBe('#fff')
     expect(entry.alpha('#fff', 0.5)).toBe('rgba(255, 255, 255, 0.5)')
     expect(entry.multiply(8, 2)).toBe(16)

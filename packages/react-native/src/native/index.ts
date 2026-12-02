@@ -13,5 +13,6 @@ export {
   platformDimensions,
   platformPressable,
   platformStyleSheet,
+  platformView,
 } from './platform'
 export { convertValues, DEFAULT_REM_BASE } from './units'

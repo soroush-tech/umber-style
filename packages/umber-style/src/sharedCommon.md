@@ -6,7 +6,7 @@ Declares the types that every build of `umber-style/react` shares: the style typ
 React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply` in shared code,
 `SharedStyleBase<T>` (the styling of one theme shape that the web, React Native and server components
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
-`withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
+`withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
 `add`, `subtract`, `negate`, `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from

@@ -1,5 +1,6 @@
 import { readSharedState } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
+import { createDirection } from './Direction'
 
 // One default style for every copy of the binding in the program, so that a component of one copy reads
 // the provider of another.
@@ -25,6 +26,8 @@ export const {
   globalStyles,
   Global,
 } = defaults
+
+export const Direction = createDirection(styled)
 
 export {
   add,

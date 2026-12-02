@@ -13,6 +13,7 @@ import {
   createCache,
   createStyle,
   defineTheme,
+  Direction,
   divide,
   fallback,
   Global,
@@ -27,6 +28,7 @@ import {
   val,
   variable,
   type DefinedTheme,
+  type DirectionProps,
   type GlobalStyles,
   type SharedEntry,
   type SharedStyled,
@@ -306,5 +308,20 @@ describe('defineTheme from umber-style/react', () => {
       defineTheme({ palette: { primary: '#111' }, $modes: { 'palette.gone': 'val' } })
     }
     expect(typo).toBeTypeOf('function')
+  })
+})
+
+describe('Direction from umber-style/react', () => {
+  it('takes ltr or rtl and children, and renders them', () => {
+    expectTypeOf<DirectionProps['dir']>().toEqualTypeOf<'ltr' | 'rtl'>()
+    // @ts-expect-error: a direction is ltr or rtl.
+    const wrong = <Direction dir="up" />
+    expect(wrong).toBeDefined()
+    const { getByText } = render(
+      <Direction dir="rtl">
+        <span>inside</span>
+      </Direction>
+    )
+    expect(getByText('inside').closest('[dir="rtl"]')).not.toBeNull()
   })
 })

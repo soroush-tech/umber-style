@@ -5,7 +5,6 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "verbatimModuleSyntax": true,
-    "jsx": "react-jsx",
     "moduleDetection": "force",
     "noEmit": true,
     "strict": true,

@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { render } from '@testing-library/react'
 import { useContext } from 'react'
-import { DirectionContext } from '@umber-style/react-native'
-import { Direction } from './react-native'
+import { Direction } from './Direction'
+import { DirectionContext } from './DirectionContext'
 
 describe('Direction of React Native', () => {
   it('renders a View whose style is the direction, around what it holds', () => {

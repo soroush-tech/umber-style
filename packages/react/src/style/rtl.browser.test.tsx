@@ -3,8 +3,7 @@ import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { userEvent } from 'vitest/browser'
 import { dir, rtl } from '@umber-style/rtl'
-import { Direction } from '@umber-style/rtl/react'
-import { configure, styled, StyleSheet } from '../index'
+import { configure, Direction, styled, StyleSheet } from '../index'
 
 // The default style of the program, configured as an app that speaks right to left configures it.
 configure({ prefix: 'dirs', plugins: [rtl()] })

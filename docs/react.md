@@ -156,6 +156,7 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 | `ThemeProvider`, `useTheme`, `themeClass`                  | The theme                                                                              |
 | `withTheme`, `withStyle`                                   | `useTheme()` and `useStyle(sheet)` as props, for a class component                     |
 | `ThemeScope`, `useThemeClass`                              | The wrapper of the nearest nested provider, again, for portal content                  |
+| `Direction`                                                | An area in one direction: see [`Direction`](#direction)                                |
 | `ThemeContext`                                             | The React context of the real theme, for `useContext` or a consumer                    |
 | `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)    |
 | `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                       |
@@ -179,6 +180,17 @@ Types: `StyleOptions`, `DefaultStyleOptions`, `WrappedComponent`, `StyleWrapper`
 The outermost provider (no provider of its engine above it in the page, of either build: a provider that a server component renders counts) renders no element: its theme is declared on `:root`. A nested provider renders a wrapper with `display: contents` and its theme classes. See [Themes](themes.md), which also shows `ThemeScope` and `useThemeClass` for portal content.
 
 `ThemeScope` takes `children` only. `useThemeClass()` returns a `string`, or `undefined` under the outermost provider or none.
+
+## `Direction`
+
+`<Direction dir="ltr">` renders what it holds in a `div` with that `dir` attribute, for an area of the other direction than the page (a canvas, a code sample in a right-to-left page), or around the whole app. The wrapper has the class of a styled component of the default style with `display: contents`, so it takes no space and has no `style` attribute.
+
+| Prop       | Type        | Default | Effect                    |
+| ---------- | ----------- | ------- | ------------------------- |
+| `dir`      | `'ltr'      | 'rtl'`  | none                      | The `dir` attribute of the wrapper, which `:dir()` reads |
+| `children` | `ReactNode` | none    | What is in that direction |
+
+It has no context and no hook, so the same component is in both builds of the package and renders the same in a server component, a server render and the browser (`packages/react/src/styled/Direction.test.tsx`, `Direction.ssr.test.tsx` and `Direction.server.test.tsx`). Alone it sets the attribute: text direction and logical properties follow it. With the plugin `rtl()` of `@umber-style/rtl` in `configure`, the classes that hold both directions follow it too: see [Right to left](right-to-left.md), which has the example and says what `Direction` does with and without the plugin.
 
 ## `styled` in React
 

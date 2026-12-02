@@ -1,7 +1,6 @@
 import { render } from '@testing-library/react'
 import { dir, rtl } from '@umber-style/rtl'
-import { Direction } from '@umber-style/rtl/react'
-import { configure, getEngine, styled } from '../index'
+import { configure, Direction, getEngine, styled } from '../index'
 
 // The example of docs/right-to-left.md, run as the page shows it, with the default style of the binding.
 

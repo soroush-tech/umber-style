@@ -11,6 +11,6 @@ import { rtl } from '@umber-style/rtl'
 configure({ plugins: [rtl()] })
 ```
 
-`Direction` of `@umber-style/rtl/react`, `/vue` and `/react-native` holds an area in one direction.
+`Direction`, which `@umber-style/react`, `@umber-style/vue` and `@umber-style/react-native` export, holds an area in one direction.
 
 Documentation: [docs](../../docs/README.md), and [Right to left](../../docs/right-to-left.md) for this package.

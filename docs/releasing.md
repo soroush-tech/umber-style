@@ -36,9 +36,9 @@ In the repository on GitHub, open Actions, choose **CD - Packages (npm)**, and R
 The packages depend on each other, so they go out dependencies first:
 
 1. `@umber-style/core` and `@umber-style/is-prop-valid`, which depend on no other package of the family
-2. `@umber-style/cache`, `@umber-style/server` and `@umber-style/css`, which depend on the core alone
+2. `@umber-style/cache`, `@umber-style/server`, `@umber-style/css` and `@umber-style/rtl`, which depend on the core alone
 3. `@umber-style/react-native` and `@umber-style/vue`, which depend on the core and `@umber-style/cache` (the `createCache` they re-export), and `@umber-style/react`, which depends on the core, `@umber-style/cache` and `@umber-style/is-prop-valid`
-4. `@umber-style/styled`, which depends on `@umber-style/react` alone, and `umber-style`, which depends on the core and the three bindings, and `@umber-style/rtl`, which depends on the core and names `@umber-style/react` and `@umber-style/vue` as optional peers
+4. `@umber-style/styled`, which depends on `@umber-style/react` alone, and `umber-style`, which depends on the core and the three bindings
 
 The server, css and rtl packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
 

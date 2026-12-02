@@ -698,6 +698,9 @@ importers:
       '@umber-style/is-prop-valid':
         specifier: workspace:*
         version: link:../is-prop-valid
+      '@umber-style/rtl':
+        specifier: workspace:*
+        version: link:../rtl
       '@vitest/coverage-v8':
         specifier: ^5.1.0
         version: 5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1)
@@ -738,48 +741,18 @@ importers:
         specifier: workspace:^
         version: link:../core
     devDependencies:
-      '@testing-library/react':
-        specifier: ^16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
       '@umber-style/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@umber-style/react':
-        specifier: workspace:*
-        version: link:../react
-      '@umber-style/react-native':
-        specifier: workspace:*
-        version: link:../react-native
-      '@umber-style/vue':
-        specifier: workspace:*
-        version: link:../vue
       '@vitest/coverage-v8':
         specifier: ^5.1.0
         version: 5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1)
-      jsdom:
-        specifier: ^31.0.0
-        version: 31.0.1
       oxlint:
         specifier: ^1.93.0
         version: 1.94.0
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      react-native:
-        specifier: ^0.88.1
-        version: 0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1)
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(typescript@7.0.2)
@@ -789,9 +762,6 @@ importers:
       vitest:
         specifier: ^5.1.0
         version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(terser@5.51.2))
-      vue:
-        specifier: ^3.5.45
-        version: 3.5.45(typescript@7.0.2)
 
   packages/server:
     dependencies:
@@ -924,6 +894,9 @@ importers:
       '@umber-style/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@umber-style/rtl':
+        specifier: workspace:*
+        version: link:../rtl
       '@vitest/coverage-v8':
         specifier: ^5.1.0
         version: 5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1)

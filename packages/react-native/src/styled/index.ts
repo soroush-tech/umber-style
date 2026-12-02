@@ -1,4 +1,4 @@
-export { DirectionContext } from './DirectionContext'
+export { Direction, type DirectionProps } from './Direction'
 export { assertNativeTag, createStyled } from './styled'
 export {
   collectKeys,

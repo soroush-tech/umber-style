@@ -186,7 +186,7 @@ publishable package has:
 - Keep every export condition of the source exports in `publishConfig.exports`, each split into
   `import` and `require` with their own `types`. The order of the conditions is part of the meaning
   (`react-server` before `react-native` before the default).
-- A peer on a **sibling package** (`rtl` has two, `@umber-style/react` and `@umber-style/vue`, optional, for its `/react` and `/vue` entries) follows the same rule, `workspace:^`: pnpm
+- A peer on a **sibling package** (none has one today) follows the same rule, `workspace:^`: pnpm
   freezes it to `^<the sibling's version at publish time>`, which under 1.0.0 holds the minor, so a
   new minor of the sibling needs a release of the package that names it as a peer.
 - `prepublishOnly: pnpm build`; verify the tarball with `pnpm pack` before publishing: `pnpm smoke:packed`

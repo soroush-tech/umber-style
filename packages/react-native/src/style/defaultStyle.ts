@@ -29,7 +29,7 @@ export interface DefaultStyleOptions extends StyleOptions<Theme> {
    */
   theme?: Theme
   /**
-   * The native plugins of the style (`rtl()` of `@umber-style/rtl/react-native`): each styled component and
+   * The native plugins of the style (`rtl()` of `@umber-style/rtl`): each styled component and
    * `useStyle` runs them over the styles it resolves. Only `configure` takes them; `createStyle` ignores them.
    */
   plugins?: readonly NativePlugin[]

@@ -1,22 +1,10 @@
-// @vitest-environment jsdom
 import { render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
-import { configure as configureWeb, getEngine, styled as styledWeb } from '@umber-style/react'
-import { resetForTests as resetWeb } from '@umber-style/react/testing'
-import { createDefaultStyle } from '@umber-style/react-native'
-import { resetForTests as resetNative } from '@umber-style/react-native/testing'
-import { dir, rtl } from './index'
-import { Direction } from './react-native'
+import { dir, rtl } from '@umber-style/rtl'
+import { createDefaultStyle } from './style/defaultStyle'
+import { Direction } from './styled'
 
 type Props = Record<string, unknown>
-
-/** The one object that both configures receive. */
-const SHARED = rtl()
-
-afterEach(() => {
-  resetWeb()
-  resetNative()
-})
 
 /** A stand-in for a native component: it records the props it gets. */
 function createStandIn() {
@@ -57,27 +45,6 @@ const aligns = (calls: Props[]) =>
   calls.map((call) => (call.style as { textAlign: string }[])[0].textAlign)
 
 describe('rtl() on React Native', () => {
-  it('is accepted by configure of the web, and writes the web rules', () => {
-    configureWeb({ prefix: 'one', plugins: [SHARED] })
-    const Web = styledWeb('p', { name: 'Web' })({ marginLeft: 8 })
-    const { container } = render(<Web />)
-    const className = (container.firstElementChild as HTMLElement).className
-    expect(getEngine().cache.getRules(className).join('')).toContain('margin-right:8px')
-  })
-
-  it('is accepted by configure of React Native: the very same object', () => {
-    const native = createDefaultStyle()
-    native.configure({ plugins: [SHARED] })
-    const { View, calls } = createStandIn()
-    const Box = native.styled(View)({ textAlign: 'left' } as const)
-    render(
-      <Direction dir="rtl">
-        <Box />
-      </Direction>
-    )
-    expect(aligns(calls)).toEqual(['right'])
-  })
-
   it('leaves a component outside any Direction as it is written', () => {
     const { styled, View, calls } = setup()
     const Box = styled(View)(style)

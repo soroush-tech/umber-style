@@ -68,3 +68,8 @@ function PressableStandIn(props: Record<string, unknown>) {
 
 export const Pressable = memo(PressableStandIn)
 Pressable.displayName = 'Pressable'
+
+/** The stand-in of `View`: a `view` element with its style written as JSON in `data-style`, for a test to read. */
+export function View({ style, children }: { style?: unknown; children?: ReactNode }) {
+  return createElement('view', { 'data-style': JSON.stringify(style) }, children)
+}

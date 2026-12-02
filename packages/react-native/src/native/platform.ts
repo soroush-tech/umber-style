@@ -5,4 +5,5 @@ export {
   Dimensions as platformDimensions,
   Pressable as platformPressable,
   StyleSheet as platformStyleSheet,
+  View as platformView,
 } from 'react-native'

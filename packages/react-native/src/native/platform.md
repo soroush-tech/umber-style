@@ -2,14 +2,14 @@
 
 ## What it does
 
-Re-exports five objects of the `react-native` package under the names `platformAccessibility`,
-`platformAppearance`, `platformDimensions`, `platformPressable` and `platformStyleSheet`.
+Re-exports six objects of the `react-native` package under the names `platformAccessibility`,
+`platformAppearance`, `platformDimensions`, `platformPressable`, `platformStyleSheet` and `platformView`.
 
 ## Why it exists
 
 The binding reads the platform in one place, so a test can stand in for it by resolving `react-native` to a
 stand-in (the comment at the top of the file says so). Every other module imports these names, never
-`react-native` itself, for values: `../state/conditions.ts`, `../window/windowState.ts`, `../styled/styled.ts`, `../style/createStyle.ts` and
+`react-native` itself, for values: `../state/conditions.ts`, `../window/windowState.ts`, `../styled/styled.ts`, `../styled/Direction.ts`, `../style/createStyle.ts` and
 `../style/defaultStyle.ts`. `../types.ts` imports the type of `platformStyleSheet`. `nativeStyle.ts` imports only
 types from `react-native`.
 
@@ -22,6 +22,8 @@ flowchart LR
   rn --> c["Dimensions"]
   rn --> d["StyleSheet"]
   rn --> e["Pressable"]
+  rn --> v["View"]
+  v --> pv["platformView"]
   e --> pe["platformPressable"]
   a --> pa["platformAccessibility"]
   b --> pb["platformAppearance"]

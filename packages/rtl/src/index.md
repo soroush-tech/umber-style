@@ -7,7 +7,7 @@ with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported 
 gives it each declaration it writes, as a property and a value; for a declaration of a property that has a
 side, the plugin returns it twice: as it is written under `:dir(ltr)`, and written for the other side under
 `:dir(rtl)`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
-which the React Native binding calls (`nativeFlips.ts`), so the root entry stays free of any framework.
+which the React Native binding calls (`nativeFlips.ts`), so the package knows no framework and has no peer: it depends on the core alone.
 `dir()` (`dir.ts`) is re-exported here, with its type `DirValues`. `RtlOptions` (`switches.ts`, with the
 reading of the switches and the name of a plugin, which the React Native plugin shares) holds one boolean
 switch for each kind of rule.
@@ -16,7 +16,7 @@ switch for each kind of rule.
 
 An app with a right-to-left language mirrors its chrome, and switches at run time when the user changes
 language. With both directions in one class, the browser picks by the `dir` attribute of the page or of an
-area (`Direction` of the `/react`, `/vue` and `/react-native` entries): no second set of classes, no render to switch, and the server render and the
+area (`Direction`, which each binding exports: it is not in this package): no second set of classes, no render to switch, and the server render and the
 hydration are the same for both directions. The core holds only the hook
 (`packages/core/src/style/plugins.ts`); what flips is this package.
 

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
 import { createApp, h } from 'vue'
-import { configure, getEngine } from '@umber-style/vue'
-import { resetForTests } from '@umber-style/vue/testing'
-import { Direction } from './vue'
+import { configure, Direction, getEngine } from './index'
+import { resetForTests } from './testing'
 
 afterEach(() => {
   resetForTests()

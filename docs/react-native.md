@@ -86,6 +86,10 @@ The components receive these `style` props:
 
 The base theme is the one you give with `configure({ serverTheme })` (the theme of anything with no provider above it; the name is the web binding's, so one setup module runs on both, and `theme` still works, as a pure alias) or `createStyle(theme)`. A module may define `styled(Component)(...)`, `StyleSheet.create` and `css` before `configure` runs: a definition binds nothing, and a string tag still throws at once; a provider never sets it, so a tree with no provider above has that theme, or an empty object, also after a provider unmounted. A merge keeps the helper functions of a raw key (`breakpoints.up`), as on the web. The names of the web that have no meaning here (`ThemeScope`, `useThemeClass`) exist so that one source with a nested provider and portal or modal content compiles for both: see [Themes](themes.md).
 
+## Direction
+
+`<Direction dir="rtl">` renders its children in a `View` whose style is `{ direction: 'rtl' }` (or `'ltr'`): the platform lays that subtree out in that direction at once, with no `I18nManager` and no reload. `dir` is `'ltr'` or `'rtl'`. A `Direction` inside another sets its own subtree. It also gives the direction to the styled components and `useStyle` below it: they read it only when a plugin of `configure` has `native` (`rtl()` of `@umber-style/rtl` does), and with none a component reads no context. The context that carries it is the binding's own and is not exported (`packages/react-native/src/styled/Direction.test.tsx`). Without the plugin only the layout follows the direction; with it, transforms, shadow offsets and `textAlign` flip as well: see [Right to left](right-to-left.md#react-native), with the example and the table of what `Direction` does with and without the plugin.
+
 ## Style objects
 
 A style is a `NativeStyleObject`. When the binding turns a style into a native style it:

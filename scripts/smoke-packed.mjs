@@ -77,12 +77,12 @@ const PACKAGES = [
   { dir: 'cache', name: '@umber-style/cache' },
   { dir: 'server', name: '@umber-style/server' },
   { dir: 'css', name: '@umber-style/css' },
+  { dir: 'rtl', name: '@umber-style/rtl' },
   { dir: 'is-prop-valid', name: '@umber-style/is-prop-valid' },
   { dir: 'react', name: '@umber-style/react' },
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
-  { dir: 'rtl', name: '@umber-style/rtl' },
   { dir: 'umber-style', name: 'umber-style' },
 ]
 // Every value the main entry of the core exports: what an app uses (the table of docs/plain-javascript.md).
@@ -226,9 +226,6 @@ const ENTRIES = {
   ],
   '@umber-style/css/create-instance': ['default', 'createInstance'],
   '@umber-style/rtl': ['rtl', 'dir'],
-  '@umber-style/rtl/react': ['Direction'],
-  '@umber-style/rtl/vue': ['Direction'],
-  '@umber-style/rtl/react-native': ['Direction'],
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
@@ -243,6 +240,7 @@ const ENTRIES = {
     'at',
     'state',
     'Global',
+    'Direction',
     'keyframes',
     'css',
     'createCache',
@@ -263,6 +261,7 @@ const ENTRIES = {
     'withStyle',
     'StyleSheet',
     'Global',
+    'Direction',
     'keyframes',
     'css',
     'createCache',
@@ -280,6 +279,7 @@ const ENTRIES = {
     'useTheme',
     'StyleSheet',
     'Global',
+    'Direction',
     'keyframes',
     'css',
     'createCache',
@@ -955,20 +955,17 @@ import { createCssEntry as mainCssEntry } from '@umber-style/core'
 import type { LiveRule as MainLiveRule } from '@umber-style/core'
 import { css, cx } from '@umber-style/css'
 import createCssInstance from '@umber-style/css/create-instance'
-import { configure, createStyle } from '@umber-style/react'
+import { configure, createStyle, Direction } from '@umber-style/react'
 import type { CSSObject, Keyframes, SerializedStyles } from '@umber-style/react'
 import styled from '@umber-style/styled'
 import type { FilteringStyledOptions, StyledOptions } from '@umber-style/styled'
-import { createStyle as createNative } from '@umber-style/react-native'
-import { createStyle as createVue } from '@umber-style/vue'
+import { createStyle as createNative, Direction as NativeDirection } from '@umber-style/react-native'
+import { createStyle as createVue, Direction as VueDirection } from '@umber-style/vue'
 import { createEngine as createUmbrellaEngine } from 'umber-style'
 import createCache from '@umber-style/cache'
 import type { UmberCache } from '@umber-style/cache'
 import createInstance from '@umber-style/server/create-instance'
 import { dir, rtl } from '@umber-style/rtl'
-import { Direction } from '@umber-style/rtl/react'
-import { Direction as VueDirection } from '@umber-style/rtl/vue'
-import { Direction as NativeDirection } from '@umber-style/rtl/react-native'
 import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import isPropValid from '@umber-style/is-prop-valid/react'
 import isVuePropValid from '@umber-style/is-prop-valid/vue'

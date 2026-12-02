@@ -4,8 +4,8 @@
 
 The entry of `@umber-style/vue`. It makes the default style once, exports its members by name (`configure`,
 `getEngine`, `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `useTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`,
-`apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`), and re-exports the
-rest of the public API.
+`apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`), makes `Direction` over
+its `styled` (`Direction.ts`), and re-exports the rest of the public API.
 
 ## Why it exists
 

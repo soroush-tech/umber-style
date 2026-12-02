@@ -8,5 +8,6 @@ The `styled` factory and the step that turns a style into the one the platform t
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `styled.ts`           | `createStyled`: the component factory, its states, media keys and pressable handling.            |
 | `nativePlugins.ts`    | Runs the native plugins (`native(style, { dir })`) over resolved styles, keeping what they made. |
-| `DirectionContext.ts` | The direction of the nearest `Direction`, a style input of the binding.                          |
+| `Direction.ts`        | `Direction`: a `View` with the style of a direction, which provides the context below.           |
+| `DirectionContext.ts` | The direction of the nearest `Direction`, a style input of the binding; internal.                |
 | `toNativeStyle.ts`    | Turns one style object into the platform's style for the current theme, window and state.        |
