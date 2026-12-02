@@ -1,6 +1,11 @@
-import { isAlphaColor, type AlphaColor } from '../style'
+import {
+  isAlphaColor,
+  type AlphaColor,
+  mergeStyles,
+  type StyleObject,
+  type StyleValue,
+} from '../style'
 import type { KeyframesInput } from './keyframes'
-import { mergeStyles, type StyleObject, type StyleValue } from '../style'
 import { isSheetEntry, readEntrySource } from './sheetEntry'
 
 /** The character that stands for an interpolation in the joined text of a template: CSS never holds it. */

@@ -5,12 +5,11 @@ import {
   readEntryStyle,
   type SerializedStyles,
   type SheetEntry,
+  flattenStyle,
 } from '../sheet'
-import { mergeStyles, type StyleObject } from '../style'
+import { mergeStyles, type StyleObject, type WebStyleObject } from '../style'
 import type { Styler } from './engineTypes'
-import { flattenStyle } from '../sheet'
 import type { StyleInput } from '../types'
-import type { WebStyleObject } from '../style'
 
 /** Whether `value`, or an item of a list in it, is a function. */
 function hasFunction(value: unknown): boolean {

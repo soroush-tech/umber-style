@@ -9,17 +9,17 @@ export interface StyledMarks<Tag> {
   /** The tag or component that is finally rendered. */
   readonly _tag: Tag
   /** The filter of the props or attributes the component was given, or its inner component's. */
-  readonly _shouldForwardProp?: ((prop: string) => boolean) | undefined
+  readonly _shouldForwardProp?: (prop: string) => boolean
   /** The `target` classes of the component and of the components it wraps. */
-  readonly _target?: string | undefined
+  readonly _target?: string
 }
 
 /** The options of `styled(tag, options)` that the preparation reads: those of the styler, the filter of props and the `target`. */
 export interface StyledPartsOptions extends StylerOptions {
   /** Whether a prop is forwarded to the element. */
-  shouldForwardProp?: ((prop: string) => boolean) | undefined
+  shouldForwardProp?: (prop: string) => boolean
   /** A class name of the element's own, after the engine's classes. */
-  target?: string | undefined
+  target?: string
 }
 
 /** Whether `tag` is a styled component of any binding: a function that has `_styles`. */

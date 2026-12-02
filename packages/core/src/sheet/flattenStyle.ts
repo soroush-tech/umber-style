@@ -14,9 +14,8 @@ import {
   THEMED_KEY_PREFIX,
   type ThemedSource,
 } from './themedEntry'
-import { type StyleObject } from '../style'
+import { type StyleObject, type WebStyleObject } from '../style'
 import { isDevelopment } from '../dev'
-import type { WebStyleObject } from '../style'
 
 /** The entry that the handle of `source` stands for in the component that renders now; the `TypeError` of `css()` where there is no component (`cache` is not given). */
 function readHandle(source: ThemedSource | undefined, cache: Cache | undefined): SheetEntry {

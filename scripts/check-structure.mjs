@@ -19,6 +19,18 @@ const tracked = execFileSync(
   .split('\0')
   .filter((file) => file !== '' && existsSync(join(repoRoot, file)))
 
+// A path git ignores is a build output (`dist`, a generated report): present after a build, absent in
+// a fresh checkout, so a page may name it without it having to exist. `check-ignore -q` exits 0 for
+// an ignored path and non-zero for any other.
+const isIgnored = (path) => {
+  try {
+    execFileSync('git', ['check-ignore', '-q', path], { cwd: repoRoot, stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
 const isLayoutSource = (file) =>
   LAYOUT_PACKAGES.some((pkg) => file.startsWith(`packages/${pkg}/src/`))
 const read = (file) => readFileSync(join(repoRoot, file), 'utf8')
@@ -35,7 +47,7 @@ const problems = findStructureProblems({
   files,
   baseline,
   pages,
-  exists: (path) => existsSync(join(repoRoot, path)),
+  exists: (path) => existsSync(join(repoRoot, path)) || isIgnored(path),
 })
 
 if (problems.length > 0) {

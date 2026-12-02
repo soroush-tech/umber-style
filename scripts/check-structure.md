@@ -18,6 +18,9 @@ not there ([#96](https://github.com/soroush-tech/umber-style/issues/96)). The ru
 
 - The files are those of `git ls-files --cached --others --exclude-standard` that exist: tracked and new
   files, never an ignored one (`node_modules`, `dist`).
+- A path a page names that git ignores (`git check-ignore -q`: a build output such as `dist` or a
+  generated report) is not checked for existence: it is there after a build and absent in a fresh
+  checkout, and the check must pass in both. A stale path that git does not ignore still fails.
 - `scripts/check-structure.baseline.json` maps each source file that was over 500 lines when the guard
   was added to its line count. It is read as it is; the script never writes it.
 

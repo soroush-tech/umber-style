@@ -1,5 +1,4 @@
-import { isAlphaColor, isMarkedValue, readCondition } from '../style'
-import type { StyleObject } from '../style'
+import { isAlphaColor, isMarkedValue, readCondition, type StyleObject } from '../style'
 
 /** A declared value that no CSS property takes, found by the engine on its own: the key it is under, and what it is. */
 export interface InvalidValue {

@@ -1,11 +1,15 @@
 import { readState, type StateName } from '@umber-style/core'
 import { readCondition, type Condition } from '@umber-style/core/internal'
 import { matchesCondition, type InteractionState, type NativeCondition } from '../state'
-import { isMediaKey, readMediaQuery, type WindowState } from '../window'
-import type { NativeStyleObject } from '../native'
+import {
+  isMediaKey,
+  readMediaQuery,
+  type WindowState,
+  warnAboutDroppedKey,
+  warnAboutValues,
+} from '../window'
+import { type NativeStyleObject, convertValues, DEFAULT_REM_BASE } from '../native'
 import type { Motion } from '../types'
-import { convertValues, DEFAULT_REM_BASE } from '../native'
-import { warnAboutDroppedKey, warnAboutValues } from '../window'
 
 /** What turning a style into a native style needs besides the style. */
 export interface NativeSettings {

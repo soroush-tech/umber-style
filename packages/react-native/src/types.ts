@@ -27,9 +27,9 @@ import type {
   NativeSheetStyles,
   NativeStyleInput,
   NativeStyleObject,
+  NativeTheme,
+  platformStyleSheet,
 } from './native'
-import type { NativeTheme } from './native'
-import type { platformStyleSheet } from './native'
 import type {
   ComponentProps,
   ComponentPropsWithRef,

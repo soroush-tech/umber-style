@@ -8,11 +8,9 @@ import {
 import { bindHolder } from './createStyle'
 import { createWrappers } from './createWrappers'
 import type { ThemeHolder } from '../theme'
-import type { NativeTheme } from '../native'
-import { platformStyleSheet } from '../native'
+import { type NativeTheme, platformStyleSheet, DEFAULT_REM_BASE } from '../native'
 import { assertNativeTag } from '../styled'
 import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
-import { DEFAULT_REM_BASE } from '../native'
 import { useMediaMatch, type MediaQueryOptions } from '../window'
 
 /** The options of `configure()`: those of `createStyle` for the default style, and its base theme. */

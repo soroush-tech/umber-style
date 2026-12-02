@@ -7,8 +7,7 @@ import {
 import { bindEngine } from './createStyle'
 import { createWrappers } from './createWrappers'
 import { createDefaultStyled } from './defaultStyled'
-import { claimPrefixStyle, type PrefixStyle } from '../theme'
-import { createThemeContexts } from '../theme'
+import { claimPrefixStyle, type PrefixStyle, createThemeContexts } from '../theme'
 import { watchProvidedCaches } from '../cache'
 import type { DefaultStyleOptions, Styled, Theme, ThemeRefs, WebStyle } from '../types'
 

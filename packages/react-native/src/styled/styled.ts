@@ -1,9 +1,19 @@
 import { createElement, type ElementType, type ReactNode } from 'react'
 import { type StateName } from '@umber-style/core'
 import { callCheckedStyle, rejectThemedEntries } from '@umber-style/core/internal'
-import { guardTheme, readStyleOwner } from '../window'
-import type { InteractionState, NativeCondition } from '../state'
 import {
+  guardTheme,
+  readStyleOwner,
+  type WindowState,
+  warnAboutLateMotion,
+  warnAboutUnheldState,
+  readReducedMotion,
+  readWindowState,
+  useMediaKey,
+} from '../window'
+import {
+  type InteractionState,
+  type NativeCondition,
   createHeldHandlers,
   isHeldName,
   isStateProp,
@@ -12,9 +22,12 @@ import {
   type HeldName,
   type HeldStates,
 } from '../state'
-import type { NativeStyleInput, NativeStyleObject } from '../native'
-import { platformPressable, platformStyleSheet } from '../native'
-import type { WindowState } from '../window'
+import {
+  type NativeStyleInput,
+  type NativeStyleObject,
+  platformPressable,
+  platformStyleSheet,
+} from '../native'
 import {
   collectKeys,
   hasMotion,
@@ -26,8 +39,6 @@ import {
 import { createThemedStyle, hasThemedEntry } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
 import { applyPlugins, createDirectionReader } from './nativePlugins'
-import { warnAboutLateMotion, warnAboutUnheldState } from '../window'
-import { readReducedMotion, readWindowState, useMediaKey } from '../window'
 
 type StyleResult = Record<string, never> | null | undefined | false
 type StyleFunction = (props: Record<string, unknown>) => StyleResult

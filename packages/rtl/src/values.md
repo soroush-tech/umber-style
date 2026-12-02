@@ -50,7 +50,8 @@ axis of `border-radius`.
 
 ## Decisions
 
-- A character loop, not a regular expression: the values are short, and the loop has no backtracking.
+- A character loop, not a regular expression: the values are short, and the loop has no backtracking. The state of the scan (the depth of parentheses and the open quote) is a `Scope`, which `moveScope` advances
+  and `isSeparatorAt` reads, so the loop in `splitWords` only decides where words and gaps begin.
 - A word that is not a number (`var(--x)`) is negated as `calc(-1 * var(--x))`, which is valid CSS for a
   length or a percentage, so a token can be flipped too.
 - `isLength` counts numbers and the math functions only: a `var()` may hold a colour as well as a length,

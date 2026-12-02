@@ -5,15 +5,13 @@ import {
   isAlphaColor,
   readStandIn,
   type WebProperties,
-} from '../style'
-import { hashString } from '../text'
-import {
   compileStyleRules,
   mergeStyles,
   readPluginConditions,
   type CompileContext,
   type StyleObject,
 } from '../style'
+import { hashString } from '../text'
 import { readSharedState } from '../state'
 import type { TemplateValue } from './styleTypes'
 import { isTemplateStrings, parseKeyframesTemplate } from './templateStyle'

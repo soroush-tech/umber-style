@@ -85,7 +85,7 @@ CI) fails on:
 - an import cycle between folders;
 - a folder under `src` with no `index.ts` or no `README.md` (the root of `src` is exempt);
 - a path named in `docs/` or in a sidecar, in a code span that starts at a folder of the repository
-  (`packages/...`), that does not exist.
+  (`packages/...`), that does not exist; a path git ignores (a build output) is not checked.
 
 The length rule is an error. Files that were over the limit when the guard was added are listed with
 their line counts in `scripts/check-structure.baseline.json`: such a file may not grow, a file that is

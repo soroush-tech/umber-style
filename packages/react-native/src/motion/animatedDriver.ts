@@ -1,7 +1,7 @@
 import type { ElementType } from 'react'
 import { type KeyframesSteps } from '@umber-style/core'
 import { readKeyframesSteps } from '@umber-style/core/internal'
-import { guardTheme } from '../window'
+import { guardTheme, warnAboutMotion } from '../window'
 import type { NativeStyleObject } from '../native'
 import {
   BEHAVIORS,
@@ -23,7 +23,6 @@ import {
 } from './motionText'
 import { isMotionKey } from '../styled'
 import type { AnimatedDriver, Motion, MotionContext } from '../types'
-import { warnAboutMotion } from '../window'
 
 /** A position of `steps()`, as the animation library names it. */
 type StepsPosition = 'jump-start' | 'jump-end' | 'jump-none' | 'jump-both' | 'start' | 'end'

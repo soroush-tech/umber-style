@@ -11,7 +11,13 @@ import {
   rejectThemedEntries,
 } from '@umber-style/core/internal'
 import { createWrappers } from './createWrappers'
-import { guardTheme } from '../window'
+import {
+  guardTheme,
+  readMediaKey,
+  readWindowState,
+  useMediaKey,
+  warnAboutIgnoredOptions,
+} from '../window'
 import { createThemeValue, type ThemeHolder } from '../theme'
 import type {
   GlobalProps,
@@ -22,24 +28,30 @@ import type {
   ThemeProviderProps,
   ThemeScopeProps,
 } from '../types'
-import type {
-  NativeObjectSheet,
-  NativeSheetEntry,
-  NativeSheetStyles,
-  NativeStyleObject,
+import {
+  type NativeObjectSheet,
+  type NativeSheetEntry,
+  type NativeSheetStyles,
+  type NativeStyleObject,
+  DEFAULT_LENGTH_KEYS,
+  toNativeTheme,
+  type NativeTheme,
+  platformStyleSheet,
+  DEFAULT_REM_BASE,
 } from '../native'
-import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from '../native'
-import { createStyled } from '../styled'
+import {
+  createStyled,
+  collectKeys,
+  NO_KEYS,
+  toNativeStyle,
+  type NativeSettings,
+  type StyleKeys,
+} from '../styled'
 import {
   applyPluginsToEntries,
   readNativePlugins,
   createDirectionReader,
 } from '../styled/nativePlugins'
-import { platformStyleSheet } from '../native'
-import { collectKeys, NO_KEYS, toNativeStyle, type NativeSettings, type StyleKeys } from '../styled'
-import { DEFAULT_REM_BASE } from '../native'
-import { readMediaKey, readWindowState, useMediaKey } from '../window'
-import { warnAboutIgnoredOptions } from '../window'
 
 export type { StyleOptions } from '../types'
 

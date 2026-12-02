@@ -1,7 +1,6 @@
 import { createComponentSelector, readStyleArguments } from './css'
-import { createStyleList } from '../sheet'
+import { createStyleList, createThemedSheet, type ThemedSheetOptions } from '../sheet'
 import { isStyledTag, joinTargets } from './styledParts'
-import { createThemedSheet, type ThemedSheetOptions } from '../sheet'
 import type { StyleInput, StylerOptions } from '../types'
 
 /** A function that stands for the one a maker returns, and the way to read that one. */

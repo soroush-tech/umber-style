@@ -5,15 +5,13 @@ import {
   isAlphaColor,
   readStandIn,
   type WebStyleObject,
-} from '../style'
-import { hashString } from '../text'
-import {
   compileStyleRules,
   readLabel,
   toSelectorText,
   type CompileContext,
   type StyleObject,
 } from '../style'
+import { hashString } from '../text'
 import { isSheetEntry, readEntryStyle, type SheetEntry } from './sheetEntry'
 import { createThemedEntryError, isThemedEntry } from './themedEntry'
 import type { TemplateValue } from './styleTypes'

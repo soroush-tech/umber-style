@@ -12,17 +12,36 @@ export interface SplitValue {
 /** The characters that end a word outside parentheses and quotes. */
 const SEPARATORS = ' \t\n\r\f,/'
 
+/** Where a scan of a value is: the parentheses open, and the quote it is inside, if any. */
+interface Scope {
+  depth: number
+  quote: string
+}
+
+/** Whether `char` ends a word: a separator that is outside parentheses and quotes. */
+function isSeparatorAt(char: string, { depth, quote }: Scope): boolean {
+  return depth === 0 && quote === '' && SEPARATORS.includes(char)
+}
+
+/** Moves `scope` over `char`: a quote opens or closes, a parenthesis opens or closes outside a quote. */
+function moveScope(scope: Scope, char: string): void {
+  if (scope.quote !== '') {
+    if (char === scope.quote) scope.quote = ''
+  } else if (char === '"' || char === "'") scope.quote = char
+  else if (char === '(') scope.depth++
+  else if (char === ')' && scope.depth > 0) scope.depth--
+}
+
 /** Cuts `value` into its words at white space, commas and slashes, outside parentheses and quotes. */
 export function splitWords(value: string): SplitValue {
   const words: string[] = []
   const gaps: string[] = []
-  let depth = 0
-  let quote = ''
+  const scope: Scope = { depth: 0, quote: '' }
   let wordStart = -1
   let gapStart = 0
   for (let index = 0; index < value.length; index++) {
     const char = value[index]
-    if (depth === 0 && quote === '' && SEPARATORS.includes(char)) {
+    if (isSeparatorAt(char, scope)) {
       if (wordStart !== -1) {
         words.push(value.slice(wordStart, index))
         gapStart = index
@@ -34,11 +53,7 @@ export function splitWords(value: string): SplitValue {
       gaps.push(value.slice(gapStart, index))
       wordStart = index
     }
-    if (quote !== '') {
-      if (char === quote) quote = ''
-    } else if (char === '"' || char === "'") quote = char
-    else if (char === '(') depth++
-    else if (char === ')' && depth > 0) depth--
+    moveScope(scope, char)
   }
   if (wordStart === -1) gaps.push(value.slice(gapStart))
   else {
@@ -58,7 +73,10 @@ export function joinWords({ words, gaps }: SplitValue): string {
 /** `value` with each word replaced by what `replace` returns for it, the text around the words kept. */
 export function mapWords(value: string, replace: (word: string, index: number) => string): string {
   const split = splitWords(value)
-  return joinWords({ words: split.words.map(replace), gaps: split.gaps })
+  return joinWords({
+    words: split.words.map((word, index) => replace(word, index)),
+    gaps: split.gaps,
+  })
 }
 
 /** Whether `char` is a digit or a decimal point: how a number starts after its sign. */

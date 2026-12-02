@@ -1,4 +1,4 @@
-import type { Cache, ClassValue, HeldClass } from '../cache'
+import type { Cache, ClassValue, HeldClass, GlobalRules } from '../cache'
 import type { DeepPartial, TokenOptions, Tokens } from '../theme'
 import type {
   GlobalInput,
@@ -17,7 +17,6 @@ import type {
   StylerOptions,
   ThemedSheet,
 } from '../types'
-import type { GlobalRules } from '../cache'
 
 /** The options of a binding's `createStyle`: those of the engine, or an engine to share with other bindings. */
 export interface BindingOptions<T> extends EngineOptions {
