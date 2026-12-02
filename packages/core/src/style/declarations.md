@@ -46,7 +46,7 @@ flowchart TD
   pre -->|no| out["the declarations"]
   pf --> out
   item --> marked{"a marked value?"}
-  marked -->|yes| mv["each value as text, given to the plugins; nothing without plugins"]
+  marked -->|yes| mv["each value as text, given to the plugins; nothing when no plugin reads it or there are none, and with the development checks that is reported"]
   item --> anim{"readAnimation, and animation or animation-name?"}
   anim -->|"another name under a condition"| per["one declaration for each condition, through the plugins"]
   val --> one["toDeclaration"]
@@ -73,7 +73,8 @@ every report is still given. The text of a report (`owner`) is made only when a 
   author declared that form under either spelling (`vendorPrefixes.test.ts`). With plugins the prefixed
   forms are given to them before the standard one, so their conditional declarations keep that order too.
 - With no plugins in the context, each declaration is `property:value;`, the text it always was, and a
-  marked value writes nothing.
+  marked value writes nothing. With the development checks `reportUnread` is told of a marked value that no
+  plugin read (`createUnreadReporter`, `../dev/devChecks.ts`): `console.error`, once for each property of each rule.
 - Every declaration this file writes goes through the plugins: a value, each item of a list, the fallback
   and the mix of `alpha()`, and each prefixed form, of a property or of a value.
 

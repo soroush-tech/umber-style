@@ -3,7 +3,7 @@ import { dir, rtl, type RtlOptions } from './index'
 
 /** What the plugin writes for `property: value` under `:dir(rtl)`, or the declaration as it was when it writes nothing. */
 function write(property: string, value: string, options?: RtlOptions): readonly string[] {
-  const result = rtl(options).declaration(property, value) as
+  const result = rtl(options).declaration(property, value, '.c') as
     | readonly (readonly string[])[]
     | undefined
   if (result === undefined) return [property, value]
@@ -74,7 +74,7 @@ describe('rtl', () => {
 
   it.each(KINDS)('leaves %s alone when it is switched off: %j', (name, given) => {
     expect(write(...given, { [name]: false })).toEqual(given)
-    expect(rtl({ [name]: false }).declaration(...given)).toBeUndefined()
+    expect(rtl({ [name]: false }).declaration(...given, '.c')).toBeUndefined()
   })
 
   it('flips the address of a url() only with urls on, in any declaration', () => {
@@ -117,7 +117,7 @@ describe('rtl', () => {
       ['constructor', 'left'],
     ]
     for (const [property, value] of kept) {
-      expect(rtl({ urls: true }).declaration(property, value)).toBeUndefined()
+      expect(rtl({ urls: true }).declaration(property, value, '.c')).toBeUndefined()
     }
   })
 
@@ -139,19 +139,19 @@ describe('rtl', () => {
   it('writes each side of a dir() value under its own condition, never flipped, and only the sides it has', () => {
     const plugin = rtl()
     expect(
-      plugin.declaration('margin-left', { mark: 'dir', values: { ltr: '2px', rtl: '4px' } })
+      plugin.declaration('margin-left', { mark: 'dir', values: { ltr: '2px', rtl: '4px' } }, '.c')
     ).toEqual([
       ['margin-left', '2px', ':dir(ltr)'],
       ['margin-left', '4px', ':dir(rtl)'],
     ])
-    expect(plugin.declaration('margin-left', { mark: 'dir', values: { rtl: '2px' } })).toEqual([
-      ['margin-left', '2px', ':dir(rtl)'],
-    ])
-    expect(plugin.declaration('float', { mark: 'dir', values: { ltr: 'left' } })).toEqual([
+    expect(
+      plugin.declaration('margin-left', { mark: 'dir', values: { rtl: '2px' } }, '.c')
+    ).toEqual([['margin-left', '2px', ':dir(rtl)']])
+    expect(plugin.declaration('float', { mark: 'dir', values: { ltr: 'left' } }, '.c')).toEqual([
       ['float', 'left', ':dir(ltr)'],
     ])
     expect(
-      plugin.declaration('margin-left', { mark: 'other', values: { a: '1px' } })
+      plugin.declaration('margin-left', { mark: 'other', values: { a: '1px' } }, '.c')
     ).toBeUndefined()
   })
 
@@ -206,5 +206,89 @@ describe('the native member of rtl()', () => {
       transform: [{ translateX: -8 }],
     })
     expect(plugin.native(style, { dir: 'ltr' })).toBe(style)
+  })
+})
+
+describe('rtl in a rule whose selector names a direction', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  /** The engine of the default style with `rtl()`, in memory. */
+  function makeEngine() {
+    return createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+  }
+
+  const message = (selector: string) =>
+    `[rtl] The rule "${selector}" names a direction, and with rtl() it is flipped too, so its value is flipped twice. Use dir({ ltr, rtl }) for a value per direction instead.`
+
+  it('flips such a rule like any other, as in 0.10.0', () => {
+    const engine = makeEngine()
+    const className = engine.css({
+      '[dir="rtl"] &': { transform: 'translateX(50%)' },
+      '&:dir(rtl)': { left: 1 },
+    })
+    expect(engine.cache.extract().css).toBe(
+      [
+        `[dir="rtl"] .${className}:dir(ltr){transform:translateX(50%);}`,
+        `[dir="rtl"] .${className}:dir(rtl){transform:translateX(-50%);}`,
+        `@supports not selector(:dir(ltr)){[dir="rtl"] .${className}{transform:translateX(50%);}}`,
+        `.${className}:dir(rtl):dir(ltr){left:1px;}`,
+        `.${className}:dir(rtl):dir(rtl){right:1px;}`,
+        `@supports not selector(:dir(ltr)){.${className}:dir(rtl){left:1px;}}`,
+      ].join('')
+    )
+  })
+
+  it('warns in development, once for each selector, for the rules of a class and of a global style', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const className = engine.css({
+      color: 'red',
+      '[dir="rtl"] &': { marginLeft: 1, left: 2 },
+      '[dir=rtl] &': { marginLeft: 1 },
+      '&:dir(rtl)': { marginLeft: 1 },
+    })
+    engine.cache.compileGlobal({ 'body:dir(rtl)': { marginLeft: 1 }, '[dir=rtl] a': { left: 1 } })
+    expect(warn.mock.calls.map((call) => call[0])).toEqual([
+      message(`[dir="rtl"] .${className}`),
+      message(`[dir=rtl] .${className}`),
+      message(`.${className}:dir(rtl)`),
+      message('body:dir(rtl)'),
+      message('[dir=rtl] a'),
+    ])
+  })
+
+  it('says nothing without such a selector, nor in production, nor where there is no process', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    makeEngine().css({ marginLeft: 1, '&:hover': { left: 1 } })
+    expect(warn).not.toHaveBeenCalled()
+    vi.stubEnv('NODE_ENV', 'production')
+    makeEngine().css({ '[dir="rtl"] &': { marginLeft: 2 } })
+    vi.unstubAllEnvs()
+    vi.stubGlobal('process', undefined)
+    makeEngine().css({ '[dir="rtl"] &': { marginLeft: 3 } })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('is given the whole selector of the rule', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const plugin = rtl()
+    expect(plugin.declaration('margin-left', '4px', '.c')).toHaveLength(2)
+    expect(plugin.declaration('margin-left', '4px', '.c [dir="rtl"] .d')).toHaveLength(2)
+    expect(plugin.declaration('margin-left', '4px', '.c [dir="rtl"] .d')).toHaveLength(2)
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

@@ -88,7 +88,7 @@ There is no theme context to export in Vue: the providers use `provide` and `inj
 
 ## Direction
 
-`<Direction dir="ltr">` renders its default slot in a `div` with that `dir` attribute, for an area of the other direction than the page, or around the whole app. The wrapper has the class of a styled component of the default style with `display: contents`, so it takes no space and has no `style` attribute. `dir` is `'ltr'` or `'rtl'` and is required. It provides nothing (`packages/vue/src/Direction.test.ts`). Alone it sets the attribute: text direction and logical properties follow it. With the plugin `rtl()` of `@umber-style/rtl` in `configure`, the classes that hold both directions follow it too: see [Right to left](right-to-left.md). The Vue binding has not been run with the plugin in a browser or an app.
+`<Direction dir="ltr">` renders its default slot in a `div` with that `dir` attribute, for an area of the other direction than the page, or around the whole app. The wrapper has the class of a styled component of the default style with `display: contents`, so it takes no space and has no `style` attribute. `dir` is `'ltr'` or `'rtl'` and is required; its props are the type `DirectionProps` (`import type { DirectionProps } from '@umber-style/vue'`, also from `umber-style/vue`), as in the other bindings. It provides nothing (`packages/vue/src/Direction.test.ts`). Alone it sets the attribute: text direction and logical properties follow it. With the plugin `rtl()` of `@umber-style/rtl` in `configure`, the classes that hold both directions follow it too: see [Right to left](right-to-left.md). The Vue binding has not been run with the plugin in a browser or an app.
 
 ## A cache for a subtree
 

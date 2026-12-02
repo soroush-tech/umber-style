@@ -37,7 +37,7 @@ flowchart LR
 ## Limits
 
 - Without `rtl()` in `configure` only the layout follows the direction: transforms, shadows and `textAlign`
-  are not flipped, and `dir()` is not resolved.
+  are not flipped, and a `dir()` value is left out of the style, with a `console.error` in development (`toNativeStyle.ts`).
 - Native parts that follow only the app-wide setting (text input direction, the starting edge of a
   horizontal `ScrollView`, native navigation transitions, system dialogs) do not follow it.
 - Run against a stand-in of the platform (`vitest.react-native.ts`), not on a device.

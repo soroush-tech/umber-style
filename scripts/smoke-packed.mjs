@@ -178,6 +178,7 @@ const CORE_INTERNAL_EXPORTS = [
   'getSchemeClass',
   'hashString',
   'insertGlobalSets',
+  'isMarkedValue',
   'isPlainObject',
   'isSameConfiguration',
   'isStyledTag',
@@ -961,6 +962,8 @@ import styled from '@umber-style/styled'
 import type { FilteringStyledOptions, StyledOptions } from '@umber-style/styled'
 import { createStyle as createNative, Direction as NativeDirection } from '@umber-style/react-native'
 import { createStyle as createVue, Direction as VueDirection } from '@umber-style/vue'
+import type { DirectionProps as VueDirectionProps } from '@umber-style/vue'
+import type { DirectionProps as UmbrellaVueDirectionProps } from 'umber-style/vue'
 import { createEngine as createUmbrellaEngine } from 'umber-style'
 import createCache from '@umber-style/cache'
 import type { UmberCache } from '@umber-style/cache'
@@ -992,6 +995,8 @@ export const configureRtl = () => configure({ prefix: 'smoke-rtl', plugins: [plu
 export const RtlBox = styled.div({ marginTop: dir({ ltr: 2, rtl: 4 }), float: dir({ rtl: 'left' }) })
 export const Nested = () => Direction({ dir: 'ltr', children: null })
 export const VueNested = VueDirection
+export const vueDirection: VueDirectionProps = { dir: 'rtl' }
+export const umbrellaVueDirection: UmbrellaVueDirectionProps = vueDirection
 export const NativeNested = () => NativeDirection({ dir: 'rtl', children: null })
 // @ts-expect-error plugins are set only through configure
 export const noCachePlugins = createCache({ key: 'smoke-x', plugins: [plugin] })

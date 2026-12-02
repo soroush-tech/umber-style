@@ -289,6 +289,8 @@ It applies to `styled` (a function, a template, and the `Interpolation` and `Cre
 
 The mode of a part is read, in this order, from the literal `$modes` of the theme for its path, from its mark (`variable()`, `fallback()`, `val()`, `asIs()`), and from the part around it; the old names `reference`, `inline` and `raw` are read as the new ones. With the strict switch a property also takes a reference, so `position: theme.palette.primary` passes where a closed set of keywords would refuse a string.
 
+A mark gives back its argument with the mark in its type, and the result is accepted where the plain value is, also into a type whose members are all optional and with no type argument: `interface Layout { gutter?: number }` and `{ layout: asIs({}) }` compile, as do `val({})`, `variable({})` and `fallback({})` (`packages/core/src/theme/tokenMarks.test.ts`). The type of the mark is not exported: name the type you give (`Layout`).
+
 To keep a number a number in a style function, mark its part `val()` or `asIs()`, or take it from `useTheme()`; to compute with a token use `multiply`, `divide`, `add`, `subtract` and `negate` ([Tokens](tokens.md#arithmetic-on-tokens)).
 
 ## Sheet entries only

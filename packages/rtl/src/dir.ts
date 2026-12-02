@@ -11,7 +11,9 @@ export interface DirValues<T> {
 /**
  * A value of a property for each direction (`marginTop: dir({ ltr: 2, rtl: 4 })`): with the plugin
  * `rtl()`, each side is written as it is given under its `:dir()`, and never flipped; a side that is left
- * out writes nothing for that direction. Typed as the values it is given, so it goes wherever they go.
+ * out writes nothing for that direction. With no plugin that reads it, nothing is written, and in
+ * development the engine reports it with `console.error`. Typed as the values it is given, so it goes
+ * wherever they go.
  */
 export function dir<T extends string | number>(values: DirValues<T>): T {
   const given: Record<string, T> = {}

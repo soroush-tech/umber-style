@@ -9,7 +9,13 @@ import type {
   Sheet,
   StyleOptions,
 } from '../cacheTypes'
-import { createDevChecker, createWarner, isDevelopment, warnRenamedOption } from '../dev'
+import {
+  createDevChecker,
+  createUnreadReporter,
+  createWarner,
+  isDevelopment,
+  warnRenamedOption,
+} from '../dev'
 import {
   createKeyframesRules,
   type GlobalStyleObject,
@@ -143,6 +149,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   const reportRepair = warnValue
     ? (message: string) => (warnValue as (key: string, message: string) => void)(message, message)
     : undefined
+  const reportUnread = hasDevChecks ? createUnreadReporter(prefix) : undefined
   /**
    * With plugins that put declarations under more than one condition, what tells the value of an
    * `animation` under each condition: the names of each animation, made once (forgotten with the values
@@ -184,7 +191,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
       ...styleOptions,
       plain,
       naming: { ...plain, hasVendorPrefixes: false },
-      reported: { ...plain, report: reportRepair },
+      reported: { ...plain, report: reportRepair, reportUnread },
       adopt: (entry) => maker.adoptEntry(entry, written),
       merges,
       contents,

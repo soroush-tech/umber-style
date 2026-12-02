@@ -84,3 +84,30 @@ it('a deeper mark of another mode, in an outer one, keeps each own', () => {
   expect(readMark(theme)).toBe('asIs')
   expect(readMark(theme.inner)).toBe('variable')
 })
+
+describe.each(marks)('%s() into a type whose members are all optional', (name, mark) => {
+  interface Layout {
+    gutter?: number
+    columns?: number
+  }
+
+  it('takes an empty object, with no type argument, where the plain value is', () => {
+    const theme: { layout: Layout } = { layout: mark({}) }
+    const alone: Layout = mark({})
+    expect(readMark(theme.layout)).toBe(name)
+    expect(readMark(alone)).toBe(name)
+  })
+
+  it('takes an object with some of its members, and one typed as the optional type', () => {
+    const some: Layout = mark({ gutter: 4 })
+    const typed: Layout = mark<Layout>({})
+    const list: Layout[] = [mark({}), mark({ columns: 2 })]
+    expect([some.gutter, typed.gutter, list.length]).toEqual([4, undefined, 2])
+  })
+
+  it('still has its own mark in its type', () => {
+    const marked = mark({})
+    expectTypeOf(marked).toExtend<ModeMarked<'variable' | 'fallback' | 'val' | 'asIs'>>()
+    expectTypeOf(marked).toExtend<Layout>()
+  })
+})

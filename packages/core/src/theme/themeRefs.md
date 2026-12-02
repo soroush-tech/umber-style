@@ -36,8 +36,8 @@ flowchart TD
 
 A mode comes from, in this order: the entry of the literal `$modes` of `T` for the dotted path of the part
 (only when the type of that entry is one mode, so the wide `ThemeModes<T>` that `defineTheme` adds names
-none); the mark of the part (`ModeMarked`, `tokenMode.ts`: `variable()`, `fallback()`, `val()` and `asIs()`
-add it to the type of what they mark); the mode of the part around it. The old names `reference`, `inline`
+none); the mark of the part (`ModeMarked`, `tokenMode.ts`, a symbol index signature: `variable()`, `fallback()`, `val()` and `asIs()`
+add it to the type of what they mark; the key of the mark is the symbol or that index signature, `IsMarkKey`); the mode of the part around it. The old names `reference`, `inline`
 and `raw` are read as `fallback`, `val` and `asIs`. Paths are tracked only when `T` has a `$modes`.
 
 ## What it guarantees

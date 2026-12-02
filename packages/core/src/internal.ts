@@ -88,6 +88,7 @@ export {
   createThemeKey,
   getBoundaryClass,
   getSchemeClass,
+  isMarkedValue,
   readCondition,
   toRgba,
 } from './style'

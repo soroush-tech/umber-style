@@ -63,6 +63,29 @@ export function createWarner(prefix: string): (key: string, message: string) => 
   }
 }
 
+/**
+ * A function that reports, with `console.error`, a marked value that no plugin reads (so nothing is written
+ * for it), once for each property of each rule: the property, the mark, and for `dir` that it needs
+ * `rtl()` in `configure({ plugins })`.
+ */
+export function createUnreadReporter(
+  prefix: string
+): (property: string, mark: string, selector: string) => void {
+  const reported = new Set<string>()
+  return (property, mark, selector) => {
+    const key = `${selector} ${property} ${mark}`
+    if (reported.has(key)) return
+    reported.add(key)
+    const need =
+      mark === 'dir'
+        ? ' dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).'
+        : ' No plugin in configure({ plugins }) reads it.'
+    console.error(
+      `[${prefix}] "${property}" in ${selector} is a "${mark}" value that no plugin reads, so nothing is written for it.${need}`
+    )
+  }
+}
+
 /** What tells the label of a class, for a message: the label of the style a cache made it from. */
 export type LabelReader = (className: string) => string
 

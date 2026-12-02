@@ -34,7 +34,10 @@ flowchart TD
   part -->|"state key and its state is true in interaction"| apply
   part -->|"no"| skip["ignore the part"]
   conv["convertValues: strings to numbers"]
-  apply --> conv
+  apply --> marked{"resolvesMarked?"}
+  marked -->|"yes: no plugin reads dir()"| def["each marked value at the top level is removed and reported in development"]
+  marked -->|no| conv
+  def --> conv
   conv --> warn["warnAboutValues"]
   warn --> out["native style"]
 ```
@@ -47,8 +50,8 @@ and the reverse.
 
 ## The data
 
-`NativeSettings` is `{ remBase, name?, motion? }` (`name` only feeds the warnings; `motion` is the `Motion` of
-the `animated` option, `../types.ts`). `StyleKeys` is
+`NativeSettings` is `{ remBase, name?, motion?, resolvesMarked? }` (`name` only feeds the warnings; `motion` is the `Motion` of
+the `animated` option, `../types.ts`; `resolvesMarked` is true when no configured plugin has `native`). `StyleKeys` is
 `{ isConditional, hasScheme, queries, states }` (`NO_KEYS` is the one value of a style that has none, which `styled.ts` and `../style/createStyle.ts` share): `queries` holds each media key once and `states` each
 state name once, in the order met. `isConditional` stays for `when()` and `whenScheme()` only; a state key
 does not set it. A
@@ -58,6 +61,9 @@ no object.
 ## What it guarantees
 
 - `web` is always dropped, and `native` is merged over the rest.
+- With `resolvesMarked` a marked value (`dir()`) under a key of a level is removed, before the values are converted,
+  and reported with `console.error` in development (`warnAboutMarked`, once for each message); without it (a plugin has `native`)
+  it is kept for the plugin, which picks the side of the direction. The core's `isMarkedValue` tells it.
 - Objects and arrays under any other key stay (`shadowOffset`, `transform`).
 - With no `condition` a condition part never applies, with no `state` a media part never applies, and with
   no `interaction` a state part never applies (a sheet entry, `css()`).

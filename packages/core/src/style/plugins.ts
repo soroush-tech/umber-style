@@ -30,9 +30,10 @@ export interface CachePlugin {
   readonly fallback?: string
   /**
    * What is written for the declaration of `property` (as CSS writes it, `margin-left`): `value` is its text
-   * (`4px`), or a marked value with each of its values as text.
+   * (`4px`), or a marked value with each of its values as text; `selector` is the selector of the rule the
+   * declaration is written in (`.c`, `[dir="rtl"] .c`, a step of an animation `50%`), whole, at any nesting.
    */
-  declaration(property: string, value: string | MarkedValue<string>): PluginResult
+  declaration(property: string, value: string | MarkedValue<string>, selector: string): PluginResult
 }
 
 /** The declarations of each condition of one rule, by the condition, in the order they came. */
@@ -41,6 +42,10 @@ export type ConditionalDeclarations = Map<string, string>
 /** What a declaration that the plugins wrote is written into. */
 export interface PluginTarget {
   readonly plugins: readonly CachePlugin[]
+  /** The selector of the rule the declaration is written in, given to each plugin. */
+  readonly selector: string
+  /** In development, told of a marked value that no plugin read: its property and its mark. */
+  readonly unread?: (property: string, mark: string) => void
   /** Only the declarations of this condition, written in the rule itself; the others are left out (a `@keyframes` step). */
   readonly condition: string | undefined
   /** Where the declarations of a condition go when `condition` is not given. */
@@ -55,7 +60,10 @@ function writeDeclaration(
   target: PluginTarget
 ): string {
   // A marked value that no plugin read has no text of its own.
-  if (typeof value !== 'string') return ''
+  if (typeof value !== 'string') {
+    target.unread?.(property, value.mark)
+    return ''
+  }
   const text = `${property}:${value};`
   if (condition === '') return text
   if (target.condition !== undefined) return condition === target.condition ? text : ''
@@ -78,7 +86,7 @@ export function applyPlugins(
 ): string {
   const { plugins } = target
   if (index === plugins.length) return writeDeclaration(property, value, condition, target)
-  const result = plugins[index].declaration(property, value)
+  const result = plugins[index].declaration(property, value, target.selector)
   if (result === undefined) return applyPlugins(property, value, condition, target, index + 1)
   const list = (typeof result[0] === 'string' ? [result] : result) as readonly PluginDeclaration[]
   let text = ''

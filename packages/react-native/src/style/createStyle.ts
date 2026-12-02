@@ -221,7 +221,7 @@ export function bindHolder<T extends object>(
   warnAboutIgnoredOptions(options)
   // Steps that are a function of the theme are resolved against the base theme as it was given.
   const motion = animated?.bind({ remBase, readTheme: () => readThemeOrEmpty(holder.baseTheme) })
-  const base: SheetSettings = { remBase, motion }
+  const base: SheetSettings = { remBase, motion, resolvesMarked: natives.length === 0 }
   const { ThemeContext, ThemeValueProvider, useTheme, useCondition } = createThemeValue(
     holder,
     (theme: T) => toNativeTheme(theme, lengthKeys, remBase),

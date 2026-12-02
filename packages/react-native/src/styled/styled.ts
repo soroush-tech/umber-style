@@ -129,6 +129,7 @@ export function createStyled<T>(
       remBase,
       name: options.name ?? readComponentName(tag),
       motion,
+      resolvesMarked: plugins.length === 0,
     }
     // In development, what a write into the frozen argument of a style function is thrown again with.
     const owner = readStyleOwner(settings.name)

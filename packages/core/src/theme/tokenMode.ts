@@ -10,7 +10,7 @@ export type CurrentMode = 'variable' | 'fallback' | 'val' | 'asIs'
  * once `defineTheme` has read the mark, and it is not exported from a package.
  */
 export interface ModeMarked<M extends CurrentMode> {
-  readonly [MODE_MARK]?: M
+  readonly [mark: symbol]: M
 }
 
 /** The key of a theme that holds its token modes, by dotted path: reserved, never a token. */

@@ -36,6 +36,12 @@ type ModeAt<Modes, Path extends string> = [Modes] extends [never]
       : Current<Exclude<Modes[Path], undefined>>
     : never
 
+/**
+ * Whether `Key` is the key of the mark: the symbol itself, or the symbol index signature that a mark adds
+ * (`ModeMarked`). Another symbol that a theme uses is not.
+ */
+type IsMarkKey<Key> = symbol extends Key ? true : Key extends typeof MODE_MARK ? true : false
+
 /** The mode `Node` is marked with, or never. */
 type MarkOf<Node> = typeof MODE_MARK extends keyof Node
   ? Current<Exclude<Node[typeof MODE_MARK], undefined>>
@@ -73,7 +79,7 @@ type HasModeBelow<
     ? false
     : Node extends object
       ? true extends {
-          [Key in keyof Node]: Key extends typeof MODE_MARK
+          [Key in keyof Node]: IsMarkKey<Key> extends true
             ? true
             : [ModeAt<Modes, ChildPath<Path, Key, Modes>>] extends [never]
               ? HasModeBelow<Node[Key], ChildPath<Path, Key, Modes>, Modes, Rest>
@@ -91,7 +97,7 @@ type Refs<Node, Inherited extends CurrentMode, Path extends string, Modes> = Nod
 
 /** The members of `Node` for the mode `Mode` at `Path`; the mark's own member is left out. */
 type ObjectRefs<Node, Mode extends CurrentMode, Path extends string, Modes> = {
-  [Key in keyof Node as Key extends typeof MODE_MARK ? never : Key]: Refs<
+  [Key in keyof Node as IsMarkKey<Key> extends true ? never : Key]: Refs<
     Node[Key],
     Mode,
     ChildPath<Path, Key, Modes>,
@@ -162,7 +168,7 @@ type Container<
  * when the library is built.
  */
 export type ThemeRefs<T> = {
-  [Key in keyof T as Key extends typeof MODE_MARK ? never : Key]: Key extends '$modes'
+  [Key in keyof T as IsMarkKey<Key> extends true ? never : Key]: Key extends '$modes'
     ? T[Key]
     : Refs<
         T[Key],

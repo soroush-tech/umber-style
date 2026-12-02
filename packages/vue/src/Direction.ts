@@ -1,6 +1,12 @@
 import { defineComponent, h, type PropType } from 'vue'
 import type { Styled, Theme, ThemeRefs } from './types'
 
+/** The props of `Direction`. */
+export interface DirectionProps {
+  /** The direction of what it holds: the `dir` attribute of its wrapper. */
+  readonly dir: 'ltr' | 'rtl'
+}
+
 /**
  * `Direction` over the `styled` of a default style: what its slot holds in one direction
  * (`<Direction dir="ltr">` in a right-to-left page, or around the whole app), as a wrapper with `dir`,
@@ -13,7 +19,7 @@ export function createDirection(styled: Styled<ThemeRefs<Theme>>) {
     name: 'Direction',
     props: {
       /** The direction of what it holds: the `dir` attribute of its wrapper. */
-      dir: { type: String as PropType<'ltr' | 'rtl'>, required: true },
+      dir: { type: String as PropType<DirectionProps['dir']>, required: true },
     },
     setup(props, { slots }) {
       return () => h(Wrapper, { dir: props.dir }, slots)

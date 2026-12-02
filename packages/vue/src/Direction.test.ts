@@ -1,10 +1,21 @@
 import { createApp, h } from 'vue'
-import { configure, Direction, getEngine } from './index'
+import { expectTypeOf } from 'vitest'
+import { configure, Direction, type DirectionProps, getEngine } from './index'
 import { resetForTests } from './testing'
 
 afterEach(() => {
   resetForTests()
   document.body.innerHTML = ''
+})
+
+describe('DirectionProps of Vue', () => {
+  it('is exported from the entry: a direction that is ltr or rtl, which Direction takes as props', () => {
+    expectTypeOf<DirectionProps>().toEqualTypeOf<{ readonly dir: 'ltr' | 'rtl' }>()
+    expectTypeOf<DirectionProps['dir']>().toEqualTypeOf<'ltr' | 'rtl'>()
+    expectTypeOf<InstanceType<typeof Direction>['$props']>().toMatchTypeOf<DirectionProps>()
+    const props: DirectionProps = { dir: 'rtl' }
+    expect(props.dir).toBe('rtl')
+  })
 })
 
 describe('Direction of Vue', () => {

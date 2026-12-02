@@ -86,6 +86,8 @@ export interface CompileContext {
   repairMemo?: Map<string, string>
   /** Whether a declaration that a supported browser needs in a prefixed form gets that form first (`PREFIXED_FORMS`). Default false. */
   hasVendorPrefixes?: boolean
+  /** In development, told of a marked value that no plugin reads (so nothing is written for it): the property, its mark and the selector of the rule. */
+  reportUnread?: (property: string, mark: string, selector: string) => void
   /** The plugins of the cache, in order: each declaration goes through them before it is written. */
   plugins?: readonly CachePlugin[]
   /** With plugins, only the declarations of this condition are written, in the rule itself (the steps of an animation); the other conditions are left out. */
@@ -101,6 +103,7 @@ export interface CompileContext {
 function toDeclaration(
   property: string,
   value: string,
+  selector: string,
   context: CompileContext,
   conditional: ConditionalDeclarations | undefined,
   condition = ''
@@ -109,12 +112,13 @@ function toDeclaration(
   if (plugins === undefined) return `${property}:${value};`
   return applyPlugins(property, value, condition, {
     plugins,
+    selector,
     condition: context.condition,
     conditional,
   })
 }
 
-/** The declarations that the plugins make of a marked value, each of its values written as the text of `name`; nothing without plugins. */
+/** The declarations that the plugins make of a marked value, each of its values written as the text of `name`; nothing when no plugin reads it, which `context.reportUnread` is told. */
 function toMarkedDeclarations(
   key: string,
   name: string,
@@ -124,12 +128,18 @@ function toMarkedDeclarations(
   conditional: ConditionalDeclarations | undefined
 ): string {
   const { plugins } = context
-  if (plugins === undefined) return ''
   const values: Record<string, string> = {}
   for (const [variant, each] of Object.entries(item.values)) {
     values[variant] = toValue(key, name, each, selector, context)
   }
-  const target = { plugins, condition: context.condition, conditional }
+  const { reportUnread } = context
+  if (plugins === undefined) {
+    reportUnread?.(name, item.mark, selector)
+    return ''
+  }
+  const unread =
+    reportUnread && ((property: string, mark: string) => reportUnread(property, mark, selector))
+  const target = { plugins, selector, unread, condition: context.condition, conditional }
   return applyPlugins(name, { mark: item.mark, values }, '', target)
 }
 
@@ -137,14 +147,15 @@ function toMarkedDeclarations(
 function toAnimationDeclarations(
   name: string,
   value: string,
+  selector: string,
   context: CompileContext,
   conditional: ConditionalDeclarations | undefined
 ): string {
   const values = (context.readAnimation as NonNullable<CompileContext['readAnimation']>)(value)
-  if (values === undefined) return toDeclaration(name, value, context, conditional)
+  if (values === undefined) return toDeclaration(name, value, selector, context, conditional)
   let text = ''
   for (const [condition, each] of Object.entries(values)) {
-    text += toDeclaration(name, each, context, conditional, condition)
+    text += toDeclaration(name, each, selector, context, conditional, condition)
   }
   return text
 }
@@ -207,17 +218,19 @@ function toItemDeclarations(
 ): string {
   if (isAlphaColor(item)) {
     const hasFallback = context.hasColorFallbacks && !key.startsWith('--')
-    const fallback = hasFallback ? toDeclaration(name, item.fallback, context, conditional) : ''
-    return fallback + toDeclaration(name, item.value, context, conditional)
+    const fallback = hasFallback
+      ? toDeclaration(name, item.fallback, selector, context, conditional)
+      : ''
+    return fallback + toDeclaration(name, item.value, selector, context, conditional)
   }
   if (isMarkedValue(item)) {
     return toMarkedDeclarations(key, name, item, selector, context, conditional)
   }
   const value = toValue(key, name, item, selector, context)
   if (context.readAnimation !== undefined && (name === 'animation' || name === 'animation-name')) {
-    return toAnimationDeclarations(name, value, context, conditional)
+    return toAnimationDeclarations(name, value, selector, context, conditional)
   }
-  return toDeclaration(name, value, context, conditional)
+  return toDeclaration(name, value, selector, context, conditional)
 }
 
 /** The declarations of `items` under the property `name`; a function is never CSS, and is left out (with the development checks, `findInvalidValues` reports it). */
@@ -263,7 +276,7 @@ function toPrefixedDeclarations(
   }
   // A form of a value is the same property: the author's values are `items`.
   return items.includes(forValue) && !items.includes(value)
-    ? toDeclaration(property, value, context, conditional)
+    ? toDeclaration(property, value, selector, context, conditional)
     : ''
 }
 

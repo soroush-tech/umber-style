@@ -2,6 +2,8 @@ import { readSharedState } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
 import { createDirection } from './Direction'
 
+export type { DirectionProps } from './Direction'
+
 // One default style for every copy of the binding in the program, so that a component of one copy reads
 // the provider of another.
 const defaults = readSharedState('vue.default-style@1', createDefaultStyle)

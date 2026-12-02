@@ -36,4 +36,8 @@ flowchart LR
 
 - The style types do not take a `MarkedValue`; a function that makes one for a property (`dir()`) types its
   result as the values it is given.
-- React Native reads no plugin: a marked value there is an object in a style.
+- A marked value that no plugin reads writes nothing, and with the development checks is reported with `console.error`
+  (`createUnreadReporter`, `../dev/devChecks.ts`), naming the property and the mark. `markValue` has no default for
+  it: `dir()` belongs to the plugin `rtl()`, not to the core (#123).
+- React Native reads no plugin of the core: its binding removes a marked value itself, when no plugin has `native`
+  (`packages/react-native/src/styled/toNativeStyle.md`), and reports it.
