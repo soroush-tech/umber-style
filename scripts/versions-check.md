@@ -5,7 +5,7 @@
 The pure part of `check-versions.mjs`, with no file or process access:
 
 - `readCoreVersion(source)`: the string `CORE_VERSION` is set to in the text of
-  `packages/core/src/sharedState.ts`, or `undefined`.
+  `packages/core/src/state/sharedState.ts`, or `undefined`.
 - `selectPublishable(manifests)`: the manifests whose `private` is not true.
 - `findVersionProblems(manifests, coreSource)`: one line for each problem of the family, empty when
   there is none.

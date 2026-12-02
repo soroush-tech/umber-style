@@ -6,7 +6,7 @@ Re-exports `resetForTests` of `@umber-style/core/testing`. It is the file of the
 
 ## Why it exists
 
-`configure` is once per program and its options are shared by every binding (`configuration.md` of the core).
+`configure` is once per program and its options are shared by every binding (`packages/core/src/engine/configuration.md` of the core).
 A test of an app that configures its own theme imports `resetForTests` from the binding it tests, so that it
 needs no other package, and calls it before each `configure`.
 

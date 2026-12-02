@@ -37,7 +37,7 @@ function Box({ isActive }: { isActive?: boolean }) {
 
 `StyleSheet.create` takes a function of the theme that returns the styles, or an object of styles. They give different things:
 
-- A **function** receives the theme as references, like a function style, and gives a sheet. `useStyle(sheet)` resolves it against the nearest provider and returns one entry for each name: a theme that changes a breakpoint gets its own entries. Each name of the sheet is also a handle, `sheet.box`, that the `style` prop of a styled component resolves with its own theme, with no hook: see "A sheet of the theme without a hook" below. The sheet itself is not an entry: `apply(sheet)` and `style={sheet}` are type errors.
+- A **function** receives the theme as references, like a function style (typed `ThemeRefs<AppTheme>` on the web, so `theme.space[1] * 2` is a type error: see [Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)), and gives a sheet. `useStyle(sheet)` resolves it against the nearest provider and returns one entry for each name: a theme that changes a breakpoint gets its own entries. Each name of the sheet is also a handle, `sheet.box`, that the `style` prop of a styled component resolves with its own theme, with no hook: see "A sheet of the theme without a hook" below. The sheet itself is not an entry: `apply(sheet)` and `style={sheet}` are type errors.
 - An **object** gives the entries themselves, at once, with no hook: see "A sheet without a hook" below.
 
 On the web an entry is a frozen object that holds a class name. It prints as that class name (`String(entry)` and `entry.className` agree). On React Native an entry is a style object. Treat an entry as opaque: pass it on, do not read it, so that your code runs on both platforms.
@@ -46,7 +46,7 @@ On the web an entry is a frozen object that holds a class name. It prints as tha
 
 ### `withStyle`: the entries as a prop
 
-A class component cannot call `useStyle`. `withStyle(sheet)(Component)` wraps it: the wrapper calls `useStyle(sheet)` in its render and gives the result to the component as its `styles` prop, the same entries, typed as the hook's result. It is in the React binding (both builds), the React Native binding and `umber-style/react`; Vue keeps its composables. From `packages/react/src/wrappers.types.test.tsx`:
+A class component cannot call `useStyle`. `withStyle(sheet)(Component)` wraps it: the wrapper calls `useStyle(sheet)` in its render and gives the result to the component as its `styles` prop, the same entries, typed as the hook's result. It is in the React binding (both builds), the React Native binding and `umber-style/react`; Vue keeps its composables. From `packages/react/src/styled/wrappers.types.test.tsx`:
 
 ```tsx
 const sheet = StyleSheet.create((theme) => ({
@@ -82,7 +82,7 @@ Its limit is that it cannot use tokens. A token is a reference that comes from t
 
 ## A sheet of the theme without a hook
 
-A styled component takes a handle of a sheet made from a function of the theme in `style`, and resolves it with the theme it renders under. From `packages/react/src/sheetHandle.test.tsx`:
+A styled component takes a handle of a sheet made from a function of the theme in `style`, and resolves it with the theme it renders under. From `packages/react/src/style/sheetHandle.test.tsx`:
 
 ```tsx
 const sheet = StyleSheet.create((theme) => ({
@@ -265,7 +265,7 @@ On the web the value also has `name` and `styles`. Reading either writes no rule
 - `name` is the class name of the value used on its own: what `String(value)`, `className` and `apply(value)` give, and what a plain element gets. Given alone to the `style` of a styled component the value gets another class, in the `overrides` layer.
 - `styles` is the CSS text of the style, in the engine's text format (see [How it works](how-it-works.md#the-text-of-a-rule)): its declarations, then each nested rule as the engine writes it, with `&` standing for the class (`&:hover{...}`, `@media (min-width: 40em){&{...}}`). It is made the first time it is read.
 
-The values are those of the object. From `packages/react/src/css.test.tsx`, an app's helper that makes a `css()` value from the theme that `useTheme()` returns:
+The values are those of the object. From `packages/react/src/style/css.test.tsx`, an app's helper that makes a `css()` value from the theme that `useTheme()` returns:
 
 ```tsx
 const createGlobalStyles = (real: typeof theme) =>
@@ -280,7 +280,7 @@ function Reader() {
 
 `styles` holds the real values of the theme, `#0000ff`, because the object holds them. An object built from the theme that a style function gets holds references, and its `styles` holds `var(--umber-palette-primary)`.
 
-A function, given as an argument (alone or in a list) or as an interpolation of the template, is a `TypeError`: `css()` makes a class with no component, so it has no props or theme to call the function with. The message is the same in every binding and in `@umber-style/css`, and says what takes a function instead (`packages/react/src/css.test.tsx`):
+A function, given as an argument (alone or in a list) or as an interpolation of the template, is a `TypeError`: `css()` makes a class with no component, so it has no props or theme to call the function with. The message is the same in every binding and in `@umber-style/css`, and says what takes a function instead (`packages/react/src/style/css.test.tsx`):
 
 ```text
 css(): a function is not a style here, as an argument or as an interpolation: css() makes a class with no component, so it has no props or theme to call it with. For a value of the props, use a styled component's style function; for a value of the theme, give an entry of StyleSheet.create((theme) => ...) to the style prop.

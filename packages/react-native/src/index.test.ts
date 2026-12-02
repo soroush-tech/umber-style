@@ -11,7 +11,9 @@ const IMPORT_PATTERN = /(?:from|import)\s+'([^']+)'/g
 /** The file a relative import points to. */
 function resolveImport(from: string, specifier: string): string {
   const base = join(dirname(from), specifier)
-  return [`${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate)) as string
+  return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find((candidate) =>
+    existsSync(candidate)
+  ) as string
 }
 
 describe('the entry of @umber-style/react-native', () => {
@@ -36,6 +38,7 @@ describe('the entry of @umber-style/react-native', () => {
       'keyframes',
       'globalStyles',
       'Global',
+      'Direction',
       'configure',
       'createStyle',
       'alpha',
@@ -54,6 +57,7 @@ describe('the entry of @umber-style/react-native', () => {
     ]) {
       expect(entry).toHaveProperty(name)
     }
+    expect(entry).not.toHaveProperty('DirectionContext')
     expect(entry.alpha('#fff', 1)).toBe('#fff')
     expect(entry.alpha('#fff', 0.5)).toBe('rgba(255, 255, 255, 0.5)')
     expect(entry.multiply(8, 2)).toBe(16)

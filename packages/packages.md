@@ -2,9 +2,10 @@
 
 Conventions for everything under `packages/` - the workspace's code. UmberStyle is a styling engine
 (`core`) with one thin binding per platform (`react`, `react-native`, `vue`) and an umbrella
-(`umber-style`) that re-exports them. Three packages build on `core` with no framework: `css`
-(class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap) and
-`server` (the CSS of one page as chunks). `is-prop-valid` depends on nothing: one prop filter for each
+(`umber-style`) that re-exports them. Four packages build on `core` with no framework: `css`
+(class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap),
+`server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
+class under `:dir()`). `is-prop-valid` depends on nothing: one prop filter for each
 platform, which the React binding uses as its default. `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
@@ -27,7 +28,7 @@ published on its own. Until then, keep the code where it is used - don't pre-ext
 ## Folder structure
 
 The folder is the package name without the `@umber-style/` scope: `core`, `cache`, `server`, `css`,
-`is-prop-valid`, `react`, `react-native`, `vue`, `styled`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
+`rtl`, `is-prop-valid`, `react`, `react-native`, `vue`, `styled`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
 follows the same rule (`@umber-style/eslint-config` is `packages/eslint-config`).
 
 ```
@@ -50,6 +51,46 @@ Keep the **public API in `index.ts`**; extract internal helpers into sibling mod
 `*.test.ts` once the entry file grows unwieldy - don't pre-split a small, well-factored file. Each
 source file, the entry and every sibling module, has its sidecar next to it (`cache.ts`, `cache.test.ts`,
 `cache.md`).
+
+---
+
+## Source layout
+
+The `src` of `core`, `react`, `react-native` and `vue` is organised by concern, and `pnpm check:structure`
+keeps it so ([#95](https://github.com/soroush-tech/umber-style/issues/95)). The other packages are small
+enough to stay flat.
+
+- **Folders by concern.** A file lives in the folder of what it is for (`core/src/cache/`,
+  `react/src/theme/`), not next to every other file of the package.
+- **An `index.ts` per folder.** It re-exports the names other folders use; the rest of the folder stays
+  private to it.
+- **A `README.md` per folder.** What the folder is for, and its files in one table.
+- **Sidecars and tests next to each file.** `cache.ts` has `cache.md` and `cache.test.ts` beside it, as
+  in a flat `src`.
+- **A `.server.ts` file stays next to its client twin**, in the same folder.
+- **The entries stay at the root of `src`.** `index.ts` and the other files an `exports` entry points at
+  are not in a folder, and the root has no `index.ts` or `README.md` of a folder's kind to keep.
+- **Two import rules.** Across folders, a file imports through the folder's `index.ts`. Inside a folder, a
+  file imports its neighbour directly and never the folder's own `index.ts`. Folders do not import one
+  another in a cycle.
+- **About 500 lines for a source file.** Tests, specs, benches and declarations are exempt. A longer file
+  is split by concern, in its own commit apart from the move of files, with no change of behaviour.
+
+`pnpm check:structure` (`scripts/check-structure.mjs`, run by the pre-commit hook and the `lint` job of
+CI) fails on:
+
+- a source file over 500 lines under `src` of those four packages;
+- a file that imports the `index.ts` of its own folder (the root of `src`, and the files named `index.*`
+  of a folder with their tests, are exempt);
+- an import cycle between folders;
+- a folder under `src` with no `index.ts` or no `README.md` (the root of `src` is exempt);
+- a path named in `docs/` or in a sidecar, in a code span that starts at a folder of the repository
+  (`packages/...`), that does not exist; a path git ignores (a build output) is not checked.
+
+The length rule is an error. Files that were over the limit when the guard was added are listed with
+their line counts in `scripts/check-structure.baseline.json`: such a file may not grow, a file that is
+not listed may not pass 500 lines, and an entry whose file is down to 500 lines or less (or is gone)
+fails the check until the entry is removed, so the list only shrinks.
 
 ---
 
@@ -90,7 +131,7 @@ source file, the entry and every sibling module, has its sidecar next to it (`ca
 
 ## Publishing
 
-Every package but `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `is-prop-valid`, `react`,
+Every package but `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `rtl`, `is-prop-valid`, `react`,
 `react-native`, `vue`, `styled`, `umber-style`); `eslint-config` stays `"private": true` and is never built. Internal-only packages consume source directly. A
 publishable package has:
 
@@ -214,8 +255,8 @@ The one kind of writing that does live in a package is the sidecar: every source
 `.md` of the same name, written in the same change as the code (`AGENTS.md`, guidelines 7 and 8).
 `docs/` is for the people who use the packages; a sidecar is for whoever changes the file.
 
-- **One for each source file:** `src/cache.ts` has `src/cache.md`; `src/styledParts.ts` has
-  `src/styledParts.md`. The same holds for a `.tsx` file, and for a script in `scripts/`.
+- **One for each source file:** `src/cache/cache.ts` has `src/cache/cache.md`; `src/styled/styledParts.ts` has
+  `src/styled/styledParts.md`. The same holds for a `.tsx` file, and for a script in `scripts/`.
 - **What it holds:** what the file is for, the shape of the data it works on, the invariants it keeps,
   what was decided and what was rejected. Not the signatures: the comments in the code say what each
   function does, and a sidecar that repeats them drifts from them.

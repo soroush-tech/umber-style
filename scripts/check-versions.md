@@ -3,7 +3,7 @@
 ## What it does
 
 The `check:versions` script of the root `package.json`: reads the `package.json` of every folder under
-`packages/`, and the text of `packages/core/src/sharedState.ts`, runs `findVersionProblems` over them,
+`packages/`, and the text of `packages/core/src/state/sharedState.ts`, runs `findVersionProblems` over them,
 prints one line for each problem and exits 1, or prints a count and exits 0.
 
 ## Why it exists
@@ -19,7 +19,7 @@ start from a tree whose versions differ.
 ```mermaid
 flowchart TD
   folders["folders under packages/ with a package.json"] --> parse["parse each manifest"]
-  source["sharedState.ts"] --> find
+  source["packages/core/src/state/sharedState.ts"] --> find
   parse --> find["findVersionProblems"]
   find --> any{"any problem?"}
   any -->|yes| fail["print each, exit 1"]

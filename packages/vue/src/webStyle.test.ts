@@ -57,7 +57,7 @@ describe('what a web style accepts through the Vue binding', () => {
   it('accepts a style function with the theme, returning a style, null or false', () => {
     const { styled } = setup()
     styled('div')(({ theme }) => {
-      expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
       return Math.random() > 2 ? null : { color: theme.palette.primary, '&:hover': { opacity: 1 } }
     })
   })

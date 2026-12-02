@@ -11,16 +11,11 @@ import type {
   Theme,
   ThemeScopeProps,
 } from '@umber-style/react'
+import type { MediaQueryOptions } from '@umber-style/core/internal'
 import type { MotionOptions, SharedStyleBase } from './sharedCommon'
 
 export * from './sharedCommon'
-export type { CacheProviderProps, ThemeScopeProps }
-
-/** The options of `useMediaQuery`, the same on both platforms. */
-export interface MediaQueryOptions {
-  /** The answer where it cannot be known yet: a server render on the web. Default false. */
-  defaultMatches?: boolean
-}
+export type { CacheProviderProps, MediaQueryOptions, ThemeScopeProps }
 
 /** The styling of one theme shape, with the names that both platforms have. */
 export interface SharedStyle<T> extends SharedStyleBase<T> {

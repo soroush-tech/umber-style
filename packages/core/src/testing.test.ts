@@ -1,4 +1,4 @@
-import { createConfiguration, type ConfigurationHooks } from './configuration'
+import { createConfiguration, type ConfigurationHooks } from './engine'
 import { resetForTests } from './testing'
 
 afterEach(() => {

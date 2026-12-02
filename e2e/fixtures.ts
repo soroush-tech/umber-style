@@ -112,6 +112,24 @@ export const fixtures: readonly FixtureConfig[] = [
     devSpecs: 'config.spec.ts',
   },
   {
+    // An App Router app of its own, configured with the plugin of right to left (`configure({ plugins:
+    // [rtl()] })`) and rendered under `<html dir="rtl">`: the whole app writes both directions, so its
+    // routes are not the shared app and it runs its own specs only.
+    name: 'next-rtl',
+    port: 4108,
+    filter: '@umber-fixtures/next-rtl',
+    routes: { home: '/', catalog: '/dynamic', settings: '/' },
+    hasHtml: true,
+    hasClientNavigation: false,
+    sharesProcess: false,
+    scenarios: [],
+    known: {},
+    only: 'next-rtl*.spec.ts',
+    isolated: true,
+    devPort: 4208,
+    devSpecs: 'rtl.spec.ts',
+  },
+  {
     name: 'next-pages',
     port: 4103,
     filter: '@umber-fixtures/next-pages',

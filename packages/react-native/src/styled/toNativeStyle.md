@@ -1,0 +1,88 @@
+# toNativeStyle.ts
+
+## What it does
+
+`toNativeStyle(style, condition?, settings?, state?, interaction?)` turns one style object, written for either
+platform, into a flat native style. `collectKeys(style, into?)` reports what a style depends on besides
+itself: condition keys, a scheme key, media queries and state keys. `hasMotion(style)` says whether a style has
+an animation or transition key (`isMotionKey`) anywhere a part is read, for `styled.ts` to know which
+components animate.
+
+## Why it exists
+
+A style may carry things a native style cannot: selectors, at-rules, custom properties, `animation*` and
+`transition*` keys, a `web` part, a `native` part, `when()`, `whenScheme()` and `state()` keys, and `@media`
+keys. Every
+place that makes a native style (a styled component, a sheet entry, `css()`) needs the same answer for them,
+so this is the one function that resolves a style. `styled.ts` and `../style/createStyle.ts` call both functions.
+
+## The logic
+
+```mermaid
+flowchart TD
+  s["style, condition, settings, state, interaction"] --> split["take out web, take native"]
+  split --> merge["merge native over the rest"]
+  merge --> web{"each key: web-only?"}
+  web -->|"yes, and not an animation key with motion"| drop["drop it, warn once in development"]
+  web -->|"no"| keep["keep it"]
+  web -->|"an animation or transition key, with motion"| keep
+  keep --> translateNode["motion.translate: shorthands expanded, values read, at this level"]
+  translateNode --> conv
+  merge --> part{"each key: a nested part that matches?"}
+  part -->|"when or whenScheme key and condition matches"| apply["resolve the part, merge over the result"]
+  part -->|"media key and the window matches"| apply
+  part -->|"state key and its state is true in interaction"| apply
+  part -->|"no"| skip["ignore the part"]
+  conv["convertValues: strings to numbers"]
+  apply --> conv
+  conv --> warn["warnAboutValues"]
+  warn --> out["native style"]
+```
+
+A `when()`, `whenScheme()`, `state()` or media key starts with `@`, so it is dropped as a web-only key
+(without a warning, see `../window/warnStyle.ts`) and is also looked at as a part to apply. Matching parts are
+resolved by calling `toNativeStyle` on them with the same condition, window state and interaction, then
+merged in the order written, over the plain keys. So a state part inside a condition or media part works,
+and the reverse.
+
+## The data
+
+`NativeSettings` is `{ remBase, name?, motion? }` (`name` only feeds the warnings; `motion` is the `Motion` of
+the `animated` option, `../types.ts`). `StyleKeys` is
+`{ isConditional, hasScheme, queries, states }` (`NO_KEYS` is the one value of a style that has none, which `styled.ts` and `../style/createStyle.ts` share): `queries` holds each media key once and `states` each
+state name once, in the order met. `isConditional` stays for `when()` and `whenScheme()` only; a state key
+does not set it. A
+`collectKeys` result is `undefined` when the style has none and no `into` was given, so a plain style costs
+no object.
+
+## What it guarantees
+
+- `web` is always dropped, and `native` is merged over the rest.
+- Objects and arrays under any other key stay (`shadowOffset`, `transform`).
+- With no `condition` a condition part never applies, with no `state` a media part never applies, and with
+  no `interaction` a state part never applies (a sheet entry, `css()`).
+- The parts that apply are merged after the plain keys, in written order: later wins, as the web writes
+  them after the base rule.
+- `collectKeys` looks inside `native` and inside every condition or media part, at any depth.
+- A `label` key is dropped without a warning; the other web-only keys warn in development.
+- Without `motion` the animation and transition keys are dropped with the warning they always had. With it
+  they are kept, and `motion.translate` turns the plain keys of each level into what the animation library
+  takes before the parts of that level are merged over them: a shorthand of a level is expanded there, and
+  a value that is not valid is dropped there, so the value of a lower level stays, as an earlier rule of
+  the web stays when a later one is not valid.
+- `hasMotion` reads the `native` part and the condition, state and media parts, never the `web` part, and
+  does not look into a nested value that is not a part (`shadowOffset`).
+
+## Decisions
+
+- Web-only means: `label`, a key with `&`, a key starting with `:`, `@` or `--`, and keys starting with
+  `animation` or `transition`; the last two are kept when `settings.motion` is given (the `animated`
+  option). Without it they are dropped, and the warning says that the animated entry is not on and how to
+  turn it on (`../window/warnStyle.ts`).
+- The style is resolved on each call. Callers choose when to call (once for fixed styles, per render for
+  conditional ones); the file does no caching.
+
+## Limits
+
+- A key is web-only by its text only: `isWebOnlyKey` has no list of valid native keys, so an unknown plain
+  key passes through (`NativeStyleObject` rejects it at compile time only).

@@ -359,7 +359,7 @@ What is between `${ }`:
 
 Give the props a type with the type argument, as `Title` does: the props are not inferred from the functions in a template. A template that cannot be read throws a `TypeError` with its line and the text around the place.
 
-**What the parser costs.** The parser of the template form is part of `@umber-style/core` and is loaded with it, by every binding, also by code that writes objects only: `css`, `keyframes`, `globalStyles` and `styled` import it statically, so a bundler cannot leave it out. It is about 4.7 kB of the 73.7 kB of the core minified (6.4%), and about 1.6 kB of 26.2 kB gzipped (6.0%). Measured with the bundler of the repository (rolldown 1.3, `--minify`, ESM) on `packages/core/src/index.ts`, once as it is and once with `templateStyle.ts` replaced by functions that read nothing: 73,706 and 68,977 bytes minified, 26,210 and 24,646 bytes after `gzip` at its default level.
+**What the parser costs.** The parser of the template form is part of `@umber-style/core` and is loaded with it, by every binding, also by code that writes objects only: `css`, `keyframes`, `globalStyles` and `styled` import it statically, so a bundler cannot leave it out. It is about 4.7 kB of the 73.7 kB of the core minified (6.4%), and about 1.6 kB of 26.2 kB gzipped (6.0%). Measured with the bundler of the repository (rolldown 1.3, `--minify`, ESM) on `packages/core/src/index.ts`, once as it is and once with `packages/core/src/sheet/templateStyle.ts` replaced by functions that read nothing: 73,706 and 68,977 bytes minified, 26,210 and 24,646 bytes after `gzip` at its default level.
 
 ## A styled component as a selector
 
@@ -413,7 +413,7 @@ const Button = styled(Pressable)({
 | `state('focused')`  | `&:focus-visible` (keyboard focus)        | the component has any focus (`onFocus` / `onBlur`): React Native cannot tell keyboard focus from touch focus                                                              |
 | `state('disabled')` | `&:disabled, &[aria-disabled="true"]`     | `disabled`, `aria-disabled` or `accessibilityState.disabled` is true, or `editable` is false (a `TextInput`)                                                              |
 
-**On the web** a state key is the selector key written by hand. The rules, the class name and their order are the same, byte for byte, as with `'&:active': { ... }` (`packages/core/src/state.test.ts`, and the tests of the React client and server builds and of Vue compare the two forms):
+**On the web** a state key is the selector key written by hand. The rules, the class name and their order are the same, byte for byte, as with `'&:active': { ... }` (`packages/core/src/style/state.test.ts`, and the tests of the React client and server builds and of Vue compare the two forms):
 
 ```ts
 compileRules('.x', {
@@ -430,7 +430,7 @@ compileRules('.x', {
 // '.x:disabled,.x[aria-disabled="true"]{opacity:0.4;}'
 ```
 
-No script runs for them, server rendering and extraction write the same CSS, and a state key nests and combines with `when()`, `whenScheme()`, media keys, selectors and other state keys as the selector would: `at(state('pressed'), { ...at(state('disabled'), { opacity: 0.2 }) })` is `:active:disabled, :active[aria-disabled="true"]`. In Chromium each key changes the computed style (`packages/react/src/states.browser.test.tsx`): hover, a pointer held down, keyboard focus and not the focus a click gives, the `disabled` attribute and `aria-disabled="true"`.
+No script runs for them, server rendering and extraction write the same CSS, and a state key nests and combines with `when()`, `whenScheme()`, media keys, selectors and other state keys as the selector would: `at(state('pressed'), { ...at(state('disabled'), { opacity: 0.2 }) })` is `:active:disabled, :active[aria-disabled="true"]`. In Chromium each key changes the computed style (`packages/react/src/style/states.browser.test.tsx`): hover, a pointer held down, keyboard focus and not the focus a click gives, the `disabled` attribute and `aria-disabled="true"`.
 
 **On React Native** each key is a condition that the binding evaluates when the component renders, as it does for `when()` and a media key. A `Pressable` needs nothing more; another component is told the state through the props `pressed`, `hovered` and `focused`. How each state is learned, and what it costs, is in [React Native](react-native.md#interaction-states). A change of state can be animated on both platforms with a `transition` (`transition: 'opacity 150ms ease-out'` next to the state key): the web's CSS runs it, and React Native runs it with the animated entry, see [Transitions and state keys](react-native.md#transitions-and-state-keys).
 
@@ -509,7 +509,7 @@ function Slider() {
 }
 ```
 
-`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
+`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/hooks/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`packages/react/src/hooks/useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
 
 The two differences from `useState`:
 
@@ -520,7 +520,7 @@ The two differences from `useState`:
 
 **Where it is declared.** While the component is mounted its variable is declared in a rule of its own, `:root{--<prefix>-value-<id>:10%;}`, in the theme layer (`@layer <prefix>-theme`, or no layer without layers), in a style element of its own, `<style data-style="<prefix>-values">`, written with `insertRule`, so a change touches that one declaration and parses nothing. The element carries the nonce of the cache. Under a `CacheProvider` the variable is named after the provider's prefix and declared in its cache's document (an iframe's: tested in Chromium too). The rule is removed when the component unmounts. No `style` attribute is rendered.
 
-**A server render.** The reference carries the first number as its fallback, so the class that a server sends with the page shows it with no rule and no script: `{left:var(--ss-value-..., 25%);}` (`useStyleValue.ssr.test.tsx`). The variable is named from `useId`, so the browser makes the same class, and hydration writes nothing again; the rule is declared once the component is mounted. In the server components build `useStyleValue` gives a value whose reference is its first number, and its setter changes only `get()`, with a warning in development: a server component does not run in the browser.
+**A server render.** The reference carries the first number as its fallback, so the class that a server sends with the page shows it with no rule and no script: `{left:var(--ss-value-..., 25%);}` (`packages/react/src/hooks/useStyleValue.ssr.test.tsx`). The variable is named from `useId`, so the browser makes the same class, and hydration writes nothing again; the rule is declared once the component is mounted. In the server components build `useStyleValue` gives a value whose reference is its first number, and its setter changes only `get()`, with a warning in development: a server component does not run in the browser.
 
 **Vue.** `useStyleValue(initial, unit?)` in `setup` gives the value in the shape of a ref: `${left}` in a style, `left.value = 40` to change it with no render, `left.value` and `left.get()` to read it (`packages/vue/src/useStyleValue.test.ts`).
 

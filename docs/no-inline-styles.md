@@ -51,7 +51,7 @@ Each distinct style is one class and its rules, as the three `Bar` widths show. 
 - A sheet entry, a `css()` value and a class made only from entries are permanent, as before: the entry is shared and may be used again at any time.
 - On a server nothing is removed: a server render is one pass. In the browser a class that the server sent is taken over and removed from the page when no element uses it any more.
 
-One element whose `width` took a hundred values, one after the other, ends with one rule for it in the sheet (`packages/react/src/heldStyle.test.tsx`, and the same in Vue); in a real browser fifty values leave one rule, and the element has the right width at each step (`heldStyle.browser.test.tsx`).
+One element whose `width` took a hundred values, one after the other, ends with one rule for it in the sheet (`packages/react/src/style/heldStyle.test.tsx`, and the same in Vue); in a real browser fifty values leave one rule, and the element has the right width at each step (`packages/react/src/style/heldStyle.browser.test.tsx`).
 
 What it costs: each new value writes one rule and later removes one, and an element that is given a plain object counts its class (an insertion effect in React, a function ref in Vue). That is slower than a style attribute. A value that changes on every frame is better driven another way: a CSS transition or animation, or `useStyleValue`, which writes the class once and changes a CSS variable with no render (see [Writing styles](writing-styles.md#a-value-that-changes-without-a-render)).
 

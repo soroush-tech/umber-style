@@ -3,6 +3,7 @@ import { renderToString } from 'vue/server-renderer'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { createSheetEntry } from '@umber-style/core/internal'
 import { createStyle } from './createStyle'
+import type { StyleProp } from './types'
 
 function mount(component: Component) {
   const element = document.createElement('div')
@@ -47,7 +48,8 @@ describe('a sheet entry given to the style of a styled component', () => {
     )
     const entries = engine.createSheet({ one: { color: 'red' }, two: { margin: 1 } })
     const Box = styled('div')({ padding: 1 })
-    const classOf = (style: unknown) =>
+    // The attribute is typed `StyleProp`, which `unknown` is not.
+    const classOf = (style: StyleProp) =>
       (mount(() => h(Box, { style }, () => 'a')).firstElementChild as HTMLElement).className
     const one = classOf(entries.one)
     expect(classOf([entries.one, [entries.one]])).toBe(one)

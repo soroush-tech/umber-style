@@ -1,0 +1,46 @@
+# nativePlugins.ts
+
+## What it does
+
+Runs the plugins that have `native` (`NativePlugin`, `../types.ts`) over resolved native styles.
+`readNativePlugins` keeps those plugins out of the `plugins` of `configure`. `createDirectionReader` gives the hook
+that reads `DirectionContext` (`DirectionContext.ts`) when there are any, and one that reads nothing otherwise. `applyPlugins` passes
+one style through `native(style, { dir })` of each; `applyPluginsToEntries` does it for each entry of a sheet
+that `useStyle` returns.
+
+## Why it exists
+
+The binding's job is to turn styles into native styles. What a plugin does to one (flip a transform for a
+direction, pick a side of a value) is the plugin's own knowledge, so the binding only gives it the style and
+the context (the direction, a style input like the theme) and takes what it returns. `native` is a plain
+function, so a plugin of the web can carry it and one object serves every platform.
+
+## The logic
+
+```mermaid
+flowchart TD
+  render["a render of a styled component or useStyle"] --> any{"a plugin with native?"}
+  any -->|no| plain["no hook, the styles as they are"]
+  any -->|yes| read["useContext(DirectionContext)"]
+  read --> each["each resolved style"]
+  each --> memo{"made before for this plugin list, style and direction?"}
+  memo -->|yes| same["the same result object"]
+  memo -->|no| invoke["native(style, { dir }) of each plugin in order, remembered"]
+```
+
+## What it guarantees
+
+- With no plugin that has `native` there is no hook call and no work: the styles are the ones the binding
+  made, so the output is byte-identical.
+- The list is fixed when the style is made, so a component calls the hook in every render or in none: the
+  rules of hooks hold.
+- A result is kept for a (plugin list, style, direction), the style held weakly: a registered style is not
+  made again in each render.
+
+## Limits
+
+- A style given in the `style` prop of a component is not transformed: the plugins run over the styles of
+  the component and the entries `useStyle` returns. `css()` and `apply()` run no render, so no plugin
+  runs there.
+- The result of a plugin is not checked: `native` must return a native style.
+- A plugin must be pure: it is called once for a style and a direction, and its result is reused.

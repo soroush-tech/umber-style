@@ -2,13 +2,13 @@
 
 ## What it does
 
-The public entry of `@umber-style/core`: what an app uses. It re-exports the engine from the files of
-`src/`: the engine factories, the cache and its sheets, the style and token types, the helpers (`alpha`,
+The public entry of `@umber-style/core`: what an app uses. It re-exports the engine from the folders of
+`src/` (`cache/`, `dev/`, `engine/`, `server/`, `sheet/`, `state/`, `style/`, `text/`, `theme/`), each through its `index.ts`: the engine factories, the cache and its sheets, the style and token types, the helpers (`alpha`,
 `calc`, `at`, `mergeDeep`, `createTokens`), the state keys (`state`, `readState`, `STATE_SELECTORS`), the
 page extraction (`createStyleTag`, `extractPageStyles`, `extractPageStyleParts`), the development checks,
 `keyframes`, `globalStyles`, the serializer (`compileRules`, `mergeStyles`, `readLabel`,
 `DEFAULT_SCOPING`), the tests for an alpha colour, a live value, a sheet entry and a function sheet, and
-`setNonceSource`. It holds no logic of its own. It also exports the types `PropsTaking` and `WrapperOwnStatics` of `createComponentWrappers.ts` (which `internal.ts` exports too): the declarations of every binding name them, and a binding re-exports each type it names from this entry, not from the entry for the bindings (#108).
+`setNonceSource`, and the hook of plugins (#113): `markValue` and the types `CachePlugin`, `PluginDeclaration`, `PluginResult` and `MarkedValue`, which `configure({ plugins })` of a binding and a plugin package name. It holds no logic of its own. It also exports the types `PropsTaking` and `WrapperOwnStatics` of `./engine/createComponentWrappers.ts` (which `internal.ts` exports too): the declarations of every binding name them, and a binding re-exports each type it names from this entry, not from the entry for the bindings (#108).
 
 ## Why it exists
 
@@ -22,9 +22,9 @@ by apps by accident (issue #79).
 
 ```mermaid
 flowchart LR
-  whole["export * from at, calc, createEngine, findMissingStyles, defineTheme, mergeDeep, state, styleTypes, tokenMarks, tokens, types, webStyle"]
+  whole["every name of at, calc, createEngine, findMissingStyles, defineTheme, mergeDeep, state, styleTypes, tokenMarks, tokens, types, webStyle"]
   named["named exports: alpha, cache, devChecks, extractStyles, globalStyles, keyframes, liveValue, nonceSource, scope, serialize, sheetEntry"]
-  types["type-only: RegisteredSyntax, ThemedEntries, ThemedEntry, ThemeInput, umberCache types"]
+  types["type-only: RegisteredSyntax, ThemedEntries, ThemedEntry, ThemeInput, ThemeRefs, umberCache types"]
   whole --> entry["index.ts"]
   named --> entry
   types --> entry
@@ -40,8 +40,8 @@ flowchart LR
 - `index.test.ts` pins the surface, and compares every value exported with the table of
   `docs/plain-javascript.md`, which must list each one once and nothing else. `internal.test.ts` pins
   the other entry and checks that the two share no name.
-- Files that are API as a whole are exported with `export *`; a file that also holds helpers of the
-  bindings (`alpha`, `cache`, `extractStyles`, `liveValue`, `nonceSource`, `scope`, `sheetEntry`,
+- A file that is API as a whole has all its names listed here, by name, from its folder's `index.ts`; a
+  file that also holds helpers of the bindings (`alpha`, `cache`, `extractStyles`, `liveValue`, `nonceSource`, `scope`, `sheetEntry`,
   `themedEntry`, `themeInput`) is exported by name, so its helpers stay in `internal.ts`.
 
 ## Decisions
@@ -57,6 +57,8 @@ flowchart LR
 
 ## Limits
 
-- The exports are in the alphabetical order of their files. The order of the lines does not decide when
-  a file is evaluated for the files that others import first: `templateStyle.ts`, for example, is loaded
-  through `cache.ts` and `keyframes.ts`, and is not exported here at all.
+- The exports are grouped by the folder they come from, in the alphabetical order of the folders. A
+  folder's `index.ts` exports every name the entries and the other folders use, which is more than this
+  entry lists. The order of the lines does not decide when
+  a file is evaluated for the files that others import first: `./sheet/templateStyle.ts`, for example, is loaded
+  through `./cache/makeClass.ts` and `./sheet/keyframes.ts`, and is not exported here at all.

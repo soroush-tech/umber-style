@@ -2,10 +2,10 @@ import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { StyleSheet as platform } from 'react-native'
 import type { Theme } from '@umber-style/core'
-import { bindHolder, createStyle } from './createStyle'
-import { createDefaultStyle } from './defaultStyle'
+import { bindHolder, createStyle } from './style'
+import { createDefaultStyle } from './style'
 import type { ThemedEntry } from '@umber-style/core'
-import type { NativeSheetEntry, NativeStyleObject } from './nativeStyle'
+import type { NativeSheetEntry, NativeStyleObject } from './native'
 
 const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
 

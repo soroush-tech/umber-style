@@ -2,9 +2,9 @@ import { act, render } from '@testing-library/react'
 import { createElement } from 'react'
 import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { platform } from '../vitest.react-native'
-import { createStyle } from './createStyle'
-import type { WindowState } from './mediaQuery'
-import { collectKeys, toNativeStyle } from './toNativeStyle'
+import { createStyle } from './style'
+import type { WindowState } from './window'
+import { collectKeys, toNativeStyle } from './styled'
 
 const theme = { palette: { primary: '#0000ff' }, space: [0, 4, 8] }
 const dark = { palette: { primary: '#8888ff' }, space: [0, 2, 4] }

@@ -13,12 +13,12 @@ import {
   type Interpolation,
 } from '@umber-style/react'
 import { dark, light, type Expected } from '#case'
-import type { IsExpected } from './check'
+import type { IsExpected, IsExpectedRefs } from './check'
 
 // Every API of the default style of the React binding reads the theme of the case.
 
 export const Box = styled('div')(({ theme }) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   expectTypeOf(theme.palette.primary).toBeString()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
@@ -34,7 +34,7 @@ export function Reader() {
 }
 
 export const sheet = StyleSheet.create((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { box: { color: theme.palette.primary } }
@@ -57,19 +57,19 @@ function WrongCard(props: { theme: { unrelated: string } }) {
 withTheme(WrongCard)
 
 export const text: Interpolation = ({ theme }) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   return { color: theme.palette.primary }
 }
 
 export const globals = globalStyles((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { body: { color: theme.palette.primary } }
 })
 
 export const spin = keyframes((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { from: { color: theme.palette.primary }, to: { color: theme.palette.primary } }
@@ -79,7 +79,7 @@ export const App = () => (
   <ThemeProvider theme={light}>
     <Global
       styles={(theme) => {
-        expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+        expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
         return { body: { color: theme.palette.primary } }
       }}
     />

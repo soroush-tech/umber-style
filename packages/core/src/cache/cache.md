@@ -1,0 +1,100 @@
+# cache.ts
+
+## What it does
+
+`createCache(options)` makes the cache of an engine: it turns styles into class names, writes the rules of
+each class once into a sheet, declares theme variables, holds global rules and `@keyframes`/`@property`
+rules, and gives back the CSS of the whole sheet or of one page. The file itself only reads the options,
+makes the state the parts share (its type is in `cacheState.ts`), makes each part and puts the members of the `Cache`
+together; the work is in the parts, one file for each thing a cache does. The types of the cache API are
+declared in `../cacheTypes.ts`, at the root of `src`.
+
+## Why it exists
+
+A runtime engine has three jobs that depend on one another: a class name must come from the style alone
+(so the same style gives the same class on the server and in the browser), a rule must be written once,
+and the CSS of a page must be knowable. They share state (what is written, which variables are used, what
+the page already holds), so the parts are made over one `CacheState` and each takes the piece of it that it
+works on. The engine (`../engine/createEngine.ts`) makes a cache and builds themes, sheets and stylers on it;
+`../engine/css.ts`, `../server/extractStyles.ts`, `../sheet/sheetEntry.ts`, `../theme/theme.ts`, `../types.ts` and `../server/umberCache.ts` import its
+types; `index.ts` exports it. Bindings and `@umber-style/cache` and `@umber-style/server` build on its
+public members.
+
+## The logic
+
+```mermaid
+flowchart TD
+  opts["createCache(options)"] --> prefix{"prefix matches ^[a-z][a-z0-9-]*$?"}
+  prefix -->|no| throwP["throw"]
+  prefix -->|yes| stamp["fingerprint of the options; with a page, assertServerStamp (adoptPage.ts)"]
+  stamp --> state["the state the parts share: sheet, maps, own style options (cacheState.ts types)"]
+  state --> writer["createRuleWriter: layers, themes, root, @property, @keyframes, global rules (writeRules.ts)"]
+  writer --> maker["createClassMaker: the class of the values given to css, held classes, entries (makeClass.ts)"]
+  writer --> extract["createExtractor: getFullRules, extractPage, extractPageParts (extractPage.ts)"]
+  extract --> page{"a page?"}
+  page -->|yes| adopt["adoptPage: read the page, watch it (adoptPage.ts)"]
+  page -->|no| compilers
+  adopt --> compilers["createCompilers(written): css, cssIn, cssWith, cssHeld, entries, global, keyframes"]
+  maker --> compilers
+  compilers --> self["self: the Cache; withStyleOptions makes a view with other style options, withPlugins one with other plugins too"]
+  self --> reg{"the sheet is in a document?"}
+  reg -->|yes| registry["registerCache (cacheRegistry.ts)"]
+```
+
+The members that compile a style (`css`, `cssIn`, `cssWith`, `cssHeld`, `createEntry`, `adoptEntry`,
+`compileGlobal`, `insertKeyframes`, `insertGlobal`) are made for a set of style options (`WrittenAs`): the
+cache's own, and one for each view that `withStyleOptions` is asked for. A view is `{ ...self, ...compilers }`
+over the same state, so it shares the sheet, the classes, the themes and the global rules, and the same
+options give the same object. The compilers choose `cssWithMemo` or `cssWith` once, when they are made, so
+without `hasStyleMemo` the path is the one before the memo, with no check added.
+
+**Plugins.** `createCache` is `createPluginCache(options, [])`. `createPluginCache` is not public: the engine
+of the default style calls it with the plugins of `configure` (`../engine/deferredStyle.ts`), and their names
+are part of the fingerprint (`fingerprint.ts`). The plugins are put on the context of each set of style
+options (`plain`, and so `naming` and `reported`) only when there is one, so a cache without them compiles
+with the context it always had. With plugins of two conditions or more, the context also reads the value
+of an `animation` under each condition (`addAnimationReader`): the names of each animation under the
+conditions, compiled once and forgotten with the declared values when value repair is on. `withPlugins(cache,
+options, plugins)` is the view of a cache with other style options and plugins, made once for each list of
+plugins and style options: the engine of the default style works over a cache it is given, or that a
+`CacheProvider` gives, through it. A cache that `createPluginCache` did not make (a copy of one) gets the
+style options alone (`withStyleOptions`).
+
+## The data
+
+`CacheState` (`cacheState.md`) holds everything the parts share. The cache's members read it and the views
+share it.
+
+## What it guarantees
+
+- Without plugins (`createCache`, or an empty list) the rules, the class names and the stamp are those of a
+  cache before plugins existed (`cache.plugins.test.ts`).
+
+- A class's rules are written once; the same style gives the same class; a class made in two layers or
+  after two classes is two classes.
+- Rules with the same text are never written twice (`@property` rules are keyed by name and text hash).
+- The layer order statement is the first rule written, once.
+- `extractPage` reads the cache and changes nothing, so pages rendered in any order get the same CSS, apart
+  from the root theme, which is the one inserted last.
+- Without a document nothing browser-specific runs: the sheet is in memory and nothing is watched. Nothing
+  touches a browser global at module top level (`document` appears only as a default read when called).
+- A cache over a sheet in a style element is recorded in `cacheRegistry` for its prefix.
+- A prefix that does not match `^[a-z][a-z0-9-]*$` throws.
+
+## Decisions
+
+- One closure became several files in 0.10.0 (#98), with no change of behaviour: the closure's variables
+  moved to one `CacheState` object, built in `createCache`, and each group of functions that called one another
+  moved to a file named for what it does, as a function that takes the state and returns its members. Three
+  factories, not one for each concern: every factory costs bytes in the built core (it is not minified), so
+  `writeRules.ts` also holds the global rules and `makeClass.ts` the held classes and the entries. The sheets,
+  the page helpers and the reports are plain functions and cost nothing.
+- The sheet decides removal: without `remove` every class is permanent and global rules stay.
+- Keyframes live outside every layer (an at-rule that is not a layer's to hold).
+- Pruning is the default: a theme class holds only variables a rule uses, so a page does not carry tokens it
+  never reads. Without pruning every variable is declared.
+
+## Limits
+
+- A sheet without `remove` cannot release held classes or global rules; they stay and count as written.
+- The other limits are those of the part that has the thing: `sheets.md`, `adoptPage.md`, `makeClass.md`.

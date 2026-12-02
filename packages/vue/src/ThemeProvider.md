@@ -37,7 +37,7 @@ flowchart TD
   root -->|"no"| skip["no rule, no element: the app uses themeClass"]
 ```
 
-The wrapper's classes are the class of the theme as given, the class of `nested`, the themes of the nested
+The wrapper's classes (`createScopeClassName` of the core, `packages/core/src/engine/styleParts.ts`) are the class of the theme as given, the class of `nested`, the themes of the nested
 providers above it and its own merged (dropped when the first already starts with it, as it does directly
 under the outermost provider), and the scope class (`display: contents`).
 

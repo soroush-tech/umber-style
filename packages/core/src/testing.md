@@ -8,7 +8,7 @@ unbinds every default style, so that the next `configure` and the next use start
 ## Why it exists
 
 `configure` is once per program, and its options live in the registry that every copy of the packages shares
-(`configuration.md`). A test file that configures its own theme, or a suite that makes several default styles,
+(`./engine/configuration.md`). A test file that configures its own theme, or a suite that makes several default styles,
 would meet the options of the test before it. The bindings re-export this entry as `/testing`, so a test
 imports it from the binding it tests.
 

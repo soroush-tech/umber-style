@@ -1,0 +1,180 @@
+# Right to left
+
+After this page you can render an app in a right-to-left language with the same components, on the web and on React Native, switch the direction at run time by changing one attribute, keep an area that never flips, give a property a value of its own for each direction, and say what is not flipped.
+
+## One configure, both directions
+
+`configure` takes `plugins`: each declaration that the default style writes goes through them, after a style object becomes declarations and before they are written as text. `@umber-style/rtl` is such a plugin.
+
+```sh
+pnpm add @umber-style/rtl
+```
+
+```tsx
+import { configure, Direction, styled } from '@umber-style/react'
+import { dir, rtl } from '@umber-style/rtl'
+
+configure({ prefix: 'app', plugins: [rtl()] })
+
+const Item = styled('li', { name: 'Item' })({
+  marginLeft: 8,
+  textAlign: 'left',
+  color: 'teal',
+  marginTop: dir({ ltr: 2, rtl: 4 }),
+})
+
+export function List() {
+  return (
+    <ul>
+      <Item>One</Item>
+      <Direction dir="ltr">
+        <Item>Two</Item>
+      </Direction>
+    </ul>
+  )
+}
+```
+
+Both items have the class `app-item-root-1wrr0da`, which holds both directions:
+
+```css
+@layer app-components {
+  .app-item-root-1wrr0da {
+    color: teal;
+  }
+}
+@layer app-components {
+  .app-item-root-1wrr0da:dir(ltr) {
+    margin-left: 8px;
+    text-align: left;
+    margin-top: 2px;
+  }
+}
+@layer app-components {
+  .app-item-root-1wrr0da:dir(rtl) {
+    margin-right: 8px;
+    text-align: right;
+    margin-top: 4px;
+  }
+}
+@layer app-components {
+  @supports not selector(:dir(ltr)) {
+    .app-item-root-1wrr0da {
+      margin-left: 8px;
+      text-align: left;
+      margin-top: 2px;
+    }
+  }
+}
+```
+
+(`packages/react/src/style/rightToLeft.docs.test.tsx`.)
+
+- **A declaration that has a side** is written as it is under `:dir(ltr)` and for the other side under `:dir(rtl)`. A declaration that has none (`color`) stays in the class itself.
+- **The browser picks** by the `dir` attribute of the nearest element that has one. The app writes `dir` (and `lang`) on `<html>` itself: in the root layout of Next.js (`<html lang="fa" dir="rtl">`), in the template of Vike, and with `document.documentElement.dir = 'rtl'` when the user changes language. That is an attribute change: no render, no new class, and the server render and the hydration are the same for both directions.
+- **An area of the other direction** (a canvas, a map, a code sample) sits in `Direction`, which `@umber-style/react` and `@umber-style/vue` export (see [React](react.md#direction) and [Vue](vue.md#direction)): a `div` with `dir`, whose class has `display: contents`, so it takes no space. It has no context, so it works the same in server components, a server render and the browser. An app may also wrap itself in one instead of writing `dir` on `<html>`. `ThemeProvider` has no direction. `Direction` is not in `@umber-style/rtl`: the package is the plugin and `dir()` only, knows no framework and has no peer.
+- **`dir({ ltr, rtl })`** gives a property a value of its own for each direction, written as it is given and never flipped. A side left out writes nothing for that direction: `marginLeft: dir({ rtl: 2 })` writes `margin-left: 2px` in right to left only.
+- **A browser without `:dir()`** drops the rules that have it, and `@supports not selector(:dir(ltr))` gives it the left-to-right declarations: an app that is not mirrored there, never a broken one.
+
+In Chromium, an element under `dir="rtl"` has the mirrored box of the same element under `dir="ltr"` (position, margins, paddings, border widths, corners, translation); an area under `Direction dir="ltr"` in a right-to-left page is not mirrored; changing `<html dir>` mirrors the page with no render; the style prop still beats the classes of a component, and the props class the base class, in both directions; and with only the rules a browser without `:dir()` keeps, the box is the left-to-right one (`packages/react/src/style/rtl.browser.test.tsx`). The Next.js App Router fixture `fixtures/next-rtl` renders a server component and a client component under `<html dir="rtl">`, and both again under `Direction dir="ltr"` in a server component: the first HTML has the classes of the hydrated page, the page boxes start from the right and those of the area from the left; a button of a client component writes `dir="ltr"` on `<html>`, and the page boxes then start from the left with the same classes, and no client box renders again; in the production build and in the development server (`e2e/helpers/rtl.ts`).
+
+## What flips
+
+A property of one side becomes the same property of the other side, never a logical property, so the CSS runs in every browser it ran in before. One switch for each kind, all on by default except `urls`:
+
+| Switch               | What flips                                                                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `margin`             | `margin-left` and `margin-right`; of four values of `margin`, the second and the fourth                                                                                     |
+| `padding`            | `padding-left` and `padding-right`; of four values of `padding`, the second and the fourth                                                                                  |
+| `inset`              | the properties `left` and `right`; of four values of `inset`, the second and the fourth                                                                                     |
+| `border`             | `border-left` and `border-right` with their `-width`, `-color` and `-style`; of four values of `border-width`, `border-color` and `border-style`, the second and the fourth |
+| `borderRadius`       | the corners `border-top-left-radius` and the like; the corners of `border-radius`, on both axes of the `a / b` form (`8px 0 0 8px` is `0 8px 8px 0`)                        |
+| `float`              | `left` and `right` in `float` and `clear`                                                                                                                                   |
+| `textAlign`          | `left` and `right` in `text-align`                                                                                                                                          |
+| `direction`          | `ltr` and `rtl` in `direction`                                                                                                                                              |
+| `boxShadow`          | the horizontal offset of each shadow of `box-shadow` (`3px 4px 5px black` is `-3px 4px 5px black`)                                                                          |
+| `textShadow`         | the horizontal offset of each shadow of `text-shadow`                                                                                                                       |
+| `translateX`         | the argument of `translateX()` and the first argument of `translate()` and `translate3d()` in `transform`; the first value of the `translate` property                      |
+| `backgroundPosition` | `left` and `right`, and a horizontal percentage (`25%` is `75%`), in `background-position` and `background-position-x`                                                      |
+| `cursor`             | `e-resize` and `w-resize`, `ne-resize` and `nw-resize`, `se-resize` and `sw-resize`, `nesw-resize` and `nwse-resize`                                                        |
+| `urls`               | off by default: `left`, `right`, `ltr` and `rtl` as words of the address of a `url()` (`chevron-left.svg` is `chevron-right.svg`), in any declaration                       |
+
+```ts
+configure({ plugins: [rtl({ cursor: false, urls: true })] })
+```
+
+A negated value that is not a number is multiplied by -1: `translateX(var(--shift))` is `translateX(calc(-1 * var(--shift)))`. A declaration of a property of this table is written under both `:dir()` also when its value is the same both ways (`margin: 0`, `text-align: start`, `cursor: pointer`): two declarations of one property in two classes then have the same specificity and keep their order. Each case and each switch on and off is in `packages/rtl/src/index.test.ts` and the tests of the module of its kind.
+
+**Animations.** An animation whose steps hold a declaration that flips is written twice: as it is, under its name, and flipped, under another name. A class that names it writes its `animation` under each `:dir()` with the name of that direction.
+
+## React Native
+
+React Native has no CSS, so no `:dir()`: the platform mirrors layout itself under the `direction` style of a `View`. The same `rtl()` of the root, given to `configure` of `@umber-style/react-native`, flips what the platform does not mirror; `Direction` of `@umber-style/react-native` only sets the direction (see [React Native](react-native.md#direction)).
+
+```tsx
+import { configure, Direction, styled } from '@umber-style/react-native'
+import { dir, rtl } from '@umber-style/rtl'
+import { Text } from 'react-native'
+
+configure({ plugins: [rtl()] })
+
+const Label = styled(Text, { name: 'Label' })({
+  marginLeft: 4,
+  textAlign: 'left',
+  transform: [{ translateX: 8 }],
+  shadowOffset: { width: 3, height: 1 },
+  marginTop: dir({ ltr: 2, rtl: 4 }),
+})
+
+export function Screen() {
+  return (
+    <Direction dir="rtl">
+      <Label>One</Label>
+      <Direction dir="ltr">
+        <Label>Two</Label>
+      </Direction>
+    </Direction>
+  )
+}
+```
+
+`Label` in the right-to-left area gets `{ marginLeft: 4, textAlign: 'right', transform: [{ translateX: -8 }], shadowOffset: { width: -3, height: 1 }, marginTop: 4 }`; in the area inside it, the style as it is written, with `marginTop: 2` (`packages/react-native/src/rtl.test.tsx`). The one object that `rtl()` returns is accepted by `configure` of the web binding and of React Native (`packages/umber-style/src/rtl.test.tsx`).
+
+- **`Direction`** renders a `View` whose style is `{ direction }`: the platform mirrors the layout of that subtree at once (margins, padding, `left` and `right`, border edges, `row` layouts). It also gives the direction to the styled components and `useStyle` of the binding below it, which read it only when a configured plugin has `native`; the context that carries it is the binding's own and is not exported. A `Direction` inside another sets its own subtree. Changing `dir` is a render below it: no reload, no `I18nManager`.
+- **`rtl()`** has a plain member `native(style, { dir })` that the React Native binding calls for each style a styled component and `useStyle` resolve (and only when a configured plugin has one: with none a component reads no context and its styles are unchanged). Under `rtl` it flips only what the platform does not mirror: the `translateX` of `transform` (and the horizontal part of a `{ translate: [x, y] }`), the width of `shadowOffset` and of `textShadowOffset`, and `left` and `right` of `textAlign`. Layout is never flipped by the plugin: the platform does it under `direction`, so there is no double flip. The switches `translateX`, `boxShadow` (for `shadowOffset`), `textShadow` and `textAlign` turn each kind off; the other switches have nothing to flip there.
+- **`dir({ ltr, rtl })`** picks its side from the nearest `Direction` for any property and is never flipped; one side only gives that side only, and the key is left out in the other direction. Under left to right (and with no `Direction`) it is its `ltr` side. Write each side as a native value (`2`, not `'2rem'`).
+- **`plugins`** is typed in `configure` of the React Native binding as a list of `NativePlugin`: a `name` and an optional `native(style, { dir })`, which is called once for a style and a direction.
+
+### What `Direction` does without the plugin
+
+| Platform     | Without `rtl()` in `configure`                                                                                                                    | With it                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Web          | The `dir` attribute: text direction and logical properties follow it; physical properties (`margin-left`, `left`, `text-align: left`) do not flip | Each declaration that has a side is written for both directions under `:dir()`; `dir()` values are written |
+| React Native | The platform mirrors layout (margins, padding, `left` and `right`, borders, `row`)                                                                | The plugin also flips transforms, shadow offsets and `textAlign`, and resolves `dir()`                     |
+
+## What never flips
+
+- Logical properties (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `border-start-end-radius`), and the values `start` and `end` (`text-align: start`, `float: inline-start`): they follow `dir` already.
+- Vertical values: `top`, `margin-top`, `translateY()`, the vertical offset of a shadow, `background-position-y`, a vertical percentage.
+- Unknown properties, custom properties (`--side: left`) and class names.
+- A percentage inside a function: `calc(10% + 2px)` in `background-position`, the stops of a gradient.
+- A `dir()` value.
+
+## Server rendering
+
+Nothing changes: one class holds both directions, so a server render, prerendered or not, sends the same CSS for a right-to-left page as for a left-to-right one, and the hydration finds the same classes. Server components write through the default style, so they follow `configure({ plugins })` as client components do. `configure` is once for the program and its plugins are the default style's alone: `createCache`, `createStyle` and `createEngine` take none. The names of the plugins are part of the stamp of the options of the default style's cache, so a browser with other plugins than the server throws an error that names them.
+
+## Limits
+
+- `:dir()` is supported in every major browser from late 2023 (no version was checked here: see [Browser support](browser-support.md)). An older browser gets the left-to-right layout through the fallback, whatever `dir` says. A browser that knows neither `:dir()` nor `@supports selector()` gets neither the rules of a direction nor the fallback: no declaration with a side applies there.
+- One extra rule for each class that has a declaration with a side, and one for its fallback: a class with such declarations is four rules where it was one.
+- A declaration with a side has the specificity of two classes (`.class:dir(rtl)`): against a rule of your own CSS with the specificity of one class, in the same cascade layer, it wins where the plain declaration would have lost. The layers of the engine (`app-components`, `app-overrides`) order the engine's own classes as before.
+- There is no other escape for one declaration than `dir()`: an area that never flips sits in `Direction dir="ltr"`.
+- A value held in a theme token is not seen: the plugin is given `var(--shadow)`, not the shadow. Use `dir()` for a value that differs by direction.
+- The horizontal offset of a shadow is its first number or math function: an offset written as a bare `var()` is not recognised, and the next number is taken for it. Write it as `calc(var(--x))`.
+- Not flipped: the `background` shorthand, `rotate()`, `skewX()`, `scroll-margin-*` and `scroll-padding-*`, a value that holds four sides in one `var()`, and words in another case than lowercase (`url(Left.png)`).
+- On React Native, what the platform mirrors comes from React Native's documentation of the `direction` style: it was not run on a device in this repository, and the tests use a stand-in for the platform. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
+- The native plugin runs over the styles of styled components and the entries `useStyle` returns. `css()` and `apply()` run no render, so no plugin runs there, and a `dir()` value in them stays an object. The `style` prop of a component is not transformed.
+- Without `rtl()` in `configure`, a `dir()` value on React Native is an object in a style.
+- `plugins` is typed in `configure` of the React and Vue bindings; the configuration is one for the program. The Vue binding has not been run with it in a browser or an app.
+- With `urls` on, a word of the host name of an address (`left.example.com`) flips too.

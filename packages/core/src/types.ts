@@ -1,7 +1,7 @@
 import type { Cache } from './cache'
-import type { SheetEntry } from './sheetEntry'
-import type { WebStyleObject } from './webStyle'
-import type { TokenOptions } from './tokens'
+import type { SheetEntry } from './sheet'
+import type { WebStyleObject } from './style'
+import type { TokenOptions } from './theme'
 
 /** The options of `createEngine`: the token options, and the options of the cache it makes. */
 export interface EngineOptions extends TokenOptions {

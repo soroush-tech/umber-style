@@ -10,9 +10,11 @@ import type {
   ReactElement,
 } from 'react'
 import type {
+  asIs as coreAsIs,
   ColorScheme,
   DeepPartial,
   DefinedTheme,
+  fallback as coreFallback,
   GlobalStyles,
   GlobalStylesInput,
   KeyframesInput,
@@ -28,12 +30,15 @@ import type {
   ThemedEntry,
   ThemeKey,
   ThemeModes,
+  val as coreVal,
+  variable as coreVariable,
   WebNested,
   WebProperties,
   WebStyleObject,
 } from '@umber-style/core'
 import type {
   DefaultStyleOptions,
+  DirectionProps,
   GlobalProps,
   PropsTaking,
   StyledOptions,
@@ -261,13 +266,14 @@ export interface MotionOptions {
   animated?: AnimatedDriver
 }
 
-export type { DefaultStyleOptions, GlobalProps, StyledOptions, ThemeProviderProps }
+export type { DefaultStyleOptions, DirectionProps, GlobalProps, StyledOptions, ThemeProviderProps }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
 export type { DefinedTheme, SheetEntry, Theme, ThemedEntry, ThemeModes }
 export type { Register, ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,
+  CachePlugin,
   ColorScheme,
   DeepPartial,
   GlobalInput,
@@ -303,6 +309,12 @@ export declare const useTheme: SharedStyleBase<Theme>['useTheme']
 export declare const withStyle: SharedStyleBase<Theme>['withStyle']
 export declare const withTheme: SharedStyleBase<Theme>['withTheme']
 export declare const ThemeProvider: SharedStyleBase<Theme>['ThemeProvider']
+/**
+ * Lays out what it holds in one direction, `ltr` or `rtl`: a wrapper with the `dir` attribute on the web, a
+ * `View` with the `direction` style on React Native. With `rtl()` of `@umber-style/rtl` in `configure`, what
+ * the browser or the platform does not mirror is flipped too.
+ */
+export declare const Direction: (props: DirectionProps) => ReactElement
 export declare const apply: SharedApply
 export declare const css: SharedCss
 export declare const themeClass: SharedStyleBase<Theme>['themeClass']
@@ -328,14 +340,14 @@ export type { UmberCache, UmberCacheOptions }
  * server-rendering set-up reads. The same function as `createCache` of `@umber-style/cache`.
  */
 export declare function createCache(options: UmberCacheOptions): UmberCache
-/** Marks an object of a theme, and everything under it until a deeper mark, as `variable`: every token is a custom property, which is also the mode with no mark. Gives back the same object. */
-export declare function variable<T extends object>(value: T): T
-/** Marks an object of a theme, and everything under it until a deeper mark, as `fallback`: a custom property read with the base value as the fallback of `var()`. Gives back the same object. */
-export declare function fallback<T extends object>(value: T): T
-/** Marks an object of a theme, and everything under it until a deeper mark, as `val`: the real value is written in the rules, and no variable is declared. Gives back the same object. */
-export declare function val<T extends object>(value: T): T
-/** Marks an object of a theme, and everything under it until a deeper mark, as `asIs`: the engine never writes it, so breakpoints, settings and functions stay as they are. Gives back the same object. */
-export declare function asIs<T extends object>(value: T): T
+/** Marks an object of a theme, and everything under it until a deeper mark, as `variable`: every token is a custom property, which is also the mode with no mark. Gives back the same object, typed as it was and with the mark. */
+export declare const variable: typeof coreVariable
+/** Marks an object of a theme, and everything under it until a deeper mark, as `fallback`: a custom property read with the base value as the fallback of `var()`. Gives back the same object, typed as it was and with the mark. */
+export declare const fallback: typeof coreFallback
+/** Marks an object of a theme, and everything under it until a deeper mark, as `val`: the real value is written in the rules, and no variable is declared. Gives back the same object, typed as it was and with the mark. */
+export declare const val: typeof coreVal
+/** Marks an object of a theme, and everything under it until a deeper mark, as `asIs`: the engine never writes it, so breakpoints, settings and functions stay as they are. Gives back the same object, typed as it was and with the mark. */
+export declare const asIs: typeof coreAsIs
 /**
  * Writes the token modes of a theme into it, under `$modes`, by dotted path: the marks of `variable()`,
  * `fallback()`, `val()` and `asIs()` in it, and a `$modes` the author wrote (which wins on a path both have).

@@ -5,7 +5,7 @@ import shouldForwardProp from '@soroush.tech/styled-system/should-forward-prop'
 import { variant } from '@soroush.tech/styled-system/variant'
 import { createElement } from 'react'
 import { platform } from '../vitest.react-native'
-import { createStyle } from './createStyle'
+import { createStyle } from './style'
 
 // A theme written for the web: its lengths are text, and its breakpoints are what the parsers read.
 const theme = {

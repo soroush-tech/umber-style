@@ -83,7 +83,7 @@ A responsive array is written by the parser as a media key in the range form (`@
 - **Media queries.** The responsive output uses the range syntax (`@media (width >= 600px)`). That is what the package writes, not what the engine writes, and it needs a browser that supports it: the versions are to be confirmed.
 - **Other platforms.** The examples were run with the React binding, and `space`, `system()` and `variant` with the React Native binding (above). The parsers were not tried with the Vue binding.
 
-These gaps are recorded in `packages/react/src/styledSystem.test.tsx`, and what React Native gives in `packages/react-native/src/styledSystem.test.tsx`.
+These gaps are recorded in `packages/react/src/styled/styledSystem.test.tsx`, and what React Native gives in `packages/react-native/src/styledSystem.test.tsx`.
 
 ## Limits
 

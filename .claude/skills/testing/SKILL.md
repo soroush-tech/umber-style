@@ -35,7 +35,7 @@ Put a check in the lowest tier that can see the thing.
   in vitest. One that starts to pass fails the run, and the mark is removed.
 - The suite runs on each React 19 minor in CI. A test whose truth depends on the React it runs on
   reads `version` from `react` and runs the other versions' assertions with `it.fails` and a name
-  that starts with `KNOWN` (`nonce.ssr.test.tsx`); it never skips. After a pin, restore with
+  that starts with `KNOWN` (`packages/react/src/server/nonce.ssr.test.tsx`); it never skips. After a pin, restore with
   `git checkout package.json pnpm-lock.yaml` and `pnpm install --frozen-lockfile`.
 
 ## Commands

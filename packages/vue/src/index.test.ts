@@ -18,6 +18,7 @@ describe('the entry of @umber-style/vue', () => {
       'keyframes',
       'globalStyles',
       'Global',
+      'Direction',
       'CacheProvider',
       'getEngine',
       'configure',

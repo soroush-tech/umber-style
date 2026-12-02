@@ -13,10 +13,10 @@
   },
   "include": ["src", "bench"],
   "exclude": [
-    // These assert the strict style types, which styleTypes.strict.test.ts switches on for the whole
+    // These assert the strict style types, which packages/core/src/sheet/styleTypes.strict.test.ts switches on for the whole
     // program, so they are compiled together with it: tsconfig.strict.json.
-    "src/styleTypes.strict.test.ts",
-    "src/webStyle.test.ts",
-    "src/globalStyles.test.ts"
+    "src/sheet/styleTypes.strict.test.ts",
+    "src/style/webStyle.test.ts",
+    "src/sheet/globalStyles.test.ts"
   ]
 }

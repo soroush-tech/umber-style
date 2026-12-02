@@ -3,7 +3,7 @@ import { createEngine, setNonceSource } from '@umber-style/core'
 import { act, useId, useState, type ReactNode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
-import type { CacheFunction } from './serverContext'
+import type { CacheFunction } from './server/serverContext'
 
 // `StyleRegistry` of `@umber-style/react/next`, with a stand-in for the hook of Next.js: the callbacks it
 // is given are called once the render is done, as the framework calls them on a flush. The modules are
@@ -34,8 +34,8 @@ afterEach(() => {
 async function load() {
   vi.resetModules()
   const { StyleRegistry } = await import('./next')
-  const { createStyle } = await import('./createStyle')
-  const { CacheProvider } = await import('./CacheProvider')
+  const { createStyle } = await import('./style/createStyle')
+  const { CacheProvider } = await import('./cache/CacheProvider')
   return { StyleRegistry, createStyle, CacheProvider }
 }
 
@@ -217,7 +217,7 @@ describe('StyleRegistry with the server components build under a nonce', () => {
   async function makePage(nonce: string) {
     request += 1
     setNonceSource(() => nonce)
-    const { bindEngine } = await import('./createStyle.server')
+    const { bindEngine } = await import('./style/createStyle.server')
     const engine = createEngine({ palette: { primary: '#0000ff' } }, { prefix: 'nrg' })
     const { styled, ThemeProvider } = bindEngine(engine, requestCache)
     const Box = styled('div', { name: 'Box' })<{ isWide?: boolean }>(

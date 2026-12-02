@@ -16,7 +16,7 @@ const manifests = readdirSync(packagesDir, { withFileTypes: true })
   .filter((file) => existsSync(file))
   .map((file) => JSON.parse(readFileSync(file, 'utf8')))
 
-const coreSource = readFileSync(join(packagesDir, 'core', 'src', 'sharedState.ts'), 'utf8')
+const coreSource = readFileSync(join(packagesDir, 'core', 'src', 'state', 'sharedState.ts'), 'utf8')
 const problems = findVersionProblems(manifests, coreSource)
 
 if (problems.length > 0) {

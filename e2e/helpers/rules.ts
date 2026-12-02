@@ -255,7 +255,7 @@ const CHECKER_NAME = '__umberChecker'
 let checkerSource: Promise<string> | undefined
 function readCheckerSource(): Promise<string> {
   checkerSource ??= (async () => {
-    const input = join(here, '..', '..', 'packages', 'core', 'src', 'findMissingStyles.ts')
+    const input = join(here, '..', '..', 'packages', 'core', 'src', 'dev', 'findMissingStyles.ts')
     const { output } = await build({
       input,
       write: false,

@@ -38,7 +38,7 @@ const App = () => (
 )
 ```
 
-Use it when the page switches its theme by a class on `<html>` (a script that applies a stored choice before the first paint, below), or when conditions must see the theme of the root: the class carries the boundary and scheme markers. `isRoot` is a prop of the provider in every binding. React Native accepts it and ignores it, because React Native has no classes. Providers below it are nested providers, as below any other. A nested provider declares only what it and the nested providers above it change: for every other token it follows the class on `<html>`, so switching that class reaches inside it too, a provider in portal content included (`themeProvider.browser.test.tsx`).
+Use it when the page switches its theme by a class on `<html>` (a script that applies a stored choice before the first paint, below), or when conditions must see the theme of the root: the class carries the boundary and scheme markers. `isRoot` is a prop of the provider in every binding. React Native accepts it and ignores it, because React Native has no classes. Providers below it are nested providers, as below any other. A nested provider declares only what it and the nested providers above it change: for every other token it follows the class on `<html>`, so switching that class reaches inside it too, a provider in portal content included (`packages/react/src/theme/themeProvider.browser.test.tsx`).
 
 A root provider makes no theme class, so its `colorScheme` makes no rule and changes nothing in the markup: the class that matters is the one you got from `themeClass(theme, colorScheme)` and put on `<html>`. Call `themeClass` for the root theme, at start-up, as for every theme you switch to. An app that never calls it has no rule for its root theme at all, and a root provider does not make one for it.
 
@@ -162,7 +162,7 @@ The CSS of the page, one rule on a line:
 @layer umber-components{.umber-page-root-1h3tp5s{background-color:var(--umber-palette-surface);color:var(--umber-palette-text);padding:var(--umber-space-3);}}
 ```
 
-The body is `<main class="umber-page-root-1h3tp5s">Hello</main>`, with no wrapper. That the dark class on `<html>` wins over `:root` was checked in Chromium (`packages/react/src/themeProvider.browser.test.tsx`); the CSS above is asserted in `packages/react/src/providers.docs.ssr.test.tsx`. Under the default light theme, `whenScheme('dark')` at the root follows the system preference (see above); under the dark class it has the scheme marker. The script is an inline script: a strict content security policy needs a nonce or a hash for it. See [No inline styles](no-inline-styles.md).
+The body is `<main class="umber-page-root-1h3tp5s">Hello</main>`, with no wrapper. That the dark class on `<html>` wins over `:root` was checked in Chromium (`packages/react/src/theme/themeProvider.browser.test.tsx`); the CSS above is asserted in `packages/react/src/theme/providers.docs.ssr.test.tsx`. Under the default light theme, `whenScheme('dark')` at the root follows the system preference (see above); under the dark class it has the scheme marker. The script is an inline script: a strict content security policy needs a nonce or a hash for it. See [No inline styles](no-inline-styles.md).
 
 ## Switching at run time
 

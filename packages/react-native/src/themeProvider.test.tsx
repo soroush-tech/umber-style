@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
-import { bindHolder, createStyle } from './createStyle'
-import { createDefaultStyle } from './defaultStyle'
+import { bindHolder, createStyle } from './style'
+import { createDefaultStyle } from './style'
 
 const light = {
   palette: { primary: '#0000ff', text: '#111111' },

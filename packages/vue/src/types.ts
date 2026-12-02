@@ -27,6 +27,7 @@ import type {
   ThemedEntries,
   ThemedEntry,
   ThemeInput,
+  ThemeRefs,
   WebStyleObject,
 } from '@umber-style/core'
 
@@ -39,6 +40,7 @@ export type {
   AlphaColor,
   BindingOptions,
   Cache,
+  CachePlugin,
   ColorScheme,
   ComponentSelector,
   CSSObject,
@@ -76,6 +78,7 @@ export type {
   ThemedEntry,
   ThemeInput,
   ThemeKey,
+  ThemeRefs,
   WebNested,
   WebProperties,
   WebStyleObject,
@@ -97,7 +100,10 @@ export interface Theme extends CoreTheme {
  * of the attributes and the theme, nothing, or a list of them. The core's `Interpolation`, with this
  * binding's `Theme` unless another is given.
  */
-export type Interpolation<Props = Record<string, unknown>, T = Theme> = CoreInterpolation<Props, T>
+export type Interpolation<
+  Props = Record<string, unknown>,
+  T = ThemeRefs<Theme>,
+> = CoreInterpolation<Props, T>
 
 /** The options of `createStyle`: the engine options of the core, or an engine to bind. */
 export type StyleOptions<T = never> = BindingOptions<T>
@@ -115,8 +121,8 @@ export interface StyledOptions extends StylerOptions {
 }
 
 /**
- * `StyledOptions` whose `shouldForwardProp` is a type guard. A Vue styled component takes any attribute,
- * so it only types the guard; the attributes that are forwarded are the ones it names.
+ * `StyledOptions` whose `shouldForwardProp` is a type guard. A Vue styled component takes any attribute
+ * (`style` typed `StyleProp`), so it only types the guard; the attributes that are forwarded are the ones it names.
  */
 export interface FilteringStyledOptions<
   Props = Record<string, unknown>,
@@ -177,8 +183,12 @@ export type SheetStyleProp =
   | undefined
   | readonly SheetStyleProp[]
 
-/** A component that `styled` made: it takes any attribute, and keeps its styles for a component that wraps it. */
-export type StyledComponent = FunctionalComponent<Record<string, unknown>> & StyledStatics
+/**
+ * A component that `styled` made: it takes any attribute, with `style` typed `StyleProp`, and keeps its
+ * styles for a component that wraps it.
+ */
+export type StyledComponent = FunctionalComponent<Record<string, unknown> & { style?: StyleProp }> &
+  StyledStatics
 
 /**
  * What `styled(tag, options)` returns: it takes the styles and makes the component, or is used as a tag,
@@ -207,7 +217,7 @@ export type Styled<T> = ((tag: string | Component, options?: StyledOptions) => S
   StyledTags<T>
 
 /** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */
-export type CreateStyled<T = Theme> = Styled<T>
+export type CreateStyled<T = ThemeRefs<Theme>> = Styled<T>
 
 /** `css()`: one style made once and passed around, from styles or from a tagged template. */
 export interface CssFunction {
@@ -260,6 +270,13 @@ export interface StyleValueRef extends LiveValue {
   value: number
 }
 
+/**
+ * The theme of a style function on the web: `ThemeRefs<T>`, kept out of the inference of the style
+ * function's own type arguments (the names of a sheet), which would otherwise walk the whole theme for
+ * each call.
+ */
+type View<T> = NoInfer<ThemeRefs<T>>
+
 /** What `createStyle` and `bindEngine` return: the Vue styling of one engine. */
 export interface Style<T> {
   /**
@@ -275,7 +292,7 @@ export interface Style<T> {
   /** The cache of the engine: its rules and sheet. */
   cache: Engine<T>['cache']
   /** Makes a styled component of a tag or a component; `styled.div` and the other tag shorthands too. */
-  styled: Styled<T>
+  styled: Styled<View<T>>
   /** Makes sheets of named styles. */
   StyleSheet: {
     /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
@@ -285,7 +302,7 @@ export interface Style<T> {
      * is a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
      */
     create<K extends string>(
-      styles: (theme: T) => Record<K, WebStyleObject>
+      styles: (theme: View<T>) => Record<K, WebStyleObject>
     ): Sheet<Record<K, WebStyleObject>> & ThemedEntries<K>
   }
   /** The entries of a sheet; an object sheet is its own entries and is returned as it is. */
@@ -330,24 +347,24 @@ export interface Style<T> {
    * It writes nothing and needs no engine, so a module can call it before `configure()`: the
    * `@keyframes` rule is written once, when a class that uses the name is first written.
    */
-  keyframes(steps: (theme: T) => KeyframesSteps, options?: KeyframesOptions): Keyframes
+  keyframes(steps: (theme: View<T>) => KeyframesSteps, options?: KeyframesOptions): Keyframes
   /** As a tag: the steps written as CSS text (`from { ... } to { ... }`); a function among the interpolations is called with `{ theme }`. */
-  keyframes(template: TemplateStringsArray, ...values: TemplateValue<unknown, T>[]): Keyframes
+  keyframes(template: TemplateStringsArray, ...values: TemplateValue<unknown, View<T>>[]): Keyframes
   /** The steps as an object, or a function of the theme. */
-  keyframes(steps: KeyframesInput<T>, options?: KeyframesOptions): Keyframes
+  keyframes(steps: KeyframesInput<View<T>>, options?: KeyframesOptions): Keyframes
   /** Makes global styles (selectors and at-rules as keys) and returns their handle, for `Global`. It writes nothing and needs no engine. */
-  globalStyles(styles: (theme: T) => GlobalStyleObject): GlobalStyles<T>
+  globalStyles(styles: (theme: View<T>) => GlobalStyleObject): GlobalStyles<View<T>>
   /** As a tag: the styles written as CSS text (`body { margin: 0; }`); a function among the interpolations is called with `{ theme }`. */
   globalStyles(
     template: TemplateStringsArray,
-    ...values: TemplateValue<unknown, T>[]
-  ): GlobalStyles<T>
+    ...values: TemplateValue<unknown, View<T>>[]
+  ): GlobalStyles<View<T>>
   /** The styles as an object, or a function of the theme. */
-  globalStyles(styles: GlobalStylesInput<T>): GlobalStyles<T>
+  globalStyles(styles: GlobalStylesInput<View<T>>): GlobalStyles<View<T>>
   /**
    * Writes global styles into the `global` layer while it is mounted, and renders nothing. In the browser
    * the rules are removed when it unmounts, and replaced when its styles, or what they read of the theme,
    * change. On a server they are written for good, for `extractPageStyles`.
    */
-  Global: Component<GlobalProps<T>>
+  Global: Component<GlobalProps<View<T>>>
 }

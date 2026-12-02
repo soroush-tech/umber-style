@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { at, createCache, createEngine, createMemorySheet } from '@umber-style/core'
-import { bindEngine } from './createStyle'
+import { bindEngine } from './style/createStyle'
 
 const theme = {
   palette: { primary: '#0000ff' },

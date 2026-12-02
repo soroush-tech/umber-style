@@ -8,7 +8,9 @@ props of the components (`ThemeProviderProps`, `CacheProviderProps`, `ThemeScope
 `styled` and `css` types, `NativeStyleSheet`, and the wrappers of `withTheme` and `withStyle`
 (`WrappedComponent` and `StyleWrapper`, the same types as in the React binding, and `PropsTaking`,
 re-exported from the core). It also holds the contract between the binding and its
-animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`. There is no run-time
+animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`; and the contract with a native plugin,
+`NativePlugin` (`name` and an optional plain `native(style, { dir })`), `NativePluginContext` and
+`NativeDirection`, which `configure({ plugins })` takes. There is no run-time
 code.
 
 ## Why it exists
@@ -16,8 +18,8 @@ code.
 The binding keeps the names and props of the web binding so one source compiles for both platforms. This
 file states which of those props are used here and which are accepted and ignored (`className`, `isRoot`,
 the `value` of `CacheProvider`, `Global` props). It also states where the theme is native (`NativeTheme<T>`:
-lengths are numbers) and where it is given as written (`T`). `createStyle.ts`, `defaultStyle.ts`,
-`styled.ts`, `ThemeValue.tsx`, `CacheProvider.ts` and `index.ts` import it.
+lengths are numbers) and where it is given as written (`T`). `./style/createStyle.ts`, `./style/defaultStyle.ts`,
+`./styled/styled.ts`, `./theme/ThemeValue.tsx`, `./style/CacheProvider.ts` and `index.ts` import it.
 
 ## The logic
 
@@ -40,7 +42,7 @@ flowchart TD
 - `withTheme` takes a component whose `theme` takes `NativeTheme<T>`, and `withStyle` has the three
   overloads of `useStyle`, each returning a `StyleWrapper` of `NativeSheetEntry` entries; the wrapper is
   `WrappedComponent<C, Name>`, the props of `C` with its `ref`, minus `Name`, and its statics but React's
-  (`WrapperOwnStatics` of the core, which also holds `PropsTaking`: `createComponentWrappers.md`).
+  (`WrapperOwnStatics` of the core, which also holds `PropsTaking`: `packages/core/src/engine/createComponentWrappers.md`).
 - `StyleOptions<T>` extends the core's `BindingOptions<T>` with `remBase` (default 16) and `animated`.
   Only `remBase`, `lengthKeys` and `animated` are used; any other option is ignored with a development
   warning.
@@ -51,7 +53,7 @@ flowchart TD
   `style`).
 - `StyledComponent<C, P>` takes the props of the tag, `P`, the state props, `as` and `style`.
 - `StateProps` is `{ pressed?, hovered?, focused? }`, booleans: what tells a styled component a state its
-  `state()` keys name, for a component that does not report it itself (`styled.ts` reads them).
+  `state()` keys name, for a component that does not report it itself (`./styled/styled.ts` reads them).
 - The `style` prop takes style objects, handles of a sheet made from a function of the theme
   (`ThemedEntry`), falsy values and nested arrays (`StyleProp`).
 - `SheetStyleProp<S = ViewStyle>` takes entries only (#89): an entry of the binding (`NativeSheetMark` with
@@ -80,7 +82,7 @@ flowchart TD
   component does not know its styles' keys. A component whose styles name no state forwards them as any
   other prop, as before.
 - The `style` prop does not take a function: an author's own function `style` reaches the binding only by
-  a cast, and is composed only where the styles name a state (`styled.md`).
+  a cast, and is composed only where the styles name a state (`./styled/styled.md`).
 - Types describing web-only features remain (`GlobalInput`, `KeyframesInput`) so that a web source typechecks.
 - The binding names the entry only by these types: the binding never imports the entry, so that an app
   without it never loads the animation library. `animated` is a value given to `createStyle` or

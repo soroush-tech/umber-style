@@ -1,5 +1,6 @@
 import { readSharedState } from '@umber-style/core/internal'
-import { createDefaultStyle } from './defaultStyle'
+import { createDefaultStyle } from './style'
+import { createDirection } from './styled'
 
 // One default style for every copy of the binding in the program, so that a component of one copy reads
 // the provider and the cache of another.
@@ -29,6 +30,9 @@ export const {
   Global,
 } = defaults
 
+export const Direction = createDirection(styled)
+export type { DirectionProps } from './styled'
+
 export {
   add,
   alpha,
@@ -49,8 +53,7 @@ export {
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
-export { CacheProvider } from './CacheProvider'
-export { useMediaQuery, type MediaQueryOptions } from './useMediaQuery'
-export * from './createStyle'
-export * from './defaultStyle'
+export { CacheProvider } from './cache'
+export { useMediaQuery, type MediaQueryOptions } from './hooks'
+export * from './style'
 export * from './types'

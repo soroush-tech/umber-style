@@ -30,7 +30,7 @@ const FIXTURES = {
     projectDir: join(repoRoot, 'packages', 'react', 'type-cost'),
     program: 'tsconfig.json',
     baseline: 'tsconfig.engine.json',
-    // 138,196 counted: 136,518 for the components, 1,678 for the theme of `defineTheme` with its typed `$modes`. The form of the props before it counted 175,941.
+    // 145,508 counted: 136,518 for the components, 1,678 for the theme of `defineTheme` with its typed `$modes`, about 7,300 for the style functions that read it as references (#11). The form of the props before it counted 175,941.
     budget: 164_000,
   },
   'register-chain': {
@@ -39,7 +39,7 @@ const FIXTURES = {
     projectDir: join(repoRoot, 'fixtures', 'register-bridge', 'chain-app'),
     program: 'tsconfig.json',
     baseline: 'tsconfig.baseline.json',
-    // 14,261 counted.
+    // 13,767 counted.
     budget: 17_100,
   },
 }

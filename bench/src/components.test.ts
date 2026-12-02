@@ -1,3 +1,4 @@
+import type { ThemeRefs } from '@umber-style/core'
 import {
   cellStyle,
   createFixedStyle,
@@ -30,7 +31,9 @@ describe('the components of the binding benchmarks', () => {
   })
 
   it('makes the web styles, fresh each time, and reads the theme in its functions', () => {
-    const theme = createSmallTheme()
+    // The functions are typed on the references of a web style function; the test hands them the real
+    // values, so that what each one reads shows in the style.
+    const theme = createSmallTheme() as unknown as ThemeRefs<ReturnType<typeof createSmallTheme>>
     expect(createFixedStyle()).toEqual({ display: 'flex', padding: 8, color: 'red' })
     expect(createFixedStyle()).not.toBe(createFixedStyle())
     expect(themedStyle({ theme })).toEqual({ color: '#1b5fd1', padding: 8, borderRadius: 4 })

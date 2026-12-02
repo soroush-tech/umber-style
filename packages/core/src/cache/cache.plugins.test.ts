@@ -1,0 +1,383 @@
+import { createCache, createPluginCache, withPlugins } from './cache'
+import { createMemorySheet } from './sheets'
+import { type Cache, type CacheOptions } from '../cacheTypes'
+import { createConfiguredEngine, createEngine } from '../engine'
+import { createStyleTag, extractPageStyles } from '../server'
+import { keyframes } from '../sheet/keyframes'
+import { alpha, type CachePlugin, markValue, type WebStyleObject } from '../style'
+
+afterEach(() => {
+  document.head.innerHTML = ''
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+/** Changes one declaration: a property that ends in `-left` ends in `-right`. */
+const swap: CachePlugin = {
+  name: 'swap',
+  declaration: (property, value) =>
+    typeof value === 'string' && property.endsWith('-left')
+      ? [`${property.slice(0, -5)}-right`, value]
+      : undefined,
+}
+
+/** Replaces one declaration with several: `padding` becomes its two sides; and `--gone` with none. */
+const toSides: CachePlugin = {
+  name: 'sides',
+  declaration(property, value) {
+    if (typeof value !== 'string') return undefined
+    if (property === '--gone') return []
+    return property === 'padding'
+      ? [
+          ['padding-left', value],
+          ['padding-right', value],
+        ]
+      : undefined
+  },
+}
+
+/**
+ * Puts a declaration under a condition of the rule's selector: `margin-left` as it is under `:dir(ltr)`,
+ * and as `margin-right` under `:dir(rtl)`; a marked value `side` gives each of its values under its own.
+ */
+const sides: CachePlugin = {
+  name: 'dirs',
+  conditions: [':dir(ltr)', ':dir(rtl)'],
+  fallback: '@supports not selector(:dir(ltr))',
+  declaration(property, value) {
+    if (typeof value !== 'string') {
+      if (value.mark !== 'side') return undefined
+      return Object.entries(value.values).map(
+        ([variant, text]) => [property, text, `:dir(${variant})`] as const
+      )
+    }
+    if (property !== 'margin-left') return undefined
+    return [
+      [property, value, ':dir(ltr)'],
+      ['margin-right', value, ':dir(rtl)'],
+    ]
+  },
+}
+
+/** A cache of the prefix `u` in memory, with no layers, and `plugins` as configure gives them. */
+function setup(plugins: readonly CachePlugin[], options: CacheOptions = {}) {
+  const sheet = createMemorySheet()
+  const cache = createPluginCache({ prefix: 'u', sheet, hasLayers: false, ...options }, plugins)
+  return { cache, sheet }
+}
+
+/** The rules a cache with `plugins` writes for `style`, with `.c` for its class. */
+function rulesOf(plugins: readonly CachePlugin[], style: WebStyleObject): string[] {
+  const { cache, sheet } = setup(plugins)
+  const className = cache.css(style)
+  return sheet.rules.map((rule) => rule.replaceAll(className, 'c'))
+}
+
+describe('a cache with plugins', () => {
+  it('writes the declaration a plugin returns in place of the one it was given, and keeps the rest', () => {
+    expect(rulesOf([swap], { marginLeft: 4, color: 'red' })).toEqual([
+      '.c{margin-right:4px;color:red;}',
+    ])
+  })
+
+  it('writes the several declarations a plugin returns, in order, and none for an empty list', () => {
+    expect(rulesOf([toSides], { padding: 4, '--gone': '1px', color: 'red' })).toEqual([
+      '.c{padding-left:4px;padding-right:4px;color:red;}',
+    ])
+  })
+
+  it('gives each plugin what the one before it returned', () => {
+    expect(rulesOf([toSides, swap], { padding: 4 })).toEqual([
+      '.c{padding-right:4px;padding-right:4px;}',
+    ])
+  })
+
+  it('gives a plugin the property as CSS writes it and the value as text, and each fallback and prefixed form', () => {
+    const seen = new Set<string>()
+    const record: CachePlugin = {
+      name: 'record',
+      declaration: (property, value) => void seen.add(`${property}:${String(value)}`),
+    }
+    setup([record]).cache.css({
+      marginLeft: 4,
+      transitionDuration: 200,
+      color: alpha('#ff0000', 0.5),
+      userSelect: 'none',
+      width: 'stretch',
+    })
+    expect([...seen]).toEqual(
+      expect.arrayContaining([
+        'margin-left:4px',
+        'transition-duration:200ms',
+        'color:rgba(255, 0, 0, 0.5)',
+        'color:color-mix(in srgb, #ff0000 50%, transparent)',
+        '-webkit-user-select:none',
+        'user-select:none',
+        'width:-moz-available',
+        'width:stretch',
+      ])
+    )
+  })
+
+  it('writes a declaration under a condition in a rule of its own, and the default one under the fallback too', () => {
+    expect(rulesOf([sides], { marginLeft: 4, color: 'red' })).toEqual([
+      '.c{color:red;}',
+      '.c:dir(ltr){margin-left:4px;}',
+      '.c:dir(rtl){margin-right:4px;}',
+      '@supports not selector(:dir(ltr)){.c{margin-left:4px;}}',
+    ])
+    expect(rulesOf([sides], { marginLeft: 4 })).toEqual([
+      '.c:dir(ltr){margin-left:4px;}',
+      '.c:dir(rtl){margin-right:4px;}',
+      '@supports not selector(:dir(ltr)){.c{margin-left:4px;}}',
+    ])
+  })
+
+  it('writes no fallback for a plugin that has none, and a conditional rule for each condition it gives', () => {
+    const plain: CachePlugin = { ...sides, name: 'plain', fallback: undefined }
+    expect(rulesOf([plain], { marginLeft: 4 })).toEqual([
+      '.c:dir(ltr){margin-left:4px;}',
+      '.c:dir(rtl){margin-right:4px;}',
+    ])
+  })
+
+  it('writes the conditions of state, nested, at-rule and pseudo-element rules the same way', () => {
+    expect(
+      rulesOf([sides], {
+        '&:hover': { marginLeft: 1 },
+        '@media (min-width: 1px)': { marginLeft: 2 },
+        '&::before, & > i': { marginLeft: 3 },
+      })
+    ).toEqual([
+      '.c:hover:dir(ltr){margin-left:1px;}',
+      '.c:hover:dir(rtl){margin-right:1px;}',
+      '@supports not selector(:dir(ltr)){.c:hover{margin-left:1px;}}',
+      '@media (min-width: 1px){.c:dir(ltr){margin-left:2px;}}',
+      '@media (min-width: 1px){.c:dir(rtl){margin-right:2px;}}',
+      '@media (min-width: 1px){@supports not selector(:dir(ltr)){.c{margin-left:2px;}}}',
+      '.c:dir(ltr)::before,.c > i:dir(ltr){margin-left:3px;}',
+      '.c:dir(rtl)::before,.c > i:dir(rtl){margin-right:3px;}',
+      '@supports not selector(:dir(ltr)){.c::before,.c > i{margin-left:3px;}}',
+    ])
+  })
+
+  it('puts the condition before the pseudo-element of a part, past parentheses and brackets', () => {
+    expect(rulesOf([sides], { '&:not([a="::"])::after': { marginLeft: 1 } })).toContain(
+      '.c:not([a="::"]):dir(ltr)::after{margin-left:1px;}'
+    )
+  })
+
+  it('adds the condition a later plugin gives to the one the declaration has', () => {
+    const more: CachePlugin = {
+      name: 'more',
+      declaration: (property, value) =>
+        property === 'margin-right' && typeof value === 'string'
+          ? [property, value, ':hover']
+          : undefined,
+    }
+    expect(rulesOf([sides, more], { marginLeft: 4 })).toContain(
+      '.c:dir(rtl):hover{margin-right:4px;}'
+    )
+  })
+
+  it('carries a marked value to the plugins, each of its values written as text, and writes nothing that no plugin reads', () => {
+    expect(
+      rulesOf([sides], { marginTop: markValue('side', { ltr: 2, rtl: '4em' }) as never })
+    ).toEqual([
+      '.c:dir(ltr){margin-top:2px;}',
+      '.c:dir(rtl){margin-top:4em;}',
+      '@supports not selector(:dir(ltr)){.c{margin-top:2px;}}',
+    ])
+    expect(rulesOf([sides], { marginTop: markValue('side', { rtl: 4 }) as never })).toEqual([
+      '.c:dir(rtl){margin-top:4px;}',
+    ])
+    expect(
+      rulesOf([sides], { color: 'red', marginTop: markValue('other', { a: 1 }) as never })
+    ).toEqual(['.c{color:red;}'])
+    expect(
+      rulesOf([], { color: 'red', marginTop: markValue('side', { ltr: 1 }) as never })
+    ).toEqual(['.c{color:red;}'])
+  })
+
+  it('names the class from the rules as written, and with no plugin as createCache does', () => {
+    const style = { marginLeft: 4, color: 'red' }
+    const plain = createCache({ prefix: 'u', sheet: createMemorySheet(), hasLayers: false })
+    const none = setup([])
+    expect(none.cache.css(style)).toBe(plain.css(style))
+    expect(none.cache.extract().css).toBe(plain.extract().css)
+    expect(setup([sides]).cache.css(style)).not.toBe(plain.css(style))
+    expect(setup([sides]).cache.css(style)).not.toBe(setup([swap]).cache.css(style))
+  })
+
+  it('runs the plugins on a sheet entry and on what a class name merges', () => {
+    const { cache, sheet } = setup([swap])
+    const entry = cache.createEntry({ marginLeft: 1 })
+    const className = cache.css(entry)
+    expect(sheet.rules).toEqual([`.${className}{margin-right:1px;}`])
+    const merged = cache.css(className, { color: 'red' })
+    expect(sheet.rules.at(-1)).toBe(`.${merged}{margin-right:1px;color:red;}`)
+  })
+
+  it('runs the plugins on global rules, whose selectors take the conditions', () => {
+    const { cache } = setup([sides])
+    expect(cache.compileGlobal({ 'html, body': { marginLeft: 0 } }).rules).toEqual([
+      'html:dir(ltr),body:dir(ltr){margin-left:0;}',
+      'html:dir(rtl),body:dir(rtl){margin-right:0;}',
+      '@supports not selector(:dir(ltr)){html,body{margin-left:0;}}',
+    ])
+  })
+
+  it('remembers a class by its contents with the plugins applied', () => {
+    const { cache, sheet } = setup([swap], { hasStyleMemo: true })
+    const first = cache.css({ marginLeft: 3 })
+    expect(cache.css({ marginLeft: 3 })).toBe(first)
+    expect(cache.css({ marginLeft: 3 })).toBe(first)
+    expect(sheet.rules).toEqual([`.${first}{margin-right:3px;}`])
+  })
+
+  it('stamps the names of its plugins in its options, and leaves the stamp as it was with none', () => {
+    expect(setup([swap, toSides]).cache.fingerprint).toMatch(/;g=swap%2Csides$/)
+    expect(setup([]).cache.fingerprint).toBe(
+      createCache({ prefix: 'u', hasLayers: false }).fingerprint
+    )
+  })
+})
+
+describe('an animation under a cache with plugins', () => {
+  it('is written as it is, and under another name for a condition whose steps differ; a class names each under its condition', () => {
+    const slide = keyframes({ from: { marginLeft: 10, opacity: 0 } }, { label: 'slide' })
+    const { cache, sheet } = setup([sides])
+    const className = cache.css({ animation: `${slide} 1s` })
+    const [base, other] = sheet.rules.filter((rule) => rule.startsWith('@keyframes'))
+    expect(base).toBe(`@keyframes ${slide}{0%{margin-left:10px;opacity:0;}}`)
+    const otherName = other.slice('@keyframes '.length, other.indexOf('{'))
+    expect(otherName).toMatch(new RegExp(`^${slide}-[0-9a-z]+$`))
+    expect(other).toBe(`@keyframes ${otherName}{0%{margin-right:10px;opacity:0;}}`)
+    expect(sheet.rules.filter((rule) => rule.includes(className))).toEqual([
+      `.${className}:dir(ltr){animation:${slide} 1s;}`,
+      `.${className}:dir(rtl){animation:${otherName} 1s;}`,
+      `@supports not selector(:dir(ltr)){.${className}{animation:${slide} 1s;}}`,
+    ])
+    expect(cache.getAnimations(className)).toEqual([slide])
+  })
+
+  it('keeps one name, and a class one declaration, when the steps are the same under every condition', () => {
+    const fade = keyframes({ to: { opacity: 1 } }, { label: 'fade' })
+    const { cache, sheet } = setup([sides])
+    const className = cache.css({ animationName: fade, animationDuration: 200 })
+    expect(sheet.rules).toEqual([
+      `@keyframes ${fade}{100%{opacity:1;}}`,
+      `.${className}{animation-name:${fade};animation-duration:200ms;}`,
+    ])
+  })
+
+  it('leaves out the conditional declarations of a plugin with no conditions, and keeps one name', () => {
+    const slide = keyframes({ to: { marginLeft: 5, opacity: 1 } }, { label: 'loose' })
+    const loose: CachePlugin = { ...sides, name: 'loose', conditions: undefined }
+    const { cache, sheet } = setup([loose])
+    cache.insertKeyframes(slide)
+    expect(sheet.rules).toEqual([`@keyframes ${slide}{100%{opacity:1;}}`])
+  })
+
+  it('makes the names of an animation again after the declared values of the tokens change, with value repair', () => {
+    const slide = keyframes({ from: { marginLeft: 'var(--u-x)px' } }, { label: 'gap' })
+    const { cache } = setup([sides], { hasValueRepair: true })
+    const first = cache.css({ animation: `${slide} 1s` })
+    cache.registerValues(() => ({ '--u-x': '4px' }))
+    expect(cache.css({ animation: `${slide} 2s` })).not.toBe(first)
+  })
+})
+
+describe('the plugins of the default style', () => {
+  it('are given to the cache the engine of configure makes, and to a cache it works over', () => {
+    const engine = createConfiguredEngine({ prefix: 'u', plugins: [swap], hasDevChecks: false })
+    const className = engine.css({ marginLeft: 1 })
+    expect(engine.cache.extract().css).toContain(`.${className}{margin-right:1px;}`)
+    expect(engine.cache.fingerprint).toContain(';g=swap')
+
+    const other = createCache({ prefix: 'p', sheet: createMemorySheet(), hasLayers: false })
+    const over = engine.withCache(other)
+    const provided = over.css({ marginLeft: 2 })
+    expect(other.extract().css).toBe(`.${provided}{margin-right:2px;}`)
+    // The cache itself, outside the default style, writes as it was made.
+    expect(other.css({ paddingLeft: 3 })).toBe(other.css({ paddingLeft: 3 }))
+    expect(other.extract().css).toContain('padding-left:3px;')
+    expect(other.fingerprint).not.toContain('g=')
+  })
+
+  it('are given to the cache of configure, and an engine of no configure has none', () => {
+    const given = createCache({ prefix: 'g', sheet: createMemorySheet(), hasLayers: false })
+    const engine = createConfiguredEngine({ cache: given, plugins: [swap], hasDevChecks: false })
+    expect(engine.css({ marginLeft: 1 })).toBe(engine.css({ marginLeft: 1 }))
+    expect(given.extract().css).toContain('margin-right:1px;')
+    const plain = createEngine({}, { prefix: 'n', hasDevChecks: false })
+    plain.css({ marginLeft: 1 })
+    expect(plain.cache.extract().css).toContain('margin-left:1px;')
+  })
+
+  it('keep the style options a view asks for, and give the same view for the same plugins', () => {
+    const { cache, sheet } = setup([])
+    const view = withPlugins(cache, { hasVendorPrefixes: false }, [swap])
+    expect(withPlugins(cache, { hasVendorPrefixes: false }, [swap])).not.toBe(view)
+    const plugins = [swap]
+    const same = withPlugins(cache, { hasVendorPrefixes: false }, plugins)
+    expect(withPlugins(cache, { hasVendorPrefixes: false }, plugins)).toBe(same)
+    expect(withPlugins(cache, { hasVendorPrefixes: true }, plugins)).not.toBe(same)
+    same.css({ marginLeft: 1, userSelect: 'none' })
+    expect(sheet.rules.at(-1)).toMatch(/\{margin-right:1px;user-select:none;\}$/)
+    // The plugins of the cache itself, with its own style options, are the cache.
+    const own = createPluginCache({ prefix: 'o', sheet: createMemorySheet() }, plugins)
+    expect(withPlugins(own, {}, plugins)).toBe(own)
+    expect(own.withStyleOptions({ hasValueRepair: true })).toBe(
+      withPlugins(own, { hasValueRepair: true }, plugins)
+    )
+  })
+
+  it('give a cache that createCache did not make the style options alone', () => {
+    const own = createCache({ prefix: 'f', sheet: createMemorySheet() })
+    const foreign: Cache = { ...own }
+    const view = withPlugins(foreign, { hasValueRepair: true }, [swap])
+    expect(view).toBe(own.withStyleOptions({ hasValueRepair: true }))
+  })
+})
+
+describe('a server render and the browser of the default style with plugins', () => {
+  /** The calls of a page: a class with an animation, and global rules. */
+  function renderPage() {
+    const engine = createConfiguredEngine({
+      prefix: 'u',
+      plugins: [sides],
+      hasDevChecks: false,
+      serverTheme: { space: [0, 4] },
+    })
+    const slide = keyframes({ from: { marginLeft: 8 } }, { label: 'move' })
+    engine.insertGlobal({ body: { marginLeft: engine.refs.space[1] } })
+    const box = engine.css({ marginLeft: 4, color: 'red', animation: `${slide} 1s` })
+    return { engine, html: `<p class="${box}">x</p>` }
+  }
+
+  it('agree: the browser reads the rules the server wrote and writes none of them again', () => {
+    vi.stubGlobal('document', undefined)
+    const { engine: server, html } = renderPage()
+    vi.unstubAllGlobals()
+    const page = extractPageStyles(server.cache, html)
+    expect(page.css).toContain(':dir(rtl){margin-right:4px;animation:move-')
+    expect(page.css).toContain('body:dir(rtl){margin-right:var(--u-space-1);}')
+    expect(page.css).toContain('{0%{margin-right:8px;}}')
+    document.head.innerHTML = page.tag
+    document.body.innerHTML = html
+    const { engine: browser, html: again } = renderPage()
+    expect(again).toBe(html)
+    expect(browser.cache.extract().css).not.toContain('margin')
+  })
+
+  it('throws in the browser when its plugins differ from those the server stamped', () => {
+    const server = createPluginCache({ prefix: 'u', sheet: createMemorySheet() }, [swap])
+    server.css({ marginLeft: 1 })
+    document.head.innerHTML = createStyleTag(server)
+    expect(() => createCache({ prefix: 'u', sheet: createMemorySheet() })).toThrow(
+      /Differing options: plugins \(server: swap, browser: \)\./
+    )
+  })
+})

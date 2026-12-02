@@ -263,7 +263,7 @@ The tokens still follow the provider. A style function gets each token as a CSS 
 
 ### What crosses from the server to the browser
 
-Only plain data crosses from a server component to a client component. A provider of a server component sends the part of its theme that is plain data: strings, numbers, booleans, `null`, lists and plain objects. A function (a style function under `components`, a helper under an enumerable key), a symbol or a class instance is left out, and in development the provider warns once with the paths (`packages/react/src/providerScope.server.test.tsx`):
+Only plain data crosses from a server component to a client component. A provider of a server component sends the part of its theme that is plain data: strings, numbers, booleans, `null`, lists and plain objects. A function (a style function under `components`, a helper under an enumerable key), a symbol or a class instance is left out, and in development the provider warns once with the paths (`packages/react/src/theme/providerScope.server.test.tsx`):
 
 ```text
 [sd] A ThemeProvider of a server component was given a theme with members that cannot cross to a client component: palette.mix, palette.shade, breakpoints.1, components.Button.styleOverrides, marker. They are left out of the theme that client components read below it, where these members keep the values of the theme above.
@@ -336,7 +336,7 @@ export function BreakpointQuery() {
 
 It shows `@media (min-width:840px)` in the first HTML and after hydration, and no "Only plain objects" message reaches the browser console, where the development server replays what it printed (scenario (x), both tiers).
 
-The helper is taken from below only where the raw values of the provider's theme are those of the theme below. Where they differ, the helper is `undefined` below that provider rather than one built from other sizes, and in development the browser warns once for each path (`packages/react/src/crossedTheme.test.ts`):
+The helper is taken from below only where the raw values of the provider's theme are those of the theme below. Where they differ, the helper is `undefined` below that provider rather than one built from other sizes, and in development the browser warns once for each path (`packages/react/src/theme/crossedTheme.test.ts`):
 
 ```text
 [umber] The theme of a server ThemeProvider has breakpoints.md = "900px", but the base theme of the client build has "840px": the client build does not have this theme. Register the same theme in a module the client loads, with getEngine().setTheme(theme), createStyle(theme) or configure({ theme }).
@@ -477,7 +477,7 @@ setNonceSource(async () => {
 
 The server components build calls the source once in each request and gives the answer to every style element that request renders: of a styled server component, of `Global` and of a provider. It is read in every request, whatever part of the tree renders, so the request of a client-side navigation, which does not render the root layout, gets its nonce too (scenario (l): every style element of the payload carries the nonce of its own request, in a full render and in the render of a navigation). Reading the headers also makes every page under it render for each request, which a nonce needs. How the source and `NonceStyles` work is in [Server components: a nonce for each request](server-rendering.md#server-components-a-nonce-for-each-request).
 
-The client components need nothing more. The style has no nonce (a nonce for each request cannot be in a bundle made once), and in the browser a cache given no nonce takes the nonce of the page for the style elements it makes (`packages/react/src/nonce.test.tsx`, and `packages/core/src/nonce.browser.test.ts` under a real policy in Chromium).
+The client components need nothing more. The style has no nonce (a nonce for each request cannot be in a bundle made once), and in the browser a cache given no nonce takes the nonce of the page for the style elements it makes (`packages/react/src/server/nonce.test.tsx`, and `packages/core/src/cache/nonce.browser.test.ts` under a real policy in Chromium).
 
 ### What the policy covers
 
@@ -527,7 +527,7 @@ export const { styled, ThemeProvider, Global } = createStyle(lightTheme, {
 })
 ```
 
-Every request then has a nonce, the cache's, and the server components build sends it exactly as a nonce of a source. The proxy above sends that value in the policy of every `/csp-fixed` response. The first load with JavaScript on (p) and off (p2), a client-side navigation (q) and the HTML as sent (r) are styled as with no policy, nothing refused. In the fixture the source of `/csp-server` is registered too, for the whole server, and answers `undefined` on these routes, which have no `x-nonce`: a source with no answer gives the request the cache's nonce. An app with no source registered at all is covered by the unit tests (`packages/react/src/nonceSource.server.test.tsx`).
+Every request then has a nonce, the cache's, and the server components build sends it exactly as a nonce of a source. The proxy above sends that value in the policy of every `/csp-fixed` response. The first load with JavaScript on (p) and off (p2), a client-side navigation (q) and the HTML as sent (r) are styled as with no policy, nothing refused. In the fixture the source of `/csp-server` is registered too, for the whole server, and answers `undefined` on these routes, which have no `x-nonce`: a source with no answer gives the request the cache's nonce. An app with no source registered at all is covered by the unit tests (`packages/react/src/server/nonceSource.server.test.tsx`).
 
 ### What blocks styles
 

@@ -31,7 +31,7 @@ flowchart TD
 
 ## The data
 
-- `MediaQueryOptions.defaultMatches`: the answer where it cannot be known yet (a server render on the
+- `MediaQueryOptions.defaultMatches` (the type of the core, `packages/core/src/engine/engineTypes.ts`, re-exported): the answer where it cannot be known yet (a server render on the
   web), default false.
 - `SharedStyle<T>`: `SharedStyleBase<T>` with `ThemeContext: Context<T | undefined>`, `ThemeScope(props)` and
   `useThemeClass()`.

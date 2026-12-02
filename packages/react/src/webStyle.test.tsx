@@ -12,7 +12,7 @@ import {
   type WebStyleObject,
 } from '@umber-style/core'
 import { expectTypeOf } from 'vitest'
-import { createStyle } from './createStyle'
+import { createStyle } from './style/createStyle'
 import {
   at,
   type AlphaColor as ClientAlpha,
@@ -82,7 +82,7 @@ describe('what a web style accepts', () => {
     const { styled } = setup()
     const Box = styled('div')<{ tone?: 'a' | 'b' }>(({ tone, theme }) => {
       expectTypeOf(tone).toEqualTypeOf<'a' | 'b' | undefined>()
-      expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
       return tone === 'a' && { '&:hover': { color: theme.palette.primary }, '--x': 1 }
     })
     expectTypeOf(Box).toBeFunction()
@@ -109,6 +109,13 @@ describe('what a web style accepts', () => {
       }),
     ]
     expectTypeOf(rejected).items.toBeFunction()
+  })
+
+  it('accepts a token of the theme where a keyword is closed', () => {
+    const { styled, rules } = setup()
+    const Box = styled('div')(({ theme }) => ({ position: theme.palette.primary }))
+    render(<Box />)
+    expect(rules.join('')).toContain('position:var(--w-palette-primary)')
   })
 
   it('rejects a wrong value', () => {
@@ -185,7 +192,7 @@ describe('what a sheet, the style prop and apply accept', () => {
       active: { '--x': 1 },
     })
     StyleSheet.create((theme) => {
-      expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
+      expectTypeOf(theme.palette.primary).toEqualTypeOf<`var(--${string})`>()
       return { box: { color: theme.palette.primary } }
     })
     // @ts-expect-error a misspelt property in a sheet

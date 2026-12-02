@@ -194,7 +194,14 @@ function createParts(style: WebStyle<PageTheme>) {
 
 /** The styles of the page's `Global`: a function of the theme that returns a `css` template. */
 function createGlobalStyles(style: WebStyle<PageTheme>) {
-  return ({ text, background, fonts, fontSizes, lineHeights, palette }: PageTheme) => style.css`
+  return ({
+    text,
+    background,
+    fonts,
+    fontSizes,
+    lineHeights,
+    palette,
+  }: Core.ThemeRefs<PageTheme>) => style.css`
     html,
     body {
       margin: 0;

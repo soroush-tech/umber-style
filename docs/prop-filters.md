@@ -26,7 +26,7 @@ Each is false for `as`, `theme` and any name it does not know: `variant`, `isAct
 - React's own props: `children`, `ref`, `key`, `style`, `dangerouslySetInnerHTML`, `defaultValue`, `defaultChecked`, `suppressHydrationWarning`, `suppressContentEditableWarning`, `precedence`;
 - older and other spellings that apps forward: `class`, `for`, `autofocus`, `fetchpriority`, `innerHTML`, `allowTransparency`, `valueLink`.
 
-It is the default filter of a string tag in the React binding (see [Which props reach the element](writing-styles.md#which-props-reach-the-element)). Give it yourself where the binding forwards every prop, to a component, or build a filter of your own on it (`packages/react/src/propFilters.docs.test.tsx`):
+It is the default filter of a string tag in the React binding (see [Which props reach the element](writing-styles.md#which-props-reach-the-element)). Give it yourself where the binding forwards every prop, to a component, or build a filter of your own on it (`packages/react/src/styled/propFilters.docs.test.tsx`):
 
 ```tsx
 import type { ComponentProps } from 'react'

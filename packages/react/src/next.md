@@ -7,18 +7,18 @@ imports `next` (an optional peer dependency).
 
 `StyleRegistry` is the style registry of the Next.js App Router. An app adds it once, around the page,
 in its root layout (a server component may render it: it is a client component). For each request it
-makes a store (`styleRegistry.ts`), gives it to the components below through a context, and writes what
+makes a store (`./server/styleRegistry.ts`), gives it to the components below through a context, and writes what
 they registered with `useServerInsertedHTML`, which Next.js calls on every flush of the stream.
 
 - The components of the server build hand it their texts through `NonceStyles` (in a request with a
   nonce: without one React hoists their elements as before).
 - The client components of each style hand it the texts of their classes, of the theme and of the global
-  rules (`createStyle.ts`); under `cache` they write into that cache, which the registry watches.
+  rules (`./style/createStyle.ts`); under `cache` they write into that cache, which the registry watches.
 
 ## Why it exists
 
 So that an app on the App Router writes no registry of its own, and so that the styles of server
-components under a nonce are never in place among the elements of the page (see `styleRegistry.md`).
+components under a nonce are never in place among the elements of the page (see `./server/styleRegistry.md`).
 
 ## The logic
 

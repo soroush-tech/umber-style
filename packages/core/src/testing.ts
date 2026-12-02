@@ -1,6 +1,6 @@
-import { resetConfiguration } from './configuration'
+import { resetConfiguration } from './engine'
 
-/** `process` where there is one, as `devChecks.ts` declares it. */
+/** `process` where there is one, as `./dev/devChecks.ts` declares it. */
 declare const process: { env: { NODE_ENV?: string } }
 
 /**

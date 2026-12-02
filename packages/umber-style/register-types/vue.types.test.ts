@@ -10,12 +10,12 @@ import {
   type Interpolation,
 } from '@umber-style/vue'
 import type { Expected } from '#case'
-import type { IsExpected, Same } from './check'
+import type { IsExpectedRefs, Same } from './check'
 
 // Every API of the default style of the Vue binding reads the theme of the case.
 
 export const Box = styled('div')(({ theme }) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   expectTypeOf(theme.palette.primary).toBeString()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
@@ -31,7 +31,7 @@ export function useRead() {
 }
 
 export const sheet = StyleSheet.create((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { box: { color: theme.palette.primary } }
@@ -42,19 +42,19 @@ export function useSheet() {
 }
 
 export const text: Interpolation = ({ theme }) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   return { color: theme.palette.primary }
 }
 
 export const globals = globalStyles((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { body: { color: theme.palette.primary } }
 })
 
 export const spin = keyframes((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedRefs<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { from: { color: theme.palette.primary }, to: { color: theme.palette.primary } }

@@ -6,11 +6,11 @@ import { resetForTests } from './testing'
 
 // The shape of the theme that these tests give the default style, in the core's module: every binding
 // shares it.
+const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
+type AppTheme = typeof light
+
 declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string }
-    space: { small: number }
-  }
+  interface Theme extends AppTheme {}
 }
 
 // And in the binding's module, for Vue alone: the binding's `Theme` extends the core's, so it has both.
@@ -21,8 +21,6 @@ declare module '@umber-style/vue' {
     radii?: { card: number }
   }
 }
-
-const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
 
 function setup() {
   const sheet = createMemorySheet()
@@ -77,8 +75,8 @@ describe('the default style', () => {
       { card: number } | undefined
     >()
     const Box = styled('div')(({ theme }) => {
-      expectTypeOf(theme.radii).toEqualTypeOf<{ card: number } | undefined>()
-      expectTypeOf(theme.space.small).toEqualTypeOf<number>()
+      expectTypeOf(theme.radii).toEqualTypeOf<{ card: `var(--${string})` } | undefined>()
+      expectTypeOf(theme.space.small).toEqualTypeOf<`var(--${string})`>()
       return { color: theme.palette.primary }
     })
     expect(Box).toBeTypeOf('function')

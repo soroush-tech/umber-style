@@ -2,12 +2,12 @@
 // `ProviderScope` is a reference to a client component (see `vitest.clientReferences.ts`), which
 // `resolveTree` leaves as an element with its props: this plays it from those props, with the functions
 // of the real module, in a full render (every provider above is in the tree).
-import { NonceStyles } from './NonceStyles'
-import type * as Scope from './ProviderScope'
+import { NonceStyles } from './server/NonceStyles'
+import type * as Scope from './theme/ProviderScope'
 import type { ResolvedElement, ResolvedNode } from './vitest.resolveTree'
 
 const { createNestedStyles, createRootStyle } =
-  await vi.importActual<typeof Scope>('./ProviderScope')
+  await vi.importActual<typeof Scope>('./theme/ProviderScope')
 
 /** Whether `node` is the element of the reference to `ProviderScope`. */
 const isScope = (node: ResolvedElement) =>

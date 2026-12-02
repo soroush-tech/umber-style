@@ -1,0 +1,44 @@
+# platform.ts
+
+## What it does
+
+Re-exports six objects of the `react-native` package under the names `platformAccessibility`,
+`platformAppearance`, `platformDimensions`, `platformPressable`, `platformStyleSheet` and `platformView`.
+
+## Why it exists
+
+The binding reads the platform in one place, so a test can stand in for it by resolving `react-native` to a
+stand-in (the comment at the top of the file says so). Every other module imports these names, never
+`react-native` itself, for values: `../state/conditions.ts`, `../window/windowState.ts`, `../styled/styled.ts`, `../styled/Direction.ts`, `../style/createStyle.ts` and
+`../style/defaultStyle.ts`. `../types.ts` imports the type of `platformStyleSheet`. `nativeStyle.ts` imports only
+types from `react-native`.
+
+## The logic
+
+```mermaid
+flowchart LR
+  rn["react-native"] --> a["AccessibilityInfo"]
+  rn --> b["Appearance"]
+  rn --> c["Dimensions"]
+  rn --> d["StyleSheet"]
+  rn --> e["Pressable"]
+  rn --> v["View"]
+  v --> pv["platformView"]
+  e --> pe["platformPressable"]
+  a --> pa["platformAccessibility"]
+  b --> pb["platformAppearance"]
+  c --> pc["platformDimensions"]
+  d --> pd["platformStyleSheet"]
+```
+
+## What it guarantees
+
+- It holds no logic and no state; it only renames.
+- It is the one value import of `react-native` in `src`, apart from the type imports in `nativeStyle.ts`.
+
+## Decisions
+
+- `platformPressable` is read only to compare: `../styled/styled.ts` gives a function `style` to a component that is
+  this object (the platform's memoized `Pressable`), and to no other.
+- The `platform` prefix keeps these names apart from the engine's own `StyleSheet`, which spreads
+  `platformStyleSheet` and replaces `create`.

@@ -1,0 +1,94 @@
+import type { MarkedValue } from './markedValue'
+
+/**
+ * A declaration that a plugin writes: a property, its value, and, for a declaration that holds only under a
+ * condition of the selector of its rule, that condition (`:dir(rtl)`), which the rule's selector is
+ * written with.
+ */
+export type PluginDeclaration = readonly [property: string, value: string, condition?: string]
+
+/** What a plugin returns for a declaration: one in its place, several, or undefined to keep it. */
+export type PluginResult = PluginDeclaration | readonly PluginDeclaration[] | undefined
+
+/**
+ * A plugin of the default style's cache (`configure({ plugins })`): it is given each declaration that the
+ * cache writes, after a style object becomes declarations and before they are written as text.
+ */
+export interface CachePlugin {
+  /** The name of the plugin: part of the stamp of the cache's options that a server writes and the browser compares. */
+  readonly name: string
+  /**
+   * The conditions that the plugin puts declarations under, the default first: an animation whose steps
+   * hold conditional declarations keeps its name for the default and gets another name for each other
+   * condition.
+   */
+  readonly conditions?: readonly string[]
+  /**
+   * An at-rule under which the declarations of the default condition are also written in the rule itself,
+   * for a browser that cannot match the conditions (`@supports not selector(:dir(ltr))`).
+   */
+  readonly fallback?: string
+  /**
+   * What is written for the declaration of `property` (as CSS writes it, `margin-left`): `value` is its text
+   * (`4px`), or a marked value with each of its values as text.
+   */
+  declaration(property: string, value: string | MarkedValue<string>): PluginResult
+}
+
+/** The declarations of each condition of one rule, by the condition, in the order they came. */
+export type ConditionalDeclarations = Map<string, string>
+
+/** What a declaration that the plugins wrote is written into. */
+export interface PluginTarget {
+  readonly plugins: readonly CachePlugin[]
+  /** Only the declarations of this condition, written in the rule itself; the others are left out (a `@keyframes` step). */
+  readonly condition: string | undefined
+  /** Where the declarations of a condition go when `condition` is not given. */
+  readonly conditional: ConditionalDeclarations | undefined
+}
+
+/** The text of `property: value` under `condition`: in the rule, in `conditional`, or nothing. */
+function writeDeclaration(
+  property: string,
+  value: string | MarkedValue<string>,
+  condition: string,
+  target: PluginTarget
+): string {
+  // A marked value that no plugin read has no text of its own.
+  if (typeof value !== 'string') return ''
+  const text = `${property}:${value};`
+  if (condition === '') return text
+  if (target.condition !== undefined) return condition === target.condition ? text : ''
+  const conditional = target.conditional as ConditionalDeclarations
+  conditional.set(condition, (conditional.get(condition) ?? '') + text)
+  return ''
+}
+
+/**
+ * The text of the declarations that the plugins, from the one at `index` on, make of `property: value`
+ * under `condition`: each is given what the one before it returned, and a condition it adds is written
+ * after the one the declaration has. Conditional declarations go to `target`.
+ */
+export function applyPlugins(
+  property: string,
+  value: string | MarkedValue<string>,
+  condition: string,
+  target: PluginTarget,
+  index = 0
+): string {
+  const { plugins } = target
+  if (index === plugins.length) return writeDeclaration(property, value, condition, target)
+  const result = plugins[index].declaration(property, value)
+  if (result === undefined) return applyPlugins(property, value, condition, target, index + 1)
+  const list = (typeof result[0] === 'string' ? [result] : result) as readonly PluginDeclaration[]
+  let text = ''
+  for (const [name, next, more = ''] of list) {
+    text += applyPlugins(name, next, condition + more, target, index + 1)
+  }
+  return text
+}
+
+/** The conditions of `plugins`, each once, in order: the first is the default. */
+export function readPluginConditions(plugins: readonly CachePlugin[]): readonly string[] {
+  return [...new Set(plugins.flatMap((plugin) => plugin.conditions ?? []))]
+}

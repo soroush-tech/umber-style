@@ -2,11 +2,11 @@ import { act, render } from '@testing-library/react'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { platform } from '../vitest.react-native'
-import { createDefaultStyle } from './defaultStyle'
-import { createStyle } from './createStyle'
+import { createDefaultStyle } from './style'
+import { createStyle } from './style'
 import { resetForTests } from './testing'
 import { useMediaQuery } from './index'
-import { readWindowState, subscribeToWindow } from './windowState'
+import { readWindowState, subscribeToWindow } from './window'
 
 const resize = (width: number, height = 800) => act(() => platform.resize(width, height))
 

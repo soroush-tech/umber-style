@@ -126,6 +126,11 @@ function PressableStandIn(props: Props) {
 export const Pressable = memo(PressableStandIn)
 Pressable.displayName = 'Pressable'
 
+/** The stand-in of `View`: a `view` element with its style written as JSON in `data-style`, for a test to read. */
+export function View({ style, children }: { style?: unknown; children?: ReactNode }) {
+  return createElement('view', { 'data-style': JSON.stringify(style) }, children)
+}
+
 /** What the tests do to the stand-ins: what a user or the system would do on a device. */
 export const platform = {
   /** Resizes (or rotates) the window and tells the listeners, as the platform does. */

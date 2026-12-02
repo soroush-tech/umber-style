@@ -1,0 +1,123 @@
+import { dir } from './dir'
+import { transformNativeStyle } from './nativeFlips'
+import { readSwitches } from './switches'
+
+const ON = readSwitches({})
+
+describe('transformNativeStyle', () => {
+  it('flips what the platform does not mirror under rtl', () => {
+    const style = {
+      transform: [{ translateX: 8 }, { rotate: '10deg' }, { translate: [4, 2] }, 'x'],
+      shadowOffset: { width: 3, height: 5 },
+      textShadowOffset: { width: -2, height: 1 },
+      textAlign: 'left',
+    }
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({
+      transform: [{ translateX: -8 }, { rotate: '10deg' }, { translate: [-4, 2] }, 'x'],
+      shadowOffset: { width: -3, height: 5 },
+      textShadowOffset: { width: 2, height: 1 },
+      textAlign: 'right',
+    })
+    expect(transformNativeStyle({ textAlign: 'right' }, 'rtl', ON)).toEqual({ textAlign: 'left' })
+  })
+
+  it('flips lengths as strings and a transform written as a string', () => {
+    expect(
+      transformNativeStyle(
+        { transform: [{ translateX: '10%' }, { translateX: '-5%' }, { translateX: 'auto' }] },
+        'rtl',
+        ON
+      )
+    ).toEqual({ transform: [{ translateX: '-10%' }, { translateX: '5%' }, { translateX: 'auto' }] })
+    expect(transformNativeStyle({ transform: 'translateX(4px) scale(2)' }, 'rtl', ON)).toEqual({
+      transform: 'translateX(-4px) scale(2)',
+    })
+  })
+
+  it('keeps a zero a zero', () => {
+    const flipped = transformNativeStyle({ shadowOffset: { width: 0, height: 2 } }, 'rtl', ON)
+    expect(Object.is((flipped.shadowOffset as { width: number }).width, 0)).toBe(true)
+  })
+
+  it('never touches layout, and leaves other alignments and shapes as they are', () => {
+    const style = {
+      marginLeft: 4,
+      paddingRight: 2,
+      left: 1,
+      right: 3,
+      borderLeftWidth: 1,
+      borderTopLeftRadius: 4,
+      flexDirection: 'row',
+      textAlign: 'center',
+      transform: [{ scale: 2 }],
+      shadowOffset: { height: 2 },
+    }
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual(style)
+    expect(transformNativeStyle({ transform: 7, shadowOffset: 3 }, 'rtl', ON)).toEqual({
+      transform: 7,
+      shadowOffset: 3,
+    })
+    expect(transformNativeStyle({ transform: [null] }, 'rtl', ON)).toEqual({ transform: [null] })
+  })
+
+  it('gives the same object back when nothing changes, and flips nothing under ltr', () => {
+    const style = { marginLeft: 4, transform: [{ scale: 2 }] }
+    expect(transformNativeStyle(style, 'rtl', ON)).toBe(style)
+    const flippable = { textAlign: 'left', transform: [{ translateX: 8 }] }
+    expect(transformNativeStyle(flippable, 'ltr', ON)).toBe(flippable)
+  })
+
+  it('has a switch for each kind', () => {
+    const style = {
+      transform: [{ translateX: 8 }],
+      shadowOffset: { width: 3, height: 5 },
+      textShadowOffset: { width: 2, height: 1 },
+      textAlign: 'left',
+    }
+    const only = (key: string) =>
+      readSwitches({
+        translateX: false,
+        boxShadow: false,
+        textShadow: false,
+        textAlign: false,
+        [key]: true,
+      })
+    expect(transformNativeStyle(style, 'rtl', only('translateX'))).toEqual({
+      ...style,
+      transform: [{ translateX: -8 }],
+    })
+    expect(transformNativeStyle(style, 'rtl', only('boxShadow'))).toEqual({
+      ...style,
+      shadowOffset: { width: -3, height: 5 },
+    })
+    expect(transformNativeStyle(style, 'rtl', only('textShadow'))).toEqual({
+      ...style,
+      textShadowOffset: { width: -2, height: 1 },
+    })
+    expect(transformNativeStyle(style, 'rtl', only('textAlign'))).toEqual({
+      ...style,
+      textAlign: 'right',
+    })
+    expect(transformNativeStyle(style, 'rtl', readSwitches({ textAlign: false }))).toEqual({
+      ...style,
+      transform: [{ translateX: -8 }],
+      shadowOffset: { width: -3, height: 5 },
+      textShadowOffset: { width: -2, height: 1 },
+    })
+  })
+
+  it('writes each side of dir() for its direction, on any property, and never flips it', () => {
+    const style = { marginTop: dir({ ltr: 2, rtl: 4 }), marginLeft: dir({ rtl: 6 }), top: 1 }
+    expect(transformNativeStyle(style, 'ltr', ON)).toEqual({ marginTop: 2, top: 1 })
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({ marginTop: 4, marginLeft: 6, top: 1 })
+    const given = { textAlign: dir({ ltr: 'left', rtl: 'left' }), shadowOffset: dir({ rtl: 1 }) }
+    expect(transformNativeStyle(given, 'rtl', ON)).toEqual({ textAlign: 'left', shadowOffset: 1 })
+  })
+
+  it('does not take an object that only looks like dir() for it', () => {
+    const style = { shadowOffset: { mark: 'other', values: {} }, transform: { mark: 'dir' } }
+    expect(transformNativeStyle(style, 'rtl', ON)).toBe(style)
+    const plain = { transform: null, textAlign: undefined }
+    expect(transformNativeStyle(plain, 'rtl', ON)).toBe(plain)
+  })
+})

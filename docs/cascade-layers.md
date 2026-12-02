@@ -23,7 +23,7 @@ Inside one layer, the usual cascade applies: specificity, then source order.
 
 `@property` rules (see [Tokens](tokens.md)) are written outside every layer, because `@property` is a registry of the document, not a style that cascades. So are the `@keyframes` rules of `keyframes`, which are looked up by name.
 
-A global rule is in the `global` layer, so a class of a component beats it whatever the specificity: `html body main p#styled` in a global rule loses to a class (a real-browser test, `global.browser.test.ts`, checks it). A global rule beats only what is in the `theme` layer: the theme classes, and the `display: contents` of a provider's wrapper, so a global rule that sets `display` on every `div` would give the wrapper a box.
+A global rule is in the `global` layer, so a class of a component beats it whatever the specificity: `html body main p#styled` in a global rule loses to a class (a real-browser test, `packages/core/src/cache/global.browser.test.ts`, checks it). A global rule beats only what is in the `theme` layer: the theme classes, and the `display: contents` of a provider's wrapper, so a global rule that sets `display` on every `div` would give the wrapper a box.
 
 ## Up to three classes per element
 

@@ -6,7 +6,7 @@ A token is a value of your theme that has a CSS variable: `theme.space[2]` is `v
 
 ## Arithmetic on tokens
 
-On the web a token is a reference string, so JavaScript cannot add to it: `theme.space[2] * 2` is not a number. `multiply`, `divide`, `add`, `subtract` and `negate` return CSS that the browser computes. Two numbers are computed directly.
+On the web a token is a reference string, so JavaScript cannot add to it: `theme.space[2] * 2` is not a number, and the types say so: inside a style function `theme.space[2]` is typed `` `var(--${string})` ``, so the product is a type error (see [Themes](themes.md#what-a-style-function-sees-as-theme)). `multiply`, `divide`, `add`, `subtract` and `negate` return CSS that the browser computes. Two numbers are computed directly.
 
 ```ts
 import { add, createEngine, multiply, negate } from '@umber-style/core'
@@ -89,7 +89,7 @@ A token on React Native is a number, so a theme written for the web, with its le
 - A percentage, `auto`, a function and a value that is not a string stay as they are, and so does every other key: the palette, `lineHeights`, `breakpoints` with its helpers.
 - Converting the theme warns about nothing. A value that stays a string is checked when a style uses it, in development: `em`, the viewport units, `calc()` and `currentColor` warn under any key, and a length in `px` or `rem` under a key that takes a plain number (`opacity`, `zIndex`, `flex`) warns too.
 
-From `nativeTheme.test.ts`:
+From `packages/react-native/src/native/nativeTheme.test.ts`:
 
 ```ts
 // the theme as it was written
@@ -110,7 +110,7 @@ From `nativeTheme.test.ts`:
 }
 ```
 
-With `createStyle(theme, { remBase: 10 })`, a `fontSizes.body` of `'1rem'` reads `10`, and a style `{ padding: '2rem' }` is `{ padding: 20 }` (`createStyle.test.tsx`). A style `{ margin: '1.5em' }` is passed as it is, with this warning in development (`warnStyle.test.ts`):
+With `createStyle(theme, { remBase: 10 })`, a `fontSizes.body` of `'1rem'` reads `10`, and a style `{ padding: '2rem' }` is `{ padding: 20 }` (`packages/react-native/src/style/createStyle.test.tsx`). A style `{ margin: '1.5em' }` is passed as it is, with this warning in development (`packages/react-native/src/window/warnStyle.test.ts`):
 
 ```text
 @umber-style/react-native: "margin: 1.5em" is in em, which has no equivalent on React Native (a style does not know the font size around it); it is passed as it is. Write a number, or a length in rem.
@@ -154,9 +154,9 @@ const className = engine.css({
 - Without the option nothing is rewritten, and a value costs nothing more. With it, a value that holds no `var(` costs one check.
 - The option is part of the stamp of options that a server page carries (`v=1`). It is written only when the option is on, so the stamp of a page without it is the text it was before.
 
-A theme whose themes declare one token in two units (`4px` in one, `0.25rem` in another) is read in the unit of the base theme. The unit tests are in `serialize.repair.test.ts` and `createEngine.repair.test.ts`; `valueRepair.browser.test.ts` checks in Chromium that `var(--x)px` of a `4px` token computes to `4px`, `var(--x)rem` of a `1.25rem` token to `20px`, and a plain `3` with `px` to `3px`.
+A theme whose themes declare one token in two units (`4px` in one, `0.25rem` in another) is read in the unit of the base theme. The unit tests are in `packages/core/src/style/serialize.repair.test.ts` and `packages/core/src/engine/createEngine.repair.test.ts`; `packages/core/src/engine/valueRepair.browser.test.ts` checks in Chromium that `var(--x)px` of a `4px` token computes to `4px`, `var(--x)rem` of a `1.25rem` token to `20px`, and a plain `3` with `px` to `3px`.
 
-Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloat(theme.space[2])` run before the engine sees anything, and a reference is not a number. Use one of the three routes: the helpers above (`multiply(space[2], 2)`), `useTheme()` where JavaScript needs the real value (see [Themes](themes.md)), or a token mode that keeps the real value (`val` or `asIs`, below).
+Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloat(theme.space[2])` run before the engine sees anything, and a reference is not a number. On the web, in React and Vue, the compiler catches it where the theme is typed as references. Use one of the three routes: the helpers above (`multiply(space[2], 2)`), `useTheme()` where JavaScript needs the real value (see [Themes](themes.md)), or a token mode that keeps the real value (`val` or `asIs`, below).
 
 ## Colours at an opacity: `alpha`
 
@@ -193,12 +193,12 @@ On React Native, `alpha` follows the same rules, and the result is one colour st
 
 Each token of the theme is written in one of four modes:
 
-| Mode       | In a rule                   | Declared by a theme class | Value in a style function           |
-| ---------- | --------------------------- | ------------------------- | ----------------------------------- |
-| `variable` | `var(--name)`               | yes                       | the reference                       |
-| `fallback` | `var(--name, <base value>)` | yes                       | the reference, with a fallback      |
-| `val`      | the real value              | no                        | the real value of the nearest theme |
-| `asIs`     | never written by the engine | no                        | the real value of the nearest theme |
+| Mode       | In a rule                   | Declared by a theme class | Value in a style function           | Its type in a style function |
+| ---------- | --------------------------- | ------------------------- | ----------------------------------- | ---------------------------- |
+| `variable` | `var(--name)`               | yes                       | the reference                       | `` `var(--${string})` ``     |
+| `fallback` | `var(--name, <base value>)` | yes                       | the reference, with a fallback      | `` `var(--${string})` ``     |
+| `val`      | the real value              | no                        | the real value of the nearest theme | its real type                |
+| `asIs`     | never written by the engine | no                        | the real value of the nearest theme | its real type                |
 
 `variable` is the default.
 
@@ -228,7 +228,7 @@ engine.refs.palette.primary // 'var(--umber-palette-primary)'
 engine.refs.ds.inner.gap // 'var(--umber-ds-inner-gap)': the deeper path wins over asIs
 ```
 
-The engine reads `$modes` from each theme it is given, every time: it keeps nothing between themes. From `tokens.themeModes.test.ts` and `createEngine.modes.test.ts`.
+The engine reads `$modes` from each theme it is given, every time: it keeps nothing between themes. From `packages/core/src/theme/tokens.themeModes.test.ts` and `packages/core/src/engine/createEngine.modes.test.ts`.
 
 - `$modes` is never a token. It is not a variable, not a name, and no walk of the engine reads it as a part of the theme; `useTheme()` gives it back as plain data, under the same key, so a function of your own can read the modes too.
 - A path names a key or a part below a key: `'ds.inner'`, `'list.2'` for the third item of a list. `''` is the whole theme. A `*` stands for any one key (`'typography.*.fontSize'`), as in the `modes` option. The old names `reference`, `inline` and `raw` work as the values, and are read as `fallback`, `val` and `asIs`.
@@ -252,14 +252,15 @@ const theme = defineTheme({
 theme.$modes // { zIndex: 'val', ds: 'asIs', 'ds.inner': 'variable' }
 ```
 
-From `defineTheme.test.ts`. A library or an app that adds a part to a theme marks that part, so the mode is where the part is written, and calls `defineTheme` on the whole theme once.
+From `packages/core/src/theme/defineTheme.test.ts`. A library or an app that adds a part to a theme marks that part, so the mode is where the part is written, and calls `defineTheme` on the whole theme once.
 
 - A `$modes` the author wrote is kept and merged with the marks; on a path both have, the author's entry wins. The theme given is not changed: its marks stay on the objects, so an object that is shared with another theme is not touched.
+- A mark adds its mode to the type of the object it marks, so `ThemeRefs` (the theme of a style function, [Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)) reads the mode of a part from its mark, from a literal `$modes` entry of its path, or from the part around it. To keep a number a number in a style function, mark it `val()` or `asIs()`.
 - The result keeps the type of the theme and adds `$modes`, typed as the dotted paths of the theme (to six levels down, an item of a list as `${number}`, no function) to mode names: a path that the theme does not have, and a name that is not a mode, are type errors, in the `$modes` of the theme you give too. Each member is copied with its descriptor, so a helper that is not enumerable (a function on `breakpoints`), a getter, a prototype and a symbol key of your own stay.
 - It throws a `TypeError` for something that is not a plain object, for a `$modes` that is not an object, and for an entry that is no mode name.
 - A mark goes on an object or an array. `val(3)` or `asIs('red')` throws a `TypeError` that says to use `$modes`: a single number or string takes its mode from its path.
 - A mark in a theme that did not go through `defineTheme` is ignored: nothing happens behind your back, and in development the engine warns, once for each path, `"zIndex" is marked val (...), but the theme did not go through defineTheme, so the mark is ignored. Call defineTheme on the theme, or give the path its mode in $modes.`
-- The same theme written by hand, through marks and `defineTheme`, after `JSON.parse(JSON.stringify(...))` and after `structuredClone` gives the same classes and declarations (`createEngine.modes.test.ts`), and a server sends `$modes` to the browser as a part of its theme: see [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser).
+- The same theme written by hand, through marks and `defineTheme`, after `JSON.parse(JSON.stringify(...))` and after `structuredClone` gives the same classes and declarations (`packages/core/src/engine/createEngine.modes.test.ts`), and a server sends `$modes` to the browser as a part of its theme: see [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser).
 
 ### The `modes` option
 
@@ -293,7 +294,7 @@ const className = engine.css({
 
 The class is `umber-f8wdob`, and its rule is `z-index:100;color:var(--umber-palette-primary, #1b5fd1);transition-duration:var(--umber-transitions-duration-short);`. The arithmetic helpers treat `var(--x, 8px)` as one opaque value, as they do `var(--x)`.
 
-A path can be a pattern in which `*` stands for any one key: `'typography.*.fontSize': 'asIs'` gives the `fontSize` of every variant of `typography` its real value. The longest path still wins; at one length an exact path wins over a pattern, and a pattern with fewer `*` over one with more. From `tokens.modes.test.ts`:
+A path can be a pattern in which `*` stands for any one key: `'typography.*.fontSize': 'asIs'` gives the `fontSize` of every variant of `typography` its real value. The longest path still wins; at one length an exact path wins over a pattern, and a pattern with fewer `*` over one with more. From `packages/core/src/theme/tokens.modes.test.ts`:
 
 ```ts
 const { refs } = createTokens(typeTheme, {
@@ -317,7 +318,7 @@ Two more options decide which tokens are lengths and which are real values by de
 
 In a style function a token is a reference, so code written for real values that looks a value up by a token gets `undefined`: `theme.space[theme.layout.margin]` reads `theme.space['var(--umber-layout-margin)']`, and the declaration is lost. With the development checks the theme view a style function gets warns about such a read, once for each message, with the label of the component, the path that was read and the token: `[umber] A style function of "Box" reads theme.space[var(--umber-layout-margin)]: var(--umber-layout-margin) is a token reference, not the value of the token, so the lookup gives undefined. Give "layout.margin" the mode asIs (modes: { 'layout.margin': 'asIs' }, or the same path in the $modes of the theme), or read the real value from useTheme().` The two ways out: an `asIs` (or `val`) mode for that token, by its path or a pattern in `$modes` or in `modes`, so that it is its real value in a style function; or `useTheme()`, which gives the real values, where the lookup happens in a component. A whole branch marked `asIs` (or listed in `rawKeys`) works too, and gives up the variables of every token in it.
 
-For the warning the view is wrapped in a `Proxy` while the checks are on. Without them (in production) a style function gets the view itself: no wrapper is made, and the cost is nothing (`referenceKeys.test.ts` checks that the theme a style function gets is the very object of `engine.refs`). Only a read of the theme view is watched: a token used as the key of an object of your own (`sizes[theme.typography.h1.fontSize]`) is not seen.
+For the warning the view is wrapped in a `Proxy` while the checks are on. Without them (in production) a style function gets the view itself: no wrapper is made, and the cost is nothing (`packages/core/src/dev/referenceKeys.test.ts` checks that the theme a style function gets is the very object of `engine.refs`). Only a read of the theme view is watched: a token used as the key of an object of your own (`sizes[theme.typography.h1.fontSize]`) is not seen.
 
 ### A token whose value is a CSS-wide keyword
 
@@ -332,7 +333,7 @@ const engine = createEngine(theme, { prefix: 'umber' })
 engine.refs.text.current // 'inherit': no variable and no warning
 ```
 
-With the development checks the engine warns once for each path when `$modes` or `modes` asked `variable` or `fallback` for such a token, since that mode cannot be kept: `[umber] The token "text.current" is the CSS-wide keyword inherit, which a variable takes as itself (--umber-text-current: inherit would make var(--umber-text-current) the value of --umber-text-current on the parent), so it is written as itself and gets no variable: the mode variable or fallback that $modes or modes gave it does nothing. Leave the mode out, or use val.` A token with no mode given, or in `val` or `asIs`, is never warned about. From `createEngine.keywords.test.ts`; `tokenKeywords.browser.test.ts` proves in a browser that `color: <token>` inherits the colour of the parent.
+With the development checks the engine warns once for each path when `$modes` or `modes` asked `variable` or `fallback` for such a token, since that mode cannot be kept: `[umber] The token "text.current" is the CSS-wide keyword inherit, which a variable takes as itself (--umber-text-current: inherit would make var(--umber-text-current) the value of --umber-text-current on the parent), so it is written as itself and gets no variable: the mode variable or fallback that $modes or modes gave it does nothing. Leave the mode out, or use val.` A token with no mode given, or in `val` or `asIs`, is never warned about. From `packages/core/src/engine/createEngine.keywords.test.ts`; `packages/core/src/engine/tokenKeywords.browser.test.ts` proves in a browser that `color: <token>` inherits the colour of the parent.
 
 ## Only the variables in use
 
@@ -423,6 +424,7 @@ What the tests do check: the rule text and where it is written. In jsdom, which 
 ## Limits
 
 - **Transitions on registered tokens were never observed in a browser.** Both claims above are reasoning from the specification.
+- The types of a style function (`ThemeRefs`) see the modes that the theme states, in its `$modes` and its marks, and nothing else: the `modes` option and the deprecated `rawKeys` are not seen, so a token given a mode only there is typed by the mode of its part in the theme. A mode on one item of an array (`'space.1'`) is typed by the mode of the array. A token whose value is a CSS-wide keyword (`inherit`) is typed as a reference, though the engine writes it as it is. A mark inside `breakpoints` or `components`, which are `asIs` by default, is read; a marked tuple is typed as an array of its items. Shared code (`umber-style/react`) keeps the real types, and React Native has no such type.
 - A token mode is chosen once, when the engine is created. Changing `modes` later is not supported: make another engine.
 - The arithmetic helpers do not know a variable's value. `multiply('var(--x)', 2)` is a `calc()` that the browser computes, so it cannot be used where a plain number is needed (a `z-index`, for example).
 - On React Native, `alpha` cannot mix: a colour it cannot read as a literal (a named colour, `hsl()`) is returned at full opacity, whatever the opacity is.

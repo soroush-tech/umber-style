@@ -1,0 +1,27 @@
+# themeTypes.ts
+
+Build: both (types only; it has no runtime code).
+
+## What it does
+
+Declares the `Theme` of the binding and `Interpolation` over it, and the props of the components that take a theme or a cache: `ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps` and `GlobalProps`. `types.ts` re-exports all of them.
+
+## Why it exists
+
+`types.ts` held every public type in one file of 663 lines. This is the part with nothing below it: it imports the core's types and React's, and no other file of the package, so the three files that follow (`optionTypes.ts`, `styledTypes.ts`, `wholeStyleTypes.ts`) can import it without a cycle.
+
+## The logic
+
+```mermaid
+flowchart TD
+  core["types of @umber-style/core"] --> theme["Theme extends core Theme"]
+  theme --> interp["Interpolation: core Interpolation over ThemeRefs of Theme"]
+  core --> input["ProviderThemeInput: ThemeInput, or any object while Theme has no member"]
+  input --> props["ThemeProviderProps, WebThemeProviderProps"]
+  core --> others["ThemeScopeProps, CacheProviderProps, GlobalProps"]
+```
+
+## Decisions
+
+- `ProviderThemeInput` and `UntypedThemeFunction` stay private to the file: only `ThemeProviderProps` uses them, and the comments say why a `Theme` with no member needs them.
+- Nothing here is new: the types are the ones `types.ts` declared, moved by concern, with the same names and the same text.

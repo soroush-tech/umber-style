@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { expectTypeOf } from 'vitest'
-import { createDefaultStyle } from './defaultStyle'
-import { createStyle } from './createStyle'
-import type { NativeStyleObject } from './nativeStyle'
+import { createDefaultStyle } from './style'
+import { createStyle } from './style'
+import type { NativeStyleObject } from './native'
 
 const theme = { palette: { primary: '#0000ff' } }
 

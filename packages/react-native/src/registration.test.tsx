@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { StyleSheet as platform } from 'react-native'
-import { createStyle } from './createStyle'
-import { createDefaultStyle } from './defaultStyle'
+import { createStyle } from './style'
+import { createDefaultStyle } from './style'
 
 const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
 const other = { palette: { primary: '#ff0000' }, space: { small: 8 } }

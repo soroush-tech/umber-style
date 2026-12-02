@@ -11,7 +11,7 @@ variant props. The entry of the package at `@umber-style/is-prop-valid/react`.
 A styled component receives style props and element props together, and must forward only the latter to a
 DOM element. This filter says which names are attributes. It lives in its own package that depends on
 nothing, so it can be used without the engine. The React binding uses it as the default prop filter
-(`packages/react/src/styledParts.ts`), and `@umber-style/styled` follows it through the binding.
+(`packages/react/src/styled/styledParts.ts`), and `@umber-style/styled` follows it through the binding.
 
 ## The logic
 

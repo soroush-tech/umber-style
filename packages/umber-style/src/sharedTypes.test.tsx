@@ -13,6 +13,7 @@ import {
   createCache,
   createStyle,
   defineTheme,
+  Direction,
   divide,
   fallback,
   Global,
@@ -27,6 +28,7 @@ import {
   val,
   variable,
   type DefinedTheme,
+  type DirectionProps,
   type GlobalStyles,
   type SharedEntry,
   type SharedStyled,
@@ -279,7 +281,9 @@ describe('the marks of a theme and the cache of a page, from umber-style/react',
     const settings = { depth: 3, label: 'x' }
     for (const mark of [variable, fallback, val, asIs]) {
       const marked = mark(settings)
-      expectTypeOf(marked).toEqualTypeOf<{ depth: number; label: string }>()
+      expectTypeOf(marked).toExtend<{ depth: number; label: string }>()
+      // The mark is part of the type, as the core's: a part of a theme keeps its mode where the type reads it.
+      expectTypeOf(marked).not.toEqualTypeOf<{ depth: number; label: string }>()
       expect(marked).toBe(settings)
     }
     const cache = createCache({ key: 'shared' })
@@ -306,5 +310,20 @@ describe('defineTheme from umber-style/react', () => {
       defineTheme({ palette: { primary: '#111' }, $modes: { 'palette.gone': 'val' } })
     }
     expect(typo).toBeTypeOf('function')
+  })
+})
+
+describe('Direction from umber-style/react', () => {
+  it('takes ltr or rtl and children, and renders them', () => {
+    expectTypeOf<DirectionProps['dir']>().toEqualTypeOf<'ltr' | 'rtl'>()
+    // @ts-expect-error: a direction is ltr or rtl.
+    const wrong = <Direction dir="up" />
+    expect(wrong).toBeDefined()
+    const { getByText } = render(
+      <Direction dir="rtl">
+        <span>inside</span>
+      </Direction>
+    )
+    expect(getByText('inside').closest('[dir="rtl"]')).not.toBeNull()
   })
 })

@@ -1,0 +1,241 @@
+import type { ComponentProps, CSSProperties, ElementType, FunctionComponent, JSX } from 'react'
+import type {
+  CssArgument,
+  InterpolationResult,
+  SerializedStyles,
+  SheetEntry,
+  SheetStyles,
+  StaticTemplateValue,
+  StyleInput,
+  StyleTypeOptions,
+  TemplateValue,
+  ThemedEntry,
+  ThemeRefs,
+  WebStyleObject,
+} from '@umber-style/core'
+import type { Interpolation, Theme } from './themeTypes'
+import type { FilteringStyledOptions, StyledOptions } from './optionTypes'
+
+/** The props of a component or a tag, as an element of it takes them. */
+export type PropsOf<C extends ElementType> = JSX.LibraryManagedAttributes<C, ComponentProps<C>>
+
+/** What a styled component keeps, so that styling it again flattens into one element. */
+export interface StyledStatics {
+  /** Every style of the component, the styles of the components it wraps first. */
+  _styles: readonly StyleInput[]
+  /** The tag or component that is finally rendered. */
+  _tag: ElementType
+  _shouldForwardProp?: (prop: string) => boolean
+  /** The `target` classes of the component and of the components it wraps. */
+  _target?: string
+  /** The component as a selector: `.` and a class that every element of it has. Throws when it has none. */
+  toString(): string
+}
+
+/**
+ * What the `style` prop of a styled component takes on the web: sheet entries and plain style
+ * objects, in arrays, with falsy values dropped. Nothing is rendered as a style attribute: all of it
+ * is merged, in order, into the one class of the element, after its own styles and before
+ * `className`. In the browser, a class made with a plain object is removed once no element uses it, so
+ * a value that changes often leaves no class behind; each new value still writes a rule. A string is
+ * an error. By default it also takes React's `CSSProperties`, what the `style` of a plain element
+ * takes, so props spread from `HTMLAttributes` fit; with `isStrict` in `StyleTypeOptions` it does not.
+ */
+export type StyleProp =
+  | SheetEntry
+  | ThemedEntry
+  | WebStyleObject
+  | ElementStyle
+  | false
+  | null
+  | undefined
+  | readonly StyleProp[]
+
+/**
+ * What a `style` prop that takes sheet entries only takes: an entry (of `StyleSheet.create`, or a `css()`
+ * value), a handle of a sheet made from a function of the theme (`sheet.card`), `false`, `null`,
+ * `undefined`, and lists of them, nested. A plain style object and a string are type errors. It is a
+ * part of `StyleProp`, so such a prop is given to the `style` of a styled component as it is.
+ */
+export type SheetStyleProp =
+  | SheetEntry
+  | ThemedEntry
+  | false
+  | null
+  | undefined
+  | readonly SheetStyleProp[]
+
+/**
+ * React's `CSSProperties` by default: an interface, which has no index signature and so is not a
+ * `WebStyleObject` by itself. Nothing with the strict style types.
+ */
+type ElementStyle = StyleTypeOptions extends { isStrict: true } ? never : CSSProperties
+
+/**
+ * The `as` of a styled component whose tag takes the props `Base`: the type of the tag's own `as` when it
+ * has one (a component that is not made by `styled` is given `as` as a prop, unless `shouldForwardProp`
+ * keeps it off), else any element type.
+ */
+type AsProp<Base> = Base extends { as?: infer As }
+  ? unknown extends As
+    ? ElementType
+    : As
+  : ElementType
+
+/**
+ * The component's own props `P` without a `style` of theirs (props that extend `HTMLAttributes` have
+ * one): the `style` of a styled component is `StyleProp`. Kept, `style` would be the intersection of
+ * the two, a union of intersections that every element of the component is compared with.
+ */
+type OwnProps<P extends object> = 'style' extends keyof P ? Omit<P, 'style'> : P
+
+// The props of the tag without those of the component's own props `P` are `Omit<Base, keyof P>` below
+// (and `Omit<Base, keyof P | 'as' | 'style'>` for the element), written in a form that costs the compiler
+// less. `Omit` filters every key of `Base` (the props of a tag are hundreds of keys) against `keyof P`,
+// once for each `P`. Where `P` names no key of `Base`, the result keeps every key of `Base`, so it is the
+// one type `Pick<Base, keyof Base>` (or `Omit<Base, 'as' | 'style'>`), made once for each `Base`; only
+// where they share a key is `Omit` itself computed. The tests, in this order: `P` has no key; `P` has a
+// key that is not a literal (an index or a pattern signature, whose matches `Omit` removes; only then
+// does an empty object fit `Record<keyof P, unknown>`), so `Omit`; no key of `P` is a key of `Base`. The last is written `[keyof P] extends [Exclude<...>]`, so it is not
+// decided while `P` is still a type parameter, where it would compute an `Omit` of that parameter for
+// nothing. They are written in place, not as an alias of their own: the compiler did more work with one.
+
+/**
+ * A component made by `styled`: it takes the props of the tag (`Base`: all of them, unless a
+ * `shouldForwardProp` type guard named some), its own props `P`, `as` and `style`. As text it is a
+ * selector: `.` and a class that every element of it has (its `target`, else its class when none of its
+ * styles is a function).
+ */
+export type StyledComponent<
+  C extends ElementType,
+  P extends object,
+  Base extends object = ComponentProps<C>,
+> = FunctionComponent<
+  ([keyof P] extends [never]
+    ? Omit<Base, 'as' | 'style'>
+    : [Record<never, never>] extends [Record<keyof P, unknown>]
+      ? Omit<Base, keyof P | 'as' | 'style'>
+      : [keyof P] extends [Exclude<keyof P, keyof Base>]
+        ? Omit<Base, 'as' | 'style'>
+        : Omit<Base, keyof P | 'as' | 'style'>) &
+    OwnProps<P> & { as?: AsProp<Base>; style?: StyleProp }
+> &
+  StyledStatics
+
+/** The props that a function style reads: the props of the tag `Base`, with the component's own `P` over them. */
+type StyleFunctionProps<Base extends object, P extends object> = [keyof P] extends [never]
+  ? Pick<Base, keyof Base> & P
+  : [Record<never, never>] extends [Record<keyof P, unknown>]
+    ? Omit<Base, keyof P> & P
+    : [keyof P] extends [Exclude<keyof P, keyof Base>]
+      ? Pick<Base, keyof Base> & P
+      : Omit<Base, keyof P> & P
+
+/** The props that the element of a styled component takes: those of the component, of the tag, and the ones only the element takes. */
+type ElementProps<
+  ComponentProps extends object,
+  SpecificComponentProps extends object,
+  JSXProps extends object,
+> = ComponentProps & SpecificComponentProps & JSXProps
+
+/**
+ * What `styled(tag, options)` returns, in the form that a wrapper of `styled` names it: the props of the
+ * component are `ComponentProps` and `SpecificComponentProps` (a wrapper puts its own, such as `theme`, in
+ * the first, and the props of the tag in the second), and `JSXProps` are props that only the element takes
+ * (`ref`). It takes the styles and makes the component, or is used as a tag, whose template is one style.
+ * The props of the component's own are a type argument, `AdditionalProps`. A function style reads all of
+ * them, the component's own over the others, and `theme`, the theme `T`.
+ */
+export interface CreateStyledComponent<
+  ComponentProps extends object,
+  SpecificComponentProps extends object = object,
+  JSXProps extends object = object,
+  T = ThemeRefs<Theme>,
+> {
+  // Three forms, in this order. A function first: a function style whose parameters are annotated is
+  // typed by the first form that sees it, and keeps its literal values only against a style. The
+  // template. Then the styles, last, so that a mistake in a style object is reported against a style.
+  <AdditionalProps extends object = object>(
+    style: (
+      props: StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps> & {
+        theme: T
+      }
+    ) => InterpolationResult,
+    ...styles: Interpolation<
+      StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
+      T
+    >[]
+  ): StyledComponent<
+    ElementType,
+    AdditionalProps,
+    ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
+  >
+  // The props are not inferred from the values: a styled component among them is a selector, not a style.
+  <AdditionalProps extends object = object>(
+    template: TemplateStringsArray,
+    ...values: TemplateValue<
+      NoInfer<StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>>,
+      T
+    >[]
+  ): StyledComponent<
+    ElementType,
+    AdditionalProps,
+    ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
+  >
+  <AdditionalProps extends object = object>(
+    ...styles: Interpolation<
+      StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
+      T
+    >[]
+  ): StyledComponent<
+    ElementType,
+    AdditionalProps,
+    ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
+  >
+}
+
+/**
+ * What `styled(tag, options)` returns for the theme `T` and the tag `C`, whose props the component takes
+ * (`Base`: all of them, unless a `shouldForwardProp` type guard named some): `CreateStyledComponent` with
+ * the props of the tag.
+ */
+export type StyledFactory<
+  T,
+  C extends ElementType,
+  Base extends object = ComponentProps<C>,
+> = CreateStyledComponent<object, Base, object, T>
+
+/** The shorthand of each HTML and SVG tag: `styled.div(...styles)` is `styled('div')(...styles)`. */
+export type StyledTags<T> = {
+  readonly [K in keyof JSX.IntrinsicElements]: StyledFactory<T, K>
+}
+
+/** `styled(tag, options)`: with a `shouldForwardProp` type guard, the component takes only the props of `tag` that it names. */
+export interface StyledCall<T> {
+  <C extends ElementType, Forwarded extends keyof ComponentProps<C> & string>(
+    tag: C,
+    options: FilteringStyledOptions<ComponentProps<C>, Forwarded> & {
+      shouldForwardProp: (prop: string) => prop is Forwarded
+    }
+  ): StyledFactory<T, C, Pick<ComponentProps<C>, Forwarded>>
+  <C extends ElementType>(tag: C, options?: StyledOptions): StyledFactory<T, C>
+}
+
+/** `styled` of a theme `T`: a call with a tag and options, and the shorthand of each tag. */
+export type Styled<T> = StyledCall<T> & StyledTags<T>
+
+/** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */
+export type CreateStyled<T = ThemeRefs<Theme>> = Styled<T>
+
+/** `css()`: one style made once and passed around, from styles or from a tagged template. */
+export interface CssFunction {
+  // The styles last, so that a mistake in a style object is reported against a style.
+  (template: TemplateStringsArray, ...values: StaticTemplateValue[]): SerializedStyles
+  (...styles: CssArgument[]): SerializedStyles
+}
+
+/** A set of named styles; `E` is what one of them becomes: a class name on the web, a style object on React Native. */
+export interface SheetDefinition<S extends SheetStyles, E> {
+  /** Never set at run time: it only carries the types. */
+  readonly entries?: { [K in keyof S]: E }
+}

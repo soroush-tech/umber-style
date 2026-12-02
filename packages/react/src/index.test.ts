@@ -21,6 +21,7 @@ describe('the entry of @umber-style/react', () => {
       'keyframes',
       'globalStyles',
       'Global',
+      'Direction',
       'CacheProvider',
       'getEngine',
       'configure',

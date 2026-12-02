@@ -5,7 +5,7 @@
 const CORE_MARKER = "export const CORE_VERSION = '"
 
 /**
- * The version `CORE_VERSION` is set to in the text of sharedState.ts: what sits between the quotes
+ * The version `CORE_VERSION` is set to in the text of packages/core/src/state/sharedState.ts: what sits between the quotes
  * after its declaration. `undefined` when the declaration is not there, or its string is not closed.
  */
 export function readCoreVersion(source) {
@@ -35,11 +35,11 @@ function findSplitVersions(packages) {
 /** One line when CORE_VERSION is missing, or is not the version of every package. */
 function findCoreMismatch(packages, coreVersion) {
   if (coreVersion === undefined)
-    return ['CORE_VERSION is not declared in packages/core/src/sharedState.ts']
+    return ['CORE_VERSION is not declared in packages/core/src/state/sharedState.ts']
   const versions = [...new Set(packages.map(({ version }) => version))]
   if (versions.every((version) => version === coreVersion)) return []
   return [
-    `CORE_VERSION is ${coreVersion} in packages/core/src/sharedState.ts, the packages carry ${versions.join(', ')}`,
+    `CORE_VERSION is ${coreVersion} in packages/core/src/state/sharedState.ts, the packages carry ${versions.join(', ')}`,
   ]
 }
 

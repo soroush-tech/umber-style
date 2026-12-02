@@ -1,7 +1,11 @@
 {
   "extends": "./tsconfig.json",
   "include": ["src"],
-  // styleTypes.default.test.ts asserts the default style types.
-  "exclude": ["src/styleTypes.default.test.ts"],
-  "files": ["src/styleTypes.strict.test.ts", "src/webStyle.test.ts", "src/globalStyles.test.ts"]
+  // packages/core/src/sheet/styleTypes.default.test.ts asserts the default style types.
+  "exclude": ["src/sheet/styleTypes.default.test.ts"],
+  "files": [
+    "src/sheet/styleTypes.strict.test.ts",
+    "src/style/webStyle.test.ts",
+    "src/sheet/globalStyles.test.ts"
+  ]
 }

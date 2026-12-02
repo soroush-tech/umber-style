@@ -1,0 +1,1 @@
+export { createGlobal } from './Global'

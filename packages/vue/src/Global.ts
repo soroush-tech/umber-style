@@ -8,18 +8,10 @@ import {
   watch,
   type PropType,
 } from 'vue'
-import { type Engine, type GlobalInput, type GlobalRules } from '@umber-style/core'
-import { createGlobalMarker, EMPTY_THEME } from '@umber-style/core/internal'
+import { type Engine, type GlobalInput } from '@umber-style/core'
+import { createGlobalMarker, insertGlobalSets, readThemeOrEmpty } from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
 import type { ThemeKeys } from './ThemeProvider'
-
-/** Writes `sets` into the cache of `engine`, in order, as rules that a component rendered, and returns the function that releases them all. */
-function insertSets<T>(engine: Engine<T>, sets: readonly GlobalRules[]): () => void {
-  const releases = sets.map((set) => engine.cache.insertGlobal(set, { isRendered: true }))
-  return () => {
-    for (const release of releases) release()
-  }
-}
 
 /**
  * Makes the `Global` of an engine: it renders nothing, and writes the rules of its styles with the view
@@ -51,7 +43,7 @@ export function createGlobal<T extends object>(
       const local = cache === undefined ? engine : engine.withCache(cache)
       const outerView = inject(keys.view, null)
       const outerTheme = inject(keys.theme, null)
-      const readOwnTheme = () => engine.givenTheme ?? (EMPTY_THEME as T)
+      const readOwnTheme = () => readThemeOrEmpty(engine.givenTheme)
       const sets = computed(() => {
         const view =
           local === engine
@@ -60,15 +52,15 @@ export function createGlobal<T extends object>(
         return local.resolveGlobal(props.styles, view)
       })
       if (typeof document === 'undefined') {
-        insertSets(local, sets.value)
+        insertGlobalSets(local, sets.value)
         const marker = createGlobalMarker(local.cache.prefix, sets.value)
         return () => (marker ? h(Comment, `${marker.name} ${marker.ids}`) : null)
       }
       const ids = computed(() => sets.value.map(({ id }) => id).join(' '))
-      let release = insertSets(local, sets.value)
+      let release = insertGlobalSets(local, sets.value)
       watch(ids, () => {
         const previous = release
-        release = insertSets(local, sets.value)
+        release = insertGlobalSets(local, sets.value)
         previous()
       })
       onUnmounted(() => release())

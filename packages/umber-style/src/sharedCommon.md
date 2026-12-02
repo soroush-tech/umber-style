@@ -6,11 +6,13 @@ Declares the types that every build of `umber-style/react` shares: the style typ
 React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply` in shared code,
 `SharedStyleBase<T>` (the styling of one theme shape that the web, React Native and server components
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
-`withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
+`withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
 `add`, `subtract`, `negate`, `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from
 `@umber-style/cache`). Types and declarations only; it is never loaded.
+
+The four marks are `typeof` the core's marks, so they carry its brand (the optional member that `ThemeRefs` reads) without a new export. Shared style functions stay typed on the real theme: the shared code runs on React Native, where a style function gets real values (#11).
 
 ## Why it exists
 
@@ -76,7 +78,7 @@ flowchart TD
 
 ## Decisions
 
-- Every type of the core that these declarations name is exported here too (#108): `ColorScheme`, `DeepPartial`, `GlobalStylesInput`, `KeyframesInput`, `KeyframesOptions`, `StaticTemplateValue` and `ThemedEntries` join the ones already exported, so a library over `umber-style/react` that hands an API on as a value can name them without a dependency on the core. The other entries of the umbrella re-export a binding whole.
+- Every type of the core that these declarations name is exported here too (#108): `ColorScheme`, `DeepPartial`, `GlobalStylesInput`, `KeyframesInput`, `KeyframesOptions`, `StaticTemplateValue` and `ThemedEntries` join the ones already exported, so a library over `umber-style/react` that hands an API on as a value can name them without a dependency on the core. `CachePlugin`, the type of the `plugins` option (#113), is exported as the bindings export it. The other entries of the umbrella re-export a binding whole.
 - `Register` (the core's) is exported with `Theme` (the React binding's, which extends the core's): an app fills `Register` from this entry too, and `Theme` takes the shape of its themes. The declarations of this file are written with `Theme`, which a declaration prints by name, so what an app registers or merges reaches them.
 - The sheet in object form carries `{ call?: never }`, so a function is not accepted by the object
   overload (the comment: the compiler tries the object form first).

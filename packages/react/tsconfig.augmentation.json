@@ -1,30 +1,30 @@
 {
   "extends": "./tsconfig.json",
   "include": ["src"],
-  // styledWrapper.types.test.tsx types the default style as an app that declares no member of `Theme`;
+  // packages/react/src/styled/styledWrapper.types.test.tsx types the default style as an app that declares no member of `Theme`;
   // the strict style types are compiled by tsconfig.strict.json.
   "exclude": [
     "src/**/vitest.*.ts",
     "src/serverTypes.test.tsx",
-    "src/styledWrapper.types.test.tsx",
+    "src/styled/styledWrapper.types.test.tsx",
     "src/styleTypes.strict.test.tsx",
-    "src/sheetTypes.test.tsx",
-    "src/styledSystem.types.test.tsx",
+    "src/style/sheetTypes.test.tsx",
+    "src/styled/styledSystem.types.test.tsx",
     "src/typeNames.types.test.tsx",
     "src/webStyle.server.test.tsx",
     "src/webStyle.test.tsx"
   ],
   "files": [
-    "src/augmentation.test.tsx",
-    "src/defaultStyle.test.tsx",
-    "src/defaultStyle.server.test.tsx",
-    "src/defaultStyle.ssr.test.tsx",
-    "src/configureFromLibrary.docs.test.tsx",
-    "src/defaultStyle.definitions.test.tsx",
-    "src/defaultStyle.definitions.server.test.tsx",
-    "src/defaultStyle.shared.test.tsx",
-    "src/configureFromLibrary.docs.server.test.tsx",
-    "src/watchProvidedCaches.test.tsx",
+    "src/style/augmentation.test.tsx",
+    "src/style/defaultStyle.test.tsx",
+    "src/style/defaultStyle.server.test.tsx",
+    "src/style/defaultStyle.ssr.test.tsx",
+    "src/style/configureFromLibrary.docs.test.tsx",
+    "src/style/defaultStyle.definitions.test.tsx",
+    "src/style/defaultStyle.definitions.server.test.tsx",
+    "src/style/defaultStyle.shared.test.tsx",
+    "src/style/configureFromLibrary.docs.server.test.tsx",
+    "src/cache/watchProvidedCaches.test.tsx",
     "src/index.test.ts",
     "src/index.server.test.ts"
   ]

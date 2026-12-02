@@ -1,0 +1,66 @@
+# extractPage.ts
+
+## What it does
+
+`createExtractor(state, writer)` makes what gives the CSS of a cache: `getFullRules(id)`, `extractPageParts`
+and `extractPage`. `extractPageParts(classNames, options)` decides the CSS of one page from the class names
+it holds: the layer order, the `@property` rules of the variables in use, the `@keyframes` rules that the
+page's classes and the global rules use (and `options.animations`), the rule of the root theme that is in the
+sheet, each theme class of the page with only the variables the page uses and its color-scheme, the global
+rules of the page in the order they were inserted, and the rules of the classes in an order that depends on
+the classes only. `extractPage` joins the two parts.
+
+## Why it exists
+
+A server renders many pages from one cache, and each page must carry what it uses and no more. The CSS is
+decided from the classes of the page, not from what the cache holds, so pages rendered in any order get the
+same CSS.
+
+## The logic
+
+```mermaid
+flowchart TD
+  ask["extractPageParts(classNames, options)"] --> wanted["wanted = classes and offered themes"]
+  wanted --> ids["themeIds, classIds (sorted by key: a props class right after its base class)"]
+  ids --> sets["pageSets: global sets of the app, rendered by the page, or carried"]
+  sets --> kf["keyframesRules of the animations the classes and the sets use, and options.animations"]
+  kf --> prune{"pruning?"}
+  prune -->|yes| vars["collectPageVariables: the rules, the pinned names, and what the values of the themes refer to"]
+  prune -->|no| allv["all variables of the themes"]
+  vars --> props
+  allv --> props["@property rules of the variables in use, minus those a carried theme element holds"]
+  props --> themes["the root rule, then each theme class: the variables the page uses and its color-scheme"]
+  themes --> parts["global: layer order, properties, keyframes, themes, global rules; classes: class rules"]
+```
+
+`getFullRules(id)` is, for a class, the list `insertedRules` itself; for a theme class or a root theme, the
+list made the first time it is asked for and kept in `fullThemeRules` until `registerProperties` changes the
+`@property` rules.
+
+## The data
+
+`carried` is the set of keys of the `<style href precedence>` elements that the document carries already:
+their rules are left out. `rendered` is the ids of the global sets the page rendered without a style element.
+The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, made once for each class.
+
+## What it guarantees
+
+- It reads the cache and changes nothing, so pages rendered at once, or in any order, get the same CSS, apart
+  from the root theme, which is the one inserted last.
+- Names the cache made no rules for are ignored.
+- A props class comes after its base class; the rest are by name.
+- A theme class or a root theme is named by the hash of what it declares, so its full rules change with
+  nothing else.
+
+## Decisions
+
+- The classes of a page are sorted by keys made once for each class, not in each comparison (the keys are
+  distinct, so the order is the same).
+- `fullThemeRules` holds one list for each theme class and root theme asked for, which the cache already
+  keeps for good: a server render asks for the full rules of every class of every element in each render (the
+  style elements, `packages/react/src/server/styleElements.ts` of the React binding), and of the root theme with every variable of the
+  theme (159 on a design system's page): they were made again each time.
+
+## Limits
+
+- The root theme of a page is the one in the sheet: render and extract one page before the next.

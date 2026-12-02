@@ -86,7 +86,7 @@ beforeEach(() => {
 })
 ```
 
-The tests are `defaultStyle.definitions.test.tsx`, `defaultStyle.definitions.server.test.tsx` and `defaultStyle.shared.test.tsx`, which configures through one build and reads through the other, and the pages of `fixtures/next-config` and of the Vike fixture (`e2e/helpers/config.ts`).
+The tests are `packages/react/src/style/defaultStyle.definitions.test.tsx`, `packages/react/src/style/defaultStyle.definitions.server.test.tsx` and `packages/react/src/style/defaultStyle.shared.test.tsx`, which configures through one build and reads through the other, and the pages of `fixtures/next-config` and of the Vike fixture (`e2e/helpers/config.ts`).
 
 ### A library that wraps the engine
 
@@ -156,6 +156,7 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 | `ThemeProvider`, `useTheme`, `themeClass`                  | The theme                                                                              |
 | `withTheme`, `withStyle`                                   | `useTheme()` and `useStyle(sheet)` as props, for a class component                     |
 | `ThemeScope`, `useThemeClass`                              | The wrapper of the nearest nested provider, again, for portal content                  |
+| `Direction`                                                | An area in one direction: see [`Direction`](#direction)                                |
 | `ThemeContext`                                             | The React context of the real theme, for `useContext` or a consumer                    |
 | `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)    |
 | `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                       |
@@ -163,7 +164,7 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 
 Types: `StyleOptions`, `DefaultStyleOptions`, `WrappedComponent`, `StyleWrapper`, `PropsTaking`, `StyledOptions`, `FilteringStyledOptions`, `StyledStatics`, `StyleProp`, `StyledComponent`, `Styled`, `CreateStyled`, `StyledCall`, `StyledFactory`, `StyledTags`, `PropsOf`, `CssFunction`, `SheetDefinition`, `ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`, `Style`, `WebStyle`, `ServerStyle`, `Theme` (the theme of the default style), `Interpolation`, and `ThemeInput` (the type of `theme`). The style types of the core are re-exported too: `CSSObject`, `SerializedStyles`, `Keyframes`, `UmberCache` and the others listed in [Typed styles](typed-styles.md).
 
-`createStyle` returns a `WebStyle`: `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (see [Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), `apply`, `css`, `keyframes`, `globalStyles`, `Global`, `ThemeProvider`, `ThemeScope`, `ThemeContext`, `useTheme`, `withTheme`, `useThemeClass`, `themeClass`, `when`, `whenScheme`, and `engine` and `cache`, the engine and its cache. The default style creates its `ThemeContext` before its engine, so the direct import exists before `configure`. The direct imports have no `engine` or `cache`: use `getEngine()` and `getEngine().cache`. `WebStyleObject` and the other style types (`WebProperties`, `WebNested`, `NestedKey`, `StyleObject`, `AlphaColor`, `SheetEntry`) are re-exported from this package as types, in both builds, and `at` and `alpha` and the arithmetic helpers are exported as values. See [Typed styles](typed-styles.md).
+`createStyle` returns a `WebStyle`. The `theme` of a function given to `styled`, `StyleSheet.create`, `keyframes`, `globalStyles` and `Global` is typed `ThemeRefs<AppTheme>`, the references that it is at run time, so arithmetic on a token is a type error; `useTheme`, `withTheme`, `ThemeProvider` and `ThemeContext` keep the real theme ([Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)). It has `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (see [Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), `apply`, `css`, `keyframes`, `globalStyles`, `Global`, `ThemeProvider`, `ThemeScope`, `ThemeContext`, `useTheme`, `withTheme`, `useThemeClass`, `themeClass`, `when`, `whenScheme`, and `engine` and `cache`, the engine and its cache. The default style creates its `ThemeContext` before its engine, so the direct import exists before `configure`. The direct imports have no `engine` or `cache`: use `getEngine()` and `getEngine().cache`. `WebStyleObject` and the other style types (`WebProperties`, `WebNested`, `NestedKey`, `StyleObject`, `AlphaColor`, `SheetEntry`) are re-exported from this package as types, in both builds, and `at` and `alpha` and the arithmetic helpers are exported as values. See [Typed styles](typed-styles.md).
 
 ## `ThemeProvider`
 
@@ -180,6 +181,17 @@ The outermost provider (no provider of its engine above it in the page, of eithe
 
 `ThemeScope` takes `children` only. `useThemeClass()` returns a `string`, or `undefined` under the outermost provider or none.
 
+## `Direction`
+
+`<Direction dir="ltr">` renders what it holds in a `div` with that `dir` attribute, for an area of the other direction than the page (a canvas, a code sample in a right-to-left page), or around the whole app. The wrapper has the class of a styled component of the default style with `display: contents`, so it takes no space and has no `style` attribute.
+
+| Prop       | Type        | Default | Effect                    |
+| ---------- | ----------- | ------- | ------------------------- |
+| `dir`      | `'ltr'      | 'rtl'`  | none                      | The `dir` attribute of the wrapper, which `:dir()` reads |
+| `children` | `ReactNode` | none    | What is in that direction |
+
+It has no context and no hook, so the same component is in both builds of the package and renders the same in a server component, a server render and the browser (`packages/react/src/styled/Direction.test.tsx`, `Direction.ssr.test.tsx` and `Direction.server.test.tsx`). Alone it sets the attribute: text direction and logical properties follow it. With the plugin `rtl()` of `@umber-style/rtl` in `configure`, the classes that hold both directions follow it too: see [Right to left](right-to-left.md), which has the example and says what `Direction` does with and without the plugin.
+
 ## `styled` in React
 
 - A string tag receives the attributes of HTML and SVG by their React names, `data-*`, `aria-*`, event handlers and React's own props; `shouldForwardProp` replaces that default, for a tag and for a component alike. A custom element and a component tag receive every prop. `theme`, `className` and `style` are never passed on; `as` replaces a string tag (also at the end of a chain of styled components), and is passed on as a prop to a component that is not made by `styled`, which is rendered unless a `shouldForwardProp` keeps `as` off (then `as` replaces it) and is typed by that component's own `as`. See [Writing styles](writing-styles.md#as).
@@ -189,7 +201,7 @@ The outermost provider (no provider of its engine above it in the page, of eithe
 
 ## Class components: `withTheme` and `withStyle`
 
-A class component cannot call a hook. `withTheme(Component)` renders `Component` with `theme` set to `useTheme()`, and `withStyle(sheet)(Component)` renders it with `styles` set to `useStyle(sheet)`: the wrapper is a function component that calls the hook in its own render. From `packages/react/src/wrappers.types.test.tsx`, which compiles it and renders it:
+A class component cannot call a hook. `withTheme(Component)` renders `Component` with `theme` set to `useTheme()`, and `withStyle(sheet)(Component)` renders it with `styles` set to `useStyle(sheet)`: the wrapper is a function component that calls the hook in its own render. From `packages/react/src/styled/wrappers.types.test.tsx`, which compiles it and renders it:
 
 ```tsx
 import { Component } from 'react'

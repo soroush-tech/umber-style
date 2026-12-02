@@ -1,16 +1,14 @@
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { expectTypeOf } from 'vitest'
-import { createDefaultStyle } from './defaultStyle'
-
-declare module '@umber-style/core' {
-  interface Theme {
-    palette: { primary: string }
-    space: number[]
-  }
-}
+import { createDefaultStyle } from './style'
 
 const light = { palette: { primary: '#0000ff' }, space: [0, 4] }
+type AppTheme = typeof light
+
+declare module '@umber-style/core' {
+  interface Theme extends AppTheme {}
+}
 
 describe('the theme type of the default style on React Native', () => {
   it('types theme in a style function and in useTheme', () => {

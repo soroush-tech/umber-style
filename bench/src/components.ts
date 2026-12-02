@@ -2,7 +2,7 @@
 // 48-element cases, the props the layout component keeps to itself, the key of a combination, the tones
 // of a cell, and the styles of the web components (React and Vue). Each binding makes its components
 // from these with its own `styled`.
-import type { StyleFunction, WebStyleObject } from '@umber-style/core'
+import type { StyleFunction, ThemeRefs, WebStyleObject } from '@umber-style/core'
 import type { LayoutProps } from './styles'
 import type { SmallTheme } from './themes'
 
@@ -43,14 +43,14 @@ export function createFixedStyle(): WebStyleObject {
 }
 
 /** The style of the web component that is a function of the theme only. */
-export const themedStyle: StyleFunction<SmallTheme, object> = ({ theme }) => ({
+export const themedStyle: StyleFunction<ThemeRefs<SmallTheme>, object> = ({ theme }) => ({
   color: theme.palette.primary,
   padding: theme.space[2],
   borderRadius: theme.radii.md,
 })
 
 /** The part of a web cell's style that reads the theme. */
-export const cellStyle: StyleFunction<SmallTheme, object> = ({ theme }) => ({
+export const cellStyle: StyleFunction<ThemeRefs<SmallTheme>, object> = ({ theme }) => ({
   color: theme.palette.text,
   padding: theme.space[1],
 })

@@ -27,9 +27,9 @@ import type {
   NativeSheetStyles,
   NativeStyleInput,
   NativeStyleObject,
-} from './nativeStyle'
-import type { NativeTheme } from './nativeTheme'
-import type { platformStyleSheet } from './platform'
+  NativeTheme,
+  platformStyleSheet,
+} from './native'
 import type {
   ComponentProps,
   ComponentPropsWithRef,
@@ -346,4 +346,25 @@ export interface NativeStyle<T> {
   globalStyles(styles: GlobalStylesInput<T>): GlobalStyles<T>
   /** Renders nothing and does nothing: React Native has no global styles. It exists so that one source runs on both. */
   Global(props: GlobalProps<T>): ReactElement | null
+}
+
+/** The direction of a layout: what `DirectionContext` holds. */
+export type NativeDirection = 'ltr' | 'rtl'
+
+/** What a plugin is told about the render it works for. */
+export interface NativePluginContext {
+  /** The direction of the nearest `Direction` above the component; left to right where there is none. */
+  readonly dir: NativeDirection
+}
+
+/**
+ * The binding's view of a plugin of the default style (`configure({ plugins })`): a plugin that has `native`
+ * is run over each native style a styled component or `useStyle` resolves, and the binding knows nothing of
+ * what it does. A plugin of the web (a `CachePlugin`) may carry it too, so that one object serves both.
+ */
+export interface NativePlugin {
+  /** The name of the plugin: part of the stamp of the options that `configure` compares when it is called again. */
+  readonly name: string
+  /** The style for the context: the same object when it changes nothing. A plain function, run for each distinct style and direction. */
+  native?(style: NativeStyleObject, context: NativePluginContext): NativeStyleObject
 }

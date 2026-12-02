@@ -1,0 +1,105 @@
+# index.ts
+
+## What it does
+
+The entry of `@umber-style/rtl`. `rtl(options?)` returns the plugin that the default style is configured
+with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type). The cache
+gives it each declaration it writes, as a property and a value; for a declaration of a property that has a
+side, the plugin returns it twice: as it is written under `:dir(ltr)`, and written for the other side under
+`:dir(rtl)`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
+which the React Native binding calls (`nativeFlips.ts`), so the package knows no framework and has no peer: it depends on the core alone.
+`dir()` (`dir.ts`) is re-exported here, with its type `DirValues`. `RtlOptions` (`switches.ts`, with the
+reading of the switches and the name of a plugin, which the React Native plugin shares) holds one boolean
+switch for each kind of rule.
+
+## Why it exists
+
+An app with a right-to-left language mirrors its chrome, and switches at run time when the user changes
+language. With both directions in one class, the browser picks by the `dir` attribute of the page or of an
+area (`Direction`, which each binding exports: it is not in this package): no second set of classes, no render to switch, and the server render and the
+hydration are the same for both directions. The core holds only the hook
+(`packages/core/src/style/plugins.ts`); what flips is this package.
+
+## The logic
+
+```mermaid
+flowchart TD
+  start["rtl(options)"] --> switches["switches: each option, or its default (all on but urls)"]
+  switches --> named["name: rtl, then each switch that differs from its default"]
+  named --> plugin["the plugin: conditions :dir(ltr), :dir(rtl); fallback @supports not selector(:dir(ltr))"]
+  plugin --> decl["declaration(property, value)"]
+  decl --> marked{"a marked value?"}
+  marked -->|"mark dir"| sides["each side it has, under its :dir(), as given"]
+  marked -->|other| none["undefined: not this plugin's"]
+  marked -->|"no, text"| rule{"RULES has the property, and its switch is on?"}
+  rule -->|yes| flip["the rule: rename the side (edges.ts) or flip the value (a module per kind)"]
+  rule -->|no| same["the pair as it was"]
+  flip --> urls{"urls on and the value holds url(?"}
+  same --> urls
+  urls -->|yes| address["flipUrls (urls.ts)"]
+  urls -->|no| ruled
+  address --> ruled{"a ruled property, or the address changed?"}
+  ruled -->|yes| both["[property, value, :dir(ltr)] and [flipped property, flipped value, :dir(rtl)]"]
+  ruled -->|no| keep["undefined: the declaration stays in the class itself"]
+```
+
+## The data
+
+`RULES` maps each property that has a rule to its switch and its rule. A rule takes the pair and returns
+the pair to write: `renameEdge` names the property of the other side and keeps the value; `flipValue(f)`
+keeps the property and passes the value through one of the modules:
+
+| Switch               | Properties                                                                                                           | Module        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `margin`             | `margin-left`, `margin-right`; `margin`                                                                              | edges, four   |
+| `padding`            | `padding-left`, `padding-right`; `padding`                                                                           | edges, four   |
+| `inset`              | `left`, `right`; `inset`                                                                                             | edges, four   |
+| `border`             | `border-left`, `border-right` and their `-width`, `-color`, `-style`; `border-width`, `border-color`, `border-style` | edges, four   |
+| `borderRadius`       | the four `border-*-*-radius` corners; `border-radius`                                                                | edges, radius |
+| `float`              | `float`, `clear`                                                                                                     | keywords      |
+| `textAlign`          | `text-align`                                                                                                         | keywords      |
+| `direction`          | `direction`                                                                                                          | keywords      |
+| `boxShadow`          | `box-shadow`                                                                                                         | shadows       |
+| `textShadow`         | `text-shadow`                                                                                                        | shadows       |
+| `translateX`         | `transform`; `translate`                                                                                             | translate     |
+| `backgroundPosition` | `background-position`, `background-position-x`                                                                       | background    |
+| `cursor`             | `cursor`                                                                                                             | cursor        |
+| `urls`               | any property, after its rule                                                                                         | urls          |
+
+The property is the one the cache writes: kebab-case, as `packages/core/src/style/declarations.ts` names it.
+
+## What it guarantees
+
+- A side is flipped to the other physical side of the same property, never to a logical property.
+- Every declaration of a property of `RULES` (its switch on) is written under both `:dir()`, also when its
+  value is the same in both directions (`margin: 0`, `text-align: start`, `cursor: pointer`): two
+  declarations of one property in two classes then have the same specificity, and keep their order.
+- A property that is not in `RULES` stays in the class itself, unless `urls` changes its address. Logical
+  properties (`margin-inline-start`, `inset-inline-end`, `border-start-end-radius`) are not in it, and no rule
+  turns `start` or `end` into anything (`index.test.ts`).
+- A `dir()` value is never flipped: each side is written as it is given, and a side left out writes
+  nothing.
+- The same pair always gives the same answer: the cache calls a plugin more than once for a style.
+- A switch given as undefined keeps its default.
+
+## Decisions
+
+- Both directions in one class, the browser picking by `:dir()`, rather than a second cache of flipped
+  classes: the `dir` attribute is the only switch, at run time too, and server components need no context.
+- No `:where()` around `:dir()`: every declaration that has a side gets it in every class, so the classes
+  of one element keep their order among themselves, and cascade layers order what comes from outside.
+- The fallback, `@supports not selector(:dir(ltr))`, gives a browser without `:dir()` the left-to-right
+  declarations: a layout that is not mirrored, never a broken one.
+- One plugin with switches: the name says the settings in the stamp (`rtl:margin=false,urls=true`), and a
+  second `configure` compares plugins by their names.
+- `RULES` is a `Map`, so that a property named like a member of `Object.prototype` finds no rule.
+- `urls` is off by default: a file name with `left` in it is not always an image of the left side.
+
+## Limits
+
+- Only the properties of the table are read: not the `background` shorthand, `rotate()`, `skewX()`,
+  `scroll-margin-*` or `scroll-padding-*`.
+- A value held in a token (`var(--shadow)`) is not seen: the plugin is given the reference.
+- A declaration of a ruled property in one class beats a declaration of the same property in a class with
+  no `:dir()` only by specificity: a property that is not in `RULES` (`inset-inline-start`) and one in it
+  (`left`) on one element are not ordered among themselves.

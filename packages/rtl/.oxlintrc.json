@@ -1,0 +1,6 @@
+{
+  "extends": ["../eslint-config/.oxlintrc.react.json"],
+  "env": {
+    "browser": true
+  }
+}

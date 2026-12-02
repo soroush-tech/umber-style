@@ -21,7 +21,7 @@ import {
 } from '../../../bench/src/styles'
 import { createSmallTheme, type SmallTheme } from '../../../bench/src/themes'
 import type * as Binding from '../src/index'
-import type { NativeStyleObject } from '../src/nativeStyle'
+import type { NativeStyleObject } from '../src/native'
 
 prepareBuiltPackages({
   redirects: {

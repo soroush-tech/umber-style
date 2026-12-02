@@ -12,6 +12,7 @@
     "check:release-notes": "node scripts/check-release-notes.mjs",
     "check:versions": "node scripts/check-versions.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:structure": "node scripts/check-structure.mjs",
     "deprecate-alpha": "node scripts/deprecate-alpha.mjs",
     "deprecate-version": "node scripts/deprecate-version.mjs",
     "lint": "pnpm -r lint",

@@ -2,6 +2,7 @@ import { createApp, createSSRApp, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createCache, createMemorySheet, createStyleTag, type Sheet } from '@umber-style/core'
 import { createStyle } from './createStyle'
+import type { WebStyleObject } from './types'
 
 const theme = { palette: { primary: '#0000ff' } }
 
@@ -83,7 +84,8 @@ describe('a plain object in the style of a styled component, in Vue', () => {
 
   it('is let go when the style no longer has an object, and held again when it has one', async () => {
     const { Bar, rulesWith } = setup()
-    const style = ref<object | undefined>({ width: 1 })
+    // The attribute is typed `StyleProp`, which an `object` is not: the ref holds the style object.
+    const style = ref<WebStyleObject | undefined>({ width: 1 })
     const { element, unmount } = mount(() => h(Bar, { style: style.value }))
     const bar = element.firstElementChild
     style.value = undefined

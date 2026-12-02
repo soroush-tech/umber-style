@@ -1,6 +1,6 @@
 import { createApp, createSSRApp, defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { createCache, createMemorySheet, type ThemeRefs } from '@umber-style/core'
 import { CacheProvider } from './CacheProvider'
 import { createStyle } from './createStyle'
 import { createDefaultStyle } from './defaultStyle'
@@ -106,7 +106,7 @@ describe('a subtree under a CacheProvider', () => {
           h(CacheProvider, { value: sub.cache }, () =>
             h(ThemeProvider, { theme }, () => [
               h(Global, {
-                styles: (view: typeof theme) =>
+                styles: (view: ThemeRefs<typeof theme>) =>
                   isMargin.value
                     ? { body: { margin: view.space.small } }
                     : { body: { padding: view.space.small } },

@@ -54,7 +54,7 @@ component's tag and styles are used, not nested.
 - `flattenStyle` is given the cache the component writes to: a handle of a sheet made from a function of
   the theme is resolved with the theme of the render, alone or merged by Vue into one object, where it is
   found again by its key (`findEntry` is given, so nothing is taken for what a server component passed:
-  `sheetEntry.md`).
+  `packages/core/src/sheet/sheetEntry.md`).
 - `as`, `theme`, `class` and `style` are never forwarded to a tag; other attributes go through
   `shouldForwardProp` when the element is a string. For a component that is not made by `styled`,
   `as` is forwarded and every attribute is.
@@ -62,6 +62,9 @@ component's tag and styles are used, not nested.
 - In the browser an element given a plain object in `style` holds that class (`ref` with a release function)
   so the class is removed when no element uses it; a server render keeps every class.
 - `inheritAttrs` is false: attributes are forwarded once, by hand.
+- The component is typed with `style` as a `StyleProp` and every other attribute `unknown`
+  (`StyledComponent` in `types.ts`); the run-time code is the same as before: a string in `style` still
+  throws.
 
 ## Decisions
 

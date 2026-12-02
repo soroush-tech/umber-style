@@ -130,7 +130,7 @@ that shape code here:
 The React layer (`.oxlintrc.react.json`) sets `react-refresh/only-export-components`: a file that
 mixes components with other exports (factories, plain functions, values) triggers it. The
 `.oxlintrc.json` of the four packages that extend that layer switches it off: `@umber-style/react`,
-whose `CacheProvider.tsx`, `ProviderScope.tsx` and `ThemeValue.tsx` hold a component (or the
+whose `packages/react/src/cache/CacheProvider.tsx`, `packages/react/src/theme/ProviderScope.tsx` and `packages/react/src/theme/ThemeValue.tsx` hold a component (or the
 factory of one) together with the module state it shares with the rest of the binding (a context
 made once, the `isProvided` flag, the marks of the providers): a module variable is assigned only
 in its own module, so the component and the functions that read that state stay in one file; and `@umber-style/react-native`, `@umber-style/styled` and `umber-style`, which
