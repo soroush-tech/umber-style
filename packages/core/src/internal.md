@@ -22,6 +22,7 @@ and an app never does:
   in a document (`./cache/cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
   nonce (`./server/extractStyles.ts`, `./server/nonceSource.ts`, `./theme/documentNonce.ts`), and the marker of a `Global`
   (`./server/scanHtml.ts`);
+- `isMarkedValue` (`./style/markedValue.ts`), which React Native reads a `dir()` value with;
 - what React Native shares: `toRgba` and `assertAlphaInput` (`./style/alpha.ts`), `readKeyframesSteps`
   (`./sheet/keyframes.ts`), and its development checks, `createThemeGuard` (`./dev/referenceKeys.ts`) and
   `callCheckedStyle` (`./sheet/styleBase.ts`);

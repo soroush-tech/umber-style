@@ -200,6 +200,95 @@ describe('a cache with plugins', () => {
     ).toEqual(['.c{color:red;}'])
   })
 
+  it('carries a marked value to the plugins as the values it was given, with nothing more', () => {
+    const seen: unknown[] = []
+    const record: CachePlugin = {
+      name: 'record',
+      declaration: (_p, value) => void seen.push(value),
+    }
+    rulesOf([record], { marginTop: markValue('side', { ltr: 2, rtl: '4em' }) as never })
+    expect(seen[0]).toEqual({ mark: 'side', values: { ltr: '2px', rtl: '4em' } })
+  })
+
+  describe('a marked value that no plugin reads, with the development checks', () => {
+    const style = { marginTop: markValue('side', { ltr: 2 }) as never, color: 'red' }
+
+    /** The rules a cache with the checks on or off writes for `style`, and what it reported with `console.error`. */
+    function run(
+      plugins: readonly CachePlugin[],
+      hasDevChecks: boolean,
+      given: WebStyleObject = style
+    ) {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const { cache, sheet } = setup(plugins, { hasDevChecks })
+      const className = cache.css(given)
+      cache.css(given)
+      const messages = error.mock.calls.map((call) => String(call[0]).replaceAll(className, 'c'))
+      error.mockRestore()
+      return { rules: sheet.rules.map((rule) => rule.replaceAll(className, 'c')), messages }
+    }
+
+    it('reports it with console.error, once, naming the property and the mark, with no plugin', () => {
+      const { rules, messages } = run([], true)
+      expect(rules).toEqual(['.c{color:red;}'])
+      expect(messages).toEqual([
+        '[u] "margin-top" in .c is a "side" value that no plugin reads, so nothing is written for it. No plugin in configure({ plugins }) reads it.',
+      ])
+    })
+
+    it('reports it when a plugin is configured that does not read the mark, and says what dir needs', () => {
+      const { rules, messages } = run([swap], true, {
+        transform: markValue('dir', { ltr: 'none' }) as never,
+        color: 'red',
+      })
+      expect(rules).toEqual(['.c{color:red;}'])
+      expect(messages).toEqual([
+        '[u] "transform" in .c is a "dir" value that no plugin reads, so nothing is written for it. dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).',
+      ])
+    })
+
+    it('reports nothing when a plugin reads it, and nothing without the development checks', () => {
+      expect(
+        run([sides], true, { marginTop: markValue('side', { ltr: 2 }) as never }).messages
+      ).toEqual([])
+      const off = run([], false)
+      expect(off.messages).toEqual([])
+      expect(off.rules).toEqual(['.c{color:red;}'])
+    })
+
+    it('reports once for each property of each rule', () => {
+      const { messages } = run([], true, {
+        marginTop: markValue('side', { ltr: 2 }) as never,
+        marginBottom: markValue('side', { ltr: 2 }) as never,
+        color: 'red',
+        '&:hover': { marginTop: markValue('side', { ltr: 2 }) as never },
+      })
+      expect(messages).toHaveLength(3)
+    })
+  })
+
+  it('is given the selector of the rule the declaration is written in, at any nesting', () => {
+    const seen = new Set<string>()
+    const record: CachePlugin = {
+      name: 'record',
+      declaration: (property, _value, selector) => void seen.add(`${selector} ${property}`),
+    }
+    const { cache } = setup([record])
+    const className = cache.css({
+      color: 'red',
+      '&:hover': { color: 'blue', '[dir=rtl] &': { color: 'green' } },
+    })
+    cache.compileGlobal({ 'html, body': { margin: 0 } })
+    // The class is compiled for its name with `&`, then for its rules with its own selector.
+    const named = new Set([...seen].map((each) => each.replaceAll(`.${className}`, '&')))
+    expect([...named]).toEqual([
+      '& color',
+      '&:hover color',
+      '[dir=rtl] &:hover color',
+      'html,body margin',
+    ])
+  })
+
   it('names the class from the rules as written, and with no plugin as createCache does', () => {
     const style = { marginLeft: 4, color: 'red' }
     const plain = createCache({ prefix: 'u', sheet: createMemorySheet(), hasLayers: false })

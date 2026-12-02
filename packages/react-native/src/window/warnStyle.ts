@@ -73,6 +73,24 @@ export function warnAboutValues(style: Record<string, unknown>, name?: string): 
   }
 }
 
+/**
+ * In development, reports with `console.error` (once for each message) a marked value (`dir()`) under `key`
+ * that no plugin reads, so that it is left out of the style: the key, the mark, and for `dir` that it needs
+ * `rtl()` in `configure({ plugins })`. `name` is the component or sheet entry, when it is known.
+ */
+export function warnAboutMarked(key: string, mark: string, name?: string): void {
+  if (!isDevelopment()) return
+  const need =
+    mark === 'dir'
+      ? 'dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).'
+      : 'No plugin in configure({ plugins }) reads it.'
+  const message = `"${key}" is a "${mark}" value that no plugin reads, so it is left out of the style. ${need}`
+  const text = name === undefined ? message : `${name}: ${message}`
+  if (warned.has(text)) return
+  warned.add(text)
+  console.error(`@umber-style/react-native: ${text}`)
+}
+
 /** Why the web-only key `key` is dropped, or undefined when dropping it is not a mistake (`label`, a condition or state key, a media query that is evaluated). */
 function describeDropped(key: string): string | undefined {
   if (key === 'label' || readCondition(key) !== undefined || readState(key) !== undefined) {

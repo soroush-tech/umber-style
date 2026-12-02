@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
+import { markValue } from '@umber-style/core'
 import { dir, rtl } from '@umber-style/rtl'
 import { createDefaultStyle } from './style/defaultStyle'
 import { Direction } from './styled'
@@ -199,5 +200,77 @@ describe('rtl() on React Native', () => {
   it('keeps its name, with the switches that differ', () => {
     expect(rtl().name).toBe('rtl')
     expect(rtl({ textAlign: false }).name).toBe('rtl:textAlign=false')
+  })
+})
+
+describe('dir() on React Native with no plugin that reads it', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
+
+  it('leaves it out of a styled component and reports it once with console.error, naming the key and the mark', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { styled } = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Box = styled(View, { name: 'Box' })({
+      marginTop: dir({ ltr: 2, rtl: 4 }),
+      padding: 1,
+    })
+    const { rerender } = render(<Box />)
+    rerender(<Box />)
+    expect(calls.map((call) => call.style)).toEqual([[{ padding: 1 }], [{ padding: 1 }]])
+    expect(error.mock.calls).toEqual([
+      [
+        '@umber-style/react-native: Box: "marginTop" is a "dir" value that no plugin reads, so it is left out of the style. dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).',
+      ],
+    ])
+  })
+
+  it('leaves it out of what useStyle returns, and says what an unknown mark needs', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { useStyle, StyleSheet } = createDefaultStyle()
+    const sheet = StyleSheet.create({
+      title: { marginTop: dir({ ltr: 2 }), top: markValue('other', { a: 1 }) as never },
+      plain: { padding: 1 },
+    })
+    const seen: unknown[] = []
+    const Probe = () => {
+      seen.push(useStyle(sheet))
+      return null
+    }
+    render(
+      <Direction dir="rtl">
+        <Probe />
+      </Direction>
+    )
+    expect(seen).toEqual([{ title: {}, plain: { padding: 1 } }])
+    expect(error.mock.calls.map((call) => String(call[0]).includes('"other"'))).toEqual([
+      false,
+      true,
+    ])
+    expect(String(error.mock.calls[1][0])).toContain(
+      'No plugin in configure({ plugins }) reads it.'
+    )
+  })
+
+  it('reports nothing with rtl(), which reads it', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const read = setup()
+    const Read = read.styled(read.View)({ marginTop: dir({ ltr: 2, rtl: 4 }) })
+    render(<Read />)
+    expect(read.calls[0].style).toEqual([{ marginTop: 2 }])
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('reports nothing in production, and still leaves it out', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.stubEnv('NODE_ENV', 'production')
+    const { styled } = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Quiet = styled(View, { name: 'Quiet' })({ marginBottom: dir({ ltr: 2 }) })
+    render(<Quiet />)
+    expect(calls[0].style).toEqual([{}])
+    expect(error).not.toHaveBeenCalled()
   })
 })

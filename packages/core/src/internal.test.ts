@@ -49,6 +49,7 @@ describe('the internal entry', () => {
       'getSchemeClass',
       'hashString',
       'insertGlobalSets',
+      'isMarkedValue',
       'isPlainObject',
       'isSameConfiguration',
       'isStyledTag',

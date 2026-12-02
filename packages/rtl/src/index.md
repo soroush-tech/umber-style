@@ -27,8 +27,11 @@ flowchart TD
   start["rtl(options)"] --> switches["switches: each option, or its default (all on but urls)"]
   switches --> named["name: rtl, then each switch that differs from its default"]
   named --> plugin["the plugin: conditions :dir(ltr), :dir(rtl); fallback @supports not selector(:dir(ltr))"]
-  plugin --> decl["declaration(property, value)"]
-  decl --> marked{"a marked value?"}
+  plugin --> decl["declaration(property, value, selector)"]
+  decl --> names{"development, and the selector names a direction? [dir or :dir( in it"}
+  names -->|"yes, not told before"| warn["console.warn once for the selector"]
+  names -->|no| marked
+  warn --> marked{"a marked value?"}
   marked -->|"mark dir"| sides["each side it has, under its :dir(), as given"]
   marked -->|other| none["undefined: not this plugin's"]
   marked -->|"no, text"| rule{"RULES has the property, and its switch is on?"}
@@ -77,6 +80,12 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 - A property that is not in `RULES` stays in the class itself, unless `urls` changes its address. Logical
   properties (`margin-inline-start`, `inset-inline-end`, `border-start-end-radius`) are not in it, and no rule
   turns `start` or `end` into anything (`index.test.ts`).
+- A rule whose selector names a direction (`[dir` or `:dir(` anywhere in it, so `'[dir="rtl"] &'` and
+  `'&:dir(rtl)'` at any nesting) is flipped like any other, as in 0.10.0, and in development it is warned about
+  once for each selector with `console.warn`: its value is flipped twice, and `dir({ ltr, rtl })` gives a value per
+  direction (#122). The selector is the third argument of `declaration`; the compile that only names a class
+  (`&`) is skipped, so a rule is told once. Nothing is warned about in production (`NODE_ENV`), or where there
+  is no `process`.
 - A `dir()` value is never flipped: each side is written as it is given, and a side left out writes
   nothing.
 - The same pair always gives the same answer: the cache calls a plugin more than once for a style.
@@ -96,6 +105,11 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 - `urls` is off by default: a file name with `left` in it is not always an image of the left side.
 
 ## Limits
+
+- The test of the selector is the text `[dir` or `:dir(`: `[direction=...]` matches too. The warning is made
+  once for each selector for each `rtl()` call, whatever the property, and also for a rule that holds nothing
+  to flip. A step of an animation has the offset as its selector (`50%`) and a step is flat, so it never names a
+  direction.
 
 - Only the properties of the table are read: not the `background` shorthand, `rotate()`, `skewX()`,
   `scroll-margin-*` or `scroll-padding-*`.

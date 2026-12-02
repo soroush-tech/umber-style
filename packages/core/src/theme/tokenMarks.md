@@ -35,7 +35,7 @@ as its value. It is enumerable, so a spread and `Object.assign` copy it before `
 
 ## What it guarantees
 
-- The object given is the object returned, with its own type and the mark (`ModeMarked`, an optional member that exists for the compiler only: `ThemeRefs` reads the mode of a part from it); it is changed in place, and marked again
+- The object given is the object returned, with its own type and the mark (`ModeMarked`, a symbol index signature that exists for the compiler only: `ThemeRefs` reads the mode of a part from it); it is changed in place, and marked again
   by another mark it takes the mode of the last.
 - No mark is a string key: `Object.keys`, `Object.entries`, `Object.values`, `for in` and `JSON.stringify`
   never see it.
@@ -55,6 +55,16 @@ as its value. It is enumerable, so a spread and `Object.assign` copy it before `
 - **The mark is mutated onto the object, not a copy.** `asIs(theme.components)` marks the theme's own
   object, and `defineTheme` finds it there; the copy it makes has no mark, so the objects that the author
   shares between themes are not changed by it.
+
+## Decisions
+
+- The brand is an index signature over `symbol`, not an optional member under the key of the mark. A type whose
+  members are all optional (`interface Layout { gutter?: number }`) is checked for a property in common with what
+  is given to it, and `{}` with a brand member has one that it does not share: `asIs({})` failed into a
+  `Layout`, with no type argument that worked around it (#120). An index signature is no property, so the check
+  does not see it, and `ThemeRefs` still reads the mode of a part through the key of the mark.
+- `ModeMarked` stays internal: a library that types its theme names the type it gives (`Layout`), which a mark
+  is assignable to, and the mark's result is inferred where it is made.
 
 ## Limits
 

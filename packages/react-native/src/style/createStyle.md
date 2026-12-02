@@ -49,7 +49,7 @@ flowchart TD
 conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, `hasScheme` and a lazy
 `byWindow` map from a window key to entries. The holder is a `ThemeHolder<T>` of `../theme/ThemeValue.tsx`,
 `{ baseTheme }`: `createStyle` makes one with its theme, `defaultStyle.ts` one that `configure` fills.
-`SheetSettings` is `NativeSettings` without the name, `{ remBase, motion }`: the name of each entry
+`SheetSettings` is `NativeSettings` without the name, `{ remBase, motion, resolvesMarked }` (`resolvesMarked` when no plugin has `native`): the name of each entry
 (`sheet entry "key"`, `css()`) is added to it where the entry is turned into a native style.
 
 ## What it guarantees

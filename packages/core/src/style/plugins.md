@@ -3,7 +3,7 @@
 ## What it does
 
 The hook of plugins. `CachePlugin` is what `configure({ plugins })` takes: a `name`, a `declaration(property,
-value)` that answers for each declaration a cache writes, and, for a plugin that writes declarations under
+value, selector)` that answers for each declaration a cache writes, and, for a plugin that writes declarations under
 conditions of the rule's selector, its `conditions` (the default first) and a `fallback` at-rule.
 `applyPlugins` runs the plugins over one declaration and writes what they return: plain text for the rule,
 or text under a condition into the `ConditionalDeclarations` of the rule. `readPluginConditions` lists the
@@ -23,8 +23,13 @@ class, each under a `:dir()` of the rule's selector.
   of the rule's selector (`:dir(rtl)`). It returns one, a list of them (an empty list writes nothing), or
   undefined to keep the declaration.
 - The value given to a plugin is the text of the declaration (`4px`), or a marked value
-  (`markedValue.ts`) with each of its values as text. A marked value that no plugin answers writes nothing.
-- `PluginTarget` says where the result goes: `conditional`, a map from a condition to the declarations
+  (`markedValue.ts`) with each of its values as text. A marked value that no plugin answers writes
+  nothing, and `unread` of the target (set only with the development checks) is told its property and mark.
+- The third argument is the selector of the rule the declaration is written in, whole: `.c`, `[dir="rtl"] .c`,
+  `.c:hover`, `html,body`, the offset of a step of an animation (`50%`), at any nesting. A class is compiled twice,
+  once with `&` for its name and once with its own selector, so a plugin is given both. It is the rule's, not the
+  condition's: the `:dir(rtl)` that a plugin adds is not part of it.
+- `PluginTarget` says where the result goes, and the `selector` it gives each plugin: `conditional`, a map from a condition to the declarations
   written under it, in the order they came; or, with `condition` set (the steps of an animation), only the
   declarations of no condition and of that one, as plain text.
 
@@ -34,14 +39,14 @@ class, each under a `:dir()` of the rule's selector.
 flowchart TD
   given["applyPlugins(property, value, condition, target, index)"] --> last{"no plugin left?"}
   last -->|yes| write["writeDeclaration"]
-  last -->|no| ask["plugins[index].declaration(property, value)"]
+  last -->|no| ask["plugins[index].declaration(property, value, selector)"]
   ask --> answer{"what it returns"}
   answer -->|undefined| next["the same pair to the next plugin"]
   answer -->|"a pair, or a list of pairs"| each["each pair to the next plugin, its condition added after the one it has"]
   next --> last
   each --> last
   write --> marked{"a marked value?"}
-  marked -->|yes| none["nothing: no plugin read it"]
+  marked -->|yes| none["nothing; the development report of an unread value"]
   marked -->|no| cond{"a condition?"}
   cond -->|no| plain["property:value; in the rule"]
   cond -->|yes| mode{"target.condition set?"}
@@ -68,6 +73,7 @@ flowchart TD
 
 ## Limits
 
-- A plugin is not told the selector of its rule.
+- The selector a plugin is given is the one the serializer has: a nested key is already joined to its parents,
+  but a plugin is not told the at-rules around the rule.
 - A condition that no plugin lists in `conditions` is written as a rule of its own in a class, and left out
   of the steps of an animation.

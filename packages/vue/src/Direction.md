@@ -13,6 +13,8 @@ As in React (`packages/react/src/styled/Direction.md`): `:dir()` reads the `dir`
 has one, so an area of the other direction needs an element of its own with it, and nothing more. It is in the
 binding, under the same name in each one, so that the plugin package `@umber-style/rtl` knows no framework.
 
+`DirectionProps` is the type of its props (`{ readonly dir: 'ltr' | 'rtl' }`), exported from the entry as the React and React Native bindings export theirs (#119); the `dir` prop of the component is typed from it.
+
 The `styled` it takes is typed `Styled<ThemeRefs<Theme>>`, as the default style's is (#11).
 
 ## The logic

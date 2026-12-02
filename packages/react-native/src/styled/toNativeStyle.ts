@@ -1,11 +1,12 @@
 import { readState, type StateName } from '@umber-style/core'
-import { readCondition, type Condition } from '@umber-style/core/internal'
+import { isMarkedValue, readCondition, type Condition } from '@umber-style/core/internal'
 import { matchesCondition, type InteractionState, type NativeCondition } from '../state'
 import {
   isMediaKey,
   readMediaQuery,
   type WindowState,
   warnAboutDroppedKey,
+  warnAboutMarked,
   warnAboutValues,
 } from '../window'
 import { type NativeStyleObject, convertValues, DEFAULT_REM_BASE } from '../native'
@@ -19,6 +20,11 @@ export interface NativeSettings {
   readonly name?: string
   /** What runs the animation and transition keys, given with the `animated` option; without it they are dropped. */
   readonly motion?: Motion
+  /**
+   * Whether no plugin reads a marked value (`dir()`) of the style: then each is removed, and reported with
+   * `console.error` in development. With a plugin that has `native` they are kept for it.
+   */
+  readonly resolvesMarked?: boolean
 }
 
 /** What a style depends on besides itself, at any depth of its `native` part and of its condition, state and media parts. */
@@ -133,6 +139,16 @@ function matchesMedia(key: string, state: WindowState | undefined, remBase: numb
   return state !== undefined && isMediaKey(key) && readMediaQuery(key).matches(state, remBase)
 }
 
+/** `style` without its marked values at its top level, which no plugin reads: each is reported in development. */
+function removeMarked(style: Record<string, unknown>, name: string | undefined): void {
+  for (const key of Object.keys(style)) {
+    const value = style[key]
+    if (!isMarkedValue(value)) continue
+    warnAboutMarked(key, value.mark, name)
+    delete style[key]
+  }
+}
+
 /**
  * `style` without the web-only keys: `label`, selectors (a key with `&` or one that starts with `:`),
  * at-rules, custom properties, and the `animation*` and `transition*` properties, each dropped whole; with
@@ -144,7 +160,7 @@ function matchesMedia(key: string, state: WindowState | undefined, remBase: numb
  * it holds for `state` (the window), and a `state()` key one that applies when its state is `true` in
  * `interaction` (what the component is doing): the parts that apply are merged over the plain keys, in
  * the order they are written, as the web writes them after the base rule; with no `condition`, `state`
- * or `interaction` they are dropped. A string that is a length or a number becomes a number (`convertValues`).
+ * or `interaction` they are dropped. With `settings.resolvesMarked` a `dir()` value is left out, with a development error. A string that is a length or a number becomes a number (`convertValues`).
  * In development a dropped key that is a mistake, and a value that is not converted, are warned about.
  */
 export function toNativeStyle(
@@ -177,6 +193,7 @@ export function toNativeStyle(
       resolved,
       toNativeStyle(part as Record<string, unknown>, condition, settings, state, interaction)
     )
+  if (settings.resolvesMarked) removeMarked(resolved, name)
   convertValues(resolved, remBase)
   warnAboutValues(resolved, name)
   return resolved as NativeStyleObject

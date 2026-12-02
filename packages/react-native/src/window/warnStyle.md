@@ -7,7 +7,7 @@ converted and is wrong on React Native), `warnAboutDroppedKey` (a web-only key t
 `warnAboutQuery` (a `useMediaQuery` text the binding cannot evaluate), `warnAboutIgnoredOptions` (options
 of `createStyle` or `configure` that are only for the web), `warnAboutUnheldState` (a function style that
 names `hovered` or `focused` in a component that keeps no such state), `warnAboutMotion` (a message of the
-animated entry about a value it cannot read or the library would reject) and `warnAboutLateMotion` (a
+animated entry about a value it cannot read or the library would reject), `warnAboutMarked` (a `dir()` value no plugin reads, with `console.error`) and `warnAboutLateMotion` (a
 function style that starts an animation in a component whose object styles name none).
 
 ## Why it exists

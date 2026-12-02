@@ -3,7 +3,7 @@
 ## What it does
 
 The development-time warning machinery. `isDevelopment()` and `isProduction()` read
-`process.env.NODE_ENV`, `createWarner(prefix)` makes a function that warns once for each key, and
+`process.env.NODE_ENV`, `createWarner(prefix)` makes a function that warns once for each key, `createUnreadReporter(prefix)` one that reports with `console.error`, once for each property of each rule, a marked value (`dir()`) that no plugin reads (#123), and
 `createPageCheck(prefix, delay, page)` makes the check of a page that schedules a run after the rules have
 stopped arriving; each call gives the rules just written and the reader of the labels of their classes, so
 the caches of one prefix that write into one page can share it (`joinPageCheck` of `../cache/cacheRegistry.ts`).

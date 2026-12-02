@@ -4,6 +4,7 @@ export {
   warnAboutDroppedKey,
   warnAboutIgnoredOptions,
   warnAboutLateMotion,
+  warnAboutMarked,
   warnAboutMotion,
   warnAboutUnheldState,
   warnAboutValues,

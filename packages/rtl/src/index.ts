@@ -20,6 +20,37 @@ export type { RtlOptions } from './switches'
 const LTR = ':dir(ltr)'
 /** The condition of a declaration flipped, for right to left. */
 const RTL = ':dir(rtl)'
+/** A selector that already names a direction: `[dir="rtl"] .c`, `.c:dir(rtl)`. */
+const NAMES_DIRECTION = /\[dir|:dir\(/
+
+/** Whether this is a production build: `process.env.NODE_ENV` is `production`. Where `process` does not exist it is taken as one. */
+function isProduction(): boolean {
+  try {
+    return process.env.NODE_ENV === 'production'
+  } catch {
+    return true
+  }
+}
+
+/**
+ * In development, warns once for each selector that names a direction: with `rtl()` its rule is flipped
+ * too. The selector of the compile that only names a class (`&`) is not the rule's, so it is not warned
+ * about; nothing is warned about in production.
+ */
+function warnAboutDirection(selector: string, warned: Set<string>): void {
+  if (
+    isProduction() ||
+    selector.includes('&') ||
+    !NAMES_DIRECTION.test(selector) ||
+    warned.has(selector)
+  ) {
+    return
+  }
+  warned.add(selector)
+  console.warn(
+    `[rtl] The rule "${selector}" names a direction, and with rtl() it is flipped too, so its value is flipped twice. Use dir({ ltr, rtl }) for a value per direction instead.`
+  )
+}
 
 /**
  * The plugin `rtl()` returns: a `CachePlugin` for the web, which also has `native`, the member that the
@@ -105,17 +136,20 @@ function toSides(property: string, value: MarkedValue<string>): PluginDeclaratio
  * other side under `:dir(rtl)` (`margin-left` is `margin-right`, never a logical property), and a value
  * that names or measures a side is written for the other one; `@supports not selector(:dir(ltr))` gives
  * the left-to-right declarations to a browser without `:dir()`. A `dir()` value is written as it is given,
- * each side under its own condition. Logical properties, the values `start` and `end`, vertical values and
+ * each side under its own condition. In development a rule whose selector names a direction (`[dir` or
+ * `:dir(`) is warned about once: it is flipped like any other. Logical properties, the values `start` and `end`, vertical values and
  * unknown properties are left as they are. `options` turns kinds off (or `urls` on).
  */
 export function rtl(options: RtlOptions = {}): RtlPlugin {
+  const warned = new Set<string>()
   const switches = readSwitches(options)
   return {
     name: createName('rtl', switches),
     native: (style, { dir }) => transformNativeStyle(style, dir, switches),
     conditions: [LTR, RTL],
     fallback: `@supports not selector(${LTR})`,
-    declaration(property, value) {
+    declaration(property, value, selector) {
+      warnAboutDirection(selector, warned)
       if (typeof value !== 'string')
         return value.mark === 'dir' ? toSides(property, value) : undefined
       const rule = RULES.get(property)
