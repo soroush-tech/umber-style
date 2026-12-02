@@ -52,6 +52,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureReachable } from './client-size.mjs'
+import { pickPreviousPatch } from './previous-patch.mjs'
 import { findUnexportedCoreTypes } from './public-types.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
 
@@ -1457,6 +1458,145 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
     if (declarations.includes('@umber-style/core')) console.error(declarations)
   } else {
     console.error(isInstalled.out)
+  }
+
+  // 6. An older patch of the same minor on the newly packed core (#116). The siblings depend on each
+  // other with caret ranges, and on 0.x a caret holds the minor, so a fresh install of an older patch of
+  // a binding takes the newest core of its minor: a patch must keep the internal entry of the core
+  // working with every binding of the minor at or below it. Skipped on `x.y.0`, which has no such patch.
+  // SMOKE_CORE_VERSION and SMOKE_PREVIOUS_VERSION are for proving the step against releases on npm (a core
+  // from npm instead of the tarball, one previous version for every package; smoke-packed.md).
+  const proofCore = process.env.SMOKE_CORE_VERSION
+  const proofPrevious = process.env.SMOKE_PREVIOUS_VERSION
+  const coreVersion = proofCore ?? readManifest('core').version
+  const readPrevious = ({ dir, name }) =>
+    proofPrevious ??
+    pickPreviousPatch(
+      readManifest(dir).version,
+      // npm writes its warnings to the same stream: read the quoted versions and nothing else.
+      (
+        readOutput(run('npm', ['view', name, 'versions', '--json']), `npm view ${name}`).match(
+          /"\d+\.\d+\.\d+[^"]*"/g
+        ) ?? []
+      ).map((quoted) => JSON.parse(quoted))
+    )
+  const previousCore = readPrevious(PACKAGES[0])
+  if (previousCore === undefined) {
+    console.log(
+      `skip ${coreVersion} is the first of its minor: it has no previous patch to run against, and a minor may change the internal entry of the core`
+    )
+  } else {
+    const installed = ['react', 'react-native', 'vue', 'cache', 'server']
+      .map((dir) => PACKAGES.find((entry) => entry.dir === dir))
+      .map((entry) => [entry.name, readPrevious(entry)])
+      .filter(([, version]) => version !== undefined)
+    const coreSource = proofCore ?? tarballUrl('@umber-style/core')
+    const peers = {
+      react: readVersion('react', 'devDependencies', 'react'),
+      'react-dom': readVersion('react', 'devDependencies', 'react-dom'),
+      vue: readVersion('vue', 'devDependencies', 'vue'),
+      'react-native': `file:${join(consumer, 'react-native-stub').replaceAll('\\', '/')}`,
+    }
+    const prepare = (folder, dependencies, overrides, script) => {
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(
+        join(folder, 'package.json'),
+        JSON.stringify(
+          { name: 'umber-smoke-previous', private: true, type: 'module', dependencies, overrides },
+          null,
+          2
+        )
+      )
+      writeFileSync(join(folder, 'check.mjs'), script)
+      return run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts'], { cwd: folder })
+    }
+    const verify = (installResult, folder, what) => {
+      const ran = installResult.isOk ? run('node', ['check.mjs'], { cwd: folder }) : installResult
+      check(ran.isOk, what)
+      if (!ran.isOk) console.error(ran.out)
+    }
+
+    // 6a. The previous patch of each binding, cache and server, on the packed core: each defines a styled
+    // component with its `styled` export and renders it on the server with its class.
+    const olderDir = join(work, 'older')
+    verify(
+      prepare(
+        olderDir,
+        { ...Object.fromEntries(installed), '@umber-style/core': coreSource, ...peers },
+        { '@umber-style/core': '$@umber-style/core' },
+        `import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+const has = ${JSON.stringify(installed.map(([name]) => name))}
+const expectClass = (html) => { if (!/class="[^"]*css-box-root-\\w+/.test(html)) throw new Error('no class in ' + html) }
+if (has.includes('@umber-style/react')) {
+  const { styled } = await import('@umber-style/react')
+  expectClass(renderToStaticMarkup(React.createElement(styled('div', { name: 'Box' })({ padding: 4 }), null, 'x')))
+}
+if (has.includes('@umber-style/vue')) {
+  const { styled } = await import('@umber-style/vue')
+  const Box = styled('div', { name: 'Box' })({ padding: 4 })
+  expectClass(await renderToString(createSSRApp({ render: () => h(Box, null, () => 'x') })))
+}
+if (has.includes('@umber-style/react-native')) {
+  const { styled } = await import('@umber-style/react-native')
+  const { View } = await import('react-native')
+  renderToStaticMarkup(React.createElement(styled(View, { name: 'Box' })({ padding: 4 })))
+}
+if (has.includes('@umber-style/cache') && has.includes('@umber-style/server') && has.includes('@umber-style/react')) {
+  const cache = (await import('@umber-style/cache')).default({ key: 'older' })
+  const page = (await import('@umber-style/react')).createStyle({}, { cache, hasServerStyleElements: false })
+  const Card = page.styled('div', { name: 'Card' })({ margin: 2 })
+  const tags = (await import('@umber-style/server/create-instance')).default(cache).renderStylesToString(renderToStaticMarkup(React.createElement(Card, null, 'x')))
+  if (!tags.includes('<style data-umber="older-global">')) throw new Error('no data-umber tags in ' + tags)
+}
+`
+      ),
+      olderDir,
+      `older patches (${installed.map(([name, version]) => `${name.replace('@umber-style/', '')} ${version}`).join(', ')}) on the core ${coreVersion}: a styled component is defined, renders on the server and gets its class`
+    )
+
+    // 6b. Two copies of the core in one app: a dependency pins the previous patch's core, the app uses the
+    // packed one. Both render, and the development warning of the second copy names both versions.
+    const twoDir = join(work, 'two-copies')
+    mkdirSync(join(twoDir, 'pinned'), { recursive: true })
+    writeFileSync(
+      join(twoDir, 'pinned', 'package.json'),
+      JSON.stringify({
+        name: 'pinned',
+        version: '1.0.0',
+        type: 'module',
+        main: 'index.js',
+        dependencies: { '@umber-style/core': previousCore },
+      })
+    )
+    writeFileSync(
+      join(twoDir, 'pinned', 'index.js'),
+      "import { createEngine } from '@umber-style/core'\nexport const engine = createEngine({ prefix: 'old' })\n"
+    )
+    verify(
+      prepare(
+        twoDir,
+        { pinned: 'file:pinned', '@umber-style/core': coreSource },
+        {},
+        `process.env.NODE_ENV = 'development'
+const warnings = []
+console.warn = (message) => warnings.push(message)
+const { engine: old } = await import('pinned')
+const { createEngine } = await import('@umber-style/core')
+const fresh = createEngine({ prefix: 'new' })
+const oldClass = old.css({ color: 'red' })
+const freshClass = fresh.css({ color: 'blue' })
+if (!old.cache.extract().css.includes('.' + oldClass + '{color:red;}')) throw new Error('no rule of the pinned copy')
+if (!fresh.cache.extract().css.includes('.' + freshClass + '{color:blue;}')) throw new Error('no rule of the app copy')
+const warning = warnings.find((message) => message.includes('@umber-style/core ${coreVersion} is loaded next to @umber-style/core ${previousCore}'))
+if (!warning) throw new Error('no warning naming both versions in ' + JSON.stringify(warnings))
+`
+      ),
+      twoDir,
+      `two copies of the core, ${previousCore} pinned by a dependency and ${coreVersion} in the app: both render, and the warning names both versions`
+    )
   }
 } finally {
   if (shouldKeep) console.log(`kept ${work}`)
