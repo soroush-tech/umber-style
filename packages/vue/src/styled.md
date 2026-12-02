@@ -62,6 +62,9 @@ component's tag and styles are used, not nested.
 - In the browser an element given a plain object in `style` holds that class (`ref` with a release function)
   so the class is removed when no element uses it; a server render keeps every class.
 - `inheritAttrs` is false: attributes are forwarded once, by hand.
+- The component is typed with `style` as a `StyleProp` and every other attribute `unknown`
+  (`StyledComponent` in `types.ts`); the run-time code is the same as before: a string in `style` still
+  throws.
 
 ## Decisions
 

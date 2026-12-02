@@ -116,8 +116,8 @@ export interface StyledOptions extends StylerOptions {
 }
 
 /**
- * `StyledOptions` whose `shouldForwardProp` is a type guard. A Vue styled component takes any attribute,
- * so it only types the guard; the attributes that are forwarded are the ones it names.
+ * `StyledOptions` whose `shouldForwardProp` is a type guard. A Vue styled component takes any attribute
+ * (`style` typed `StyleProp`), so it only types the guard; the attributes that are forwarded are the ones it names.
  */
 export interface FilteringStyledOptions<
   Props = Record<string, unknown>,
@@ -178,8 +178,12 @@ export type SheetStyleProp =
   | undefined
   | readonly SheetStyleProp[]
 
-/** A component that `styled` made: it takes any attribute, and keeps its styles for a component that wraps it. */
-export type StyledComponent = FunctionalComponent<Record<string, unknown>> & StyledStatics
+/**
+ * A component that `styled` made: it takes any attribute, with `style` typed `StyleProp`, and keeps its
+ * styles for a component that wraps it.
+ */
+export type StyledComponent = FunctionalComponent<Record<string, unknown> & { style?: StyleProp }> &
+  StyledStatics
 
 /**
  * What `styled(tag, options)` returns: it takes the styles and makes the component, or is used as a tag,

@@ -47,7 +47,9 @@ flowchart TD
 
 ## What it guarantees
 
-- A styled component takes any attribute (`FunctionalComponent<Record<string, unknown>>`).
+- A styled component takes any attribute, with `style` typed `StyleProp`
+  (`FunctionalComponent<Record<string, unknown> & { style?: StyleProp }>`): a string is a type error. Vue's
+  `CSSProperties` is not added to it, unlike React. Nothing changes at run time (#92).
 - `StyledStatics._styles` and `_tag` are what lets a styled component be flattened when styled again.
 - `Sheet.resolve` is the only run-time member of a sheet made from a function.
 - No run-time code is in the file: importing it adds nothing to a bundle.
@@ -56,7 +58,7 @@ flowchart TD
 
 - Every type of the core that the declarations of this package name is re-exported here (#108): a library that depends on the binding alone and hands an API on as a value gets declarations that name these types, and a package manager that lets a package see only what it lists cannot resolve them through `@umber-style/core`. TypeScript names a type through a re-export it can reach, so the binding is that path. `pnpm smoke:packed` lists what the built declarations name from the core and the entry does not export (`scripts/public-types.md`), and fails on one.
 - `FilteringStyledOptions` only types the guard of `shouldForwardProp`, since a Vue styled component takes any
-  attribute (the comment says so).
+  attribute but `style` (the comment says so).
 - `useThemeClass` and `useTheme` return `ComputedRef`s, called in `setup`.
 
 ## Limits

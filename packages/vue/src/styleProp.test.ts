@@ -53,6 +53,7 @@ describe('the style attribute of a styled component', () => {
       mount(() => h(View, { style: classes.container })).firstElementChild?.hasAttribute('style')
     ).toBe(false)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    // @ts-expect-error a string is not a StyleProp; it still throws at run time
     expect(() => mount(() => h(View, { style: 'width: 3px' }))).toThrow('cannot be merged')
     warn.mockRestore()
   })
