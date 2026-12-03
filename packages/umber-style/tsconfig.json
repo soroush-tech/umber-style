@@ -12,7 +12,14 @@
     "types": ["vitest/globals", "node"],
     "jsx": "react-jsx"
   },
-  "include": ["src", "../core/src", "../react/src", "../react-native/src", "../vue/src"],
+  "include": [
+    "src",
+    "readme-examples",
+    "../core/src",
+    "../react/src",
+    "../react-native/src",
+    "../vue/src"
+  ],
   "exclude": [
     // The tests of the other packages are compiled by their own packages.
     "../core/src/**/*.test.ts",

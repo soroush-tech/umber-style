@@ -145,6 +145,22 @@ const night = engine.themeClass(dark, 'dark')
 
 `button` is `umber-sarboa`. `light` is `umber-theme-jg3s2a umber-boundary umber-scheme-light`: put it on an element and every `var(--umber-...)` below it has a value. Put `night` there instead and the same `button` class turns dark.
 
+## The entries of `umber-style`
+
+<!-- readme:umber-style-api start -->
+
+| Entry                               | What it is                                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `umber-style`                       | The engine of `@umber-style/core`: `createEngine`, the cache, theme classes, the helpers of tokens                   |
+| `umber-style/react`                 | The React binding on the web, and the React Native binding under the `react-native` condition, with one set of types |
+| `umber-style/react/next`            | The registry of the Next.js App Router                                                                               |
+| `umber-style/react-native`          | The React Native binding                                                                                             |
+| `umber-style/react-native/animated` | The animated entry of the React Native binding                                                                       |
+| `umber-style/vue`                   | The Vue binding                                                                                                      |
+| `umber-style/testing`               | `resetForTests`                                                                                                      |
+
+<!-- readme:umber-style-api end -->
+
 ## Next
 
 - [How it works](how-it-works.md) explains what just happened.

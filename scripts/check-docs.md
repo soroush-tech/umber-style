@@ -4,7 +4,8 @@
 
 The `check:docs` script of the root `package.json`: lists the tracked and untracked-but-not-ignored
 Markdown files (`git ls-files --cached --others --exclude-standard`), runs `findReservedIds` over every
-one and `findDeadLinks` over those under `docs/`, prints one line for each problem and exits 1, or
+one and `findDeadLinks` over those under `docs/` and the `README.md` of each package (with the GitHub base
+of the repository, so its absolute links are checked as the files they name), prints one line for each problem and exits 1, or
 prints a count and exits 0.
 
 ## Why it exists

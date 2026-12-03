@@ -300,22 +300,31 @@ const { css } = createInstance(cache).extractCritical(html)
 
 ## Everything `@umber-style/css` exports
 
+<!-- readme:css-api start -->
+
 | Export                                                                   | What it is                                                                          |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `css`, `cx`, `keyframes`, `injectGlobal`                                 | Class names, merged class names, animation names, global rules: above               |
+| `css`, `cx`, `keyframes`, `injectGlobal`                                 | Class names, merged class names, animation names, global rules                      |
 | `cache`, `sheet`                                                         | The cache of the default instance (key `css`, no layers) and the sheet it writes to |
 | `flush`, `hydrate`                                                       | Empty the cache; mark rules as present                                              |
 | `getRegisteredStyles`, `merge`                                           | Read and merge the classes of a class string                                        |
 | `@umber-style/css/create-instance` (default export and `createInstance`) | `createInstance(options)`, a separate instance                                      |
 
+<!-- readme:css-api end -->
+
 Types: `CssFunction`, `CssInput`, `ClassNamesInput`, `KeyframesFunction`, `InjectGlobalFunction`, `InjectGlobalInput`, `CssInstance`, `InstanceOptions` and `SharedCache`, and the core's `CSSObject`, `Interpolation`, `Keyframes`, `SerializedStyles`, `Theme` and `UmberCache`, and `StyleTypeOptions`, the strict switch, re-exported so that a file needs one import (see [Typed styles](typed-styles.md)). `css` here returns a class name, a string, not the `SerializedStyles` that `css()` of a binding returns.
 
 ## Limits
+
+<!-- readme:css-limits start -->
 
 - There is no theme. A token reference, a `when()` key or a function of the theme does nothing here: use `styled` and the engine for them.
 - Whether a string given to `css` is CSS text or class names is decided by `:` and `{` alone. Text without either (a lone `color red`) is taken as class names, and a class name that holds `:` but was not made by this cache is taken as text. A string of CSS text is parsed again on each call; a tagged template is parsed once for its call site.
 - A function in a template throws; it is not called.
 - The default instance and an engine both default to the prefix `css`, and so to the same `<style data-style="css">` element. In a browser, a cache checks the options stamp that a server wrote on that element: on a page that a server rendered with an engine of the prefix `css`, importing `@umber-style/css` throws, because the options differ (the engine writes layers, this package does not). The same style also gives the same class name in both, with different rules. So the two must not share a prefix unless they share one cache: either give the engine its own prefix (`createEngine(theme, { prefix: 'app' })`), or make one cache and give it to both, as in [A shared cache](#a-shared-cache) (`createEngine(theme, { cache })` and `createInstance({ cache, sheet })`).
+
+<!-- readme:css-limits end -->
+
 - `hydrate` marks ids; it does not check that their rules are on the page.
 - `flush` cannot remove rules from a sheet that has no `remove` (they stay, and the new cache writes them again when they are used), nor the rules that a server sent in a style element. Each `flush` in a browser makes a new cache, which watches the head of the document for style elements as the first one did; the watch of the old one is not stopped.
 - The class of `cx` and `merge` is a new class; the classes merged into it stay in the sheet.

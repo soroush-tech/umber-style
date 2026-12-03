@@ -165,12 +165,18 @@ the fix turns out to move something that was being relied on.
   workspace and runs in CI.
 - **Generated config:** `.codecov.yml`, the "Affected area" lists of the issue forms and the allowlist
   of `label-area.yml` are written by `pnpm gen:publish-options` from the folders under `packages/`.
-  Run it after adding or removing a package; the pre-commit hook and CI run it with `--check`.
+  Run it after adding or removing a package; the pre-commit hook and CI run it with `--check`. The
+  generated regions of the package READMEs are written by `pnpm gen:readmes` (see "Documentation").
 - **Documentation:** all documentation lives in `docs/` at the repository root, organised by topic and
   written once for every platform: `docs/README.md` is the index. A feature's documentation goes
-  there, in the page for its topic - never in a package README, which stays a short stub (what the
-  package is, an install line, one import example, a link to `docs/`). Every code
-  example is verified against the code (compiled, run, or copied from a passing test), and every page
+  there, in the page for its topic. A package README is its page on npm: about 100 lines with what the
+  package is and why, the install line, an example for each platform it supports, its API at a glance,
+  its limits and links into `docs/`. It states nothing `docs/` does not: its code is copied from
+  regions of passing tests in `packages/umber-style/readme-examples/`, and its tables and limits from
+  sections or regions of `docs/`, by `pnpm gen:readmes` between `<!-- gen:readme -->` markers (the
+  pre-commit hook and CI run it with `--check`); the rest is a few hand-written lines. Its links are
+  absolute GitHub URLs (a relative link breaks on npm), and `pnpm check:docs` checks them. A change to a
+  README alone is not a change that needs a release. Every code example in `docs/` is verified against the code (compiled, run, or copied from a passing test), and every page
   with limits ends with a "Limits" section that says what is not checked or not observed. The pages
   follow the same rules as the code: no library names, ASCII punctuation only, no inline styles.
 - **Issue artifacts:** any epic, task, RFC, bug report, user story, feature request or

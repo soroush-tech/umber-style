@@ -162,6 +162,8 @@ const class1 = engine.css({ color: engine.refs.palette.primary }) // 'umber-n8nc
 
 Every value the entry exports is in this table, once (`index.test.ts` of the core compares the table with the entry).
 
+<!-- readme:core-api start -->
+
 | Export                                                              | What it is                                                                                                                                                                                           |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createEngine`, `createLazyEngine`, `NO_THEME_MESSAGE`              | The engine, the engine without a theme, and the error text of "no theme yet"                                                                                                                         |
@@ -181,6 +183,8 @@ Every value the entry exports is in this table, once (`index.test.ts` of the cor
 | `variable`, `fallback`, `val`, `asIs`                               | Mark an object of a theme with a token mode, for `defineTheme` to read: see [Tokens](tokens.md#definetheme-and-the-marks)                                                                            |
 | `keyframes`, `globalStyles`                                         | An animation's name and a handle of global styles: see [Animations and global styles](animations-and-global-styles.md)                                                                               |
 | `setNonceSource`                                                    | Register where the nonce of a request comes from, for the style elements of the server components build of React (see [Server rendering](server-rendering.md#content-security-policy))               |
+
+<!-- readme:core-api end -->
 
 `@umber-style/core/internal` is a second entry that holds what the bindings and the other packages of the family share with the engine (the parts of `styled`, of the providers, of theme conditions, of `useStyleValue` and of server rendering). It is not for apps, and it makes no promise of stability between releases.
 

@@ -4,7 +4,7 @@
 
 Runs two guards over the publishable packages (every folder of `packages/` whose `package.json` is not
 `private`). Guard 1: each has `packages/<dir>/release-notes/<version>.md` for its current version. Guard 2:
-a package with staged changes is ahead of the latest version on npm. It exits 1 on a failure of either
+a package with staged changes is ahead of the latest version on npm; a change to its `README.md` alone is not a change (`release-notes-check.mjs`, which has the tests), because the README is generated from `docs/` and is no reason to release. It exits 1 on a failure of either
 and 0 otherwise.
 
 ## Why it exists
@@ -67,4 +67,4 @@ exactly the release, which is what undoing an unreleased bump produces.
   path, so a merge there is not recognised.
 - Two prereleases of one core compare equal, so a bump from `1.0.0-alpha.1` to `1.0.0-alpha.2` counts as
   not ahead.
-- It has no test file.
+- It has no test file; the choice of the packages a list of files touches is in `release-notes-check.mjs`, which has one.

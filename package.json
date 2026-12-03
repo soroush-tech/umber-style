@@ -7,6 +7,7 @@
   "scripts": {
     "prepare": "husky",
     "gen:publish-options": "node scripts/gen-publish-options.mjs",
+    "gen:readmes": "node scripts/gen-readmes.mjs",
     "build": "pnpm --filter \"./packages/*\" build",
     "smoke:packed": "pnpm build && node scripts/smoke-packed.mjs",
     "check:release-notes": "node scripts/check-release-notes.mjs",

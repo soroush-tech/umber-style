@@ -44,7 +44,7 @@ body:
     attributes:
       label: Related page
       description: Provide the URL of the documentation page where you encountered the issue or have feedback.
-      placeholder: https://umber-style.soroush.design/
+      placeholder: https://github.com/soroush-tech/umber-style/blob/main/docs/README.md
     validations:
       required: true
   - type: dropdown

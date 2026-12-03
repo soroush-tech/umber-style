@@ -165,11 +165,29 @@ export function Screen() {
 
 Nothing changes: one class holds both directions, so a server render, prerendered or not, sends the same CSS for a right-to-left page as for a left-to-right one, and the hydration finds the same classes. Server components write through the default style, so they follow `configure({ plugins })` as client components do. `configure` is once for the program and its plugins are the default style's alone: `createCache`, `createStyle` and `createEngine` take none. The names of the plugins are part of the stamp of the options of the default style's cache, so a browser with other plugins than the server throws an error that names them.
 
+## What `@umber-style/rtl` exports
+
+<!-- readme:rtl-api start -->
+
+| Export                    | What it is                                                                                                                                                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rtl(options?)`           | The plugin of `configure({ plugins })`, one object for every binding: each declaration that has a side is written under `:dir(ltr)` as it is and under `:dir(rtl)` flipped. `options` are the switches that turn each kind of flip off |
+| `dir({ ltr, rtl })`       | A value of its own for each direction, written as given and never flipped; the plugin reads it                                                                                                                                         |
+| `RtlOptions`, `DirValues` | The types of the options of `rtl()` and of the argument of `dir()`                                                                                                                                                                     |
+| `Direction`               | Not in this package: `@umber-style/react`, `@umber-style/vue` and `@umber-style/react-native` export it                                                                                                                                |
+
+<!-- readme:rtl-api end -->
+
 ## Limits
+
+<!-- readme:rtl-limits start -->
 
 - `:dir()` is supported in every major browser from late 2023 (no version was checked here: see [Browser support](browser-support.md)). An older browser gets the left-to-right layout through the fallback, whatever `dir` says. A browser that knows neither `:dir()` nor `@supports selector()` gets neither the rules of a direction nor the fallback: no declaration with a side applies there.
 - One extra rule for each class that has a declaration with a side, and one for its fallback: a class with such declarations is four rules where it was one.
 - A declaration with a side has the specificity of two classes (`.class:dir(rtl)`): against a rule of your own CSS with the specificity of one class, in the same cascade layer, it wins where the plain declaration would have lost. The layers of the engine (`app-components`, `app-overrides`) order the engine's own classes as before.
+
+<!-- readme:rtl-limits end -->
+
 - There is no other escape for one declaration than `dir()`: an area that never flips sits in `Direction dir="ltr"`.
 - A value held in a theme token is not seen: the plugin is given `var(--shadow)`, not the shadow. Use `dir()` for a value that differs by direction.
 - The horizontal offset of a shadow is its first number or math function: an offset written as a bare `var()` is not recognised, and the next number is taken for it. Write it as `calc(var(--x))`.

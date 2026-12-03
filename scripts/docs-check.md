@@ -7,8 +7,11 @@ access. Two checks over the Markdown of the repository:
 
 - `findReservedIds(text)`: the node ids of each `mermaid` graph that are a reserved word of the graph
   syntax (`style`, `call`, `class`, `default`, `end`, `click`, `graph`), with their line.
-- `findDeadLinks(file, text, { resolve, readPage })`: the links of a page that point at a page that is not
-  there, or at a heading the page has no anchor for.
+- `findDeadLinks(file, text, { resolve, readPage, repoBase })`: the links of a page that point at a page that is not
+  there, or at a heading the page has no anchor for. A link that starts with `repoBase`
+  (`https://github.com/<owner>/<repo>/blob/main`) is read as the repository path that follows it: that is
+  how a package README links to the pages of the repository, by absolute URLs.
+- `readHeading` is exported too, for `readme-gen.mjs`, which reads the sections of a page with it.
 
 ## Why it exists
 

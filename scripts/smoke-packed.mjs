@@ -52,6 +52,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureReachable } from './client-size.mjs'
+import { readLinks } from './docs-check.mjs'
 import { pickPreviousPatch } from './previous-patch.mjs'
 import { findUnexportedCoreTypes } from './public-types.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
@@ -482,6 +483,13 @@ try {
     check(
       existsSync(join(root, 'LICENSE')) && existsSync(join(root, 'README.md')),
       `${name}: LICENSE and README.md are in the tarball`
+    )
+    // A relative link in a README breaks on npm, where the page is not in the repository.
+    check(
+      readLinks(readFileSync(join(root, 'README.md'), 'utf8')).every(
+        (target) => target.startsWith('#') || /^https?:/ //.test(target)
+      ),
+      `${name}: no relative link in its README`
     )
     check(
       !JSON.stringify(pkg.dependencies ?? {}).includes('workspace:') &&

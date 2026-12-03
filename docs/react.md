@@ -143,6 +143,8 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 
 ## What the binding exports
 
+<!-- readme:react-api start -->
+
 | Name                                                       | What it is                                                                             |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `createStyle(theme, options?)`                             | A new style for one theme: returns everything below, plus `engine` and `cache`         |
@@ -161,6 +163,8 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 | `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)    |
 | `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                       |
 | `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | The helpers of [Tokens](tokens.md)                                                     |
+
+<!-- readme:react-api end -->
 
 Types: `StyleOptions`, `DefaultStyleOptions`, `WrappedComponent`, `StyleWrapper`, `PropsTaking`, `StyledOptions`, `FilteringStyledOptions`, `StyledStatics`, `StyleProp`, `StyledComponent`, `Styled`, `CreateStyled`, `StyledCall`, `StyledFactory`, `StyledTags`, `PropsOf`, `CssFunction`, `SheetDefinition`, `ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`, `Style`, `WebStyle`, `ServerStyle`, `Theme` (the theme of the default style), `Interpolation`, and `ThemeInput` (the type of `theme`). The style types of the core are re-exported too: `CSSObject`, `SerializedStyles`, `Keyframes`, `UmberCache` and the others listed in [Typed styles](typed-styles.md).
 
@@ -293,17 +297,41 @@ Until the first `CacheProvider` renders, no component reads it. From then on eac
 
 The package has a second build for server components, picked by the `react-server` condition. It has `useTheme` too, a plain function there that returns the base theme, and `readTheme`, another name of it, and `withTheme` and `withStyle` over those plain functions; it has no `ThemeContext`, `ThemeScope` or `useThemeClass`. In a client component `useTheme()` gives the theme of the nearest provider, also of one that a server component rendered; in a server component it gives the base theme, the same in every render. A component that needs the nearest theme's values in a server tree is marked `'use client'`, its code unchanged. See [Server rendering](server-rendering.md#usetheme-one-name-one-rule).
 
+## What `@umber-style/styled` exports
+
+<!-- readme:styled-api start -->
+
+| Export                       | What it is                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `default`                    | The `styled` of the default style of `@umber-style/react`, for code that imports it that way |
+| `styled`                     | The same function by name, which a library that ships a CommonJS build imports               |
+| the `react-server` condition | The `styled` of the server components build                                                  |
+
+<!-- readme:styled-api end -->
+
 ## Limits
 
 - The context part of the binding is a client module (it has the `'use client'` directive). Whether a framework treats it as one was not checked.
 - `useTheme()` returns the real theme, merged: do not mutate it. With no provider and no base theme it returns an empty object.
 - The value of `ThemeContext` is `undefined` with no provider above, where `useTheme()` returns the base theme given to `createStyle(theme)` or `configure({ theme })` (`serverTheme` is the same theme everywhere: `configure({ serverTheme })`) (a theme that a provider gave the engine does not count), or an empty object. Every style of one prefix shares one `ThemeContext`, as it shares the marks of the providers: two styles with one prefix see each other's providers.
 - Below a provider of the server build, `useTheme()` reads the plain data of its theme only: a function or a class instance in that theme keeps the value of the theme above. See [Server rendering](server-rendering.md#what-crosses-to-the-browser).
+
+<!-- readme:react-limits start -->
+
 - Under a nested provider the DOM has one more element; a portal without `ThemeScope` sees the outer theme. See [Themes](themes.md).
 - In production a second `configure` call with options that really differ (two setup modules with two themes) is ignored with no warning: the first one wins. Only development warns, and only tests throw.
 - The default style is one for the program: two copies of the package in one app share it, as they share the contexts of each prefix and of `CacheProvider` (see [How it works](how-it-works.md#two-copies-in-one-program)). A copy of 0.1.0 shares nothing.
+
+<!-- readme:react-limits end -->
+
 - An element that is given a plain object in `style` renders a second child next to it in the browser, which renders nothing (a server renders an empty place there): the element's own state is kept when the object comes and goes (checked in jsdom), but the component's root is then a list.
 - Outside a `CacheProvider`, with `hasServerStyleElements` on (the default), each `ThemeProvider`, and each styled element with a component below it (or whose tag is a component), has a place in front of it for the style elements that a server render sends, which the browser renders empty: the root of each is a list (for a styled element, with an empty fragment in front, one more fiber), in an app that is never rendered on a server too. A styled element of a tag with only text, tags and styled elements of tags below it is alone in the browser, because no id below it can move. Turn the option off, or render under a `CacheProvider`, and every element is alone again. The element keeps its state when its place comes and goes (checked in jsdom).
 - The CommonJS build of a library is checked with the interop of Node written out in `scripts/smoke-packed.mjs` (the default is the whole `module.exports`, the names are read from it), on the packed tarballs; no bundler's own output was run.
 - `withTheme` and `withStyle` were tested with class and function components in jsdom, in a server render of the client build, and in the server components build with function components rendered by a test helper that calls them, not by React's server renderer. The type of a hoisted static is the component's own; a static that a library adds to a component at run time is kept, but not typed.
 - `apply`, `themeClass`, `when` and `whenScheme` are not hooks and do not see a `CacheProvider`: read a sheet with `useStyle` under the provider, so that `apply` writes its entries there. The server components build has no `CacheProvider`. The other limits of the provider are in [The cache and server packages](cache-and-server.md).
+
+<!-- readme:styled-limits start -->
+
+- `@umber-style/styled` is the `styled` of the default style, so its theme type is the `Theme` interface you declare, and `configure` of `@umber-style/react` sets it up. A bundler that compiles an import of a CommonJS build as Node's interop does gives the whole `module.exports` from the default import: import it by name there (see [A library that ships a CommonJS build](#a-library-that-ships-a-commonjs-build)).
+
+<!-- readme:styled-limits end -->

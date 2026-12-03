@@ -98,11 +98,33 @@ There is no theme context to export in Vue: the providers use `provide` and `inj
 
 `createSSRApp` and `renderToString` from `vue/server-renderer` work, and `createStyleTag(cache)` gives the CSS: see [Server rendering](server-rendering.md). There is no second build for Vue.
 
+## What the binding exports
+
+<!-- readme:vue-api start -->
+
+| Name                                                                     | What it is                                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `createStyle(theme, options?)`, `bindEngine(engine)`                     | A new style for one theme, or the same over an engine you made                       |
+| `configure(options)`, `getEngine()`                                      | The options and `serverTheme` of the default style, once for the program; its engine |
+| `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `apply`, `css`      | Styling, sheets and putting entries on elements                                      |
+| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass`, `themeClass` | The theme; `useTheme` is a computed ref                                              |
+| `Direction`, `CacheProvider`                                             | An area in one direction; a cache for a subtree                                      |
+| `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`              | Theme conditions, animations and global styles                                       |
+| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract`               | The helpers of tokens                                                                |
+| `@umber-style/vue/testing`                                               | `resetForTests`                                                                      |
+
+<!-- readme:vue-api end -->
+
 ## Limits
+
+<!-- readme:vue-limits start -->
 
 - Examples use render functions. A template of a single-file component that names styled components and providers is compiled with `vue/compiler-sfc` in `packages/vue/src/template.node.test.ts` and gives the class names of the same tree written with `h`; that test renders it on a server. The compiled template in a browser, and the other blocks of a single-file component (`<script setup>`, `<style>`), are not run in this repository.
 - The outermost provider and one with `isRoot` render their slot with no element. A `class` attribute given to them has no element to go to, and is dropped.
 - Whether a provider is the outermost one, and `isRoot`, are read once, in `setup`.
+
+<!-- readme:vue-limits end -->
+
 - Under a nested provider the DOM has one more element; teleported content without `ThemeScope` sees the outer theme. See [Themes](themes.md).
 - The Vue binding types one attribute of a styled component: `style`, as `StyleProp` (entries, handles, style objects, falsy values and lists of them). Every other attribute is `unknown`, and a function style receives the attributes as a `Record<string, unknown>`.
 - The types of `style` apply to `h()` and to TSX. A template is checked only by `vue-tsc`, which this repository does not run.

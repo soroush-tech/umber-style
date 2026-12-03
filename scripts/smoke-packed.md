@@ -53,7 +53,7 @@ flowchart TD
 
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
-`/src/` in the manifest; `LICENSE` and `README.md` present; no `workspace:` left; each sibling published
+`/src/` in the manifest; `LICENSE` and `README.md` present, and no relative link in the README (it would break on npm); no `workspace:` left; each sibling published
 as `^<its version>`, or as the exact version where the source has `workspace:*` (a prerelease); nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of

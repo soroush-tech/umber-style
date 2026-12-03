@@ -28,6 +28,19 @@ export default defineConfig({
   plugins: [platform],
   resolve: {
     alias: [
+      // The umbrella by its own name, as the readme examples import it: its entries are the sources.
+      {
+        find: /^umber-style$/,
+        replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+      },
+      {
+        find: /^umber-style\/vue$/,
+        replacement: fileURLToPath(new URL('./src/vue.ts', import.meta.url)),
+      },
+      {
+        find: /^umber-style\/react-native$/,
+        replacement: fileURLToPath(new URL('./src/react-native.ts', import.meta.url)),
+      },
       // The entry that the type tests import by its package name: at run time it is the web binding.
       {
         find: /^umber-style\/react$/,

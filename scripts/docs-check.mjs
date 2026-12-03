@@ -158,7 +158,7 @@ export function slugify(heading) {
 }
 
 /** The text of an ATX heading line (`## Title ##`), or null for any other line. */
-function readHeading(line) {
+export function readHeading(line) {
   let level = 0
   while (line[level] === '#') level += 1
   if (level === 0 || level > 6 || line[level] !== ' ') return null
@@ -215,16 +215,23 @@ const safeDecode = (value) => {
  * What is wrong with the links of the page at `file` (a repository path with `/`): one line for each
  * link to a page that does not exist, or to a heading that page has no anchor for. `resolve(from, to)`
  * gives the repository path of a link written in `from`; `readPage(path)` is the text of a page, or
- * null when there is none. Links to anything that is not Markdown are checked for existing only.
+ * null when there is none. Links to anything that is not Markdown are checked for existing only. With
+ * `repoBase` (`https://github.com/<owner>/<repo>/blob/main`) a link that starts with it is read as the
+ * repository path that follows it, which is how a package README links to the pages of the repository.
  */
-export function findDeadLinks(file, text, { resolve, readPage }) {
+export function findDeadLinks(file, text, { resolve, readPage, repoBase }) {
   const problems = []
+  const prefix = repoBase === undefined ? null : `${repoBase}/`
   for (const target of readLinks(text)) {
-    if (target === '' || isExternal(target)) continue
-    const hash = target.indexOf('#')
-    const path = hash === -1 ? target : target.slice(0, hash)
-    const anchor = hash === -1 ? '' : safeDecode(target.slice(hash + 1))
-    const destination = path === '' ? file : resolve(file, safeDecode(path))
+    const local = prefix !== null && target.startsWith(prefix) ? target.slice(prefix.length) : null
+    if (local === null && (target === '' || isExternal(target))) continue
+    const link = local ?? target
+    const hash = link.indexOf('#')
+    const path = hash === -1 ? link : link.slice(0, hash)
+    const anchor = hash === -1 ? '' : safeDecode(link.slice(hash + 1))
+    let destination = file
+    if (local !== null) destination = safeDecode(path)
+    else if (path !== '') destination = resolve(file, safeDecode(path))
     const page = destination === file ? text : readPage(destination)
     if (page === null) problems.push(`${file}: ${target} - no such page`)
     else if (anchor !== '' && destination.endsWith('.md') && !readAnchors(page).includes(anchor))
