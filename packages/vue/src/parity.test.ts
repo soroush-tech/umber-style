@@ -166,12 +166,12 @@ describe('styling a styled component', () => {
     const root = mount(() => h(Fancy, { tone: 'x', title: 't' }, () => 'hi'))
     expect(root.querySelectorAll('*')).toHaveLength(1)
     const button = root.querySelector('button') as HTMLElement
-    expect(button.className).toMatch(/^p-base-root-fancy-root-/)
+    expect(button.className).toMatch(/^p-fancy-root-/)
     expect(ruleOf(button.className)).toBe(`.${button.className}{color:red;margin:4px;}`)
     expect(button.hasAttribute('tone')).toBe(false)
     expect(button.getAttribute('title')).toBe('t')
     expect(Fancy._tag).toBe('button')
-    expect(Fancy._styles).toHaveLength(4)
+    expect(Fancy._styles).toHaveLength(3)
   })
 })
 

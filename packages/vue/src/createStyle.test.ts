@@ -120,7 +120,7 @@ describe('styled', () => {
     expect(wide.className).toMatch(/^typography-body v-Wide-[a-z0-9]+$/)
   })
 
-  it('labels the base and the props class of a wrapper of a styled component with the inner label and the label of the wrapper', () => {
+  it('labels the base and the props class of a wrapper of a styled component with the label of the wrapper alone', () => {
     const { styled } = setup()
     const Typography = styled('span', { label: 'Typography' })({ margin: 0 }, ({ variant }) => ({
       fontWeight: variant ? 700 : 400,
@@ -130,9 +130,22 @@ describe('styled', () => {
     const [typography, wrapper] = [...root.children].map((element) => element.className.split(' '))
     expect(typography[0]).toMatch(/^v-Typography-[a-z0-9]+$/)
     expect(wrapper).toEqual([
-      typography[0].replace('Typography', 'Typography-W'),
-      expect.stringMatching(/^v-Typography-W-[a-z0-9]+$/),
+      typography[0].replace('Typography', 'W'),
+      expect.stringMatching(/^v-W-[a-z0-9]+$/),
     ])
+  })
+
+  it('names a class for the last label of a three-deep chain, and for none when the extension has none', () => {
+    const { styled } = setup()
+    const Base = styled('span', { name: 'Base' })({ color: 'red' })
+    const Flat = styled(Base, { name: 'Flat' })({ margin: 0 })
+    const Tiny = styled(Flat, { name: 'Tiny' })({ padding: 1 })
+    const Plain = styled(Tiny)({ gap: 1 })
+    const root = mount(() => [h(Flat), h(Tiny), h(Plain)])
+    const [flat, tiny, plain] = [...root.children].map((element) => element.className)
+    expect(flat).toMatch(/^v-flat-root-[a-z0-9]+$/)
+    expect(tiny).toMatch(/^v-tiny-root-[a-z0-9]+$/)
+    expect(plain).toMatch(/^v-[a-z0-9]+$/)
   })
 
   it('joins the labels of a class given in class after the labels of the element', () => {

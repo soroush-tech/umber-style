@@ -98,10 +98,10 @@ describe('two copies of the core', () => {
       }
     )
     const outer = outerEngine.createStyler({ name: 'Outer' }, [{ margin: 1 }], inner.styles)
-    // The class of the props, which only the wrapper makes, carries the labels of both.
+    // The class of the props, which only the wrapper makes, carries the label of the wrapper alone.
     const [base, own] = outer.getClassName({ wide: true }).split(' ')
-    expect(base).toMatch(/^lab-inner-root-outer-root-\w+$/)
-    expect(own).toMatch(/^lab-inner-root-outer-root-\w+$/)
+    expect(base).toMatch(/^lab-outer-root-\w+$/)
+    expect(own).toMatch(/^lab-outer-root-\w+$/)
     expect(outerEngine.cache.extract().css).toBe(
       `.${base}{color:red;}.${own}{width:2px;margin:1px;}`
     )

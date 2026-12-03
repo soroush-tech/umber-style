@@ -4,7 +4,7 @@
 
 `createStylerFactory(context)` gives the `createStyler` of an engine. `createStyler(options, styles,
 inherited)` makes, for one styled component, its label (`name-slot`, or the given `label`), the style list
-(inherited, own label, styles), the labels of the whole chain, and the two functions a render uses:
+(inherited without its label, own label, styles), and the two functions a render uses:
 `getClassName(props, extra, theme)` and `getHeldClass(props, extra, theme)`.
 
 ## Why it exists
@@ -26,7 +26,7 @@ flowchart TD
   lead --> own["own classes: base class, then cssWith({ after: base }) of the props styles"]
   fixed --> own
   own --> over{"extras?"}
-  over -->|yes| ov["cssWith in the overrides layer, labelled with the chain"]
+  over -->|yes| ov["cssWith in the overrides layer, labelled with its own label"]
   over -->|no| outc["own"]
   ov --> outc2["own + overrides"]
 ```
@@ -61,6 +61,17 @@ plain style object (`isPlainStyle`), the override class (without layers, the one
   element in that render.
 
 ## Decisions
+
+- A class is named for the last label of a chain alone (0.11.1, #133): `styled(Base, { name: 'Flat' })` is
+  `flat-root-<hash>`, where it was `base-root-flat-root-<hash>`, and an extension with no label has none
+  (`<hash>`). The list that a component keeps (`_styles`) holds its own label only (`createStyleList` drops the
+  wrapped component's), so every class made from it, the base, the props class and the override class, carries
+  that one. The hash is the one of the rules, so it and the merged declarations, in order, are unchanged.
+  The class of a wrapped component without functions is still put in front of the base (`createBase`, from
+  `inherited` itself) when it is not the same class, so that `${Inner}` as a selector still matches. The
+  cost is one more rule of the same declarations for a wrapper whose label differs from the wrapped one's.
+  A static component over a static one has one class of its own, as before, so a wrapper that adds nothing
+  and has no label no longer carries the class that `${Inner}` selects.
 
 - A component's list is split by position into a base class (plain objects and functions that read only the
   theme, made once per view) and a props class (made for each render, written after the base). Reading is
