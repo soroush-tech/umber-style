@@ -210,6 +210,68 @@ describe('a cache with plugins', () => {
     expect(seen[0]).toEqual({ mark: 'side', values: { ltr: '2px', rtl: '4em' } })
   })
 
+  describe('a marked value with a handler', () => {
+    /** Writes a marked value `side` as the plugin `sides` does, and a marked value `same` as one plain declaration. */
+    const handler: CachePlugin = {
+      name: 'handler',
+      conditions: [':dir(ltr)', ':dir(rtl)'],
+      fallback: '@supports not selector(:dir(ltr))',
+      declaration(property, value) {
+        if (typeof value === 'string') return undefined
+        if (value.mark === 'same') return [property, value.values.value]
+        return value.mark === 'side' ? sides.declaration(property, value, '') : undefined
+      },
+    }
+    const side = (values: Record<string, string | number>) =>
+      markValue('side', values, handler) as never
+
+    it('is asked when no plugin is configured, and writes under conditions, with the fallback', () => {
+      expect(rulesOf([], { color: 'red', marginTop: side({ ltr: 2, rtl: 4 }) })).toEqual([
+        '.c{color:red;}',
+        '.c:dir(ltr){margin-top:2px;}',
+        '.c:dir(rtl){margin-top:4px;}',
+        '@supports not selector(:dir(ltr)){.c{margin-top:2px;}}',
+      ])
+    })
+
+    it('writes a plain declaration, and one for each property of the rule, with the fallback once', () => {
+      const same = markValue('same', { value: 3 }, handler) as never
+      expect(
+        rulesOf([], { left: same, marginTop: side({ ltr: 2 }), top: side({ ltr: 1 }) })
+      ).toEqual([
+        '.c{left:3px;}',
+        '.c:dir(ltr){margin-top:2px;top:1px;}',
+        '@supports not selector(:dir(ltr)){.c{margin-top:2px;top:1px;}}',
+      ])
+    })
+
+    it('writes in a nested selector, and when a plugin is configured that does not read the mark', () => {
+      expect(rulesOf([swap], { '&:hover': { marginTop: side({ rtl: 4 }) } })).toEqual([
+        '.c:hover:dir(rtl){margin-top:4px;}',
+      ])
+    })
+
+    it('is not asked when a plugin reads the mark', () => {
+      expect(rulesOf([sides], { marginTop: side({ ltr: 2, rtl: 4 }) })).toEqual([
+        '.c:dir(ltr){margin-top:2px;}',
+        '.c:dir(rtl){margin-top:4px;}',
+        '@supports not selector(:dir(ltr)){.c{margin-top:2px;}}',
+      ])
+    })
+
+    it('reports a value that its handler does not read either, and writes nothing', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const { cache, sheet } = setup([], { hasDevChecks: true })
+      const className = cache.css({
+        color: 'red',
+        marginTop: markValue('other', { a: 1 }, handler) as never,
+      })
+      expect(sheet.rules).toEqual([`.${cache.css({ color: 'red' })}{color:red;}`])
+      expect(String(error.mock.calls[0][0])).toContain(`"margin-top" in .${className}`)
+      error.mockRestore()
+    })
+  })
+
   describe('a marked value that no plugin reads, with the development checks', () => {
     const style = { marginTop: markValue('side', { ltr: 2 }) as never, color: 'red' }
 
@@ -236,14 +298,14 @@ describe('a cache with plugins', () => {
       ])
     })
 
-    it('reports it when a plugin is configured that does not read the mark, and says what dir needs', () => {
+    it('reports it when a plugin is configured that does not read the mark', () => {
       const { rules, messages } = run([swap], true, {
-        transform: markValue('dir', { ltr: 'none' }) as never,
+        transform: markValue('other', { ltr: 'none' }) as never,
         color: 'red',
       })
       expect(rules).toEqual(['.c{color:red;}'])
       expect(messages).toEqual([
-        '[u] "transform" in .c is a "dir" value that no plugin reads, so nothing is written for it. dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).',
+        '[u] "transform" in .c is a "other" value that no plugin reads, so nothing is written for it. No plugin in configure({ plugins }) reads it.',
       ])
     })
 

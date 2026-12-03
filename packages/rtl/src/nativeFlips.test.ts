@@ -1,4 +1,6 @@
+import type { MarkedValue } from '@umber-style/core'
 import { dir } from './dir'
+import { keep } from './keep'
 import { transformNativeStyle } from './nativeFlips'
 import { readSwitches } from './switches'
 
@@ -112,6 +114,40 @@ describe('transformNativeStyle', () => {
     expect(transformNativeStyle(style, 'rtl', ON)).toEqual({ marginTop: 4, marginLeft: 6, top: 1 })
     const given = { textAlign: dir({ ltr: 'left', rtl: 'left' }), shadowOffset: dir({ rtl: 1 }) }
     expect(transformNativeStyle(given, 'rtl', ON)).toEqual({ textAlign: 'left', shadowOffset: 1 })
+  })
+
+  it('writes the value of keep() in both directions, and never flips it', () => {
+    const style = { textAlign: keep('left'), shadowOffset: keep(1), top: 1 }
+    expect(transformNativeStyle(style, 'ltr', ON)).toEqual({
+      textAlign: 'left',
+      shadowOffset: 1,
+      top: 1,
+    })
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({
+      textAlign: 'left',
+      shadowOffset: 1,
+      top: 1,
+    })
+  })
+
+  it('gives the marked values their own native, which resolves them alone', () => {
+    const handlers = [dir({ rtl: 4 }), keep(0)].map((value) => {
+      const { handler } = value as unknown as MarkedValue
+      return handler as unknown as { native(style: object, context: { dir: 'rtl' }): object }
+    })
+    for (const handler of handlers) {
+      expect(handler.native({ top: dir({ rtl: 4 }), textAlign: 'left' }, { dir: 'rtl' })).toEqual({
+        top: 4,
+        textAlign: 'left',
+      })
+    }
+  })
+
+  it('resolves dir() and keep() and flips nothing with no switches', () => {
+    const style = { marginTop: dir({ rtl: 4 }), left: keep(0), textAlign: 'left' }
+    expect(transformNativeStyle(style, 'rtl')).toEqual({ marginTop: 4, left: 0, textAlign: 'left' })
+    const plain = { textAlign: 'left' }
+    expect(transformNativeStyle(plain, 'rtl')).toBe(plain)
   })
 
   it('does not take an object that only looks like dir() for it', () => {

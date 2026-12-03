@@ -63,8 +63,11 @@ rule alone; the rules of a nested key, a state or an at-rule have their own.
 - Nothing is written for a rule with no declarations: the own rule is omitted and an empty condition gives
   no rule.
 - No browser global is touched.
-- With no plugins, or plugins that put nothing under a condition, the rules are those of a style with no
-  plugin: the own rule, then the nested rules. Otherwise the rules of the conditions come right after the
+- With no plugins, or plugins and handlers that put nothing under a condition, the rules are those of a style
+  with no plugin: the own rule, then the nested rules. A handler of a marked value (`markedValue.ts`) that
+  wrote under a condition is treated as a plugin for the fallback: its `fallback` follows the rules of its
+  conditions, once. The map of the conditions of a rule is made for every rule that is not a step of an
+  animation, plugins or not, because a handler may need it. Otherwise the rules of the conditions come right after the
   own rule, in the order their first declaration came, and the fallback of each plugin after them: an
   at-rule (`@media`) around them wraps each one, as it wraps the own rule.
 

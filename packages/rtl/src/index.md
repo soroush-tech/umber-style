@@ -8,7 +8,7 @@ gives it each declaration it writes, as a property and a value; for a declaratio
 side, the plugin returns it twice: as it is written under `:dir(ltr)`, and written for the other side under
 `:dir(rtl)`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
 which the React Native binding calls (`nativeFlips.ts`), so the package knows no framework and has no peer: it depends on the core alone.
-`dir()` (`dir.ts`) is re-exported here, with its type `DirValues`. `RtlOptions` (`switches.ts`, with the
+`dir()` (`dir.ts`) is re-exported here, with its type `DirValues`, and `keep()` (`keep.ts`). `RtlOptions` (`switches.ts`, with the
 reading of the switches and the name of a plugin, which the React Native plugin shares) holds one boolean
 switch for each kind of rule.
 
@@ -87,7 +87,8 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
   (`&`) is skipped, so a rule is told once. Nothing is warned about in production (`NODE_ENV`), or where there
   is no `process`.
 - A `dir()` value is never flipped: each side is written as it is given, and a side left out writes
-  nothing.
+  nothing. A `keep()` value is not this plugin's: it answers `undefined`, and the handler that `keep()` carries
+  writes its one plain declaration, which is never flipped; the output is the same with `rtl()` and without it.
 - The same pair always gives the same answer: the cache calls a plugin more than once for a style.
 - A switch given as undefined keeps its default.
 

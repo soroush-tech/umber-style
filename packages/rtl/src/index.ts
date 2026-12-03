@@ -1,4 +1,5 @@
-import type { CachePlugin, MarkedValue, PluginDeclaration } from '@umber-style/core'
+import type { CachePlugin } from '@umber-style/core'
+import { LTR, RTL, toSides } from './dir'
 import { flipBackgroundPosition } from './background'
 import { flipCursor } from './cursor'
 import { flipEdge } from './edges'
@@ -14,12 +15,9 @@ import { transformNativeStyle, type NativeDirectionName } from './nativeFlips'
 import { createName, readSwitches, type RtlOptions } from './switches'
 
 export { dir, type DirValues } from './dir'
+export { keep } from './keep'
 export type { RtlOptions } from './switches'
 
-/** The condition of a declaration as it is written, for left to right. */
-const LTR = ':dir(ltr)'
-/** The condition of a declaration flipped, for right to left. */
-const RTL = ':dir(rtl)'
 /** A selector that already names a direction: `[dir="rtl"] .c`, `.c:dir(rtl)`. */
 const NAMES_DIRECTION = /\[dir|:dir\(/
 
@@ -120,15 +118,6 @@ const RULES = new Map<string, readonly [keyof RtlOptions, Flip]>([
   ['background-position-x', ['backgroundPosition', backgroundPosition]],
   ['cursor', ['cursor', flipValue(flipCursor)]],
 ])
-
-/** The declarations of a `dir()` value: each side it has, under its own condition, as it was given. */
-function toSides(property: string, value: MarkedValue<string>): PluginDeclaration[] {
-  const { ltr, rtl: right } = value.values
-  const sides: PluginDeclaration[] = []
-  if (ltr !== undefined) sides.push([property, ltr, LTR])
-  if (right !== undefined) sides.push([property, right, RTL])
-  return sides
-}
 
 /**
  * The plugin of the default style (`configure({ plugins: [rtl()] })`) that writes both directions of a

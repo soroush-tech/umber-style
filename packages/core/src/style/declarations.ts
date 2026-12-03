@@ -118,7 +118,9 @@ function toDeclaration(
   })
 }
 
-/** The declarations that the plugins make of a marked value, each of its values written as the text of `name`; nothing when no plugin reads it, which `context.reportUnread` is told. */
+const NO_PLUGINS: readonly CachePlugin[] = []
+
+/** The declarations that the plugins make of a marked value, each of its values written as the text of `name`; when no plugin reads it, those of its handler, and with none nothing, which `context.reportUnread` is told. */
 function toMarkedDeclarations(
   key: string,
   name: string,
@@ -133,13 +135,16 @@ function toMarkedDeclarations(
     values[variant] = toValue(key, name, each, selector, context)
   }
   const { reportUnread } = context
-  if (plugins === undefined) {
-    reportUnread?.(name, item.mark, selector)
-    return ''
-  }
   const unread =
     reportUnread && ((property: string, mark: string) => reportUnread(property, mark, selector))
-  const target = { plugins, selector, unread, condition: context.condition, conditional }
+  const target = {
+    plugins: plugins ?? NO_PLUGINS,
+    selector,
+    unread,
+    condition: context.condition,
+    conditional,
+    handler: item.handler,
+  }
   return applyPlugins(name, { mark: item.mark, values }, '', target)
 }
 

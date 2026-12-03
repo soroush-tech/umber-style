@@ -1,4 +1,5 @@
-import { useContext } from 'react'
+import { use, useContext } from 'react'
+import { isMarkedValue } from '@umber-style/core/internal'
 import type { NativeStyleObject } from '../native'
 import type { NativeDirection, NativePlugin } from '../types'
 import { DirectionContext } from './DirectionContext'
@@ -8,25 +9,67 @@ export function readNativePlugins(plugins: readonly NativePlugin[]): readonly Na
   return plugins.filter((plugin) => plugin.native !== undefined)
 }
 
+/** The handler of a marked value that resolves it for a direction (it has `native`), when no plugin does; undefined for a value with none. */
+export function readHandler(value: unknown): NativePlugin | undefined {
+  if (!isMarkedValue(value)) return undefined
+  const handler = value.handler as NativePlugin | undefined
+  return handler?.native === undefined ? undefined : handler
+}
+
+/** Whether `style` has a marked value at its top level that its own handler resolves. */
+export function hasHandledValue(style: object): boolean {
+  return Object.values(style).some((value) => readHandler(value) !== undefined)
+}
+
+/** Whether `style`, or a part of it (a condition, media, state or `native` part), has a marked value that its handler resolves. */
+export function holdsHandledValue(style: object): boolean {
+  return Object.values(style).some(
+    (value) =>
+      readHandler(value) !== undefined ||
+      (typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        holdsHandledValue(value))
+  )
+}
+
+/** `style` with each marked value that its handler resolves resolved for `dir`, the same object when none is. */
+function resolveHandled(style: NativeStyleObject, dir: NativeDirection): NativeStyleObject {
+  let result = style
+  for (const value of Object.values(style)) {
+    const handler = readHandler(value)
+    if (handler !== undefined)
+      result = (handler.native as NonNullable<NativePlugin['native']>)(result, { dir })
+  }
+  return result
+}
+
 /** The direction of the nearest provider. */
-function useDirection(): NativeDirection {
+export function useDirection(): NativeDirection {
   return useContext(DirectionContext)
 }
 
-/** What the reader gives, with no hook, when no plugin works on native styles. */
-function useNoDirection(): undefined {
-  return undefined
+/** Whether the entries of a sheet hold a value that its handler resolves, by the entries (held weakly). */
+const handledEntries = new WeakMap<object, boolean>()
+
+/** Remembers whether the styles an object sheet was made from hold a value that its handler resolves: reading its entries would register them all. */
+export function rememberHandled(sheet: object, styles: Record<string, object>): void {
+  handledEntries.set(sheet, Object.values(styles).some(holdsHandledValue))
 }
 
 /**
- * The hook that reads the direction for a render: one that reads `DirectionContext` when there are native
- * plugins, else one that reads nothing. It is chosen when the style is made, so a component calls the
- * context hook in every render or in none.
+ * The direction for the entries of a sheet when no plugin works on native styles: read only when an entry
+ * holds a marked value that its handler resolves (`dir()`), which `use` allows in any render.
  */
-export function createDirectionReader(
-  natives: readonly NativePlugin[]
-): () => NativeDirection | undefined {
-  return natives.length === 0 ? useNoDirection : useDirection
+export function useHandledDirection(
+  entries: Record<string, NativeStyleObject>
+): NativeDirection | undefined {
+  let isHandled = handledEntries.get(entries)
+  if (isHandled === undefined) {
+    isHandled = Object.values(entries).some(hasHandledValue)
+    handledEntries.set(entries, isHandled)
+  }
+  return isHandled ? use(DirectionContext) : undefined
 }
 
 /** What the plugins made of each style, by the plugin list, the style (held weakly) and the direction. */
@@ -41,7 +84,7 @@ export function applyPlugins(
   natives: readonly NativePlugin[],
   dir: NativeDirection | undefined
 ): NativeStyleObject {
-  if (dir === undefined) return style
+  if (dir === undefined || (natives.length === 0 && !hasHandledValue(style))) return style
   let byStyle = made.get(natives)
   if (byStyle === undefined) {
     byStyle = new WeakMap()
@@ -58,6 +101,7 @@ export function applyPlugins(
     for (const plugin of natives) {
       result = (plugin.native as NonNullable<NativePlugin['native']>)(result, { dir })
     }
+    result = resolveHandled(result, dir)
     byDir[dir] = result
   }
   return result

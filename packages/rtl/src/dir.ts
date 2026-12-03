@@ -1,4 +1,24 @@
-import { markValue } from '@umber-style/core'
+import {
+  type CachePlugin,
+  markValue,
+  type MarkedValue,
+  type PluginDeclaration,
+} from '@umber-style/core'
+import { transformNativeStyle } from './nativeFlips'
+
+/** The condition of a declaration as it is written, for left to right. */
+export const LTR = ':dir(ltr)'
+/** The condition of a declaration flipped, for right to left. */
+export const RTL = ':dir(rtl)'
+
+/**
+ * What writes a marked value of this package when no configured plugin reads it: on the web with
+ * `declaration`, on React Native with `native`, which the binding calls with the direction.
+ */
+export interface DirectionHandler extends CachePlugin {
+  /** The style with each `dir()` and `keep()` value in it resolved for the direction, and nothing else changed. */
+  native<S extends object>(style: S, context: { readonly dir: 'ltr' | 'rtl' }): S
+}
 
 /** The value of a property for each direction: either side may be left out. */
 export interface DirValues<T> {
@@ -8,16 +28,38 @@ export interface DirValues<T> {
   rtl?: T
 }
 
+/** The declarations of a `dir()` value: each side it has, under its own condition, as it was given. */
+export function toSides(property: string, value: MarkedValue<string>): PluginDeclaration[] {
+  const { ltr, rtl } = value.values
+  const sides: PluginDeclaration[] = []
+  if (ltr !== undefined) sides.push([property, ltr, LTR])
+  if (rtl !== undefined) sides.push([property, rtl, RTL])
+  return sides
+}
+
+/** What writes a `dir()` value when no plugin reads it: each side under its `:dir()`, or one plain declaration when both sides are the same. */
+const DIR_HANDLER: DirectionHandler = {
+  name: 'rtl-dir',
+  conditions: [LTR, RTL],
+  fallback: `@supports not selector(${LTR})`,
+  // It is asked for a `dir()` value alone: the core gives a handler the marked value it belongs to.
+  declaration(property, value) {
+    const sides = value as MarkedValue<string>
+    const { ltr, rtl } = sides.values
+    return ltr !== undefined && ltr === rtl ? [property, ltr] : toSides(property, sides)
+  },
+  native: (style, { dir }) => transformNativeStyle(style, dir),
+}
+
 /**
- * A value of a property for each direction (`marginTop: dir({ ltr: 2, rtl: 4 })`): with the plugin
- * `rtl()`, each side is written as it is given under its `:dir()`, and never flipped; a side that is left
- * out writes nothing for that direction. With no plugin that reads it, nothing is written, and in
- * development the engine reports it with `console.error`. Typed as the values it is given, so it goes
- * wherever they go.
+ * A value of a property for each direction (`marginTop: dir({ ltr: 2, rtl: 4 })`): each side is written as
+ * it is given under its `:dir()`, and never flipped; a side that is left out writes nothing for that
+ * direction. It is the same with the plugin `rtl()` and without it; with no plugin, sides that are equal
+ * are written as one plain declaration. Typed as the values it is given, so it goes wherever they go.
  */
 export function dir<T extends string | number>(values: DirValues<T>): T {
   const given: Record<string, T> = {}
   if (values.ltr !== undefined) given.ltr = values.ltr
   if (values.rtl !== undefined) given.rtl = values.rtl
-  return markValue('dir', given) as unknown as T
+  return markValue('dir', given, DIR_HANDLER) as unknown as T
 }

@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { markValue } from '@umber-style/core'
-import { dir, rtl } from '@umber-style/rtl'
+import { dir, keep, rtl } from '@umber-style/rtl'
 import { createDefaultStyle } from './style/defaultStyle'
 import { Direction } from './styled'
 
@@ -203,18 +203,124 @@ describe('rtl() on React Native', () => {
   })
 })
 
-describe('dir() on React Native with no plugin that reads it', () => {
+describe('dir() and keep() on React Native with no plugin', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
 
-  it('leaves it out of a styled component and reports it once with console.error, naming the key and the mark', () => {
+  it('picks the side of dir() from the nearest Direction, left to right with none, and reports nothing', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { styled } = createDefaultStyle()
     const { View, calls } = createStandIn()
     const Box = styled(View, { name: 'Box' })({
       marginTop: dir({ ltr: 2, rtl: 4 }),
+      marginLeft: dir({ rtl: 6 }),
+      padding: 1,
+    })
+    render(
+      <>
+        <Box />
+        <Direction dir="rtl">
+          <Box />
+        </Direction>
+      </>
+    )
+    expect(calls.map((call) => call.style)).toEqual([
+      [{ marginTop: 2, padding: 1 }],
+      [{ marginTop: 4, marginLeft: 6, padding: 1 }],
+    ])
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('follows the Direction when it changes', () => {
+    const { styled } = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({ marginTop: dir({ ltr: 2, rtl: 4 }) })
+    const tree = (value: 'ltr' | 'rtl') => (
+      <Direction dir={value}>
+        <Box />
+      </Direction>
+    )
+    const { rerender } = render(tree('ltr'))
+    rerender(tree('rtl'))
+    expect(calls.map((call) => call.style)).toEqual([[{ marginTop: 2 }], [{ marginTop: 4 }]])
+  })
+
+  it('resolves it in a part of the style, and in the result of a function style', () => {
+    const { styled } = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Part = styled(View)({ native: { marginTop: dir({ ltr: 2, rtl: 4 }) } } as never)
+    const Dynamic = styled(View)(() => ({ marginTop: dir({ ltr: 2, rtl: 4 }) }))
+    const Plain = styled(View)(() => ({ marginTop: 1 }))
+    render(
+      <Direction dir="rtl">
+        <Part />
+        <Dynamic />
+        <Plain />
+      </Direction>
+    )
+    render(<Dynamic />)
+    expect(calls.map((call) => call.style)).toEqual([
+      [{ marginTop: 4 }],
+      [{ marginTop: 4 }],
+      [{ marginTop: 1 }],
+      [{ marginTop: 2 }],
+    ])
+  })
+
+  it('gives the value of keep() as it is, in both directions', () => {
+    const { styled } = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({ left: keep(0), textAlign: keep('left'), top: 1 })
+    render(
+      <>
+        <Box />
+        <Direction dir="rtl">
+          <Box />
+        </Direction>
+      </>
+    )
+    const given = { left: 0, textAlign: 'left', top: 1 }
+    expect(calls.map((call) => call.style)).toEqual([[given], [given]])
+  })
+
+  it('resolves it in what useStyle returns, from an object sheet and from a function of the theme', () => {
+    const { useStyle, StyleSheet } = createDefaultStyle()
+    const sheet = StyleSheet.create({
+      title: { marginTop: dir({ ltr: 2, rtl: 4 }), left: keep(1) },
+      plain: { padding: 1 },
+    })
+    const themed = StyleSheet.create(() => ({ title: { marginTop: dir({ ltr: 2, rtl: 4 }) } }))
+    const plainSheet = StyleSheet.create({ plain: { padding: 1 } })
+    const seen: unknown[] = []
+    const Probe = () => {
+      seen.push(useStyle(sheet), useStyle(themed), useStyle(plainSheet))
+      return null
+    }
+    const { rerender } = render(
+      <Direction dir="rtl">
+        <Probe />
+      </Direction>
+    )
+    rerender(
+      <Direction dir="rtl">
+        <Probe />
+      </Direction>
+    )
+    expect(seen.slice(0, 3)).toEqual([
+      { title: { marginTop: 4, left: 1 }, plain: { padding: 1 } },
+      { title: { marginTop: 4 } },
+      { plain: { padding: 1 } },
+    ])
+  })
+
+  it('leaves out a marked value that nothing resolves, and reports it once with console.error', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { styled } = createDefaultStyle()
+    const { View, calls } = createStandIn()
+    const Box = styled(View, { name: 'Box' })({
+      marginTop: markValue('other', { a: 1 }) as never,
       padding: 1,
     })
     const { rerender } = render(<Box />)
@@ -222,55 +328,25 @@ describe('dir() on React Native with no plugin that reads it', () => {
     expect(calls.map((call) => call.style)).toEqual([[{ padding: 1 }], [{ padding: 1 }]])
     expect(error.mock.calls).toEqual([
       [
-        '@umber-style/react-native: Box: "marginTop" is a "dir" value that no plugin reads, so it is left out of the style. dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).',
+        '@umber-style/react-native: Box: "marginTop" is a "other" value that no plugin reads, so it is left out of the style. No plugin in configure({ plugins }) reads it.',
       ],
     ])
   })
 
-  it('leaves it out of what useStyle returns, and says what an unknown mark needs', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const { useStyle, StyleSheet } = createDefaultStyle()
-    const sheet = StyleSheet.create({
-      title: { marginTop: dir({ ltr: 2 }), top: markValue('other', { a: 1 }) as never },
-      plain: { padding: 1 },
-    })
-    const seen: unknown[] = []
-    const Probe = () => {
-      seen.push(useStyle(sheet))
-      return null
-    }
-    render(
-      <Direction dir="rtl">
-        <Probe />
-      </Direction>
-    )
-    expect(seen).toEqual([{ title: {}, plain: { padding: 1 } }])
-    expect(error.mock.calls.map((call) => String(call[0]).includes('"other"'))).toEqual([
-      false,
-      true,
-    ])
-    expect(String(error.mock.calls[1][0])).toContain(
-      'No plugin in configure({ plugins }) reads it.'
-    )
-  })
-
-  it('reports nothing with rtl(), which reads it', () => {
+  it('reads the same with rtl(), and reports nothing', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const read = setup()
-    const Read = read.styled(read.View)({ marginTop: dir({ ltr: 2, rtl: 4 }) })
+    const Read = read.styled(read.View)({ marginTop: dir({ ltr: 2, rtl: 4 }), left: keep(0) })
     render(<Read />)
-    expect(read.calls[0].style).toEqual([{ marginTop: 2 }])
-    expect(error).not.toHaveBeenCalled()
-  })
-
-  it('reports nothing in production, and still leaves it out', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    vi.stubEnv('NODE_ENV', 'production')
-    const { styled } = createDefaultStyle()
-    const { View, calls } = createStandIn()
-    const Quiet = styled(View, { name: 'Quiet' })({ marginBottom: dir({ ltr: 2 }) })
-    render(<Quiet />)
-    expect(calls[0].style).toEqual([{}])
+    render(
+      <Direction dir="rtl">
+        <Read />
+      </Direction>
+    )
+    expect(read.calls.map((call) => call.style)).toEqual([
+      [{ marginTop: 2, left: 0 }],
+      [{ marginTop: 4, left: 0 }],
+    ])
     expect(error).not.toHaveBeenCalled()
   })
 })

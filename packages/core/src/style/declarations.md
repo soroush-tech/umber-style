@@ -10,7 +10,7 @@ time needs its unit), or a length in `px` unless it is 0 or the property takes a
 a string goes through `repairValue` when value repair is on. With plugins (`CompileContext.plugins`, the
 default style's `configure({ plugins })`), each declaration goes through them once its property and its
 value are text (`plugins.ts`); a declaration they put under a condition goes to the `conditional` map of
-the rule; a marked value (`markedValue.ts`) has each of its values written as text and is given to them; and
+the rule; a marked value (`markedValue.ts`) has each of its values written as text and is given to them, and to its own handler when none of them reads it; and
 an `animation` that names an animation with another name under a condition is written once for each
 condition (`readAnimation`). It also declares `CompileContext`, the options the serializer reads, and
 `REPAIR_MEMO_LIMIT`.
@@ -46,7 +46,7 @@ flowchart TD
   pre -->|no| out["the declarations"]
   pf --> out
   item --> marked{"a marked value?"}
-  marked -->|yes| mv["each value as text, given to the plugins; nothing when no plugin reads it or there are none, and with the development checks that is reported"]
+  marked -->|yes| mv["each value as text, given to the plugins, then to its handler; nothing when none reads it, and with the development checks that is reported"]
   item --> anim{"readAnimation, and animation or animation-name?"}
   anim -->|"another name under a condition"| per["one declaration for each condition, through the plugins"]
   val --> one["toDeclaration"]
@@ -73,8 +73,9 @@ every report is still given. The text of a report (`owner`) is made only when a 
   author declared that form under either spelling (`vendorPrefixes.test.ts`). With plugins the prefixed
   forms are given to them before the standard one, so their conditional declarations keep that order too.
 - With no plugins in the context, each declaration is `property:value;`, the text it always was, and a
-  marked value writes nothing. With the development checks `reportUnread` is told of a marked value that no
-  plugin read (`createUnreadReporter`, `../dev/devChecks.ts`): `console.error`, once for each property of each rule.
+  marked value is written by its handler, or not at all when it has none. With the development checks
+  `reportUnread` is told of a marked value that no plugin and no handler wrote
+  (`createUnreadReporter`, `../dev/devChecks.ts`): `console.error`, once for each property of each rule.
 - Every declaration this file writes goes through the plugins: a value, each item of a list, the fallback
   and the mix of `alpha()`, and each prefixed form, of a property or of a value.
 

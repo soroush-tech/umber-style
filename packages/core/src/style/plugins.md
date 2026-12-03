@@ -23,8 +23,11 @@ class, each under a `:dir()` of the rule's selector.
   of the rule's selector (`:dir(rtl)`). It returns one, a list of them (an empty list writes nothing), or
   undefined to keep the declaration.
 - The value given to a plugin is the text of the declaration (`4px`), or a marked value
-  (`markedValue.ts`) with each of its values as text. A marked value that no plugin answers writes
-  nothing, and `unread` of the target (set only with the development checks) is told its property and mark.
+  (`markedValue.ts`) with each of its values as text. A marked value that no plugin answers is given to its
+  own `handler`, a `CachePlugin` of its own (`target.handler`): what it returns is written as a plugin's answer
+  would be, under the conditions it names, and its `fallback` is written like a plugin's. A marked value that
+  nobody answers writes nothing, and `unread` of the target (set only with the development checks) is told its
+  property and mark.
 - The third argument is the selector of the rule the declaration is written in, whole: `.c`, `[dir="rtl"] .c`,
   `.c:hover`, `html,body`, the offset of a step of an animation (`50%`), at any nesting. A class is compiled twice,
   once with `&` for its name and once with its own selector, so a plugin is given both. It is the rule's, not the
@@ -46,7 +49,8 @@ flowchart TD
   next --> last
   each --> last
   write --> marked{"a marked value?"}
-  marked -->|yes| none["nothing; the development report of an unread value"]
+  marked -->|"yes, with a handler"| handler["the handler answers it as the last plugin; its pairs are written"]
+  marked -->|"yes, none"| none["nothing; the development report of an unread value"]
   marked -->|no| cond{"a condition?"}
   cond -->|no| plain["property:value; in the rule"]
   cond -->|yes| mode{"target.condition set?"}
@@ -61,7 +65,8 @@ flowchart TD
 - Each plugin is given what the one before it returned, so plugins compose as two calls would.
 - A declaration with no condition is written in the rule where it was; one under a condition goes to the
   rule of that condition, which the serializer writes after the rule (`serialize.ts`).
-- With no plugin this file is never reached: the declarations are written as they always were.
+- With no plugin this file is reached only by a marked value that has a handler: every other declaration is
+  written as it always was.
 
 ## Decisions
 

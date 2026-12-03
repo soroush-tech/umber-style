@@ -75,16 +75,12 @@ export function warnAboutValues(style: Record<string, unknown>, name?: string): 
 
 /**
  * In development, reports with `console.error` (once for each message) a marked value (`dir()`) under `key`
- * that no plugin reads, so that it is left out of the style: the key, the mark, and for `dir` that it needs
- * `rtl()` in `configure({ plugins })`. `name` is the component or sheet entry, when it is known.
+ * that no plugin reads and no handler of its own resolves, so that it is left out of the style: the key and
+ * the mark. `name` is the component or sheet entry, when it is known.
  */
 export function warnAboutMarked(key: string, mark: string, name?: string): void {
   if (!isDevelopment()) return
-  const need =
-    mark === 'dir'
-      ? 'dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).'
-      : 'No plugin in configure({ plugins }) reads it.'
-  const message = `"${key}" is a "${mark}" value that no plugin reads, so it is left out of the style. ${need}`
+  const message = `"${key}" is a "${mark}" value that no plugin reads, so it is left out of the style. No plugin in configure({ plugins }) reads it.`
   const text = name === undefined ? message : `${name}: ${message}`
   if (warned.has(text)) return
   warned.add(text)
