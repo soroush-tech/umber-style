@@ -90,7 +90,7 @@ Why the second time and not the first: a first version remembered a style the fi
 
 ### When there is no memo even with the option on
 
-- **With the development checks on.** `hasDevChecks` is on by default when `process.env.NODE_ENV` is `development` and there is a `document`, so a development build in the browser has no memo; `hasDevChecks: true` turns them on, and the memo off, anywhere, a test run and a production build included. Every call is then checked, as before. A development server render, which has no `document`, has the memo unless `hasDevChecks: true` is given.
+- **With the development checks on.** `hasDevChecks` is on by default when `process.env.NODE_ENV` is `development`, so a development build, in the browser or on a server, has no memo; `hasDevChecks: true` turns them on, and the memo off, anywhere, a test run and a production build included. Every call is then checked, as before.
   (`packages/core/src/cache/cache.memo.test.ts`: "is not used with the development checks, which warn on every call as before".)
 
 ### With value repair

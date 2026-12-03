@@ -11,6 +11,7 @@ afterEach(() => {
   document.body.innerHTML = ''
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 /** Changes one declaration: a property that ends in `-left` ends in `-right`. */
@@ -307,6 +308,18 @@ describe('a cache with plugins', () => {
       expect(messages).toEqual([
         '[u] "transform" in .c is a "other" value that no plugin reads, so nothing is written for it. No plugin in configure({ plugins }) reads it.',
       ])
+    })
+
+    it('reports it in development with no page, as a server render has none, by default', () => {
+      vi.stubEnv('NODE_ENV', 'development')
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const { cache } = setup([])
+      expect(cache.hasDevChecks).toBe(true)
+      cache.css(style)
+      expect(error).toHaveBeenCalledTimes(1)
+      vi.stubEnv('NODE_ENV', 'production')
+      expect(setup([]).cache.hasDevChecks).toBe(false)
+      error.mockRestore()
     })
 
     it('reports nothing when a plugin reads it, and nothing without the development checks', () => {

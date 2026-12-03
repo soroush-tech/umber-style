@@ -271,6 +271,18 @@ describe('rtl in a rule whose selector names a direction', () => {
     ])
   })
 
+  it('warns only when a declaration under such a selector is changed by the plugin', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const plugin = rtl()
+    plugin.declaration('transform', 'scaleX(-1)', '[dir="rtl"] .c svg')
+    plugin.declaration('color', 'red', '[dir="rtl"] .c svg')
+    plugin.declaration('text-align', 'center', '[dir="rtl"] .c svg')
+    plugin.declaration('margin-top', dir({ ltr: 1, rtl: 2 }) as never, '[dir="rtl"] .c svg')
+    expect(warn).not.toHaveBeenCalled()
+    plugin.declaration('transform', 'translateX(2px)', '[dir="rtl"] .c svg')
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
   it('says nothing without such a selector, nor in production, nor where there is no process', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     makeEngine().css({ marginLeft: 1, '&:hover': { left: 1 } })

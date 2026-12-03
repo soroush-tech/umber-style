@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findVersionProblems, readCoreVersion, selectPublishable } from './versions-check.mjs'
+import {
+  findVersionProblems,
+  readCoreVersion,
+  selectPublishable,
+  writeCoreVersion,
+} from './versions-check.mjs'
 
 const source = "// c\nexport const CORE_VERSION = '1.2.0'\n"
 const family = () => [
@@ -9,6 +14,20 @@ const family = () => [
   { name: 'c', version: '1.2.0', devDependencies: { a: 'workspace:*', x: 'workspace:^' } },
   { name: 'p', version: '0.0.0', private: true, dependencies: { a: 'workspace:*' } },
 ]
+
+describe('writeCoreVersion', () => {
+  it('sets the version the declaration holds, and keeps the rest of the text', () => {
+    assert.equal(
+      writeCoreVersion(source, '1.2.0-alpha.3'),
+      "// c\nexport const CORE_VERSION = '1.2.0-alpha.3'\n"
+    )
+  })
+
+  it('gives undefined when the declaration is missing or not closed', () => {
+    assert.equal(writeCoreVersion('export const OTHER = 1', '2.0.0'), undefined)
+    assert.equal(writeCoreVersion("export const CORE_VERSION = '1.2.0", '2.0.0'), undefined)
+  })
+})
 
 describe('readCoreVersion', () => {
   it('reads the string CORE_VERSION is set to', () => {

@@ -1281,6 +1281,17 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
   writeFileSync(join(ts, 'entries.cts'), typed)
   writeFileSync(join(ts, 'server.ts'), server)
   writeFileSync(join(ts, 'strict.ts'), strict)
+  // The declarations of the core name no DOM global, so a project with no DOM lib (React Native) checks them (#130).
+  writeFileSync(
+    join(ts, 'nodom.ts'),
+    [
+      "import type * as core from '@umber-style/core'",
+      "import type * as internal from '@umber-style/core/internal'",
+      "import type * as testing from '@umber-style/core/testing'",
+      'export type Entries = [typeof core, typeof internal, typeof testing]',
+      '',
+    ].join('\n')
+  )
   writeFileSync(join(ts, 'library.cts'), library)
   mkdirSync(join(ts, 'bridge'))
   writeFileSync(join(ts, 'bridge', 'lib.d.ts'), bridgeLibrary)
@@ -1338,6 +1349,12 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
       },
       ['ts/server.ts'],
       'the react-server condition: useTheme and readTheme, and no ThemeContext',
+    ],
+    [
+      'tsconfig.nodom.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler', lib: ['ES2023'], types: [] },
+      ['ts/nodom.ts'],
+      'no DOM lib and skipLibCheck off: the declarations of the core name no DOM global',
     ],
     [
       'tsconfig.strict.json',

@@ -1,3 +1,4 @@
+import type { PageStyleElement } from '../domTypes'
 import type { Cache } from '../cache'
 import type { StyleObject } from '../style'
 
@@ -15,7 +16,7 @@ export interface UmberSheet {
    * The style elements that hold the rules of the cache, in document order: its own, and those on the
    * page with its key (`data-umber="<key> ..."`, `data-umber="<key>-global ..."`). None without a document.
    */
-  readonly tags: HTMLStyleElement[]
+  readonly tags: PageStyleElement[]
 }
 
 /**

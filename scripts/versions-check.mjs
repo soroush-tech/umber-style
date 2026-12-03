@@ -16,6 +16,17 @@ export function readCoreVersion(source) {
   return end === -1 ? undefined : source.slice(from, end)
 }
 
+/**
+ * `source` (the text of packages/core/src/state/sharedState.ts) with `CORE_VERSION` set to `version`.
+ * `undefined` when the declaration is not there, or its string is not closed.
+ */
+export function writeCoreVersion(source, version) {
+  const current = readCoreVersion(source)
+  if (current === undefined) return undefined
+  const from = source.indexOf(CORE_MARKER) + CORE_MARKER.length
+  return source.slice(0, from) + version + source.slice(from + current.length)
+}
+
 /** The packages whose `private` is not true, as the manifests give them. */
 export function selectPublishable(manifests) {
   return manifests.filter((manifest) => manifest.private !== true)

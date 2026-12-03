@@ -16,11 +16,14 @@
 //   `workspace:` range of its published dependency fields becomes `workspace:*`, which `pnpm publish`
 //   writes as the exact version (#106). A caret on a prerelease (`^0.9.1-alpha.0`) also takes the rcs
 //   of that version, from another channel. A stable run keeps `workspace:^`.
+// - The core also gets its `CORE_VERSION` set to its prerelease version (packages/core/src/state/sharedState.ts), so
+//   the two-copies warning names the version that is installed.
 // - A package.json that holds a prerelease is refused on every channel: the target is never a
 //   prerelease, so a prerelease can never end up on `latest` by being published as it is.
 // - `all` is every publishable package. --dry-run prints what would be published and changes no file.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { pinWorkspaceSiblings } from './exact-siblings.mjs'
+import { writeCoreVersion } from './versions-check.mjs'
 
 const CHANNELS = ['alpha', 'rc', 'stable']
 const REGISTRY = 'https://registry.npmjs.org'
@@ -85,10 +88,17 @@ const writeManifest = (entry) => {
   if (!isDryRun) writeFileSync(getPackageFile(entry.dir), `${JSON.stringify(entry.pkg, null, 2)}\n`)
 }
 
+// The core reports its own version (`CORE_VERSION`, the two-copies warning), so a prerelease writes it there too.
+const CORE_SOURCE = 'packages/core/src/state/sharedState.ts'
+
 const setVersion = (entry, version) => {
   console.error(`${entry.pkg.name}: ${entry.pkg.version} -> ${version}`)
   entry.pkg.version = version
   writeManifest(entry)
+  if (entry.pkg.name !== '@umber-style/core') return
+  const source = writeCoreVersion(readFileSync(CORE_SOURCE, 'utf8'), version)
+  if (source === undefined) fail(`CORE_VERSION is not declared in ${CORE_SOURCE}`)
+  if (!isDryRun) writeFileSync(CORE_SOURCE, source)
 }
 
 const requested = names.includes('all')

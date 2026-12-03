@@ -74,7 +74,8 @@ front of it, makes a class, answers for a prop of the platform) and checks the a
 condition scripts with `--conditions=react-server` and `--conditions=react-native`. Step 5 compiles
 `entries.ts`, `entries.mts` and `entries.cts` (bundler, node16), `library.cts` (node16: a CommonJS file
 that imports the default exports by name), `server.ts` (custom condition
-`react-server`), `strict.ts` (the strict switch of `StyleTypeOptions`) and `next.ts` (bundler: the props
+`react-server`), `strict.ts` (the strict switch of `StyleTypeOptions`), `nodom.ts` (a program with no DOM lib: the declarations of the core
+name no DOM global, #130) and `next.ts` (bundler: the props
 of `StyleRegistry` with a cache of `@umber-style/cache`, from the entry and from the umbrella) with
 `skipLibCheck` off. Each program that merges a module declaration has a tsconfig of its own, since a
 declaration is global to its program: `bridge/app.ts` (a library merges its registry into `Register`, the

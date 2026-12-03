@@ -1,3 +1,4 @@
+import type { PageParent } from '../domTypes'
 import { readName } from '../text'
 
 /** What `findMissingStyles` can find. */
@@ -197,7 +198,7 @@ function findRootProblems(
  * the list is empty.
  */
 export function findMissingStyles(
-  root?: ParentNode,
+  root?: PageParent,
   options: FindMissingStylesOptions = {}
 ): StyleProblem[] {
   if (typeof document === 'undefined') return []

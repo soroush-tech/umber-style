@@ -31,8 +31,8 @@ function isProduction(): boolean {
 }
 
 /**
- * In development, warns once for each selector that names a direction: with `rtl()` its rule is flipped
- * too. The selector of the compile that only names a class (`&`) is not the rule's, so it is not warned
+ * In development, warns once for each selector that names a direction, when a declaration under it is changed
+ * by `rtl()`: its rule is flipped too. The selector of the compile that only names a class (`&`) is not the rule's, so it is not warned
  * about; nothing is warned about in production.
  */
 function warnAboutDirection(selector: string, warned: Set<string>): void {
@@ -138,14 +138,16 @@ export function rtl(options: RtlOptions = {}): RtlPlugin {
     conditions: [LTR, RTL],
     fallback: `@supports not selector(${LTR})`,
     declaration(property, value, selector) {
-      warnAboutDirection(selector, warned)
       if (typeof value !== 'string')
         return value.mark === 'dir' ? toSides(property, value) : undefined
       const rule = RULES.get(property)
       const isRuled = rule !== undefined && switches[rule[0]]
       const [name, flipped] = isRuled ? rule[1](property, value) : [property, value]
       const text = switches.urls && flipped.includes('url(') ? flipUrls(flipped) : flipped
-      if (!isRuled && text === value) return undefined
+      // Only a declaration that the plugin changes is flipped, so only then is a direction in the selector a double flip.
+      const isChanged = name !== property || text !== value
+      if (isChanged) warnAboutDirection(selector, warned)
+      if (!isRuled && !isChanged) return undefined
       return [
         [property, value, LTR],
         [name, text, RTL],

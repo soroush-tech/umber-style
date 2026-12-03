@@ -73,7 +73,7 @@ entry. The list of copies is the entry `core.copies@1`, an array of version stri
   registry.
 - A warning names both versions when they differ, and says the copies "share the state that both versions
   store alike, and keep the rest apart".
-- `CORE_VERSION` is a literal in the file; a test (`records the version of this copy, which is that of the
+- `CORE_VERSION` is a literal in the file, which a prerelease run rewrites to the prerelease version in its checkout (`scripts/prerelease-versions.mjs`), so a prerelease names the version that is installed; a test (`records the version of this copy, which is that of the
   package`) checks it equals the version in `package.json`.
 
 ## Limits

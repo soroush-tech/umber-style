@@ -155,7 +155,7 @@ A test that documents behaviour the engine does not have yet is marked as a know
 
 ### The development checker
 
-With `hasDevChecks` (on in development where there is a `document`, see [Options](options.md)) the cache checks the page after start-up, when it inserts rules and when style elements arrive, throttled, and warns once for each message, with the prefix of the engine: `[umber] ...`. It reports:
+With `hasDevChecks` (on in development, see [Options](options.md); the checks of the page need a `document`, the others run in a server render too) the cache checks the page after start-up, when it inserts rules and when style elements arrive, throttled, and warns once for each message, with the prefix of the engine: `[umber] ...`. It reports:
 
 - An element with a class of the engine that no rule names (`findMissingStyles`).
 - A variable of the engine that a rule matching the element uses without a fallback, and that has no value on the element.
