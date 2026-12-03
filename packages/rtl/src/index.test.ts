@@ -7,9 +7,9 @@ function write(property: string, value: string, options?: RtlOptions): readonly 
     | readonly (readonly string[])[]
     | undefined
   if (result === undefined) return [property, value]
-  // The declaration as it is written goes under :dir(ltr), and its flipped form under :dir(rtl).
-  expect(result[0]).toEqual([property, value, ':dir(ltr)'])
-  expect(result[1][2]).toBe(':dir(rtl)')
+  // The declaration as it is written goes under :where(:dir(ltr)), and its flipped form under :where(:dir(rtl)).
+  expect(result[0]).toEqual([property, value, ':where(:dir(ltr))'])
+  expect(result[1][2]).toBe(':where(:dir(rtl))')
   return result[1].slice(0, 2)
 }
 
@@ -141,14 +141,14 @@ describe('rtl', () => {
     expect(
       plugin.declaration('margin-left', { mark: 'dir', values: { ltr: '2px', rtl: '4px' } }, '.c')
     ).toEqual([
-      ['margin-left', '2px', ':dir(ltr)'],
-      ['margin-left', '4px', ':dir(rtl)'],
+      ['margin-left', '2px', ':where(:dir(ltr))'],
+      ['margin-left', '4px', ':where(:dir(rtl))'],
     ])
     expect(
       plugin.declaration('margin-left', { mark: 'dir', values: { rtl: '2px' } }, '.c')
-    ).toEqual([['margin-left', '2px', ':dir(rtl)']])
+    ).toEqual([['margin-left', '2px', ':where(:dir(rtl))']])
     expect(plugin.declaration('float', { mark: 'dir', values: { ltr: 'left' } }, '.c')).toEqual([
-      ['float', 'left', ':dir(ltr)'],
+      ['float', 'left', ':where(:dir(ltr))'],
     ])
     expect(
       plugin.declaration('margin-left', { mark: 'other', values: { a: '1px' } }, '.c')
@@ -156,7 +156,7 @@ describe('rtl', () => {
   })
 
   it('puts its declarations under :dir(ltr) and :dir(rtl), with a fallback for a browser without :dir()', () => {
-    expect(rtl().conditions).toEqual([':dir(ltr)', ':dir(rtl)'])
+    expect(rtl().conditions).toEqual([':where(:dir(ltr))', ':where(:dir(rtl))'])
     expect(rtl().fallback).toBe('@supports not selector(:dir(ltr))')
   })
 
@@ -185,15 +185,54 @@ describe('rtl in the default style', () => {
     expect(engine.cache.extract().css).toBe(
       [
         `.${className}{padding-inline-start:2px;color:red;}`,
-        `.${className}:dir(ltr){margin-left:4px;margin-top:1px;}`,
-        `.${className}:dir(rtl){margin-right:4px;margin-top:3px;}`,
+        `.${className}:where(:dir(ltr)){margin-left:4px;margin-top:1px;}`,
+        `.${className}:where(:dir(rtl)){margin-right:4px;margin-top:3px;}`,
         `@supports not selector(:dir(ltr)){.${className}{margin-left:4px;margin-top:1px;}}`,
-        `.${className}:hover:dir(ltr){left:0;}`,
-        `.${className}:hover:dir(rtl){right:0;}`,
+        `.${className}:hover:where(:dir(ltr)){left:0;}`,
+        `.${className}:hover:where(:dir(rtl)){right:0;}`,
         `@supports not selector(:dir(ltr)){.${className}:hover{left:0;}}`,
       ].join('')
     )
     expect(engine.cache.fingerprint).toContain(';g=rtl')
+  })
+})
+
+describe('the condition of rtl() adds no specificity', () => {
+  it('writes each direction under :where(), after the pseudo-classes of the author and before a pseudo-element', () => {
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const className = engine.css({
+      '&:hover': { marginLeft: 1 },
+      '&::before': { left: 2 },
+      '& > *:first-of-type': { borderTopLeftRadius: 8 },
+    })
+    const css = engine.cache.extract().css
+    expect(css).toContain(`.${className}:hover:where(:dir(rtl)){margin-right:1px;}`)
+    expect(css).toContain(`.${className}:where(:dir(rtl))::before{right:2px;}`)
+    expect(css).toContain(
+      `.${className} > *:first-of-type:where(:dir(rtl)){border-top-right-radius:8px;}`
+    )
+    expect(css).not.toMatch(/:dir\((?:ltr|rtl)\)\{/)
+    expect(css).toContain('@supports not selector(:dir(ltr)){')
+  })
+
+  it('writes the animation of each direction under :where() too', () => {
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const slide = engine.keyframes({ from: { left: 0 }, to: { left: 10 } })
+    const className = engine.css({ animation: `${slide} 1s` })
+    const css = engine.cache.extract().css
+    expect(css).toContain(`.${className}:where(:dir(ltr)){animation:${slide} 1s;}`)
+    expect(css).toContain(`.${className}:where(:dir(rtl)){animation:${slide}-`)
+    expect(css).toContain(`@keyframes ${slide}-`)
   })
 })
 
@@ -237,11 +276,11 @@ describe('rtl in a rule whose selector names a direction', () => {
     })
     expect(engine.cache.extract().css).toBe(
       [
-        `[dir="rtl"] .${className}:dir(ltr){transform:translateX(50%);}`,
-        `[dir="rtl"] .${className}:dir(rtl){transform:translateX(-50%);}`,
+        `[dir="rtl"] .${className}:where(:dir(ltr)){transform:translateX(50%);}`,
+        `[dir="rtl"] .${className}:where(:dir(rtl)){transform:translateX(-50%);}`,
         `@supports not selector(:dir(ltr)){[dir="rtl"] .${className}{transform:translateX(50%);}}`,
-        `.${className}:dir(rtl):dir(ltr){left:1px;}`,
-        `.${className}:dir(rtl):dir(rtl){right:1px;}`,
+        `.${className}:dir(rtl):where(:dir(ltr)){left:1px;}`,
+        `.${className}:dir(rtl):where(:dir(rtl)){right:1px;}`,
         `@supports not selector(:dir(ltr)){.${className}:dir(rtl){left:1px;}}`,
       ].join('')
     )

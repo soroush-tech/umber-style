@@ -1,5 +1,5 @@
 import type { CachePlugin } from '@umber-style/core'
-import { LTR, RTL, toSides } from './dir'
+import { LTR, RTL, SUPPORTS_DIR, toSides } from './dir'
 import { flipBackgroundPosition } from './background'
 import { flipCursor } from './cursor'
 import { flipEdge } from './edges'
@@ -121,8 +121,8 @@ const RULES = new Map<string, readonly [keyof RtlOptions, Flip]>([
 
 /**
  * The plugin of the default style (`configure({ plugins: [rtl()] })`) that writes both directions of a
- * style in one class: a declaration that has a side is written as it is under `:dir(ltr)` and for the
- * other side under `:dir(rtl)` (`margin-left` is `margin-right`, never a logical property), and a value
+ * style in one class: a declaration that has a side is written as it is under `:where(:dir(ltr))` and for the
+ * other side under `:where(:dir(rtl))` (`margin-left` is `margin-right`, never a logical property), and a value
  * that names or measures a side is written for the other one; `@supports not selector(:dir(ltr))` gives
  * the left-to-right declarations to a browser without `:dir()`. A `dir()` value is written as it is given,
  * each side under its own condition. In development a rule whose selector names a direction (`[dir` or
@@ -136,7 +136,7 @@ export function rtl(options: RtlOptions = {}): RtlPlugin {
     name: createName('rtl', switches),
     native: (style, { dir }) => transformNativeStyle(style, dir, switches),
     conditions: [LTR, RTL],
-    fallback: `@supports not selector(${LTR})`,
+    fallback: `@supports not selector(${SUPPORTS_DIR})`,
     declaration(property, value, selector) {
       if (typeof value !== 'string')
         return value.mark === 'dir' ? toSides(property, value) : undefined

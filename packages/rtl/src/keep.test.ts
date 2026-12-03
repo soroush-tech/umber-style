@@ -32,7 +32,7 @@ describe('keep', () => {
   it('writes the same with rtl(), and is never flipped or put under a :dir()', () => {
     const style = { left: keep(0), borderRight: keep('2px solid red'), marginLeft: 4 }
     expect(write(style, [rtl()])).toBe(
-      '.c{left:0;border-right:2px solid red;}.c:dir(ltr){margin-left:4px;}.c:dir(rtl){margin-right:4px;}@supports not selector(:dir(ltr)){.c{margin-left:4px;}}'
+      '.c{left:0;border-right:2px solid red;}.c:where(:dir(ltr)){margin-left:4px;}.c:where(:dir(rtl)){margin-right:4px;}@supports not selector(:dir(ltr)){.c{margin-left:4px;}}'
     )
   })
 
@@ -44,7 +44,7 @@ describe('keep', () => {
 
   it('goes next to dir() in one rule', () => {
     expect(write({ left: keep(0), marginTop: dir({ ltr: 2, rtl: 4 }) }, [])).toBe(
-      '.c{left:0;}.c:dir(ltr){margin-top:2px;}.c:dir(rtl){margin-top:4px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
+      '.c{left:0;}.c:where(:dir(ltr)){margin-top:2px;}.c:where(:dir(rtl)){margin-top:4px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
     )
   })
 

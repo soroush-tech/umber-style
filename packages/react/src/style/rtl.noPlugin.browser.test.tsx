@@ -80,3 +80,23 @@ describe('keep() and dir() with no plugin, in a real browser', () => {
     expect(getComputedStyle(page.find('rtl')).marginRight).toBe('9px')
   })
 })
+
+describe('a dir() value with no plugin adds no specificity, in a real browser', () => {
+  it('lets a rule of the app with one class win in right to left, as in left to right', () => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <One data-testid="ltr" className="restyle" />
+        </Direction>
+        <Direction dir="rtl">
+          <One data-testid="rtl" className="restyle" />
+        </Direction>
+      </>
+    )
+    const element = document.createElement('style')
+    element.textContent = '@layer plain-components{.restyle{margin-right:2px}}'
+    document.head.appendChild(element)
+    expect(getComputedStyle(page.find('ltr')).marginRight).toBe('2px')
+    expect(getComputedStyle(page.find('rtl')).marginRight).toBe('2px')
+  })
+})

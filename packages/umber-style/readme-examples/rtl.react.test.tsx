@@ -25,7 +25,7 @@ function List() {
 
 // Both items have one class, which holds both directions.
 const html = renderToString(<List />)
-const expectedClass = 'app-item-root-1wrr0da'
+const expectedClass = 'app-item-root-kbbqj1'
 // readme end
 
 import { getEngine } from '@umber-style/react'
@@ -35,5 +35,5 @@ const rules = getEngine().cache.getRules(expectedClass).join('')
 
 it('gives both items the one class that holds both directions', () => {
   expect(html.split(expectedClass).length - 1).toBe(2)
-  expect(rules).toContain(':dir(rtl){margin-right:8px;text-align:right;margin-top:4px;}')
+  expect(rules).toContain(':where(:dir(rtl)){margin-right:8px;text-align:right;margin-top:4px;}')
 })
