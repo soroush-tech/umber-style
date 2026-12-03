@@ -1,4 +1,5 @@
-import type { CachePlugin, MarkedValue, PluginDeclaration } from '@umber-style/core'
+import type { CachePlugin } from '@umber-style/core'
+import { LTR, RTL, toSides } from './dir'
 import { flipBackgroundPosition } from './background'
 import { flipCursor } from './cursor'
 import { flipEdge } from './edges'
@@ -14,12 +15,9 @@ import { transformNativeStyle, type NativeDirectionName } from './nativeFlips'
 import { createName, readSwitches, type RtlOptions } from './switches'
 
 export { dir, type DirValues } from './dir'
+export { keep } from './keep'
 export type { RtlOptions } from './switches'
 
-/** The condition of a declaration as it is written, for left to right. */
-const LTR = ':dir(ltr)'
-/** The condition of a declaration flipped, for right to left. */
-const RTL = ':dir(rtl)'
 /** A selector that already names a direction: `[dir="rtl"] .c`, `.c:dir(rtl)`. */
 const NAMES_DIRECTION = /\[dir|:dir\(/
 
@@ -33,8 +31,8 @@ function isProduction(): boolean {
 }
 
 /**
- * In development, warns once for each selector that names a direction: with `rtl()` its rule is flipped
- * too. The selector of the compile that only names a class (`&`) is not the rule's, so it is not warned
+ * In development, warns once for each selector that names a direction, when a declaration under it is changed
+ * by `rtl()`: its rule is flipped too. The selector of the compile that only names a class (`&`) is not the rule's, so it is not warned
  * about; nothing is warned about in production.
  */
 function warnAboutDirection(selector: string, warned: Set<string>): void {
@@ -121,15 +119,6 @@ const RULES = new Map<string, readonly [keyof RtlOptions, Flip]>([
   ['cursor', ['cursor', flipValue(flipCursor)]],
 ])
 
-/** The declarations of a `dir()` value: each side it has, under its own condition, as it was given. */
-function toSides(property: string, value: MarkedValue<string>): PluginDeclaration[] {
-  const { ltr, rtl: right } = value.values
-  const sides: PluginDeclaration[] = []
-  if (ltr !== undefined) sides.push([property, ltr, LTR])
-  if (right !== undefined) sides.push([property, right, RTL])
-  return sides
-}
-
 /**
  * The plugin of the default style (`configure({ plugins: [rtl()] })`) that writes both directions of a
  * style in one class: a declaration that has a side is written as it is under `:dir(ltr)` and for the
@@ -149,14 +138,16 @@ export function rtl(options: RtlOptions = {}): RtlPlugin {
     conditions: [LTR, RTL],
     fallback: `@supports not selector(${LTR})`,
     declaration(property, value, selector) {
-      warnAboutDirection(selector, warned)
       if (typeof value !== 'string')
         return value.mark === 'dir' ? toSides(property, value) : undefined
       const rule = RULES.get(property)
       const isRuled = rule !== undefined && switches[rule[0]]
       const [name, flipped] = isRuled ? rule[1](property, value) : [property, value]
       const text = switches.urls && flipped.includes('url(') ? flipUrls(flipped) : flipped
-      if (!isRuled && text === value) return undefined
+      // Only a declaration that the plugin changes is flipped, so only then is a direction in the selector a double flip.
+      const isChanged = name !== property || text !== value
+      if (isChanged) warnAboutDirection(selector, warned)
+      if (!isRuled && !isChanged) return undefined
       return [
         [property, value, LTR],
         [name, text, RTL],

@@ -4,7 +4,9 @@
 
 `markValue(mark, values)` makes a value of a style that only plugins read: a name of its kind and one value
 for each of its variants (`markValue('dir', { ltr: 2, rtl: 4 })`). `isMarkedValue` tells one from any other
-value. `MarkedValue` is its type, and the type of what a plugin is given for it, with each value as text.
+value. `MarkedValue` is its type, and the type of what a plugin is given for it, with each value as text. A marked
+value may carry a `handler` (the third argument of `markValue`): a `CachePlugin` of its own that the core asks when no
+configured plugin read the mark, so that a package can give its values a meaning that works with no plugin.
 
 ## Why it exists
 
@@ -23,7 +25,9 @@ flowchart LR
   inStyle --> decl["declarations.ts: each value as text"]
   decl --> plugins["the plugins, as { mark, values }"]
   plugins --> none{"no plugin reads it?"}
-  none -->|yes| nothing["nothing is written for the property"]
+  none -->|yes| handler{"a handler?"}
+  handler -->|yes| written["its answer, as a plugin's"]
+  handler -->|no| nothing["nothing is written for the property"]
 ```
 
 ## What it guarantees
@@ -36,8 +40,12 @@ flowchart LR
 
 - The style types do not take a `MarkedValue`; a function that makes one for a property (`dir()`) types its
   result as the values it is given.
-- A marked value that no plugin reads writes nothing, and with the development checks is reported with `console.error`
-  (`createUnreadReporter`, `../dev/devChecks.ts`), naming the property and the mark. `markValue` has no default for
-  it: `dir()` belongs to the plugin `rtl()`, not to the core (#123).
-- React Native reads no plugin of the core: its binding removes a marked value itself, when no plugin has `native`
-  (`packages/react-native/src/styled/toNativeStyle.md`), and reports it.
+- A marked value that no plugin reads and that has no handler writes nothing, and with the development checks is
+  reported with `console.error` (`createUnreadReporter`, `../dev/devChecks.ts`), naming the property and the mark.
+  The core knows nothing of what a handler means: `dir()` and `keep()` of `@umber-style/rtl` carry theirs, so they
+  work with no `rtl()` (#129).
+- A handler is asked for a value of the marked value it belongs to, only; it is not run over the plugins' result
+  again. What it writes under a condition needs a rule: in a step of an animation, which holds no condition, it
+  is left out (a step holds no marked value, `keyframes` rejects it).
+- React Native reads no plugin of the core: its binding resolves a marked value whose handler has `native`, and
+  removes any other when no plugin has `native` (`packages/react-native/src/styled/toNativeStyle.md`), and reports it.

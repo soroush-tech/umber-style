@@ -65,8 +65,8 @@ export function createWarner(prefix: string): (key: string, message: string) => 
 
 /**
  * A function that reports, with `console.error`, a marked value that no plugin reads (so nothing is written
- * for it), once for each property of each rule: the property, the mark, and for `dir` that it needs
- * `rtl()` in `configure({ plugins })`.
+ * for it, and it has no handler that writes it), once for each property of each rule: the property and
+ * the mark.
  */
 export function createUnreadReporter(
   prefix: string
@@ -76,12 +76,8 @@ export function createUnreadReporter(
     const key = `${selector} ${property} ${mark}`
     if (reported.has(key)) return
     reported.add(key)
-    const need =
-      mark === 'dir'
-        ? ' dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).'
-        : ' No plugin in configure({ plugins }) reads it.'
     console.error(
-      `[${prefix}] "${property}" in ${selector} is a "${mark}" value that no plugin reads, so nothing is written for it.${need}`
+      `[${prefix}] "${property}" in ${selector} is a "${mark}" value that no plugin reads, so nothing is written for it. No plugin in configure({ plugins }) reads it.`
     )
   }
 }

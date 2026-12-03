@@ -227,6 +227,12 @@ jobs:
       - name: Check generated package config
         run: ${{ needs.prepare.outputs.runner }} run gen:publish-options --check
 
+      # Fail the build if the generated regions of a package README (its install line, its examples from
+      # packages/umber-style/readme-examples/, its tables and limits from docs/) are not what the tests and
+      # the pages say.
+      - name: Check package READMEs
+        run: ${{ needs.prepare.outputs.runner }} run gen:readmes --check
+
       # Fail the build on invisible characters, typographic punctuation or mojibake in any
       # tracked text file. ASCII punctuation is the house rule.
       - name: Check typography

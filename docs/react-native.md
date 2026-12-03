@@ -88,7 +88,7 @@ The base theme is the one you give with `configure({ serverTheme })` (the theme 
 
 ## Direction
 
-`<Direction dir="rtl">` renders its children in a `View` whose style is `{ direction: 'rtl' }` (or `'ltr'`): the platform lays that subtree out in that direction at once, with no `I18nManager` and no reload. `dir` is `'ltr'` or `'rtl'`. A `Direction` inside another sets its own subtree. It also gives the direction to the styled components and `useStyle` below it: they read it only when a plugin of `configure` has `native` (`rtl()` of `@umber-style/rtl` does), and with none a component reads no context. The context that carries it is the binding's own and is not exported (`packages/react-native/src/styled/Direction.test.tsx`). Without the plugin only the layout follows the direction; with it, transforms, shadow offsets and `textAlign` flip as well: see [Right to left](right-to-left.md#react-native), with the example and the table of what `Direction` does with and without the plugin.
+`<Direction dir="rtl">` renders its children in a `View` whose style is `{ direction: 'rtl' }` (or `'ltr'`): the platform lays that subtree out in that direction at once, with no `I18nManager` and no reload. `dir` is `'ltr'` or `'rtl'`. A `Direction` inside another sets its own subtree. It also gives the direction to the styled components and `useStyle` below it: they read it when a plugin of `configure` has `native` (`rtl()` of `@umber-style/rtl` does) or when their styles hold a `dir()` or `keep()` value of `@umber-style/rtl`, and a component whose styles hold none reads no context. The context that carries it is the binding's own and is not exported (`packages/react-native/src/styled/Direction.test.tsx`). Without the plugin the layout follows the direction and `dir()` takes the side of it; with it, transforms, shadow offsets and `textAlign` flip as well: see [Right to left](right-to-left.md#react-native), with the example and the table of what `Direction` does with and without the plugin.
 
 ## Style objects
 
@@ -595,12 +595,38 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 
 `CacheProvider` exists so that one source compiles for both platforms: it renders its children, and its `value` is not read.
 
+## What the binding exports
+
+<!-- readme:react-native-api start -->
+
+| Name                                                       | What it is                                                                                                |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `createStyle(theme, options?)`                             | A new style for one theme, with its own engine: returns everything below                                  |
+| `configure(options)`, `createDefaultStyle()`               | The options, plugins and `serverTheme` of the default style, once for the program                         |
+| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`         | Styling a component, sheets and putting entries on a component                                            |
+| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass` | The theme, with the real values                                                                           |
+| `withTheme`, `withStyle`, `useMediaQuery`                  | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean         |
+| `Direction`, `CacheProvider`                               | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms |
+| `when`, `whenScheme`, `state`                              | Keys for theme conditions and for interaction states                                                      |
+| `keyframes`, `globalStyles`, `Global`                      | Compile and do nothing on React Native                                                                    |
+| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | Arithmetic that returns numbers, and `alpha`                                                              |
+| `@umber-style/react-native/animated`                       | The `animated` option, which turns on animations over react-native-reanimated                             |
+| `@umber-style/react-native/testing`                        | `resetForTests`                                                                                           |
+
+<!-- readme:react-native-api end -->
+
 ## Limits
 
 - `useStyleValue` of the web bindings is not exported here: React Native has no CSS variable, and its form on the platform waits for the animations of the platform (a later task). See [Writing styles](writing-styles.md#a-value-that-changes-without-a-render).
+
+<!-- readme:react-native-limits start -->
+
 - **The React Native binding has run in a real app on iOS only:** an Expo example on an iPhone in Expo Go (a theme switch and a nested theme changing what is drawn, `pressed` and `disabled`, the animated entry with reduced motion); Android has not been observed. The tests alias the one import of the platform (`react-native`) to a stand-in whose `StyleSheet.create` returns its input and whose `Appearance` is a stub, and they use plain host components that record their props. The styles were compiled against the real `react-native` types.
 - Because of that, `StyleSheet.create` returning ids and the platform's own handling of an unknown key were not exercised. The events of `Dimensions`, `Appearance` and `AccessibilityInfo` were sent by stand-ins: a rotation and a window resize on a device were not observed.
 - The color scheme of the platform is read when a component renders. A change of the system setting renders again the components that read it through `prefers-color-scheme` or a `whenScheme()` key that no provider decides; a style function that reads `Appearance` itself is not rendered again.
+
+<!-- readme:react-native-limits end -->
+
 - That `withStyle` follows a rotation and the color scheme was checked with the stand-ins of `Dimensions` and `Appearance`, not on a device.
 - A styled component whose `style` switches between holding a handle and not mounts its element again: the inner component that resolves handles comes and goes. A handle inside a function `style` (a `Pressable`) is not seen. That a handle follows a rotation was checked with the stand-in of `Dimensions`, not on a device.
 - Sheets made from a function are registered once for each theme object, kept in a `WeakMap`, so they are released with the theme object. A theme object that is re-created on every render registers a new sheet every time.

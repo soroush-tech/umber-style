@@ -5,13 +5,31 @@ import type { TokenMode } from './tokens'
 export type CurrentMode = 'variable' | 'fallback' | 'val' | 'asIs'
 
 /**
- * What a mark adds to the type of the object it marks: an optional member under the symbol the mark is
- * kept under, which holds the mode. The type `ThemeRefs` reads it; there is no such member at run time
- * once `defineTheme` has read the mark, and it is not exported from a package.
+ * What a mark adds to the type of the object it marks: an index signature under `symbol` that holds the
+ * mode. Only the type of `defineTheme` reads it, to write the marks into `$modes` and to drop the brand;
+ * `ThemeRefs` reads `$modes` alone. There is no such member at run time once `defineTheme` has read the
+ * mark, and it is not exported from a package.
  */
 export interface ModeMarked<M extends CurrentMode> {
   readonly [mark: symbol]: M
 }
+
+/** The mode of the mark that the type of `Node` carries (`ModeMarked`), or never. */
+export type MarkOf<Node> = symbol extends keyof Node
+  ? Node extends ModeMarked<infer Mode>
+    ? Mode
+    : never
+  : never
+
+/** A value of type `Plain` that carries the mark of mode `M`: what a mark gives back. */
+type Marked<Plain, M extends CurrentMode> = Plain & ModeMarked<M>
+
+/** `Node` without the brand of its mark: the type the mark was given. */
+export type Unmark<Node> = [MarkOf<Node>] extends [never]
+  ? Node
+  : Node extends Marked<infer Plain, MarkOf<Node>>
+    ? Plain
+    : Node
 
 /** The key of a theme that holds its token modes, by dotted path: reserved, never a token. */
 export const MODES_KEY = '$modes'

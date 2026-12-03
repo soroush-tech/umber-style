@@ -143,11 +143,30 @@ Each answer is kept by name after the first call, so a name is looked up once; t
 
 The React entry is true for every name that the predicate apps use today is true for, with no exception: a comparison over 11644 names (every name either list knows, every key of the three platforms' types, and 10027 generated names: camelCase and kebab-case words, the prefixes in several cases, `on` with every ASCII character, random names) found none that it accepts and the entry refuses. The entry is also true for 45 names that the other predicate does not know: newer attributes (`blocking`, `closedBy`, `command`, `commandFor`, `shadowRootMode`, `writingSuggestions`), React's `precedence`, legacy table and frame attributes (`align`, `valign`, `bgcolor`, `border`, `frame`, `rules`), `part` and `exportparts`, and the attributes of the `webview` element that React's types declare (`nodeintegration`, `webpreferences`, `partition`). A string tag that forwards one of them now writes it to the element.
 
+## What the package exports
+
+<!-- readme:prop-filters-api start -->
+
+| Entry                                     | What it is                                                                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `@umber-style/is-prop-valid/react`        | `isPropValid(name)`, the default export and a named export: whether a prop is one that an element takes, under React's names |
+| `@umber-style/is-prop-valid/vue`          | The same, under Vue's names                                                                                                  |
+| `@umber-style/is-prop-valid/react-native` | The same, for the props of the built-in components of React Native                                                           |
+
+<!-- readme:prop-filters-api end -->
+
+The package has no root entry: its bare name does not resolve, and it depends on nothing, not even the core.
+
 ## Limits
 
+<!-- readme:prop-filters-limits start -->
+
 - The lists follow the versions they were read from: `@types/react` 19.3.0 for `/react`, `vue` 3.5.45 (`@vue/runtime-dom`) for `/vue`, `react-native` 0.88.1 for `/react-native`, with the DOM properties of the `lib.dom.d.ts` of TypeScript 6.0.3. An attribute added after them is false until the list is updated. The tests compare each list with the installed type definitions both ways, so an update of those definitions names what changed.
-- `/react-native` knows the built-in components listed above only. `TouchableNativeFeedback` and `InputAccessoryView` are not in it (their own props, such as `background` and `useForeground`, are false), and a native component that is not built in (from a library or your own native module) takes the props it declares, which the entry does not know: give that component a filter of its own.
+- `/react-native` knows only the built-in components that [React Native](#react-native) lists. `TouchableNativeFeedback` and `InputAccessoryView` are not in it (their own props, such as `background` and `useForeground`, are false), and a native component that is not built in (from a library or your own native module) takes the props it declares, which the entry does not know: give that component a filter of its own.
 - `/react-native` is the union of the props of every built-in component: a prop of one (`numberOfLines` of `Text`) is true for all of them (`View`).
+
+<!-- readme:prop-filters-limits end -->
+
 - `/vue` is checked against Vue's types and the HTML and SVG names; no test renders every name in a browser. It does not accept the camelCase forms that the browser lower-cases (`autoPlay` on an HTML element works in Vue, and is false here), and it does not accept `x-*`.
 - None of the entries knows which element a prop goes to: `size` is true for a `div` too.
 - The comparison with the predicate apps use today was a one-off run outside the repository; no test of the repository runs it again.

@@ -45,14 +45,15 @@ flowchart TD
   s4 --> s5["5: tsc on one tsconfig for each program"]
   s5 --> s5b["5b: the register chain: build the styling and design layers, put them in node_modules, tsc the app twice"]
   s5b --> s5c["5c: a library of inferred types, installed by pnpm from the tarballs: tsc, its declarations name the binding and not the core"]
-  s5c --> end1{"any FAIL?"}
+  s5c --> s6["6: the previous patch of the same minor: none (x.y.0) skips; else its bindings, cache and server on the packed core, and two copies of the core in one app"]
+  s6 --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]
 ```
 
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
-`/src/` in the manifest; `LICENSE` and `README.md` present; no `workspace:` left; each sibling published
+`/src/` in the manifest; `LICENSE` and `README.md` present, and no relative link in the README (it would break on npm); no `workspace:` left; each sibling published
 as `^<its version>`, or as the exact version where the source has `workspace:*` (a prerelease); nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
@@ -73,7 +74,8 @@ front of it, makes a class, answers for a prop of the platform) and checks the a
 condition scripts with `--conditions=react-server` and `--conditions=react-native`. Step 5 compiles
 `entries.ts`, `entries.mts` and `entries.cts` (bundler, node16), `library.cts` (node16: a CommonJS file
 that imports the default exports by name), `server.ts` (custom condition
-`react-server`), `strict.ts` (the strict switch of `StyleTypeOptions`) and `next.ts` (bundler: the props
+`react-server`), `strict.ts` (the strict switch of `StyleTypeOptions`), `nodom.ts` (a program with no DOM lib: the declarations of the core
+name no DOM global, #130) and `next.ts` (bundler: the props
 of `StyleRegistry` with a cache of `@umber-style/cache`, from the entry and from the umbrella) with
 `skipLibCheck` off. Each program that merges a module declaration has a tsconfig of its own, since a
 declaration is global to its program: `bridge/app.ts` (a library merges its registry into `Register`, the
@@ -94,7 +96,7 @@ that does not build fails its check and the app is not compiled. Step 5c copies 
 (a library that depends on the React binding alone and leaves `createCache(...)` and a `css` result to inference)
 into a folder of its own, installs it with `pnpm` (the binding from its tarball, every other package of the
 family overridden to its tarball), builds its declarations with `skipLibCheck` off and fails when they name
-`@umber-style/core` or do not name the binding (#111). Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
+`@umber-style/core` or do not name the binding (#111). Step 6 (#116) asks npm for the versions of each of `react`, `react-native`, `vue`, `cache` and `server` and takes the previous patch of the same minor (`previous-patch.mjs`). With none for the core (`x.y.0`) it prints a `skip` line saying why: a minor may change the internal entry of the core. Otherwise 6a installs those previous patches from npm next to the packed core, forced over every sibling's range by npm `overrides` (which is what a fresh install of an older patch gets, the newest core of its minor), and checks that the `styled` export of each is defined and that the React and Vue ones render on the server with their class (`css-box-root-...`), the React Native one renders over the stand-in, and the previous `cache` and `server` put a page's `<style data-umber>` tags in front of a React render. 6b makes an app that uses the packed core and depends on a local package that pins the previous patch's core exactly (so npm nests a second copy): both engines render their rules, and, with `NODE_ENV=development`, the warning of the core names both versions. A patch that changes the internal entry in a way an older binding does not take fails 6a at import (0.9.3 did: `createLazyStyled` read `definition.options` of an argument 0.9.2 passed as a target). Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
 the stand-in of `next`, and requires `umber-style/react/next` for the same component; neither is
 imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
 
@@ -119,6 +121,8 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
   with versions npm does not hold yet, resolve to the files.
 
 ## What it guarantees
+
+- A patch only adds to the internal entry of the core: every binding of the same minor at or below it, installed fresh, still works on it.
 
 - It tests what npm would hand out: the packed tarball, installed in a folder with no link to the
   workspace.
@@ -148,6 +152,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - Versions of `react`, `react-dom`, `vue`, `typescript` and the types are read from the devDependencies of
   the workspace packages, so the consumer uses the same ones.
 
+- The proof of step 6 is two environment variables, for this check only: `SMOKE_CORE_VERSION` takes the core from npm at that version instead of the tarball, and `SMOKE_PREVIOUS_VERSION` makes it the previous version of every package. With them set the step never skips. `SMOKE_CORE_VERSION=0.9.3 SMOKE_PREVIOUS_VERSION=0.9.2 node scripts/smoke-packed.mjs` fails 6a with `TypeError: Cannot read properties of undefined (reading 'options')` (0.9.2 bindings on the 0.9.3 core), and `SMOKE_CORE_VERSION=0.10.1 SMOKE_PREVIOUS_VERSION=0.10.0` passes, as 0.10.1 was checked compatible. The rest of the script runs as usual over the packed tarballs.
 - The interop of step 3b is written out in the script rather than produced by a bundler, so the
   consumer installs no bundler; it is the Node mode of the helper, the one a `"type": "module"` package
   gets.
@@ -157,7 +162,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - It needs the network (npm install) and a prior `pnpm build`.
 - The React Native binding runs only against the stand-in, and the animated entry only against a stand-in of
   the animation library with its four functions: what the library does with the style is not checked here.
-- It has no test file.
+- It has no test file; the choice of the previous patch is `previous-patch.mjs`, tested in `previous-patch.test.mjs`. Step 6 needs npm to list the packages, and only checks the first server render of a styled component and the warning, not every API: a break outside `styled` of a binding is not seen.
 - The register chain is compiled from a flat npm install, where a library resolves every package, so
   TypeScript names the core in the declarations of its layers there (they would build with no dependency
   on it, but they do not prove it). The strict resolution is proven by the workspace typecheck: the layers

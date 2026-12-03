@@ -1,3 +1,4 @@
+import type { PageNode } from '../domTypes'
 import type { CacheOptions, Sheet } from '../cacheTypes'
 import { isProduction, warnRenamedOption } from '../dev'
 import { readSharedState } from '../state'
@@ -200,7 +201,7 @@ function createRuleSheet(
  */
 export function createDomSheet(
   key: string,
-  container: Node = document.head,
+  container: PageNode = document.head,
   options: DomSheetOptions = {}
 ): Sheet {
   return openDomSheet(key, container, options, () => options.nonce)

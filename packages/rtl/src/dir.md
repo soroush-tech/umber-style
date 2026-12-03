@@ -3,42 +3,52 @@
 ## What it does
 
 `dir({ ltr, rtl })` gives a property a value for each direction: `marginTop: dir({ ltr: 2, rtl: 4 })`. It
-returns a marked value of the core (`markValue('dir', values)`), typed as the values it is given, so it goes
-wherever they go in a style. The plugin `rtl()` (`index.ts`) writes each side under its `:dir()`, as it is
-given; a side left out writes nothing for that direction. With no plugin that reads it, nothing is written,
-and in development the engine reports it with `console.error`.
+returns a marked value of the core (`markValue('dir', values, handler)`), typed as the values it is given, so it
+goes wherever they go in a style. Each side is written under its `:dir()`, as it is given and never flipped; a
+side left out writes nothing for that direction. It works with the plugin `rtl()` (`index.ts`) and without it.
+The file also holds what `index.ts` shares with it: the two conditions (`LTR`, `RTL`), `toSides` (the pairs of a
+`dir()` value) and the `DirectionHandler` type.
 
 ## Why it exists
 
 Some values are not a flip of each other: an icon that sits 2px higher in one script, a negative margin
-that only one direction needs. `dir()` says both, and the plugin never flips it.
+that only one direction needs. `dir()` says both, and nothing flips it. A library that uses it cannot know
+whether the app configured `rtl()`, so it must not need it (#129; it replaced the rule of 0.10.1, #123, that
+without the plugin it wrote nothing and development said so).
 
 ## The logic
 
 ```mermaid
 flowchart LR
   start["dir({ ltr, rtl })"] --> given["the sides that are given, undefined left out"]
-  given --> mark["markValue('dir', sides)"]
+  given --> mark["markValue('dir', sides, DIR_HANDLER)"]
   mark --> inStyle["a value of a style property"]
   inStyle --> core["the core writes each side as text (units)"]
   core --> plugin{"a plugin that reads it?"}
   plugin -->|"rtl()"| sides["each side under :dir(ltr) or :dir(rtl)"]
-  plugin -->|no| nothing["nothing, and a console.error in development"]
+  plugin -->|no| handler["the handler of the value"]
+  handler --> same{"both sides given and equal?"}
+  same -->|yes| plain["one plain declaration"]
+  same -->|no| own["each side under :dir(ltr) or :dir(rtl), with the fallback"]
 ```
 
 ## What it guarantees
 
-- A side given as undefined is not part of the value, so the plugin writes nothing for it.
-- It has no default: `dir()` is a function of this plugin, so without `rtl()` it writes nothing, as in 0.10.0, and
-  development says so (#123).
-- The result is a value, never a nested style: the core reads it as the marked value it is.
+- A side given as undefined is not part of the value, so nothing is written for it.
+- With `rtl()` the output is the one of 0.10.1: `rtl()` reads the value first, so the handler is not asked, and
+  equal sides are written under both conditions. Without it the sides are written the same way, with the same
+  conditions and the same `@supports not selector(:dir(ltr))` fallback (`DIR_HANDLER` has the same `conditions`
+  and `fallback`), except that equal sides are one plain declaration: nothing is flipped there, so a pair would
+  say what one declaration says.
+- The handler has `native` too: on React Native the binding calls it, when no plugin has one, to pick the side of
+  the nearest `Direction` (`nativeFlips.ts`).
+- The result is a value, never a nested style: the core reads it as the marked value it is. No development
+  error, with the plugin or without it.
 
 ## Limits
 
-- Without the plugin `rtl()` in `configure`, a `dir()` value writes nothing, and development reports it
-  with `console.error` (#123). With `rtl()` it is read and not reported.
+- Inside a step of an animation a marked value is not accepted (`keyframes` rejects it), with or without `rtl()`.
 - The type is a cast: TypeScript sees the values given, not the marked object, so a function of the theme
   that reads it back sees an object.
-- On React Native the `native` member of `rtl()` resolves it to the side of the nearest `Direction` of the binding
-  (`nativeFlips.ts`); there, without `rtl()` in `configure`, the binding removes it and reports it (`toNativeStyle.ts`
-  of `@umber-style/react-native`), in styled components and sheets.
+- On React Native `css()` and `apply()` leave it an object, as they do with the plugin: it is resolved for a styled
+  component and for the entries `useStyle` returns.

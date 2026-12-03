@@ -26,6 +26,8 @@ const box = cache.css({ color: 'red' })
 
 `createCache` returns the cache of `@umber-style/core` (`css`, `extract()`, `getRules` and the rest), with `key` as its prefix and these members added:
 
+<!-- readme:cache-api start -->
+
 | Member                                             | What it is                                                                                                                                                                        |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`                                              | The key it was made with. It is the prefix: the first part of every class name and variable, and the first word of `data-umber`                                                   |
@@ -34,6 +36,8 @@ const box = cache.css({ color: 'red' })
 | `insert(selector, serialized, sheet, shouldCache)` | Called by the cache after it writes a group of rules: `selector` is `''`, `serialized` is `{ name, styles }`, `shouldCache` is `true`. It records the group in `inserted`         |
 | `registered`                                       | The style object of each class the cache made, a `Map`: `registered.get(className)`. Read by class name, `registered[className]` is `true`                                        |
 | `sheet.tags`                                       | The style elements that hold the rules of the cache, in document order: its own and those on the page with its key. `[]` without a document                                       |
+
+<!-- readme:cache-api end -->
 
 The types are exported: `UmberCache` (the cache), `UmberCacheOptions`, `SerializedRule` (`{ name, styles }`) and `UmberSheet`. `UmberCache`, `SerializedRule` and `UmberSheet` are declared in `@umber-style/core`, with the other types apps import, and re-exported here, by `@umber-style/react`, `@umber-style/vue` and `@umber-style/css`: one type, whichever package a file imports it from.
 
@@ -479,12 +483,16 @@ and `styleTags` is one element for each chunk that has CSS:
 
 The class `unused` and the variable `--app-palette-accent` are in neither: no element of the page has that class.
 
+<!-- readme:server-api start -->
+
 | Function                               | Returns                                                                                                                                                                                                                                               |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `extractCriticalToChunks(html)`        | `{ html, styles }`: the chunk `<key>-global` (the layer order, the `@property` and `@keyframes` rules, the theme classes and the global rules; its ids are the theme classes and the global ids), then `<key>` (the rules of the classes of the page) |
 | `constructStyleTagsFromChunks(chunks)` | One `<style data-umber="<chunk key> <ids>">` for each chunk that has CSS, in order, as text, with ` nonce="..."` (escaped) when the cache has a nonce. A page with no class of the engine gets the global element only                                |
 | `extractCritical(html)`                | `{ html, css, ids }`: the chunks joined, in the same order                                                                                                                                                                                            |
 | `renderStylesToString(html)`           | `html` with the elements of its chunks right after its `<head>` when it has one, else at its start                                                                                                                                                    |
+
+<!-- readme:server-api end -->
 
 ```ts
 const page = `<!DOCTYPE html><html><head lang="en"><title>t</title></head><body>${html}</body></html>`
@@ -533,6 +541,7 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 
 - `CacheProvider` was checked in jsdom with React and Vue, in headless Chromium for the iframe, and in two fixture apps: the registry above in the App Router fixture (Next.js 16.3.8 and 16.4.6 with Turbopack, production build and development server), and `createInstance` on the prerendered page `/chunks` of the Vike fixture. Vue was not run with either package in a fixture.
 - The root rules of a style element are removed by their place in the element's sheet, which the cache knows only when the browser kept every rule of the text. Where it dropped one (a rule it does not know), the root rules of that element stay, whether the element was there at the start or arrived later (`packages/core/src/cache/cache.root.test.ts`).
+
 - The root theme is written anew each time a rule uses a variable it had not declared, and a registry that sends every new group sends each of those rules whole: the first flush of the fixture's stream page holds six `:where(:root)` rules, each one the last with more variables. Only the last one is needed.
 - A page that renders a styled component from a server component as well as from a client component, under `StyleRegistry` in a request with no nonce, has the rule of the class twice in its first HTML, and keeps both after hydration: once in the `<style href precedence>` element React hoists for the server components build, once in the registry for the client component. Under `StyleRegistry` in a request with a nonce both go to the registry, which writes the text of an `href` once (scenarios (y1) and (y2) of the App Router fixture). Under a registry written by hand it was not run. After a client-side navigation the rule is in the page once either way: the engine's cache in the browser deletes, from an element that arrives before its own, a rule it wrote itself for a class it does not hold (y3, y4).
 - `StyleRegistry` runs on Next.js 16.3.8 and 16.4.6 (Turbopack, production build and development server), in Chromium only, and on 16.4.6 also on the edge runtime and under partial prerendering (see the Limits of [Server rendering](server-rendering.md#limits)). It needs `useServerInsertedHTML`: elsewhere nothing writes what it collects.
@@ -544,13 +553,24 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 - `ThemeScope` and `useThemeClass` under a `CacheProvider` with no `ThemeProvider` of its own repeat the wrapper of the nearest provider outside, whose classes are in the other cache.
 - In Vue `value` is read once, in `setup` (see [Vue](vue.md)). In React another `value` is used at the next render.
 - Two engines over one cache (a style made with `createStyle(theme, { cache })`, and the engine of another style for the same cache under a provider) both give the cache the theme for keyframes written as a function of the theme, and the last one wins, as with any two engines over one cache.
+
+<!-- readme:limits-start start -->
+
 - A style element is read when the cache is made, and later when it is added as a child of the `<head>` or the `<body>` of the cache's document (the cache watches the children of both, and the root element until there is a body). One added deeper, inside another element, is not read. The body was checked in jsdom, and in Chromium with the stream of the App Router fixture.
 - `registered[className]` is `true`, not the style text. The style object is `registered.get(className)`.
 - The global rules of a `Global` reach the chunks of a page through the marker in its HTML. HTML that leaves out the markup of a `Global` (a part extracted apart from the rest) leaves its rules out too. A registry does not read markers: it sends each rule once in the request that writes it.
+
+<!-- readme:limits-start end -->
+
 - The registry with a nonce runs in the App Router fixture under a strict policy, in Chromium only, on Next.js 16.3.8 and 16.4.6. On the development server the framework's own development tools write style elements with no nonce (in the head and in the shadow root of `<nextjs-portal>`), which the policy refuses: the suite tells their violations apart by their script (`next-devtools`) and checks the engine's elements and the page's styles. A strict policy on the development server therefore reports violations that are the framework's. The nonce of the tags of `createInstance` is tested at the unit tier only.
 - A strict nonce policy on a page rendered on a server needs React 19.2 or later for the style elements React hoists (above). The HTML React writes on 19.0.9 and 19.1.10 was observed, in Node; a browser refusing it was not watched: it follows from the policy. The App Router fixture runs the React that Next.js bundles, so its policy tests say nothing about the React an app installs.
 - A style that the components are made with, and that writes rules into its own cache in the browser (`themeClass` at the top of a module), needs the page's nonce there (above): its element is made at its first rule, with the page's nonce when nothing gives one and the page has one by then (read once, then), and the browser's cache of a registry writes with `insertRule` into the element of its key that it finds, which keeps the nonce it was made with. A style whose element is refused under a strict policy loses its rules and those of the registry; with the development checks its cache warns once, that no nonce was found on the page, that the nonce given to it is not the page's, or that the nonce it took is a script's (a page may give its scripts and its styles different nonces; give the style nonce with `createCache({ nonce })`; the messages are in the content security policy section of `server-rendering.md`). A style that writes none into its own cache makes no element. A cache that has a nonce does not yet refuse an element of its key that has another one.
 - A policy that allows styles by hash (`style-src 'sha256-...'`) cannot allow a style made at run time, whose text is not known when the page is sent: under a strict policy the classes the browser makes need a nonce (or `'unsafe-inline'`).
 - A cache that stores the HTML of a page apart from its policy header (a CDN, a service worker) serves an old nonce under a new policy, and every element with that nonce is refused, scripts included. Cache the HTML and its policy header together, or inject a fresh nonce on every response.
+
+<!-- readme:limits-end start -->
+
 - There is no `container` option of the cache: give it `createDomSheet(key, container, { nonce })` as its sheet. The `nonce` of the cache is not read when a `sheet` is given.
-- With pruning (the default), the rule of a theme class or of the root theme grows as rules use more of its variables. Each addition is reported to `insert` again, under a new name (`app-theme-1u39y9v-beaiho` above). Code that collects names must take each one as a new group, as the registry does.
+- With pruning (the default), the rule of a theme class or of the root theme grows as rules use more of its variables. Each addition is reported to `insert` again, under a new name (for example `app-theme-1u39y9v-beaiho`). Code that collects names must take each one as a new group, as the registry does.
+
+<!-- readme:limits-end end -->

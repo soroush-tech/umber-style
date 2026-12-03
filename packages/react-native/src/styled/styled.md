@@ -11,7 +11,9 @@ translated by `toNativeStyle`.
 
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
 (`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
-the `style` prop does not. With none, the component is the one it was.
+the `style` prop does not. With none, the component is the one it was, unless an object style of it holds a
+value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
+style that returns one makes that render read it (`use`).
 
 ## Why it exists
 

@@ -250,12 +250,12 @@ describe('warnAboutUnheldState', () => {
 describe('warnAboutMarked', () => {
   it('reports a marked value with console.error once for each message, with or without a name', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    warnAboutMarked('unnamedKey', 'dir')
-    warnAboutMarked('unnamedKey', 'dir')
+    warnAboutMarked('unnamedKey', 'same')
+    warnAboutMarked('unnamedKey', 'same')
     warnAboutMarked('left', 'other', 'Box')
     warnAboutMarked('left', 'other', 'Box')
     expect(error.mock.calls.map((call) => call[0])).toEqual([
-      '@umber-style/react-native: "unnamedKey" is a "dir" value that no plugin reads, so it is left out of the style. dir() is read by the plugin rtl() of @umber-style/rtl: add it to configure({ plugins }).',
+      '@umber-style/react-native: "unnamedKey" is a "same" value that no plugin reads, so it is left out of the style. No plugin in configure({ plugins }) reads it.',
       '@umber-style/react-native: Box: "left" is a "other" value that no plugin reads, so it is left out of the style. No plugin in configure({ plugins }) reads it.',
     ])
   })

@@ -154,6 +154,20 @@ describe('findDeadLinks', () => {
     ])
   })
 
+  it('reads a link that starts with repoBase as the repository path after it', () => {
+    const base = 'https://github.com/o/r/blob/main'
+    const text = [
+      '# Readme',
+      `[ok](${base}/docs/b.md#top) [page](${base}/docs/b.md) [gone](${base}/docs/gone.md)`,
+      `[bad](${base}/docs/b.md#nope) [img](${base}/docs/img.png#x) [other](https://x.test/y)`,
+    ].join('\n')
+    assert.deepEqual(findDeadLinks('packages/p/README.md', text, { ...context, repoBase: base }), [
+      `packages/p/README.md: ${base}/docs/gone.md - no such page`,
+      `packages/p/README.md: ${base}/docs/b.md#nope - no such heading`,
+    ])
+    assert.deepEqual(findDeadLinks('packages/p/README.md', text, context), [])
+  })
+
   it('finds nothing wrong in a page whose links all land', () => {
     assert.deepEqual(findDeadLinks('docs/b.md', '# Top\n[a](a.md) [t](#top)', context), [])
   })

@@ -3,9 +3,13 @@
 ## What it does
 
 Runs the plugins that have `native` (`NativePlugin`, `../types.ts`) over resolved native styles.
-`readNativePlugins` keeps those plugins out of the `plugins` of `configure`. `createDirectionReader` gives the hook
-that reads `DirectionContext` (`DirectionContext.ts`) when there are any, and one that reads nothing otherwise. `applyPlugins` passes
-one style through `native(style, { dir })` of each; `applyPluginsToEntries` does it for each entry of a sheet
+`readNativePlugins` keeps those plugins out of the `plugins` of `configure`. `useDirection` is the hook that reads `DirectionContext` (`DirectionContext.ts`); the callers use it when there
+are plugins, and without them only for a style that holds a marked value with a handler of its own (`readHandler`: a
+handler that has `native`, as `dir()` and `keep()` of `@umber-style/rtl` carry), found in the object styles of a component
+(`holdsHandledValue`), in the result of a function style, in the styles an object sheet was made from
+(`rememberHandled`, so that reading the sheet registers nothing) or in the entries of a sheet made from a function
+(`useHandledDirection`, which reads the context with `use`). `applyPlugins` passes
+one style through `native(style, { dir })` of each plugin and then of the handler of each marked value left in it; `applyPluginsToEntries` does it for each entry of a sheet
 that `useStyle` returns.
 
 ## Why it exists
@@ -30,8 +34,10 @@ flowchart TD
 
 ## What it guarantees
 
-- With no plugin that has `native` there is no hook call and no work: the styles are the ones the binding
-  made, so the output is byte-identical.
+- With no plugin that has `native`, and no style that holds a marked value with a handler, there is no hook call
+  and no work: the styles are the ones the binding made, so the output is byte-identical. A component whose
+  object styles hold such a value reads the context in every render; one whose function styles return one
+  reads it in the renders where they do.
 - The list is fixed when the style is made, so a component calls the hook in every render or in none: the
   rules of hooks hold.
 - A result is kept for a (plugin list, style, direction), the style held weakly: a registered style is not

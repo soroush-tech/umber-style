@@ -35,7 +35,7 @@ flowchart TD
   part -->|"no"| skip["ignore the part"]
   conv["convertValues: strings to numbers"]
   apply --> marked{"resolvesMarked?"}
-  marked -->|"yes: no plugin reads dir()"| def["each marked value at the top level is removed and reported in development"]
+  marked -->|"yes: no plugin reads it"| def["each marked value at the top level whose handler has no native is removed and reported in development"]
   marked -->|no| conv
   def --> conv
   conv --> warn["warnAboutValues"]
@@ -61,9 +61,11 @@ no object.
 ## What it guarantees
 
 - `web` is always dropped, and `native` is merged over the rest.
-- With `resolvesMarked` a marked value (`dir()`) under a key of a level is removed, before the values are converted,
-  and reported with `console.error` in development (`warnAboutMarked`, once for each message); without it (a plugin has `native`)
-  it is kept for the plugin, which picks the side of the direction. The core's `isMarkedValue` tells it.
+- With `resolvesMarked` a marked value under a key of a level is removed, before the values are converted,
+  and reported with `console.error` in development (`warnAboutMarked`, once for each message), unless its own
+  handler has `native` (`dir()` and `keep()` of `@umber-style/rtl`): that one is kept, for the binding to resolve for the
+  direction (`nativePlugins.ts`). Without `resolvesMarked` (a plugin has `native`) every one is kept for the plugin, which
+  picks the side of the direction. The core's `isMarkedValue` tells it.
 - Objects and arrays under any other key stay (`shadowOffset`, `transform`).
 - With no `condition` a condition part never applies, with no `state` a media part never applies, and with
   no `interaction` a state part never applies (a sheet entry, `css()`).

@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/is-prop-valid",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Whether a prop is one that an element takes: the attributes of HTML and SVG under React's names or Vue's, and the props of React Native's built-in components.",
   "keywords": [
     "styling",
@@ -13,7 +13,7 @@
   ],
   "license": "MIT",
   "author": "Masoud Soroush <masoud@soroush.tech>",
-  "homepage": "https://umber-style.soroush.design",
+  "homepage": "https://github.com/soroush-tech/umber-style/blob/main/docs/README.md",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/soroush-tech/umber-style.git",

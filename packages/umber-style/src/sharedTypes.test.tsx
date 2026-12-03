@@ -311,6 +311,17 @@ describe('defineTheme from umber-style/react', () => {
     }
     expect(typo).toBeTypeOf('function')
   })
+
+  it('writes the marks into the type of $modes, and takes no brand into the theme', () => {
+    const theme = defineTheme({
+      sizes: asIs({ md: 4 }),
+      grid: val({ cols: 12, inner: variable({ gap: 2 }) }),
+    })
+    expectTypeOf(theme.$modes.sizes).toEqualTypeOf<'asIs'>()
+    expectTypeOf(theme.$modes['grid.inner']).toEqualTypeOf<'variable'>()
+    expectTypeOf(theme).toExtend<{ sizes: Record<string, number> }>()
+    expect(theme.$modes).toEqual({ sizes: 'asIs', grid: 'val', 'grid.inner': 'variable' })
+  })
 })
 
 describe('Direction from umber-style/react', () => {

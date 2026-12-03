@@ -9,7 +9,9 @@ the packages of one release run into the versions it publishes, in the CI checko
 their newest prerelease, and turns every `workspace:` range of the published dependency fields of each
 package of the run into `workspace:*`, so the prerelease depends on the exact versions of its siblings
 (`pinWorkspaceSiblings` of `exact-siblings.mjs`). On `stable` it keeps the versions and the ranges and
-only orders the packages.
+only orders the packages. The core's source holds its version too (`CORE_VERSION` in
+`packages/core/src/state/sharedState.ts`, read by the two-copies warning), so on `alpha` and `rc` the script writes the
+prerelease version there as well, in the checkout only (`writeCoreVersion` of `versions-check.mjs`, which has the test).
 
 ## Why it exists
 

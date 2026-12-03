@@ -7,6 +7,8 @@
   // The exclusions of tsconfig.json, and the providers' type tests: the server build has no
   // `ThemeScope`, `useThemeClass` or `ThemeContext`.
   "exclude": [
+    // The examples of the READMEs are for the client build.
+    "readme-examples",
     "../core/src/**/*.test.ts",
     "../core/src/**/*.test.tsx",
     "../react/src/**/*.test.ts",

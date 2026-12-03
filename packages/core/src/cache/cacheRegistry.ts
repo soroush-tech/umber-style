@@ -1,3 +1,4 @@
+import type { PageDocument } from '../domTypes'
 import type { Cache } from '../cacheTypes'
 import { createPageCheck, type LabelReader, type PageCheck } from '../dev'
 import { readSharedState } from '../state'
@@ -22,7 +23,7 @@ export function registerCache(page: Document, cache: Cache): void {
  * engine of its own (a component that a server component renders, in the browser) reaches the cache of the
  * page, for example to release a global rule that a server sent.
  */
-export function findCache(prefix: string, page: Document): Cache | undefined {
+export function findCache(prefix: string, page: PageDocument): Cache | undefined {
   return registry.get(page)?.get(prefix)
 }
 

@@ -123,7 +123,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   })
   const page = readPage(options)
   if (page) assertServerStamp(page, prefix, fingerprint)
-  const { hasDevChecks = page !== undefined && isDevelopment(), onInsert } = options
+  const { hasDevChecks = isDevelopment(), onInsert } = options
   const registered = new Map<string, StyleObject>()
   const readClassLabel = (className: string): string => readLabel(registered.get(className) ?? {})
   const warnValue = hasDevChecks ? createWarner(prefix) : undefined

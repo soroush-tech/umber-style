@@ -25,6 +25,8 @@ pnpm typecheck            # the type tests of every package, and the budget of t
 
 `pnpm typecheck` is not a tier of tests run by a test runner, but it holds the type tests: files that assert what compiles (`expectTypeOf`, `@ts-expect-error`), compiled by each package's `tsconfig*.json`. The typecheck of `@umber-style/react` also runs `scripts/check-type-cost.mjs`, which fails when the types cost the checker more instantiations than a budget on the shapes of a design system, and the typecheck of `fixtures/register-bridge/chain-app` runs it on the app of the register chain (see [How the cost of the types is kept](typed-styles.md#how-the-cost-of-the-types-is-kept)). That app reads the declarations that the typecheck of its two libraries emits first: `pnpm typecheck` runs the packages in the order of their dependencies.
 
+The examples of the package READMEs are tier 1 tests too: `packages/umber-style/readme-examples/<package>.<platform>.test.ts(x)`, one example in each file, the code at the top level between `// readme start` and `// readme end`, the assertions after it. They run with the tests of `umber-style`, outside its coverage, and `pnpm gen:readmes` copies the region into the README of the package, so a README shows code that a passing test ran.
+
 Tiers 2 and 3 need Chromium, which Playwright installs once: `pnpm --filter @umber-style/core exec playwright install chromium`. The version of `playwright` in the packages and of `@playwright/test` in `e2e` is the same exact version, so one download serves both. Tier 2 has its own `vitest.browser.config.ts`: `pnpm test` and `pnpm test:coverage` never open a browser. In CI the `browser` job runs tier 2 for `core` and `react`, and the `e2e` job runs one matrix row for each folder of `fixtures/`; a new fixture appears in the matrix with no change to the workflow.
 
 ### On each React 19 minor
@@ -153,7 +155,7 @@ A test that documents behaviour the engine does not have yet is marked as a know
 
 ### The development checker
 
-With `hasDevChecks` (on in development where there is a `document`, see [Options](options.md)) the cache checks the page after start-up, when it inserts rules and when style elements arrive, throttled, and warns once for each message, with the prefix of the engine: `[umber] ...`. It reports:
+With `hasDevChecks` (on in development, see [Options](options.md); the checks of the page need a `document`, the others run in a server render too) the cache checks the page after start-up, when it inserts rules and when style elements arrive, throttled, and warns once for each message, with the prefix of the engine: `[umber] ...`. It reports:
 
 - An element with a class of the engine that no rule names (`findMissingStyles`).
 - A variable of the engine that a rule matching the element uses without a fallback, and that has no value on the element.

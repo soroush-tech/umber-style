@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/soroush-tech/umber-style/discussions
     about: Please use Discussions for questions, ideas, or general feedback.
   - name: Documentation
-    url: https://umber-style.soroush.design
+    url: https://github.com/soroush-tech/umber-style/blob/main/docs/README.md
     about: Check the docs before opening an issue.

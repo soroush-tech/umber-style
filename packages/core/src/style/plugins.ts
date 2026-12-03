@@ -37,7 +37,10 @@ export interface CachePlugin {
 }
 
 /** The declarations of each condition of one rule, by the condition, in the order they came. */
-export type ConditionalDeclarations = Map<string, string>
+export class ConditionalDeclarations extends Map<string, string> {
+  /** The handlers of marked values (`MarkedValue.handler`) that wrote into the rule: their fallback is written like a plugin's. */
+  readonly handlers: CachePlugin[] = []
+}
 
 /** What a declaration that the plugins wrote is written into. */
 export interface PluginTarget {
@@ -46,6 +49,8 @@ export interface PluginTarget {
   readonly selector: string
   /** In development, told of a marked value that no plugin read: its property and its mark. */
   readonly unread?: (property: string, mark: string) => void
+  /** The handler of the marked value being written: asked for it when no plugin read it. */
+  readonly handler?: CachePlugin
   /** Only the declarations of this condition, written in the rule itself; the others are left out (a `@keyframes` step). */
   readonly condition: string | undefined
   /** Where the declarations of a condition go when `condition` is not given. */
@@ -59,10 +64,21 @@ function writeDeclaration(
   condition: string,
   target: PluginTarget
 ): string {
-  // A marked value that no plugin read has no text of its own.
   if (typeof value !== 'string') {
-    target.unread?.(property, value.mark)
-    return ''
+    const { handler, conditional } = target
+    if (handler === undefined) {
+      // A marked value that no plugin read, and has no handler, has no text of its own.
+      target.unread?.(property, value.mark)
+      return ''
+    }
+    if (conditional !== undefined && !conditional.handlers.includes(handler)) {
+      conditional.handlers.push(handler)
+    }
+    return applyPlugins(property, value, condition, {
+      ...target,
+      plugins: [handler],
+      handler: undefined,
+    })
   }
   const text = `${property}:${value};`
   if (condition === '') return text

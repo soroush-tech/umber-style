@@ -9,6 +9,9 @@
 //    resting at the published version is fine, and repeated commits against one unreleased
 //    version (e.g. 1.1.0 while 1.0.0 is live) all pass without touching the version again.
 //
+// A change to packages/<dir>/README.md alone is not a change of the package for guard 2: a README is
+// regenerated from docs/ and is no reason to release.
+//
 // Private packages are skipped by both (they never publish). Guard 2 needs the network: when the
 // registry is unreachable it warns and passes, so being offline never blocks a commit.
 // Run `pnpm check:release-notes`.
@@ -16,6 +19,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findChangedPackageDirs } from './release-notes-check.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const packagesDir = join(repoRoot, 'packages')
@@ -61,17 +65,8 @@ const listStagedFiles = (base) =>
     encoding: 'utf8',
   }).split('\n')
 
-/** Package dirs whose staged content differs from `base`. */
-const findStagedPackageDirs = (base) => {
-  const dirs = new Set()
-  for (const file of listStagedFiles(base)) {
-    // Truthiness, not `!== undefined`: the capture group is `[^/]+`, so a match
-    // is always a non-empty string and a miss is always undefined.
-    const [, dir] = /^packages\/([^/]+)\//.exec(file) ?? []
-    if (dir) dirs.add(dir)
-  }
-  return dirs
-}
+/** Package dirs whose staged content differs from `base`, apart from a README alone. */
+const findStagedPackageDirs = (base) => findChangedPackageDirs(listStagedFiles(base))
 
 /**
  * Compares two versions. Returns a positive number when `left` is newer, 0 when equal. The cores

@@ -1,3 +1,4 @@
+import type { PageDocument } from './domTypes'
 import type { GlobalStyleObject, SheetEntry } from './sheet'
 import type { RULE_LAYERS } from './cache'
 import type { StyleObject, WebStyleObject } from './style'
@@ -71,7 +72,7 @@ export interface CacheOptions {
    * `CSS.supports`: an inserted declaration that the browser does not support), throttled, after the first
    * render and when rules are inserted; anywhere, it checks each value of a class or of global styles that
    * no CSS property takes (`findInvalidValues`). Default: on in development (`process.env.NODE_ENV` is
-   * `development`) where there is a `document`, off otherwise; `true` turns them on in a test run too.
+   * `development`), with or without a `document` (the page is checked only where there is one); `true` turns them on in a test run too.
    */
   hasDevChecks?: boolean
   /**
@@ -177,7 +178,7 @@ export interface Sheet {
    * options, and in development the check of the page. None for a sheet in memory: the cache then reads
    * the global `document`, where there is one.
    */
-  readonly document?: Document
+  readonly document?: PageDocument
 }
 
 /** The rules of one set of global styles, resolved for a theme. */
@@ -245,7 +246,7 @@ export interface Cache {
   /** The nonce that the style elements made from this cache carry (`CacheOptions.nonce`), or undefined. */
   readonly nonce?: string
   /** The document the cache serves: that of its sheet, else the global one; none on a server. */
-  readonly document?: Document
+  readonly document?: PageDocument
   /** The statement that declares the layers in order, `@layer <prefix>-theme,...;`, or '' without layers. It is the first rule of the sheet. */
   readonly layerOrder: string
   /** The style object of each class this cache made, by class name. */
@@ -294,7 +295,7 @@ export interface Cache {
   adoptEntry(entry: SheetEntry): SheetEntry
   /** Whether a component's styles are split into a base class and a props class. */
   readonly hasBaseClass: boolean
-  /** Whether the development checks are on: given, or by default in development where there is a document. An engine checks what its style functions return when they are. */
+  /** Whether the development checks are on: given, or by default in development. An engine checks what its style functions return when they are. */
   readonly hasDevChecks: boolean
   /**
    * Inserts `rules` once under `id`; returns whether it inserted them. With a `layer` (and layers on)

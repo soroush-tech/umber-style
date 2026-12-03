@@ -14,8 +14,8 @@
 
 ## Documentation
 
-For full documentation, visit [umber-style.soroush.design](https://umber-style.soroush.design).
-Until the site exists, the same pages are in the [`docs/`](docs/README.md) folder of this repository.
+The documentation is in the [`docs/`](https://github.com/soroush-tech/umber-style/blob/main/docs/README.md)
+folder of this repository. A documentation site will be built from the same pages later.
 
 ## Community
 

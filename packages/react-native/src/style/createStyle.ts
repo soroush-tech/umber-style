@@ -21,6 +21,7 @@ import {
 import { createThemeValue, type ThemeHolder } from '../theme'
 import type {
   GlobalProps,
+  NativeDirection,
   NativeStyle,
   NativePlugin,
   SheetDefinition,
@@ -50,7 +51,9 @@ import {
 import {
   applyPluginsToEntries,
   readNativePlugins,
-  createDirectionReader,
+  rememberHandled,
+  useDirection,
+  useHandledDirection,
 } from '../styled/nativePlugins'
 
 export type { StyleOptions } from '../types'
@@ -217,7 +220,10 @@ export function bindHolder<T extends object>(
   const { remBase = DEFAULT_REM_BASE, lengthKeys = DEFAULT_LENGTH_KEYS, animated } = options
   // The plugins that work on native styles: the others are for the web.
   const natives = readNativePlugins(plugins)
-  const usePluginDirection = createDirectionReader(natives)
+  // With plugins that have `native`, `useStyle` reads the direction in every render; with none, only for entries that hold a value its handler resolves.
+  const useEntriesDirection: (
+    entries: Record<string, NativeStyleObject>
+  ) => NativeDirection | undefined = natives.length === 0 ? useHandledDirection : useDirection
   warnAboutIgnoredOptions(options)
   // Steps that are a function of the theme are resolved against the base theme as it was given.
   const motion = animated?.bind({ remBase, readTheme: () => readThemeOrEmpty(holder.baseTheme) })
@@ -247,10 +253,12 @@ export function bindHolder<T extends object>(
     if (typeof styles !== 'function') {
       // Registered with the platform when the first key is read, once. There is no theme and no condition.
       let registered: RegisteredSheet<NativeSheetStyles> | undefined
-      return createLazyRecord(Object.keys(styles), (key) => {
+      const sheet = createLazyRecord(Object.keys(styles), (key) => {
         registered ??= register(styles as NativeSheetStyles, base)
         return registered.entries[key]
       })
+      rememberHandled(sheet, styles)
+      return sheet
     }
     const byTheme = new WeakMap<object, RegisteredSheet<Record<string, NativeStyleObject>>>()
     const prepare = (current: NativeTheme<T>) => {
@@ -285,12 +293,13 @@ export function bindHolder<T extends object>(
       : undefined
     const shouldWatchScheme = !!prepared?.hasScheme && condition.colorScheme === undefined
     const key = useMediaKey(prepared?.queries ?? NO_QUERIES, shouldWatchScheme, remBase)
-    // The direction, read only when a plugin works on native styles, comes after the other hooks.
-    const direction = usePluginDirection()
     const entries =
       prepared === undefined
         ? (sheet as Record<string, NativeStyleObject>)
         : resolveEntries(prepared, condition, key, base)
+    // The direction, read only when a plugin works on native styles or an entry holds a value that its
+    // handler resolves (`dir()`), comes after the other hooks.
+    const direction = useEntriesDirection(entries)
     return applyPluginsToEntries(entries, natives, direction)
   }) as NativeStyle<T>['useStyle']
 

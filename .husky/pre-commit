@@ -7,6 +7,8 @@ pnpm exec oxfmt-quick --staged
 # quoted string is how a file stops parsing.
 pnpm exec aiwg --staged --fix
 pnpm gen:publish-options --check
+# The generated regions of the package READMEs (examples, tables, limits) are those of the tests and docs/ now.
+pnpm gen:readmes --check
 # A publishable package has notes for its version, and a staged one is ahead of npm.
 pnpm check:release-notes
 # The publishable packages carry one version, CORE_VERSION names it, siblings are workspace:^.

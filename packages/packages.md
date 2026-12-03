@@ -43,7 +43,7 @@ packages/
     .oxlintrc.json        <- extends @umber-style/eslint-config's base (or React layer) + env
     vitest.config.ts      <- v8 coverage, reporter ['text', 'lcov'], 100% thresholds (.js in eslint-config)
     tsdown.config.ts      <- the build of a publishable package
-    README.md             <- a short stub: what it is, install, one import example, a link to docs/
+    README.md             <- its page on npm: about 100 lines, generated regions between hand-written lines
     LICENSE               <- publishable packages only
 ```
 
@@ -136,7 +136,9 @@ Every package but `eslint-config` is publishable (`core`, `cache`, `server`, `cs
 publishable package has:
 
 - No `private`; a `description`, `keywords`, `files: ["dist"]`, `license`, `author`, `homepage`,
-  `repository` (with `directory`) and `bugs`, and a `LICENSE` file.
+  `repository` (with `directory`) and `bugs`, and a `LICENSE` file. `homepage` is the index of the
+  documentation on GitHub, `https://github.com/soroush-tech/umber-style/blob/main/docs/README.md`, until
+  a documentation site exists.
 - `repository.url` is this repo - `git+https://github.com/soroush-tech/umber-style.git` - and `bugs.url`
   its issues. npm verifies a publish's provenance against `repository.url` and refuses one that names
   another repo.
@@ -246,8 +248,17 @@ at the repository root, and is written for all platforms together.
   `docs/` folder of its own and no conventions file.
 - Every code example in `docs/` is verified against the code: compiled, run, or copied from a passing
   test. A page ends with a "Limits" section for what is not checked or not observed.
-- The package `README.md` stays a stub: what the package is, an install line, one import example, and a
-  link to `docs/`. Do not document features in it.
+- The package `README.md` is its page on npm: about 100 lines with what the package is and why, the
+  install line, an example for each platform it supports, its API at a glance, its limits and links
+  into `docs/`. It states nothing `docs/` does not, and it is not where a feature is documented. Its
+  code is copied from regions of passing tests in `packages/umber-style/readme-examples/`
+  (`<package>.<platform>.test.ts(x)`, the example at the top level of the file between
+  `// readme start` and `// readme end`, or `// readme:<name> start`), and its tables and limits from
+  sections of `docs/`, or from regions between `<!-- readme:<name> start -->` and
+  `<!-- readme:<name> end -->`, by `pnpm gen:readmes` between `<!-- gen:readme -->` markers; the
+  pre-commit hook and the CI lint job run it with `--check`. Its links are absolute GitHub URLs to
+  `main`, checked by `pnpm check:docs`, and a change to a README alone does not call for a release
+  (`pnpm check:release-notes`).
 
 ### Sidecars
 

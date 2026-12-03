@@ -10,7 +10,7 @@ import {
 } from './scope'
 import { type CompileContext, toDeclarations } from './declarations'
 import { isStyleObject, type StyleObject } from './mergeStyles'
-import { type CachePlugin, type ConditionalDeclarations } from './plugins'
+import { type CachePlugin, ConditionalDeclarations } from './plugins'
 import { conditionSelector, prefixSelector, resolveSelector, suffixSelector } from './selectors'
 import { readState, STATE_SELECTORS } from './state'
 
@@ -89,7 +89,7 @@ function toConditionalRules(
   for (const [condition, declarations] of conditional) {
     rules.push(`${conditionSelector(selector, condition)}{${declarations}}`)
   }
-  for (const { conditions, fallback } of plugins) {
+  for (const { conditions, fallback } of [...plugins, ...conditional.handlers]) {
     const declarations = conditions && fallback ? conditional.get(conditions[0]) : undefined
     if (declarations !== undefined) rules.push(`${fallback}{${selector}{${declarations}}}`)
   }
@@ -106,8 +106,7 @@ export function compileStyle(
   const nested: string[] = []
   const { plugins } = context
   // Declarations under a condition are written in rules of their own; a step of an animation writes one.
-  const conditional: ConditionalDeclarations | undefined =
-    plugins !== undefined && context.condition === undefined ? new Map() : undefined
+  const conditional = context.condition === undefined ? new ConditionalDeclarations() : undefined
 
   for (const key of Object.keys(style)) {
     const value = style[key]
@@ -121,7 +120,7 @@ export function compileStyle(
     return declarations ? [`${selector}{${declarations}}`, ...nested] : nested
   }
   const own = declarations ? [`${selector}{${declarations}}`] : []
-  const rules = toConditionalRules(selector, conditional, plugins as readonly CachePlugin[])
+  const rules = toConditionalRules(selector, conditional, plugins ?? [])
   return [...own, ...rules, ...nested]
 }
 

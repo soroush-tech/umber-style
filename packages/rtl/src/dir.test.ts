@@ -17,9 +17,9 @@ function write(style: StyleObject, plugins: readonly ReturnType<typeof rtl>[]): 
 
 describe('dir', () => {
   it('marks the value of each direction, with no default', () => {
-    expect(dir({ ltr: 2, rtl: 4 })).toEqual(markValue('dir', { ltr: 2, rtl: 4 }))
-    expect(dir({ rtl: 'auto' })).toEqual(markValue('dir', { rtl: 'auto' }))
-    expect(dir({ ltr: 'left', rtl: undefined })).toEqual(markValue('dir', { ltr: 'left' }))
+    expect(dir({ ltr: 2, rtl: 4 })).toMatchObject(markValue('dir', { ltr: 2, rtl: 4 }))
+    expect(dir({ rtl: 'auto' })).toMatchObject(markValue('dir', { rtl: 'auto' }))
+    expect(dir({ ltr: 'left', rtl: undefined })).toMatchObject(markValue('dir', { ltr: 'left' }))
     expect(dir({ ltr: 2 })).not.toHaveProperty('default')
   })
 
@@ -29,22 +29,37 @@ describe('dir', () => {
     expect([typeof margin, typeof align]).toEqual(['object', 'object'])
   })
 
-  it('writes nothing when no plugin reads it', () => {
+  it('writes each side under its :dir() with no plugin, with the fallback of the plugin', () => {
     const both = { transform: dir({ ltr: 'translateX(4px)', rtl: 'translateX(-4px)' }) }
-    expect(write({ ...both, color: 'red' }, [])).toBe('.c{color:red;}')
+    expect(write({ ...both, color: 'red' }, [])).toBe(
+      '.c{color:red;}.c:dir(ltr){transform:translateX(4px);}.c:dir(rtl){transform:translateX(-4px);}@supports not selector(:dir(ltr)){.c{transform:translateX(4px);}}'
+    )
   })
 
-  it('is reported with console.error in development when no plugin reads it, and not with rtl()', () => {
+  it('writes only the side that is given with no plugin', () => {
+    expect(write({ marginTop: dir({ rtl: 4 }) }, [])).toBe('.c:dir(rtl){margin-top:4px;}')
+    expect(write({ marginTop: dir({ ltr: 2 }) }, [])).toBe(
+      '.c:dir(ltr){margin-top:2px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
+    )
+  })
+
+  it('writes one plain declaration with no plugin when both sides are equal', () => {
+    expect(write({ marginTop: dir({ ltr: 2, rtl: 2 }), color: 'red' }, [])).toBe(
+      '.c{margin-top:2px;color:red;}'
+    )
+  })
+
+  it('writes in a nested selector with no plugin, and never flips what it gives', () => {
+    expect(write({ '&:hover': { marginLeft: dir({ ltr: 2, rtl: 4 }) } }, [])).toBe(
+      '.c:hover:dir(ltr){margin-left:2px;}.c:hover:dir(rtl){margin-left:4px;}@supports not selector(:dir(ltr)){.c:hover{margin-left:2px;}}'
+    )
+  })
+
+  it('is not reported with console.error in development, with the plugin or without it', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const engine = (plugins: readonly ReturnType<typeof rtl>[]) =>
       createConfiguredEngine({ prefix: 'r', plugins, hasLayers: false, hasDevChecks: true })
     engine([]).css({ transform: dir({ ltr: 'none' }), color: 'red' })
-    expect(error).toHaveBeenCalledTimes(1)
-    expect(String(error.mock.calls[0][0])).toContain('"transform" in .r-')
-    expect(String(error.mock.calls[0][0])).toContain(
-      'rtl() of @umber-style/rtl: add it to configure({ plugins }).'
-    )
-    error.mockClear()
     engine([rtl()]).css({ transform: dir({ ltr: 'none' }), color: 'red' })
     expect(error).not.toHaveBeenCalled()
     error.mockRestore()

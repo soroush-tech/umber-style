@@ -1,6 +1,7 @@
+import { defineTheme } from './defineTheme'
 import { mergeTheme } from './themeInput'
 import { asIs, val, variable } from './tokenMarks'
-import { createTokens, type TokenMode } from './tokens'
+import { createTokens, type DeepPartial, type TokenMode } from './tokens'
 
 const OPTIONS = { prefix: 'u' }
 
@@ -447,5 +448,11 @@ describe('a CSS-wide keyword', () => {
 
   it('a number is never a keyword', () => {
     expect(createTokens({ a: 0 }, OPTIONS).refs.a).toBe('var(--u-a)')
+  })
+
+  it('lets the $modes of a partial theme give a path that a mark set another mode', () => {
+    const marked = defineTheme({ sizes: asIs({ md: 4 }) })
+    const partial: DeepPartial<typeof marked> = { $modes: { sizes: 'val' } }
+    expectTypeOf(partial.$modes?.sizes).toEqualTypeOf<TokenMode | undefined>()
   })
 })

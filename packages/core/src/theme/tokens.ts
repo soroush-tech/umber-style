@@ -69,7 +69,11 @@ export type DeepPartial<T> = T extends (...args: never[]) => unknown
  * declaration file writes `DeepPartialObject<Theme>` and not the members `Theme` has when a package is
  * built: what an app merges into `Theme` or registers reaches it.
  */
-export type DeepPartialObject<T> = { [K in keyof T]?: DeepPartial<T[K]> }
+export type DeepPartialObject<T> = {
+  [K in keyof T]?: K extends typeof MODES_KEY
+    ? { [Path in keyof T[K]]?: T[K][Path] | TokenMode }
+    : DeepPartial<T[K]>
+}
 
 /** What `createTokens` makes of a theme: its references, its declarations, and the views of other themes of its shape. */
 export interface Tokens<T> {

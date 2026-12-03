@@ -8,11 +8,11 @@ React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply`
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
 `withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
-`add`, `subtract`, `negate`, `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
+`add`, `subtract`, `negate`, `defineTheme` (declared as `typeof` the core's, so its result type, with the modes of the marks under `$modes`, is the core's; with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from
 `@umber-style/cache`). Types and declarations only; it is never loaded.
 
-The four marks are `typeof` the core's marks, so they carry its brand (the optional member that `ThemeRefs` reads) without a new export. Shared style functions stay typed on the real theme: the shared code runs on React Native, where a style function gets real values (#11).
+The four marks are `typeof` the core's marks, so they carry its brand (the symbol index signature that the type of `defineTheme` reads), and `defineTheme` is `typeof` the core's, so the two cannot drift apart, without a new export. Shared style functions stay typed on the real theme: the shared code runs on React Native, where a style function gets real values (#11).
 
 ## Why it exists
 
