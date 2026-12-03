@@ -1,5 +1,5 @@
 import { expectTypeOf } from 'vitest'
-import { defineTheme } from './defineTheme'
+import { defineTheme, type ThemeModes } from './defineTheme'
 import type { ThemeRefs } from './themeRefs'
 import { createTokens } from './tokens'
 import { asIs, fallback, val, variable } from './tokenMarks'
@@ -108,6 +108,80 @@ describe('ThemeRefs', () => {
     const theme = defineTheme({ steps: val([1, 2]), tones: fallback(['a', 'b']) })
     expectTypeOf<ThemeRefs<typeof theme>['steps']>().toEqualTypeOf<number[]>()
     expectTypeOf<ThemeRefs<typeof theme>['tones']>().toEqualTypeOf<Ref[]>()
+  })
+
+  it('reads an optional $modes that an interface declares, as a required one is read', () => {
+    interface Library {
+      sizes: Record<string, number>
+      palette: { primary: string }
+      readonly $modes?: { readonly sizes: 'asIs' }
+    }
+    type Refs = ThemeRefs<Library>
+    expectTypeOf<Refs['sizes']['md']>().toEqualTypeOf<number>()
+    expectTypeOf<Refs['palette']['primary']>().toEqualTypeOf<Ref>()
+    interface App extends Library {
+      grid: { cols: number; inner: { gap: number } }
+      readonly $modes?: {
+        readonly sizes: 'asIs'
+        readonly grid: 'val'
+        readonly 'grid.inner': 'variable'
+      }
+    }
+    expectTypeOf<ThemeRefs<App>['sizes']['md']>().toEqualTypeOf<number>()
+    expectTypeOf<ThemeRefs<App>['grid']['cols']>().toEqualTypeOf<number>()
+    expectTypeOf<ThemeRefs<App>['grid']['inner']['gap']>().toEqualTypeOf<Ref>()
+  })
+
+  it('reads the modes of an open interface that an app adds entries to', () => {
+    interface LibraryModes {
+      readonly sizes: 'asIs'
+    }
+    interface Library {
+      sizes: Record<string, number>
+      readonly $modes?: LibraryModes
+    }
+    interface Added {
+      readonly grid: 'val'
+    }
+    interface App extends Library {
+      grid: { cols: number }
+      readonly $modes?: LibraryModes & Added
+    }
+    expectTypeOf<ThemeRefs<App>['sizes']['md']>().toEqualTypeOf<number>()
+    expectTypeOf<ThemeRefs<App>['grid']['cols']>().toEqualTypeOf<number>()
+  })
+
+  it('reads an interface whose $modes is wide or open as having no modes', () => {
+    interface Open {
+      sizes: { md: number }
+      $modes?: ThemeModes<{ sizes: { md: number } }>
+    }
+    interface Loose {
+      sizes: { md: number }
+      $modes?: Record<string, string>
+    }
+    expectTypeOf<ThemeRefs<Open>['sizes']['md']>().toEqualTypeOf<Ref>()
+    expectTypeOf<ThemeRefs<Loose>['sizes']['md']>().toEqualTypeOf<Ref>()
+  })
+
+  it('reads a union of $modes (several registered themes): a part is kept only where each theme keeps it', () => {
+    type Union =
+      | { sizes: { md: number }; grid: { cols: number }; $modes: { sizes: 'asIs'; grid: 'val' } }
+      | { sizes: { md: number }; grid: { cols: number }; $modes: { sizes: 'asIs' } }
+    expectTypeOf<ThemeRefs<Union>['sizes']['md']>().toEqualTypeOf<number>()
+    expectTypeOf<ThemeRefs<Union>['grid']['cols']>().toEqualTypeOf<number | Ref>()
+  })
+
+  it('reads a raw marked theme, one that did not go through defineTheme, as variable', () => {
+    const raw = { sizes: asIs({ md: 4 }), tuple: val([1, 2] as const) }
+    type Refs = ThemeRefs<typeof raw>
+    expectTypeOf<Refs['sizes']['md']>().toEqualTypeOf<Ref>()
+    expectTypeOf<Refs['tuple'][0]>().toEqualTypeOf<Ref>()
+  })
+
+  it('keeps a marked tuple that defineTheme gives back as a tuple, in the mode of the mark', () => {
+    const theme = defineTheme({ pair: val([1, 'a'] as const) })
+    expectTypeOf<ThemeRefs<typeof theme>['pair']>().toEqualTypeOf<readonly [1, 'a']>()
   })
 
   it('reads any as an object whose members are any, and a theme of a union is the union of the references', () => {

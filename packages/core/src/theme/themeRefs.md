@@ -18,15 +18,15 @@ serves the React and Vue bindings; React Native gives a style function real valu
 
 ```mermaid
 flowchart TD
-  theme["ThemeRefs of T: the members of T, but the mark's own member"] --> key{"the member"}
+  theme["ThemeRefs of T: the members of T"] --> key{"the member"}
   key -->|"$modes"| data["kept as it is"]
-  key -->|other| mode["the mode of the member: literal $modes at its path, else its mark, else the mode of the part around it, else asIs for breakpoints and components, else variable"]
+  key -->|other| mode["the mode of the member: the $modes entry at its path, else the mode of the part around it, else asIs for breakpoints and components, else variable"]
   mode --> node{"the member's type"}
   node -->|function| fn["kept"]
   node -->|"string or number"| leaf{"mode"}
   leaf -->|"variable, fallback"| ref["var(--name)"]
   leaf -->|"val, asIs"| real["the real type"]
-  node -->|"array, tuple, object"| below{"mode val or asIs, and no mark and no literal $modes path below?"}
+  node -->|"array, tuple, object"| below{"mode val or asIs, and no $modes path below?"}
   below -->|yes| keep["kept as it is"]
   below -->|no| walk["walked: each member as above, with this mode around it"]
   node -->|other| other["kept: boolean, null, undefined"]
@@ -34,11 +34,13 @@ flowchart TD
 
 ## The data
 
-A mode comes from, in this order: the entry of the literal `$modes` of `T` for the dotted path of the part
-(only when the type of that entry is one mode, so the wide `ThemeModes<T>` that `defineTheme` adds names
-none); the mark of the part (`ModeMarked`, `tokenMode.ts`, a symbol index signature: `variable()`, `fallback()`, `val()` and `asIs()`
-add it to the type of what they mark; the key of the mark is the symbol or that index signature, `IsMarkKey`); the mode of the part around it. The old names `reference`, `inline`
-and `raw` are read as `fallback`, `val` and `asIs`. Paths are tracked only when `T` has a `$modes`.
+A mode comes from, in this order: the entry of the `$modes` of `T` for the dotted path of the part (only
+when the type of that entry is one mode, so the wide `ThemeModes<T>` that `defineTheme` adds names none);
+the mode of the part around it. The old names `reference`, `inline` and `raw` are read as `fallback`, `val`
+and `asIs`. Paths are tracked only when `T` has a `$modes`. `$modes` is read as `{ readonly $modes?: infer }`,
+so a required one, an optional one that an interface declares (#121), and the `$modes` that `defineTheme`
+typed from its marks are all read the same way; an optional one whose type is `undefined`, `unknown` or any
+mode is no modes. Marks are not read here: `defineTheme` writes them into `$modes` in its type.
 
 ## What it guarantees
 
@@ -48,12 +50,16 @@ and `raw` are read as `fallback`, `val` and `asIs`. Paths are tracked only when 
   library emits for a `styled` it hands on names `ThemeRefs<Theme>` and keeps the `Theme` an app declares
   later. A type that resolved to an alias of its own was written out with the members `Theme` had when the
   library was built (the register chain of `fixtures/register-bridge` caught it).
+- For a union of `$modes` (a `Theme` of several registered themes, or a union of interfaces), a path is read
+  in each member and the modes are joined: a part is kept as it is only where every member keeps it, and
+  where they differ it is typed as the union of both.
 
 ## Decisions
 
-- **The brand is a symbol member, not a string key.** A mark is an own symbol-keyed property at run time;
-  the type mirrors it, so the type of `val({ ... })` says what the object is. Rejected: a string key, which
-  would show in a theme's keys and in `keyof`.
+- **`$modes` is the one source of a mode (#121).** `ThemeRefs` used to read the brand of a mark as well,
+  which an interface has no way to carry. It now reads `$modes` alone, and `defineTheme`'s type writes the
+  marks into it (`defineTheme.md`), so a theme from an object and one from an interface are read by one path.
+  Rejected: reading both the brand and `$modes`, which gave a mode two sources.
 - **`any` is an object of `any`.** `ThemeRefs<any>` has members that are `any`; a check for `any` before
   the mapping would make the alias a conditional, which is the emit problem above.
 - **The bindings keep the theme out of inference** (`NoInfer<ThemeRefs<T>>` in their signatures): inferring
@@ -61,13 +67,16 @@ and `raw` are read as `fallback`, `val` and `asIs`. Paths are tracked only when 
 
 ## Limits
 
-- The `modes` option and `rawKeys` of the engine are not seen by the type: only `$modes` and marks are. A
+- The `modes` option and `rawKeys` of the engine are not seen by the type: only `$modes` is. A
   token given a mode there is typed by the mode of its part in the theme.
-- A mode on one item of an array (`'space.1'`) is typed by the mode of the array; marks and literal paths
+- A mode on one item of an array (`'space.1'`) is typed by the mode of the array; literal paths
   below a part that is `val` or `asIs` by default (`breakpoints`, `components`) are read.
-- A marked tuple is typed as an array of its items (a mark is an intersection, which a mapped type does
-  not read as a tuple).
+- A mark on a theme that did not go through `defineTheme` is not read: it is typed as `variable`, which is
+  what the engine does with a mark it has not read.
+- A mark deeper than `defineTheme`'s six levels is not written into the type of `$modes`.
+- An optional `$modes` that an interface declares is not checked against a theme object given as the
+  interface; a library that ships complete themes declares the required form.
 - A CSS-wide keyword (`inherit`) as a token is typed as a reference, though the engine writes it as it is.
 - Inside a function generic over the theme (`<T extends Theme>`), the members of `ThemeRefs<T>` are not
   resolved: annotate with a theme that is not generic.
-- The search for a mark or a literal path below a part that is `val` or `asIs` goes six levels down.
+- The search for a literal path below a part that is `val` or `asIs` goes six levels down.

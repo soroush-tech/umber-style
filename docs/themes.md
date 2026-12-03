@@ -279,6 +279,31 @@ The declaration is derived from the object (`typeof lightTheme`), so the type an
 
 The same works with `@umber-style/vue` and `@umber-style/react-native`. The declaration in `@umber-style/core` serves all of them, so an app that uses two bindings declares it once. A declaration in the module of a binding (`declare module '@umber-style/react' { interface Theme extends AppTheme {} }`) types that binding only (React Native has none of its own: it reads the core's), and the two can be used together: the binding's `Theme` has the members of both. See [Typed styles](typed-styles.md).
 
+#### A library that declares the modes of its theme
+
+A library whose theme is an `interface` that apps extend has no object for `ThemeRefs` to read the modes from, so it says them in the interface: an optional `$modes` member. `ThemeRefs<AppTheme>` then keeps `theme.sizes.md` the number it is, where every leaf would be `var(--...)`. An app that adds parts of its own redeclares `$modes` with its entries (an interface member must be assignable to the one it extends), or the library names its modes (`interface LibraryModes`) and the app extends them (`$modes?: LibraryModes & { readonly grid: 'val' }`):
+
+```ts
+interface LibraryTheme {
+  sizes: Record<string, number>
+  palette: { primary: string }
+  readonly $modes?: { readonly sizes: 'asIs' }
+}
+
+interface AppTheme extends LibraryTheme {
+  grid: { cols: number; inner: { gap: number } }
+  readonly $modes?: {
+    readonly sizes: 'asIs'
+    readonly grid: 'val'
+    readonly 'grid.inner': 'variable'
+  }
+}
+```
+
+`ThemeRefs<AppTheme>` has `sizes.md` and `grid.cols` as numbers, `grid.inner.gap` and `palette.primary` as references. The open form is in the same test file. A theme made by `defineTheme` from marks is assignable to such an interface (its `$modes` names each mark), and one that marks `sizes` as `val` where the interface says `asIs` is a type error. From `packages/core/src/theme/themeRefs.test.ts` and `packages/core/src/theme/defineTheme.test.ts`.
+
+An optional `$modes` leaves a gap: a value typed as the interface may have no `$modes` at run time, and nothing checks that a theme object given as the interface has the entries. A library that ships complete theme objects declares the required form (`readonly $modes: { ... }`) on the theme it hands out, which TypeScript then checks where the theme is written; the optional form is for the interface that an app's theme is checked against.
+
 ### Way 3: `Register`, the themes of the app
 
 `Register` is an interface of `@umber-style/core` that an app fills once, with a record of its themes. The interface `Theme` then takes their shape: the keys that every theme has, each typed with the union of the themes' values. Every API is typed with `Theme`, so it reads that shape: `useTheme()`, `withTheme`, the `theme` of `StyleSheet.create((theme) => ...)`, of a function style of `styled`, of `Global`, `globalStyles` and `keyframes`, the `theme` of `ThemeProvider` and its function form, `themeClass`, `when`, and what `Interpolation` reads. Every binding, `umber-style` and `@umber-style/css` re-export `Register`, so a file may merge into the module it imports from.
@@ -309,7 +334,7 @@ export function Reader() {
 }
 ```
 
-A member that every theme has is read with the union of the themes' values (`mode: 'light' | 'dark'` for two themes with `mode` as a literal), and a key that only one of them has (`onlyDark` above) is not a key of `Theme`: it is an error where it is read. Give every theme the key. The `theme` of a provider takes any of the themes, or a part of one.
+`ThemeRefs` reads the modes of a union of themes by part: a part is kept as it is (`asIs` or `val`) only where every theme declares it so, and a part that the themes declare differently is typed as the union of the two. A member that every theme has is read with the union of the themes' values (`mode: 'light' | 'dark'` for two themes with `mode` as a literal), and a key that only one of them has (`onlyDark` above) is not a key of `Theme`: it is an error where it is read. Give every theme the key. The `theme` of a provider takes any of the themes, or a part of one.
 
 The themes give `Theme` its shape, and a declaration file writes `Theme` by name. So a library that wraps an API with no annotation (`export const useDsTheme = () => useTheme()`, `export const Box = styled('div')`, `export const styled = umber.styled`) keeps the app's themes: its declaration says `() => Theme`, and `Theme` is read again in the app's program.
 
@@ -363,7 +388,7 @@ A type that a library leaves to inference follows the same rule. `export const c
 
 ## Limits
 
-- The type of what a style function sees (`ThemeRefs`) reads the modes that the theme states: its `$modes`, written or made by `defineTheme`, and the marks. The `modes` option of the engine and `rawKeys` are not seen by the types: a token given a mode only there is typed by the mode of its part in the theme. See [Tokens](tokens.md#limits).
+- The type of what a style function sees (`ThemeRefs`) reads the modes that the theme states in its `$modes`, written by hand, made by `defineTheme` from marks, or declared optional by an interface (a path only an interface declares is not checked against a theme object). A mark in a theme that did not go through `defineTheme` is not read. The `modes` option of the engine and `rawKeys` are not seen by the types: a token given a mode only there is typed by the mode of its part in the theme. See [Tokens](tokens.md#limits).
 - A style function of shared code (`umber-style/react`) stays typed on the real theme, because the same code runs on React Native.
 - Themes of different shapes are not compared. `Theme` has the keys that every theme of `Register` has: a key that only one of them has is an error where it is read, and nothing checks that the themes agree (a key one of them lacks is found where it is read, not where `themes` is written).
 - `Theme` is one shape, not the union of the themes, so it cannot be narrowed by one of its values: with `mode: 'light'` in one theme and `mode: 'dark'` in the other, `theme.mode` is `'light' | 'dark'`, but `if (theme.mode === 'dark')` does not make `theme.onlyDark` readable.

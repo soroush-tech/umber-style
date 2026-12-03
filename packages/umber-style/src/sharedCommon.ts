@@ -14,6 +14,7 @@ import type {
   ColorScheme,
   DeepPartial,
   DefinedTheme,
+  defineTheme as coreDefineTheme,
   fallback as coreFallback,
   GlobalStyles,
   GlobalStylesInput,
@@ -352,12 +353,10 @@ export declare const asIs: typeof coreAsIs
  * Writes the token modes of a theme into it, under `$modes`, by dotted path: the marks of `variable()`,
  * `fallback()`, `val()` and `asIs()` in it, and a `$modes` the author wrote (which wins on a path both have).
  * Gives back a copy of the theme with no mark and no symbol key, so it is plain data, typed as the theme
- * with `$modes` added; a path that the theme does not have is a type error.
+ * with no brand of a mark and a `$modes` that names the path of each mark; a path that the theme does not
+ * have is a type error.
  */
-export declare function defineTheme<T extends { $modes: ThemeModes<T> }>(theme: T): DefinedTheme<T>
-export declare function defineTheme<T extends object>(
-  theme: T & { $modes?: undefined }
-): DefinedTheme<T>
+export declare const defineTheme: typeof coreDefineTheme
 /** A percentage: `'50%'`. */
 export type SharedPercent = `${number}%`
 

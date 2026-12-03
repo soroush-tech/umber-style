@@ -7,7 +7,8 @@
 the `$modes` the author wrote (the author's entry wins on a path both have), and gives back a copy of the
 theme with no mark and no symbol key: plain data, with `$modes` as its last key. It also defines the types
 `ThemePath<T>` (the dotted paths of a theme), `ThemeModes<T>` (those paths to mode names) and
-`DefinedTheme<T>` (`T & { $modes: ThemeModes<T> }`).
+`DefinedTheme<T>` (`T & { $modes: ThemeModes<T> }`). The type it returns is `ThemeDefinition<T>`: the theme with no
+brand of a mark, and a `$modes` that names each mark's path with its literal mode.
 
 ## Why it exists
 
@@ -67,6 +68,19 @@ instance, a string) is kept as it is. `$modes` is `{ [dotted path]: current mode
   none (a weak-type constraint refuses a theme that shares no key with it). The cost is measured by the
   type-cost fixture of the React binding (`docs/typed-styles.md`). Rejected: `Record<string, Mode>`, which
   checks no path; kept as the fallback if a theme ever costs too much.
+- **The type writes the marks into `$modes` (#121).** The marks put a brand on a type (`ModeMarked`), and
+  `ThemeRefs` used to read it. A theme that is an `interface` has no object to carry marks, so `ThemeRefs`
+  now reads `$modes` alone, and `defineTheme`'s type does what its run time does: it walks the marks of the
+  type (`MarkEntries`, to `PathDepth` levels, objects only, `any` stopped by a guard because a walk of `any`
+  is a cost with no result), takes the brand off every part that has one (`Unmarked`, `Unmark` of
+  `tokenMode.ts`), and gives back `clean theme & { $modes: <literal entries> & ThemeModes<clean> }`. The
+  literal entries are the mode of each mark by path, and the author's literal `$modes` (the entries that name
+  one mode, not the wide `ThemeModes`) wins on a path both have. Because the brand is gone, the result is
+  assignable to the type the theme was written as, to a type of optional members, and to an index-signature
+  type; arrays and tuples keep their identity. A mark over a mark replaces the earlier one in the type
+  (`Unmark<T> & ModeMarked<M>` in `tokenMarks.ts`), as it does at run time. `defineTheme(any)` is `any`.
+  Rejected: keeping the brand in the result (a theme could not be assigned to an interface that declares
+  another `$modes`), and `ThemeRefs` reading both the brand and `$modes` (two sources of one mode).
 - **A copy, not a mutation.** A mark is on the author's object, which may be shared; the theme given is
   left as it is and the copy carries no symbol, so nothing downstream can depend on one.
 - **Marks are recorded where the walk meets them, once for each path.** A container met again inside itself
@@ -76,7 +90,10 @@ instance, a string) is kept as it is. `$modes` is `{ [dotted path]: current mode
 
 ## Limits
 
-- A path deeper than six levels is not named by the type (the runtime reads any depth).
+- A path deeper than six levels is not named by the type (the runtime reads any depth), and a mark deeper
+  than that is not seen by the type: its brand stays, and `ThemeRefs` types it as `variable`.
+- A bare mark into an index-signature type (`Record<string, number>`) fails: only a theme through
+  `defineTheme` has no brand.
 - A class instance, a `Date` or a `Map` in the theme is kept as it is, with no walk into it, so a mark on
   something inside it is not found.
 - A `$modes` below the top of a theme is an ordinary key: only the top one is read.

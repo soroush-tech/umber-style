@@ -3,8 +3,8 @@
 ## What it does
 
 `variable(value)`, `fallback(value)`, `val(value)` and `asIs(value)` mark an object or an array of a
-theme with a token mode and give the same object back, typed as the argument and with the mark
-(`<T extends object>(value: T) => T & ModeMarked<'asIs'>`, and so on for each mode). The mark covers the object and everything under it until a deeper mark. They are public API of
+theme with a token mode and give the same object back, typed as the argument without a brand it had and
+with the mark (`<T extends object>(value: T) => Unmark<T> & ModeMarked<'asIs'>`, and so on for each mode). The mark covers the object and everything under it until a deeper mark. They are public API of
 the main entry, and the bindings re-export them. A mark is authoring sugar: only `defineTheme`
 (`defineTheme.ts`) reads it, and writes it into the `$modes` of the theme.
 
@@ -35,8 +35,9 @@ as its value. It is enumerable, so a spread and `Object.assign` copy it before `
 
 ## What it guarantees
 
-- The object given is the object returned, with its own type and the mark (`ModeMarked`, a symbol index signature that exists for the compiler only: `ThemeRefs` reads the mode of a part from it); it is changed in place, and marked again
-  by another mark it takes the mode of the last.
+- The object given is the object returned, with its own type and the mark (`ModeMarked`, a symbol index signature that exists for the compiler only: the type of `defineTheme` reads the mode of a part from it); it is changed in place, and marked again
+  by another mark it takes the mode of the last, which the type says too: `Unmark` takes the brand of an earlier
+  mark off before the new one is added, so `val(asIs(x))` is `val` in the type and at run time.
 - No mark is a string key: `Object.keys`, `Object.entries`, `Object.values`, `for in` and `JSON.stringify`
   never see it.
 - A value that is no object (a number, a string, a function, `null`, `undefined`) throws a `TypeError`
@@ -62,13 +63,17 @@ as its value. It is enumerable, so a spread and `Object.assign` copy it before `
   members are all optional (`interface Layout { gutter?: number }`) is checked for a property in common with what
   is given to it, and `{}` with a brand member has one that it does not share: `asIs({})` failed into a
   `Layout`, with no type argument that worked around it (#120). An index signature is no property, so the check
-  does not see it, and `ThemeRefs` still reads the mode of a part through the key of the mark.
+  does not see it, and the type of `defineTheme` still reads the mode of a part through the key of the mark.
+  `ThemeRefs` no longer reads the brand: it reads `$modes`, which `defineTheme` has typed (#121).
 - `ModeMarked` stays internal: a library that types its theme names the type it gives (`Layout`), which a mark
   is assignable to, and the mark's result is inferred where it is made.
 
 ## Limits
 
-- A marked tuple is an intersection, which `ThemeRefs` reads as an array of its items (`themeRefs.md`).
+- A marked tuple is an intersection: through `defineTheme` its brand is taken off and it is a tuple again;
+  a bare marked tuple is read by `ThemeRefs` as `variable` (`themeRefs.md`).
+- A bare mark (one that did not go through `defineTheme`) given where an index-signature type is expected
+  (`Record<string, number>`) is still a type error: the brand is an index signature of another key type.
 - A frozen theme cannot be marked after the fact.
 - A mark is lost by a walk that reads only string keys (`Object.keys`, `JSON`) before `defineTheme` has
   read it: call `defineTheme` on the theme as it is written.

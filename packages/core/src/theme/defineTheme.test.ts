@@ -187,7 +187,96 @@ describe('the type of defineTheme', () => {
     expectTypeOf(theme).toExtend<{ $modes: ThemeModes<typeof theme> }>()
     const plain = defineTheme({ palette: { primary: '#111' } })
     expectTypeOf(plain.palette.primary).toEqualTypeOf<string>()
-    expectTypeOf(plain).toEqualTypeOf<DefinedTheme<{ palette: { primary: string } }>>()
+    expectTypeOf(plain).toExtend<DefinedTheme<{ palette: { primary: string } }>>()
+  })
+
+  it('writes the marks into the type of $modes, nested and at the root, with no brand left', () => {
+    const marked = defineTheme({
+      sizes: asIs({ md: 4 }),
+      palette: { primary: '#000' },
+      grid: val({ cols: 12, inner: variable({ gap: 2 }) }),
+      steps: val([1, 2] as const),
+    })
+    expectTypeOf(marked.$modes.sizes).toEqualTypeOf<'asIs'>()
+    expectTypeOf(marked.$modes.grid).toEqualTypeOf<'val'>()
+    expectTypeOf(marked.$modes['grid.inner']).toEqualTypeOf<'variable'>()
+    expectTypeOf(marked.$modes.steps).toEqualTypeOf<'val'>()
+    expectTypeOf(marked.steps).toEqualTypeOf<readonly [1, 2]>()
+    expectTypeOf<keyof typeof marked.sizes>().toEqualTypeOf<'md'>()
+    expectTypeOf<keyof typeof marked.grid.inner>().toEqualTypeOf<'gap'>()
+    const root = defineTheme(asIs({ a: 1, b: { c: 2 } }))
+    expectTypeOf(root.$modes['']).toEqualTypeOf<'asIs'>()
+    expectTypeOf<keyof typeof root>().toEqualTypeOf<'a' | 'b' | '$modes'>()
+  })
+
+  it('lets the $modes the author wrote win over a mark on the same path', () => {
+    const both = defineTheme({ sizes: asIs({ md: 4 }), $modes: { sizes: 'val' } })
+    expectTypeOf(both.$modes.sizes).toEqualTypeOf<'val'>()
+  })
+
+  it('lets a mark replace an earlier one, as it does at run time', () => {
+    const doubled = defineTheme({ sizes: val(asIs({ md: 4 })) })
+    expectTypeOf(doubled.$modes.sizes).toEqualTypeOf<'val'>()
+    expect(doubled.$modes).toEqual({ sizes: 'val' })
+  })
+
+  it('gives a theme that is assignable to its original type and to looser ones', () => {
+    const marked = defineTheme({
+      sizes: asIs({ md: 4, lg: 8 }),
+      palette: { primary: '#000' },
+      grid: val({ cols: 12, inner: variable({ gap: 2 }) }),
+    })
+    interface Original {
+      sizes: { md: number; lg: number }
+      palette: { primary: string }
+      grid: { cols: number; inner: { gap: number } }
+    }
+    interface Weak {
+      md?: number
+      xl?: number
+    }
+    expectTypeOf(marked).toExtend<Original>()
+    expectTypeOf(marked.sizes).toExtend<Weak>()
+    expectTypeOf(marked).toExtend<{ sizes?: Weak; other?: number }>()
+    expectTypeOf(marked.sizes).toExtend<Record<string, number>>()
+    expectTypeOf(marked).toExtend<Record<string, unknown>>()
+    expectTypeOf(marked).toExtend<{ sizes: Record<string, number> }>()
+  })
+
+  it('gives a theme that fits the interface of a library with an optional $modes, and an app that extends it', () => {
+    interface Library {
+      sizes: Record<string, number>
+      palette: { primary: string }
+      readonly $modes?: { readonly sizes: 'asIs' }
+    }
+    interface App extends Library {
+      grid: { cols: number; inner: { gap: number } }
+      readonly $modes?: {
+        readonly sizes: 'asIs'
+        readonly grid: 'val'
+        readonly 'grid.inner': 'variable'
+      }
+    }
+    const marked = defineTheme({
+      sizes: asIs({ md: 4 }),
+      palette: { primary: '#000' },
+      grid: val({ cols: 12, inner: variable({ gap: 2 }) }),
+    })
+    expectTypeOf(marked).toExtend<Library>()
+    expectTypeOf(marked).toExtend<App>()
+  })
+
+  it('rejects a theme marked val where the interface says asIs', () => {
+    interface Library {
+      sizes: Record<string, number>
+      readonly $modes?: { readonly sizes: 'asIs' }
+    }
+    const wrong = defineTheme({ sizes: val({ md: 4 }) })
+    expectTypeOf(wrong).not.toExtend<Library>()
+  })
+
+  it('gives any for any', () => {
+    expectTypeOf(defineTheme(JSON.parse('{}'))).toBeAny()
   })
 
   it('names the dotted paths of the theme, at any depth, an index of a list included, and no function', () => {

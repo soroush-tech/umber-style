@@ -94,6 +94,7 @@ names of the last three. A theme's modes are `{ $modes: { breakpoints: 'asIs', '
 
 ## Decisions
 
+- The `$modes` entries of `DeepPartialObject` accept any mode, not the one a mark gave the path: a nested provider's partial theme may give a marked path another mode (#121).
 - `DeepPartial` is a conditional (a function is kept, an object made partial, any other value kept), and its object branch is the alias `DeepPartialObject`. A declaration file writes the result of a conditional that a build evaluates in full: `themeClass(theme: DeepPartial<Theme>)` came out as `(theme: { readonly _theme?: never })`, the members `Theme` has where the package is built, and an app's theme was not assignable to it (`has no properties in common`). The result now carries the alias, so it is written `DeepPartialObject<Theme>` and read again in the app's program. Rejected: making `DeepPartial` itself a mapped type, which changes what it is of `unknown` and of a function, and how a call infers its type parameter (`mergeTheme(undefined, given)`).
 - A leaf with a mode given deeper down (in `$modes` or `modes`, by an exact path or a pattern) is not kept even in a
   `asIs` or `val` parent: `hasPathBelow` makes a deeper variable work inside a `val` parent

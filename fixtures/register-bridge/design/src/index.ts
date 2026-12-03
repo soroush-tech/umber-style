@@ -98,3 +98,10 @@ export {
 export const useDesignTheme = () => umber.useTheme()
 export const Box = umber.styled('div')
 export const designSpan = umber.styled.span
+
+// A theme with marks, made by `defineTheme` and handed on with no annotation: its declaration is written
+// out with no brand of a mark and the modes under `$modes`, and names no package it does not import.
+export const libraryTheme = umber.defineTheme({
+  sizes: umber.asIs({ md: 4 }),
+  palette: umber.variable({ primary: '#000' }),
+})
