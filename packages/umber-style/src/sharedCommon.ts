@@ -13,7 +13,6 @@ import type {
   asIs as coreAsIs,
   ColorScheme,
   DeepPartial,
-  DefinedTheme,
   defineTheme as coreDefineTheme,
   fallback as coreFallback,
   GlobalStyles,
@@ -30,7 +29,6 @@ import type {
   ThemedEntries,
   ThemedEntry,
   ThemeKey,
-  ThemeModes,
   val as coreVal,
   variable as coreVariable,
   WebNested,
@@ -270,7 +268,8 @@ export interface MotionOptions {
 export type { DefaultStyleOptions, DirectionProps, GlobalProps, StyledOptions, ThemeProviderProps }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
-export type { DefinedTheme, SheetEntry, Theme, ThemedEntry, ThemeModes }
+export type { SheetEntry, Theme, ThemedEntry }
+export type { DefinedTheme, ThemeModes } from '@umber-style/core'
 export type { Register, ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,

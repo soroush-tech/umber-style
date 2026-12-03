@@ -21,10 +21,13 @@ export type MarkOf<Node> = symbol extends keyof Node
     : never
   : never
 
+/** A value of type `Plain` that carries the mark of mode `M`: what a mark gives back. */
+type Marked<Plain, M extends CurrentMode> = Plain & ModeMarked<M>
+
 /** `Node` without the brand of its mark: the type the mark was given. */
 export type Unmark<Node> = [MarkOf<Node>] extends [never]
   ? Node
-  : Node extends (infer Plain) & ModeMarked<MarkOf<Node>>
+  : Node extends Marked<infer Plain, MarkOf<Node>>
     ? Plain
     : Node
 
