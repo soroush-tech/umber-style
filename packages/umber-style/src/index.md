@@ -8,7 +8,7 @@ of the `umber-style` package (`exports["."]`).
 ## Why it exists
 
 The umbrella holds no logic: it gives one install name for the engine and the bindings. The root is the
-engine; each binding is a subpath (`umber-style/react`, `umber-style/react-native`, `umber-style/vue`). The
+engine; each binding is a subpath (`umber-style/react`, `umber-style/react-hybrid`, `umber-style/react-native`, `umber-style/vue`). The
 other files of `src/` only re-export too. Its tests (`index.test.ts`) prove that one source runs on every
 binding.
 

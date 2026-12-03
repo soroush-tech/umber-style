@@ -1,5 +1,5 @@
 // withTheme and withStyle in one source for web and mobile: the source runs on both bindings, and its
-// types are checked through `umber-style/react`, which `pnpm typecheck` compiles with and without the
+// types are checked through `umber-style/react-hybrid`, which `pnpm typecheck` compiles with and without the
 // `react-native` export condition, and with the `react-server` one.
 import { render, screen } from '@testing-library/react'
 import { Component, createElement, createRef, type ElementType } from 'react'
@@ -10,7 +10,7 @@ import {
   withTheme as withDefaultTheme,
   type SharedEntry,
   type Theme,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 import { createCache, createMemorySheet } from './index'
 import { createStyle as createWebStyle } from './react'
 import { createStyle as createNativeStyle } from './react-native'

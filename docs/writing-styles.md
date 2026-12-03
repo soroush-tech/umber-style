@@ -393,7 +393,7 @@ Hover, press, focus and disabled styles are written with `state(name)` and `at`,
 
 ```tsx
 import { Pressable } from 'react-native'
-import { at, createStyle, state } from 'umber-style/react'
+import { at, createStyle, state } from 'umber-style/react-hybrid'
 
 const { styled } = createStyle({ palette: { primary: '#8a4b2a' } })
 

@@ -41,7 +41,11 @@ export default defineConfig({
         find: /^umber-style\/react-native$/,
         replacement: fileURLToPath(new URL('./src/react-native.ts', import.meta.url)),
       },
-      // The entry that the type tests import by its package name: at run time it is the web binding.
+      // The entries that the type tests import by their package names: at run time both are the web binding.
+      {
+        find: /^umber-style\/react-hybrid$/,
+        replacement: fileURLToPath(new URL('./src/react.ts', import.meta.url)),
+      },
       {
         find: /^umber-style\/react$/,
         replacement: fileURLToPath(new URL('./src/react.ts', import.meta.url)),

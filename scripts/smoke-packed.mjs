@@ -11,7 +11,8 @@
 //     function by that name;
 //   - the `react-server` condition gives the server build (`useTheme` and `readTheme`, no
 //     `ThemeContext`), the `react-native` condition gives the React Native binding for
-//     `umber-style/react`;
+//     `umber-style/react-hybrid`, and `umber-style/react` is the web binding under it (no `react-native`
+//     condition on that entry);
 //   - the bindings and the umbrella share one copy of the core;
 //   - a styled React component renders on the server with a class and its CSS;
 //   - TypeScript resolves the declarations of every entry under `moduleResolution` bundler and
@@ -293,6 +294,23 @@ const ENTRIES = {
     'defineTheme',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
+  'umber-style/react-hybrid': [
+    'createStyle',
+    'styled',
+    'ThemeProvider',
+    'StyleSheet',
+    'withTheme',
+    'withStyle',
+    'Global',
+    'keyframes',
+    'css',
+    'createCache',
+    'variable',
+    'fallback',
+    'val',
+    'asIs',
+    'defineTheme',
+  ],
   'umber-style/react': [
     'createStyle',
     'styled',
@@ -304,6 +322,7 @@ const ENTRIES = {
     'keyframes',
     'css',
     'createCache',
+    'useStyleValue',
     'variable',
     'fallback',
     'val',
@@ -900,19 +919,22 @@ if (!calls[specifier](value)) throw new Error(specifier + ': ' + name + ' answer
 const [, , expected] = process.argv
 const names = async (specifier) => Object.keys(await import(specifier))
 const react = await names('@umber-style/react')
-const shared = await names('umber-style/react')
+const web = await names('umber-style/react')
+const shared = await names('umber-style/react-hybrid')
 const styledDefault = (await import('@umber-style/styled')).default
 if (styledDefault !== (await import('@umber-style/react')).styled) throw new Error('@umber-style/styled is not the styled of @umber-style/react')
 if (expected === 'server') {
-  for (const keys of [react, shared]) {
+  for (const keys of [react, web, shared]) {
     if (!keys.includes('readTheme') || !keys.includes('useTheme') || keys.includes('ThemeContext')) throw new Error('not the server build: ' + keys)
   }
 } else if (expected === 'native') {
-  const web = await import('@umber-style/react')
+  const binding = await import('@umber-style/react')
   const native = await import('@umber-style/react-native')
+  const hybrid = await import('umber-style/react-hybrid')
   const umbrella = await import('umber-style/react')
-  if (umbrella.styled !== native.styled || web.styled === native.styled) throw new Error('not the React Native binding')
-} else if (react.includes('readTheme') || !react.includes('useTheme') || !shared.includes('useTheme')) {
+  if (hybrid.styled !== native.styled || binding.styled === native.styled) throw new Error('not the React Native binding')
+  if (umbrella.styled !== binding.styled) throw new Error('umber-style/react is not the web binding under react-native')
+} else if (react.includes('readTheme') || !react.includes('useTheme') || !web.includes('useTheme') || !shared.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
 }
 `
@@ -921,14 +943,16 @@ if (expected === 'server') {
 const keys = (specifier) => Object.keys(require(specifier))
 const expected = process.argv[2]
 const react = keys('@umber-style/react')
-const shared = keys('umber-style/react')
+const web = keys('umber-style/react')
+const shared = keys('umber-style/react-hybrid')
 if (require('@umber-style/styled').default !== require('@umber-style/react').styled) throw new Error('@umber-style/styled is not the styled of @umber-style/react')
 if (expected === 'server') {
-  for (const names of [react, shared]) {
+  for (const names of [react, web, shared]) {
     if (!names.includes('readTheme') || !names.includes('useTheme') || names.includes('ThemeContext')) throw new Error('not the server build: ' + names)
   }
 } else if (expected === 'native') {
-  if (require('umber-style/react').styled !== require('@umber-style/react-native').styled) throw new Error('not the React Native binding')
+  if (require('umber-style/react-hybrid').styled !== require('@umber-style/react-native').styled) throw new Error('not the React Native binding')
+  if (require('umber-style/react').styled !== require('@umber-style/react').styled) throw new Error('umber-style/react is not the web binding under react-native')
 } else if (react.includes('readTheme') || !react.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
 }
@@ -940,7 +964,7 @@ if (expected === 'server') {
     [
       'native',
       ['--conditions=react-native'],
-      'react-native: umber-style/react is the React Native binding',
+      'react-native: umber-style/react-hybrid is the React Native binding, umber-style/react stays the web binding',
     ],
   ]) {
     for (const [file, label] of [
@@ -982,7 +1006,8 @@ import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import isPropValid from '@umber-style/is-prop-valid/react'
 import isVuePropValid from '@umber-style/is-prop-valid/vue'
 import isNativePropValid from '@umber-style/is-prop-valid/react-native'
-import { createStyle as createShared } from 'umber-style/react'
+import { createStyle as createShared } from 'umber-style/react-hybrid'
+import { createStyle as createUmbrellaWeb, useStyleValue } from 'umber-style/react'
 import { createStyle as createUmbrellaNative } from 'umber-style/react-native'
 import { createStyle as createUmbrellaVue } from 'umber-style/vue'
 import { animated } from '@umber-style/react-native/animated'
@@ -1058,12 +1083,21 @@ export const umbrellaNative = createUmbrellaNative(theme).useTheme().palette.pri
 export const umbrellaVue = createUmbrellaVue(theme).useTheme().value.palette.primary
 export const animatedNative = createNative(theme, { animated }).useTheme().palette.primary
 export const animatedUmbrella = createUmbrellaNative(theme, { animated: umbrellaAnimated })
+// umber-style/react has the web types: a nested selector and display: grid at the top level, useStyleValue.
+export const webBox = createUmbrellaWeb(theme).styled('div')({ '&:hover': { opacity: 0.8 }, display: 'grid' })
+export const webValue: unknown = useStyleValue
+// umber-style/react-hybrid has the shared types: both are errors there.
+// @ts-expect-error display: grid is web only
+export const hybridGrid = shared.styled('div')({ display: 'grid' })
+// @ts-expect-error a nested selector at the top level is web only
+export const hybridSelector = shared.styled('div')({ '&:hover': { opacity: 0.8 } })
 export const sharedWithMotion = createShared(theme, { animated: undefined }).useTheme().palette.primary
 `
   const server = `
 import * as web from '@umber-style/react'
 import styled from '@umber-style/styled'
-import { createStyle } from 'umber-style/react'
+import { createStyle } from 'umber-style/react-hybrid'
+import * as umbrella from 'umber-style/react'
 
 const theme = { palette: { primary: '#1b5fd1' } }
 export const read: () => object = web.readTheme
@@ -1072,7 +1106,25 @@ export const base: () => object = web.useTheme
 export const context = web.ThemeContext
 export const shared: { palette: { primary: string } } = createStyle(theme).useTheme()
 export const sharedRead: { palette: { primary: string } } = createStyle(theme).readTheme()
+// umber-style/react is the server build too: its declarations are those of the binding.
+export const umbrellaRead: () => object = umbrella.readTheme
+// @ts-expect-error the server build has no context
+export const umbrellaContext = umbrella.ThemeContext
 export const ServerBox = styled.div({ padding: 4 })
+`
+  // Under the react-native condition the compiler still reads the shared types of the hybrid entry, and
+  // the web types of umber-style/react: that entry has no react-native condition.
+  const nativeCondition = `
+import { createStyle as createHybrid } from 'umber-style/react-hybrid'
+import { createStyle as createWeb, useStyleValue } from 'umber-style/react'
+
+const theme = { palette: { primary: '#1b5fd1' } }
+export const webBox = createWeb(theme).styled('div')({ '&:hover': { opacity: 0.8 }, display: 'grid' })
+export const webValue: unknown = useStyleValue
+// @ts-expect-error display: grid is web only
+export const hybridGrid = createHybrid(theme).styled('div')({ display: 'grid' })
+// @ts-expect-error a nested selector at the top level is web only
+export const hybridSelector = createHybrid(theme).styled('div')({ '&:hover': { opacity: 0.8 } })
 `
   const strict = `
 import styled from '@umber-style/styled'
@@ -1200,7 +1252,7 @@ import {
   themeClass as sharedThemeClass,
   useTheme as useSharedTheme,
   when as sharedWhen,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 
 const light = { palette: { primary: '#0000ff' }, onlyLight: 'light' }
 const dark = { palette: { primary: '#ffffff' }, onlyDark: 'dark' }
@@ -1242,7 +1294,7 @@ export const keys = [reactWhen(dark, 'dark'), nativeWhen(dark), vueWhen(dark), s
 import { themeClass as reactThemeClass, when as reactWhen } from '@umber-style/react'
 import { themeClass as nativeThemeClass, when as nativeWhen } from '@umber-style/react-native'
 import { themeClass as vueThemeClass, when as vueWhen } from '@umber-style/vue'
-import { themeClass as sharedThemeClass, when as sharedWhen } from 'umber-style/react'
+import { themeClass as sharedThemeClass, when as sharedWhen } from 'umber-style/react-hybrid'
 
 declare module '@umber-style/core' {
   interface Theme {
@@ -1280,6 +1332,7 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
   writeFileSync(join(ts, 'entries.mts'), typed)
   writeFileSync(join(ts, 'entries.cts'), typed)
   writeFileSync(join(ts, 'server.ts'), server)
+  writeFileSync(join(ts, 'native.ts'), nativeCondition)
   writeFileSync(join(ts, 'strict.ts'), strict)
   // The declarations of the core name no DOM global, so a project with no DOM lib (React Native) checks them (#130).
   writeFileSync(
@@ -1349,6 +1402,17 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
       },
       ['ts/server.ts'],
       'the react-server condition: useTheme and readTheme, and no ThemeContext',
+    ],
+    [
+      'tsconfig.native.json',
+      {
+        ...options,
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        customConditions: ['react-native'],
+      },
+      ['ts/native.ts'],
+      'the react-native condition: the shared types of umber-style/react-hybrid, the web types of umber-style/react',
     ],
     [
       'tsconfig.nodom.json',

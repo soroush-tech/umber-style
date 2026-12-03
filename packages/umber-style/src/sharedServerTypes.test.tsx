@@ -1,4 +1,4 @@
-// The type tests of `umber-style/react` and `@umber-style/react` under the `react-server` export
+// The type tests of `umber-style/react-hybrid` and `@umber-style/react` under the `react-server` export
 // condition: `pnpm typecheck` compiles this file with it (tsconfig.server.json). The server build has
 // `useTheme`, a plain function there, and `readTheme`, another name of it. Under vitest it runs against
 // the client build, so it only checks types.
@@ -11,9 +11,9 @@ import {
   useTheme,
   type SharedServerStyle,
   type WebStyleObject,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 // @ts-expect-error the server build has no ThemeScope: there is no portal in server components
-import { ThemeScope } from 'umber-style/react'
+import { ThemeScope } from 'umber-style/react-hybrid'
 
 describe('the types of the server build', () => {
   it('has useTheme, and readTheme with it', () => {

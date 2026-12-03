@@ -14,7 +14,7 @@ It is the public entry of `@umber-style/react`. It makes the default style once,
 
 ## Why it exists
 
-The package needs one place that fixes the public names. `umber-style/react` and `@umber-style/styled`
+The package needs one place that fixes the public names. `umber-style/react`, `umber-style/react-hybrid` and `@umber-style/styled`
 re-export from here. The default style is held in `readSharedState` so that two copies of the binding in one
 program use the same one and read each other's providers and caches.
 

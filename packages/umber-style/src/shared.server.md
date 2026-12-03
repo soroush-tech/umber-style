@@ -2,7 +2,7 @@
 
 ## What it does
 
-Declares the types of `umber-style/react` for the compiler under the `react-server` condition. It
+Declares the types of `umber-style/react-hybrid` for the compiler under the `react-server` condition. It
 re-exports `sharedCommon.ts`, adds `SharedServerStyle<T>` (the common styling plus `readTheme()`), and
 declares `readTheme`, `createStyle` and `createDefaultStyle` for server components. It has types and
 declarations only; it is never loaded.

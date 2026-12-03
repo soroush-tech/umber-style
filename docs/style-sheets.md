@@ -46,7 +46,7 @@ On the web an entry is a frozen object that holds a class name. It prints as tha
 
 ### `withStyle`: the entries as a prop
 
-A class component cannot call `useStyle`. `withStyle(sheet)(Component)` wraps it: the wrapper calls `useStyle(sheet)` in its render and gives the result to the component as its `styles` prop, the same entries, typed as the hook's result. It is in the React binding (both builds), the React Native binding and `umber-style/react`; Vue keeps its composables. From `packages/react/src/styled/wrappers.types.test.tsx`:
+A class component cannot call `useStyle`. `withStyle(sheet)(Component)` wraps it: the wrapper calls `useStyle(sheet)` in its render and gives the result to the component as its `styles` prop, the same entries, typed as the hook's result. It is in the React binding (both builds), the React Native binding, `umber-style/react` and `umber-style/react-hybrid`; Vue keeps its composables. From `packages/react/src/styled/wrappers.types.test.tsx`:
 
 ```tsx
 const sheet = StyleSheet.create((theme) => ({
@@ -231,7 +231,7 @@ On the web, `apply` also takes class names as strings and passes foreign ones th
 
 ## `css()`
 
-`css(...styles)` makes one style, once, for a module to pass around. It takes style objects, `css()` values and sheet entries, and lists of them, with `false`, `null` and `undefined` dropped, and merges them in order, the last winning. Used as a tag, it reads the template as CSS text (see [Writing styles](writing-styles.md)). It is exported by `@umber-style/react` (both builds), `@umber-style/vue`, `@umber-style/react-native`, `umber-style/react` and `umber-style/vue`, and is on what `createStyle()` returns.
+`css(...styles)` makes one style, once, for a module to pass around. It takes style objects, `css()` values and sheet entries, and lists of them, with `false`, `null` and `undefined` dropped, and merges them in order, the last winning. Used as a tag, it reads the template as CSS text (see [Writing styles](writing-styles.md)). It is exported by `@umber-style/react` (both builds), `@umber-style/vue`, `@umber-style/react-native`, `umber-style/react-hybrid` and `umber-style/vue`, and is on what `createStyle()` returns.
 
 ```tsx
 const { css, styled, apply } = createStyle(theme, { prefix: 'umber' })
@@ -340,7 +340,7 @@ Without layers (`hasLayers: false`) there is one merged class and the order of t
 
 ## One component source for web and mobile
 
-`umber-style/react` is the entry for code that runs on the web and on React Native. Under the `react-native` export condition it is the React Native binding at run time, and for the compiler it is always the same set of types, so one source type-checks the same under both. The names it has are the ones both bindings have: `styled`, `StyleSheet`, `useStyle`, `apply`, `css`, `ThemeProvider`, `useTheme`, `themeClass`, `when`, `whenScheme`, `configure`, `createStyle`, `createDefaultStyle`, `alpha`, `at`, the arithmetic helpers, `keyframes`, `globalStyles` and `Global` (on React Native the last three compile and do nothing: see [Animations and global styles](animations-and-global-styles.md)). Web-only members (`getEngine`, `engine`, `cache`) are not in its types: import them from `@umber-style/react`.
+`umber-style/react-hybrid` is the entry for code that runs on the web and on React Native. Under the `react-native` export condition it is the React Native binding at run time, and for the compiler it is always the same set of types, so one source type-checks the same under both. The names it has are the ones both bindings have: `styled`, `StyleSheet`, `useStyle`, `apply`, `css`, `ThemeProvider`, `useTheme`, `themeClass`, `when`, `whenScheme`, `configure`, `createStyle`, `createDefaultStyle`, `alpha`, `at`, the arithmetic helpers, `keyframes`, `globalStyles` and `Global` (on React Native the last three compile and do nothing: see [Animations and global styles](animations-and-global-styles.md)). Web-only members (`getEngine`, `engine`, `cache`) are not in its types: import them from `@umber-style/react`.
 
 A tag name works on the web and throws on React Native, so a shared source gets its elements from a module that each platform resolves on its own. React Native's bundler picks `host.native.ts` over `host.ts`:
 
@@ -358,7 +358,7 @@ export { View as Box, Text as Label } from 'react-native'
 Then one file serves both:
 
 ```tsx
-import { createStyle } from 'umber-style/react'
+import { createStyle } from 'umber-style/react-hybrid'
 import { Box, Label } from './host'
 
 const theme = {
@@ -401,7 +401,7 @@ A shared style has the keys that both platforms understand (`padding`, `opacity`
 - On the web, `web` is merged over the rest and `native` is dropped.
 - On React Native, `native` is merged over the rest and `web` is dropped.
 
-`web` takes a web style and `native` takes a native style, so `elevation` in `web` or `&:hover` in `native` is a type error. The `web` and `native` parts are also resolved at run time in every web binding, not only in `umber-style/react`; only that entry's types allow them.
+`web` takes a web style and `native` takes a native style, so `elevation` in `web` or `&:hover` in `native` is a type error. The `web` and `native` parts are also resolved at run time in every web binding, not only in `umber-style/react-hybrid`; only that entry's types allow them.
 
 ### Host elements need `styled`
 

@@ -1,4 +1,4 @@
-// What the types of `umber-style/react` share under every export condition: the styling that runs on the
+// What the types of `umber-style/react-hybrid` share under every export condition: the styling that runs on the
 // web and on React Native, `useTheme` with it, and in server components (`shared.server.ts` adds
 // `readTheme`, `shared.ts` the context and the portal helpers). This file holds types and declarations
 // only: it is never loaded.

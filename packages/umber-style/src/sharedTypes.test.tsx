@@ -1,4 +1,4 @@
-// The type tests of `umber-style/react`: `pnpm typecheck` compiles this file twice, with and without the
+// The type tests of `umber-style/react-hybrid`: `pnpm typecheck` compiles this file twice, with and without the
 // `react-native` export condition (tsconfig.json and tsconfig.native.json), and both must pass.
 import { render } from '@testing-library/react'
 import type { WebProperties, WebStyleObject } from '@umber-style/core'
@@ -39,7 +39,7 @@ import {
   type UmberCacheOptions,
   type WebNested,
   type WebStyleObject as SharedWebStyle,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 
 interface HostProps {
   id?: string
@@ -276,7 +276,7 @@ describe('keyframes, globalStyles and Global in shared code', () => {
   })
 })
 
-describe('the marks of a theme and the cache of a page, from umber-style/react', () => {
+describe('the marks of a theme and the cache of a page, from umber-style/react-hybrid', () => {
   it('gives back the type of the object it marks, and makes a cache from a key', () => {
     const settings = { depth: 3, label: 'x' }
     for (const mark of [variable, fallback, val, asIs]) {
@@ -293,7 +293,7 @@ describe('the marks of a theme and the cache of a page, from umber-style/react',
   })
 })
 
-describe('defineTheme from umber-style/react', () => {
+describe('defineTheme from umber-style/react-hybrid', () => {
   it('keeps the type of the theme, adds $modes, and checks its paths', () => {
     const theme = defineTheme({
       palette: { primary: '#111' },
@@ -324,7 +324,7 @@ describe('defineTheme from umber-style/react', () => {
   })
 })
 
-describe('Direction from umber-style/react', () => {
+describe('Direction from umber-style/react-hybrid', () => {
   it('takes ltr or rtl and children, and renders them', () => {
     expectTypeOf<DirectionProps['dir']>().toEqualTypeOf<'ltr' | 'rtl'>()
     // @ts-expect-error: a direction is ltr or rtl.

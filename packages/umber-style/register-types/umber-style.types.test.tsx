@@ -11,7 +11,7 @@ import {
   useTheme,
   withTheme,
   type Register,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 import { dark, light, type Expected } from '#case'
 import type { IsExpected } from './check'
 

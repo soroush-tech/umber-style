@@ -4,13 +4,13 @@ After this page you can tell what the compiler catches in a style on each platfo
 
 Each entry checks the keys of a style in an object literal, for its own platform:
 
-| Entry                                              | Keys allowed                                                                                                                                |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@umber-style/react`, `@umber-style/vue`, the core | every CSS property, nested selectors and at-rules, custom properties (`--x`) and `label`; by default any other key too, unless strict is on |
-| `@umber-style/react-native`                        | the platform's view, text and image style keys; nothing nested                                                                              |
-| `umber-style/react`                                | only the keys that both of them have, with the values that both accept                                                                      |
+| Entry                                                                   | Keys allowed                                                                                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@umber-style/react`, `umber-style/react`, `@umber-style/vue`, the core | every CSS property, nested selectors and at-rules, custom properties (`--x`) and `label`; by default any other key too, unless strict is on |
+| `@umber-style/react-native`                                             | the platform's view, text and image style keys; nothing nested                                                                              |
+| `umber-style/react-hybrid`                                              | only the keys that both of them have, with the values that both accept                                                                      |
 
-`umber-style/vue` and `umber-style` follow the web types. `umber-style/react` is the entry for code that runs on the web and on React Native: use `@umber-style/react` for code that only runs on the web, or you will get the stricter shared types.
+`umber-style/react`, `umber-style/vue` and `umber-style` follow the web types. `umber-style/react-hybrid` is the entry for code that runs on the web and on React Native: use `umber-style/react` or `@umber-style/react` for code that only runs on the web, or you will get the stricter shared types. Before 0.12.0 `umber-style/react` was the hybrid entry; see [Migrating to 0.12.0](#migrating-to-0120).
 
 ## The web
 
@@ -75,7 +75,7 @@ declare module '@umber-style/core' {
 }
 ```
 
-`StyleTypeOptions` is an interface of the core that an app merges into, as it does with `Theme`. Every web binding re-exports it, so the declaration can name the module the app imports: `@umber-style/react`, `@umber-style/vue`, `@umber-style/css`, `@umber-style/styled` or `umber-style/react`. It is one switch for the whole program, not for a file. The repository compiles its strict type tests with it (`tsconfig.strict.json` of `core`, `react`, `vue` and `umber-style`), and its default ones without it.
+`StyleTypeOptions` is an interface of the core that an app merges into, as it does with `Theme`. Every web binding re-exports it, so the declaration can name the module the app imports: `@umber-style/react`, `@umber-style/vue`, `@umber-style/css`, `@umber-style/styled` or `umber-style/react-hybrid`. It is one switch for the whole program, not for a file. The repository compiles its strict type tests with it (`tsconfig.strict.json` of `core`, `react`, `vue` and `umber-style`), and its default ones without it.
 
 ### With the strict switch
 
@@ -152,7 +152,7 @@ keyframes({ middle: { opacity: 0 } })
 globalStyles({ body: { backgroudColor: 'red' } })
 ```
 
-In the shared types of `umber-style/react` the `animation*` and `transition*` keys are in the shared part of a style: React Native runs them with its animated entry, and drops them, with a development warning, without it (see [Animations](react-native.md#animations)).
+In the shared types of `umber-style/react-hybrid` the `animation*` and `transition*` keys are in the shared part of a style: React Native runs them with its animated entry, and drops them, with a development warning, without it (see [Animations](react-native.md#animations)).
 
 ### Keys built at run time
 
@@ -173,7 +173,7 @@ styled('div')(({ theme }) => ({
 }))
 ```
 
-`at(key, style)` returns `{ [key]: style }` typed so that it spreads into a style. The key keeps its template literal type, and `style` is checked as a style of its own. The key must be a selector with `&`, one that starts with `:`, or an at-rule (`NestedKey`). `at` is exported by `@umber-style/core`, by every binding and by `umber-style/react`, where it is for the `web` part of a shared style. It is the same function for the keys of `when()` and `whenScheme()`: see [Theme conditions](theme-conditions.md), and for the keys of `state()`.
+`at(key, style)` returns `{ [key]: style }` typed so that it spreads into a style. The key keeps its template literal type, and `style` is checked as a style of its own. The key must be a selector with `&`, one that starts with `:`, or an at-rule (`NestedKey`). `at` is exported by `@umber-style/core`, by every binding and by `umber-style/react-hybrid`, where it is for the `web` part of a shared style. It is the same function for the keys of `when()` and `whenScheme()`: see [Theme conditions](theme-conditions.md), and for the keys of `state()`.
 
 A key that TypeScript only knows as `string` (a variable of that type) is an error in `at()`, in both modes: by default write such a key directly. With the strict types, build the key in the call, or type it with a template literal; when that is not possible, cast the whole style: `({ gap: 8, [key]: { gap: 16 } }) as WebStyleObject`.
 
@@ -192,7 +192,7 @@ const Card = styled(Host)(
 state('active')
 ```
 
-The style inside `at()` is checked as a web style (`WebNested`), as for any key of `at`. A styled component of React Native and of `umber-style/react` takes the props `pressed`, `hovered` and `focused` (`StateProps`, booleans), which tell the state to a component that does not report it itself: `<Button pressed />`. The `style` prop of a styled component does not take a function.
+The style inside `at()` is checked as a web style (`WebNested`), as for any key of `at`. A styled component of React Native and of `umber-style/react-hybrid` takes the props `pressed`, `hovered` and `focused` (`StateProps`, booleans), which tell the state to a component that does not report it itself: `<Button pressed />`. The `style` prop of a styled component does not take a function.
 
 ### The escape hatch
 
@@ -231,9 +231,9 @@ The types come from the platform's own `ViewStyle`, `TextStyle` and `ImageStyle`
 
 Nothing is warned in production. The strict switch does not change these types: they are the platform's own, and the default for the web does not loosen them. The `web`-only keys (`label`, selectors, at-rules, custom properties) are dropped when a style is turned into a native style.
 
-## Web and mobile: `umber-style/react`
+## Web and mobile: `umber-style/react-hybrid`
 
-Under the `react-native` export condition `umber-style/react` is the React Native binding at run time. For the compiler it is always the same set of types, so one source type-checks the same whichever platform builds it. The set is the keys both platforms have, each with the values both accept:
+Under the `react-native` export condition `umber-style/react-hybrid` is the React Native binding at run time. For the compiler it is always the same set of types, so one source type-checks the same whichever platform builds it. The set is the keys both platforms have, each with the values both accept:
 
 - `display: 'grid'`, a nested selector, `elevation`, `float` or `label` at the top level of a shared style is an error.
 - `display: 'flex'`, `'none'` and `'contents'` are accepted; `display: 'block'` and `'inline-block'` are errors.
@@ -249,13 +249,22 @@ const Box = styled(Host)({
 })
 ```
 
-`web` takes a web style and `native` takes a native style, so a nested selector inside `native` is an error, and, with the strict switch, a native-only key inside `web` is one too (by default `web` takes any key, as a web style does). The types are `SharedStyleObject`, `WebStyleObject` and `NativeStyleObject`. `SharedStyleObject` is from `umber-style/react`; the other two are from `@umber-style/core` and `@umber-style/react-native`.
+`web` takes a web style and `native` takes a native style, so a nested selector inside `native` is an error, and, with the strict switch, a native-only key inside `web` is one too (by default `web` takes any key, as a web style does). The types are `SharedStyleObject`, `WebStyleObject` and `NativeStyleObject`. `SharedStyleObject` is from `umber-style/react-hybrid`; the other two are from `@umber-style/core` and `@umber-style/react-native`.
 
 A tag name such as `'div'` type-checks in shared code and throws on React Native, so give `styled` a component there. See [Style sheets and the style prop](style-sheets.md) for a pattern that does this.
 
 To use a key that a type does not know, cast the style to the type of the platform: `style as WebStyleObject`, or `style as NativeStyleObject`.
 
 The cases above are those of `packages/umber-style/src/sharedTypes.test.tsx`, which `pnpm typecheck` compiles twice with the strict switch, with and without the `react-native` export condition (`tsconfig.strict.json`, `tsconfig.strict.native.json`). The server declarations are compiled with the `react-server` condition (`packages/umber-style/src/sharedServerTypes.test.tsx`).
+
+### Migrating to 0.12.0
+
+Up to 0.11.0 the entry `umber-style/react` was the hybrid one described above. From 0.12.0 it is the web binding with its own full types (a top-level selector and `display: 'grid'` are accepted, and `useStyleValue` is there), like every other entry of `umber-style`, and the hybrid entry is `umber-style/react-hybrid`, with the conditions `umber-style/react` had: the web binding by default, the React Native binding under `react-native`, the server build under `react-server`, and the shared types. The move is one line:
+
+- Code that runs on React Native, or on the web and React Native from one source, imports `umber-style/react-hybrid` where it imported `umber-style/react`.
+- Code that runs on the web only keeps `umber-style/react`, and gets the full web types. It no longer resolves to the React Native binding under the `react-native` condition: a bundler for React Native gets the web binding from that import.
+
+`umber-style/react/next` and `umber-style/react-native` are unchanged. A module augmentation of the strict switch (`declare module 'umber-style/react' { interface StyleTypeOptions { isStrict: true } }`) names the entry whose types the code compiles against: `umber-style/react-hybrid` for shared code.
 
 ## Vue
 
@@ -295,14 +304,14 @@ To keep a number a number in a style function, mark its part `val()` or `asIs()`
 
 ## Sheet entries only
 
-Each binding and `umber-style/react` export two types for a `style` prop: `StyleProp`, what the `style` of a styled component takes, and `SheetStyleProp`, the part of it that takes sheet entries only, for a design system whose components take no plain style objects. The names are the same everywhere.
+Each binding and `umber-style/react-hybrid` export two types for a `style` prop: `StyleProp`, what the `style` of a styled component takes, and `SheetStyleProp`, the part of it that takes sheet entries only, for a design system whose components take no plain style objects. The names are the same everywhere.
 
 | Package                     | `StyleProp` takes                                                                               | `SheetStyleProp` takes                                                                                                      |
 | --------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `@umber-style/react`        | entries, handles, web style objects, `CSSProperties` (not with the strict switch), falsy, lists | entries (`StyleSheet.create`, `useStyle`, `css()`), handles, `false`, `null`, `undefined`, nested lists                     |
 | `@umber-style/vue`          | entries, handles, web style objects, falsy, lists                                               | the same as React                                                                                                           |
 | `@umber-style/react-native` | native style objects (the platform's own included), handles, falsy, lists                       | `SheetStyleProp<S = ViewStyle>`: the entries of the binding (`StyleSheet.create`, `useStyle`), handles, falsy, nested lists |
-| `umber-style/react`         | `SharedStyleProp`: shared entries, handles, shared style objects, falsy, lists                  | shared entries (`StyleSheet.create`, `useStyle`, `css()`), handles, falsy, nested lists                                     |
+| `umber-style/react-hybrid`  | `SharedStyleProp`: shared entries, handles, shared style objects, falsy, lists                  | shared entries (`StyleSheet.create`, `useStyle`, `css()`), handles, falsy, nested lists                                     |
 
 A plain style object and a string are type errors in `SheetStyleProp`, on every platform. A `SheetStyleProp` is a `StyleProp`, so a component passes it on to the `style` of one of its parts as it is. From `packages/react/src/style/sheetStyleProp.types.test.tsx`:
 
@@ -344,13 +353,13 @@ const registered: SheetStyleProp = own.box
 const taken: StyleProp = [{ margin: 1 }, own.box]
 ```
 
-In `umber-style/react` the one type serves both platforms: `packages/umber-style/src/sharedSheetStyleProp.test.tsx` is compiled with and without the `react-native` export condition.
+In `umber-style/react-hybrid` the one type serves both platforms: `packages/umber-style/src/sharedSheetStyleProp.test.tsx` is compiled with and without the `react-native` export condition.
 
 A prop typed `SheetStyleProp` takes entries from the side it is on: a style does not cross from a server component to a client component ([A style passed from a server component](style-sheets.md#a-style-passed-from-a-server-component)).
 
 ## Server components
 
-Under the `react-server` condition `@umber-style/react` has `useTheme` (a plain function that returns the base theme), `readTheme` (another name of it), and no `ThemeContext`. The compiler picks the server types when its configuration has the `react-server` custom condition (`"customConditions": ["react-server"]` in `compilerOptions`). Without it the types are those of the client build: `readTheme` is reported as missing, and `useTheme` is typed in both. Both `@umber-style/react` and `umber-style/react` follow the condition: under it, `umber-style/react` has `useTheme` and `readTheme`, because that is what it is at run time. See [Server rendering](server-rendering.md).
+Under the `react-server` condition `@umber-style/react` has `useTheme` (a plain function that returns the base theme), `readTheme` (another name of it), and no `ThemeContext`. The compiler picks the server types when its configuration has the `react-server` custom condition (`"customConditions": ["react-server"]` in `compilerOptions`). Without it the types are those of the client build: `readTheme` is reported as missing, and `useTheme` is typed in both. Both `@umber-style/react` and `umber-style/react-hybrid` follow the condition: under it, `umber-style/react-hybrid` has `useTheme` and `readTheme`, because that is what it is at run time. See [Server rendering](server-rendering.md).
 
 ## The type names apps import
 
@@ -496,7 +505,7 @@ declare module '@umber-style/react' {
 }
 ```
 
-The theme of `@umber-style/react` then has `palette`, `space` and `radii`. The same works with `@umber-style/vue`. Both forms are compiled together by the repository's type tests (`packages/react/src/style/augmentation.test.tsx`, `packages/vue/src/defaultStyle.test.ts`). `@umber-style/react-native` has no `Theme` of its own: it reads the core's. The types of `umber-style/react` use the `Theme` of `@umber-style/react`.
+The theme of `@umber-style/react` then has `palette`, `space` and `radii`. The same works with `@umber-style/vue`. Both forms are compiled together by the repository's type tests (`packages/react/src/style/augmentation.test.tsx`, `packages/vue/src/defaultStyle.test.ts`). `@umber-style/react-native` has no `Theme` of its own: it reads the core's. The types of `umber-style/react-hybrid` use the `Theme` of `@umber-style/react`.
 
 An engine made for the default style of a binding (`configure({ engine })`) is typed with that binding's `Theme`: `createLazyEngine<Theme>()`, with `Theme` imported from the binding. One made with the core's `Theme` is accepted while the binding adds no required member of its own.
 
@@ -526,7 +535,7 @@ The number is a count of instantiations: how many times the checker made a gener
 - `ThemeRefs` reads `$modes` only, an optional one that an interface declares included: the `modes` option of the engine and the deprecated `rawKeys` are not seen, so a token given its mode there is typed by the mode of its part in the theme. A mark of a theme that did not go through `defineTheme` is not read. A mode on one item of an array is typed by the mode of the array. An optional `$modes` is not checked against a theme object, and `defineTheme` names the marks to six levels down. A CSS-wide keyword as a token (`inherit`) is typed as a reference. Marks and literal `$modes` paths below `breakpoints` and `components` are read; the search goes six levels down. See [Tokens](tokens.md#limits).
 - Inside a function that is generic over the theme (`<T extends AppTheme>`), the members of `ThemeRefs<T>` are not resolved: use a theme type that is not generic there.
 - `ThemeRefs<any>` is an object whose members are `any`, not `any` itself.
-- The theme of a style function of shared code (`umber-style/react`) is the real one, and React Native gives real values: neither uses `ThemeRefs`. The plain-JavaScript `Engine<T>` and `Tokens.refs` keep the real type `T`.
+- The theme of a style function of shared code (`umber-style/react-hybrid`) is the real one, and React Native gives real values: neither uses `ThemeRefs`. The plain-JavaScript `Engine<T>` and `Tokens.refs` keep the real type `T`.
 - The props of a styled component are still not inferred from its style functions: pass the generic by hand (`styled('div')<{ tone: string }>(...)`).
 - The values of colours and lengths are not checked, on any platform.
 - The `style` attribute of a Vue styled component is typed as `StyleProp`, and nothing else is: a string is a type error and still throws at run time; a string in a list and a static `style="..."` of a template work at run time but are type errors where they are checked, and a template is checked only by `vue-tsc`, which the repository does not run. Forwarding `attrs` to a styled component needs `style` declared as a prop typed `StyleProp` ([Vue](vue.md#limits)); the `CSSProperties` of Vue is not accepted. A `ref<StyleProp>` is "excessively deep" to TypeScript 7.0.2: use `shallowRef`.

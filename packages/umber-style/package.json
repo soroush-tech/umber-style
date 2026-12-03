@@ -32,6 +32,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": {
+      "react-server": "./src/react.server.ts",
+      "default": "./src/react.ts"
+    },
+    "./react-hybrid": {
       "react-server": {
         "types": "./src/shared.server.ts",
         "default": "./src/react.server.ts"
@@ -60,6 +64,26 @@
         }
       },
       "./react": {
+        "react-server": {
+          "import": {
+            "types": "./dist/react.server.d.mts",
+            "default": "./dist/react.server.mjs"
+          },
+          "require": {
+            "types": "./dist/react.server.d.cts",
+            "default": "./dist/react.server.cjs"
+          }
+        },
+        "import": {
+          "types": "./dist/react.d.mts",
+          "default": "./dist/react.mjs"
+        },
+        "require": {
+          "types": "./dist/react.d.cts",
+          "default": "./dist/react.cjs"
+        }
+      },
+      "./react-hybrid": {
         "react-server": {
           "import": {
             "types": "./dist/shared.server.d.mts",

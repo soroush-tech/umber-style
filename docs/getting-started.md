@@ -16,7 +16,7 @@ pnpm add umber-style               # all of them, as subpaths
 
 Every package has a stable release on the `latest` tag of npm, which the lines above install. Prereleases go to the `alpha` and `rc` tags, for trying a change before it reaches `latest`: `pnpm add umber-style@alpha`. See [Releasing](releasing.md).
 
-`umber-style` re-exports the core at its root and each binding as `umber-style/react`, `umber-style/react-native` and `umber-style/vue`. The pages use the scoped packages for web code. `umber-style/react` is special: it is the entry for one source that runs on the web and on React Native, and its types are the intersection of both platforms. See [Typed styles](typed-styles.md) and [Style sheets and the style prop](style-sheets.md).
+`umber-style` re-exports the core at its root and each binding as `umber-style/react`, `umber-style/react-native` and `umber-style/vue`. The pages use the scoped packages for web code. `umber-style/react-hybrid` is special: it is the entry for one source that runs on the web and on React Native, and its types are the intersection of both platforms. `umber-style/react` is the web binding with its own full types, like every other entry. See [Typed styles](typed-styles.md) and [Style sheets and the style prop](style-sheets.md).
 
 The bindings declare these peer dependencies: `react` `^19.0.0`, `vue` `^3.5.0`, and `react-native` `>=0.76.0` (optional, because only the React Native binding uses it). The tests run on each React 19 minor, 19.0 to 19.3. A strict nonce policy on a page rendered on a server needs React 19.2 or later (see [Content security policy](server-rendering.md#content-security-policy)). An app on the Next.js App Router runs the React that Next.js bundles, not the one it installs.
 
@@ -152,7 +152,8 @@ const night = engine.themeClass(dark, 'dark')
 | Entry                               | What it is                                                                                                           |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `umber-style`                       | The engine of `@umber-style/core`: `createEngine`, the cache, theme classes, the helpers of tokens                   |
-| `umber-style/react`                 | The React binding on the web, and the React Native binding under the `react-native` condition, with one set of types |
+| `umber-style/react`                 | The React binding, on the web, with its full types                                                                   |
+| `umber-style/react-hybrid`          | The React binding on the web, and the React Native binding under the `react-native` condition, with one set of types |
 | `umber-style/react/next`            | The registry of the Next.js App Router                                                                               |
 | `umber-style/react-native`          | The React Native binding                                                                                             |
 | `umber-style/react-native/animated` | The animated entry of the React Native binding                                                                       |

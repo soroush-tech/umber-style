@@ -370,7 +370,7 @@ const { styled, keyframes } = createStyle(theme, { animated })
 
 It is a value given to a call, never an import done for its side effect: a bundler drops an import whose value is not used from a package marked `"sideEffects": false`.
 
-One style module for both platforms passes it through a file the bundler picks for each platform. The shared `createStyle` and `configure` of `umber-style/react` take `animated`, and the web accepts it and ignores it, so the module type-checks once. From the example app this was checked in (`host.native.tsx` is Metro's pick on iOS and Android, `host.tsx` on the web):
+One style module for both platforms passes it through a file the bundler picks for each platform. The shared `createStyle` and `configure` of `umber-style/react-hybrid` take `animated`, and the web accepts it and ignores it, so the module type-checks once. From the example app this was checked in (`host.native.tsx` is Metro's pick on iOS and Android, `host.tsx` on the web):
 
 ```tsx
 // host.native.tsx
@@ -381,7 +381,7 @@ export const styleOptions = { animated }
 export const styleOptions = { prefix: 'umber' }
 
 // style.ts
-import { createStyle } from 'umber-style/react'
+import { createStyle } from 'umber-style/react-hybrid'
 import { styleOptions } from './host'
 export const { styled, ThemeProvider, keyframes } = createStyle(lightTheme, styleOptions)
 ```
@@ -591,7 +591,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 
 ## One source for both platforms
 
-`umber-style/react` is the same API, typed for both platforms, and resolves to this binding under the `react-native` export condition: see [Style sheets and the style prop](style-sheets.md).
+`umber-style/react-hybrid` is the same API, typed for both platforms, and resolves to this binding under the `react-native` export condition: see [Style sheets and the style prop](style-sheets.md).
 
 `CacheProvider` exists so that one source compiles for both platforms: it renders its children, and its `value` is not read.
 

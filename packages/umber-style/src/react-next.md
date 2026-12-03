@@ -10,7 +10,7 @@ component `StyleRegistry` and the type `StyleRegistryProps`. It is the file of t
 
 The umbrella gives each entry of a binding as a subpath, and the Next.js registry is an entry of its own
 of `@umber-style/react`, the one file of the binding that imports `next`. It gets a subpath of its own here
-for the same reason as `react-native/animated`: `umber-style/react` must not load `next`, which an app off
+for the same reason as `react-native/animated`: `umber-style/react` and `umber-style/react-hybrid` must not load `next`, which an app off
 the App Router does not have.
 
 ## The logic

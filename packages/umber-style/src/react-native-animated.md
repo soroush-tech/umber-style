@@ -27,5 +27,5 @@ flowchart TD
 
 ## Limits
 
-- `umber-style/react` has no animated subpath: one style module for both platforms gets `animated` from a
+- `umber-style/react-hybrid` has no animated subpath: one style module for both platforms gets `animated` from a
   file of the app that the bundler picks for React Native (see `sharedCommon.md`).

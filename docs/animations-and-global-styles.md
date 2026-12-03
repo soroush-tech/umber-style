@@ -2,7 +2,7 @@
 
 After this page you can define an animation with `keyframes` and use it in a style, write styles that are not a class (a `body` rule, a reset, a `@font-face`) with `globalStyles` and `Global`, and say when each rule is written, removed, sent by a server and taken over by the browser, on every platform.
 
-The examples use the React binding unless they say otherwise. `keyframes`, `globalStyles` and `Global` have the same names in the Vue and React Native bindings and in `umber-style/react`; `keyframes` and `globalStyles` are also exported by `@umber-style/core`. `@umber-style/css` has a `keyframes` and an `injectGlobal` of its own, with no theme: see [Class names without a theme](css.md).
+The examples use the React binding unless they say otherwise. `keyframes`, `globalStyles` and `Global` have the same names in the Vue and React Native bindings and in `umber-style/react` and `umber-style/react-hybrid`; `keyframes` and `globalStyles` are also exported by `@umber-style/core`. `@umber-style/css` has a `keyframes` and an `injectGlobal` of its own, with no theme: see [Class names without a theme](css.md).
 
 ## An animation: `keyframes`
 
