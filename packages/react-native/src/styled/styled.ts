@@ -360,18 +360,15 @@ export function createStyled<T>(
         const key = useMediaKey(queries, shouldWatchScheme, remBase, isAnimated)
         return render(props, key, condition, undefined, readStateFor(queries), undefined, held)
       }
-      const useDynamicElement = (props: Record<string, unknown>, held?: HeldStates) => {
-        const theme = useTheme()
-        const condition = useCondition()
-        // The queries of the function styles are known once they ran; they come after the others.
+      /**
+       * Calls each function style with `argument`, checked in development: the results by the index of
+       * their style, the keys they name (their queries are known once they ran, and come after the
+       * others), and whether one of them animates.
+       */
+      const runFunctionStyles = (argument: Record<string, unknown>) => {
         const results: StyleResult[] = []
         let found: StyleKeys | undefined
         let isMoving = isAnimated
-        // One argument for every function of the element in this render, frozen in development.
-        const argument =
-          owner === undefined
-            ? { ...props, theme }
-            : Object.freeze({ ...props, theme: guardTheme(theme as object, settings.name ?? '') })
         for (let index = 0; index < styles.length; index++) {
           const style = styles[index]
           if (typeof style !== 'function') continue
@@ -383,6 +380,17 @@ export function createStyled<T>(
           if (result) found = collectKeys(result, found)
           isMoving ||= isMovingStyle(result, motion)
         }
+        return { results, found, isMoving }
+      }
+      const useDynamicElement = (props: Record<string, unknown>, held?: HeldStates) => {
+        const theme = useTheme()
+        const condition = useCondition()
+        // One argument for every function of the element in this render, frozen in development.
+        const argument =
+          owner === undefined
+            ? { ...props, theme }
+            : Object.freeze({ ...props, theme: guardTheme(theme as object, settings.name ?? '') })
+        const { results, found, isMoving } = runFunctionStyles(argument)
         if (isMoving && !isWrapped) {
           isWrapped = true
           warnAboutLateMotion(settings.name)

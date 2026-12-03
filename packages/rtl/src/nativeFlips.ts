@@ -84,17 +84,31 @@ export function transformNativeStyle<S extends object>(
     const value = style[key]
     if (isDirected(value)) {
       result ??= { ...style }
-      const side = value.mark === 'keep' ? value.values.value : value.values[direction]
+      const side = readSide(value, direction)
       if (side === undefined) delete result[key]
       else result[key] = side
       continue
     }
-    const flip = direction === 'rtl' ? FLIPS.get(key) : undefined
-    if (flip === undefined || !switches?.[flip[0]]) continue
-    const flipped = flip[1](value)
+    const flipped = flipValue(key, value, direction, switches)
     if (flipped === value) continue
     result ??= { ...style }
     result[key] = flipped
   }
   return (result ?? given) as S
+}
+
+/** What a `dir()` value gives for `direction`, or what a `keep()` value holds; `undefined` for a side left out. */
+function readSide(value: Directed, direction: NativeDirectionName): unknown {
+  return value.mark === 'keep' ? value.values.value : value.values[direction]
+}
+
+/** `value` of `key` flipped under `rtl` when its kind is switched on, else `value` itself. */
+function flipValue(
+  key: string,
+  value: unknown,
+  direction: NativeDirectionName,
+  switches: NativeSwitches | undefined
+): unknown {
+  const flip = direction === 'rtl' ? FLIPS.get(key) : undefined
+  return flip !== undefined && switches?.[flip[0]] ? flip[1](value) : value
 }
