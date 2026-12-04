@@ -38,6 +38,8 @@ flowchart TD
   handlers that `dir()` and `keep()` carry, which the React Native binding calls when no plugin has one.
 - The same object comes back when nothing changed, so a registered style stays one object.
 - A zero stays a zero (`0 - 0`, not `-0`).
+- A string length is negated by its sign: `'10%'` is `'-10%'`, `'-10%'` is `'10%'`, `'+10%'` is `'-10%'`.
+  A `var()` never reaches it: the platform has no custom properties.
 - A value of an unexpected shape (a number where an object goes, a list entry that is not an object, a
   string that is no length) stays as it is.
 

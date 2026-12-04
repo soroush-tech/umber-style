@@ -1,4 +1,4 @@
-import { isLength, joinWords, mapWords, negateLength, splitWords } from './values'
+import { isLength, isVar, joinWords, mapWords, negateLength, splitWords } from './values'
 
 describe('splitWords', () => {
   it('cuts a value at white space, commas and slashes, and keeps the text between the words', () => {
@@ -51,6 +51,20 @@ describe('isLength', () => {
     const words = ['', 'inset', 'red', '#fff', '-webkit-box', 'var(--x)', 'rgb(0 0 0)', '-']
     for (const word of [...words, '(1px)']) {
       expect(isLength(word)).toBe(false)
+    }
+  })
+})
+
+describe('isVar', () => {
+  it('is true for a var(), with or without a fallback, in any case', () => {
+    for (const word of ['var(--x)', 'var(--x, 2px)', 'VAR(--x, var(--y, 1px))']) {
+      expect(isVar(word)).toBe(true)
+    }
+  })
+
+  it('is false for any other word', () => {
+    for (const word of ['', 'var', 'var(--x', 'calc(var(--x))', 'red', '2px']) {
+      expect(isVar(word)).toBe(false)
     }
   })
 })
