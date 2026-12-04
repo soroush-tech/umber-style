@@ -3,9 +3,13 @@ import { isLength, isVar, joinWords, negateLength, splitWords } from './values'
 /** The indexes of the words of each shadow of a list: a comma before a word starts the next shadow. */
 function groupShadows(words: string[], gaps: string[]): number[][] {
   const groups: number[][] = []
+  let current: number[] = []
   for (let index = 0; index < words.length; index++) {
-    if (index === 0 || gaps[index].includes(',')) groups.push([])
-    groups[groups.length - 1].push(index)
+    if (index === 0 || gaps[index].includes(',')) {
+      current = []
+      groups.push(current)
+    }
+    current.push(index)
   }
   return groups
 }
