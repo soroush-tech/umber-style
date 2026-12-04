@@ -25,6 +25,14 @@ checkout and commits nothing:
 `N` is one above the highest `X.Y.Z-<channel>.N` of any package of the family already on npm, `0` when there is none (one number for every package, #138). Nobody
 edits it.
 
+The workflow works the version out once, in its `prepare` job, then publishes each package in a job of
+its own (#139): an alpha or an rc all at once, a stable the core first and the others at once after it.
+`finish` checks that every package is on npm at the version and makes the GitHub Releases.
+
+- A run that failed part-way: **Re-run failed jobs** on the run's page. The jobs run again with the
+  version of `prepare`, skip what is already on npm, and publish the rest at the same version.
+- A new dispatch instead works out a new version: the next `N`, for every package.
+
 ## Rules
 
 - Pick the target by semver (the `release-notes` skill) and set `package.json` to it once, before

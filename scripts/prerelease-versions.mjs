@@ -1,7 +1,16 @@
 // Turns the packages of one cd-packages run into the versions it publishes, in the CI checkout only
 // (nothing is committed). Prints `PKGS=<dirs>` for $GITHUB_ENV, dependencies first.
 //
-//   node scripts/prerelease-versions.mjs <alpha|rc|stable> [--skip-released] [--dry-run] <dir|all>...
+//   node scripts/prerelease-versions.mjs <alpha|rc|stable> [--skip-released] [--dry-run]
+//     [--plan | --version=<version>] <dir|all>...
+//
+// Two modes for the jobs of cd-packages.yml (#139):
+// - --plan works the run out and writes no file: it prints `version=`, `packages=`, `first=` and
+//   `rest=` for $GITHUB_OUTPUT (the lists as JSON arrays, dependencies first; on stable the core is
+//   `first`, the rest after it). The `prepare` job runs it once.
+// - --version=<version> writes the version given instead of working one out, to every package of the
+//   run, so that `workspace:*` of each one resolves to it: the `publish` job of each package runs it with
+//   the version and the packages of `prepare`, so a re-run of that job publishes the same version.
 //
 // A package.json holds the target version (`2.0.0`); this script never asks anyone to edit it.
 // - stable: versions stay as they are; only the order changes, and every workspace dependency
@@ -22,8 +31,16 @@
 // - A package.json that holds a prerelease is refused on every channel: the target is never a
 //   prerelease, so a prerelease can never end up on `latest` by being published as it is.
 // - `all` is every publishable package. --dry-run prints what would be published and changes no file.
+// - stable with --skip-released drops a package whose target is already on npm, as on the other channels.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { pinWorkspaceSiblings } from './exact-siblings.mjs'
+import {
+  checkGivenVersion,
+  findRunVersion,
+  formatPlan,
+  readPrereleaseNumbers,
+  splitCoreFirst,
+} from './release-plan.mjs'
 import { writeCoreVersion } from './versions-check.mjs'
 
 const CHANNELS = ['alpha', 'rc', 'stable']
@@ -32,7 +49,9 @@ const args = process.argv.slice(2)
 const channel = args.shift()
 const flags = args.filter((arg) => arg.startsWith('--'))
 const shouldSkipReleased = flags.includes('--skip-released')
-const isDryRun = flags.includes('--dry-run')
+const isPlan = flags.includes('--plan')
+const isDryRun = isPlan || flags.includes('--dry-run')
+const givenVersion = flags.find((flag) => flag.startsWith('--version='))?.slice('--version='.length)
 const names = args.filter((arg) => !arg.startsWith('--'))
 
 const fail = (message) => {
@@ -42,6 +61,7 @@ const fail = (message) => {
 
 if (!CHANNELS.includes(channel))
   fail(`Unknown channel "${channel}" - expected ${CHANNELS.join(', ')}`)
+if (isPlan && givenVersion !== undefined) fail('--plan works the version out: drop --version')
 
 const getPackageFile = (dir) => `packages/${dir}/package.json`
 const workspace = readdirSync('packages', { withFileTypes: true })
@@ -75,15 +95,6 @@ const published = new Map(
   )
 )
 const getPublishedVersions = (name) => published.get(name) ?? []
-
-// The N of every `<target>-<channel>.N` on npm.
-const readPrereleaseNumbers = (versions, target) => {
-  const prefix = `${target}-${channel}.`
-  return versions
-    .filter((version) => version.startsWith(prefix))
-    .map((version) => Number(version.slice(prefix.length)))
-    .filter(Number.isInteger)
-}
 
 const writeManifest = (entry) => {
   if (!isDryRun) writeFileSync(getPackageFile(entry.dir), `${JSON.stringify(entry.pkg, null, 2)}\n`)
@@ -124,6 +135,13 @@ if (channel !== 'stable') {
     else fail(`${pkg.name}@${pkg.version} is already released - bump the version first.`)
   }
   run = unreleased
+} else if (shouldSkipReleased) {
+  // The `all` dispatch: a stable run publishes only what is not on npm yet (#139).
+  run = run.filter(({ pkg }) => {
+    const isReleased = getPublishedVersions(pkg.name).includes(pkg.version)
+    if (isReleased) console.error(`${pkg.name}@${pkg.version} is already released - skipped.`)
+    return !isReleased
+  })
 }
 
 // Dependencies first, so a dependent never points at a version not yet on npm.
@@ -137,16 +155,25 @@ const visit = (entry) => {
 }
 run.forEach(visit)
 
+// Every package of the run carries the one target of the family (check:versions).
+const targets = [...new Set(ordered.map(({ pkg }) => pkg.version))]
+if (targets.length > 1)
+  fail(`The packages of the run carry different versions: ${targets.join(', ')}`)
+const [runTarget] = targets
+
+// One version for the run. One N for the family (#138): one above the highest `<target>-<channel>.N`
+// of any publishable package, so a run, a re-run after a partial failure, or a run of one package
+// gives every package the same label. Per package, a re-run gave the packages already published `.1`
+// and the rest `.0`. With --version, the version `prepare` worked out, checked against the target.
+let runVersion = ''
+if (runTarget !== undefined) {
+  runVersion = givenVersion ?? findRunVersion([...published.values()], runTarget, channel)
+  const problem = checkGivenVersion(runVersion, runTarget, channel)
+  if (problem) fail(problem)
+}
+
 if (channel !== 'stable') {
-  // One N for the family (#138): one above the highest `<target>-<channel>.N` of any publishable
-  // package, so a run, a re-run after a partial failure, or a run of one package gives every
-  // package the same label. Per package, a re-run gave the packages already published `.1` and the
-  // rest `.0`. Every package carries the same target (check:versions).
-  const familyNumbers = [...published.values()].flatMap((versions) =>
-    ordered.flatMap((entry) => readPrereleaseNumbers(versions, entry.pkg.version))
-  )
-  const familyNumber = familyNumbers.length ? Math.max(...familyNumbers) + 1 : 0
-  for (const entry of ordered) setVersion(entry, `${entry.pkg.version}-${channel}.${familyNumber}`)
+  for (const entry of ordered) setVersion(entry, runVersion)
 
   const pointed = new Set()
   for (const dep of ordered.flatMap(getWorkspaceDeps)) {
@@ -155,7 +182,7 @@ if (channel !== 'stable') {
     const target = dep.pkg.version
     const versions = getPublishedVersions(dep.pkg.name)
     if (versions.includes(target)) continue
-    const numbers = readPrereleaseNumbers(versions, target)
+    const numbers = readPrereleaseNumbers(versions, target, channel)
     if (numbers.length === 0) {
       fail(`${dep.pkg.name}@${target} has no ${channel} on npm yet - publish ${dep.dir} first.`)
     }
@@ -182,4 +209,12 @@ if (channel === 'stable') {
   }
 }
 
-console.log(`PKGS=${ordered.map(({ dir }) => dir).join(' ')}`)
+const dirs = ordered.map(({ dir }) => dir)
+if (isPlan) {
+  const coreDir = byName.get('@umber-style/core')?.dir
+  console.log(
+    formatPlan({ version: runVersion, packages: dirs, ...splitCoreFirst(dirs, coreDir, channel) })
+  )
+} else {
+  console.log(`PKGS=${dirs.join(' ')}`)
+}

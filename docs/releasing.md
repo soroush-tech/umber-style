@@ -14,7 +14,7 @@ A release goes through one of three channels. `package.json` always holds the ta
 | `rc`     | `X.Y.Z-rc.N`    | `rc`         | `main`                                | pre-release    |
 | `stable` | `X.Y.Z`         | `latest`     | `main`                                | release        |
 
-`N` is one above the highest `X.Y.Z-<channel>.N` of any package of the family already on npm, and `0` when there is none: one number for every package, so a run, a re-run after a failure, or a run of one package give them all the same label (#138). Nobody edits it. The first alpha of `0.1.0` is `0.1.0-alpha.0`.
+`N` is one above the highest `X.Y.Z-<channel>.N` of any package of the family already on npm, and `0` when there is none: one number for every package, so a run, a re-run after a failure, or a run of one package give them all the same label (#138). It is worked out once per run, before anything is published. Nobody edits it. The first alpha of `0.1.0` is `0.1.0-alpha.0`.
 
 A prerelease never lands on `latest`: it is always published under its channel's tag, and the run fails if `latest` ever points at one. A version already on npm is skipped, and a target that is already released cannot get a prerelease. A change that alters behaviour or the API goes alpha, then rc, then stable. Only a maintenance or documentation-only patch may go straight to stable.
 
@@ -30,10 +30,10 @@ A prerelease never lands on `latest`: it is always published under its channel's
 In the repository on GitHub, open Actions, choose **CD - Packages (npm)**, and Run workflow:
 
 - **Use workflow from**: the branch. For `alpha` it is the branch with the change, once its CI has passed. For `rc` and `stable` it must be `main`.
-- **package**: one package, or `all`. `all` publishes every package whose version is not on npm yet, in order.
+- **package**: one package, or `all`. `all` publishes every package whose version is not on npm yet.
 - **channel**: `alpha`, `rc` or `stable`.
 
-The packages depend on each other, so they go out dependencies first:
+The packages depend on each other:
 
 1. `@umber-style/core` and `@umber-style/is-prop-valid`, which depend on no other package of the family
 2. `@umber-style/cache`, `@umber-style/server`, `@umber-style/css` and `@umber-style/rtl`, which depend on the core alone
@@ -42,7 +42,7 @@ The packages depend on each other, so they go out dependencies first:
 
 The server, css and rtl packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
 
-`all` orders itself. With a named package, publish its dependencies first: a prerelease run points each dependency that is not in the run at its newest version on the same channel, and stops with a message to publish that dependency first when there is none. A stable run stops the same way when the version of a dependency is not on npm.
+A run publishes each package in a job of its own. An alpha or an rc publishes them all at once: each depends on the exact version of its siblings, all the same version. A stable run publishes `@umber-style/core` first and the others at once when it is on npm, so the `^<version>` of the core that they depend on can be installed. With a named package, publish its dependencies first: a prerelease run points each dependency that is not in the run at its newest version on the same channel, and stops with a message to publish that dependency first when there is none. A stable run stops the same way when the version of a dependency is not on npm.
 
 ### Dependencies between the packages
 
@@ -50,18 +50,17 @@ A package declares each sibling it depends on as `workspace:^`, in `dependencies
 
 A prerelease depends on exactly the versions of its siblings it was published with: `@umber-style/react@0.2.0-alpha.1` depends on `@umber-style/core` `0.2.0-alpha.1`, not `^0.2.0-alpha.1`. A caret on a prerelease takes more than its channel: `^0.2.0-alpha.0` also takes `0.2.0-rc.0`, since the rcs sort after the alphas, so an app that installed an alpha of a binding could get the core of an rc, of another design ([#106](https://github.com/soroush-tech/umber-style/issues/106)). In an alpha or rc run, `scripts/prerelease-versions.mjs` turns each `workspace:` range of the published dependency fields (`dependencies`, `peerDependencies`, `optionalDependencies`) of each package of the run into `workspace:*`, which `pnpm publish` writes as the exact version; `devDependencies` are left alone, and nothing is committed. A dependency outside the run is pointed at its newest prerelease on the channel, and that is the version the dependent depends on. The nested copy that an exact version brings when a sibling is patched alone does not arise here: a prerelease family is installed on one tag. A stable release keeps `^<version>`, so a package can be patched alone. `--dry-run` prints the siblings each package would pin, and `pnpm smoke:packed` accepts `workspace:*` only in a package whose version is a prerelease, and then checks that the tarball holds the exact version.
 
-The run does these things, in this order, and stops at the first one that fails:
+The run is five jobs: `prepare`, then `publish-core` (stable only) and `publish`, then `finish`, then `bench-report`.
 
-1. Checks the branch, and for an alpha that `ci-ok` passed on the commit.
-2. Checks that every package of the run has release notes for its target version.
-3. Installs, makes sure the npm CLI can publish with Trusted Publishing, and sets the channel's versions.
-4. Builds the packages and runs the packed-tarball test on those versions. Nothing has reached npm yet.
-5. Publishes each package with `pnpm publish` under the channel's tag. A package that fails stops the run, because the ones after it depend on it; run it again and what is already on npm is skipped.
-6. For `rc` and `stable`, creates a GitHub Release for each package, tagged `<name>@<version>`, with the notes file as its body, and does nothing when the release exists. An rc is a pre-release and is never marked latest.
+1. `prepare` checks the run, once. It checks the branch, and for an alpha that `ci-ok` passed on the commit; that every package of the dispatch has release notes for its target version; that every publishable `package.json` carries the same version (`pnpm check:versions`). Then it works out the version of the run and the packages it publishes (`scripts/prerelease-versions.mjs --plan`): with `all`, a package whose target is already on npm is left out, on every channel. For an alpha or an rc it checks that every package of the run has a release on `latest` (the `0.0.0` placeholder at least). Last, it sets that version in its checkout, builds the packages and runs the packed-tarball test on them. Nothing has reached npm yet, and a failure here publishes nothing.
+2. `publish-core`, on `stable` only, publishes `@umber-style/core`. `publish` publishes every other package of the run, one job per package, all at once; on `stable` it waits for `publish-core` and does not run when that failed. Each job installs, makes sure the npm CLI can publish with Trusted Publishing, sets the version from `prepare` in its checkout (`scripts/prerelease-versions.mjs --version=<version>`), builds the package and what it depends on, and publishes it with `pnpm publish` under the channel's tag. A version already on npm is skipped. One package that fails stops no other.
+3. `finish` runs after the publish jobs, also when some failed. It checks that every package of the run is on npm at the version (waiting for the registry to list it), writes one summary for the run, and, for `rc` and `stable`, creates a GitHub Release for each package that is on npm, tagged `<name>@<version>`, with the notes file as its body; it does nothing when the release exists. An rc is a pre-release and is never marked latest. It fails naming each package that is not on npm.
 
-Then a second job, `bench-report`, makes the benchmark report of what was published: once the registry lists the new version, the scenarios of the gate run with the new version, the last stable and, for an alpha or an rc, the previous one of its channel, each installed from npm, through the action `soroush-tech/bench-action` with no minimum ratio. Only `@umber-style/core` has these scenarios; the other packages get a line that says so. The report is in the summary of the run and, for an rc or a stable release, below the notes of its GitHub Release (the notes file is not changed). The report never fails the release: when it cannot run, the summary says so. How to read it: [Benchmarks](benchmarks.md#the-report-after-a-release).
+A run that failed part-way is finished with **Re-run failed jobs** on the run's page, not with a new dispatch: GitHub keeps the outputs of `prepare`, so the jobs run again publish the same version, the packages already on npm are skipped, and `finish` runs again. A new dispatch works out a new version: one above the highest of the family on npm, so every package gets the next `N`.
 
-Publishing uses npm Trusted Publishing: the run gets a short-lived token from GitHub and npm verifies it against the trusted publisher of each package (organization `soroush-tech`, repository `umber-style`, workflow `cd-packages.yml`, environment `cd-packages`). There is no npm token in the repository. When GitHub fails to give npm that token (`IDENTITY_TOKEN_READ_ERROR`, nothing uploaded), the publish of that package is tried again, up to three times; any other error stops the run at once. Git checks are off in `pnpm-workspace.yaml` (`gitChecks: false`), since an alpha is published from a branch.
+Then `bench-report` makes the benchmark report of what was published: once the registry lists the new version, the scenarios of the gate run with the new version, the last stable and, for an alpha or an rc, the previous one of its channel, each installed from npm, through the action `soroush-tech/bench-action` with no minimum ratio. Only `@umber-style/core` has these scenarios; the other packages get a line that says so. The report is in the summary of the run and, for an rc or a stable release, below the notes of its GitHub Release (the notes file is not changed). The report never fails the release: when it cannot run, the summary says so. How to read it: [Benchmarks](benchmarks.md#the-report-after-a-release).
+
+Publishing uses npm Trusted Publishing: the run gets a short-lived token from GitHub and npm verifies it against the trusted publisher of each package (organization `soroush-tech`, repository `umber-style`, workflow `cd-packages.yml`, environment `cd-packages`). There is no npm token in the repository. When GitHub fails to give npm that token (`IDENTITY_TOKEN_READ_ERROR`, nothing uploaded), the publish of that package is tried again, up to three times; any other error fails the job of that package at once. Git checks are off in `pnpm-workspace.yaml` (`gitChecks: false`), since an alpha is published from a branch.
 
 ## Install a prerelease
 
@@ -123,7 +122,9 @@ Node cannot load `react-native`, so the test installs a small stand-in with the 
 
 ## Limits
 
-- The workflow is not run by CI: it runs when a release is dispatched (it has published every release since 0.4.0), so a change to it is first proven by the next dispatch. What is checked before is its pieces: `scripts/prerelease-versions.mjs --dry-run`, `pnpm check:versions`, the build, and the packed-tarball test.
+- The workflow is not run by CI: it runs when a release is dispatched (it has published every release since 0.4.0), so a change to it is first proven by the next dispatch. What is checked before is its pieces: `scripts/prerelease-versions.mjs --plan` and `--dry-run`, `pnpm check:versions`, the build, and the packed-tarball test. The shape of `prepare`, `publish` and `finish` (#139) is first proven by the dispatch of `0.11.2-alpha.2`.
+- The packages of one wave reach npm in any order, minutes apart: until the last one lands, a package can depend on a sibling at a version that is not on npm yet, and an install of it fails. On `stable` the core is published first, so this concerns the other siblings (`@umber-style/cache` for the bindings, `@umber-style/react` for `@umber-style/styled`), not the core.
+- Each publish job is a deployment to the `cd-packages` environment: if the environment ever asks for a reviewer, every job of the run waits for one.
 - The first release of each package is `0.1.0`. The names existed on npm as `0.0.0` placeholders, which `latest` points to until the first stable release.
 - Trusted Publishing needs npm CLI 11.5.1 or later and Node 22.14.0 or later, according to the [npm documentation](https://docs.npmjs.com/trusted-publishers). The workflow checks the first and installs the newest 11.x when the one that came with Node is older. The same page names a higher version, 11.21.0, for managing dist-tags with `npm dist-tag`; the workflow does not call that command.
 - The packed-tarball test runs the React Native binding against a stand-in, so the types of the real `react-native` are checked only by the workspace typecheck, and the binding has run in a real app on iOS only (an Expo example on an iPhone), not on Android.

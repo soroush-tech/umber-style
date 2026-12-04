@@ -3,6 +3,12 @@ name: CD - Packages (npm)
 
 # Publishes the non-private packages to npm via Trusted Publishing (OIDC): a single named
 # package, or `all` - every non-private package whose current version isn't on the registry yet.
+#
+# The jobs (#139): `prepare` checks the run and works out its version once, `publish-core` (stable
+# only) puts the core on npm first, `publish` publishes each other package in its own job, all at
+# once, `finish` checks that every package is on npm at the version and makes the GitHub Releases,
+# and `bench-report` reports on what was published. "Re-run failed jobs" keeps the outputs of
+# `prepare`, so a package published again gets the same version.
 # Manual dispatch only - never from a push, PR merge, or CI completion. A release is a deliberate
 # act with in-repo notes; auth is a short-lived id-token minted per run and verified against the
 # trusted publisher configured on npm (workflow cd-packages.yml, environment cd-packages): there
@@ -14,7 +20,8 @@ name: CD - Packages (npm)
 #            CI, so a change can be tried in real apps before it merges. No GitHub Release.
 #   rc     - <target>-rc.N under `rc`, from main. A GitHub pre-release.
 #   stable - <target> under `latest`, from main. A GitHub Release.
-# N counts up from what npm already has; a prerelease never touches `latest`.
+# N is one above the highest of the family on npm, one for every package of the run; a prerelease
+# never touches `latest`.
 
 on:
   workflow_dispatch:
@@ -53,16 +60,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Checks the run and works it out, once: the branch, one version for the family, the release notes,
+  # the `latest` of each package on a prerelease channel, then the version of the run and the packages it
+  # publishes, and the packed tarballs at that version. Nothing reaches npm here, so a failure here
+  # publishes nothing. The publish jobs read its outputs; "Re-run failed jobs" keeps them, so a job run
+  # again publishes the same version.
+  prepare:
     runs-on: ubuntu-latest
-    environment: cd-packages
-    timeout-minutes: 20
+    timeout-minutes: 25
     outputs:
-      # The `<name>@<version>` of each package this run published, for the benchmark report.
-      published: ${{ steps.published.outputs.published }}
+      # The version of the run: `<target>` on stable, `<target>-<channel>.N` on alpha and rc, one N for
+      # the family (#138). Empty when there is nothing to publish.
+      version: ${{ steps.plan.outputs.version }}
+      # Every package of the run, dependencies first, as a JSON array of folder names.
+      packages: ${{ steps.plan.outputs.packages }}
+      # The packages published before the others: the core on stable, none on alpha and rc.
+      first: ${{ steps.plan.outputs.first }}
+      # The packages published after `first`, all at once: the matrix of `publish`.
+      rest: ${{ steps.plan.outputs.rest }}
     permissions:
-      id-token: write # OIDC token for npm Trusted Publishing (no NPM_TOKEN)
-      contents: write # create the GitHub Release and its tag
+      contents: read
       checks: read # read the commit's ci-ok result for an alpha
     steps:
       # rc and stable come off main only. An alpha may come off any branch, but only a commit
@@ -129,8 +146,114 @@ jobs:
         run: echo "version=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
 
       # --ignore-scripts, as everywhere in CI/CD: no lifecycle script runs at install - the
-      # packages build with tsdown, which needs none. The registry is npm's own; NODE_AUTH_TOKEN
-      # stays unset, so the publish below authenticates by OIDC only.
+      # packages build with tsdown, which needs none.
+      - name: Setup pnpm, Node and dependencies
+        uses: ./.github/actions/setup
+        with:
+          node_version: ${{ steps.node-version.outputs.version }}
+          manager: pnpm
+          command: install --frozen-lockfile --ignore-scripts
+
+      # The family carries one version, CORE_VERSION names it and siblings are workspace:^: checked on the
+      # tree as committed, before any step rewrites the versions, so a release cannot start from a tree
+      # whose versions differ.
+      - name: Check versions
+        run: pnpm run check:versions
+
+      # The version of the run and its packages, worked out once and written to no file
+      # (scripts/prerelease-versions.mjs --plan): with `all`, a target already on npm is skipped; a named
+      # one fails on alpha and rc. The lists are dependencies first; on stable the core is `first`. The
+      # output goes through a file, not a pipe: the default shell has no pipefail, so a pipe would hide a
+      # failure of the script.
+      - name: Work out the version of the run
+        id: plan
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          PKG: ${{ inputs.package }}
+        run: |
+          SKIP=""
+          [ "$PKG" = "all" ] && SKIP="--skip-released"
+          node scripts/prerelease-versions.mjs "$CHANNEL" --plan $SKIP $PKGS > "$RUNNER_TEMP/plan"
+          cat "$RUNNER_TEMP/plan"
+          cat "$RUNNER_TEMP/plan" >> "$GITHUB_OUTPUT"
+
+      # The first version of a package on npm becomes `latest` whatever its tag, so a prerelease of a
+      # package with no release on `latest` would reach every user. Checked for every package of the run
+      # before anything is published.
+      - name: Check that no prerelease can become latest
+        if: ${{ inputs.channel != 'stable' && steps.plan.outputs.packages != '[]' }}
+        env:
+          PACKAGES: ${{ steps.plan.outputs.packages }}
+        run: |
+          unreleased=""
+          for pkg in $(jq -r '.[]' <<< "$PACKAGES"); do
+            name=$(PKG="$pkg" node -p 'require(`./packages/${process.env.PKG}/package.json`).name')
+            latest=$(npm view --prefer-online "$name" dist-tags.latest 2>/dev/null) || latest=""
+            case "$latest" in
+              "" | *-*)
+                echo "::error::$name has no release on \`latest\` (it is '${latest:-none}'): the first version published becomes \`latest\` whatever its tag. Publish the 0.0.0 placeholder for it first (docs/releasing.md)."
+                unreleased="$unreleased $pkg" ;;
+              *) ;;
+            esac
+          done
+          [ -z "$unreleased" ] || exit 1
+
+      # The version of the run written into this checkout, as each publish job writes it into its own:
+      # every package of the run at the version, a dependency outside the run at its newest prerelease
+      # of the channel, the siblings of a prerelease pinned exactly.
+      - name: Set the version of the run
+        if: ${{ steps.plan.outputs.packages != '[]' }}
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          PACKAGES: ${{ steps.plan.outputs.packages }}
+        run: |
+          mapfile -t dirs < <(jq -r '.[]' <<< "$PACKAGES")
+          node scripts/prerelease-versions.mjs "$CHANNEL" "--version=$VERSION" "${dirs[@]}"
+
+      # Build every package and prove the packed result works from outside the workspace, before
+      # anything reaches npm: tarballs of the run's versions, installed together, imported,
+      # server-rendered and type-checked (scripts/smoke-packed.mjs). A failure here publishes nothing.
+      - name: Build and smoke-test the packed packages
+        if: ${{ steps.plan.outputs.packages != '[]' }}
+        run: |
+          pnpm build
+          node scripts/smoke-packed.mjs
+
+  # Stable only: the core goes out before the other packages, so the `^<target>` of the core that they
+  # publish is on npm when they land. On alpha and rc `first` is empty and the job is skipped. Its steps
+  # are those of `publish` (the anchor `publish-steps`).
+  publish-core:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.first != '[]' }}
+    runs-on: ubuntu-latest
+    environment: cd-packages
+    timeout-minutes: 15
+    permissions:
+      id-token: write # OIDC token for npm Trusted Publishing (no NPM_TOKEN)
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.prepare.outputs.first) }}
+    # Read by the steps through env, never spliced into a script.
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PACKAGES: ${{ needs.prepare.outputs.packages }}
+      PKG: ${{ matrix.package }}
+    steps: &publish-steps
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read Node.js version from .nvmrc
+        id: node-version
+        run: echo "version=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
+
+      # The registry is npm's own; NODE_AUTH_TOKEN stays unset, so the publish below authenticates by
+      # OIDC only.
       - name: Setup pnpm, Node and dependencies
         uses: ./.github/actions/setup
         with:
@@ -152,181 +275,212 @@ jobs:
           ok || { echo "::error::npm $(npm --version) is older than 11.5.1, which Trusted Publishing needs"; exit 1; }
           echo "npm $(npm --version), node $(node --version)"
 
-      # The family carries one version, CORE_VERSION names it and siblings are workspace:^: checked on the
-      # tree as committed, before the step below rewrites the versions, so a release cannot start from a
-      # tree whose versions differ.
-      - name: Check versions
-        run: pnpm run check:versions
-
-      # Turn the package.json targets into this channel's versions (in this checkout only) and
-      # order the run dependencies-first. With `all`, a target already on npm is skipped; a
-      # named one fails. The release notes were checked for the target version above.
-      - name: Set channel versions
-        id: versions
-        env:
-          CHANNEL: ${{ inputs.channel }}
-          PKG: ${{ inputs.package }}
+      # The version `prepare` worked out, written into this checkout for every package of the run, so the
+      # `workspace:*` of a prerelease resolves to the version its siblings are published at
+      # (scripts/prerelease-versions.mjs --version). A re-run of this job writes the same version.
+      - name: Set the version of the run
         run: |
-          SKIP=""
-          [ "$PKG" = "all" ] && SKIP="--skip-released"
-          node scripts/prerelease-versions.mjs "$CHANNEL" $SKIP $PKGS >> "$GITHUB_ENV"
+          mapfile -t dirs < <(jq -r '.[]' <<< "$PACKAGES")
+          node scripts/prerelease-versions.mjs "$CHANNEL" "--version=$VERSION" "${dirs[@]}"
 
-      # Build every package and prove the packed result works from outside the workspace, before
-      # anything reaches npm: tarballs of the channel's versions, installed together, imported,
-      # server-rendered and type-checked (scripts/smoke-packed.mjs). A failure here publishes
-      # nothing. `pnpm publish` builds each package again through its prepublishOnly script.
-      - name: Build and smoke-test the packed packages
+      # The package and every package it depends on; `pnpm publish` builds the package again through
+      # its prepublishOnly script.
+      - name: Build the package
         run: |
-          pnpm build
-          node scripts/smoke-packed.mjs
+          name=$(node -p 'require(`./packages/${process.env.PKG}/package.json`).name')
+          pnpm --filter "$name..." build
 
-      # Publish each resolved package via npm Trusted Publishing (OIDC). Auth comes from the
-      # id-token minted above - there is no NPM_TOKEN, and NODE_AUTH_TOKEN must stay unset (even
-      # an empty value makes pnpm use token auth instead of falling back to OIDC). Skip a version
-      # already on the registry rather than fail trying to republish it - with `all`, that skip is
-      # the filter: only packages whose version isn't on npm yet actually publish. Bump a package
-      # version on main to release it. Each package runs in a subshell so a skip exits only that
-      # iteration and cd resets; a real publish failure stops the loop, because the packages after it
-      # depend on it (dependencies come first), and fails the step. Rerun to finish: what is already
-      # on npm is skipped.
-      - name: Publish packages
-        id: publish
-        env:
-          CHANNEL: ${{ inputs.channel }}
+      # Publish via npm Trusted Publishing (OIDC). Auth comes from the id-token of this job - there is
+      # no NPM_TOKEN, and NODE_AUTH_TOKEN must stay unset (even an empty value makes pnpm use token
+      # auth instead of falling back to OIDC). A version already on npm is skipped rather than failing
+      # to republish it: that is what lets "Re-run failed jobs" finish a run.
+      - name: Publish the package
         run: |
           unset NODE_AUTH_TOKEN
-          # The explicit `|| exit 1` guards are load-bearing: with the subshell on the left of
-          # `||`, bash ignores errexit inside it, so failures must be raised by hand for the
-          # failure handling to see them.
+          cd "packages/$PKG"
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ "$version" != "$VERSION" ]; then
+            echo "::error::$name is $version in this checkout, not $VERSION, the version of the run"
+            exit 1
+          fi
           # npm puts an untagged version on `latest`, which every consumer installs - so a
           # prerelease always goes out under its channel's dist-tag.
           tag=latest
-          [ "$CHANNEL" != "stable" ] && tag="$CHANNEL"
-          # The first version of a package on npm becomes `latest` whatever its tag, so a prerelease
-          # of a package with no release on `latest` would reach every user. Check them all before
-          # anything is published.
-          if [ "$CHANNEL" != "stable" ]; then
-            unreleased=""
-            for pkg in $PKGS; do
-              name=$(node -p "require('./packages/$pkg/package.json').name") || exit 1
-              latest=$(npm view --prefer-online "$name" dist-tags.latest 2>/dev/null) || latest=""
-              case "$latest" in
-                "" | *-*)
-                  echo "::error::$name has no release on \`latest\` (it is '${latest:-none}'): the first version published becomes \`latest\` whatever its tag. Publish the 0.0.0 placeholder for it first (docs/releasing.md)."
-                  unreleased="$unreleased $pkg" ;;
-                *) ;;
-              esac
-            done
-            [ -z "$unreleased" ] || exit 1
+          if [ "$CHANNEL" != "stable" ]; then tag="$CHANNEL"; fi
+          # --prefer-online throughout: npm caches a package's metadata for minutes, and a copy cached
+          # before this publish would hide the version it just published.
+          if npm view --prefer-online "$name@$version" version >/dev/null 2>&1; then
+            echo "Skipped: \`$name@$version\` is already on npm." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          failed=""
-          for pkg in $PKGS; do
-            (
-              cd "packages/$pkg" || exit 1
-              name=$(node -p "require('./package.json').name") || exit 1
-              version=$(node -p "require('./package.json').version") || exit 1
-              # --prefer-online throughout: npm caches a package's metadata for minutes, and a
-              # copy cached before this publish would hide the version it just published.
-              if npm view --prefer-online "$name@$version" version >/dev/null 2>&1; then
-                echo "Skipped: \`$name@$version\` is already on npm (bump the version to release)." >> "$GITHUB_STEP_SUMMARY"
-                exit 0
-              fi
-              # npm asks GitHub for a short-lived identity token for each publish (Trusted Publishing);
-              # when GitHub fails to give one (IDENTITY_TOKEN_READ_ERROR) nothing was uploaded, so the
-              # publish is tried again, up to three times. Any other error fails at once. Git checks are
-              # off in pnpm-workspace.yaml (`gitChecks`), not by a flag that npm would not know.
-              log="$RUNNER_TEMP/publish-$pkg.log"
-              for attempt in 1 2 3; do
-                pnpm publish --tag "$tag" 2>&1 | tee "$log"
-                [ "${PIPESTATUS[0]}" -eq 0 ] && break
-                grep -q IDENTITY_TOKEN_READ_ERROR "$log" && [ "$attempt" -lt 3 ] || exit 1
-                echo "::warning::$name: npm could not get its identity token from GitHub (attempt $attempt of 3); trying again"
-                sleep $((attempt * 15))
-              done
-              # A prerelease on `latest` would hand it to every user: stop loudly.
-              latest=$(npm view --prefer-online "$name" dist-tags.latest 2>/dev/null)
-              case "$latest" in *-*)
-                echo "::error::$name latest is now $latest - move it back with npm dist-tag"; exit 1 ;;
-              *) ;; # a release, or the 0.0.0 placeholder, on `latest`: as it should be
-              esac
-              echo "$name@$version" >> "$RUNNER_TEMP/published"
-              echo "### Published \`$name@$version\` (\`$tag\`)" >> "$GITHUB_STEP_SUMMARY"
-              echo "https://www.npmjs.com/package/$name/v/$version" >> "$GITHUB_STEP_SUMMARY"
-              echo "::notice title=Published::$name@$version"
-            ) || { echo "::error::Publishing $pkg failed"; failed="$failed $pkg"; break; }
+          # npm asks GitHub for a short-lived identity token for each publish (Trusted Publishing);
+          # when GitHub fails to give one (IDENTITY_TOKEN_READ_ERROR) nothing was uploaded, so the
+          # publish is tried again, up to three times. Any other error fails at once. Git checks are
+          # off in pnpm-workspace.yaml (`gitChecks`), not by a flag that npm would not know. The
+          # default shell has no pipefail: PIPESTATUS holds the status of the publish, not of tee.
+          log="$RUNNER_TEMP/publish.log"
+          for attempt in 1 2 3; do
+            pnpm publish --tag "$tag" 2>&1 | tee "$log"
+            [ "${PIPESTATUS[0]}" -eq 0 ] && break
+            if [ "$attempt" -eq 3 ] || ! grep -q IDENTITY_TOKEN_READ_ERROR "$log"; then
+              echo "::error::Publishing $name@$version failed"
+              exit 1
+            fi
+            echo "::warning::$name: npm could not get its identity token from GitHub (attempt $attempt of 3); trying again"
+            sleep $((attempt * 15))
           done
-          if [ -n "$failed" ]; then
-            echo "::error::Publish failed for:$failed"
-            exit 1
-          fi
+          # A prerelease on `latest` would hand it to every user: stop loudly.
+          latest=$(npm view --prefer-online "$name" dist-tags.latest 2>/dev/null) || latest=""
+          case "$latest" in *-*)
+            echo "::error::$name latest is now $latest - move it back with npm dist-tag"; exit 1 ;;
+          *) ;; # a release, or the 0.0.0 placeholder, on `latest`: as it should be
+          esac
+          echo "### Published \`$name@$version\` (\`$tag\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://www.npmjs.com/package/$name/v/$version" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Published::$name@$version"
 
-      # What was published, for the benchmark report: also after a publish that failed part-way, so that
-      # the packages that did reach npm get their report.
-      - name: Record what was published
-        id: published
-        if: ${{ !cancelled() }}
+  # One job per package, all at once (fail-fast off: a package that fails stops no other). On stable it
+  # waits for `publish-core`, and does not run when that failed; on alpha and rc that job is skipped and
+  # every package is here. "Re-run failed jobs" runs a failed package again at the same version.
+  publish:
+    needs: [prepare, publish-core]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.publish-core.result == 'success' || needs.publish-core.result == 'skipped') && needs.prepare.outputs.rest != '[]' }}
+    runs-on: ubuntu-latest
+    environment: cd-packages
+    timeout-minutes: 15
+    permissions:
+      id-token: write # OIDC token for npm Trusted Publishing (no NPM_TOKEN)
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.prepare.outputs.rest) }}
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PACKAGES: ${{ needs.prepare.outputs.packages }}
+      PKG: ${{ matrix.package }}
+    steps: *publish-steps
+
+  # After the publish jobs, also when some failed: whether every package of the run is on npm at the
+  # version of the run, one summary for the run, and the GitHub Release of each package that is (rc
+  # and stable). It fails naming each package that is not on npm.
+  finish:
+    needs: [prepare, publish-core, publish]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      # The `<name>@<version>` of each package of the run that is on npm, for the benchmark report.
+      published: ${{ steps.check.outputs.published }}
+    permissions:
+      contents: write # create the GitHub Release and its tag
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Asks the registry, not npm's cache (the runner's own Node and npm: nothing is installed). The
+      # registry can take minutes to list a fresh version, so after publish jobs that all passed it waits
+      # up to ten; after a failed one the version may never come, so a minute is enough. Writes the
+      # summary, and the packages on npm to a file for the next step.
+      - name: Check that every package is on npm
+        id: check
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PACKAGES: ${{ needs.prepare.outputs.packages }}
+          PASSED: ${{ needs.publish-core.result != 'failure' && needs.publish.result != 'failure' }}
         run: |
+          dirs=$(jq -r '.[]' <<< "$PACKAGES")
+          : > "$RUNNER_TEMP/on-npm"
+          if [ -z "$dirs" ]; then
+            echo "Nothing to publish: every package of the dispatch is already on npm at its version." >> "$GITHUB_STEP_SUMMARY"
+            echo "published=" >> "$GITHUB_OUTPUT"
+            echo "missing=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          attempts=60
+          [ "$PASSED" = "true" ] || attempts=6
+          pending="$dirs"
+          for _ in $(seq "$attempts"); do
+            left=""
+            for pkg in $pending; do
+              name=$(PKG="$pkg" node -p 'require(`./packages/${process.env.PKG}/package.json`).name')
+              npm view --prefer-online "$name@$VERSION" version >/dev/null 2>&1 || left="$left $pkg"
+            done
+            pending="$left"
+            [ -z "$pending" ] && break
+            sleep 10
+          done
+          tag=latest
+          if [ "$CHANNEL" != "stable" ]; then tag="$CHANNEL"; fi
+          {
+            echo "## \`$VERSION\` on \`$tag\`"
+            echo
+            echo "| Package | On npm |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
           published=""
-          [ -f "$RUNNER_TEMP/published" ] && published=$(tr '\n' ' ' < "$RUNNER_TEMP/published")
-          echo "published=$published" >> "$GITHUB_OUTPUT"
+          missing=""
+          for pkg in $dirs; do
+            name=$(PKG="$pkg" node -p 'require(`./packages/${process.env.PKG}/package.json`).name')
+            case " $pending " in
+              *" $pkg "*)
+                missing="$missing $name"
+                echo "| \`$name\` | missing |" >> "$GITHUB_STEP_SUMMARY" ;;
+              *)
+                published="$published $name@$VERSION"
+                echo "$pkg:$name" >> "$RUNNER_TEMP/on-npm"
+                echo "| \`$name\` | [$VERSION](https://www.npmjs.com/package/$name/v/$VERSION) |" >> "$GITHUB_STEP_SUMMARY" ;;
+            esac
+          done
+          echo "published=${published# }" >> "$GITHUB_OUTPUT"
+          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
 
       # Create each package's GitHub Release if it doesn't already exist - gated on the release's
       # existence, not on whether npm was newly published in this run, so a rerun can repair a
-      # missing release after a successful publish. Runs even when the previous step failed
-      # (`!cancelled()`) so packages that did publish still get their release; a version that
-      # never made it to npm is skipped rather than released - and, after a clean publish, fails
-      # the step. No release for an alpha: it is a trial, not a release.
-      # Notes come from the in-repo file packages/<pkg>/release-notes/<version>.md (its existence
-      # was checked in the Resolve step, before publish); --notes-file reads it verbatim. $pkg
-      # comes from the resolved list (repo directory names), never spliced from the dispatch input.
+      # missing release after a successful publish. Only for the packages on npm at the version: one
+      # that never made it there is not released. No release for an alpha: it is a trial, not a release.
+      # Notes come from the in-repo file packages/<pkg>/release-notes/<target>.md (its existence was
+      # checked in `prepare`, before publish); --notes-file reads it verbatim. $pkg comes from the
+      # packages of `prepare` (repo directory names), never spliced from the dispatch input.
       - name: Create GitHub Releases
-        # Only after the versions were set: a failed version step leaves package.json at the
-        # target, which must never be released under this channel. A publish failure still
-        # reaches here, so packages that did publish get their release.
-        if: ${{ !cancelled() && inputs.channel != 'alpha' && steps.versions.outcome == 'success' }}
+        if: ${{ !cancelled() && inputs.channel != 'alpha' && steps.check.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
-          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           # An rc is a GitHub pre-release and never "Latest". --target pins the tag to the
           # published commit. The notes are the target version's file (0.2.0.md for 0.2.0-rc.1).
           flags=""
           [ "$CHANNEL" = "rc" ] && flags="--prerelease --latest=false"
-          for pkg in $PKGS; do
-            name=$(PKG="$pkg" node -p "require('./packages/'+process.env.PKG+'/package.json').name")
-            version=$(PKG="$pkg" node -p "require('./packages/'+process.env.PKG+'/package.json').version")
-            tag="$name@$version"
-            # Ask the registry, not npm's cache - the Publish step's lookups cached this package's
-            # metadata from before the publish. The registry can take minutes to list a fresh
-            # version, so after a clean publish wait up to ten; after a failed one the version may
-            # never come, so a minute is enough.
-            attempts=60
-            [ "$PUBLISH_OUTCOME" = "success" ] || attempts=6
-            found=""
-            for _ in $(seq "$attempts"); do
-              npm view --prefer-online "$name@$version" version >/dev/null 2>&1 && { found=1; break; }
-              sleep 10
-            done
-            if [ -z "$found" ]; then
-              echo "Skipped: \`$tag\` is not on npm - no GitHub Release created." >> "$GITHUB_STEP_SUMMARY"
-              if [ "$PUBLISH_OUTCOME" = "success" ]; then
-                echo "::error::$tag was published but is not on the registry yet - rerun to create its Release."
-                missing=1
-              fi
-              continue
-            fi
+          mapfile -t entries < "$RUNNER_TEMP/on-npm"
+          for entry in "${entries[@]}"; do
+            pkg="${entry%%:*}"
+            tag="${entry#*:}@$VERSION"
             if gh release view "$tag" >/dev/null 2>&1; then
               echo "Skipped: GitHub Release \`$tag\` already exists." >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
             gh release create "$tag" --title "$tag" --target "$GITHUB_SHA" $flags \
-              --notes-file "packages/$pkg/release-notes/${version%%-*}.md"
+              --notes-file "packages/$pkg/release-notes/${VERSION%%-*}.md"
             echo "### Released \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
           done
-          [ -z "$missing" ] || exit 1
 
-  # The benchmark report of docs/benchmarks.md: after a publish, the report scenarios (bench/report/) of
+      - name: Fail when a package is not on npm
+        if: ${{ !cancelled() && steps.check.outputs.missing != '' }}
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          MISSING: ${{ steps.check.outputs.missing }}
+        run: |
+          echo "::error::Not on npm at $VERSION: $MISSING. Re-run the failed jobs: they publish the same version."
+          exit 1
+
+  # The benchmark report of docs/benchmarks.md: after `finish`, the report scenarios (bench/report/) of
   # the published package that has them (the core) run through soroush-tech/bench-action, in the
   # soroush-bench sandbox, with every version installed from npm: the version just published, the last
   # stable, and for an alpha or an rc the previous release of its channel for the same version
@@ -335,8 +489,8 @@ jobs:
   # action runs with no minimum ratio, continue-on-error keeps a failure here from failing the release,
   # and the summary says when the report could not run.
   bench-report:
-    needs: publish
-    if: ${{ !cancelled() && needs.publish.outputs.published != '' }}
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.outputs.published != '' }}
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -368,7 +522,7 @@ jobs:
       - name: Choose the versions to compare
         id: plan
         env:
-          PUBLISHED: ${{ needs.publish.outputs.published }}
+          PUBLISHED: ${{ needs.finish.outputs.published }}
         run: node scripts/bench-report.mjs plan $PUBLISHED --summary "$GITHUB_STEP_SUMMARY" --output "$GITHUB_OUTPUT"
 
       # Report only: an empty min-ratio runs no gate (a file that crashed or left no results still fails
