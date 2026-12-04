@@ -330,8 +330,10 @@ jobs:
           if [ "$CHANNEL" != "stable" ]; then tag="$CHANNEL"; fi
           # --prefer-online throughout: npm caches a package's metadata for minutes, and a copy cached
           # before this publish would hide the version it just published.
+          # What this job did, for `finish`, which writes the one summary of the run.
+          mkdir -p "$RUNNER_TEMP/result"
           if npm view --prefer-online "$name@$version" version >/dev/null 2>&1; then
-            echo "Skipped: \`$name@$version\` is already on npm." >> "$GITHUB_STEP_SUMMARY"
+            echo "skipped" > "$RUNNER_TEMP/result/$PKG"
             exit 0
           fi
           # npm asks GitHub for a short-lived identity token for each publish (Trusted Publishing);
@@ -356,9 +358,16 @@ jobs:
             echo "::error::$name latest is now $latest - move it back with npm dist-tag"; exit 1 ;;
           *) ;; # a release, or the 0.0.0 placeholder, on `latest`: as it should be
           esac
-          echo "### Published \`$name@$version\` (\`$tag\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://www.npmjs.com/package/$name/v/$version" >> "$GITHUB_STEP_SUMMARY"
+          echo "published" > "$RUNNER_TEMP/result/$PKG"
           echo "::notice title=Published::$name@$version"
+
+      # The result of this job (published or skipped), read by `finish`; a failed job leaves none.
+      - name: Keep the result for the summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-result-${{ matrix.package }}
+          path: ${{ runner.temp }}/result/
+          retention-days: 1
 
   # One job per package, all at once (fail-fast off: a package that fails stops no other). On stable it
   # waits for `publish-core`, and does not run when that failed; on alpha and rc that job is skipped and
@@ -402,6 +411,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # What each publish job did (published or skipped); a failed job left none. None at all when no
+      # job ran, so a missing artifact is no error.
+      - name: Read the results of the publish jobs
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: publish-result-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/results
+
       # Asks the registry, not npm's cache (the runner's own Node and npm: nothing is installed). The
       # registry can take minutes to list a fresh version, so after publish jobs that all passed it waits
       # up to ten; after a failed one the version may never come, so a minute is enough. Writes the
@@ -437,24 +456,29 @@ jobs:
           done
           tag=latest
           if [ "$CHANNEL" != "stable" ]; then tag="$CHANNEL"; fi
-          {
-            echo "## \`$VERSION\` on \`$tag\`"
-            echo
-            echo "| Package | On npm |"
-            echo "| --- | --- |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          # One summary for the run, written here only, in the order of the run: each package published by
+          # this run, skipped (already on npm), or missing.
           published=""
           missing=""
           for pkg in $dirs; do
             name=$(PKG="$pkg" node -p 'require(`./packages/${process.env.PKG}/package.json`).name')
+            result=$(cat "$RUNNER_TEMP/results/$pkg" 2>/dev/null) || result=""
             case " $pending " in
               *" $pkg "*)
                 missing="$missing $name"
-                echo "| \`$name\` | missing |" >> "$GITHUB_STEP_SUMMARY" ;;
+                echo "### Missing \`$name@$VERSION\`: not on npm (see its publish job)" >> "$GITHUB_STEP_SUMMARY" ;;
               *)
                 published="$published $name@$VERSION"
                 echo "$pkg:$name" >> "$RUNNER_TEMP/on-npm"
-                echo "| \`$name\` | [$VERSION](https://www.npmjs.com/package/$name/v/$VERSION) |" >> "$GITHUB_STEP_SUMMARY" ;;
+                if [ "$result" = "skipped" ]; then
+                  echo "Skipped: \`$name@$VERSION\` is already on npm." >> "$GITHUB_STEP_SUMMARY"
+                else
+                  {
+                    echo "### Published \`$name@$VERSION\` (\`$tag\`)"
+                    echo "https://www.npmjs.com/package/$name/v/$VERSION"
+                    echo
+                  } >> "$GITHUB_STEP_SUMMARY"
+                fi ;;
             esac
           done
           echo "published=${published# }" >> "$GITHUB_OUTPUT"
