@@ -10,6 +10,7 @@ export const {
   styled,
   StyleSheet,
   useStyle,
+  useStyleValue,
   withStyle,
   useTheme,
   withTheme,

@@ -28,6 +28,7 @@ import type {
   NativeStyleInput,
   NativeStyleObject,
   NativeTheme,
+  Percent,
   platformStyleSheet,
 } from './native'
 import type {
@@ -77,6 +78,10 @@ export interface Motion {
   reduce(style: NativeStyleObject): NativeStyleObject
   /** The animated form of `component` that the library makes, made once for each component. */
   wrap(component: ElementType): ElementType
+  /** The library's hook of a shared value: `initial` is its first number, and the value is made once for the component. */
+  useValue(initial: number | Percent): NativeStyleValue<number | Percent>
+  /** Whether `value` is a shared value of the library (read without reading its number). */
+  isValue(value: unknown): boolean
 }
 
 /**
@@ -95,13 +100,52 @@ export interface StyledOptions extends StylerOptions {
 }
 
 /**
- * What the `style` prop of a styled component takes: style objects (sheet entries are such objects) and
- * handles of a sheet made from a function of the theme (`sheet.card`), in arrays, with falsy values
- * dropped.
+ * A shared value of Reanimated 4, copied by shape so that the types of the binding need no import of the
+ * library: a `SharedValue<V>` is a `NativeStyleValue<V>` and the other way round. `useStyleValue` returns one.
  */
-type StyleValue = NativeStyleObject | ThemedEntry | false | null | readonly StyleProp[]
+export interface NativeStyleValue<V = unknown> {
+  /** The current value: read it in a worklet or an event handler, never while rendering. */
+  value: V
+  /** The current value, as `value` reads it. */
+  get(): V
+  /** Sets the value: to a value, to a function of the previous one, or to an animation such as `withTiming(...)`. */
+  set(value: V | ((value: V) => V)): void
+  /** Calls `listener` on each change of the value. */
+  addListener: (listenerID: number, listener: (value: V) => void) => void
+  /** Stops the listener `listenerID`. */
+  removeListener: (listenerID: number) => void
+  /** Changes the value in place. */
+  modify: (modifier?: (value: V) => V, forceUpdate?: boolean) => void
+}
+
+/** What a style takes in place of `V`: `V` itself, or a shared value that holds one (`useStyleValue`, `useDerivedValue`). */
+type LiveOr<V> = V | Pick<NativeStyleValue<NonNullable<V>>, 'value' | 'get'>
+
+/** An item of `transform`, each of its values taking a shared value as well. */
+type LiveTransformItem<I> = I extends unknown ? { [K in keyof I]: LiveOr<I[K]> } : never
+
+/** `transform` as a list whose items take shared values; text is as it is. */
+type LiveTransform<V> = V extends readonly (infer I)[] ? readonly LiveTransformItem<I>[] : V
+
+/**
+ * A style object of the `style` prop: a native style whose top-level values (and the values of the items
+ * of `transform`) may be shared values. A styled component given one renders the animated form of its
+ * component (see `useStyleValue`).
+ */
+export type NativeLiveStyleObject = {
+  [K in keyof NativeStyleObject]?: K extends 'transform'
+    ? LiveTransform<NativeStyleObject[K]>
+    : LiveOr<NativeStyleObject[K]>
+}
+
+/**
+ * What the `style` prop of a styled component takes: style objects (sheet entries are such objects, and a
+ * value may be a shared value) and handles of a sheet made from a function of the theme (`sheet.card`),
+ * in arrays, with falsy values dropped.
+ */
+type StyleItem = NativeLiveStyleObject | ThemedEntry | false | null | readonly StyleProp[]
 /** What the `style` prop of a styled component takes, or nothing. */
-export type StyleProp = StyleValue | undefined
+export type StyleProp = StyleItem | undefined
 
 /**
  * What a `style` prop that takes sheet entries only takes, for a component whose style is of the kind
@@ -137,7 +181,7 @@ export interface StateProps {
 export type StyledComponent<C extends ElementType, P extends object> = FunctionComponent<
   Omit<ComponentProps<C>, keyof P | 'as' | 'style'> &
     P &
-    StateProps & { as?: ElementType; style?: StyleValue }
+    StateProps & { as?: ElementType; style?: StyleItem }
 >
 
 /** `styled` of a theme `T`: a tag and options, then the styles of the component. */
@@ -276,6 +320,12 @@ export interface NativeStyle<T> {
   styled: Styled<NativeTheme<T>>
   /** The platform StyleSheet, whose `create` also takes a function of the theme. */
   StyleSheet: NativeStyleSheet<NativeTheme<T>>
+  /**
+   * A shared value of Reanimated for the `style` prop, and its setter: `[value, setValue]`, as `useState`
+   * gives them. `value` is the library's own shared value and `setValue` its `set` (stable); setting it
+   * renders nothing. It needs the animated entry (`animated`) and throws without it.
+   */
+  useStyleValue: UseStyleValue
   /** The styles of a sheet; an object sheet is its own registered styles and is returned as it is. */
   useStyle<K extends string>(sheet: { readonly [P in K]: NativeSheetEntry }): {
     readonly [P in K]: NativeSheetEntry
@@ -346,6 +396,12 @@ export interface NativeStyle<T> {
   globalStyles(styles: GlobalStylesInput<T>): GlobalStyles<T>
   /** Renders nothing and does nothing: React Native has no global styles. It exists so that one source runs on both. */
   Global(props: GlobalProps<T>): ReactElement | null
+}
+
+/** `useStyleValue`: a number or a percentage in, the shared value and its setter out. */
+export interface UseStyleValue {
+  (initial: number): [NativeStyleValue<number>, NativeStyleValue<number>['set']]
+  (initial: Percent): [NativeStyleValue<Percent>, NativeStyleValue<Percent>['set']]
 }
 
 /** The direction of a layout: what `DirectionContext` holds. */

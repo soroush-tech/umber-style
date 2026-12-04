@@ -39,6 +39,7 @@ import {
 import { createThemedStyle, hasThemedEntry } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
 import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
+import { hasLiveValue } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 
 type StyleResult = Record<string, never> | null | undefined | false
@@ -290,7 +291,8 @@ export function createStyled<T>(
         props: Record<string, unknown>,
         used: readonly StateName[],
         styleOf: (interaction: InteractionState) => NativeStyleObject[],
-        held: HeldStates | undefined
+        held: HeldStates | undefined,
+        isMoving: boolean
       ) => {
         const base = readInteraction(props, held?.states)
         const own = props.style
@@ -303,7 +305,7 @@ export function createStyled<T>(
         const component = (props.as as ElementType | undefined) ?? tag
         // The animated component reads a list: an animated Pressable is told its press by `held`.
         const isPressDriven =
-          !isWrapped &&
+          !isMoving &&
           component === platformPressable &&
           (used.includes('pressed') || typeof own === 'function')
         if (!isPressDriven) return build(base, { pressed: base.pressed === true })
@@ -333,7 +335,9 @@ export function createStyled<T>(
           if (isForwarded(name, hasStates)) forwarded[name] = value
         }
         const own = (props.as as ElementType | undefined) ?? tag
-        const component = isWrapped ? (motion as Motion).wrap(own) : own
+        // The animated form too for a render whose `style` holds a shared value: per render, not per component.
+        const isMoving = isWrapped || hasLiveValue(props.style, motion)
+        const component = isMoving ? (motion as Motion).wrap(own) : own
         if (!hasStates) {
           forwarded.style = finishList(
             [...resolve(key, condition, results, state), props.style].flat(Infinity).filter(Boolean)
@@ -346,7 +350,7 @@ export function createStyled<T>(
         }
         const styleOf = (interaction: InteractionState) =>
           resolve(key, condition, results, state, interaction)
-        forwarded.style = createStateStyle(props, used, styleOf, held)
+        forwarded.style = createStateStyle(props, used, styleOf, held, isMoving)
         if (held) Object.assign(forwarded, createHeldHandlers(heldNames, props, held))
         return createElement(component, forwarded)
       }

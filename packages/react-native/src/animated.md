@@ -2,8 +2,8 @@
 
 ## What it does
 
-The entry `@umber-style/react-native/animated`. It imports four functions of react-native-reanimated
-(`createAnimatedComponent`, `css.keyframes`, `cubicBezier`, `steps`) and exports `animated`, the
+The entry `@umber-style/react-native/animated`. It imports six functions of react-native-reanimated
+(`createAnimatedComponent`, `css.keyframes`, `cubicBezier`, `steps`, and `useSharedValue` and `isSharedValue`, for `useStyleValue`) and exports `animated`, the
 `AnimatedDriver` that `createAnimatedDriver` (`./motion/animatedDriver.ts`) makes over them. An app passes it on:
 `createStyle(theme, { animated })` or `configure({ animated })`.
 
@@ -29,12 +29,12 @@ flowchart TD
 
 ## What it guarantees
 
-- The four functions are the library's public API (`src/index.ts` of 4.8.0 exports
-  `createAnimatedComponent` and, through `export * from './css'`, `css`, `cubicBezier` and `steps`).
+- The six functions are the library's public API (`src/index.ts` of 4.8.0 exports
+  `createAnimatedComponent`, `useSharedValue`, `isSharedValue` and, through `export * from './css'`, `css`, `cubicBezier` and `steps`).
 - `animated` is one value for the program: the animated form of a component is made once, whatever styling
   binds it.
 - The library is a peer dependency of the package, optional, with its worklets runtime: `~4.7.0 || ~4.8.0`
-  and `~0.13.0 || ~0.14.0`. The four functions are the same in 4.7.1 (`src/index.ts`, `src/css/index.ts` and
+  and `~0.13.0 || ~0.14.0`. The functions are the same in 4.7.1 (`src/index.ts`, `src/css/index.ts` and
   `src/css/easing/index.ts` of both), and the tests passed against 4.7.1 and 0.13.0 as against 4.8.0 and
   0.14.0, the versions the repository keeps. The binding without this entry keeps its
   own range of React Native.

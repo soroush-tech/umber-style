@@ -7,6 +7,7 @@ The `styled` factory and the step that turns a style into the one the platform t
 | File                  | What it is for                                                                                   |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `styled.ts`           | `createStyled`: the component factory, its states, media keys and pressable handling.            |
+| `liveStyle.ts`        | `useStyleValue` over a shared value, and the walk that finds one in a `style` prop.              |
 | `nativePlugins.ts`    | Runs the native plugins (`native(style, { dir })`) over resolved styles, keeping what they made. |
 | `Direction.ts`        | `Direction`: a `View` with the style of a direction, which provides the context below.           |
 | `DirectionContext.ts` | The direction of the nearest `Direction`, a style input of the binding; internal.                |

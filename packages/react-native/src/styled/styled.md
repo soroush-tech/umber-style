@@ -9,6 +9,8 @@ With `motion` (the `animated` option, `../types.ts`), a component whose styles h
 renders the animated form of its component (`motion.wrap`) with a `style` array that keeps those keys,
 translated by `toNativeStyle`.
 
+A render whose `style` prop holds a shared value (`useStyleValue`, `useDerivedValue`) renders the animated form too, for that render (`liveStyle.ts`): the walk is per render, not per component, a `Pressable` of such a render gets a list style and not a function of its press (as one that animates does), and the component of a render without a shared value is the one of today. Without `motion` the check is one `undefined` test.
+
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
 (`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
 the `style` prop does not. With none, the component is the one it was, unless an object style of it holds a
@@ -76,7 +78,7 @@ flowchart TD
   animatedYes --> renderNode["render"]
   flip --> renderNode
   keep --> renderNode
-  renderNode --> wrapQ{"isWrapped?"}
+  renderNode --> wrapQ{"isWrapped, or a shared value in the style prop of this render?"}
   wrapQ -->|"yes"| wrapped["element: motion.wrap(as or Component), made once for each component"]
   wrapQ -->|"no"| plain["element: as or Component"]
   wrapped --> reducedQ{"the system asks for reduced motion?"}

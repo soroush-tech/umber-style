@@ -6,7 +6,7 @@
 `StyleSheet`, `useStyle`, `withStyle`, `apply`, `css`, `ThemeProvider`, `useTheme`, `withTheme`, `when`, `whenScheme` and the web
 members that do nothing here. `createStyle(theme, options)` is `bindHolder` over a holder of that theme. With
 the `animated` option, `bindHolder` binds it once (`animated.bind`) to its `remBase` and its base theme, and
-gives the `Motion` it makes to `styled`, to the sheets and to `css()`.
+gives the `Motion` it makes to `styled`, to the sheets and to `css()`. `useStyleValue` of the styling is made once here too (`createUseStyleValue(motion)` of `../styled/liveStyle.ts`): over the shared value of `motion`, or, with no `animated`, a hook that throws, so the hooks of a component never change.
 
 ## Why it exists
 

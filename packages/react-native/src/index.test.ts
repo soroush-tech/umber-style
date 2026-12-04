@@ -28,6 +28,7 @@ describe('the entry of @umber-style/react-native', () => {
       'useTheme',
       'StyleSheet',
       'useStyle',
+      'useStyleValue',
       'withTheme',
       'withStyle',
       'apply',

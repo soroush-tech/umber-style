@@ -82,6 +82,7 @@ From the passing test [`react-native.test.tsx`](https://github.com/soroush-tech/
 | `createStyle(theme, options?)`                             | A new style for one theme, with its own engine: returns everything below                                  |
 | `configure(options)`, `createDefaultStyle()`               | The options, plugins and `serverTheme` of the default style, once for the program                         |
 | `styled`, `StyleSheet`, `useStyle`, `apply`, `css`         | Styling a component, sheets and putting entries on a component                                            |
+| `useStyleValue`, `NativeStyleValue`                        | A shared value for `style` and its setter, with no render; needs the animated entry                       |
 | `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass` | The theme, with the real values                                                                           |
 | `withTheme`, `withStyle`, `useMediaQuery`                  | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean         |
 | `Direction`, `CacheProvider`                               | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms |

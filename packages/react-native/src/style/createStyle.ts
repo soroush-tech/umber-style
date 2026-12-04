@@ -42,6 +42,7 @@ import {
 } from '../native'
 import {
   createStyled,
+  createUseStyleValue,
   collectKeys,
   NO_KEYS,
   toNativeStyle,
@@ -309,6 +310,7 @@ export function bindHolder<T extends object>(
     styled: createStyled(useTheme, useCondition, remBase, motion, natives),
     StyleSheet: { ...platformStyleSheet, create },
     useStyle,
+    useStyleValue: createUseStyleValue(motion),
     withStyle: withStyle as NativeStyle<T>['withStyle'],
     apply: (...entries) => {
       rejectThemedEntries(entries, 'apply()')

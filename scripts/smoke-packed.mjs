@@ -663,6 +663,8 @@ try {
       'exports.css = { keyframes: (steps) => ({ cssRules: steps, cssText: JSON.stringify(steps), length: Object.keys(steps).length, name: "REA-CSS-0" }) }',
       'exports.cubicBezier = (x1, y1, x2, y2) => ({ x1, y1, x2, y2 })',
       'exports.steps = (stepsNumber, modifier) => ({ stepsNumber, modifier })',
+      'exports.useSharedValue = (initial) => ({ value: initial, _isReanimatedSharedValue: true })',
+      'exports.isSharedValue = (value) => value?._isReanimatedSharedValue === true',
       '',
     ].join('\n')
   )
@@ -673,6 +675,8 @@ try {
       'export const css: { keyframes(steps: object): { cssRules: object; cssText: string; length: number; name: string } }',
       'export function cubicBezier(x1: number, y1: number, x2: number, y2: number): object',
       "export function steps(stepsNumber: number, modifier?: 'jump-start' | 'start' | 'jump-end' | 'end' | 'jump-none' | 'jump-both'): object",
+      'export function useSharedValue<V>(initial: V): { value: V }',
+      'export function isSharedValue(value: unknown): boolean',
       '',
     ].join('\n')
   )
