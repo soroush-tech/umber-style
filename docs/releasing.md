@@ -103,7 +103,7 @@ If a broken version went out, it cannot be overwritten: bump, publish again, the
 - The `react-server` condition gives the server build of the React binding (`useTheme` and `readTheme`, no `ThemeContext`), and under the `react-native` condition `umber-style/react` is the React Native binding.
 - The bindings and the umbrella share one copy of `@umber-style/core`, and only one is installed.
 - `@umber-style/css` makes a class whose rule is in its cache, and its `create-instance` makes a class with its own key.
-- The default style configured with the plugin of `@umber-style/rtl` writes both directions of a class under `:dir()`, with the fallback rule for a browser without it.
+- The default style configured with the plugin of `@umber-style/rtl` writes both directions of a class under `:where(:dir())`, with the fallback rule for a browser without it.
 - A styled component renders on the server with a class, and the cache holds its CSS.
 - A styled component over a cache of `@umber-style/cache` renders, and `renderStylesToString` of `@umber-style/server` puts its `<style data-umber>` elements first.
 - TypeScript resolves the declarations of every entry under `moduleResolution` `bundler` and `node16`, with `skipLibCheck` off, including a styled component with a typed theme.

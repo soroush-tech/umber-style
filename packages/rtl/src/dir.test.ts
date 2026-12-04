@@ -32,14 +32,14 @@ describe('dir', () => {
   it('writes each side under its :dir() with no plugin, with the fallback of the plugin', () => {
     const both = { transform: dir({ ltr: 'translateX(4px)', rtl: 'translateX(-4px)' }) }
     expect(write({ ...both, color: 'red' }, [])).toBe(
-      '.c{color:red;}.c:dir(ltr){transform:translateX(4px);}.c:dir(rtl){transform:translateX(-4px);}@supports not selector(:dir(ltr)){.c{transform:translateX(4px);}}'
+      '.c{color:red;}.c:where(:dir(ltr)){transform:translateX(4px);}.c:where(:dir(rtl)){transform:translateX(-4px);}@supports not selector(:dir(ltr)){.c{transform:translateX(4px);}}'
     )
   })
 
   it('writes only the side that is given with no plugin', () => {
-    expect(write({ marginTop: dir({ rtl: 4 }) }, [])).toBe('.c:dir(rtl){margin-top:4px;}')
+    expect(write({ marginTop: dir({ rtl: 4 }) }, [])).toBe('.c:where(:dir(rtl)){margin-top:4px;}')
     expect(write({ marginTop: dir({ ltr: 2 }) }, [])).toBe(
-      '.c:dir(ltr){margin-top:2px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
+      '.c:where(:dir(ltr)){margin-top:2px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
     )
   })
 
@@ -51,7 +51,7 @@ describe('dir', () => {
 
   it('writes in a nested selector with no plugin, and never flips what it gives', () => {
     expect(write({ '&:hover': { marginLeft: dir({ ltr: 2, rtl: 4 }) } }, [])).toBe(
-      '.c:hover:dir(ltr){margin-left:2px;}.c:hover:dir(rtl){margin-left:4px;}@supports not selector(:dir(ltr)){.c:hover{margin-left:2px;}}'
+      '.c:hover:where(:dir(ltr)){margin-left:2px;}.c:hover:where(:dir(rtl)){margin-left:4px;}@supports not selector(:dir(ltr)){.c:hover{margin-left:2px;}}'
     )
   })
 
@@ -67,8 +67,10 @@ describe('dir', () => {
 
   it('is written as before with rtl(): each side under its condition', () => {
     expect(write({ marginTop: dir({ ltr: 2, rtl: 4 }) }, [rtl()])).toBe(
-      '.c:dir(ltr){margin-top:2px;}.c:dir(rtl){margin-top:4px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
+      '.c:where(:dir(ltr)){margin-top:2px;}.c:where(:dir(rtl)){margin-top:4px;}@supports not selector(:dir(ltr)){.c{margin-top:2px;}}'
     )
-    expect(write({ marginTop: dir({ rtl: 4 }) }, [rtl()])).toBe('.c:dir(rtl){margin-top:4px;}')
+    expect(write({ marginTop: dir({ rtl: 4 }) }, [rtl()])).toBe(
+      '.c:where(:dir(rtl)){margin-top:4px;}'
+    )
   })
 })

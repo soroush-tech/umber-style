@@ -92,3 +92,33 @@ describe('what a pruned server render leaves for the client', () => {
     }
   )
 })
+
+describe('a chain of styled components', () => {
+  it('gets the same class, named for the last label alone, from the server render and from the client, with no new rule', () => {
+    const make = (options: Parameters<typeof createEngine>[1]) =>
+      bindEngine(createEngine(theme, options))
+    const define = (api: ReturnType<typeof make>) => {
+      const Base = api.styled('div', { name: 'Base' })({ color: 'red' })
+      const Flat = api.styled(Base, { name: 'Flat' })({ margin: 0 })
+      return api.styled(Flat, { name: 'Tiny' })({ padding: 1 })
+    }
+    const server = make({
+      prefix: 'c',
+      cache: createCache({ prefix: 'c', sheet: createMemorySheet() }),
+    })
+    const Tiny = define(server)
+    const first = render(<Tiny data-testid="box" />)
+    const serverClass = (first.getByTestId('box') as HTMLElement).className
+    expect(serverClass).toMatch(/^c-tiny-root-\w+$/)
+    const tag = createStyleTag(server.cache)
+    first.unmount()
+
+    document.head.innerHTML = tag
+    const before = readPageRules('c').length
+    const client = make({ prefix: 'c' })
+    const Again = define(client)
+    const second = render(<Again data-testid="box" />)
+    expect((second.getByTestId('box') as HTMLElement).className).toBe(serverClass)
+    expect(readPageRules('c')).toHaveLength(before)
+  })
+})

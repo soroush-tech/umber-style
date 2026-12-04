@@ -9,7 +9,7 @@ style. It writes one plain declaration, with the value as it is given, for both 
 
 ## Why it exists
 
-`rtl()` writes a pair under `:dir()` for a declaration that has a side (`left`, `border-right`). A surface placed by
+`rtl()` writes a pair under `:where(:dir())` for a declaration that has a side (`left`, `border-right`). A surface placed by
 script, a measured offset or a chevron's border must stay where they are written: `keep()` says so for one
 declaration, and a library can use it without knowing whether the app configured `rtl()` (#129).
 
@@ -28,7 +28,7 @@ flowchart LR
 
 ## What it guarantees
 
-- The declaration is plain: no `:dir()` pair, no fallback, and `rtl()` never sees it again, so it is not flipped.
+- The declaration is plain: no direction pair, no fallback, and `rtl()` never sees it again, so it is not flipped.
   The output is the same with `rtl()` and without it.
 - No development error.
 - On React Native the handler's `native` gives the value as it is given, for either direction (`nativeFlips.ts`).

@@ -287,6 +287,64 @@ describe('the order of the classes of a component under both directions, in a re
   })
 })
 
+// Before the test of the browser without :dir(): it removes the style elements of the page.
+/** A rule of the app's own stylesheet, written after the engine's in the layer of the components, as an app that restyles a component writes it. */
+function addAppRule(rule: string) {
+  const element = document.createElement('style')
+  element.textContent = `@layer dirs-components{${rule}}`
+  document.head.appendChild(element)
+}
+
+describe('the direction rules add no specificity, in a real browser', () => {
+  const Button = styled('button', { name: 'GroupButton' })({ borderRadius: 0 })
+  const Group = styled('div', { name: 'ButtonGroup' })({
+    '& > *:first-of-type': { borderStartStartRadius: '8px' },
+  })
+  const Card = styled('div', { name: 'AppCard' })({ marginLeft: 8 })
+
+  it('lets a group round the corner that a button squared, as without the plugin', () => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Group>
+            <Button data-testid="ltr" />
+            <Button />
+          </Group>
+        </Direction>
+        <Direction dir="rtl">
+          <Group>
+            <Button data-testid="rtl" />
+            <Button />
+          </Group>
+        </Direction>
+      </>
+    )
+    const ltrStyle = getComputedStyle(page.find('ltr'))
+    const rtlStyle = getComputedStyle(page.find('rtl'))
+    // The start of the line is the left in left to right and the right in right to left.
+    expect([ltrStyle.borderTopLeftRadius, ltrStyle.borderTopRightRadius]).toEqual(['8px', '0px'])
+    expect([rtlStyle.borderTopRightRadius, rtlStyle.borderTopLeftRadius]).toEqual(['8px', '0px'])
+  })
+
+  it('lets a rule of the app with one class win over a style of a component, in both directions', () => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Card className="compact" data-testid="ltr" />
+        </Direction>
+        <Direction dir="rtl">
+          <Card className="compact" data-testid="rtl" />
+        </Direction>
+      </>
+    )
+    addAppRule('.compact{margin-left:0;margin-right:0}')
+    for (const id of ['ltr', 'rtl']) {
+      const style = getComputedStyle(page.find(id))
+      expect([id, style.marginLeft, style.marginRight]).toEqual([id, '0px', '0px'])
+    }
+  })
+})
+
 describe('a browser without :dir(), in a real browser', () => {
   it('gets the left-to-right box from the fallback rule, whatever the direction', () => {
     const page = renderInPage(

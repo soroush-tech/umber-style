@@ -59,7 +59,7 @@ const App = () => (
   <div class="umber-card-header-15j3uve">Title</div>
   <span class="umber-badge-root-n8ncc0">new</span>
   <div class="umber-row-root-1sgg100"></div>
-  <button class="umber-button-root-wide-button-root-1r6qi7r">Save</button>
+  <button class="umber-wide-button-root-1r6qi7r">Save</button>
 </section>
 ```
 
@@ -294,9 +294,9 @@ In React, `as` of a component that is not made by `styled` is typed by the compo
 
 ## Wrapping a styled component
 
-`styled(Button)(more)` does not render a `Button` inside a new element. It makes one component with the styles of `Button` first and yours after, rendered as the same element with one class. In the example, `WideButton` is one `button` with `background-color`, `color` and `width`. Its label is the labels of both, the inner first: `button-root-wide-button-root`. `shouldForwardProp` is inherited from the wrapped component unless you give one.
+`styled(Button)(more)` does not render a `Button` inside a new element. It makes one component with the styles of `Button` first and yours after, rendered as the same element with one class. In the example, `WideButton` is one `button` with `background-color`, `color` and `width`. Its label is its own, the last of the chain: `wide-button-root`, not `button-root-wide-button-root` (0.11.1; earlier versions joined the labels of the chain, inner first). `shouldForwardProp` is inherited from the wrapped component unless you give one.
 
-Every class of a wrapper carries the labels of the whole chain, joined by `-`, the innermost first (see [The labels of merged styles](#the-labels-of-merged-styles)): the base class and the props class of `Popover = styled(Paper, { label: 'Popover' })` are `umber-Paper-Popover-<hash>`, so the element is found as `Paper` and as `Popover` in its class names. A wrapper given no label adds none, and its classes carry the labels of the components it wraps:
+Every class of a wrapper carries its own label alone, however deep the chain is: the base class and the props class of `Popover = styled(Paper, { label: 'Popover' })` are `umber-Popover-<hash>`, and `styled(Popover, { label: 'Tiny' })` gives `umber-Tiny-<hash>`. The hash and the merged declarations are the ones of the whole chain, as before. A wrapper given no label has none, and its classes are `umber-<hash>`; a test or a rule of CSS that found an element by the label of a component it wraps (`[class*="-Paper-"]`) needs to name the wrapper's label, or give it a `target`:
 
 ```tsx
 const byVariant = ({ variant }: { variant?: string }) => ({ fontWeight: variant ? 700 : 400 })
@@ -304,11 +304,11 @@ const Typography = styled('span', { label: 'Typography' })({ margin: 0 }, byVari
 const Wrapper = styled(Typography, { label: 'W' })({ padding: 1 })
 const Plain = styled(Typography)({ padding: 1 })
 // <Typography variant="a" /> is <span class="umber-Typography-147y03t umber-Typography-1kjq2di">
-// <Wrapper variant="a" />    is <span class="umber-Typography-W-147y03t umber-Typography-W-ddxxt2">
-// <Plain variant="a" />      is <span class="umber-Typography-147y03t umber-Typography-bk7s8f">
+// <Wrapper variant="a" />    is <span class="umber-W-147y03t umber-W-1g2lyul">
+// <Plain variant="a" />      is <span class="umber-147y03t umber-1plbrlr">
 ```
 
-`umber-Typography-W-147y03t` has the declarations of `umber-Typography-147y03t` (the same hash), written again under the labels of the wrapper.
+`umber-W-147y03t` has the declarations of `umber-Typography-147y03t` (the same hash), written again under the label of the wrapper.
 
 Wrapping any other component works, and then the styles go to that component as a `className`:
 
@@ -323,9 +323,9 @@ The component must accept `className` and put it on an element, as it must for a
 
 Wrapping a component that has a base class keeps that base. The wrapper's styles come after the styles of the wrapped component, and the split is made on the whole list:
 
-- the wrapped component has props-dependent styles: the wrapper's element carries the same base (under the labels of the chain, when the wrapper has a label of its own), and the rest of the list (the props part of the wrapped component, then all of the wrapper's styles) is its props part;
-- the wrapped component has none (it is all base) and the wrapper's styles start with a function that reads props: the element carries the class of the wrapped component as it is, and the wrapper's styles are the props part. With a label of its own, the wrapper has the base under the labels of both after that class, which stays so that the wrapped component as a selector (`${Paper}`) still matches the element: `<div class="umber-Paper-1 umber-Paper-Popover-1 umber-Paper-Popover-2">`;
-- the wrapped component has none and the wrapper's styles start with plain objects: the plain objects are added to the base, which is then a new, larger class under the labels of the chain. The declarations of the wrapped component are written again in it. The other choice, keeping the base of the wrapped component and adding the objects as a second fixed class, would write fewer declarations once, but it would put them in the props part, so that they would be repeated in every distinct props class. A wrapper without any props-dependent style also keeps the single class it always had.
+- the wrapped component has props-dependent styles: the wrapper's element carries the same base (under the label of the wrapper), and the rest of the list (the props part of the wrapped component, then all of the wrapper's styles) is its props part;
+- the wrapped component has none (it is all base) and the wrapper's styles start with a function that reads props: the element carries the class of the wrapped component as it is, and the wrapper's styles are the props part. With a label of its own, the wrapper has the base under its label after that class, which stays so that the wrapped component as a selector (`${Paper}`) still matches the element: `<div class="umber-Paper-1 umber-Popover-1 umber-Popover-2">`;
+- the wrapped component has none and the wrapper's styles start with plain objects: the plain objects are added to the base, which is then a new, larger class under the label of the wrapper. The declarations of the wrapped component are written again in it. The other choice, keeping the base of the wrapped component and adding the objects as a second fixed class, would write fewer declarations once, but it would put them in the props part, so that they would be repeated in every distinct props class. A wrapper without any props-dependent style also keeps the single class it always had.
 
 ## Template strings
 
@@ -482,10 +482,10 @@ const Link = styled(Typography, { label: 'Link' })({ color: 'blue' })
 const NavLink = styled(Link, { label: 'NavLink' })({ fontWeight: 700 })
 // <Typography /> is <span class="umber-Typography-147y03t">
 // <Link />       is <span class="umber-Typography-147y03t umber-Typography-Link-3n5swy">
-// <NavLink />    is <span class="umber-Typography-147y03t umber-Typography-Link-NavLink-13lzy4r">
+// <NavLink />    is <span class="umber-Typography-147y03t umber-Typography-NavLink-13lzy4r">
 ```
 
-So the developer tools show which components styled the element, and a test finds it by `-Link-` as well as by `-Typography-`. It is the rule of every merge of labels, in a chain of styled components (above) as through `className`, and in `css()` and `cache.css`:
+So the developer tools show which components styled the element, and a test finds it by `-Link-` as well as by `-Typography-`. It is the rule of every merge of labels through `className`, and in `css()` and `cache.css` (a chain of styled components keeps the last label, see above):
 
 - the labels are joined by `-` in the order of the merge, the inner component first: `<prefix>-<inner>-<outer>-<hash>`;
 - a label that is already written, as a whole run of the `-`-separated parts before it, is not written again: `styled(Button, { label: 'Button' })` adds nothing;
@@ -532,8 +532,8 @@ Use a plain object in `style` for a value that changes now and then (a size from
 - The template form is not offered by `styled` on React Native in this release; `css` and `keyframes` take it there.
 - The parser of the template form is loaded by code that never writes a template: about 1.6 kB gzipped of the core (see [Template strings](#template-strings) for how it was measured). It is not split into a module of its own that loads on first use.
 - A styled component is a selector only by its `target` or, without a function style, by its class. A component that wraps it has its own class, so `${Button}` does not match the elements of `styled(Button)(...)`, except where the wrapper's styles start with a function that reads props (see [Wrapping a styled component](#wrapping-a-styled-component)); a `target` is kept by every wrapper.
-- A wrapper with a label of its own writes the base of the wrapped component again under the labels of the chain: one more rule of the same declarations for each such wrapper. Without a label it shares the base.
-- A class merged through `className` is one class for each distinct joined label: the same styles given to two roots (`Typography-Link`, `Button-Link`) are two rules of the same declarations, one for each pair that meets. A class name grows by one label for each labelled level of a chain.
+- A wrapper writes the base of the wrapped component again under its own label, or none: one more rule of the same declarations for each such wrapper, unless the wrapped component has no label either, when they share the base.
+- A class merged through `className` is one class for each distinct joined label: the same styles given to two roots (`Typography-Link`, `Button-Link`) are two rules of the same declarations, one for each pair that meets. A class named by a chain of `styled` components carries the label of the last one only; a class that came in through `className` adds its labels after it.
 - A label that is a whole run of the `-`-separated parts of the labels before it is not written again: a component labelled `root` that wraps one labelled `button-root` adds nothing. Labels are not checked for this when they are given.
 - `as` always replaces a string tag, also when a `shouldForwardProp` given for it returns `true` for `as`: there the one-line rule would forward `as` as an attribute and keep the tag.
 - `as` of a component that is not made by `styled` is that component's prop, unless the filter keeps it off: the styled component does not check it, and a component that ignores it renders what it always renders. A filter is asked about `as` once, when the styled component is made. React Native keeps its own rule: there `styled` takes components only, and `as` replaces the component (see [React Native](react-native.md)). In Vue, `shouldForwardProp` is used for a string tag only, so `as` always reaches such a component. With `hasLayers: false`, an element that is given something in `style` or an engine class in `className` has one merged class and not the component's class: use a `target`.

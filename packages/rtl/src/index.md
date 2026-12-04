@@ -5,8 +5,8 @@
 The entry of `@umber-style/rtl`. `rtl(options?)` returns the plugin that the default style is configured
 with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type). The cache
 gives it each declaration it writes, as a property and a value; for a declaration of a property that has a
-side, the plugin returns it twice: as it is written under `:dir(ltr)`, and written for the other side under
-`:dir(rtl)`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
+side, the plugin returns it twice: as it is written under `:where(:dir(ltr))`, and written for the other side under
+`:where(:dir(rtl))`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
 which the React Native binding calls (`nativeFlips.ts`), so the package knows no framework and has no peer: it depends on the core alone.
 `dir()` (`dir.ts`) is re-exported here, with its type `DirValues`, and `keep()` (`keep.ts`). `RtlOptions` (`switches.ts`, with the
 reading of the switches and the name of a plugin, which the React Native plugin shares) holds one boolean
@@ -26,10 +26,10 @@ hydration are the same for both directions. The core holds only the hook
 flowchart TD
   start["rtl(options)"] --> switches["switches: each option, or its default (all on but urls)"]
   switches --> named["name: rtl, then each switch that differs from its default"]
-  named --> plugin["the plugin: conditions :dir(ltr), :dir(rtl); fallback @supports not selector(:dir(ltr))"]
+  named --> plugin["the plugin: conditions :where(:dir(ltr)), :where(:dir(rtl)); fallback @supports not selector(:dir(ltr))"]
   plugin --> decl["declaration(property, value, selector)"]
   decl --> marked{"a marked value?"}
-  marked -->|"mark dir"| sides["each side it has, under its :dir(), as given"]
+  marked -->|"mark dir"| sides["each side it has, under its :where(:dir()), as given"]
   marked -->|other| none["undefined: not this plugin's"]
   marked -->|"no, text"| rule{"RULES has the property, and its switch is on?"}
   rule -->|yes| flip["the rule: rename the side (edges.ts) or flip the value (a module per kind)"]
@@ -42,7 +42,7 @@ flowchart TD
   ruled -->|yes| names{"changed, development, and the selector names a direction? [dir or :dir( in it"}
   names -->|"yes, not told before"| warn["console.warn once for the selector"]
   names -->|no| both
-  warn --> both["[property, value, :dir(ltr)] and [flipped property, flipped value, :dir(rtl)]"]
+  warn --> both["[property, value, :where(:dir(ltr))] and [flipped property, flipped value, :where(:dir(rtl))]"]
   ruled -->|no| keep["undefined: the declaration stays in the class itself"]
 ```
 
@@ -74,9 +74,14 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 ## What it guarantees
 
 - A side is flipped to the other physical side of the same property, never to a logical property.
-- Every declaration of a property of `RULES` (its switch on) is written under both `:dir()`, also when its
+- Every declaration of a property of `RULES` (its switch on) is written under both directions, also when its
   value is the same in both directions (`margin: 0`, `text-align: start`, `cursor: pointer`): two
   declarations of one property in two classes then have the same specificity, and keep their order.
+- A direction rule is never stronger than the rule it came from (#132): the conditions are `:where(:dir(ltr))` and
+  `:where(:dir(rtl))`, and `:where()` has no specificity, so `.c:where(:dir(rtl))` is `.c` and
+  `.c:hover:where(:dir(rtl))` is `.c:hover`. Turning the plugin on never changes which rule wins. The core places the condition
+  at the end of the selector, or in front of its pseudo-element; the only `:dir()` outside a `:where()` is the one in
+  the fallback's `@supports not selector(:dir(ltr))`, which asks the browser whether it knows `:dir()` (`SUPPORTS_DIR` of `dir.ts`).
 - A property that is not in `RULES` stays in the class itself, unless `urls` changes its address. Logical
   properties (`margin-inline-start`, `inset-inline-end`, `border-start-end-radius`) are not in it, and no rule
   turns `start` or `end` into anything (`index.test.ts`).
@@ -97,8 +102,12 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 
 - Both directions in one class, the browser picking by `:dir()`, rather than a second cache of flipped
   classes: the `dir` attribute is the only switch, at run time too, and server components need no context.
-- No `:where()` around `:dir()`: every declaration that has a side gets it in every class, so the classes
-  of one element keep their order among themselves, and cascade layers order what comes from outside.
+- `:where()` around `:dir()` (0.11.1, #132; 0.11.0 and before wrote a bare `:dir()`): a bare `:dir()` made every direction
+  rule one pseudo-class stronger than the rule it came from, so a group's `first-of-type` rule lost to a button's
+  `border-radius: 0` and an app's one-class rule lost to a component. Every declaration that has a side still gets
+  both conditions in every class, so the classes of one element keep their order among themselves, and cascade
+  layers order what comes from outside. A browser that reads `:where()` as a forgiving list and does not know
+  `:dir()` matches neither condition, and the fallback applies, as before.
 - The fallback, `@supports not selector(:dir(ltr))`, gives a browser without `:dir()` the left-to-right
   declarations: a layout that is not mirrored, never a broken one.
 - One plugin with switches: the name says the settings in the stamp (`rtl:margin=false,urls=true`), and a
@@ -108,13 +117,13 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 
 ## Limits
 
-- The test of the selector is the text `[dir` or `:dir(`: `[direction=...]` matches too. The warning is made
+- The test of the selector is the text `[dir` or `:dir(`: `[direction=...]` matches too. It reads the selector of the rule an author wrote; the conditions of the plugin are never part of it (the core adds them after), so the plugin's own `:where(:dir(` is not mistaken for the author's, and an author's own `:where(:dir(rtl))` is still one. The warning is made
   once for each selector for each `rtl()` call, whatever the property, at the first declaration the plugin changes. A step of an animation has the offset as its selector (`50%`) and a step is flat, so it never names a
   direction.
 
 - Only the properties of the table are read: not the `background` shorthand, `rotate()`, `skewX()`,
   `scroll-margin-*` or `scroll-padding-*`.
 - A value held in a token (`var(--shadow)`) is not seen: the plugin is given the reference.
-- A declaration of a ruled property in one class beats a declaration of the same property in a class with
-  no `:dir()` only by specificity: a property that is not in `RULES` (`inset-inline-start`) and one in it
+- A declaration of a ruled property in one class and one of the same property in a class with no direction
+  rule have the same specificity, so the later rule wins, as without the plugin: a property that is not in `RULES` (`inset-inline-start`) and one in it
   (`left`) on one element are not ordered among themselves.

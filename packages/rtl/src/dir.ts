@@ -6,10 +6,12 @@ import {
 } from '@umber-style/core'
 import { transformNativeStyle } from './nativeFlips'
 
-/** The condition of a declaration as it is written, for left to right. */
-export const LTR = ':dir(ltr)'
-/** The condition of a declaration flipped, for right to left. */
-export const RTL = ':dir(rtl)'
+/** The condition of a declaration as it is written, for left to right: under `:where()`, which adds no specificity. */
+export const LTR = ':where(:dir(ltr))'
+/** The condition of a declaration flipped, for right to left: under `:where()`, which adds no specificity. */
+export const RTL = ':where(:dir(rtl))'
+/** What a browser must match for the rules that the conditions write: `:dir()` itself, for the fallback to ask about. */
+export const SUPPORTS_DIR = ':dir(ltr)'
 
 /**
  * What writes a marked value of this package when no configured plugin reads it: on the web with
@@ -41,7 +43,7 @@ export function toSides(property: string, value: MarkedValue<string>): PluginDec
 const DIR_HANDLER: DirectionHandler = {
   name: 'rtl-dir',
   conditions: [LTR, RTL],
-  fallback: `@supports not selector(${LTR})`,
+  fallback: `@supports not selector(${SUPPORTS_DIR})`,
   // It is asked for a `dir()` value alone: the core gives a handler the marked value it belongs to.
   declaration(property, value) {
     const sides = value as MarkedValue<string>

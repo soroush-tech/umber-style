@@ -105,18 +105,46 @@ describe('createStyler', () => {
     expect(engine.createStyler({}, [{ color: 'red' }]).getClassName({})).toMatch(/^e-[a-z0-9]+$/)
   })
 
+  it('names a class for the last label of a chain, as deep as it goes, with the same hash and rule', () => {
+    const { engine, ruleOf } = setup()
+    const base = engine.createStyler({ name: 'Base' }, [{ color: 'red' }])
+    const flat = engine.createStyler({ name: 'Flat' }, [{ margin: 4 }], base.styles)
+    const tiny = engine.createStyler({ name: 'Tiny' }, [{ padding: 1 }], flat.styles)
+    const [flatClass, tinyClass] = [flat.getClassName({}), tiny.getClassName({})]
+    expect(flatClass).toMatch(/^e-flat-root-\w+$/)
+    expect(tinyClass).toMatch(/^e-tiny-root-\w+$/)
+    expect(ruleOf(tinyClass)).toBe(`.${tinyClass}{color:red;margin:4px;padding:1px;}`)
+    // Only the label differs: the hash is the one of the rule.
+    const unlabelled = engine.createStyler({}, [{ color: 'red', margin: 4 }]).getClassName({})
+    expect(flatClass.replace('flat-root-', '')).toBe(unlabelled)
+  })
+
+  it('gives an extension with no label of its own none, over a static or a dynamic base', () => {
+    const { engine } = setup()
+    const base = engine.createStyler({ name: 'Base' }, [{ color: 'red' }])
+    expect(engine.createStyler({}, [{ margin: 1 }], base.styles).getClassName({})).toMatch(
+      /^e-\w+$/
+    )
+    const tone = ({ tone }: { tone?: string }) => ({ color: tone })
+    const dynamic = engine.createStyler({ name: 'Dyn' }, [{ color: 'red' }, tone as never])
+    const [first, second] = engine
+      .createStyler({}, [{ margin: 1 }], dynamic.styles)
+      .getClassName({ tone: 'blue' })
+      .split(' ')
+    expect([first, second]).toEqual([
+      expect.stringMatching(/^e-\w+$/),
+      expect.stringMatching(/^e-\w+$/),
+    ])
+  })
+
   it('keeps the inherited styles first in its list', () => {
     const { engine, ruleOf } = setup()
     const inner = engine.createStyler({ name: 'Base' }, [{ color: 'red' }])
     const outer = engine.createStyler({ name: 'Fancy' }, [{ margin: 4 }], inner.styles)
-    expect(outer.styles).toEqual([
-      { label: 'base-root' },
-      { color: 'red' },
-      { label: 'fancy-root' },
-      { margin: 4 },
-    ])
+    // The label of the wrapped component is not in the list: a class is named for the last label alone.
+    expect(outer.styles).toEqual([{ color: 'red' }, { label: 'fancy-root' }, { margin: 4 }])
     const className = outer.getClassName({})
-    expect(className).toMatch(/^e-base-root-fancy-root-/)
+    expect(className).toMatch(/^e-fancy-root-/)
     expect(ruleOf(className)).toBe(`.${className}{color:red;margin:4px;}`)
   })
 

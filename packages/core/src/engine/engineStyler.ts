@@ -45,9 +45,11 @@ export function createStylerFactory(context: StylerContext) {
     rejectThemedEntries(styles, 'styled()')
     const label = createLabel(stylerOptions)
     const list = createStyleList(stylerOptions, styles, inherited)
-    // The labels of the components of the chain, inner first: every class of the styles carries them all.
+    // The label of the component: the class names of its styles carry that one alone, not the labels of the chain.
     const labels = list.filter((style) => labelStyles.has(style as object)) as { label: string }[]
     const fullLabel = labels.reduce((joined, style) => joinLabels(joined, style.label), '')
+    // How much of `list` is the wrapped component's, once its label is left out (see `createStyleList`).
+    const inheritedLength = list.length - styles.length - labels.length
     const hasFunction = list.some(isStyleFunction)
     // What a function returns is checked with the development checks (the option, else those of the
     // cache, or a development build); a list needs no work of its own here, because the cache reads lists
@@ -114,19 +116,19 @@ export function createStylerFactory(context: StylerContext) {
     const isInheritedStatic = !inherited.some(isStyleFunction)
     /**
      * The base class and what goes in front of the props class, for the base `base`. It carries the
-     * labels of the whole chain, also when it is made of the wrapped component's styles alone. When the
-     * wrapped component has no function and this one has a label of its own, the base is the wrapped
-     * component's class under more labels; that class, which the element carried before, stays in
-     * front, so that the wrapped component as a selector still matches the element.
+     * label of this component, also when it is made of the wrapped component's styles alone. When the
+     * wrapped component has no function, the base is its styles under this label; the class of the wrapped
+     * component, which the element carried before, stays in front when it is another class, so that the
+     * wrapped component as a selector still matches the element.
      */
     const createBase = (base: StyleResult[]): Pick<Plan, 'baseClass' | 'leading'> => {
       if (!base.some(Boolean)) return { baseClass: '', leading: '' }
       const styles = base as WebStyleObject[]
       const baseClass = cache.css(...styles, ...labels)
-      if (!label || base.length > inherited.length || !isInheritedStatic) {
+      if (base.length > inheritedLength || !isInheritedStatic) {
         return { baseClass, leading: baseClass }
       }
-      const before = cache.css(...styles)
+      const before = cache.css(...(inherited as WebStyleObject[]))
       return { baseClass, leading: before === baseClass ? baseClass : `${before} ${baseClass}` }
     }
 
