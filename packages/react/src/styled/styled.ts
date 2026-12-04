@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { type Cache, type Engine } from '@umber-style/core'
+import { type Cache, type Engine, type ThemeRefs } from '@umber-style/core'
 import { isStyledTag, readStyleArguments, withTagShorthands } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { prepareStyled } from './styledParts'
@@ -77,7 +77,7 @@ export function createStyled<T>(
     cache?: Cache,
     registry?: StyleRegistryStore
   ) => readonly ReactElement[] | undefined
-): Styled<T> {
+): Styled<NoInfer<ThemeRefs<T>>> {
   /**
    * The element, with the list of the style elements of its class in front of it where it has a place for
    * them, and the place of its `Hold` after it where `style` holds a plain object.
@@ -126,5 +126,5 @@ export function createStyled<T>(
 
       return Object.assign(styler.isDynamic ? DynamicStyled : StaticStyled, statics)
     }
-  return withTagShorthands(styled) as unknown as Styled<T>
+  return withTagShorthands(styled) as unknown as Styled<NoInfer<ThemeRefs<T>>>
 }

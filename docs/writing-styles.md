@@ -187,7 +187,7 @@ Here the base is `display`, `min-width` and `color` (the function reads only `th
 - `hasBaseClass: false` (see [Options reference](options.md)) writes one class for the whole list, as before the split existed.
 - With `hasLayers: false`, a component that is given something from outside (`style`, `className`) merges everything into one class, as before: without layers there is no order between classes to rely on.
 
-Give a function the type of your props with the type argument, as `Badge` does: `styled('span')<{ tone?: 'primary' | 'plain' }>(...)`.
+Give a function the type of your props with the type argument, as `Badge` does: `styled('span')<{ tone?: 'primary' | 'plain' }>(...)`, or annotate the parameter of the function, `({ tone }: { tone?: 'primary' | 'plain' }) => ...`: the props it names, `theme` left out, are the component's (see [Typed styles](typed-styles.md#the-props-of-a-styled-component)).
 
 ## Which props reach the element
 
@@ -357,7 +357,7 @@ What is between `${ }`:
 - a styled component is a selector (below);
 - a function is called with the props and `theme`, as a function style is, and what it returns is read as one of the above. A template with a function is a function style: `Title` reads `isMuted`, so it has a props class for each value; `Tag` reads only `theme`, so it is part of the base, one class.
 
-Give the props a type with the type argument, as `Title` does: the props are not inferred from the functions in a template. A template that cannot be read throws a `TypeError` with its line and the text around the place.
+Give the props a type with the type argument, as `Title` does, or annotate the parameter of a function in the template (`${({ isMuted }: { isMuted?: boolean }) => ...}`): the props it names are the component's. A template that holds a styled component infers none, and takes the type argument (see [Typed styles](typed-styles.md#the-props-of-a-styled-component)). A template that cannot be read throws a `TypeError` with its line and the text around the place.
 
 **What the parser costs.** The parser of the template form is part of `@umber-style/core` and is loaded with it, by every binding, also by code that writes objects only: `css`, `keyframes`, `globalStyles` and `styled` import it statically, so a bundler cannot leave it out. It is about 4.7 kB of the 73.7 kB of the core minified (6.4%), and about 1.6 kB of 26.2 kB gzipped (6.0%). Measured with the bundler of the repository (rolldown 1.3, `--minify`, ESM) on `packages/core/src/index.ts`, once as it is and once with `packages/core/src/sheet/templateStyle.ts` replaced by functions that read nothing: 73,706 and 68,977 bytes minified, 26,210 and 24,646 bytes after `gzip` at its default level.
 

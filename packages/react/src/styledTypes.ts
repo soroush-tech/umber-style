@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties, ElementType, FunctionComponent, JSX } from 'react'
 import type {
+  ComponentSelector,
   CssArgument,
   InterpolationResult,
   SerializedStyles,
@@ -122,14 +123,41 @@ export type StyledComponent<
 > &
   StyledStatics
 
-/** The props that a function style reads: the props of the tag `Base`, with the component's own `P` over them. */
+/**
+ * The component's own props `P` as a function style reads them: `theme` is `unknown`, so it is the theme
+ * of the style (what `& { theme: T }` gives) and an annotation of it is checked against that. A mapped type
+ * over `keyof P`, so the compiler infers `P` from the annotation of the function's parameter.
+ */
+type OwnStyleProps<P> = { [K in keyof P]: K extends 'theme' ? unknown : P[K] }
+
+/**
+ * The props of a styled component of its own: `P` without `theme`, which an annotated function style names
+ * and the component never takes (it reads the theme of its provider).
+ */
+type ComponentOwnProps<P extends object> = 'theme' extends keyof P ? Omit<P, 'theme'> : P
+
+/**
+ * The props that a function style reads: the props of the tag `Base`, with the component's own `P` over
+ * them. The first branch, where `P` has no key, keeps `P` as it is: with `OwnStyleProps` there, a function
+ * whose parameter is not annotated would infer every prop of the tag as the component's own.
+ */
 type StyleFunctionProps<Base extends object, P extends object> = [keyof P] extends [never]
   ? Pick<Base, keyof Base> & P
   : [Record<never, never>] extends [Record<keyof P, unknown>]
-    ? Omit<Base, keyof P> & P
+    ? Omit<Base, keyof P> & OwnStyleProps<P>
     : [keyof P] extends [Exclude<keyof P, keyof Base>]
-      ? Pick<Base, keyof Base> & P
-      : Omit<Base, keyof P> & P
+      ? Pick<Base, keyof Base> & OwnStyleProps<P>
+      : Omit<Base, keyof P> & OwnStyleProps<P>
+
+/**
+ * What a template of the first template form takes between its strings: what `TemplateValue` takes, but no
+ * styled component (a component selector). A styled component is a function too, and the props of its
+ * parameter would be inferred as the props of the style; a template with one goes to the second form.
+ */
+type InferringTemplateValue<Props, T> =
+  | Exclude<StaticTemplateValue, ComponentSelector | readonly unknown[]>
+  | ((props: Props & { theme: T }) => TemplateValue<Props, T>)
+  | readonly InferringTemplateValue<Props, T>[]
 
 /** The props that the element of a styled component takes: those of the component, of the tag, and the ones only the element takes. */
 type ElementProps<
@@ -140,11 +168,13 @@ type ElementProps<
 
 /**
  * What `styled(tag, options)` returns, in the form that a wrapper of `styled` names it: the props of the
- * component are `ComponentProps` and `SpecificComponentProps` (a wrapper puts its own, such as `theme`, in
- * the first, and the props of the tag in the second), and `JSXProps` are props that only the element takes
- * (`ref`). It takes the styles and makes the component, or is used as a tag, whose template is one style.
- * The props of the component's own are a type argument, `AdditionalProps`. A function style reads all of
- * them, the component's own over the others, and `theme`, the theme `T`.
+ * component are `ComponentProps` and `SpecificComponentProps` (a wrapper puts its own in the first, and the
+ * props of the tag in the second), and `JSXProps` are props that only the element takes (`ref`). It takes
+ * the styles and makes the component, or is used as a tag, whose template is one style. The props of the
+ * component's own are a type argument, `AdditionalProps`, given by hand or inferred from the annotation of
+ * a function style (in the arguments, or in a template with no styled component in it), `theme` left out:
+ * the component never takes `theme`. A function style reads all of them, the component's own over the
+ * others, and `theme`, the theme `T`, which an annotation of `theme` must accept.
  */
 export interface CreateStyledComponent<
   ComponentProps extends object,
@@ -152,9 +182,11 @@ export interface CreateStyledComponent<
   JSXProps extends object = object,
   T = ThemeRefs<Theme>,
 > {
-  // Three forms, in this order. A function first: a function style whose parameters are annotated is
+  // Four forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
-  // template. Then the styles, last, so that a mistake in a style object is reported against a style.
+  // template, twice: first with its own props inferred from its functions, then, for a template with a
+  // styled component in it (a selector, not a style), with the props given or none. Then the styles,
+  // last, so that a mistake in a style object is reported against a style.
   <AdditionalProps extends object = object>(
     style: (
       props: StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps> & {
@@ -167,10 +199,22 @@ export interface CreateStyledComponent<
     >[]
   ): StyledComponent<
     ElementType,
-    AdditionalProps,
+    ComponentOwnProps<AdditionalProps>,
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
-  // The props are not inferred from the values: a styled component among them is a selector, not a style.
+  <AdditionalProps extends object = object>(
+    template: TemplateStringsArray,
+    ...values: InferringTemplateValue<
+      StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
+      T
+    >[]
+  ): StyledComponent<
+    ElementType,
+    ComponentOwnProps<AdditionalProps>,
+    ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
+  >
+  // The props are not inferred from the values: a styled component among them is a function whose
+  // parameter is not a style's.
   <AdditionalProps extends object = object>(
     template: TemplateStringsArray,
     ...values: TemplateValue<
@@ -179,7 +223,7 @@ export interface CreateStyledComponent<
     >[]
   ): StyledComponent<
     ElementType,
-    AdditionalProps,
+    ComponentOwnProps<AdditionalProps>,
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
   <AdditionalProps extends object = object>(
@@ -189,7 +233,7 @@ export interface CreateStyledComponent<
     >[]
   ): StyledComponent<
     ElementType,
-    AdditionalProps,
+    ComponentOwnProps<AdditionalProps>,
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
 }

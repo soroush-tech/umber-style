@@ -8,6 +8,8 @@ Declares the types of a styled component and of what makes one: `PropsOf`, `Styl
 
 `CreateStyledComponent` and `CreateStyled` default their theme to `ThemeRefs<Theme>`, what a style function of the default style sees (#11).
 
+The own props of a component (`AdditionalProps`) are a type argument, given by hand or inferred from the annotation of a function style, in the arguments or in a template (#117). `theme` is never one of them: the component's props are `ComponentOwnProps<AdditionalProps>`, `AdditionalProps` without `theme`, also where the type argument names it.
+
 ## Why it exists
 
 Part of the split of `types.ts`: these are the types that cost the compiler most, and `scripts/check-type-cost.mjs` guards their cost, so they sit together. They import `themeTypes.ts` and `optionTypes.ts` and nothing above them.
@@ -17,8 +19,16 @@ Part of the split of `types.ts`: these are the types that cost the compiler most
 ```mermaid
 flowchart TD
   opts["StyledOptions, FilteringStyledOptions"] --> stCall["StyledCall: with a type guard, only the props it names"]
-  theme["Theme, Interpolation"] --> create["CreateStyledComponent: function, template, styles"]
-  create --> comp["StyledComponent: props of the tag, own props, as, style"]
+  theme["Theme, Interpolation"] --> create["CreateStyledComponent: function, inferring template, template with a selector, styles"]
+  create --> infer{"a type argument given?"}
+  infer -->|yes| own["AdditionalProps as given"]
+  infer -->|no| annotated{"an annotated function style, in a template with no selector?"}
+  annotated -->|yes| inferred["AdditionalProps inferred from the annotation, through OwnStyleProps"]
+  annotated -->|no| none["AdditionalProps is object"]
+  own --> omit["ComponentOwnProps: without theme"]
+  inferred --> omit
+  none --> omit
+  omit --> comp["StyledComponent: props of the tag, own props, as, style"
   create --> factory["StyledFactory"]
   factory --> tags["StyledTags: one factory for each tag"]
   stCall --> styled["Styled = StyledCall and StyledTags"]
@@ -28,5 +38,9 @@ flowchart TD
 
 ## Decisions
 
-- The three overloads of `CreateStyledComponent` are in a fixed order (function, template, styles) and `StyledComponent` removes the tag's props that the component's own props name in a form chosen to cost less; the comments in the file give the reasons. They moved as they were.
-- `ElementStyle`, `AsProp`, `OwnProps`, `StyleFunctionProps` and `ElementProps` stay private: only this file names them.
+- The four overloads of `CreateStyledComponent` are in a fixed order (function, template that infers, template with a selector, styles) and `StyledComponent` removes the tag's props that the component's own props name in a form chosen to cost less; the comments in the file give the reasons.
+- `OwnStyleProps<P>` is a homomorphic mapped type over `keyof P` so that TypeScript infers `P` from the annotation of a function's parameter by reverse mapping; it makes `theme` `unknown`, so the `theme` of the style is the `T` of `& { theme: T }` alone, and an annotation with the real theme (number tokens) is a type error where the style receives `ThemeRefs`. The first branch of `StyleFunctionProps` (where `P` has no key) keeps `& P`: with `OwnStyleProps` there, a function with no annotation inferred every prop of the tag as the component's own.
+- The template has two overloads. The first infers the props from the functions in it and takes no component selector (`InferringTemplateValue`): a styled component is a function too, and its parameter would be inferred as the props of the style. A template with a selector falls to the second, whose props are `NoInfer` and so come from the type argument alone. Rejected: one template overload that infers, which inferred the props of a selector's component.
+- With several annotated functions, TypeScript takes the annotation that holds the others (the candidates of a parameter are combined as a common subtype), else the first, and a later function that shares no prop with it is an error (an all-optional type that shares nothing with the source).
+- The `createStyled` of `styled/` returns `Styled<NoInfer<ThemeRefs<T>>>`: `Styled<T>` for the real theme is no longer assignable to the references, since `theme` in a function style is checked against `T` alone.
+- `ElementStyle`, `AsProp`, `OwnProps`, `OwnStyleProps`, `ComponentOwnProps`, `StyleFunctionProps`, `InferringTemplateValue` and `ElementProps` stay private: only this file names them.

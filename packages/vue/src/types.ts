@@ -2,6 +2,7 @@ import type { Component, ComputedRef, FunctionalComponent, IntrinsicElementAttri
 import type {
   BindingOptions,
   ColorScheme,
+  ComponentSelector,
   CssArgument,
   Engine,
   GlobalInput,
@@ -193,22 +194,50 @@ export type StyledComponent = FunctionalComponent<Record<string, unknown> & { st
   StyledStatics
 
 /**
+ * The attributes that a function style reads: any attribute, with the props `P` that the annotation of its
+ * parameter names. `theme` is `unknown` there, so it is the theme of the style and an annotation of it is
+ * checked against that. A mapped type over `keyof P`, so the compiler infers `P` from the annotation.
+ */
+type OwnStyleProps<P> = { [K in keyof P]: K extends 'theme' ? unknown : P[K] }
+
+/** The attributes of a function style that reads the props `P`: any attribute, `P` over them. */
+type StyleAttributes<P> = Record<string, unknown> & OwnStyleProps<P>
+
+/**
+ * What a template of the first template form takes between its strings: what `TemplateValue` takes, but no
+ * styled component (a component selector), a function too, whose parameter would be inferred as the props
+ * of the style; a template with one goes to the second form.
+ */
+type InferringTemplateValue<Props, T> =
+  | Exclude<StaticTemplateValue, ComponentSelector | readonly unknown[]>
+  | ((props: Props & { theme: T }) => TemplateValue<Props, T>)
+  | readonly InferringTemplateValue<Props, T>[]
+
+/**
  * What `styled(tag, options)` returns: it takes the styles and makes the component, or is used as a tag,
- * whose template is one style (a function of the attributes when an interpolation is a function).
+ * whose template is one style (a function of the attributes when an interpolation is a function). A function
+ * style whose parameter is annotated reads the attributes it names with their types (`P`, inferred), and
+ * `theme`, which the annotation must accept; the component still takes any attribute.
  */
 export interface StyledFactory<T> {
-  // Three forms, in this order. A function first: a function style whose parameters are annotated is
+  // Four forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
-  // template. Then the styles, last, so that a mistake in a style object is reported against a style.
-  (
-    style: (props: Record<string, unknown> & { theme: T }) => InterpolationResult,
-    ...styles: Interpolation<Record<string, unknown>, T>[]
+  // template, twice: first with the props of its functions inferred, then, for a template with a styled
+  // component in it (a selector, not a style), with any attribute. Then the styles, last, so that a
+  // mistake in a style object is reported against a style.
+  <P extends object = object>(
+    style: (props: StyleAttributes<P> & { theme: T }) => InterpolationResult,
+    ...styles: Interpolation<StyleAttributes<P>, T>[]
+  ): StyledComponent
+  <P extends object = object>(
+    template: TemplateStringsArray,
+    ...values: InferringTemplateValue<StyleAttributes<P>, T>[]
   ): StyledComponent
   (
     template: TemplateStringsArray,
     ...values: TemplateValue<Record<string, unknown>, T>[]
   ): StyledComponent
-  (...styles: Interpolation<Record<string, unknown>, T>[]): StyledComponent
+  <P extends object = object>(...styles: Interpolation<StyleAttributes<P>, T>[]): StyledComponent
 }
 
 /** The shorthand of each HTML and SVG tag: `styled.div(...styles)` is `styled('div')(...styles)`. */

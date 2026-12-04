@@ -162,11 +162,24 @@ export type SharedStyledComponent<C extends ElementType, P extends object> = Fun
     StateProps & { as?: ElementType; style?: SharedStyleProp }
 >
 
-/** `styled` in shared code: a tag or a component and its options, then the styles of the component. */
+/**
+ * The props `P` of a shared style function as it reads them: `theme` is `unknown`, so it is the theme of
+ * the style and an annotation of it is checked against that. A mapped type over `keyof P`, so the compiler
+ * infers `P` from the annotation of the function's parameter.
+ */
+type SharedOwnProps<P> = { [K in keyof P]: K extends 'theme' ? unknown : P[K] }
+
+/**
+ * `styled` in shared code: a tag or a component and its options, then the styles of the component. Its own
+ * props are the type argument, or the props that the annotation of a function style names; `theme` is
+ * never one of them.
+ */
 export type SharedStyled<T> = <C extends ElementType>(
   tag: C,
   options?: StyledOptions
-) => <P extends object = object>(...styles: SharedStyleInput<T, P>[]) => SharedStyledComponent<C, P>
+) => <P extends object = object>(
+  ...styles: SharedStyleInput<T, SharedOwnProps<P>>[]
+) => SharedStyledComponent<C, 'theme' extends keyof P ? Omit<P, 'theme'> : P>
 
 /** A set of named styles; it only carries the types. */
 export interface SharedSheetDefinition<S extends SharedSheetStyles> {

@@ -25,6 +25,7 @@ import {
   useTheme,
   type CreateStyled,
   type CreateStyledComponent,
+  type CSSObject,
   type FilteringStyledOptions,
   type Interpolation,
   type PropsOf,
@@ -43,7 +44,7 @@ interface AppTheme {
   name: string
   palette: { primary: string; text: string }
   space: string[]
-  components?: Record<string, { styleOverrides?: Record<string, unknown> } | undefined>
+  components?: Record<string, { styleOverrides?: Record<string, CSSObject> } | undefined>
 }
 
 const appTheme: AppTheme = {
@@ -112,13 +113,15 @@ const createCustomizable = (
   const create = baseStyled(tag, rest)
   if (name === undefined) return create
   // The overrides of the component in the theme, after its own styles: a list, as many as apply.
-  const themeStyles = (props: Record<string, unknown> & { theme: AppTheme }) => {
+  const themeStyles: Interpolation<never> = (
+    props: Record<string, unknown> & { theme: AppTheme }
+  ) => {
     const overrides = props.theme.components?.[name]?.styleOverrides
     if (!overrides) return null
-    return [overrides[slot], props.hidden ? { display: 'none' } : null] as Interpolation<never>
+    return [overrides[slot], props.hidden ? { display: 'none' } : null]
   }
   return (...styles: ReadonlyArray<Interpolation<never>>) =>
-    create(...styles, themeStyles as Interpolation<never>, ...extraStyles)
+    create(...styles, themeStyles, ...extraStyles)
 }
 
 const styled = Object.assign(

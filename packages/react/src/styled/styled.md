@@ -5,7 +5,8 @@ Build: client. The server counterpart is `styled.server.ts`.
 ## What it does
 
 `createStyled(engine, useThemeView, createStyleElements)` makes `styled`: `styled(tag, options)(...styles)`
-and the tag shorthands (`styled.div`). The result is a component that computes its class from its props and
+and the tag shorthands (`styled.div`), typed `Styled<NoInfer<ThemeRefs<T>>>`: a function style reads the theme
+as references (#117). The result is a component that computes its class from its props and
 renders the element. Where the build sends style elements (a server render outside a cache provider), it
 renders them as one list in front of the element; the browser renders an empty list there (one constant),
 except in front of a tag with no component below it. An element whose `style` prop holds a plain object also has

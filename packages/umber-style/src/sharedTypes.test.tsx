@@ -172,6 +172,27 @@ describe('what a style written for web and mobile accepts', () => {
     expectTypeOf<Parameters<typeof Box>[0]['isWide']>().toEqualTypeOf<boolean | undefined>()
   })
 
+  it('infers the props from the annotation of a style function, with theme left out', () => {
+    const own = createStyle({ palette: { a: '#0000ff', b: '#ff0000' } })
+    const Box = own.styled(Host)(
+      ({
+        theme,
+        tone = 'a',
+      }: {
+        theme: { palette: { a: string; b: string } }
+        tone?: 'a' | 'b'
+      }) => ({ borderColor: theme.palette[tone] })
+    )
+    type Props = Parameters<typeof Box>[0]
+    expectTypeOf<Props['tone']>().toEqualTypeOf<'a' | 'b' | undefined>()
+    expectTypeOf<Props>().not.toHaveProperty('theme')
+    expectTypeOf(<Box tone="b" />).not.toBeAny()
+    // @ts-expect-error a prop of the component's own takes its values only
+    expectTypeOf(<Box tone="c" />).not.toBeAny()
+    // @ts-expect-error the theme of the style has no `space`
+    own.styled(Host)(({ theme }: { theme: { space: number[] } }) => ({ padding: theme.space[0] }))
+  })
+
   it('types sheets, useStyle, the style prop and apply', () => {
     const sheet = StyleSheet.create({
       container: { padding: 8, native: { elevation: 1 } },

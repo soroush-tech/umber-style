@@ -126,7 +126,7 @@ There is no theme context to export in Vue: the providers use `provide` and `inj
 <!-- readme:vue-limits end -->
 
 - Under a nested provider the DOM has one more element; teleported content without `ThemeScope` sees the outer theme. See [Themes](themes.md).
-- The Vue binding types one attribute of a styled component: `style`, as `StyleProp` (entries, handles, style objects, falsy values and lists of them). Every other attribute is `unknown`, and a function style receives the attributes as a `Record<string, unknown>`.
+- The Vue binding types one attribute of a styled component: `style`, as `StyleProp` (entries, handles, style objects, falsy values and lists of them). Every other attribute is `unknown`, and a function style receives the attributes as a `Record<string, unknown>`. A function style whose parameter is annotated reads the attributes it names with their types, and its `theme` is checked against the references; the component still takes any attribute, so `h(Box, { tone: 'c' })` is not a type error ([Typed styles](typed-styles.md#the-props-of-a-styled-component)).
 - The types of `style` apply to `h()` and to TSX. A template is checked only by `vue-tsc`, which this repository does not run.
 - A string in `style` is a type error and still throws at run time. A string in a list, and a static `style="..."` in a template, work at run time but are type errors where they are checked.
 - A component that forwards its `attrs` (or `$attrs`) to a styled one declares `style` as a prop of its own, typed `StyleProp`, and passes it on: the attributes are `Record<string, unknown>`, so their `style` is `unknown`, not a `StyleProp`. Vue's `CSSProperties` is not accepted, unlike in React.
