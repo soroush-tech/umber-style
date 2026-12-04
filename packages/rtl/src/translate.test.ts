@@ -15,6 +15,16 @@ describe('flipTranslate', () => {
     )
   })
 
+  it('negates a bare var(), with a fallback, as the horizontal argument', () => {
+    expect(flipTranslate('translateX(var(--shift))')).toBe('translateX(calc(-1 * var(--shift)))')
+    expect(flipTranslate('translateX(var(--shift, 2px))')).toBe(
+      'translateX(calc(-1 * var(--shift, 2px)))'
+    )
+    expect(flipTranslate('translate3d(var(--a, var(--b, 1px)), var(--c), 0)')).toBe(
+      'translate3d(calc(-1 * var(--a, var(--b, 1px))), var(--c), 0)'
+    )
+  })
+
   it('gives the first argument of translate3d() the other sign, and keeps the others', () => {
     expect(flipTranslate('translate3d(1px, 2px, 3px)')).toBe('translate3d(-1px, 2px, 3px)')
   })
@@ -38,6 +48,13 @@ describe('flipTranslateProperty', () => {
     expect(flipTranslateProperty('12px')).toBe('-12px')
     expect(flipTranslateProperty('-30% 4px')).toBe('30% 4px')
     expect(flipTranslateProperty('var(--x) 0 2px')).toBe('calc(-1 * var(--x)) 0 2px')
+  })
+
+  it('negates a bare var(), with a fallback, as the first value', () => {
+    expect(flipTranslateProperty('var(--x)')).toBe('calc(-1 * var(--x))')
+    expect(flipTranslateProperty('var(--x, 3px) var(--y)')).toBe(
+      'calc(-1 * var(--x, 3px)) var(--y)'
+    )
   })
 
   it('keeps none and the CSS-wide keywords', () => {

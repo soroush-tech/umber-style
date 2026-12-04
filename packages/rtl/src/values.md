@@ -4,7 +4,7 @@
 
 The words of a CSS value, for the rules of the package. `splitWords` cuts a value into its top-level
 words and the text between them (`SplitValue`); `joinWords` puts them back; `mapWords` replaces each word
-and keeps the rest. `isLength` tells a number or a math function from any other word, and `negateLength`
+and keeps the rest. `isLength` tells a number or a math function from any other word, `isVar` a `var()`, and `negateLength`
 gives a length the other sign.
 
 ## Why it exists
@@ -55,7 +55,8 @@ axis of `border-radius`.
 - A word that is not a number (`var(--x)`) is negated as `calc(-1 * var(--x))`, which is valid CSS for a
   length or a percentage, so a token can be flipped too.
 - `isLength` counts numbers and the math functions only: a `var()` may hold a colour as well as a length,
-  so it is not read as one.
+  so it is not read as one. `isVar` names it apart, and a rule that can tell from the rest of the value
+  that a `var()` is a length (`shadows.ts`) reads it as one.
 
 ## Limits
 

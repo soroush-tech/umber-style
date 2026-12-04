@@ -67,6 +67,35 @@ const PAIRS: [keyof CSSStyleDeclaration, keyof CSSStyleDeclaration][] = [
   ['borderTopLeftRadius', 'borderTopRightRadius'],
 ]
 
+/** An element whose shadow offset is a custom property, as the theme tokens are. */
+const Edge = styled('div', { name: 'Edge' })({
+  '--w': '4px',
+  width: 20,
+  height: 20,
+  boxShadow: 'inset var(--w) 0 0 red',
+})
+
+describe('a shadow offset that is a bare var(), in a real browser', () => {
+  it('casts the shadow to the mirrored side under dir="rtl"', () => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Edge data-testid="ltr" />
+        </Direction>
+        <Direction dir="rtl">
+          <Edge data-testid="rtl" />
+        </Direction>
+      </>
+    )
+    expect(getComputedStyle(page.find('ltr')).boxShadow).toBe(
+      'rgb(255, 0, 0) 4px 0px 0px 0px inset'
+    )
+    expect(getComputedStyle(page.find('rtl')).boxShadow).toBe(
+      'rgb(255, 0, 0) -4px 0px 0px 0px inset'
+    )
+  })
+})
+
 describe('one class for both directions, in a real browser', () => {
   it('gives an element under dir="rtl" the mirrored box of the same element under dir="ltr"', () => {
     const page = renderInPage(
