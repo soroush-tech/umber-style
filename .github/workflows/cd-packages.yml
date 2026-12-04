@@ -231,7 +231,18 @@ jobs:
                 echo "Skipped: \`$name@$version\` is already on npm (bump the version to release)." >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
-              pnpm publish --no-git-checks --tag "$tag" || exit 1
+              # npm asks GitHub for a short-lived identity token for each publish (Trusted Publishing);
+              # when GitHub fails to give one (IDENTITY_TOKEN_READ_ERROR) nothing was uploaded, so the
+              # publish is tried again, up to three times. Any other error fails at once. Git checks are
+              # off in pnpm-workspace.yaml (`gitChecks`), not by a flag that npm would not know.
+              log="$RUNNER_TEMP/publish-$pkg.log"
+              for attempt in 1 2 3; do
+                pnpm publish --tag "$tag" 2>&1 | tee "$log"
+                [ "${PIPESTATUS[0]}" -eq 0 ] && break
+                grep -q IDENTITY_TOKEN_READ_ERROR "$log" && [ "$attempt" -lt 3 ] || exit 1
+                echo "::warning::$name: npm could not get its identity token from GitHub (attempt $attempt of 3); trying again"
+                sleep $((attempt * 15))
+              done
               # A prerelease on `latest` would hand it to every user: stop loudly.
               latest=$(npm view --prefer-online "$name" dist-tags.latest 2>/dev/null)
               case "$latest" in *-*)

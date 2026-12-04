@@ -61,7 +61,7 @@ The run does these things, in this order, and stops at the first one that fails:
 
 Then a second job, `bench-report`, makes the benchmark report of what was published: once the registry lists the new version, the scenarios of the gate run with the new version, the last stable and, for an alpha or an rc, the previous one of its channel, each installed from npm, through the action `soroush-tech/bench-action` with no minimum ratio. Only `@umber-style/core` has these scenarios; the other packages get a line that says so. The report is in the summary of the run and, for an rc or a stable release, below the notes of its GitHub Release (the notes file is not changed). The report never fails the release: when it cannot run, the summary says so. How to read it: [Benchmarks](benchmarks.md#the-report-after-a-release).
 
-Publishing uses npm Trusted Publishing: the run gets a short-lived token from GitHub and npm verifies it against the trusted publisher of each package (organization `soroush-tech`, repository `umber-style`, workflow `cd-packages.yml`, environment `cd-packages`). There is no npm token in the repository.
+Publishing uses npm Trusted Publishing: the run gets a short-lived token from GitHub and npm verifies it against the trusted publisher of each package (organization `soroush-tech`, repository `umber-style`, workflow `cd-packages.yml`, environment `cd-packages`). There is no npm token in the repository. When GitHub fails to give npm that token (`IDENTITY_TOKEN_READ_ERROR`, nothing uploaded), the publish of that package is tried again, up to three times; any other error stops the run at once. Git checks are off in `pnpm-workspace.yaml` (`gitChecks: false`), since an alpha is published from a branch.
 
 ## Install a prerelease
 
