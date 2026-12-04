@@ -30,6 +30,7 @@ flowchart TD
 
 - A shared source that type-checks here uses only what exists in a server component.
 - `readTheme` and `useTheme` have the same type `() => T`.
+- `useStyleValue` is in the shared declarations (`sharedCommon.ts`) of this build too: in server components it is a fixed value whose setter warns, typed as on the client.
 - No code is emitted: the file holds `declare` statements and types.
 
 ## Decisions

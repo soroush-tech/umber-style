@@ -139,13 +139,11 @@ describe('readStableStyle', () => {
   })
 
   it('reads nothing it cannot copy as it is', () => {
-    const live = createLiveValue('--l', 1)
     class Box {
       color = 'red'
     }
     const unreadable: unknown[] = [
       alpha('#ff0000', 0.5),
-      live,
       ['block', 'grid'],
       () => 'red',
       true,
@@ -159,6 +157,14 @@ describe('readStableStyle', () => {
         undefined
       )
     }
+  })
+
+  it('reads a live value as its reference, at the top and nested, whatever the value holds', () => {
+    const live = createLiveValue('--l', 1)
+    expect(readStableStyle({ left: live, '&:hover': { top: live } })).toEqual({
+      left: 'var(--l, 1)',
+      '&:hover': { top: 'var(--l, 1)' },
+    })
   })
 
   it('calls no getter of a nested style, and reads no style that has one', () => {

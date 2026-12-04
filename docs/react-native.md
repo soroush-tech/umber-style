@@ -511,7 +511,7 @@ Once for each distinct message, with the component's name, in development only:
 
 ## A value that changes without a render
 
-A value that changes many times a second (a slider's thumb, a progress bar, a scroll position) is a shared value of react-native-reanimated: the library applies it to the view on the UI thread, and nothing renders. `useStyleValue` is the name the web bindings have for this ([Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), made over the library's own value. It needs the animated entry ([Turning it on](#turning-it-on)) and throws without it. From `packages/react-native/src/styleValue.types.test.tsx`:
+A value that changes many times a second (a slider's thumb, a progress bar, a scroll position) is a shared value of react-native-reanimated: the library applies it to the view on the UI thread, and nothing renders. `useStyleValue` is the name the web bindings have for this, in the same form: `const [left, setLeft] = useStyleValue('10%')`, `{ left }` in a style, `setLeft('40%')`, `left.get()` ([Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), made over the library's own value. It needs the animated entry ([Turning it on](#turning-it-on)) and throws without it. From `packages/react-native/src/styleValue.types.test.tsx`:
 
 ```tsx
 const style = createStyle({}, { animated })
@@ -551,7 +551,7 @@ A styled component whose `style` prop holds a shared value renders the animated 
 - The result of the library's `useAnimatedStyle` is not detected as a value. Give a value derived with `useDerivedValue`, or use `styled(Animated.View)`.
 - A `Pressable` whose styles name `pressed` and that is given a shared value does not track the press: its `style` is a list for that render.
 - Without the animated entry, a shared value in `style` is left as it is, with no warning and no wrapping: it is the library's own, so give the style to a component the library animates.
-- `umber-style/react-hybrid` leaves `useStyleValue` out: one source for both platforms does not call it. Import it from `umber-style/react-native` or `@umber-style/react-native`.
+- `umber-style/react-hybrid` has `useStyleValue` in its common form only (a number or a percentage, `{ left }`, `get()` and the setter): see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid). The extras here (`.value`, `withTiming`, `useDerivedValue`) are for `umber-style/react-native` and `@umber-style/react-native`. It needs the animated entry also when it is called through `umber-style/react-hybrid`, and throws without it (`packages/umber-style/src/sharedStyleValue.test.tsx` runs one source on both platforms).
 - Run against the library's official mock, in a test; a device did not run it.
 
 ## Handles of a sheet of the theme

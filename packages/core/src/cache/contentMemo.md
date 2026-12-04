@@ -111,7 +111,9 @@ the `styleMemo` tests of the React binding were not run against the breaks: `doc
 10. What writes no rule: the class is that of the rules, and `registered` holds the style of the call,
     merged afresh on every call as without the memo (`gives the style of the last call to a later
     merge`).
-11. What is not a plain value takes the full path: `alpha()`, a live value, an object with its own
+11. A live value is read as its reference, a string that is the same whatever the value holds, so a style
+    with one is remembered like any other (`reads a live value as its reference`). What is not a plain
+    value takes the full path: `alpha()`, an object with its own
     `toString`, a list, a key of the prototype, a symbol key, `__proto__`; a getter is read as often as
     without the memo (top level: once, by `mergeStyles`; nested: never by the memo, which reads
     descriptors) (`takes the full path for what is not a plain value`, `reads a getter as many times as
@@ -171,5 +173,5 @@ Local files `classes-contents.bench.ts` (core), `class-contents.bench.ts` (css) 
 - A style seen for the first time pays a failed walk and a lookup of its class on top of the full
   path, and the second time it pays the remembering; a style whose contents never repeat pays the walk on
   every call.
-- Class names and sheet entries among the values, lists, `alpha()` values, live values and held classes
+- Class names and sheet entries among the values, lists, `alpha()` values and held classes
   are not covered.

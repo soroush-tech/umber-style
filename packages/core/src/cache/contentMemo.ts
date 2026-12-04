@@ -1,4 +1,5 @@
 import { isAlphaColor, type StyleObject } from '../style'
+import { isLiveValue } from '../theme'
 
 /** How many steps a memo holds before it is emptied: a bound on its memory (`contentMemo.md`). */
 export const CONTENT_STEP_LIMIT = 10_000
@@ -68,9 +69,11 @@ export function readStableStyle(style: StyleObject, isNested = false): StyleObje
   return copy ?? style
 }
 
-/** The stable form of one value of a style: the value when it is plain, a copy of a nested style, `NOT_DATA` for anything else. */
+/** The stable form of one value of a style: the value when it is plain, the reference of a live value, a copy of a nested style, `NOT_DATA` for anything else. */
 function readStableValue(value: unknown): unknown {
   if (isPlainValue(value)) return value
+  // A live value is its reference, which is the same whatever the value holds.
+  if (isLiveValue(value)) return String(value)
   if (!isNestedStyle(value)) return NOT_DATA
   return readStableStyle(value, true) ?? NOT_DATA
 }

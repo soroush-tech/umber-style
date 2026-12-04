@@ -5,7 +5,7 @@
 Declares `StyleObject` and `StyleValue`, the shape of a style the serializer reads, and merges style
 objects: `mergeStyles(styles)` merges left to right; a later key wins and moves to the end; nested objects
 merge the same way. A value that is an object but not a nested style (an `alpha()` result, a marked value of
-`markedValue.ts`) is a value: it is replaced, never merged into. `joinLabels(earlier, label)` joins two labels, and `readLabel(style)` reads the `label`
+`markedValue.ts`, a live value of `useStyleValue`) is a value: it is replaced, never merged into. `joinLabels(earlier, label)` joins two labels, and `readLabel(style)` reads the `label`
 key of a style.
 
 ## Why it exists
@@ -31,7 +31,7 @@ flowchart TD
 
 ## The data
 
-`StyleObject` maps a key to a `StyleValue`: string, number, `AlphaColor`, nothing, a list, or a nested
+`StyleObject` maps a key to a `StyleValue`: string, number, `AlphaColor`, a live value, nothing, a list, or a nested
 `StyleObject`. `joinLabels('Typography', 'Link')` is `Typography-Link`; a label already a whole run of the
 earlier one (as `-`-separated parts) is not written again, and an empty one adds nothing.
 

@@ -35,7 +35,7 @@ function countRules(page: Document = document): number {
 }
 
 /** A thumb whose left side is a value in px; it counts its renders and hands out its setter. */
-function createThumb(prefix: string, transition?: string) {
+function createThumb(prefix: string, transition?: string, isDirect = false) {
   const style = createStyle({}, { prefix })
   const Box = style.styled('div', { name: 'Box' })({
     position: 'absolute',
@@ -53,7 +53,7 @@ function createThumb(prefix: string, transition?: string) {
     seen.renders += 1
     seen.set = setLeft
     seen.value = left
-    return <Box data-testid={`${prefix}-thumb`} style={{ left: `${left}` }} />
+    return <Box data-testid={`${prefix}-thumb`} style={isDirect ? { left } : { left: `${left}` }} />
   }
   return { style, Thumb, seen }
 }
@@ -76,6 +76,45 @@ describe('useStyleValue in a browser', () => {
     expect(seen.renders).toBe(1)
     expect(element.className).toBe(className)
     expect(seen.value.get()).toBe(300)
+  })
+
+  it('takes the value straight in a style: { left } sets the computed value, and a set changes it with no new rule and no render', () => {
+    const { Thumb, seen } = createThumb('vf', undefined, true)
+    renderInPage(<Thumb />)
+    const element = document.querySelector('[data-testid="vf-thumb"]') as HTMLElement
+    const className = element.className
+    const rules = countRules()
+    expect(readLeft(element)).toBe('0px')
+    for (let step = 1; step <= 300; step += 1) {
+      seen.set(step)
+      expect(readLeft(element)).toBe(`${step}px`)
+    }
+    expect(countRules()).toBe(rules)
+    expect(seen.renders).toBe(1)
+    expect(element.className).toBe(className)
+  })
+
+  it('reads a percentage as the unit: a first value of 10% is 10% of the parent, and a set of 40% or of a number changes it', () => {
+    const style = createStyle({}, { prefix: 'vg' })
+    const Box = style.styled('div', { name: 'Box' })({ position: 'absolute', width: 10 })
+    let set: StyleValueSetter<`${number}%`> | undefined
+    function Thumb() {
+      const [left, setLeft] = style.useStyleValue('10%')
+      set = setLeft
+      return <Box data-testid="vg-thumb" style={{ left }} />
+    }
+    const Frame = style.styled('div', { name: 'Frame' })({ position: 'relative', width: 200 })
+    renderInPage(
+      <Frame>
+        <Thumb />
+      </Frame>
+    )
+    const element = document.querySelector('[data-testid="vg-thumb"]') as HTMLElement
+    expect(readLeft(element)).toBe('20px')
+    set?.('40%')
+    expect(readLeft(element)).toBe('80px')
+    set?.(25)
+    expect(readLeft(element)).toBe('50px')
   })
 
   it('is declared inside the theme layer of the engine, which the page CSS outside every layer still beats for the property', () => {

@@ -1,5 +1,5 @@
 import { useId, useInsertionEffect, useState } from 'react'
-import { type Cache, type LiveValue } from '@umber-style/core'
+import { type Cache, type LivePercent, type LiveValue } from '@umber-style/core'
 import {
   createLiveValue,
   declareLiveValue,
@@ -7,18 +7,28 @@ import {
   writeLiveValue,
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import type { StyleValueSetter } from '../types'
+import type { StyleValueHook } from '../types'
+
+/** What the setter of a value that is a number or a percentage takes: a number, a percentage, or a function of the value before. */
+type AnySetter = (
+  next: number | LivePercent | ((previous: number | LivePercent) => number | LivePercent)
+) => void
 
 /** One value of a component: the value, its setter, and what declares its rule while the component is mounted. */
 interface ValueState {
-  readonly value: LiveValue
-  readonly set: StyleValueSetter
+  readonly value: LiveValue<number | LivePercent>
+  readonly set: AnySetter
   /** Declares the rule of the value with the number it holds, and returns what removes the rule. */
   readonly mount: () => () => void
 }
 
 /** The state of a value of the variable `name` in `cache`, which holds `initial` written with `unit`. */
-function createValueState(cache: Cache, name: string, initial: number, unit?: string): ValueState {
+function createValueState(
+  cache: Cache,
+  name: string,
+  initial: number | LivePercent,
+  unit?: string
+): ValueState {
   const value = createLiveValue(name, initial, unit)
   let rule: ReturnType<typeof declareLiveValue> | undefined
   return {
@@ -46,7 +56,7 @@ function createValueState(cache: Cache, name: string, initial: number, unit?: st
  * number it holds then, and removed when it unmounts.
  */
 export function createUseStyleValue(readCache: () => Cache) {
-  return function useStyleValue(initial: number, unit?: string): [LiveValue, StyleValueSetter] {
+  return function useStyleValue(initial: number | LivePercent, unit?: string) {
     const id = useId()
     const cache = useProvidedCache() ?? readCache()
     const [state] = useState(() =>
@@ -54,5 +64,5 @@ export function createUseStyleValue(readCache: () => Cache) {
     )
     useInsertionEffect(state.mount, [state])
     return [state.value, state.set]
-  }
+  } as StyleValueHook
 }

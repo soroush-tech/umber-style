@@ -29,7 +29,9 @@ flowchart TD
   list -->|no| fn{"a function?"}
   fn -->|yes| none["nothing: a function is never CSS"]
   fn -->|no| item["toItemDeclarations"]
-  item --> alpha{"alpha() result?"}
+  item --> live{"a live value?"}
+  live -->|yes| ref["its reference, as the text of a template makes it; then as any string"]
+  live -->|no| alpha{"alpha() result?"}
   alpha -->|yes| fb["the fallback first (not in a custom property), then the mix"]
   alpha -->|no| val["toValue: a number gets px or ms; a string may be repaired"]
   val --> str{"a string with var(), value repair on, not a custom property?"}

@@ -1,4 +1,5 @@
 import { isAlphaColor, isMarkedValue, readCondition, type StyleObject } from '../style'
+import { isLiveValue } from '../theme'
 
 /** A declared value that no CSS property takes, found by the engine on its own: the key it is under, and what it is. */
 export interface InvalidValue {
@@ -18,7 +19,7 @@ function describeKind(value: unknown): string | undefined {
 
 /** What an item of a list of values is when it is never a CSS value: a kind above, or an object that is not an `alpha()` result. */
 function describeItem(item: unknown): string | undefined {
-  if (typeof item === 'object' && item !== null && !isAlphaColor(item)) {
+  if (typeof item === 'object' && item !== null && !isAlphaColor(item) && !isLiveValue(item)) {
     return 'an object in a list of values'
   }
   return describeKind(item)
@@ -42,7 +43,12 @@ function addInvalidValue(key: string, value: unknown, found: InvalidValue[]): vo
     for (const item of value) addKind(key, describeItem(item), found)
     return
   }
-  if (typeof value === 'object' && !isAlphaColor(value) && !isMarkedValue(value)) {
+  if (
+    typeof value === 'object' &&
+    !isAlphaColor(value) &&
+    !isMarkedValue(value) &&
+    !isLiveValue(value)
+  ) {
     addInvalidValues(value as StyleObject, found)
     return
   }
@@ -78,7 +84,8 @@ function addUnknownSchemeKeys(style: StyleObject, found: string[]): void {
       typeof value === 'object' &&
       value !== null &&
       !Array.isArray(value) &&
-      !isAlphaColor(value)
+      !isAlphaColor(value) &&
+      !isLiveValue(value)
     ) {
       addUnknownSchemeKeys(value as StyleObject, found)
     }

@@ -58,12 +58,43 @@ import type {
 /** The keys that the web style and the native style both have. */
 type SharedKeys = keyof WebProperties & keyof NativeStyleObject
 
+/** A percentage: `'50%'`. */
+export type SharedPercent = `${number}%`
+
+/**
+ * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
+ * (`{ left }`), and `get()` to read what it holds outside a render, the number or the percentage as text
+ * that it was made from. It is the one shape that the web binding and the React Native binding both
+ * have; what each adds (`.value`, `${left}`, the helpers, animations) is for the entry of that platform.
+ */
+export interface SharedStyleValue<V extends number | SharedPercent = number | SharedPercent> {
+  /** What the value holds now: a number, or a percentage as text when the first value was one. */
+  get(): V
+}
+
+/** The setter of `useStyleValue` in shared code: a new value of the kind the first one was, or a function of the value before. It renders nothing. */
+export type SharedStyleValueSetter<V extends number | SharedPercent = number | SharedPercent> = (
+  next: V | ((previous: V) => V)
+) => void
+
+/**
+ * `useStyleValue` in shared code: `useStyleValue(10)` or `useStyleValue('10%')` gives `[value, setValue]`.
+ * The value goes straight into a style, `{ left }`; `setValue('40%')` or `setValue((previous) => ...)`
+ * changes it with no render, and a number stays a number, a percentage a percentage. On React Native it
+ * needs the animated entry (`animated`) and throws without it.
+ */
+export interface SharedUseStyleValue {
+  (initial: number): [SharedStyleValue<number>, SharedStyleValueSetter<number>]
+  (initial: SharedPercent): [SharedStyleValue<SharedPercent>, SharedStyleValueSetter<SharedPercent>]
+}
+
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the
- * values that are valid in both (a number, a percentage and `auto` are; `grid` and `10px` are not).
+ * values that are valid in both (a number, a percentage and `auto` are; `grid` and `10px` are not), and
+ * a value of `useStyleValue`.
  */
 export type SharedProperties = {
-  [K in SharedKeys]?: WebProperties[K] & NativeStyleObject[K]
+  [K in SharedKeys]?: (WebProperties[K] & NativeStyleObject[K]) | SharedStyleValue
 }
 
 /**
@@ -198,6 +229,8 @@ export interface SharedStyleBase<T> {
   useTheme(): T
   /** Makes a styled component of a tag or a component. */
   styled: SharedStyled<T>
+  /** A value that a style reads and a setter that changes it with no render: `[left, setLeft] = useStyleValue('10%')`, `{ left }` in a style. On React Native it needs the animated entry and throws without it. */
+  useStyleValue: SharedUseStyleValue
   /** Makes sheets of named styles. */
   StyleSheet: SharedStyleSheet<T>
   /** The entries of a sheet; an object sheet is its own entries and is returned as it is. */
@@ -306,6 +339,7 @@ export declare const styled: SharedStyled<Theme>
 export declare const StyleSheet: SharedStyleSheet<Theme>
 export declare const useStyle: SharedStyleBase<Theme>['useStyle']
 export declare const useTheme: SharedStyleBase<Theme>['useTheme']
+export declare const useStyleValue: SharedStyleBase<Theme>['useStyleValue']
 export declare const withStyle: SharedStyleBase<Theme>['withStyle']
 export declare const withTheme: SharedStyleBase<Theme>['withTheme']
 export declare const ThemeProvider: SharedStyleBase<Theme>['ThemeProvider']
@@ -356,9 +390,6 @@ export declare const asIs: typeof coreAsIs
  * have is a type error.
  */
 export declare const defineTheme: typeof coreDefineTheme
-/** A percentage: `'50%'`. */
-export type SharedPercent = `${number}%`
-
 /**
  * `value` times `factor`. A token is typed as the number it is on React Native; on the web it is a
  * `var(--x)` reference and the result is a CSS `calc()` that the browser computes. Percentages are the one

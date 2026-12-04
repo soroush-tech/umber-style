@@ -251,6 +251,8 @@ const Box = styled(Host)({
 
 `web` takes a web style and `native` takes a native style, so a nested selector inside `native` is an error, and, with the strict switch, a native-only key inside `web` is one too (by default `web` takes any key, as a web style does). The types are `SharedStyleObject`, `WebStyleObject` and `NativeStyleObject`. `SharedStyleObject` is from `umber-style/react-hybrid`; the other two are from `@umber-style/core` and `@umber-style/react-native`.
 
+`useStyleValue` is in the shared types, in its common form only: `useStyleValue(10)` or `useStyleValue('10%')` returns `[value, setValue]`, where `value` has `get()` (the number, or the percentage as text, as the first value was) and is a property value of a shared style, `{ left }`, at the top level or in `web`; `setValue` takes a value of the same kind or a function of the previous one. There is no unit argument, no helper that takes the value, no `.value` and no animation: they belong to the entry of one platform (see [Writing styles](writing-styles.md#a-value-that-changes-without-a-render)). On React Native it needs the animated entry and throws without it; the server types have it too, as the web server build does. The types are `SharedStyleValue`, `SharedStyleValueSetter` and `SharedUseStyleValue`, and `packages/umber-style/src/sharedStyleValue.test.tsx` runs one component on both platforms and checks them.
+
 A tag name such as `'div'` type-checks in shared code and throws on React Native, so give `styled` a component there. See [Style sheets and the style prop](style-sheets.md) for a pattern that does this.
 
 To use a key that a type does not know, cast the style to the type of the platform: `style as WebStyleObject`, or `style as NativeStyleObject`.

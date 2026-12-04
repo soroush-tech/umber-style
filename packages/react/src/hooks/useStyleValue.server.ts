@@ -1,6 +1,6 @@
-import { isDevelopment, type Cache, type LiveValue } from '@umber-style/core'
+import { isDevelopment, type Cache, type LivePercent, type LiveValue } from '@umber-style/core'
 import { createLiveValue, writeLiveValue } from '@umber-style/core/internal'
-import type { StyleValueSetter } from '../types'
+import type { StyleValueHook } from '../types'
 
 /**
  * Makes `useStyleValue` for server components, which have no hook and never run in the browser: the
@@ -11,8 +11,10 @@ import type { StyleValueSetter } from '../types'
 export function createServerStyleValue(cache: Cache) {
   let hasWarned = false
   const set =
-    (value: LiveValue): StyleValueSetter =>
-    (next) => {
+    (value: LiveValue<number | LivePercent>) =>
+    (
+      next: number | LivePercent | ((previous: number | LivePercent) => number | LivePercent)
+    ): void => {
       if (!hasWarned && isDevelopment()) {
         hasWarned = true
         console.warn(
@@ -21,8 +23,8 @@ export function createServerStyleValue(cache: Cache) {
       }
       writeLiveValue(value, typeof next === 'function' ? next(value.get()) : next)
     }
-  return function useStyleValue(initial: number, unit?: string): [LiveValue, StyleValueSetter] {
+  return function useStyleValue(initial: number | LivePercent, unit?: string) {
     const value = createLiveValue(`--${cache.prefix}-value-server`, initial, unit)
     return [value, set(value)]
-  }
+  } as StyleValueHook
 }

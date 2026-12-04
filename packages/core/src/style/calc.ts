@@ -1,6 +1,9 @@
 import { isAlphaColor } from './alpha'
 import { readStandIn } from './standIn'
-import { isLiveValue, type LiveValue } from '../theme'
+import { isLiveValue, type LivePercent, type LiveValue } from '../theme'
+
+/** A value of `useStyleValue` as an operand: it holds a number or a percentage. */
+type Live = LiveValue<number | LivePercent>
 
 /** A value of arithmetic on tokens: a CSS value (a reference such as `var(--space-2)`, a length) or a number. */
 export type Operand = string | number
@@ -84,12 +87,7 @@ const OPERATIONS: Record<Operator, (value: number, factor: number) => number> = 
 }
 
 /** `value` (a stand-in of `keyframes` as its path, a value as its reference) multiplied or divided by `factor`, as a number, a literal length or a calc. */
-function scale(
-  name: string,
-  given: Operand | LiveValue,
-  factor: number,
-  operator: Operator
-): Operand {
+function scale(name: string, given: Operand | Live, factor: number, operator: Operator): Operand {
   const value = readOperand(given)
   assertOperand(name, value)
   assertFinite(name, operator === '*' ? 'the factor' : 'the divisor', factor)
@@ -147,7 +145,7 @@ function sum(terms: Term[]): Operand {
 }
 
 /** The terms of `values` with `sign`, without the zeros that change nothing; each is checked, a stand-in as its path, a value as its reference. */
-function toTerms(name: string, given: readonly (Operand | LiveValue)[], sign: 1 | -1): Term[] {
+function toTerms(name: string, given: readonly (Operand | Live)[], sign: 1 | -1): Term[] {
   const values = given.map((value) => readOperand(value))
   for (const value of values) assertOperand(name, value)
   return (values as Operand[]).filter((value) => value !== 0).map((operand) => ({ operand, sign }))
@@ -155,30 +153,30 @@ function toTerms(name: string, given: readonly (Operand | LiveValue)[], sign: 1 
 
 /** `value` times `factor`: a number for numbers, otherwise a CSS value that the browser computes. */
 export function multiply(value: number, factor: number): number
-export function multiply(value: Operand | LiveValue, factor: number): Operand
-export function multiply(value: Operand | LiveValue, factor: number): Operand {
+export function multiply(value: Operand | Live, factor: number): Operand
+export function multiply(value: Operand | Live, factor: number): Operand {
   return scale('multiply', value, factor, '*')
 }
 
 /** `value` divided by `divisor`; a `divisor` of 0 throws a `RangeError`. */
 export function divide(value: number, divisor: number): number
-export function divide(value: Operand | LiveValue, divisor: number): Operand
-export function divide(value: Operand | LiveValue, divisor: number): Operand {
+export function divide(value: Operand | Live, divisor: number): Operand
+export function divide(value: Operand | Live, divisor: number): Operand {
   return scale('divide', value, divisor, '/')
 }
 
 /** The sum of `values`; a number next to a string is a length in px. */
 export function add(...values: number[]): number
-export function add(...values: (Operand | LiveValue)[]): Operand
-export function add(...values: (Operand | LiveValue)[]): Operand {
+export function add(...values: (Operand | Live)[]): Operand
+export function add(...values: (Operand | Live)[]): Operand {
   const terms = toTerms('add', values, 1)
   return terms.length === 0 ? 0 : sum(terms)
 }
 
 /** `value` minus each of `values`; a number next to a string is a length in px. */
 export function subtract(value: number, ...values: number[]): number
-export function subtract(value: Operand | LiveValue, ...values: (Operand | LiveValue)[]): Operand
-export function subtract(value: Operand | LiveValue, ...values: (Operand | LiveValue)[]): Operand {
+export function subtract(value: Operand | Live, ...values: (Operand | Live)[]): Operand
+export function subtract(value: Operand | Live, ...values: (Operand | Live)[]): Operand {
   const first = readOperand(value)
   assertOperand('subtract', first)
   return sum([{ operand: first, sign: 1 }, ...toTerms('subtract', values, -1)])
@@ -186,7 +184,7 @@ export function subtract(value: Operand | LiveValue, ...values: (Operand | LiveV
 
 /** `value` times -1: a negative margin from a token. */
 export function negate(value: number): number
-export function negate(value: Operand | LiveValue): Operand
-export function negate(value: Operand | LiveValue): Operand {
+export function negate(value: Operand | Live): Operand
+export function negate(value: Operand | Live): Operand {
   return scale('negate', value, -1, '*')
 }

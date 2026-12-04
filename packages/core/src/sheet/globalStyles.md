@@ -66,6 +66,7 @@ a style object, a sheet entry, a nested set of rules, at-rule descriptors, or a 
 
 ## Decisions
 
+- A value of `useStyleValue` is a declaration, never a nested rule (`isNestedRule`).
 - A `css()` value used as global styles gives its nested rules; its own declarations have no selector, so
   they are left out and reported through `warn`.
 - Group at-rules are a fixed list (`GROUP_AT_RULE`); any other at-rule holds declarations.

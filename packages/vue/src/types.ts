@@ -14,6 +14,7 @@ import type {
   KeyframesInput,
   KeyframesOptions,
   KeyframesSteps,
+  LivePercent,
   LiveValue,
   ObjectSheet,
   SerializedStyles,
@@ -65,6 +66,7 @@ export type {
   GlobalStyleObject,
   GlobalStyles,
   KeyframesSteps,
+  LivePercent,
   LiveValue,
   NestedKey,
   SchemeKey,
@@ -265,9 +267,9 @@ export interface GlobalProps<T> {
  * operand of the helpers of tokens), with `value` in the shape of a ref: reading it gives the number,
  * setting it changes the declaration of the variable in place, with no render. `get()` reads it too.
  */
-export interface StyleValueRef extends LiveValue {
-  /** The number now; setting it changes what the variable declares. */
-  value: number
+export interface StyleValueRef<V extends number | LivePercent = number> extends LiveValue<V> {
+  /** What the value holds now; setting it changes what the variable declares. A value made from a percentage (`useStyleValue('10%')`) also takes `'40%'`, and a number keeps its unit. */
+  value: V extends number ? number : number | V
 }
 
 /**
@@ -284,9 +286,11 @@ export interface Style<T> {
    * slider): `const left = useStyleValue(0, '%')` in `setup`, `${left}` in a style, `left.value = 40` to
    * change it with no render. The number is written with `unit` after it, or as it is without one. Its
    * rule is on `:root`, in the theme layer, while the component is mounted; the reference falls back to
-   * the first number, which a server render shows with no rule.
+   * the first number, which a server render shows with no rule. A percentage as the first argument
+   * (`useStyleValue('10%')`) gives the unit, and `get()` then returns the percentage as text.
    */
   useStyleValue(initial: number, unit?: string): StyleValueRef
+  useStyleValue(initial: LivePercent): StyleValueRef<LivePercent>
   /** The engine every member writes through. */
   engine: Engine<T>
   /** The cache of the engine: its rules and sheet. */

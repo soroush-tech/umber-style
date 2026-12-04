@@ -19,6 +19,7 @@ import type {
   KeyframesInput,
   KeyframesOptions,
   KeyframesSteps,
+  LivePercent,
   LiveValue,
   ObjectSheet,
   PropsTaking,
@@ -176,8 +177,25 @@ export interface ServerStyle<T> extends Omit<
   readTheme(): T
 }
 
-/** The setter of `useStyleValue`: a new number, or a function of the number before. */
-export type StyleValueSetter = (next: number | ((previous: number) => number)) => void
+/**
+ * What the setter of a value `V` takes: a number (which keeps the unit of the value), and, for a value
+ * made from a percentage, a percentage as text too.
+ */
+type StyleValueNext<V extends number | LivePercent> = V extends number ? number : number | V
+
+/**
+ * The setter of `useStyleValue`: a new number, or a function of the value before. For a value made from
+ * a percentage (`useStyleValue('10%')`) it also takes a percentage as text, which must keep the unit `%`.
+ */
+export type StyleValueSetter<V extends number | LivePercent = number> = (
+  next: StyleValueNext<V> | ((previous: V) => StyleValueNext<V>)
+) => void
+
+/** `useStyleValue`: a number (with a unit) or a percentage in, the value and its setter out. */
+export interface StyleValueHook {
+  (initial: number, unit?: string): [LiveValue, StyleValueSetter]
+  (initial: LivePercent): [LiveValue<LivePercent>, StyleValueSetter<LivePercent>]
+}
 
 /** The styling of the client build of the web binding: what `createStyle` returns, and the default style. */
 export interface WebStyle<T> extends Omit<Style<T, SheetEntry>, 'ThemeProvider' | 'apply'> {
@@ -190,8 +208,12 @@ export interface WebStyle<T> extends Omit<Style<T, SheetEntry>, 'ThemeProvider' 
    * or as it is without one. Its rule is on `:root`, in the theme layer, while the component is mounted;
    * the reference falls back to the first number, which a server render shows with no rule. In the
    * server components build the setter does nothing (a warning in development).
+   *
+   * `useStyleValue('10%')` is the form that both platforms have: the unit is read from the percentage,
+   * `get()` returns it as text, and the setter takes `'40%'` or a number, which keeps the unit. The
+   * value goes straight into a style, `{ left }`, as `${left}` does.
    */
-  useStyleValue(initial: number, unit?: string): [LiveValue, StyleValueSetter]
+  useStyleValue: StyleValueHook
   /** The props that apply sheet entries (or class names) to a plain element: a class name. */
   apply(...entries: (SheetEntry | string | null | undefined | false)[]): { className?: string }
   /**

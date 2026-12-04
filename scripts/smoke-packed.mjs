@@ -297,6 +297,7 @@ const ENTRIES = {
   'umber-style/react-hybrid': [
     'createStyle',
     'styled',
+    'useStyleValue',
     'ThemeProvider',
     'StyleSheet',
     'withTheme',
@@ -1010,7 +1011,7 @@ import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import isPropValid from '@umber-style/is-prop-valid/react'
 import isVuePropValid from '@umber-style/is-prop-valid/vue'
 import isNativePropValid from '@umber-style/is-prop-valid/react-native'
-import { createStyle as createShared } from 'umber-style/react-hybrid'
+import { createStyle as createShared, useStyleValue as useSharedValue } from 'umber-style/react-hybrid'
 import { createStyle as createUmbrellaWeb, useStyleValue } from 'umber-style/react'
 import { createStyle as createUmbrellaNative } from 'umber-style/react-native'
 import { createStyle as createUmbrellaVue } from 'umber-style/vue'
@@ -1096,6 +1097,12 @@ export const hybridGrid = shared.styled('div')({ display: 'grid' })
 // @ts-expect-error a nested selector at the top level is web only
 export const hybridSelector = shared.styled('div')({ '&:hover': { opacity: 0.8 } })
 export const sharedWithMotion = createShared(theme, { animated: undefined }).useTheme().palette.primary
+// umber-style/react-hybrid has useStyleValue in the common form only: a number or a percentage, with get().
+export const sharedPercent: string = useSharedValue('10%')[0].get()
+export const sharedNumber: number = useSharedValue(10)[0].get()
+export const sharedStyle = shared.styled('div')({ opacity: useSharedValue(1)[0] })
+// @ts-expect-error the shared form has no unit
+export const sharedUnit = useSharedValue(10, '%')
 `
   const server = `
 import * as web from '@umber-style/react'

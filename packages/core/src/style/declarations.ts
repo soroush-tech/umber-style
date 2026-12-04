@@ -1,4 +1,5 @@
 import { type AlphaColor, isAlphaColor } from './alpha'
+import { isLiveValue, type LivePercent, type LiveValue } from '../theme'
 import { isMarkedValue, type MarkedValue } from './markedValue'
 import { applyPlugins, type CachePlugin, type ConditionalDeclarations } from './plugins'
 import { REFERENCE, repairValue } from './repairValue'
@@ -209,18 +210,20 @@ function toValue(
   return hasUnit ? `${value}px` : String(value)
 }
 
-/** One item of a property's value: a value, an `alpha()` result, which is two declarations (the fallback, then the mix) or just the mix, or a value that only plugins read. */
-type DeclaredItem = string | number | AlphaColor | MarkedValue
+/** One item of a property's value: a value, a live value (written as its reference), an `alpha()` result, which is two declarations (the fallback, then the mix) or just the mix, or a value that only plugins read. */
+type DeclaredItem = string | number | AlphaColor | MarkedValue | LiveValue<number | LivePercent>
 
 /** The declarations of one item: a custom property takes any text, so a fallback would always win there, and is not written. */
 function toItemDeclarations(
   key: string,
   name: string,
-  item: DeclaredItem,
+  given: DeclaredItem,
   selector: string,
   context: CompileContext,
   conditional?: ConditionalDeclarations
 ): string {
+  // A live value is its reference, as the text of a template makes it.
+  const item = isLiveValue(given) ? String(given) : given
   if (isAlphaColor(item)) {
     const hasFallback = context.hasColorFallbacks && !key.startsWith('--')
     const fallback = hasFallback

@@ -1,5 +1,6 @@
 import { alpha, DEFAULT_SCOPING, type WebStyleObject } from '../style'
 import { createCache, createMemorySheet } from '../cache'
+import { createLiveValue } from '../theme'
 import { createSheetEntry } from './sheetEntry'
 import {
   compileGlobalRules,
@@ -122,6 +123,7 @@ describe('readGlobalInput', () => {
       color: 'red',
       margin: [0, '1px'],
       fill: alpha('#000000', 0.5),
+      left: createLiveValue('--u-value-1', 1),
       html: { margin: 0 },
       '@media (min-width: 1px)': { body: { padding: 0 } },
     } as WebStyleObject)
@@ -129,7 +131,7 @@ describe('readGlobalInput', () => {
       { html: { margin: 0 }, '@media (min-width: 1px)': { body: { padding: 0 } } },
     ])
     expect(warn.mock.calls.map(([message]) => message)).toEqual(
-      ['color', 'margin', 'fill'].map(
+      ['color', 'margin', 'fill', 'left'].map(
         (key) =>
           `Global styles: the css() value "Reset" declares "${key}" outside a selector. A global rule needs a selector, so it is left out: put it under one (html, body, :root).`
       )

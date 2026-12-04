@@ -6,13 +6,26 @@ Declares the types that every build of `umber-style/react-hybrid` shares: the st
 React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply` in shared code,
 `SharedStyleBase<T>` (the styling of one theme shape that the web, React Native and server components
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
-`withStyle`, `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
+`withStyle`, `useStyleValue` (the common form: `useStyleValue(10)` or `useStyleValue('10%')`, `[value, set]`), `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
 `add`, `subtract`, `negate`, `defineTheme` (declared as `typeof` the core's, so its result type, with the modes of the marks under `$modes`, is the core's; with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from
 `@umber-style/cache`). Types and declarations only; it is never loaded.
 
 The four marks are `typeof` the core's marks, so they carry its brand (the symbol index signature that the type of `defineTheme` reads), and `defineTheme` is `typeof` the core's, so the two cannot drift apart, without a new export. Shared style functions stay typed on the real theme: the shared code runs on React Native, where a style function gets real values (#11).
+
+## useStyleValue in the shared types
+
+`SharedStyleValue<V>` has `get()` and nothing else: that is the one thing the web value and React Native's
+shared value have in common, besides being a legal property value of a style on both. A value of it is accepted
+at the top level of a shared style (`SharedProperties`), also in the `web` part (a web `LiveValue` is the
+same shape); it is not accepted in `native`, whose values are typed by the React Native binding. The hook has
+two overloads, a number and a percentage as text, as both bindings do: the setter keeps the kind of the
+first value (`SharedStyleValueSetter<V>`: `V` or a function of the previous `V`), so one source reads
+`get()` as the same kind on both. The unit argument, the helpers, `.value` and the animations are left to
+the entries of the platforms: they are not shared. On React Native the hook needs the animated entry.
+Rejected: one signature over `number | SharedPercent`, which the bindings' own overloads would not match,
+so a shared source could not take the styling of either binding.
 
 ## Why it exists
 
@@ -26,6 +39,8 @@ flowchart TD
   web["WebProperties"] --> keys["SharedKeys: keys in both"]
   native["NativeStyleObject"] --> keys
   keys --> props["SharedProperties: each key with the values valid in both"]
+  value["SharedStyleValue: get() only"] --> props
+  value --> hook["SharedUseStyleValue: number or percentage in, value and setter of that kind out"]
   props --> obj["SharedStyleObject: props + web part + native part"]
   obj --> fn["SharedStyleFunction: props and theme -> result"]
   obj --> sheet["SharedSheetInput, SharedObjectSheet"]

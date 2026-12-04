@@ -9,7 +9,7 @@ It is the entry of the public types of the binding. It holds the types of the co
 `StyledComponent`, `CreateStyledComponent`, `StyledStatics`, `StyleProp`, `SheetStyleProp`, `PropsOf`),
 the props of the
 components (`ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`,
-`GlobalProps`), the setter of `useStyleValue` (`StyleValueSetter`), the wrappers of `withTheme` and
+`GlobalProps`), the setter and the hook of `useStyleValue` (`StyleValueSetter`, `StyleValueHook`), the wrappers of `withTheme` and
 `withStyle` (`WrappedComponent`, `StyleWrapper`, and `PropsTaking`, re-exported from the core), and the shape of a whole style (`Style`, `WebStyle`, `ServerStyle`). It re-exports the style
 types of the core that an app annotates with, `StateName` and `StateKey` of the state keys among them.
 

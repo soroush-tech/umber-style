@@ -11,6 +11,7 @@ import {
   type CompileContext,
   type StyleObject,
 } from '../style'
+import { isLiveValue } from '../theme'
 import { hashString } from '../text'
 import { isSheetEntry, readEntryStyle, type SheetEntry } from './sheetEntry'
 import { createThemedEntryError, isThemedEntry } from './themedEntry'
@@ -162,7 +163,11 @@ export function isGlobalStyles(value: unknown): value is GlobalStyles<unknown> {
 /** Whether `value` of a key of a style is a nested rule (a selector or an at-rule that holds a style), not a declared value. */
 function isNestedRule(value: unknown): boolean {
   return (
-    typeof value === 'object' && value !== null && !Array.isArray(value) && !isAlphaColor(value)
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !isAlphaColor(value) &&
+    !isLiveValue(value)
   )
 }
 

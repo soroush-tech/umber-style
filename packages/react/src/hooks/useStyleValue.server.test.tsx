@@ -49,4 +49,14 @@ describe('useStyleValue in the server components build', () => {
       ],
     ])
   })
+
+  it('reads a percentage as the unit and as text, and takes a percentage or a number in its setter', () => {
+    configure({ prefix: 'sx' })
+    const [value, setValue] = useStyleValue('10%')
+    expect(String(value)).toBe('var(--sx-value-server, 10%)')
+    expect(value.get()).toBe('10%')
+    setValue('40%')
+    setValue((previous) => Number.parseFloat(previous) + 5)
+    expect(value.get()).toBe('45%')
+  })
 })

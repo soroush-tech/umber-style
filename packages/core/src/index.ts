@@ -65,7 +65,7 @@ export {
   type Sheet,
   type StyleOptions,
 } from './cache'
-export { isLiveValue, type LiveValue } from './theme'
+export { isLiveValue, type LivePercent, type LiveValue } from './theme'
 export {
   findMissingStyles,
   type FindMissingStylesOptions,

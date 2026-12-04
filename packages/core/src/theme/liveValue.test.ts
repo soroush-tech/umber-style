@@ -26,9 +26,39 @@ describe('a live value', () => {
     const second = createLiveValue('--a-value-2', 4, 'px')
     expect(first.get).toBe(second.get)
     expect(first.toString).toBe(second.toString)
-    expect(Object.keys(first)).toEqual(['name', 'reference', 'unit', 'current'])
+    expect(Object.keys(first)).toEqual(['name', 'reference', 'unit', 'isText', 'current'])
     expect(Object.values(first).some((member) => typeof member === 'function')).toBe(false)
     expect([first.get(), second.get()]).toEqual([0, 4])
+  })
+
+  it('is made from a percentage as text: the unit is read from it, get() gives text, and a set takes text or a number', () => {
+    const left = createLiveValue('--a-value-1', '10%')
+    expect(String(left)).toBe('var(--a-value-1, 10%)')
+    expect(left.get()).toBe('10%')
+    expect(readLiveText(left)).toBe('10%')
+    expect(writeLiveValue(left, '40%')).toBe('40%')
+    expect(left.get()).toBe('40%')
+    // A number keeps the unit.
+    expect(writeLiveValue(left, 7.5)).toBe('7.5%')
+    expect(left.get()).toBe('7.5%')
+    expect(createLiveValue('--a-value-2', '-.5%').get()).toBe('-0.5%')
+  })
+
+  it('throws for a percentage that is not one, text set where the value is a number, a unit that is not the percentage, and a unit given with text', () => {
+    expect(() => createLiveValue('--a', '10px' as '10%')).toThrow(
+      new TypeError(
+        'useStyleValue(): a percentage must be a number and %, such as "40%", got 10px.'
+      )
+    )
+    expect(() => createLiveValue('--a', '%' as '10%')).toThrow(TypeError)
+    expect(() => writeLiveValue(createLiveValue('--a', '10%'), '40px' as '40%')).toThrow(TypeError)
+    expect(() => writeLiveValue(createLiveValue('--a', '10%'), '40' as '40%')).toThrow(TypeError)
+    expect(() => writeLiveValue(createLiveValue('--a', 10, '%'), '40%')).toThrow(TypeError)
+    expect(() => createLiveValue('--a', '10%', 'px')).toThrow(
+      new TypeError(
+        'useStyleValue(): "10%" has its unit already; give the unit "px" with a number, or leave it out.'
+      )
+    )
   })
 
   it('is the reference to its variable in text, with the first value as its fallback', () => {

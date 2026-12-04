@@ -1,15 +1,17 @@
 import { type AlphaColor, isAlphaColor } from './alpha'
 import { isMarkedValue } from './markedValue'
+import { isLiveValue, type LivePercent, type LiveValue } from '../theme'
 
 /** The value of a key of a style: a CSS value, a falsy value that is left out, a list of values (one declaration each, in order), or a nested style. */
 export type StyleValue =
   | string
   | number
   | AlphaColor
+  | LiveValue<number | LivePercent>
   | null
   | undefined
   | false
-  | readonly (string | number | AlphaColor)[]
+  | readonly (string | number | AlphaColor | LiveValue<number | LivePercent>)[]
   | StyleObject
 
 /** A style the serializer reads: CSS properties in camelCase or as written, selectors and at-rules, each to its value. */
@@ -17,14 +19,15 @@ export interface StyleObject {
   [key: string]: StyleValue
 }
 
-/** Whether `value` is a nested style object, not an array, an `alpha()` result or a plain value. */
+/** Whether `value` is a nested style object, not an array, an `alpha()` result, a live value or a plain value. */
 export function isStyleObject(value: StyleValue): value is StyleObject {
   return (
     typeof value === 'object' &&
     value !== null &&
     !Array.isArray(value) &&
     !isAlphaColor(value) &&
-    !isMarkedValue(value)
+    !isMarkedValue(value) &&
+    !isLiveValue(value)
   )
 }
 

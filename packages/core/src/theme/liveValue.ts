@@ -4,6 +4,10 @@ import { createThemeRule } from './theme'
 
 const BRAND = Symbol.for('umber-style.live-value')
 const UNIT_PATTERN = /^(?:%|[a-z]+)$/i
+const PERCENT_PATTERN = /^(-?(?:\d+(?:\.\d*)?|\.\d+))%$/
+
+/** A percentage written as text: a number and `%`. */
+export type LivePercent = `${number}%`
 
 /**
  * A value that a style reads through a CSS variable: in a style it is the reference to the variable
@@ -11,9 +15,9 @@ const UNIT_PATTERN = /^(?:%|[a-z]+)$/i
  * the same whatever the value holds; `get()` returns the number it holds now. Arithmetic on it is a type
  * error: it is not a number.
  */
-export interface LiveValue {
-  /** The number the value holds now. */
-  get(): number
+export interface LiveValue<V extends number | LivePercent = number> {
+  /** What the value holds now: the number, or, for a value made from a percentage (`'10%'`), the percentage as text. */
+  get(): V
   /** The reference to the variable, with the first value as its fallback: `var(--<prefix>-value-<id>, 0)`. */
   toString(): string
 }
@@ -23,14 +27,16 @@ interface LiveData {
   readonly name: string
   readonly reference: string
   readonly unit: string
+  /** Whether the value was made from a percentage, so `get()` and the setter read and write it as text. */
+  readonly isText: boolean
   current: number
 }
 
 /** The one `get` and `toString` that every value shares: making a value makes no function. */
 const LIVE_PROTOTYPE = {
   [BRAND]: true,
-  get(this: LiveData): number {
-    return this.current
+  get(this: LiveData): number | LivePercent {
+    return this.isText ? `${this.current}%` : this.current
   },
   toString(this: LiveData): string {
     return this.reference
@@ -38,7 +44,7 @@ const LIVE_PROTOTYPE = {
 }
 
 /** Whether `value` was made by `createLiveValue` (of any copy of the core). */
-export function isLiveValue(value: unknown): value is LiveValue {
+export function isLiveValue(value: unknown): value is LiveValue<number | LivePercent> {
   return typeof value === 'object' && value !== null && BRAND in value
 }
 
@@ -49,44 +55,86 @@ function assertNumber(value: unknown): asserts value is number {
   }
 }
 
+/** The number of a percentage given as text, or a `TypeError` for text that is not one. */
+function readPercent(text: string): number {
+  const match = PERCENT_PATTERN.exec(text)
+  if (match === null) {
+    throw new TypeError(
+      `useStyleValue(): a percentage must be a number and %, such as "40%", got ${text}.`
+    )
+  }
+  return Number(match[1])
+}
+
 /**
  * Makes a value of the variable `name` that holds `initial`, written with `unit` after it (none: the
  * number as it is, as the engine writes a number for any custom property). Its reference has the
- * first value as its fallback, so a page rendered with no rule for the variable shows it. Throws a
- * `TypeError` for a number that is not finite and for a unit that is not `%` or letters.
+ * first value as its fallback, so a page rendered with no rule for the variable shows it. A percentage
+ * as text (`'10%'`) is the number with the unit `%`, and the value then reads and writes percentages
+ * as text; a `unit` given with it is a `TypeError`. Throws a `TypeError` for a number that is not
+ * finite and for a unit that is not `%` or letters.
  */
-export function createLiveValue(name: string, initial: number, unit = ''): LiveValue {
-  assertNumber(initial)
-  if (unit !== '' && !UNIT_PATTERN.test(unit)) {
+export function createLiveValue(name: string, initial: number, unit?: string): LiveValue
+export function createLiveValue(name: string, initial: LivePercent): LiveValue<LivePercent>
+export function createLiveValue(
+  name: string,
+  initial: number | LivePercent,
+  unit?: string
+): LiveValue<number | LivePercent>
+export function createLiveValue(
+  name: string,
+  initial: number | LivePercent,
+  unit = ''
+): LiveValue<number | LivePercent> {
+  const isText = typeof initial === 'string'
+  if (isText && unit !== '') {
     throw new TypeError(
-      `useStyleValue(): the unit "${unit}" is not one: use % or letters, such as px.`
+      `useStyleValue(): "${initial}" has its unit already; give the unit "${unit}" with a number, or leave it out.`
+    )
+  }
+  const number = isText ? readPercent(initial) : initial
+  const own = isText ? '%' : unit
+  assertNumber(number)
+  if (own !== '' && !UNIT_PATTERN.test(own)) {
+    throw new TypeError(
+      `useStyleValue(): the unit "${own}" is not one: use % or letters, such as px.`
     )
   }
   const data: LiveData = Object.create(LIVE_PROTOTYPE)
   Object.assign(data, {
     name,
-    reference: `var(${name}, ${initial}${unit})`,
-    unit,
-    current: initial,
+    reference: `var(${name}, ${number}${own})`,
+    unit: own,
+    isText,
+    current: number,
   })
   return data as unknown as LiveValue
 }
 
 /** The name of the variable of `value`. */
-export function readLiveName(value: LiveValue): string {
+export function readLiveName(value: LiveValue<number | LivePercent>): string {
   return (value as unknown as LiveData).name
 }
 
 /** The text that the variable of `value` declares now: its number, then its unit. */
-export function readLiveText(value: LiveValue): string {
+export function readLiveText(value: LiveValue<number | LivePercent>): string {
   const { current, unit } = value as unknown as LiveData
   return `${current}${unit}`
 }
 
-/** Gives `value` the number `next`, and returns the text the variable declares then. Throws a `TypeError` for a number that is not finite. */
-export function writeLiveValue(value: LiveValue, next: number): string {
-  assertNumber(next)
-  ;(value as unknown as LiveData).current = next
+/**
+ * Gives `value` the number `next`, and returns the text the variable declares then. A value made from a
+ * percentage also takes a percentage as text (`'40%'`); a number keeps its unit. Throws a `TypeError`
+ * for a number that is not finite, and for text where the value is a number or the text is not a percentage.
+ */
+export function writeLiveValue(
+  value: LiveValue<number | LivePercent>,
+  next: number | LivePercent
+): string {
+  const data = value as unknown as LiveData
+  const number = typeof next === 'string' && data.isText ? readPercent(next) : next
+  assertNumber(number)
+  data.current = number
   return readLiveText(value)
 }
 
@@ -126,7 +174,7 @@ function findValuesElement(page: Document, prefix: string, nonce: string | undef
  * and parses nothing. Without a document (a server) there is no rule: the fallback of the reference
  * stands for the first value.
  */
-export function declareLiveValue(cache: Cache, value: LiveValue): LiveRule {
+export function declareLiveValue(cache: Cache, value: LiveValue<number | LivePercent>): LiveRule {
   const page = cache.document
   if (page === undefined) return NO_RULE
   const name = readLiveName(value)

@@ -8,8 +8,10 @@ import {
   createStyle,
   readTheme,
   styled,
+  useStyleValue,
   useTheme,
   type SharedServerStyle,
+  type SharedUseStyleValue,
   type WebStyleObject,
 } from 'umber-style/react-hybrid'
 // @ts-expect-error the server build has no ThemeScope: there is no portal in server components
@@ -33,5 +35,10 @@ describe('the types of the server build', () => {
     expectTypeOf(ThemeScope).toBeAny()
     expectTypeOf(styled).toBeFunction()
     expectTypeOf<WebStyleObject>().not.toBeAny()
+  })
+
+  it('has useStyleValue in the common form: a fixed value whose setter warns, typed as on the client', () => {
+    expectTypeOf(useStyleValue).toEqualTypeOf<SharedUseStyleValue>()
+    expectTypeOf(createStyle({}).useStyleValue).toEqualTypeOf<SharedUseStyleValue>()
   })
 })
