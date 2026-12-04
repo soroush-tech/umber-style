@@ -38,7 +38,7 @@ flowchart TD
   keep --> order["order: dependencies first, only those in the run"]
   chan -->|yes| order
   order --> alpha{"alpha or rc?"}
-  alpha -->|yes| bump["version = target-channel.(highest N on npm + 1, or 0)"]
+  alpha -->|yes| bump["version = target-channel.(highest N of the family on npm + 1, or 0)"]
   bump --> deps["a dependency outside the run: point it at its newest target-channel.N"]
   deps --> none{"it has none on npm?"}
   none -->|yes| fail
@@ -61,7 +61,7 @@ are.
 
 - A prerelease can never reach `latest` by being published as it is: a `package.json` holding one is
   refused on every channel.
-- N is one above the highest on npm for that target and channel, so a rerun does not repeat a version.
+- N is one above the highest on npm for that target and channel among every publishable package, one number for the family (#138): a rerun does not repeat a version, and a rerun after a partial failure, or a run of one package, gives every package the same label.
 - An alpha or an rc depends on exactly the versions of its siblings it was published with
   (`"@umber-style/core": "0.9.1-alpha.1"`): `pnpm publish` writes `workspace:*` as the exact version. A
   stable release keeps `workspace:^`, published as `^<version>`, so a package can be patched alone.

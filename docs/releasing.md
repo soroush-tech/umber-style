@@ -14,7 +14,7 @@ A release goes through one of three channels. `package.json` always holds the ta
 | `rc`     | `X.Y.Z-rc.N`    | `rc`         | `main`                                | pre-release    |
 | `stable` | `X.Y.Z`         | `latest`     | `main`                                | release        |
 
-`N` is one above the highest `X.Y.Z-<channel>.N` already on npm, and `0` when there is none. Nobody edits it. The first alpha of `0.1.0` is `0.1.0-alpha.0`.
+`N` is one above the highest `X.Y.Z-<channel>.N` of any package of the family already on npm, and `0` when there is none: one number for every package, so a run, a re-run after a failure, or a run of one package give them all the same label (#138). Nobody edits it. The first alpha of `0.1.0` is `0.1.0-alpha.0`.
 
 A prerelease never lands on `latest`: it is always published under its channel's tag, and the run fails if `latest` ever points at one. A version already on npm is skipped, and a target that is already released cannot get a prerelease. A change that alters behaviour or the API goes alpha, then rc, then stable. Only a maintenance or documentation-only patch may go straight to stable.
 

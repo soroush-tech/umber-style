@@ -7,7 +7,8 @@
 // - stable: versions stay as they are; only the order changes, and every workspace dependency
 //   outside the run must already have its version on npm.
 // - alpha / rc: each package becomes `<target>-<channel>.N`, N one above the highest already on
-//   npm for that target and channel (0 when there is none). A target that is already released
+//   npm for that target and channel among every publishable package (0 when there is none): one N
+//   for the family (#138). A target that is already released
 //   fails the run, or is dropped with --skip-released (the `all` dispatch).
 // - A workspace dependency outside the run is pointed at its newest `<target>-<channel>.N` on npm,
 //   so the version its dependents publish is on npm; with none there, the run stops: publish the
@@ -137,11 +138,15 @@ const visit = (entry) => {
 run.forEach(visit)
 
 if (channel !== 'stable') {
-  for (const entry of ordered) {
-    const target = entry.pkg.version
-    const numbers = readPrereleaseNumbers(getPublishedVersions(entry.pkg.name), target)
-    setVersion(entry, `${target}-${channel}.${numbers.length ? Math.max(...numbers) + 1 : 0}`)
-  }
+  // One N for the family (#138): one above the highest `<target>-<channel>.N` of any publishable
+  // package, so a run, a re-run after a partial failure, or a run of one package gives every
+  // package the same label. Per package, a re-run gave the packages already published `.1` and the
+  // rest `.0`. Every package carries the same target (check:versions).
+  const familyNumbers = [...published.values()].flatMap((versions) =>
+    ordered.flatMap((entry) => readPrereleaseNumbers(versions, entry.pkg.version))
+  )
+  const familyNumber = familyNumbers.length ? Math.max(...familyNumbers) + 1 : 0
+  for (const entry of ordered) setVersion(entry, `${entry.pkg.version}-${channel}.${familyNumber}`)
 
   const pointed = new Set()
   for (const dep of ordered.flatMap(getWorkspaceDeps)) {

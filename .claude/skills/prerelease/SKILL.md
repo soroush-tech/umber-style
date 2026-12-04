@@ -22,7 +22,7 @@ checkout and commits nothing:
 | `rc`     | `X.Y.Z-rc.N`    | `rc`         | `main`                          | pre-release    |
 | `stable` | `X.Y.Z`         | `latest`     | `main`                          | release        |
 
-`N` is one above the highest `X.Y.Z-<channel>.N` already on npm, `0` when there is none. Nobody
+`N` is one above the highest `X.Y.Z-<channel>.N` of any package of the family already on npm, `0` when there is none (one number for every package, #138). Nobody
 edits it.
 
 ## Rules
