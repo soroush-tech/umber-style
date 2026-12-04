@@ -67,8 +67,8 @@ jobs:
   # again publishes the same version.
   prepare:
     runs-on: ubuntu-latest
-    # The CI wait (up to 60 min) and the build and packed-tarball test after it.
-    timeout-minutes: 90
+    # The CI wait (up to 30 min) and the build and packed-tarball test after it.
+    timeout-minutes: 60
     outputs:
       # The version of the run: `<target>` on stable, `<target>-<channel>.N` on alpha and rc, one N for
       # the family (#138). Empty when there is nothing to publish.
@@ -96,9 +96,9 @@ jobs:
               || { echo "::error::$CHANNEL publishes from main only, not $GITHUB_REF"; exit 1; }
             exit 0
           fi
-          # Wait for CI rather than fail while it runs: the newest ci-ok of the commit, read every 30 s
-          # until it completes. With none yet (a commit pushed a moment ago) wait up to 10 min for CI
-          # to start; CI that is still running after 60 min fails the run.
+          # Wait for CI rather than fail while it runs: the newest ci-ok of the commit, read every minute
+          # until it completes, for up to 30 min in all (CI not started yet, a commit pushed a moment
+          # ago, or still running); then the run fails.
           waited=0
           while :; do
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci-ok" \
@@ -108,16 +108,16 @@ jobs:
               completed*)
                 echo "::error::ci-ok on $GITHUB_SHA is '${state#completed }' - an alpha needs green CI"; exit 1 ;;
               none)
-                [ "$waited" -lt 600 ] \
-                  || { echo "::error::no CI run on $GITHUB_SHA after 10 min - an alpha needs green CI (open a PR and let it pass)"; exit 1; }
+                [ "$waited" -lt 1800 ] \
+                  || { echo "::error::no CI run on $GITHUB_SHA after 30 min - an alpha needs green CI (open a PR and let it pass)"; exit 1; }
                 echo "No ci-ok on $GITHUB_SHA yet; waiting for CI to start." ;;
               *)
-                [ "$waited" -lt 3600 ] \
-                  || { echo "::error::ci-ok on $GITHUB_SHA still '$state' after 60 min"; exit 1; }
+                [ "$waited" -lt 1800 ] \
+                  || { echo "::error::ci-ok on $GITHUB_SHA still '$state' after 30 min"; exit 1; }
                 echo "ci-ok on $GITHUB_SHA is '$state'; waiting." ;;
             esac
-            sleep 30
-            waited=$((waited + 30))
+            sleep 60
+            waited=$((waited + 60))
           done
 
       - name: Checkout Repository
