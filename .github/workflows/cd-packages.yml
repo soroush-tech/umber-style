@@ -67,7 +67,8 @@ jobs:
   # again publishes the same version.
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The CI wait (up to 60 min) and the build and packed-tarball test after it.
+    timeout-minutes: 90
     outputs:
       # The version of the run: `<target>` on stable, `<target>-<channel>.N` on alpha and rc, one N for
       # the family (#138). Empty when there is nothing to publish.
@@ -95,10 +96,29 @@ jobs:
               || { echo "::error::$CHANNEL publishes from main only, not $GITHUB_REF"; exit 1; }
             exit 0
           fi
-          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci-ok" \
-            --jq '[.check_runs[] | select(.status == "completed")][0].conclusion // "none"')
-          [ "$conclusion" = "success" ] \
-            || { echo "::error::ci-ok on $GITHUB_SHA is '$conclusion' - an alpha needs green CI (open a PR and let it pass)"; exit 1; }
+          # Wait for CI rather than fail while it runs: the newest ci-ok of the commit, read every 30 s
+          # until it completes. With none yet (a commit pushed a moment ago) wait up to 10 min for CI
+          # to start; CI that is still running after 60 min fails the run.
+          waited=0
+          while :; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci-ok" \
+              --jq '[.check_runs[]] | sort_by(.started_at) | last | if . == null then "none" else "\(.status) \(.conclusion // "")" end')
+            case "$state" in
+              "completed success") echo "ci-ok on $GITHUB_SHA passed."; break ;;
+              completed*)
+                echo "::error::ci-ok on $GITHUB_SHA is '${state#completed }' - an alpha needs green CI"; exit 1 ;;
+              none)
+                [ "$waited" -lt 600 ] \
+                  || { echo "::error::no CI run on $GITHUB_SHA after 10 min - an alpha needs green CI (open a PR and let it pass)"; exit 1; }
+                echo "No ci-ok on $GITHUB_SHA yet; waiting for CI to start." ;;
+              *)
+                [ "$waited" -lt 3600 ] \
+                  || { echo "::error::ci-ok on $GITHUB_SHA still '$state' after 60 min"; exit 1; }
+                echo "ci-ok on $GITHUB_SHA is '$state'; waiting." ;;
+            esac
+            sleep 30
+            waited=$((waited + 30))
+          done
 
       - name: Checkout Repository
         uses: actions/checkout@v7
