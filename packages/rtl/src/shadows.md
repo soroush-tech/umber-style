@@ -42,14 +42,16 @@ flowchart TD
     is a length, so `var(--elevation)` and `var(--elevation) red` stay whole.
   - With a colour word written (`red`, `#fff`, `rgb()`), every `var()` is a length: `inset var(--w) 0 0
     red` is flipped on `var(--w)`.
-  - With no colour word and two numbers or more, a `var()` first or last in the shadow is the colour
-    (`var(--c) 2px 2px`, `0 3px 5px var(--shadow)`): it is skipped, and the shadow flips as it did before.
-  - Otherwise (`var(--w) var(--h)`, `var(--c) var(--w) 0 0`) the first `var()` that is not an end is the
-    offset, or the first one when no number makes the ends colours.
+  - With no colour word and three lengths or more (`colorIndex`), the colour is a `var()` at the end of
+    the shadow, its usual place, else a `var()` at the start: `inset var(--w) 0 0 var(--c)` flips `var(--w)`
+    (a theme gives both as variables), `var(--c) 2px 2px` keeps `var(--c)` and flips `2px`.
+  - The offset is the first length that is not the colour, when two lengths remain (`var(--w) var(--h)`
+    flips `var(--w)`).
 - A `var()` is negated as `calc(-1 * var(--w))`, the rule of `negateLength`.
 
 ## Limits
 
 - A shadow with no colour word and two numbers or more, whose horizontal offset is a `var()` written first
-  (`var(--x) 0 0`), is read as having a `var()` colour: it is not flipped. Write the colour, or the
+  (`var(--x) 0 0`) and does not end in a `var()`, is read as having its `var()` colour first: it is not
+  flipped. Write the colour, or the
   offset as `calc(var(--x))`.

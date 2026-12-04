@@ -15,25 +15,31 @@ function groupShadows(words: string[], gaps: string[]): number[][] {
 }
 
 /**
+ * The index, among the words of one shadow (`inset` left out), of the `var()` that is its colour, or -1.
+ * With a colour word written, every `var()` is a length. With none, a `var()` at the end is the colour
+ * when two lengths remain without it (`var(--w) 0 0 var(--c)`: the usual place of the colour), else a
+ * `var()` at the start is (`var(--c) 2px 2px`); with fewer, none is.
+ */
+function colorIndex(words: string[], parts: number[]): number {
+  const lengths = parts.filter((index) => isLength(words[index]) || isVar(words[index])).length
+  if (parts.length > lengths || lengths < 3) return -1
+  // The last word first, then the first: the first of them that is a `var()`.
+  return [...parts.slice(-1), parts[0]].find((index) => isVar(words[index])) ?? -1
+}
+
+/**
  * The index, among the words of one shadow, of its horizontal offset: the first number, math function or
- * `var()` that is not the colour, or -1. A `var()` may hold a length or a colour, so it is read as a length
- * only when the shadow has two lengths at least (a lone `var(--elevation)` stays whole), and, with no
- * colour written and two numbers already, not at either end of the shadow, where the colour is.
+ * `var()` that is not the colour, or -1. A `var()` may hold a length or a colour, so the shadow needs two
+ * lengths at least besides its colour (a lone `var(--elevation)` stays whole); which `var()` is the colour
+ * is `colorIndex`.
  */
 function offsetIndex(words: string[], group: number[]): number {
   const parts = group.filter((index) => words[index].toLowerCase() !== 'inset')
-  const numbers = parts.filter((index) => isLength(words[index])).length
-  const references = parts.filter((index) => isVar(words[index])).length
-  const hasColor = parts.length > numbers + references
-  const mayBeLength = numbers + references >= 2
-  const mayBeColor = !hasColor && numbers >= 2
-  return (
-    parts.find((index, place) => {
-      if (isLength(words[index])) return true
-      const isEnd = place === 0 || place === parts.length - 1
-      return isVar(words[index]) && mayBeLength && !(mayBeColor && isEnd)
-    }) ?? -1
+  const color = colorIndex(words, parts)
+  const lengths = parts.filter(
+    (index) => index !== color && (isLength(words[index]) || isVar(words[index]))
   )
+  return lengths.length >= 2 ? lengths[0] : -1
 }
 
 /**

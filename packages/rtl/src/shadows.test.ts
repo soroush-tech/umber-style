@@ -50,6 +50,20 @@ describe('flipShadow', () => {
     )
   })
 
+  it('reads a var() at the end as the colour, so a var() offset before it is flipped', () => {
+    expect(flipShadow('inset var(--w) 0 0 var(--c)')).toBe('inset calc(-1 * var(--w)) 0 0 var(--c)')
+    expect(flipShadow('var(--w) var(--h) var(--c)')).toBe('calc(-1 * var(--w)) var(--h) var(--c)')
+    expect(flipShadow('inset 2px 0 0 var(--c)')).toBe('inset -2px 0 0 var(--c)')
+    expect(flipShadow('1px 2px 3px')).toBe('-1px 2px 3px')
+    expect(
+      flipShadow(
+        'inset 0 var(--w) 0 var(--c), inset calc(var(--w) * -1) 0 0 var(--c), inset var(--w) 0 0 var(--c)'
+      )
+    ).toBe(
+      'inset 0 var(--w) 0 var(--c), inset calc(-1 * calc(var(--w) * -1)) 0 0 var(--c), inset calc(-1 * var(--w)) 0 0 var(--c)'
+    )
+  })
+
   it('keeps a value with no length', () => {
     for (const value of [
       'none',
