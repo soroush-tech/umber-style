@@ -128,7 +128,7 @@ describe('the target option', () => {
     )
     const [card, wide, empty] = [...container.children]
     expect(card.className).toMatch(/^o-card-root-\w+ mine card$/)
-    expect(wide.className).toMatch(/^o-card-root-\w+ card wide$/)
+    expect(wide.className).toMatch(/^o-\w+ card wide$/)
     expect(empty.className).toBe('empty')
   })
 })
@@ -201,7 +201,7 @@ describe('the label option, and a function style that returns a list', () => {
 describe('the label of a styled component that wraps a styled component', () => {
   const byVariant = ({ variant }: { variant?: string }) => ({ fontWeight: variant ? 700 : 400 })
 
-  it('is the inner label joined with the label of the wrapper on its base and its props class, and the inner label without one', () => {
+  it('is the label of the wrapper alone on its base and its props class, and none when it has none', () => {
     const { styled } = setup()
     const Typography = styled('span', { label: 'Typography' })({ margin: 0 }, byVariant)
     const Wrapper = styled(Typography, { label: 'W' })({ padding: 1 })
@@ -223,14 +223,14 @@ describe('the label of a styled component that wraps a styled component', () => 
       expect.stringMatching(/^o-Typography-\w+$/),
     ])
     expect(wrapper).toEqual([
-      typography[0].replace('Typography', 'Typography-W'),
-      expect.stringMatching(/^o-Typography-W-\w+$/),
+      typography[0].replace('Typography', 'W'),
+      expect.stringMatching(/^o-W-\w+$/),
     ])
     expect(named.map((name) => name.replace(/-\w+$/, ''))).toEqual([
-      'o-Typography-popover-root',
-      'o-Typography-popover-root',
+      'o-popover-root',
+      'o-popover-root',
     ])
-    expect(plain).toEqual([typography[0], expect.stringMatching(/^o-Typography-\w+$/)])
+    expect(plain).toEqual([expect.stringMatching(/^o-\w+$/), expect.stringMatching(/^o-\w+$/)])
   })
 
   it('keeps the class of a wrapped component without functions in front, so that it is still a selector of the element', () => {
@@ -253,8 +253,8 @@ describe('the label of a styled component that wraps a styled component', () => 
     const [selector, base, props] = popover.className.split(' ')
     expect(selector).toBe(paper.className)
     expect(`.${selector}`).toBe(String(Paper))
-    expect(base).toBe(paper.className.replace('Paper', 'Paper-Popover'))
-    expect(props).toMatch(/^o-Paper-Popover-\w+$/)
+    expect(base).toBe(paper.className.replace('Paper', 'Popover'))
+    expect(props).toMatch(/^o-Popover-\w+$/)
     expect(popover.matches(`main ${Paper}`)).toBe(true)
     expect(sheet.rules.join('')).toContain(`${Paper}{color:red;}`)
   })
@@ -405,10 +405,7 @@ describe('the labels of a class that reaches a styled component through classNam
     const [typography, link, navLink, plain, mine] = classesOf(container)
     expect(typography).toEqual([expect.stringMatching(/^o-Typography-\w+$/)])
     expect(link).toEqual([typography[0], expect.stringMatching(/^o-Typography-Link-\w+$/)])
-    expect(navLink).toEqual([
-      typography[0],
-      expect.stringMatching(/^o-Typography-Link-NavLink-\w+$/),
-    ])
+    expect(navLink).toEqual([typography[0], expect.stringMatching(/^o-Typography-NavLink-\w+$/)])
     expect(plain).toEqual([typography[0], expect.stringMatching(/^o-Typography-\w+$/)])
     expect(mine).toEqual([typography[0], 'mine'])
     // Found by the label of each component that styled it.

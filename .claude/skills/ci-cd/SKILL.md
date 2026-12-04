@@ -121,8 +121,8 @@ to read a failure: `docs/benchmarks.md`.
 
 ## The benchmark report after a release (`bench-report` in `cd-packages.yml`)
 
-After `publish`, whose output `published` lists the `<name>@<version>` it published, `bench-report`
-runs three steps:
+After `finish`, whose output `published` lists the `<name>@<version>` of each package of the run that
+is on npm, `bench-report` runs three steps:
 
 1. `node scripts/bench-report.mjs plan`: waits (30 tries, 10 seconds apart) until the registry lists
    each version, picks what to compare with `planReport` (`bench/src/releases.ts`: the last stable, and
@@ -171,21 +171,33 @@ commit the result.
 ## Publishing (`cd-packages.yml`)
 
 Dispatched by hand with a `package` (one folder or `all`) and a `channel` (`alpha`, `rc`,
-`stable`; the `prerelease` skill). In the `cd-packages` environment, one job:
+`stable`; the `prerelease` skill). The jobs (#139):
 
-1. Checks the branch: `rc` and `stable` from `main` only; an `alpha` from any branch whose commit
-   has a green `ci-ok`.
-2. Resolves the packages and refuses to go on when one has no
-   `packages/<dir>/release-notes/<version>.md`.
-3. Installs through the setup action with npm's registry, and makes sure the npm CLI is 11.5.1 or
-   later, which Trusted Publishing needs.
-4. `scripts/prerelease-versions.mjs` sets the channel's versions in the checkout and orders the
-   run dependencies first.
-5. `pnpm build` and the packed-tarball test, before anything reaches npm.
-6. `pnpm publish --tag <channel>` (`latest` for stable) for each package, skipping a version already
-   on npm; the run fails if `latest` ever points at a prerelease.
-7. For `rc` and `stable`, a GitHub Release `<name>@<version>` with the notes file as its body,
-   created only when missing, so a rerun repairs it.
+`prepare` -> `publish-core` (stable only) -> `publish` (matrix) -> `finish` -> `bench-report`.
+
+1. **`prepare`** (no environment) checks the branch (`rc` and `stable` from `main` only; an `alpha`
+   from any branch whose commit has a green `ci-ok`), the release notes of every package of the
+   dispatch, and `check:versions`. It works out the run once with
+   `scripts/prerelease-versions.mjs --plan`: outputs `version`, `packages` (JSON, dependencies first),
+   `first` (the core on stable, else `[]`) and `rest`. For a prerelease it checks that every package
+   has a release on `latest`. Then it sets the version in its checkout (`--version`), and runs
+   `pnpm build` and the packed-tarball test, before anything reaches npm.
+2. **`publish-core`** (matrix of `first`) and **`publish`** (matrix of `rest`, `fail-fast: false`,
+   after `publish-core` succeeded or was skipped) share their steps through the YAML anchor
+   `publish-steps`: install through the setup action with npm's registry, make sure the npm CLI is
+   11.5.1 or later, set the version of `prepare` for every package of the run (`--version`), build the
+   package and its dependencies, and `pnpm publish --tag <channel>` (`latest` for stable), skipping a
+   version already on npm, with three tries on `IDENTITY_TOKEN_READ_ERROR`; the job fails if `latest`
+   ever points at a prerelease. Both are in the `cd-packages` environment with `id-token: write`.
+3. **`finish`** (`!cancelled()`, after `prepare` succeeded) waits for the registry to list every
+   package of the run at the version, writes one summary, creates for `rc` and `stable` a GitHub
+   Release `<name>@<version>` with the notes file as its body for each package on npm (only when
+   missing, so a rerun repairs it), and fails naming any package not on npm. Its output `published`
+   feeds `bench-report`.
+
+"Re-run failed jobs" keeps the outputs of `prepare`, so a package published again gets the same
+version. Job-level `env` carries the inputs and the outputs of `prepare` into the anchored steps, so
+the two jobs differ only in `needs`, `if` and their matrix.
 
 Publishing is npm Trusted Publishing: an OIDC token per run (`id-token: write`), verified by npm
 against the trusted publisher of each package. There is no `NPM_TOKEN`, and `NODE_AUTH_TOKEN` must

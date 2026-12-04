@@ -28,7 +28,8 @@ flowchart TD
 ## What it guarantees
 
 - `translateY()` and the second argument of `translate()` never change.
-- A `var()` argument is negated as `calc(-1 * var(--x))`.
+- A `var()` argument, with or without a fallback, is negated as `calc(-1 * var(--x))`; so is a `var()` as
+  the first value of the `translate` property.
 
 ## Limits
 

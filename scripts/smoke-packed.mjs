@@ -780,7 +780,7 @@ if (!createInstance({ key: 'plain' }).css({ color: 'red' }).startsWith('plain-')
 const rtlEngine = mods['@umber-style/core/internal'].createConfiguredEngine({ prefix: 'smoke-rtl', hasLayers: false, plugins: [mods['@umber-style/rtl'].rtl()] })
 const mirrored = rtlEngine.css({ marginLeft: 4, color: 'red', marginTop: mods['@umber-style/rtl'].dir({ ltr: 1, rtl: 2 }) })
 const mirroredCss = rtlEngine.cache.extract().css
-for (const rule of ['.' + mirrored + '{color:red;}', '.' + mirrored + ':dir(ltr){margin-left:4px;margin-top:1px;}', '.' + mirrored + ':dir(rtl){margin-right:4px;margin-top:2px;}', '@supports not selector(:dir(ltr)){.' + mirrored + '{margin-left:4px;margin-top:1px;}}']) {
+for (const rule of ['.' + mirrored + '{color:red;}', '.' + mirrored + ':where(:dir(ltr)){margin-left:4px;margin-top:1px;}', '.' + mirrored + ':where(:dir(rtl)){margin-right:4px;margin-top:2px;}', '@supports not selector(:dir(ltr)){.' + mirrored + '{margin-left:4px;margin-top:1px;}}']) {
   if (!mirroredCss.includes(rule)) throw new Error('no ' + rule + ' in ' + mirroredCss)
 }
 // Server rendering of a styled component: a class, and its CSS.

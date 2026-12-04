@@ -9,3 +9,7 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - unrs-resolver
+
+# `pnpm publish` runs in the release workflow's own checkout, on any branch an alpha comes from: no git
+# checks. Set here, not as `--no-git-checks`, which pnpm hands on to npm, where it is an unknown option.
+gitChecks: false

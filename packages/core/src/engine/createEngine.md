@@ -94,7 +94,7 @@ flowchart TD
 `createStyler` first rejects a handle of a sheet made from a function of the theme among the styles of
 the component (`rejectThemedEntries`, a `TypeError` that starts with `styled()`): the styles of a component
 have no theme to resolve it with. It builds, for one component: its label (`name-slot`, or the given `label`), the style list
-(inherited, own label, styles), and the labels of the whole chain. The functions of an element in a render
+(inherited without its label, own label, styles). The functions of an element in a render
 get one argument, the props with the guarded theme view (`createStyleArgument`), made by `resolveAll` when it
 meets the first function and never kept; the render that plans the base for a view makes one more, behind
 the tracking of `splitLeading`. With the development checks the argument is frozen, each call goes through

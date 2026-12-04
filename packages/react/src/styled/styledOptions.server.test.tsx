@@ -49,7 +49,7 @@ describe('styled in the server components build', () => {
     expect(sheet.rules.filter((rule) => rule.includes(override))).toHaveLength(1)
   })
 
-  it('labels the base and the props class of a wrapper of a styled component with the inner label and the label of the wrapper', async () => {
+  it('labels the base and the props class of a wrapper of a styled component with the label of the wrapper alone', async () => {
     const { styled } = setup()
     const byVariant = ({ variant }: { variant?: string }) => ({ fontWeight: variant ? 700 : 400 })
     const Typography = styled('span', { label: 'Typography' })({ margin: 0 }, byVariant)
@@ -65,8 +65,8 @@ describe('styled in the server components build', () => {
     )
     expect(typography[0]).toMatch(/^s-Typography-\w+$/)
     expect(wrapper).toEqual([
-      typography[0].replace('Typography', 'Typography-W'),
-      expect.stringMatching(/^s-Typography-W-\w+$/),
+      typography[0].replace('Typography', 'W'),
+      expect.stringMatching(/^s-W-\w+$/),
     ])
   })
 
@@ -140,6 +140,6 @@ describe('styled in the server components build', () => {
       expect.stringMatching(/^s-Typography-\w+$/),
       expect.stringMatching(/^s-Typography-Link-\w+$/),
     ])
-    expect(navLink).toEqual([link[0], expect.stringMatching(/^s-Typography-Link-NavLink-\w+$/)])
+    expect(navLink).toEqual([link[0], expect.stringMatching(/^s-Typography-NavLink-\w+$/)])
   })
 })

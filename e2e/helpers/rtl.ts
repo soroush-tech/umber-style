@@ -109,6 +109,6 @@ export async function runRtlScenario(
   const css = await page.evaluate(() =>
     [...document.querySelectorAll('style')].map((element) => element.textContent).join('')
   )
-  expect(css).toContain(':dir(rtl){')
+  expect(css).toContain(':where(:dir(rtl)){')
   expect(css).toContain('@supports not selector(:dir(ltr))')
 }

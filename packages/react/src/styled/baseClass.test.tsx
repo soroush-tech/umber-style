@@ -111,7 +111,7 @@ describe('a styled component with a base class and a props class', () => {
 })
 
 describe('a styled component that wraps one with a base class', () => {
-  it('flattens to one element that carries the base of the inner one under the labels of both', () => {
+  it('flattens to one element that carries the base of the inner one under the label of the outer', () => {
     const { styled, rules } = setup()
     const Inner = styled('div', { name: 'Inner' })<FlexProps>({ display: 'flex' }, ({ gap }) => ({
       gap,
@@ -121,8 +121,8 @@ describe('a styled component that wraps one with a base class', () => {
     render(<Outer data-testid="o" gap={2} />)
     const inner = screen.getByTestId('i').className.split(' ')
     const outer = screen.getByTestId('o').className.split(' ')
-    expect(outer[0]).toBe(inner[0].replace('inner-root', 'inner-root-outer-root'))
-    expect(outer[1]).toMatch(/^b-inner-root-outer-root-/)
+    expect(outer[0]).toBe(inner[0].replace('inner-root', 'outer-root'))
+    expect(outer[1]).toMatch(/^b-outer-root-/)
     expect(rules().filter((rule) => rule.includes('display:flex'))).toHaveLength(2)
   })
 })
@@ -277,3 +277,27 @@ function readSheet<T>(useStyle: (sheet: never) => T, sheet: unknown): T {
   render(<Probe />)
   return result as T
 }
+
+describe('the label of a chain of styled components', () => {
+  it('names the class for the last label alone, with the same rule, and for none when the extension has none', () => {
+    const { styled, rules } = setup()
+    const Base = styled('div', { name: 'Base' })({ display: 'flex' })
+    const Flat = styled(Base, { name: 'Flat' })({ margin: 1 })
+    const Tiny = styled(Flat, { name: 'Tiny' })({ padding: 1 })
+    const Plain = styled(Tiny)({ gap: 1 })
+    render(
+      <>
+        <Flat data-testid="flat" />
+        <Tiny data-testid="tiny" />
+        <Plain data-testid="plain" />
+      </>
+    )
+    expect(screen.getByTestId('flat').className).toMatch(/^b-flat-root-\w+$/)
+    const tiny = screen.getByTestId('tiny').className
+    expect(tiny).toMatch(/^b-tiny-root-\w+$/)
+    expect(screen.getByTestId('plain').className).toMatch(/^b-\w+$/)
+    expect(
+      rules().some((rule) => rule.includes(`.${tiny}{display:flex;margin:1px;padding:1px;}`))
+    ).toBe(true)
+  })
+})

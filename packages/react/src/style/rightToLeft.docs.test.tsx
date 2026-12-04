@@ -26,10 +26,10 @@ describe('the example of docs/right-to-left.md', () => {
     const [one, two] = container.querySelectorAll('li')
     expect(one.className).toBe(two.className)
     expect(getEngine().cache.getRules(one.className)).toEqual([
-      '@layer app-components{.app-item-root-1wrr0da{color:teal;}}',
-      '@layer app-components{.app-item-root-1wrr0da:dir(ltr){margin-left:8px;text-align:left;margin-top:2px;}}',
-      '@layer app-components{.app-item-root-1wrr0da:dir(rtl){margin-right:8px;text-align:right;margin-top:4px;}}',
-      '@layer app-components{@supports not selector(:dir(ltr)){.app-item-root-1wrr0da{margin-left:8px;text-align:left;margin-top:2px;}}}',
+      '@layer app-components{.app-item-root-kbbqj1{color:teal;}}',
+      '@layer app-components{.app-item-root-kbbqj1:where(:dir(ltr)){margin-left:8px;text-align:left;margin-top:2px;}}',
+      '@layer app-components{.app-item-root-kbbqj1:where(:dir(rtl)){margin-right:8px;text-align:right;margin-top:4px;}}',
+      '@layer app-components{@supports not selector(:dir(ltr)){.app-item-root-kbbqj1{margin-left:8px;text-align:left;margin-top:2px;}}}',
     ])
     const wrapper = two.parentElement as HTMLElement
     expect(wrapper.outerHTML).toMatch(/^<div dir="ltr" class="app-direction-root-\w+">/)

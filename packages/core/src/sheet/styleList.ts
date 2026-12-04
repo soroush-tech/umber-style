@@ -17,8 +17,10 @@ export function createLabel({ name, slot = 'root', label }: StylerOptions): stri
 
 /**
  * The style list of a styled component, as `createStyler` keeps it and a component made over it reads it
- * (`_styles`): the styles of the component it wraps (`inherited`), its own `{ label }` when it has one
- * (registered in `labelStyles`), then `styles`. A stand-in that has no engine yet gives its `_styles` from
+ * (`_styles`): the styles of the component it wraps (`inherited`) without their `{ label }`, its own `{ label }`
+ * when it has one (registered in `labelStyles`), then `styles`. The label of a class is the last one of the
+ * chain: `styled(Base, { name: 'Flat' })` is `flat-root`, not `base-root-flat-root`, and an extension with no label
+ * of its own has none. A stand-in that has no engine yet gives its `_styles` from
  * this, the same list the real component will have.
  */
 export function createStyleList(
@@ -29,5 +31,6 @@ export function createStyleList(
   const label = createLabel(stylerOptions)
   const ownLabel = label ? [{ label }] : []
   for (const style of ownLabel) labelStyles.add(style)
-  return [...inherited, ...ownLabel, ...styles]
+  const kept = inherited.filter((style) => !labelStyles.has(style as object))
+  return [...kept, ...ownLabel, ...styles]
 }

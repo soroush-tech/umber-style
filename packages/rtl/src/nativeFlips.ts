@@ -26,7 +26,8 @@ function isDirected(value: unknown): value is Directed {
 function negate(value: unknown): unknown {
   if (typeof value === 'number') return 0 - value
   if (typeof value !== 'string' || Number.isNaN(Number.parseFloat(value))) return value
-  return value.startsWith('-') ? value.slice(1) : `-${value}`
+  if (value.startsWith('-')) return value.slice(1)
+  return `-${value.startsWith('+') ? value.slice(1) : value}`
 }
 
 /** One function of a `transform` list (`{ translateX: 8 }`, `{ translate: [8, 2] }`) for the other side. */

@@ -36,6 +36,15 @@ describe('transformNativeStyle', () => {
     })
   })
 
+  it('flips a string with a plus sign as it flips the number', () => {
+    expect(transformNativeStyle({ shadowOffset: { width: '+3px', height: 1 } }, 'rtl', ON)).toEqual(
+      { shadowOffset: { width: '-3px', height: 1 } }
+    )
+    expect(transformNativeStyle({ transform: [{ translateX: '+10%' }] }, 'rtl', ON)).toEqual({
+      transform: [{ translateX: '-10%' }],
+    })
+  })
+
   it('keeps a zero a zero', () => {
     const flipped = transformNativeStyle({ shadowOffset: { width: 0, height: 2 } }, 'rtl', ON)
     expect(Object.is((flipped.shadowOffset as { width: number }).width, 0)).toBe(true)

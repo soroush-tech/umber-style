@@ -96,6 +96,11 @@ export function isLength(word: string): boolean {
   return open > 0 && MATH_FUNCTIONS.has(word.slice(0, open).toLowerCase())
 }
 
+/** Whether `word` is a `var()`, with or without a fallback: a reference that may hold a length or a colour. */
+export function isVar(word: string): boolean {
+  return word.toLowerCase().startsWith('var(') && word.endsWith(')')
+}
+
 /**
  * The length `word` with the other sign: `4px` is `-4px`, `-4px` is `4px`, a zero stays as it is, and
  * anything else (a reference, a function) is multiplied by -1 in a `calc()`.
