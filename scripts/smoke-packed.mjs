@@ -398,14 +398,10 @@ const listLeaves = (value, place = []) =>
     ? [{ place: place.join('.'), path: value }]
     : Object.entries(value ?? {}).flatMap(([key, child]) => listLeaves(child, [...place, key]))
 
-// 0. Each sibling a package depends on is declared `workspace:^`, which publishes `^<its version>`:
-// an exact version (what `workspace:*` publishes) nests a second copy of the sibling under a package
-// as soon as the sibling is released alone. devDependencies never reach a consumer and are not read.
-// A prerelease is the exception: prerelease-versions.mjs pins its siblings to `workspace:*`, so it
-// depends on exactly the prereleases it is published with (#106).
+// 0. Each sibling a package depends on is declared `workspace:*`, which publishes exactly its version,
+// on every channel (#143): one copy of the core, the family moves together. devDependencies never
+// reach a consumer and are not read.
 const SIBLINGS = new Set(PACKAGES.map(({ name }) => name))
-const isSiblingForm = (pkg, range) =>
-  range === 'workspace:^' || (range === 'workspace:*' && pkg.version.includes('-'))
 const readManifest = (dir) =>
   JSON.parse(readFileSync(join(repoRoot, 'packages', dir, 'package.json'), 'utf8'))
 const listSiblingRanges = (pkg) =>
@@ -417,10 +413,7 @@ const listSiblingRanges = (pkg) =>
 for (const { dir, name } of PACKAGES) {
   const pkg = readManifest(dir)
   for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
-    check(
-      isSiblingForm(pkg, range),
-      `${name}: ${field} ${sibling} is workspace:^, or workspace:* in a prerelease (${range})`
-    )
+    check(range === 'workspace:*', `${name}: ${field} ${sibling} is workspace:* (${range})`)
   }
 }
 
@@ -496,14 +489,11 @@ try {
         !JSON.stringify(pkg.peerDependencies ?? {}).includes('workspace:'),
       `${name}: no workspace range left in its dependencies`
     )
-    const source = readManifest(dir)
     for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
       const version = readManifest(PACKAGES.find((entry) => entry.name === sibling).dir).version
-      const caret = source[field][sibling] === 'workspace:*' ? '' : '^'
-      const expected = `${caret}${version}`
       check(
-        range === expected,
-        `${name}: ${field} ${sibling} is published as ${expected} (${range})`
+        range === version,
+        `${name}: ${field} ${sibling} is published as exactly ${version}, no ^ or ~ (${range})`
       )
     }
     const other = readdirSync(root).filter(
@@ -1485,10 +1475,12 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
     console.error(isInstalled.out)
   }
 
-  // 6. An older patch of the same minor on the newly packed core (#116). The siblings depend on each
-  // other with caret ranges, and on 0.x a caret holds the minor, so a fresh install of an older patch of
-  // a binding takes the newest core of its minor: a patch must keep the internal entry of the core
-  // working with every binding of the minor at or below it. Skipped on `x.y.0`, which has no such patch.
+  // 6. An older patch of the same minor on the newly packed core (#116). From 0.11.3 the siblings are
+  // pinned exactly, so a fresh install of an older patch brings its own core; but an app, or a library that
+  // pins another patch of the core, can still hold two copies, and the older bindings of 0.11.2 and below
+  // took the newest core of the minor through a caret. The step forces the packed core under the older
+  // bindings with npm `overrides`: a patch must keep the internal entry of the core working with every
+  // binding of the minor at or below it. Skipped on `x.y.0`, which has no such patch.
   // SMOKE_CORE_VERSION and SMOKE_PREVIOUS_VERSION are for proving the step against releases on npm (a core
   // from npm instead of the tarball, one previous version for every package; smoke-packed.md).
   const proofCore = process.env.SMOKE_CORE_VERSION

@@ -9,7 +9,7 @@ class under `:dir()`). `is-prop-valid` depends on nothing: one prop filter for e
 platform, which the React binding uses as its default. `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
-other packages via `workspace:^` (`workspace:*` for a `devDependency`).
+other packages via `workspace:*`.
 
 ---
 
@@ -105,7 +105,7 @@ fails the check until the entry is removed, so the list only shrinks.
 ## Exports
 
 - Internal consumption is **TypeScript source**: `exports: { ".": "./src/index.ts" }`, consumed under
-  `moduleResolution: bundler` via `workspace:^`. **No `paths` alias, no build step** for internal use.
+  `moduleResolution: bundler` via `workspace:*`. **No `paths` alias, no build step** for internal use.
 - A package whose API is one function may export it as the default export of its entry or of a
   subpath (`@umber-style/cache`, `@umber-style/server/create-instance`,
   `@umber-style/css/create-instance`, `@umber-style/is-prop-valid/react`, `/vue` and `/react-native`, and
@@ -175,22 +175,21 @@ publishable package has:
   `is-prop-valid`, never bundled into them: one engine is shared. `styled` depends on
   `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too, and `react`,
   `react-native` and `vue` on `cache`, whose `createCache` they re-export.
-- A sibling in `dependencies` or `peerDependencies` is declared **`workspace:^`**, which pnpm
-  publishes as `^<the sibling's version>`, so a package can be patched alone and its dependents take
-  the patch within their range. `workspace:*` would publish the exact version, and a patch of one
-  package would then nest a second copy of it under every dependent that pinned the older one.
-  `pnpm smoke:packed` fails on any other form. A `devDependency` on a sibling stays `workspace:*`.
-  An alpha or rc is the exception, made by the release workflow and never committed:
-  `scripts/prerelease-versions.mjs` turns those ranges into `workspace:*` in its checkout, so a
-  prerelease depends on the exact prereleases of its siblings (a caret on `0.9.1-alpha.0` would also
-  take `0.9.1-rc.0`).
+- A sibling in `dependencies` or `peerDependencies` (optional peers included) is declared
+  **`workspace:*`**, which pnpm publishes as the exact version of the sibling, on every channel: a
+  package never takes another version of a sibling through a range, so an app, or a library that pins
+  the core exactly, gets one copy of it. The family is released together at one version, so a patch of
+  one package is a patch of all. `pnpm check:versions` and `pnpm smoke:packed` fail on any other form,
+  and `smoke:packed` checks that the packed `package.json` holds the exact version, with no `^` or `~`.
+  A `devDependency` on a sibling is `workspace:*` too. An alpha or rc needs no rewrite of the ranges:
+  `scripts/prerelease-versions.mjs` writes the prerelease version to every package of the run in its
+  checkout, and `workspace:*` resolves to it.
   `csstype` is a dependency of `core` because its declarations name it.
 - Keep every export condition of the source exports in `publishConfig.exports`, each split into
   `import` and `require` with their own `types`. The order of the conditions is part of the meaning
   (`react-server` before `react-native` before the default).
-- A peer on a **sibling package** (none has one today) follows the same rule, `workspace:^`: pnpm
-  freezes it to `^<the sibling's version at publish time>`, which under 1.0.0 holds the minor, so a
-  new minor of the sibling needs a release of the package that names it as a peer.
+- A peer on a **sibling package** (none has one today) follows the same rule, `workspace:*`: pnpm
+  freezes it to the sibling's exact version at publish time.
 - `prepublishOnly: pnpm build`; verify the tarball with `pnpm pack` before publishing: `pnpm smoke:packed`
   does it for every publishable package (see [Releasing](../docs/releasing.md)).
 

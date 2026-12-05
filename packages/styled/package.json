@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/styled",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "description": "UmberStyle's styled as a default export: the styled of the React binding, with its server build for server components.",
   "keywords": [
     "styling",
@@ -55,7 +55,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/react": "workspace:^"
+    "@umber-style/react": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

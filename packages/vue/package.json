@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/vue",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "description": "UmberStyle for Vue: the same names as the React binding, with a reactive useTheme.",
   "keywords": [
     "styling",
@@ -68,8 +68,8 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/cache": "workspace:^",
-    "@umber-style/core": "workspace:^"
+    "@umber-style/cache": "workspace:*",
+    "@umber-style/core": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/react",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "description": "UmberStyle for React: styled, ThemeProvider, useTheme, StyleSheet, useStyle and apply, with a server build for server components.",
   "keywords": [
     "styling",
@@ -94,9 +94,9 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/cache": "workspace:^",
-    "@umber-style/core": "workspace:^",
-    "@umber-style/is-prop-valid": "workspace:^"
+    "@umber-style/cache": "workspace:*",
+    "@umber-style/core": "workspace:*",
+    "@umber-style/is-prop-valid": "workspace:*"
   },
   "peerDependencies": {
     "next": "^16.3.0",
