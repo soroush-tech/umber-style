@@ -52,6 +52,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findLostDirectives, isShippedSource } from './client-directives.mjs'
 import { measureReachable } from './client-size.mjs'
 import { readLinks } from './docs-check.mjs'
 import { pickPreviousPatch } from './previous-patch.mjs'
@@ -557,6 +558,25 @@ try {
       minified.length === 0,
       `${name}: no shared chunk exports a name renamed to a minified one${found}`
     )
+    // A source file that starts with 'use client' is one a server component of the App Router imports
+    // and renders; its built files keep the directive only while the build writes one file for each
+    // source (#148). The fixtures run on source, so only the tarball can show it lost.
+    const src = join(repoRoot, 'packages', dir, 'src')
+    const sources = readdirSync(src, { recursive: true })
+      .map((file) => file.replaceAll('\\', '/'))
+      .filter(isShippedSource)
+    const directives = findLostDirectives(
+      sources,
+      (file) => readFileSync(join(src, file), 'utf8'),
+      (file) => (existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : undefined)
+    )
+    if (directives.checked > 0) {
+      const lost = directives.lost.length > 0 ? ` (${directives.lost.join(', ')})` : ''
+      check(
+        directives.lost.length === 0,
+        `${name}: 'use client' is kept in .mjs and .cjs (source files with it: ${directives.checked})${lost}`
+      )
+    }
     // The client entry of the React binding and the files it imports, before minification: past
     // about 57,000 bytes the code a root layout and its client components share gets a chunk of its
     // own on Next.js, one more script on every page (#102).
