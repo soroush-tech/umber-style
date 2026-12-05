@@ -278,7 +278,17 @@ describe('parseStyleTemplate', () => {
       &:hover { opacity: 0.5 }
     `
     expect(parsed).toEqual({ color: 'blue', '&:hover': { color: 'red', opacity: '0.5' } })
-    expect(Object.keys(parsed)).toEqual(['color', '&:hover'])
+    expect(Object.keys(parsed)).toEqual(['&:hover', 'color'])
+  })
+
+  it('keeps a media block written again where it first was, before a wider one', () => {
+    const parsed = style`
+      @media (min-width: 600px) { gap: 8px }
+      @media (min-width: 900px) { gap: 16px }
+      @media (min-width: 600px) { flex-direction: column }
+    `
+    expect(Object.keys(parsed)).toEqual(['@media (min-width: 600px)', '@media (min-width: 900px)'])
+    expect(parsed['@media (min-width: 600px)']).toEqual({ gap: '8px', flexDirection: 'column' })
   })
 
   it('replaces a nested style with a declaration of the same key, and the other way round', () => {
@@ -337,7 +347,7 @@ describe('parseStyleTemplate', () => {
       padding: '0',
       '&:hover': { opacity: 0.8, color: 'green' },
     })
-    expect(Object.keys(parsed)).toEqual(['color', 'padding', '&:hover'])
+    expect(Object.keys(parsed)).toEqual(['color', '&:hover', 'padding'])
   })
 
   it('adds a declaration to a value of a merged object as a fallback, and replaces nothing', () => {

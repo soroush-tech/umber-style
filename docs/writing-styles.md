@@ -119,7 +119,7 @@ const AlertIcon = styled('span', { label: 'AlertIcon' })({ color: 'red' })
 
 `theme` in a function style is the theme as references: a token is a `var(--name)` string, and everything that is not a token (breakpoints, your own functions) is its real value from the nearest provider. See [Themes](themes.md). A `theme` prop passed to the component is not forwarded to the element and does not replace this `theme`.
 
-Styles merge in order, and a later key wins. In `Row`, none of the three styles reads a prop, so they become one class: `display: flex`, then `padding`, then the media rule and hover rule.
+Styles merge in order, and a later key wins. A declaration written again moves to the end, so it wins over a shorthand written before it. A nested block (an at-rule such as `@media`, `@supports` or `@container`, or a selector such as `&:hover`) written again keeps the place where it first appeared, and the later one is merged into it, by the same rules inside it: `@media (min-width: 600px)`, then `(min-width: 900px)`, then the 600px block again stays in that order, so the 900px block still wins on a wide screen (`packages/core/src/style/serialize.merge.test.ts`; in Chromium, `packages/react/src/style/blockOrder.browser.test.tsx`). In `Row`, none of the three styles reads a prop, so they become one class: `display: flex`, then `padding`, then the media rule and hover rule.
 
 A key whose value is `undefined`, `null` or `false` declares nothing, and does not erase the same key of an earlier style. A parser that sets a property it was not given to `undefined` (`layout` of `@soroush.tech/styled-system` returns `{ width: undefined, height: undefined }` with no `size`) leaves the width of a style before it:
 

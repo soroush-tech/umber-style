@@ -380,13 +380,17 @@ function isNested(value: StyleValue): value is StyleObject {
 }
 
 /**
- * Sets `key` of `style` to `value`, at the end: a nested style is merged into the one before it; a value
- * declared again is added to the one before it as a fallback list, as CSS writes both.
+ * Sets `key` of `style` to `value`, at the end: a nested style is merged into the one before it, and
+ * stays where that one was; a value declared again is added to the one before it as a fallback list, as CSS writes both.
  */
 function put(style: StyleObject, key: string, value: StyleObject | string | AlphaColor): void {
   const earlier = style[key]
+  if (isNested(value) && isNested(earlier)) {
+    style[key] = mergeStyles([earlier, value])
+    return
+  }
   delete style[key]
-  if (isNested(value)) style[key] = isNested(earlier) ? mergeStyles([earlier, value]) : value
+  if (isNested(value)) style[key] = value
   else if (earlier === undefined || earlier === null || earlier === false || isNested(earlier)) {
     style[key] = value
   } else style[key] = [earlier, value].flat() as StyleValue
