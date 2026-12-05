@@ -58,17 +58,13 @@ its own (#139): an alpha or an rc all at once, a stable the core first and the o
 
 ## Dependencies first
 
-A sibling in `dependencies` or `peerDependencies` is `workspace:^`, which pnpm publishes as
-`^<the sibling's version>`: `umber-style@0.2.0` depends on `@umber-style/core` `^0.2.0`. Up to 0.1.0
-it was `workspace:*`, an exact version, so a patch released alone nested a second copy of the
-package under every dependent that pinned the older one; from 0.2.0 a package can be patched alone.
-A `devDependency` on a sibling stays `workspace:*`, and `pnpm smoke:packed` fails on any other form
-(`docs/releasing.md`). A prerelease depends on its siblings exactly: in an alpha or rc run,
-`scripts/prerelease-versions.mjs` turns each `workspace:` range of `dependencies`,
-`peerDependencies` and `optionalDependencies` of each package of the run into `workspace:*`, which
-pnpm publishes as the exact version (`"@umber-style/core": "0.9.1-alpha.1"`). A caret on a
-prerelease would take another channel: `^0.9.1-alpha.0` matches `0.9.1-rc.0` (#106). A stable run
-keeps `workspace:^`. The order, from each `package.json`'s `dependencies`:
+A sibling in `dependencies` or `peerDependencies` is `workspace:*`, which pnpm publishes as the exact
+version of the sibling on every channel (#143): `umber-style@0.11.3` depends on `@umber-style/core`
+`0.11.3`, and an alpha on the exact alpha. One copy of the core, and the family moves together: install
+and update every `@umber-style/*` package at one version. Before 0.11.3 a stable release published
+`^<version>` and only a prerelease was exact (#106). `pnpm check:versions` and `pnpm smoke:packed` fail
+on any other form. `scripts/prerelease-versions.mjs` rewrites no range: it writes the version of the run
+to every package of the run, and `workspace:*` resolves to it. The order, from each `package.json`'s `dependencies`:
 
 1. `core` and `is-prop-valid`, which depend on no sibling
 2. `cache`, `css`, `server`, `react-native`, `vue` - each depends on `core` alone (`server` uses

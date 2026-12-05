@@ -43,7 +43,7 @@ export function checkGivenVersion(version, target, channel) {
 
 /**
  * The packages of a run in two waves, each in the order given: on `stable` the core goes `first`, so
- * the `^<target>` its dependents publish is on npm when they land; on `alpha` and `rc` every package
+ * the exact target its dependents publish is on npm when they land; on `alpha` and `rc` every package
  * is in `rest`, and `first` is empty.
  */
 export function splitCoreFirst(dirs, coreDir, channel) {

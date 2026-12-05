@@ -156,8 +156,9 @@ the fix turns out to move something that was being relied on.
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
-  `eslint-config` stays `private`. A sibling in `dependencies` or `peerDependencies` is `workspace:^`
-  (published as `^<version>`, so a package can be patched alone); a `devDependency` stays `workspace:*`.
+  `eslint-config` stays `private`. A sibling in `dependencies` or `peerDependencies` (optional peers
+  included) is `workspace:*`, published as the exact version on every channel: one copy of the core, and the family moves
+  together (every `@umber-style/*` package is released and installed at one version); a `devDependency` is `workspace:*` too.
 - **Releasing:** `.github/workflows/cd-packages.yml` is dispatched by hand with a `package` and a
   `channel` (`alpha` from a branch whose `ci-ok` passed, `rc` and `stable` from `main`), and publishes by
   npm Trusted Publishing. `package.json` always holds the target version, never a prerelease.

@@ -55,7 +55,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/react": "workspace:^"
+    "@umber-style/react": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

@@ -174,7 +174,7 @@ jobs:
           manager: pnpm
           command: install --frozen-lockfile --ignore-scripts
 
-      # The family carries one version, CORE_VERSION names it and siblings are workspace:^: checked on the
+      # The family carries one version, CORE_VERSION names it and siblings are workspace:*: checked on the
       # tree as committed, before any step rewrites the versions, so a release cannot start from a tree
       # whose versions differ.
       - name: Check versions
@@ -220,7 +220,7 @@ jobs:
 
       # The version of the run written into this checkout, as each publish job writes it into its own:
       # every package of the run at the version, a dependency outside the run at its newest prerelease
-      # of the channel, the siblings of a prerelease pinned exactly.
+      # of the channel.
       - name: Set the version of the run
         if: ${{ steps.plan.outputs.packages != '[]' }}
         env:
@@ -240,7 +240,7 @@ jobs:
           pnpm build
           node scripts/smoke-packed.mjs
 
-  # Stable only: the core goes out before the other packages, so the `^<target>` of the core that they
+  # Stable only: the core goes out before the other packages, so the exact target of the core that they
   # publish is on npm when they land. On alpha and rc `first` is empty and the job is skipped. Its steps
   # are those of `publish` (the anchor `publish-steps`).
   publish-core:

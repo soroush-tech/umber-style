@@ -9,8 +9,8 @@ import {
 
 const source = "// c\nexport const CORE_VERSION = '1.2.0'\n"
 const family = () => [
-  { name: 'a', version: '1.2.0', dependencies: { b: 'workspace:^' } },
-  { name: 'b', version: '1.2.0', peerDependencies: { c: 'workspace:^', react: '^19' } },
+  { name: 'a', version: '1.2.0', dependencies: { b: 'workspace:*' } },
+  { name: 'b', version: '1.2.0', peerDependencies: { c: 'workspace:*', react: '^19' } },
   { name: 'c', version: '1.2.0', devDependencies: { a: 'workspace:*', x: 'workspace:^' } },
   { name: 'p', version: '0.0.0', private: true, dependencies: { a: 'workspace:*' } },
 ]
@@ -77,13 +77,13 @@ describe('findVersionProblems', () => {
     ])
   })
 
-  it('names a sibling in dependencies or peerDependencies that is not workspace:^', () => {
+  it('names a sibling in dependencies or peerDependencies that is not workspace:*', () => {
     const manifests = family()
-    manifests[0].dependencies.b = 'workspace:*'
+    manifests[0].dependencies.b = 'workspace:^'
     manifests[1].peerDependencies.c = '^1.2.0'
     assert.deepEqual(findVersionProblems(manifests, source), [
-      'a declares b as workspace:* in dependencies, not workspace:^',
-      'b declares c as ^1.2.0 in peerDependencies, not workspace:^',
+      'a declares b as workspace:^ in dependencies, not workspace:*',
+      'b declares c as ^1.2.0 in peerDependencies, not workspace:*',
     ])
   })
 

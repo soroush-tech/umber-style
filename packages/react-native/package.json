@@ -77,8 +77,8 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/cache": "workspace:^",
-    "@umber-style/core": "workspace:^"
+    "@umber-style/cache": "workspace:*",
+    "@umber-style/core": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0",

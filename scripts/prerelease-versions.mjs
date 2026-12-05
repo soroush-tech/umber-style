@@ -22,10 +22,9 @@
 // - A workspace dependency outside the run is pointed at its newest `<target>-<channel>.N` on npm,
 //   so the version its dependents publish is on npm; with none there, the run stops: publish the
 //   dependency first. A dependency whose target is already released keeps it.
-// - alpha / rc: each package of the run depends on exactly the versions of its siblings: every
-//   `workspace:` range of its published dependency fields becomes `workspace:*`, which `pnpm publish`
-//   writes as the exact version (#106). A caret on a prerelease (`^0.9.1-alpha.0`) also takes the rcs
-//   of that version, from another channel. A stable run keeps `workspace:^`.
+// - Every package depends on exactly the versions of its siblings, on every channel (#106, #143): the
+//   sibling ranges of the published fields are `workspace:*`, which `pnpm publish` writes as the exact
+//   version. The versions this script writes are the ones it resolves to; nothing here rewrites a range.
 // - The core also gets its `CORE_VERSION` set to its prerelease version (packages/core/src/state/sharedState.ts), so
 //   the two-copies warning names the version that is installed.
 // - A package.json that holds a prerelease is refused on every channel: the target is never a
@@ -33,7 +32,6 @@
 // - `all` is every publishable package. --dry-run prints what would be published and changes no file.
 // - stable with --skip-released drops a package whose target is already on npm, as on the other channels.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { pinWorkspaceSiblings } from './exact-siblings.mjs'
 import {
   checkGivenVersion,
   findRunVersion,
@@ -188,17 +186,9 @@ if (channel !== 'stable') {
     }
     setVersion(dep, `${target}-${channel}.${Math.max(...numbers)}`)
   }
-
-  // A prerelease depends on exactly the siblings it is published with, whatever their channel.
-  for (const entry of ordered) {
-    const pinned = pinWorkspaceSiblings(entry.pkg)
-    if (pinned.length === 0) continue
-    console.error(`${entry.pkg.name}: depends on the exact version of ${pinned.join(', ')}`)
-    writeManifest(entry)
-  }
 }
 
-// A stable run publishes `^<target>` for each workspace dependency, so that target must
+// A stable run publishes each workspace dependency at exactly its target, so that target must
 // already be on npm - or be published earlier in this run.
 if (channel === 'stable') {
   for (const dep of new Set(ordered.flatMap(getWorkspaceDeps))) {

@@ -56,7 +56,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/core": "workspace:^"
+    "@umber-style/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

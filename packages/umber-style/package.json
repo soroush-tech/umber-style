@@ -177,10 +177,10 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@umber-style/core": "workspace:^",
-    "@umber-style/react": "workspace:^",
-    "@umber-style/react-native": "workspace:^",
-    "@umber-style/vue": "workspace:^"
+    "@umber-style/core": "workspace:*",
+    "@umber-style/react": "workspace:*",
+    "@umber-style/react-native": "workspace:*",
+    "@umber-style/vue": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0",
