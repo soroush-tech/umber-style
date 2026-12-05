@@ -17,6 +17,10 @@ the `style` prop does not. With none, the component is the one it was, unless an
 value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
 style that returns one makes that render read it (`use`).
 
+With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
+props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
+component does reads what `mapProps` returned. Without it the component is returned as it is.
+
 ## Why it exists
 
 On the web a styled component writes one class. Here it must build a native style array, and the work it does
@@ -54,6 +58,9 @@ flowchart TD
   wnd --> render
   stat --> render
   render --> handleQ{"style holds a handle?"}
+  pick --> mapQ{"mapProps given?"}
+  mapQ -->|"yes"| mapped["the component returned is (props) => Component(mapProps(props))"]
+  mapQ -->|"no"| asis["the component is returned as it is"]
   handleQ -->|"yes"| themed["ThemedStyle (../theme/themedStyle.ts): resolves the handles, renders this component again"]
   handleQ -->|"no"| used{"states named: object styles, then this render's function results"}
   used -->|"none"| arr["style: resolved styles, then the style prop, flat"]
@@ -149,6 +156,13 @@ entry leaves with its theme object, and a component has at most 16 for each them
 
 ## Decisions
 
+- `mapProps` wraps the finished component and is not part of `render`: a render that finds a handle in `style`
+  renders `Component` again with the resolved entry, and those props are already mapped, so the wrapped one is
+  never called twice. Rejected: mapping inside `render` (it would run again for that second render, and the
+  hooks of a component read the props before `render` does). A component without the option is the same
+  function as before: no extra call. A styled component over a styled component runs its own `mapProps`
+  first, then the inner one's, because the inner one renders as its own component; the web composes the two
+  to get the same order (`_mapProps`).
 - No string tags: a native app has no `div`. The error names the tag (`assertNativeTag`, which the default style calls at definition, before it records anything).
 - Four component shapes, and a fifth for kept hover and focus, rather than one with all the hooks, so unused
   features cost nothing.

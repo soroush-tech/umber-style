@@ -67,15 +67,16 @@ The provider is the outermost one: it renders no element, and its theme is decla
 
 ## Options
 
-`styled(tag, options)` takes these options. `shouldForwardProp` is the only one the React Native binding uses; it ignores `name`, `slot` and `label`, and `target` is web only.
+`styled(tag, options)` takes these options. `shouldForwardProp` and `mapProps` are the only ones the React Native binding uses; it ignores `name`, `slot` and `label`, and `target` is web only.
 
-| Option              | Type                        | Default   | Effect                                                               |
-| ------------------- | --------------------------- | --------- | -------------------------------------------------------------------- |
-| `name`              | `string`                    | none      | The component's name. With it, the class is labelled `<name>-<slot>` |
-| `slot`              | `string`                    | `root`    | The part of the component this style is for. Used in the label       |
-| `label`             | `string`                    | none      | The label of the class as it is written; it wins over `name`/`slot`  |
-| `shouldForwardProp` | `(prop: string) => boolean` | see below | Decides which props reach the element or component that is rendered  |
-| `target`            | `string`                    | none      | A class of your own that the element always has: see below           |
+| Option              | Type                        | Default   | Effect                                                                                |
+| ------------------- | --------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| `name`              | `string`                    | none      | The component's name. With it, the class is labelled `<name>-<slot>`                  |
+| `slot`              | `string`                    | `root`    | The part of the component this style is for. Used in the label                        |
+| `label`             | `string`                    | none      | The label of the class as it is written; it wins over `name`/`slot`                   |
+| `shouldForwardProp` | `(prop: string) => boolean` | see below | Decides which props reach the element or component that is rendered                   |
+| `target`            | `string`                    | none      | A class of your own that the element always has: see below                            |
+| `mapProps`          | `(props) => props`          | none      | What the component does to its props before it uses them: see [`mapProps`](#mapprops) |
 
 ## Tag shorthands
 
@@ -327,6 +328,43 @@ Wrapping a component that has a base class keeps that base. The wrapper's styles
 - the wrapped component has none (it is all base) and the wrapper's styles start with a function that reads props: the element carries the class of the wrapped component as it is, and the wrapper's styles are the props part. With a label of its own, the wrapper has the base under its label after that class, which stays so that the wrapped component as a selector (`${Paper}`) still matches the element: `<div class="umber-Paper-1 umber-Popover-1 umber-Popover-2">`;
 - the wrapped component has none and the wrapper's styles start with plain objects: the plain objects are added to the base, which is then a new, larger class under the label of the wrapper. The declarations of the wrapped component are written again in it. The other choice, keeping the base of the wrapped component and adding the objects as a second fixed class, would write fewer declarations once, but it would put them in the props part, so that they would be repeated in every distinct props class. A wrapper without any props-dependent style also keeps the single class it always had.
 
+## `mapProps`
+
+`mapProps` is a plain function that the component calls once per render, before anything else, with the props it received (the attributes on Vue). What it returns is the props the component uses from then on: for its function styles, the `style` prop and `className` (`class` on Vue), `as`, the filter and the element. It is for a component whose props are not the ones its styles and its element read: a `slotProps` object that overrides the props of the root, a prop that stands for another.
+
+```tsx
+interface ViewProps extends ComponentProps<'div'> {
+  slotProps?: { root?: ComponentProps<'div'> }
+}
+
+// The props of the slot over the props of the component; the class names join.
+function mergeOverrides(slot: ComponentProps<'div'>, props: ComponentProps<'div'>) {
+  const className = [props.className, slot.className].filter(Boolean).join(' ')
+  return { ...props, ...slot, className: className || undefined }
+}
+
+const View = styled('div', {
+  name: 'View',
+  mapProps: ({ slotProps, ...props }: ViewProps) =>
+    slotProps?.root ? mergeOverrides(slotProps.root, props) : props,
+})<ViewProps>()
+
+// The outer mapProps runs first: it gives the `slotProps` that the one of `View` reads.
+const Panel = styled(View, {
+  mapProps: ({ id, ...props }: ViewProps) => ({
+    ...props,
+    slotProps: { root: { id: `panel-${id}`, className: 'panel' } },
+  }),
+})<ViewProps>()
+```
+
+- It runs first of all, so `as` is read from what it returns: it may set `as` or remove it.
+- `styled(View, { mapProps })` is one component on the web, and it keeps the `mapProps` of `View` and adds its own. The outer one runs first, then the one of `View` on what it returned: the order of a component that wraps `View` and renders it. On React Native the inner styled component is rendered as its own component, which gives the same order.
+- It is pure. On React it calls no hook: the server components build has none. On Vue it calls nothing that reads the component's context (no `inject`, no composable): it runs in the render function, before the component's own calls. It runs on every render, so keep it cheap.
+- Return what it does not change. A prop it leaves out of the result is gone for the component, `children` and `ref` included (`ref` is a prop in React 19).
+- Annotate the parameter with the props of the component. `styled(tag, options)` takes the options before the props type exists, so the result is not checked against the props that the style functions are typed with.
+- A component with no `mapProps` pays nothing for it: one check of a missing function on the web, nothing on React Native.
+
 ## Template strings
 
 The function that `styled(tag, options)` returns can also be used as a tag: the template is CSS text, and it is one style of the component, the same as the equal object. `css` and `keyframes` take the same form (see [Style sheets](style-sheets.md) and [Animations and global styles](animations-and-global-styles.md)), and so does `globalStyles`.
@@ -559,6 +597,7 @@ Use a plain object in `style` for a value that changes now and then (a size from
 
 ## Limits
 
+- The result of `mapProps` is not type-checked against the props of the component: the style functions are typed with the props the component declares, and `mapProps` is typed as any function of any props. A prop that `mapProps` adds and a style function reads is typed by the declared props only.
 - What the template form does not read: an at-rule that is a statement (`@import`, `@charset`) is an error; `/*` inside an unquoted `url(...)` starts a comment (quote the URL); an interpolation is a statement of its own only when it stands alone on its line, so `${card} color: red;` reads `${card} color` as a property name; a value is text, so a number without a unit (`padding: 8`) is written as `8`, where the object `{ padding: 8 }` writes `8px`; a nested selector without `&` (`a:hover { }`) is a descendant of the element.
 - The template form is not offered by `styled` on React Native in this release; `css` and `keyframes` take it there.
 - The parser of the template form is loaded by code that never writes a template: about 1.6 kB gzipped of the core (see [Template strings](#template-strings) for how it was measured). It is not split into a module of its own that loads on first use.

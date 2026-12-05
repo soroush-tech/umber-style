@@ -121,6 +121,17 @@ export interface StyledOptions extends StylerOptions {
    * wraps this one keeps it, and adds its own.
    */
   target?: string
+  /**
+   * Called once per render, before anything else in the component, with the props it received; what it
+   * returns is the props the component uses from then on: for its function styles, `style`, `class`,
+   * `as`, the filter and the element. It is pure and calls nothing that reads the component's context
+   * (no `inject`, no composable): it runs in the render function, before the component's own calls.
+   * It returns what it does not change, `ref` and `children` included. Annotate the parameter with
+   * the component's props: `styled(tag, options)` takes the options before the props type exists, so
+   * the result is not checked against them. `styled(X)` keeps the `mapProps` of `X` and runs its own
+   * first, then `X`'s.
+   */
+  mapProps?: (props: never) => object
 }
 
 /**
@@ -153,6 +164,8 @@ export interface StyledStatics {
   _shouldForwardProp?: (prop: string) => boolean
   /** The `target` classes of the component and of the components it wraps. */
   _target?: string
+  /** The `mapProps` of the component and of the components it wraps, the component's own first. */
+  _mapProps?: (props: never) => object
   /** The component as a selector: `.` and a class that every element of it has. Throws when it has none. */
   toString(): string
 }

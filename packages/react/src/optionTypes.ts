@@ -70,6 +70,16 @@ export interface StyledOptions<_Props = unknown> extends StylerOptions {
    * wraps this one keeps it, and adds its own.
    */
   target?: string
+  /**
+   * Called once per render, before anything else in the component, with the props it received; what it
+   * returns is the props the component uses from then on: for its function styles, `style`, `className`,
+   * `as`, the filter and the element. It is pure and calls no hook (the server components build has
+   * none), and it returns what it does not change, `ref` and `children` included. Annotate the
+   * parameter with the component's props: `styled(tag, options)` takes the options before the props
+   * type exists, so the result is not checked against them. `styled(X)` keeps the `mapProps` of `X`
+   * and runs its own first, then `X`'s.
+   */
+  mapProps?: (props: never) => object
 }
 
 /**

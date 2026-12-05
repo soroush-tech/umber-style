@@ -48,7 +48,7 @@ export function createStyled<T>(engine: Engine<T>, useThemeView: (cache?: Cache)
     (...args: unknown[]) => {
       // Called with styles, or as a tag: a template is one style.
       const styles = readStyleArguments(args)
-      const { baseTag, shouldForward, target, readStyler, statics } = prepareStyled(
+      const { baseTag, shouldForward, target, mapProps, readStyler, statics } = prepareStyled(
         engine,
         tag,
         options,
@@ -60,8 +60,13 @@ export function createStyled<T>(engine: Engine<T>, useThemeView: (cache?: Cache)
       const Styled: StyledComponent = Object.assign(
         (
           _props: Record<string, unknown>,
-          { attrs, slots }: Pick<Parameters<StyledComponent>[1], 'attrs' | 'slots'>
+          { attrs: given, slots }: Pick<Parameters<StyledComponent>[1], 'attrs' | 'slots'>
         ) => {
+          // What the component received, mapped first; everything after reads the mapped attributes.
+          const attrs =
+            mapProps === undefined
+              ? given
+              : (mapProps as (attrs: Record<string, unknown>) => Record<string, unknown>)(given)
           const cache = injectCache()
           const local = cache === undefined ? engine : engine.withCache(cache)
           const own = readStyler(local)

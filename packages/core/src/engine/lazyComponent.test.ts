@@ -127,12 +127,35 @@ describe('createLazyStyled', () => {
     expect(again._styles).toEqual(outer._styles)
   })
 
+  it('gives its mapProps from the definition, composed with the one of a component it wraps, outer first, and makes nothing', () => {
+    const make = vi.fn(() => () => 1)
+    const outer = (props: { n: string }) => ({ n: `${props.n}o` })
+    const inner = (props: { n: string }) => ({ n: `${props.n}i` })
+    const base = createLazyStyled(make, define('div', { mapProps: inner })) as unknown as Record<
+      string,
+      unknown
+    >
+    expect(base._mapProps).toBe(inner)
+    const wrapped = createLazyStyled(make, define(base, { mapProps: outer })) as unknown as Record<
+      string,
+      unknown
+    >
+    expect((wrapped._mapProps as (props: { n: string }) => object)({ n: '' })).toEqual({ n: 'oi' })
+    const same = createLazyStyled(make, define(base)) as unknown as Record<string, unknown>
+    expect(same._mapProps).toBe(inner)
+    expect(make).not.toHaveBeenCalled()
+  })
+
   it('has no target, filter or label when it was given none, and reads a template as one style', () => {
     const styled = createLazyStyled(
       () => () => 1,
       define('p', undefined, Object.assign(['color: red;'], { raw: ['color: red;'] }))
     ) as unknown as Record<string, unknown>
-    expect([styled._target, styled._shouldForwardProp]).toEqual([undefined, undefined])
+    expect([styled._target, styled._shouldForwardProp, styled._mapProps]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
     expect(styled._styles).toHaveLength(1)
   })
 

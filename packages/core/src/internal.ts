@@ -58,6 +58,7 @@ export {
   isSameConfiguration,
   isStyledTag,
   type LazyFunction,
+  type MapProps,
   type MediaQueryOptions,
   pickServerTheme,
   prepareStyled,

@@ -29,6 +29,8 @@ export interface StyledStatics {
   _shouldForwardProp?: (prop: string) => boolean
   /** The `target` classes of the component and of the components it wraps. */
   _target?: string
+  /** The `mapProps` of the component and of the components it wraps, the component's own first. */
+  _mapProps?: (props: never) => object
   /** The component as a selector: `.` and a class that every element of it has. Throws when it has none. */
   toString(): string
 }

@@ -97,6 +97,16 @@ export interface AnimatedDriver {
 export interface StyledOptions extends StylerOptions {
   /** Whether a prop is forwarded. Default: every prop but `as`, `theme` and `style`. */
   shouldForwardProp?: (prop: string) => boolean
+  /**
+   * Called once per render, before anything else in the component, with the props it received; what it
+   * returns is the props the component uses from then on: for its function styles, `style`, `as`,
+   * the filter and the element. It is pure and calls no hook (it runs before the component's own), and
+   * it returns what it does not change, `ref` and `children` included. Annotate the parameter with the
+   * component's props: `styled(tag, options)` takes the options before the props type exists, so the
+   * result is not checked against them. `styled(Inner)` over a styled component runs its own `mapProps`
+   * first, then the inner one's, as the inner component renders.
+   */
+  mapProps?: (props: never) => object
 }
 
 /**

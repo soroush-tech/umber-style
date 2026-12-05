@@ -18,7 +18,8 @@ is the only importer.
 ```mermaid
 flowchart TD
   def["styled(tag, options)(...styles)"] --> st["styler = engine.createStyler(options, styles, styles of the wrapped component)"]
-  render["render of the component"] --> cache["injectCache"]
+  render["render of the component"] --> map["attrs = mapProps(attrs), when there is one"]
+  map --> cache["injectCache"]
   cache --> loc{"CacheProvider above?"}
   loc -->|"no"| s1["the engine's styler"]
   loc -->|"yes"| s2["styler of the engine over that cache, made once for each engine"]
@@ -42,12 +43,16 @@ flowchart TD
 ## The data
 
 A styled component is a function with static members (`StyledStatics`): `_styles` (every style, those of a
-wrapped component first), `_tag`, `_shouldForwardProp`, `_target` and `toString`, the component as a
+wrapped component first), `_tag`, `_shouldForwardProp`, `_target`, `_mapProps` and `toString`, the component as a
 selector (`${Button}:hover &`). Styling a styled component again flattens into one element: the inner
 component's tag and styles are used, not nested.
 
 ## What it guarantees
 
+- `mapProps` runs first in the render, on the attributes the component received, and everything after it (the
+  `style` and `class` attributes, the function styles, `as`, the filter, the forwarded attributes) reads what it
+  returned. It composes with the one of a wrapped component, the component's own first, once, when it is
+  defined; with none a render does one check of an undefined constant.
 - Everything in the `style` attribute (entries and plain objects) joins the one class, after the styles; no
   `style` attribute is ever rendered. A string in `style` is an error (the comment in the code says so; the
   check is in the core's `flattenStyle`, which this file does not show).
