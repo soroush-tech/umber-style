@@ -1,6 +1,6 @@
 ---
 name: commit
-description: 'How to write a git commit in this repository - a one-line Conventional Commits subject that says what is true after the commit and ends with its GitHub issue (`- #N`, or `- close #N` for the commit that completes it), signed, with no AI attribution. Use when committing work here.'
+description: 'How to write a git commit in this repository - a one-line Conventional Commits subject that says what is true after the commit and ends with its GitHub issue (`- #N`, or `- close #N` for the commit that completes it), signed, with no AI attribution and no person named as the one who decided. Use when committing work here.'
 metadata:
   internal: true
 ---
@@ -64,6 +64,15 @@ docs: the pages follow the new packages and the theme on :root, with a page for 
 
 No `Co-Authored-By` trailer, no "Generated with" line, no mention of an AI tool, in a commit, a
 pull request or an issue.
+
+No person named as the one who decided, either: never "decided by the owner", "the owner chose",
+"moved by the owner", in a commit, a pull request, an issue, a comment or a release note. Write the
+decision, its date and its reason:
+
+```text
+x  Decided by the owner (2026-12-05, "being safe is better than being sorry").
+ok Decided 2026-12-05: exact pins, so one copy of the core is always installed.
+```
 
 ## Mechanics
 
