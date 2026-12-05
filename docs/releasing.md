@@ -99,7 +99,7 @@ If a broken version went out, it cannot be overwritten: bump, publish again, the
 - Every entry and subpath loads with `import` and with `require`, and both give the same names: `@umber-style/cache`, `@umber-style/server/create-instance`, `@umber-style/css/create-instance`, `@umber-style/styled` and the three subpaths of `@umber-style/is-prop-valid` give `default` and the same function by name (`createCache`, `createInstance`, `styled`, `isPropValid`).
 - A CommonJS file that loads each of those entries as a bundler's Node interop does (the default is the whole `module.exports`) gets an object as the default, not the function, and gets the function by its name and calls it; TypeScript compiles a CommonJS file that imports them by name.
 - Each prop filter answers for its platform (`tabIndex`, `tabindex`, `testID` true, `variant` false), and `@umber-style/is-prop-valid` alone does not resolve.
-- The `react-server` condition gives the server build of the React binding (`useTheme` and `readTheme`, no `ThemeContext`), and under the `react-native` condition `umber-style/react` is the React Native binding.
+- The `react-server` condition gives the server build of the React binding (`useTheme` and `readTheme`, no `ThemeContext`), and under the `react-native` condition `umber-style/react-hybrid` is the React Native binding.
 - The bindings and the umbrella share one copy of `@umber-style/core`, and only one is installed.
 - `@umber-style/css` makes a class whose rule is in its cache, and its `create-instance` makes a class with its own key.
 - The default style configured with the plugin of `@umber-style/rtl` writes both directions of a class under `:where(:dir())`, with the fallback rule for a browser without it.

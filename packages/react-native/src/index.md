@@ -3,7 +3,7 @@
 ## What it does
 
 The entry of `@umber-style/react-native`. It makes the default style once, exports its members by name
-(`configure`, `styled`, `StyleSheet`, `useStyle`, `withStyle`, `ThemeProvider`, `useTheme`, `withTheme`, `css`, `when`, `whenScheme`, and
+(`configure`, `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `withStyle`, `ThemeProvider`, `useTheme`, `withTheme`, `css`, `when`, `whenScheme`, and
 the rest), exports `Direction` (a `View` with the style of a direction, `styled/Direction.ts`, with the type `DirectionProps`; the context it provides, `DirectionContext`, is not exported), and re-exports `at` and `state` (with the types `StateName` and `StateKey`, and `Register`) `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme (`variable`, `fallback`, `val`, `asIs`) from the core, `createCache` of `@umber-style/cache` (the one function the cache package, the other bindings and the umbrella name), `CacheProvider`, `createStyle`, the calc helpers, `alpha`, and
 the types.
 

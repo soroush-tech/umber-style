@@ -4,7 +4,7 @@ Build: server (`../style/createStyle.server.ts` gives each style one).
 
 ## What it does
 
-`createServerStyleValue(cache)` makes `useStyleValue(initial, unit?)` for server components: it returns
+`createServerStyleValue(cache)` makes `useStyleValue(initial, unit?)` for server components (`initial` a number or a percentage as text, as in the client build): it returns
 `[value, setValue]` with the shape of the client build, where `value` is a value of the core whose variable
 is `--<prefix>-value-server`, which nothing declares, so its fallback, the first number, is what a style
 reads. `setValue` changes what `get()` returns, and warns once in development.

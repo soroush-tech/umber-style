@@ -67,6 +67,7 @@ The components receive these `style` props:
 | Object styles                    | Registered once with the platform `StyleSheet`, when the component is made; one with media query keys, once for each set of matching queries                                                                                                                                                                                                                                                             |
 | `StyleSheet`                     | The platform's `StyleSheet`, with a `create` that resolves a function of the theme and registers the styles                                                                                                                                                                                                                                                                                              |
 | `StyleSheet.create(object)`      | The registered styles themselves, usable at once, with no hook and no theme. Registered with the platform once, when the first key is read. A `when()`, `whenScheme()` or `@media` key is dropped: use a function, which is resolved against the providers and the window                                                                                                                                |
+| `useStyleValue(initial)`         | `[value, setValue]`: the library's shared value for a number or a percentage, and its setter, which renders nothing. Needs the animated entry. See [A value that changes without a render](#a-value-that-changes-without-a-render)                                                                                                                                                                       |
 | `useStyle(sheet)`                | Returns style objects. Sheets made from a function are registered once for each theme object and each set of matching media queries; an object sheet is returned as it is                                                                                                                                                                                                                                |
 | Styles before the first function | Each plain object of `styled` is registered once with the platform when the component is made, and the functions run on each render: the split that the web makes into a base class already holds here, so there is nothing to change                                                                                                                                                                    |
 | `apply(...entries)`              | Returns `{ style: [...] }`: the entries that are not falsy                                                                                                                                                                                                                                                                                                                                               |
@@ -370,7 +371,7 @@ const { styled, keyframes } = createStyle(theme, { animated })
 
 It is a value given to a call, never an import done for its side effect: a bundler drops an import whose value is not used from a package marked `"sideEffects": false`.
 
-One style module for both platforms passes it through a file the bundler picks for each platform. The shared `createStyle` and `configure` of `umber-style/react` take `animated`, and the web accepts it and ignores it, so the module type-checks once. From the example app this was checked in (`host.native.tsx` is Metro's pick on iOS and Android, `host.tsx` on the web):
+One style module for both platforms passes it through a file the bundler picks for each platform. The shared `createStyle` and `configure` of `umber-style/react-hybrid` take `animated`, and the web accepts it and ignores it, so the module type-checks once. From the example app this was checked in (`host.native.tsx` is Metro's pick on iOS and Android, `host.tsx` on the web):
 
 ```tsx
 // host.native.tsx
@@ -381,7 +382,7 @@ export const styleOptions = { animated }
 export const styleOptions = { prefix: 'umber' }
 
 // style.ts
-import { createStyle } from 'umber-style/react'
+import { createStyle } from 'umber-style/react-hybrid'
 import { styleOptions } from './host'
 export const { styled, ThemeProvider, keyframes } = createStyle(lightTheme, styleOptions)
 ```
@@ -508,6 +509,51 @@ Once for each distinct message, with the component's name, in development only:
 - a property in a step that the library does not animate: `Pulse: "boxSizing" in the step "100%" is not animated by the animation library on React Native; it is dropped from the step.`, and an animation key other than `animationTimingFunction` in a step;
 - a function style that starts an animation in a component whose object styles name none (see [Which components are wrapped](#which-components-are-wrapped)).
 
+## A value that changes without a render
+
+A value that changes many times a second (a slider's thumb, a progress bar, a scroll position) is a shared value of react-native-reanimated: the library applies it to the view on the UI thread, and nothing renders. `useStyleValue` is the name the web bindings have for this, in the same form: `const [left, setLeft] = useStyleValue('10%')`, `{ left }` in a style, `setLeft('40%')`, `left.get()` ([Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), made over the library's own value. It needs the animated entry ([Turning it on](#turning-it-on)) and throws without it. From `packages/react-native/src/styleValue.types.test.tsx`:
+
+```tsx
+const style = createStyle({}, { animated })
+const Thumb = style.styled(Pressable)({ position: 'absolute', width: 24, height: 24 })
+
+function Slider() {
+  const [left, setLeft] = style.useStyleValue(10)
+  // Arithmetic is the library's: a derived value follows `left` on the UI thread.
+  const top = useDerivedValue(() => left.value * 2)
+  return (
+    <Thumb
+      testID="thumb"
+      onPressIn={() => setLeft(withTiming(40))}
+      onPressOut={() => setLeft((previous) => previous + 5)}
+      style={{ left, top, transform: [{ translateX: left }] }}
+    />
+  )
+}
+```
+
+`useStyleValue(initial)` takes a finite number or a percentage (`useStyleValue('50%')`) and returns `[value, setValue]`. There is no unit argument. Anything else is a `TypeError`.
+
+- `value` is the library's shared value (the type `NativeStyleValue<number>` has its shape, so that `SharedValue<number>` and it are assignable both ways). Put it in the `style` prop of a styled component, at a top-level key or as a value in an item of `transform`.
+- `setValue` is that value's own `set`, the same function in every render. It takes a value, a function of the previous value, or an animation: `setLeft(withTiming(40))`. Calling it renders nothing; the test sets it 300 times and the component renders once.
+
+A styled component whose `style` prop holds a shared value renders the animated form of its component, for that render. The check is made on each render, not when the component is made: it looks through lists, the top-level keys of an object and the items of `transform`, and finds a shared value by its flag, never by reading its number. A component given a value in one render and none in the next mounts its element again when it switches. A `Pressable` given one gets a list `style`, as one that animates does.
+
+### Differences from `useState`
+
+- The setter renders nothing. What reads the number in JavaScript reads `left.get()` or `left.value`, in an event handler or a worklet, never while rendering (the library warns about a read during a render); nothing that rendered from it renders again.
+- `left` is not a number. `left + 1` is a type error, and the helpers `add`, `subtract`, `multiply`, `divide` and `negate` throw for it. Arithmetic on a shared value is the library's `useDerivedValue`, whose result goes in `style` as the example shows.
+
+### Limits
+
+- Numbers and percentages only: a colour is not a case.
+- Only the `style` prop is looked through: a function `style` (a `Pressable`'s) and a sheet entry (`StyleSheet.create`, `useStyle`) that hold a shared value are not seen, and the component is not wrapped for them.
+- The result of the library's `useAnimatedStyle` is not detected as a value. Give a value derived with `useDerivedValue`, or use `styled(Animated.View)`.
+- A `Pressable` whose styles name `pressed` and that is given a shared value does not track the press: its `style` is a list for that render.
+- Without the animated entry, a shared value in `style` is left as it is, with no warning and no wrapping: it is the library's own, so give the style to a component the library animates.
+- `umber-style/react-hybrid` has `useStyleValue` in its common form only (a number or a percentage, `{ left }`, `get()` and the setter): see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid). The extras here (`.value`, `withTiming`, `useDerivedValue`) are for `umber-style/react-native` and `@umber-style/react-native`. It needs the animated entry also when it is called through `umber-style/react-hybrid`, and throws without it (`packages/umber-style/src/sharedStyleValue.test.tsx` runs one source on both platforms).
+- Run against the library's official mock, in a test; a device did not run it.
+
 ## Handles of a sheet of the theme
 
 A styled component takes a handle of a sheet made from a function of the theme in `style`, as on the web ([Style sheets](style-sheets.md#a-sheet-of-the-theme-without-a-hook)). From `packages/react-native/src/theme/themedStyle.test.tsx`:
@@ -591,7 +637,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 
 ## One source for both platforms
 
-`umber-style/react` is the same API, typed for both platforms, and resolves to this binding under the `react-native` export condition: see [Style sheets and the style prop](style-sheets.md).
+`umber-style/react-hybrid` is the same API, typed for both platforms, and resolves to this binding under the `react-native` export condition: see [Style sheets and the style prop](style-sheets.md).
 
 `CacheProvider` exists so that one source compiles for both platforms: it renders its children, and its `value` is not read.
 
@@ -604,6 +650,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 | `createStyle(theme, options?)`                             | A new style for one theme, with its own engine: returns everything below                                  |
 | `configure(options)`, `createDefaultStyle()`               | The options, plugins and `serverTheme` of the default style, once for the program                         |
 | `styled`, `StyleSheet`, `useStyle`, `apply`, `css`         | Styling a component, sheets and putting entries on a component                                            |
+| `useStyleValue`, `NativeStyleValue`                        | A shared value for `style` and its setter, with no render; needs the animated entry                       |
 | `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass` | The theme, with the real values                                                                           |
 | `withTheme`, `withStyle`, `useMediaQuery`                  | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean         |
 | `Direction`, `CacheProvider`                               | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms |
@@ -617,7 +664,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 
 ## Limits
 
-- `useStyleValue` of the web bindings is not exported here: React Native has no CSS variable, and its form on the platform waits for the animations of the platform (a later task). See [Writing styles](writing-styles.md#a-value-that-changes-without-a-render).
+- `useStyleValue` is the library's shared value and needs the animated entry; its own limits are in [A value that changes without a render](#a-value-that-changes-without-a-render).
 
 <!-- readme:react-native-limits start -->
 

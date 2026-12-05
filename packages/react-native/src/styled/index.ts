@@ -1,4 +1,5 @@
 export { Direction, type DirectionProps } from './Direction'
+export { createUseStyleValue } from './liveStyle'
 export { assertNativeTag, createStyled } from './styled'
 export {
   collectKeys,

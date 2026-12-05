@@ -1,4 +1,4 @@
-// The type tests of the providers in `umber-style/react`: `pnpm typecheck` compiles this file with and
+// The type tests of the providers in `umber-style/react-hybrid`: `pnpm typecheck` compiles this file with and
 // without the `react-native` export condition (tsconfig.json and tsconfig.native.json), so one source of
 // a nested provider with portal content compiles for both. The server build has none of these names
 // (no context, no portal), so tsconfig.server.json leaves this file out.
@@ -12,7 +12,7 @@ import {
   ThemeContext,
   ThemeScope,
   useThemeClass,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 
 interface HostProps {
   id?: string

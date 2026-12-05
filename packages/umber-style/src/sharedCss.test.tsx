@@ -1,9 +1,9 @@
-// `css()` of `umber-style/react`: one style made once and passed around, on both platforms. `pnpm
+// `css()` of `umber-style/react-hybrid`: one style made once and passed around, on both platforms. `pnpm
 // typecheck` compiles this file with and without the `react-native` export condition, and both must pass.
 import { render } from '@testing-library/react'
 import { isSheetEntry } from '@umber-style/core'
 import { expectTypeOf } from 'vitest'
-import { apply, css, styled, type SharedEntry } from 'umber-style/react'
+import { apply, css, styled, type SharedEntry } from 'umber-style/react-hybrid'
 import * as native from './react-native'
 
 /** What `css` throws for a function, as an argument or as an interpolation: the message of every binding. */

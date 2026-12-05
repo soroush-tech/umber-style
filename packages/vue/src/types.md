@@ -6,7 +6,7 @@ Types only: the public types of the Vue binding. The main one is `Style<T>`, wha
 `bindEngine` return. It also holds `Theme` (the default style's theme, augmentable), the options
 (`StyleOptions`, `StyledOptions`, `FilteringStyledOptions`), the `styled` types (`Styled`, `StyledFactory`,
 `StyledTags`, `StyledComponent`, `StyledStatics`, `CreateStyled`), the style props (`StyleProp`,
-`SheetStyleProp`), `CssFunction`, `Sheet`, and the props of
+`SheetStyleProp`), `CssFunction`, `Sheet`, `StyleValueRef` (what `useStyleValue` gives: a ref-shaped value, also of a percentage), and the props of
 `ThemeProvider` and `Global`. It re-exports many style types of the core, `StateName` and `StateKey` of the state keys among them.
 
 ## Why it exists
@@ -32,8 +32,14 @@ flowchart TD
 
 - `Theme` extends the core's `Theme`, so it has the shape of the themes an app registers in `Register`, re-exported from the core (`types.md` of the core). It has an optional `_theme?: never` member only so it is not empty. An
   app augments `@umber-style/vue` for Vue alone, or `@umber-style/core` for a theme every binding shares.
-- `StyledFactory<T>` has three call forms in a fixed order: a function style, a template, then styles
-  (styles last, so a mistake in a style object is reported against a style).
+- `StyledFactory<T>` has four call forms in a fixed order: a function style, a template whose functions
+  type the attributes they name, a template with a styled component in it (a selector), then styles
+  (styles last, so a mistake in a style object is reported against a style). The first, second and last
+  take a type argument `P`, inferred from the annotation of a function style: the attributes a function
+  reads are `Record<string, unknown>` with `P` over them, through a private mapped type (`OwnStyleProps`)
+  that makes `theme` `unknown`, so an annotation of `theme` is checked against `ThemeRefs<T>`. The
+  component is untyped either way (#117). A styled component is a function too, so the first template form
+  takes no component selector: its parameter would be inferred as the props of the style.
 - `PropsOf<C>` is the props of an intrinsic element, of a component with `$props`, or of a functional
   component.
 - `Style<T>.useStyle` has three overloads: an object sheet returns itself, a sheet made from a function

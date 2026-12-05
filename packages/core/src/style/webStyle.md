@@ -28,6 +28,7 @@ flowchart TD
   isprop --> extra{"color or time property?"}
   extra -->|color| alphac["also AlphaColor"]
   extra -->|time| numt["also a number of milliseconds"]
+  isprop --> live["every property: also a value of useStyleValue"]
   isprop -->|no| other["OtherKey"]
   other --> strict2{"isStrict?"}
   strict2 -->|no| any["any string key"]
@@ -62,6 +63,8 @@ list (fallbacks tried in order), `null`, `undefined` or `false`.
 - A color property takes `AlphaColor`; a time property takes a number, but the `transition` and `animation`
   shorthands do not (`take a number of milliseconds for a duration or a delay, not for the transition
   shorthand`).
+- Every property, and a custom property, takes a value of `useStyleValue` (a `LiveValue`), also in strict mode: it is
+  written as the reference to its variable (`declarations.ts`), whatever the property.
 - A computed key (of type `string`) is rejected by the strict form and accepted through `at()`.
 
 ## Limits

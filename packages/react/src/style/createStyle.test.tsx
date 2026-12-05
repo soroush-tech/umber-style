@@ -128,8 +128,9 @@ describe('styled', () => {
 
   it('forwards the attributes of HTML to a tag, but not `as`, `theme` or a prop of its own', () => {
     const { styled } = setup()
-    const Box = styled('div')<{ tone?: string; theme?: object }>({ color: 'red' })
-    const { container } = render(<Box tone="big" theme={{}} data-x="1" id="a" />)
+    const Box = styled('div')<{ tone?: string }>({ color: 'red' })
+    // `theme` is not a prop of the component: an element given one through a spread still drops it.
+    const { container } = render(<Box tone="big" {...{ theme: {} }} data-x="1" id="a" />)
     const element = container.firstElementChild as HTMLElement
     expect(element.getAttributeNames().sort()).toEqual(['class', 'data-x', 'id'])
   })

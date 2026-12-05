@@ -4,7 +4,7 @@ Build: both (types only; it has no runtime code).
 
 ## What it does
 
-Declares the shape of a whole style, what `createStyle` returns: `Style` (what every platform has), `WebStyle` (the client build), `ServerStyle` (the server build) and `StyleValueSetter`, and the types of the wrappers `withTheme` and `withStyle` make: `WrappedComponent` and `StyleWrapper`. `types.ts` re-exports all of them.
+Declares the shape of a whole style, what `createStyle` returns: `Style` (what every platform has), `WebStyle` (the client build), `ServerStyle` (the server build), `StyleValueSetter` and `StyleValueHook` (the setter and the overloads of `useStyleValue`: a number with a unit, or a percentage as text, whose setter also takes `'40%'`), and the types of the wrappers `withTheme` and `withStyle` make: `WrappedComponent` and `StyleWrapper`. `types.ts` re-exports all of them.
 
 `Style<T, E>` types what a web style function sees as `ThemeRefs<T>` (`@umber-style/core`, `themeRefs.md`): `styled`, `StyleSheet.create` given a function, `keyframes`, `globalStyles` and `Global`. `useTheme`, `withTheme`, `ThemeProvider`, `ThemeContext`, `themeClass` and `when` keep the real `T`, because JavaScript that reads them needs the numbers and names. The private alias `View<T>` is `NoInfer<ThemeRefs<T>>`: the theme is kept out of the inference of the names of a sheet, which otherwise walks the whole theme for each call (#11).
 

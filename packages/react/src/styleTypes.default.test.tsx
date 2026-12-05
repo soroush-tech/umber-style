@@ -14,13 +14,7 @@ import type {
 } from 'react'
 import { expectTypeOf } from 'vitest'
 import { createStyle } from './style/createStyle'
-import type {
-  CreateStyled,
-  CreateStyledComponent,
-  PropsOf,
-  StyleProp,
-  StyledOptions,
-} from './index'
+import type { CreateStyledComponent, PropsOf, StyleProp, StyledOptions } from './index'
 
 interface AppTheme {
   space: string[]
@@ -51,7 +45,7 @@ interface AppStyled {
   ): CreateStyledComponent<{ theme?: AppTheme; as?: ElementType }, JSX.IntrinsicElements[Tag]>
 }
 
-const styled = style.styled as CreateStyled<AppTheme> as unknown as AppStyled
+const styled = style.styled as unknown as AppStyled
 
 /** The rules written so far, as one text. */
 const readRules = () => sheet.rules.join('')

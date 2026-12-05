@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/core",
-  "version": "0.11.3",
+  "version": "0.12.0",
   "description": "The UmberStyle engine: theme tokens as CSS variables, a class cache and theme classes. It knows no framework.",
   "keywords": [
     "styling",

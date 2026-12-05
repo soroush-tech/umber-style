@@ -1,6 +1,6 @@
 import { createApp, createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { createCache, createDomSheet } from '@umber-style/core'
+import { createCache, createDomSheet, type LivePercent } from '@umber-style/core'
 import { CacheProvider } from './CacheProvider'
 import { createStyle } from './createStyle'
 import type { StyleValueRef } from './types'
@@ -98,5 +98,36 @@ describe('useStyleValue in Vue', () => {
     expect(String(seen.left)).toBe(serverValue)
     expect(Object.values(readDeclared('wd'))).toEqual(['10%'])
     warn.mockRestore()
+  })
+})
+
+describe('useStyleValue in Vue, straight in a style and with a percentage', () => {
+  it('writes the value given as a property value as its reference, and reads the unit from a percentage', () => {
+    const style = createStyle({}, { prefix: 'wp' })
+    const Thumb = style.styled('div', { name: 'Thumb' })({ position: 'absolute' })
+    const seen = { left: undefined as unknown as StyleValueRef<LivePercent> }
+    const Slider = defineComponent({
+      setup() {
+        const left = style.useStyleValue('10%')
+        seen.left = left
+        return () => h(Thumb, { 'data-testid': 'thumb', style: { left } })
+      },
+    })
+    const { container } = mount(Slider)
+    const { left } = seen
+    expect(left.get()).toBe('10%')
+    expect(left.value).toBe('10%')
+    const css = [...document.head.querySelectorAll('style')].map((tag) => tag.textContent).join('')
+    expect(css).toMatch(/left:var\(--wp-value-\w+, 10%\)/)
+    const className = (container.firstElementChild as HTMLElement).className
+    left.value = '40%'
+    expect(Object.values(readDeclared('wp'))).toEqual(['40%'])
+    left.value = 25
+    expect(Object.values(readDeclared('wp'))).toEqual(['25%'])
+    expect(left.get()).toBe('25%')
+    expect((container.firstElementChild as HTMLElement).className).toBe(className)
+    expect(() => {
+      left.value = '40px' as LivePercent
+    }).toThrow(TypeError)
   })
 })

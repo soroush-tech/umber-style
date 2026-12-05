@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, useId } from 'vue'
-import { type Cache } from '@umber-style/core'
+import { type Cache, type LivePercent } from '@umber-style/core'
 import {
   createLiveValue,
   declareLiveValue,
@@ -18,7 +18,9 @@ import type { StyleValueRef } from './types'
  * place, and renders nothing: the value is not reactive.
  */
 export function createUseStyleValue(readCache: () => Cache) {
-  return function useStyleValue(initial: number, unit?: string): StyleValueRef {
+  function useStyleValue(initial: number, unit?: string): StyleValueRef
+  function useStyleValue(initial: LivePercent): StyleValueRef<LivePercent>
+  function useStyleValue(initial: number | LivePercent, unit?: string) {
     const cache = injectCache() ?? readCache()
     const value = createLiveValue(
       `--${cache.prefix}-value-${hashString(useId() as string)}`,
@@ -33,13 +35,14 @@ export function createUseStyleValue(readCache: () => Cache) {
       ;(rule as LiveRule).remove()
       rule = undefined
     })
-    // The shape of a ref: `value` reads the number and sets it.
+    // The shape of a ref: `value` reads what the value holds and sets it.
     return Object.defineProperty(value, 'value', {
       get: () => value.get(),
-      set: (next: number) => {
+      set: (next: number | LivePercent) => {
         const text = writeLiveValue(value, next)
         rule?.set(text)
       },
-    }) as StyleValueRef
+    })
   }
+  return useStyleValue
 }

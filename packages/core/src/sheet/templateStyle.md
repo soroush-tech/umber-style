@@ -41,7 +41,7 @@ flowchart TD
   bld --> nd{"node is"}
   nd -->|"index of a hole"| inc["include: object, entry, list or text merged in"]
   nd -->|"block"| blk["put(prelude, build(body))"]
-  nd -->|declaration| decl["put(key, value): a repeat becomes a fallback list"]
+  nd -->|declaration| decl["put(key, value): a repeat becomes a fallback list; a block repeated stays where it was"]
 ```
 
 A statement is a declaration (it has a `:`), a block (it ends in `{`) or an interpolation alone between

@@ -35,6 +35,7 @@ export type {
   GlobalStyleObject,
   GlobalStyles,
   KeyframesSteps,
+  LivePercent,
   LiveValue,
   NestedKey,
   SchemeKey,

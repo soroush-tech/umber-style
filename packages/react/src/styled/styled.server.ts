@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ElementType } from 'react'
-import { isDevelopment, type Engine } from '@umber-style/core'
+import { isDevelopment, type Engine, type ThemeRefs } from '@umber-style/core'
 import { EMPTY_THEME, readStyleArguments, withTagShorthands } from '@umber-style/core/internal'
 import {
   type StyleSender,
@@ -28,7 +28,7 @@ export function createStyled<T>(
   readTheme: () => T,
   readNonce: () => RequestNonce,
   sendStyles: StyleSender
-): Styled<T> {
+): Styled<NoInfer<ThemeRefs<T>>> {
   const styled =
     (tag: ElementType, options: StyledOptions = {}) =>
     (...args: unknown[]) => {
@@ -66,5 +66,5 @@ export function createStyled<T>(
 
       return Object.assign(Styled, statics)
     }
-  return withTagShorthands(styled) as unknown as Styled<T>
+  return withTagShorthands(styled) as unknown as Styled<NoInfer<ThemeRefs<T>>>
 }

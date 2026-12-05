@@ -1,5 +1,5 @@
 // readme start
-import { createStyle } from 'umber-style/react'
+import { createStyle } from 'umber-style/react-hybrid'
 import { renderToString } from 'react-dom/server'
 
 // The elements come from a module that each platform resolves on its own: tags on the web, and on

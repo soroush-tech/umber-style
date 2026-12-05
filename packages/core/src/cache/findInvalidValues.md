@@ -24,8 +24,8 @@ flowchart TD
   entries --> skip{"key is label or native, or value is null, undefined or false?"}
   skip -->|yes| next["skip it"]
   skip -->|no| list{"value is a list?"}
-  list -->|yes| items["each item: an object that is not alpha() is 'an object in a list of values', else its kind"]
-  list -->|no| obj{"value is an object that is not an alpha() result?"}
+  list -->|yes| items["each item: an object that is not alpha() or a live value is 'an object in a list of values', else its kind"]
+  list -->|no| obj{"value is an object that is not an alpha() result, a marked value or a live value?"}
   obj -->|yes| nested["a nested rule: go through its entries"]
   obj -->|no| kind["describeKind"]
   kind --> bad{"true, a function, or a non-finite number?"}
@@ -47,7 +47,7 @@ as `true`, `a function`, `NaN` or `an object in a list of values`. A scheme prob
 - It only reports kinds that are never valid for any property. A word such as `light` is not reported:
   whether a property takes a word is the browser's to say (`findUnsupportedDeclarations`).
 - `label` and `native` keys, and empty values (`null`, `undefined`, `false`), are never reported.
-- An `alpha()` result is a valid value, as a single value and as a list item.
+- An `alpha()` result and a value of `useStyleValue` are valid values, as a single value and as a list item.
 - It never throws and never changes the style.
 
 ## Decisions

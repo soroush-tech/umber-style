@@ -2,7 +2,7 @@
 
 ## What it does
 
-Declares the types of `umber-style/react` for the compiler under the `react-server` condition. It
+Declares the types of `umber-style/react-hybrid` for the compiler under the `react-server` condition. It
 re-exports `sharedCommon.ts`, adds `SharedServerStyle<T>` (the common styling plus `readTheme()`), and
 declares `readTheme`, `createStyle` and `createDefaultStyle` for server components. It has types and
 declarations only; it is never loaded.
@@ -30,6 +30,7 @@ flowchart TD
 
 - A shared source that type-checks here uses only what exists in a server component.
 - `readTheme` and `useTheme` have the same type `() => T`.
+- `useStyleValue` is in the shared declarations (`sharedCommon.ts`) of this build too: in server components it is a fixed value whose setter warns, typed as on the client.
 - No code is emitted: the file holds `declare` statements and types.
 
 ## Decisions

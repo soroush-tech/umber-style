@@ -1,4 +1,4 @@
-// The type tests of the sheets of `umber-style/react`: an object sheet is its entries, a sheet made from a
+// The type tests of the sheets of `umber-style/react-hybrid`: an object sheet is its entries, a sheet made from a
 // function of the theme is for `useStyle`. `pnpm typecheck` compiles this file with and without the
 // `react-native` export condition, and both must pass.
 import { expectTypeOf } from 'vitest'
@@ -10,7 +10,7 @@ import {
   type SharedEntry,
   type SharedStyleObject,
   type ThemedEntry,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 
 const Host = (props: { id?: string }) => <i id={props.id} />
 

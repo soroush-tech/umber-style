@@ -7,7 +7,8 @@ Build: server (components build: no hook, no context). The client counterpart is
 `createStyled(engine, readTheme, readNonce, sendStyles)` makes `styled` for server components. The component
 it returns resolves its class from its props with `prepareStyled`, and renders the style of that class
 (`sendStyles` of the texts of `collectStyleTexts`, with the nonce of the request) followed by the element.
-A function style reads the view of `readTheme()`.
+A function style reads the view of `readTheme()`; `styled` is typed `Styled<NoInfer<ThemeRefs<T>>>`, as in the
+client build (#117).
 
 ## Why it exists
 

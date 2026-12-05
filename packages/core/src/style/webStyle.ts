@@ -1,5 +1,9 @@
 import type * as CSS from 'csstype'
+import type { LivePercent, LiveValue } from '../theme'
 import type { AlphaColor } from './alpha'
+
+/** A value of `useStyleValue`, which holds a number or a percentage. */
+type AnyLiveValue = LiveValue<number | LivePercent>
 
 /** A property's value: what the CSS typings allow, or a list of those (fallbacks, tried in order), or nothing. */
 type WebValue<V> = V | readonly V[] | null | undefined | false
@@ -98,8 +102,8 @@ type IsStrict = StyleTypeOptions extends { isStrict: true } ? true : false
  * also takes a reference to a token, `var(--name)`, which is what a theme token is in a style function.
  */
 type PropertyValue<K extends keyof CssProperties> = IsStrict extends true
-  ? WebValue<KnownValue<K> | `var(--${string})`>
-  : WebValue<KnownValue<K> | (string & {}) | number>
+  ? WebValue<KnownValue<K> | `var(--${string})` | AnyLiveValue>
+  : WebValue<KnownValue<K> | (string & {}) | number | AnyLiveValue>
 
 /**
  * Every CSS property, by its camelCase name, with its value type; a color property also takes `alpha()`,
@@ -114,7 +118,7 @@ export type WebProperties = {
 export type WebNested = WebStyleObject | null | undefined | false
 
 /** What a custom property holds. */
-type CustomValue = string | number | AlphaColor | null | undefined | false
+type CustomValue = string | number | AlphaColor | AnyLiveValue | null | undefined | false
 
 /**
  * The keys of a web style that are not properties. With `isStrict`: a custom property (`--name`), a
@@ -130,7 +134,7 @@ type OtherValue<K> = IsStrict extends true
   ? K extends `--${string}`
     ? CustomValue
     : WebNested
-  : WebNested | WebValue<string | number | AlphaColor>
+  : WebNested | WebValue<string | number | AlphaColor | AnyLiveValue>
 
 /**
  * A style for the web: any CSS property, a custom property (`--name`), `label`, and nested styles under

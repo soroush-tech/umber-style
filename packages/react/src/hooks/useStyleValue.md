@@ -4,10 +4,13 @@ Build: client (the server components build has `useStyleValue.server.ts`).
 
 ## What it does
 
-`createUseStyleValue(readCache)` makes the hook `useStyleValue(initial, unit?)` of a style: it returns
+`createUseStyleValue(readCache)` makes the hook `useStyleValue(initial, unit?)` of a style, where `initial`
+is a number or a percentage as text (`'10%'`, the unit then read from it; see the core's `liveValue.md`): it returns
 `[value, setValue]`, as `useState` does. `value` is a value of `packages/core/src/theme/liveValue.ts` of the core (in a style, the
 reference to a CSS variable of the component's own); `setValue(next)` and `setValue((previous) => next)`
-change the declaration of that variable in place and render nothing. `../style/createStyle.ts` gives each style one,
+change the declaration of that variable in place and render nothing; for a value made from a percentage they
+also take `'40%'`, and a number keeps the unit. The value goes straight into a style (`{ left }`), which the
+serializer writes as the reference, as `${left}` is. `../style/createStyle.ts` gives each style one,
 over the engine's cache.
 
 ## Why it exists

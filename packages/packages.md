@@ -118,7 +118,7 @@ fails the check until the entry is removed, so the list only shrinks.
   `./react-native`, and no `main`, `module` or `types` either, so that its bare name does not resolve).
 - A binding that has a server build adds the `react-server` condition ahead of `default`. The umbrella
   re-exports each binding as a subpath (`umber-style/react`, `umber-style/react-native`,
-  `umber-style/vue`).
+  `umber-style/vue`), and `umber-style/react-hybrid` is the one source for the web and React Native.
 - A test entry: the core has `@umber-style/core/testing` (`resetForTests`, which clears the one
   configuration of the program and throws in production), and each binding re-exports it as its own
   `./testing` (`@umber-style/react/testing`, `@umber-style/react-native/testing`,
@@ -146,7 +146,7 @@ publishable package has:
   script builds every package under `packages/`). tsdown emits declarations via Oxc/Rolldown and does **not** inject the
   deprecated `baseUrl` that breaks `.d.ts`. One entry in the config for each file an export points at:
   `react` has `index` and `index.server` (the `react-server` condition), and `umber-style` has one entry
-  for the code of each subpath and one for the declarations of `umber-style/react` (`shared`,
+  for the code of each subpath and one for the declarations of `umber-style/react-hybrid` (`shared`,
   `shared.server`), because its code and its types come from different files. `react` and
   `react-native` build unbundled so the `'use client'` directive of the module that holds the theme
   context stays on that module.

@@ -4,6 +4,7 @@ export {
   createLiveValue,
   declareLiveValue,
   isLiveValue,
+  type LivePercent,
   type LiveRule,
   type LiveValue,
   writeLiveValue,

@@ -2,7 +2,7 @@ import type { ElementType } from 'react'
 import { type KeyframesSteps } from '@umber-style/core'
 import { readKeyframesSteps } from '@umber-style/core/internal'
 import { guardTheme, warnAboutMotion } from '../window'
-import type { NativeStyleObject } from '../native'
+import type { NativeStyleObject, Percent } from '../native'
 import {
   BEHAVIORS,
   DIRECTIONS,
@@ -22,7 +22,7 @@ import {
   type EasingReading,
 } from './motionText'
 import { isMotionKey } from '../styled'
-import type { AnimatedDriver, Motion, MotionContext } from '../types'
+import type { AnimatedDriver, Motion, MotionContext, NativeStyleValue } from '../types'
 
 /** A position of `steps()`, as the animation library names it. */
 type StepsPosition = 'jump-start' | 'jump-end' | 'jump-none' | 'jump-both' | 'start' | 'end'
@@ -37,6 +37,10 @@ export interface AnimationLibrary {
   readonly cubicBezier: (x1: number, y1: number, x2: number, y2: number) => object
   /** `steps`: the easing object of steps. */
   readonly steps: (count: number, position: StepsPosition) => object
+  /** `useSharedValue`: the hook of a shared value, which `useStyleValue` is made over. */
+  readonly useSharedValue: (initial: number | Percent) => NativeStyleValue<number | Percent>
+  /** `isSharedValue`: whether a value is a shared value, read without reading its number. */
+  readonly isSharedValue: (value: unknown) => boolean
 }
 
 /** How many keys and values one styling remembers what they set before it forgets them all. */
@@ -311,7 +315,13 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         return result
       }
 
-      return { translate, reduce, wrap }
+      return {
+        translate,
+        reduce,
+        wrap,
+        useValue: library.useSharedValue,
+        isValue: library.isSharedValue,
+      }
     },
   }
 }

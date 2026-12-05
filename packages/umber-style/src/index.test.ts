@@ -88,9 +88,9 @@ describe('the entries of umber-style', () => {
     expect(reactNative.alpha('#fff', 0.5)).toBe('rgba(255, 255, 255, 0.5)')
   })
 
-  it('the exports map points at files that exist, with the platform switch on /react', () => {
+  it('the exports map points at files that exist, with the platform switch on /react-hybrid', () => {
     const targets = Object.values(manifest.exports).flatMap(collectTargets)
-    expect(targets).toHaveLength(11)
+    expect(targets).toHaveLength(13)
     for (const target of targets) {
       expect(existsSync(fileURLToPath(new URL(`../${target}`, import.meta.url)))).toBe(true)
     }
@@ -98,6 +98,10 @@ describe('the entries of umber-style', () => {
     // reads `shared.server.ts` (`useTheme` and `readTheme`), else the `types` condition reads the shared types, and a
     // bundler skips `types`.
     expect(manifest.exports['./react']).toEqual({
+      'react-server': './src/react.server.ts',
+      default: './src/react.ts',
+    })
+    expect(manifest.exports['./react-hybrid']).toEqual({
       'react-server': { types: './src/shared.server.ts', default: './src/react.server.ts' },
       types: './src/shared.ts',
       'react-native': './src/react-native.ts',

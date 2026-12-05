@@ -2,6 +2,7 @@ import type { Component, ComputedRef, FunctionalComponent, IntrinsicElementAttri
 import type {
   BindingOptions,
   ColorScheme,
+  ComponentSelector,
   CssArgument,
   Engine,
   GlobalInput,
@@ -14,6 +15,7 @@ import type {
   KeyframesInput,
   KeyframesOptions,
   KeyframesSteps,
+  LivePercent,
   LiveValue,
   ObjectSheet,
   SerializedStyles,
@@ -65,6 +67,7 @@ export type {
   GlobalStyleObject,
   GlobalStyles,
   KeyframesSteps,
+  LivePercent,
   LiveValue,
   NestedKey,
   SchemeKey,
@@ -191,22 +194,50 @@ export type StyledComponent = FunctionalComponent<Record<string, unknown> & { st
   StyledStatics
 
 /**
+ * The attributes that a function style reads: any attribute, with the props `P` that the annotation of its
+ * parameter names. `theme` is `unknown` there, so it is the theme of the style and an annotation of it is
+ * checked against that. A mapped type over `keyof P`, so the compiler infers `P` from the annotation.
+ */
+type OwnStyleProps<P> = { [K in keyof P]: K extends 'theme' ? unknown : P[K] }
+
+/** The attributes of a function style that reads the props `P`: any attribute, `P` over them. */
+type StyleAttributes<P> = Record<string, unknown> & OwnStyleProps<P>
+
+/**
+ * What a template of the first template form takes between its strings: what `TemplateValue` takes, but no
+ * styled component (a component selector), a function too, whose parameter would be inferred as the props
+ * of the style; a template with one goes to the second form.
+ */
+type InferringTemplateValue<Props, T> =
+  | Exclude<StaticTemplateValue, ComponentSelector | readonly unknown[]>
+  | ((props: Props & { theme: T }) => TemplateValue<Props, T>)
+  | readonly InferringTemplateValue<Props, T>[]
+
+/**
  * What `styled(tag, options)` returns: it takes the styles and makes the component, or is used as a tag,
- * whose template is one style (a function of the attributes when an interpolation is a function).
+ * whose template is one style (a function of the attributes when an interpolation is a function). A function
+ * style whose parameter is annotated reads the attributes it names with their types (`P`, inferred), and
+ * `theme`, which the annotation must accept; the component still takes any attribute.
  */
 export interface StyledFactory<T> {
-  // Three forms, in this order. A function first: a function style whose parameters are annotated is
+  // Four forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
-  // template. Then the styles, last, so that a mistake in a style object is reported against a style.
-  (
-    style: (props: Record<string, unknown> & { theme: T }) => InterpolationResult,
-    ...styles: Interpolation<Record<string, unknown>, T>[]
+  // template, twice: first with the props of its functions inferred, then, for a template with a styled
+  // component in it (a selector, not a style), with any attribute. Then the styles, last, so that a
+  // mistake in a style object is reported against a style.
+  <P extends object = object>(
+    style: (props: StyleAttributes<P> & { theme: T }) => InterpolationResult,
+    ...styles: Interpolation<StyleAttributes<P>, T>[]
+  ): StyledComponent
+  <P extends object = object>(
+    template: TemplateStringsArray,
+    ...values: InferringTemplateValue<StyleAttributes<P>, T>[]
   ): StyledComponent
   (
     template: TemplateStringsArray,
     ...values: TemplateValue<Record<string, unknown>, T>[]
   ): StyledComponent
-  (...styles: Interpolation<Record<string, unknown>, T>[]): StyledComponent
+  <P extends object = object>(...styles: Interpolation<StyleAttributes<P>, T>[]): StyledComponent
 }
 
 /** The shorthand of each HTML and SVG tag: `styled.div(...styles)` is `styled('div')(...styles)`. */
@@ -265,9 +296,9 @@ export interface GlobalProps<T> {
  * operand of the helpers of tokens), with `value` in the shape of a ref: reading it gives the number,
  * setting it changes the declaration of the variable in place, with no render. `get()` reads it too.
  */
-export interface StyleValueRef extends LiveValue {
-  /** The number now; setting it changes what the variable declares. */
-  value: number
+export interface StyleValueRef<V extends number | LivePercent = number> extends LiveValue<V> {
+  /** What the value holds now; setting it changes what the variable declares. A value made from a percentage (`useStyleValue('10%')`) also takes `'40%'`, and a number keeps its unit. */
+  value: V extends number ? number : number | V
 }
 
 /**
@@ -284,9 +315,11 @@ export interface Style<T> {
    * slider): `const left = useStyleValue(0, '%')` in `setup`, `${left}` in a style, `left.value = 40` to
    * change it with no render. The number is written with `unit` after it, or as it is without one. Its
    * rule is on `:root`, in the theme layer, while the component is mounted; the reference falls back to
-   * the first number, which a server render shows with no rule.
+   * the first number, which a server render shows with no rule. A percentage as the first argument
+   * (`useStyleValue('10%')`) gives the unit, and `get()` then returns the percentage as text.
    */
   useStyleValue(initial: number, unit?: string): StyleValueRef
+  useStyleValue(initial: LivePercent): StyleValueRef<LivePercent>
   /** The engine every member writes through. */
   engine: Engine<T>
   /** The cache of the engine: its rules and sheet. */

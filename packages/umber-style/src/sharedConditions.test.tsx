@@ -3,7 +3,7 @@
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
-import { at, createStyle, state, styled } from 'umber-style/react'
+import { at, createStyle, state, styled } from 'umber-style/react-hybrid'
 
 interface HostProps {
   id?: string

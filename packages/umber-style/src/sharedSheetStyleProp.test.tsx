@@ -1,4 +1,4 @@
-// The type tests of `SheetStyleProp` and of handles in `umber-style/react`: one component file for web and
+// The type tests of `SheetStyleProp` and of handles in `umber-style/react-hybrid`: one component file for web and
 // mobile types its `style` as sheet entries only. `pnpm typecheck` compiles this file with and without the
 // `react-native` export condition, and both must pass.
 import { expectTypeOf } from 'vitest'
@@ -10,7 +10,7 @@ import {
   type SharedEntry,
   type SheetStyleProp,
   type ThemedEntry,
-} from 'umber-style/react'
+} from 'umber-style/react-hybrid'
 
 const Host = (props: { id?: string }) => <i id={props.id} />
 

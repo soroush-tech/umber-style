@@ -6,7 +6,10 @@ The engine side of `useStyleValue`: a value that a style reads through a CSS var
 declares the variable in a document. `createLiveValue(name, initial, unit?)` makes the value,
 `writeLiveValue(value, next)` gives it a new number and returns the text to declare, `declareLiveValue(cache,
 value)` writes the rule and returns what changes it in place (`set`) and takes it away (`remove`), and
-`isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand.
+`isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand, and the serializer
+(`../style/declarations.ts`) writes a value given as a property value, `{ left }`, as its reference, exactly
+as `${left}` is: `mergeStyles`, the content memo, `findInvalidValues` and global styles all treat it as a
+value, never as a nested style.
 
 ## Why it exists
 
@@ -20,9 +23,12 @@ lifecycle; what both need, the value and the rule, is here, with no framework.
 
 ```mermaid
 flowchart TD
-  make["createLiveValue(name, initial, unit)"] --> check{"finite number, and unit '%' or letters?"}
+  make["createLiveValue(name, initial, unit)"] --> text{"initial is a percentage as text?"}
+  text -->|yes| read["number and unit %, isText; a unit argument as well is a TypeError"]
+  text -->|no| check
+  read --> check{"finite number, and unit '%' or letters?"}
   check -->|no| fail["throw TypeError"]
-  check -->|yes| data["own data on the shared prototype: name, reference, unit, current"]
+  check -->|yes| data["own data on the shared prototype: name, reference, unit, isText, current"]
   data --> ref["reference: var(name, initial + unit)"]
   declare["declareLiveValue(cache, value)"] --> page{"the cache has a document?"}
   page -->|no| none["a rule that does nothing: the fallback stands"]
@@ -31,7 +37,9 @@ flowchart TD
   element -->|yes| insert
   create --> insert["insertRule ':root{name:text;}' in the theme layer, or in none"]
   insert --> handle["set: setProperty on the rule; remove: deleteRule, once"]
-  write["writeLiveValue(value, next)"] --> finite{"finite?"}
+  write["writeLiveValue(value, next)"] --> same{"text next: the value isText and next a percentage?"}
+  same -->|no| fail
+  same -->|yes| finite{"finite?"}
   finite -->|no| fail
   finite -->|yes| text["current = next, return number + unit"]
 ```
@@ -39,9 +47,9 @@ flowchart TD
 ## The data
 
 - A value is an object made from one prototype, `LIVE_PROTOTYPE`, that every value shares: it carries
-  `get()` (the number now), `toString()` (the reference) and a brand, `Symbol.for('umber-style.live-value')`,
+  `get()` (the number now, or, for a value made from a percentage, the percentage as text: `'40%'`), `toString()` (the reference) and a brand, `Symbol.for('umber-style.live-value')`,
   so that a value made by another copy of the core is told apart too. Its own keys are data only: `name`
-  (`--<prefix>-value-<id>`), `reference`, `unit` and `current`. Making a value makes no function; two values
+  (`--<prefix>-value-<id>`), `reference`, `unit`, `isText` (made from a percentage) and `current`. Making a value makes no function; two values
   share one `get` (the test `holds its data only...`).
 - The reference is `var(<name>, <initial><unit>)`, fixed when the value is made: the class that uses it is
   the same whatever the value holds, and with no rule the first number is in effect.
@@ -66,6 +74,11 @@ flowchart TD
 
 ## Decisions
 
+- A percentage as text (`'10%'`) is accepted as the first value: the unit is read from it (`%`), `get()`
+  and the previous value given to a setter function are text as well, as React Native's shared value of a
+  percentage is, so one source reads both alike. A set takes a percentage as text (it must be `%`: any
+  other text is a `TypeError`) or a number, which keeps the unit. The number stays the one `current`, so
+  the declared text is always `<number>%`. A value made from a number takes numbers only.
 - The first number is the fallback of the reference instead of a rule that a server sends: a server
   renders many requests with one cache, and a rule there would be named after a tree position that two
   requests share. The fallback is in the class, which every way of server rendering sends already.

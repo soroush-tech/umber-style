@@ -119,7 +119,7 @@ const AlertIcon = styled('span', { label: 'AlertIcon' })({ color: 'red' })
 
 `theme` in a function style is the theme as references: a token is a `var(--name)` string, and everything that is not a token (breakpoints, your own functions) is its real value from the nearest provider. See [Themes](themes.md). A `theme` prop passed to the component is not forwarded to the element and does not replace this `theme`.
 
-Styles merge in order, and a later key wins. In `Row`, none of the three styles reads a prop, so they become one class: `display: flex`, then `padding`, then the media rule and hover rule.
+Styles merge in order, and a later key wins. A declaration written again moves to the end, so it wins over a shorthand written before it. A nested block (an at-rule such as `@media`, `@supports` or `@container`, or a selector such as `&:hover`) written again keeps the place where it first appeared, and the later one is merged into it, by the same rules inside it: `@media (min-width: 600px)`, then `(min-width: 900px)`, then the 600px block again stays in that order, so the 900px block still wins on a wide screen (`packages/core/src/style/serialize.merge.test.ts`; in Chromium, `packages/react/src/style/blockOrder.browser.test.tsx`). In `Row`, none of the three styles reads a prop, so they become one class: `display: flex`, then `padding`, then the media rule and hover rule.
 
 A key whose value is `undefined`, `null` or `false` declares nothing, and does not erase the same key of an earlier style. A parser that sets a property it was not given to `undefined` (`layout` of `@soroush.tech/styled-system` returns `{ width: undefined, height: undefined }` with no `size`) leaves the width of a style before it:
 
@@ -187,7 +187,7 @@ Here the base is `display`, `min-width` and `color` (the function reads only `th
 - `hasBaseClass: false` (see [Options reference](options.md)) writes one class for the whole list, as before the split existed.
 - With `hasLayers: false`, a component that is given something from outside (`style`, `className`) merges everything into one class, as before: without layers there is no order between classes to rely on.
 
-Give a function the type of your props with the type argument, as `Badge` does: `styled('span')<{ tone?: 'primary' | 'plain' }>(...)`.
+Give a function the type of your props with the type argument, as `Badge` does: `styled('span')<{ tone?: 'primary' | 'plain' }>(...)`, or annotate the parameter of the function, `({ tone }: { tone?: 'primary' | 'plain' }) => ...`: the props it names, `theme` left out, are the component's (see [Typed styles](typed-styles.md#the-props-of-a-styled-component)).
 
 ## Which props reach the element
 
@@ -357,7 +357,7 @@ What is between `${ }`:
 - a styled component is a selector (below);
 - a function is called with the props and `theme`, as a function style is, and what it returns is read as one of the above. A template with a function is a function style: `Title` reads `isMuted`, so it has a props class for each value; `Tag` reads only `theme`, so it is part of the base, one class.
 
-Give the props a type with the type argument, as `Title` does: the props are not inferred from the functions in a template. A template that cannot be read throws a `TypeError` with its line and the text around the place.
+Give the props a type with the type argument, as `Title` does, or annotate the parameter of a function in the template (`${({ isMuted }: { isMuted?: boolean }) => ...}`): the props it names are the component's. A template that holds a styled component infers none, and takes the type argument (see [Typed styles](typed-styles.md#the-props-of-a-styled-component)). A template that cannot be read throws a `TypeError` with its line and the text around the place.
 
 **What the parser costs.** The parser of the template form is part of `@umber-style/core` and is loaded with it, by every binding, also by code that writes objects only: `css`, `keyframes`, `globalStyles` and `styled` import it statically, so a bundler cannot leave it out. It is about 4.7 kB of the 73.7 kB of the core minified (6.4%), and about 1.6 kB of 26.2 kB gzipped (6.0%). Measured with the bundler of the repository (rolldown 1.3, `--minify`, ESM) on `packages/core/src/index.ts`, once as it is and once with `packages/core/src/sheet/templateStyle.ts` replaced by functions that read nothing: 73,706 and 68,977 bytes minified, 26,210 and 24,646 bytes after `gzip` at its default level.
 
@@ -393,7 +393,7 @@ Hover, press, focus and disabled styles are written with `state(name)` and `at`,
 
 ```tsx
 import { Pressable } from 'react-native'
-import { at, createStyle, state } from 'umber-style/react'
+import { at, createStyle, state } from 'umber-style/react-hybrid'
 
 const { styled } = createStyle({ palette: { primary: '#8a4b2a' } })
 
@@ -497,7 +497,26 @@ Every class the merge makes carries the joined label: the override class with la
 
 ## A value that changes without a render
 
-A plain object in `style` is the default way to give a component a value: each value is a class, and the class of the old value goes when nothing uses it (see [No inline styles](no-inline-styles.md#a-value-that-changes)). For a value that changes many times a second (a slider's thumb, a progress bar, a scroll position) `useStyleValue` writes the class once and changes a CSS variable instead:
+A plain object in `style` is the default way to give a component a value: each value is a class, and the class of the old value goes when nothing uses it (see [No inline styles](no-inline-styles.md#a-value-that-changes)). For a value that changes many times a second (a slider's thumb, a progress bar, a scroll position) `useStyleValue` writes the class once and changes a CSS variable instead. The form is the same on the web, in Vue's way of writing it, and on React Native:
+
+```tsx
+const [left, setLeft] = useStyleValue('10%') // or useStyleValue(10)
+
+<Thumb style={{ left }} />                     // the value straight into a style
+setLeft('40%')                                 // or setLeft((previous) => ...)
+left.get()                                     // outside a render
+```
+
+`useStyleValue(initial)` takes a number or a percentage (`'10%'`) and returns `[value, setValue]`, as `useState` does. `value` goes as it is into a style: at the top level, in a nested selector or an at-rule, in the result of a style function, in a sheet entry or in `css()`. `setValue(next)` takes a value or a function of the previous one, and changes it with no render. A number stays a number and a percentage stays a percentage: `get()` returns `10` or `'10%'` as the first value was, and so does the `previous` that a setter function gets. The same source runs on both platforms through `umber-style/react-hybrid`, which has this form and nothing more (see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)); `packages/umber-style/src/sharedStyleValue.test.tsx` runs one component on the web and on React Native.
+
+The two differences from `useState`:
+
+- The setter renders nothing. What reads the value in JavaScript reads `left.get()`; nothing that rendered from it renders again.
+- `left` is not a number. It is a reference that a style reads, so `left + 1` is a type error.
+
+What each platform adds is below.
+
+### On the web
 
 ```tsx
 const style = createStyle({}, { prefix: 'sb' })
@@ -509,20 +528,32 @@ function Slider() {
 }
 ```
 
-`setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/hooks/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium (`packages/react/src/hooks/useStyleValue.browser.test.tsx`) the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
+A value given as a property value, `{ left }`, is written as the reference to its variable, `var(--<prefix>-value-<id>, 10%)`, exactly as `${left}` is (`packages/core/src/style/liveStyle.test.ts`; in Chromium, `packages/react/src/hooks/useStyleValue.browser.test.tsx` sets the computed `left` through `{ left }` and changes it 300 times with no new rule). The template string and the helpers `add`, `subtract`, `multiply`, `divide` and `negate`, which take the value as they take a token, keep working. `setLeft(next)`, or `setLeft((previous) => previous + 5)`, changes the declaration of the variable in place. In `packages/react/src/hooks/useStyleValue.test.tsx` 300 calls change the declared value each time, the component renders once, and its class stays the same; in Chromium the computed `left` follows each of 300 calls with no rule written or removed, and a `transition: left 2s linear` on the element runs (`left` is `100px` halfway between `0px` and `200px`).
 
-The two differences from `useState`:
-
-- The setter renders nothing. What reads the number in JavaScript reads `left.get()`; nothing that rendered from it renders again.
-- `left` is not a number. In a style it is the reference to its variable, `var(--<prefix>-value-<id>, 10%)`: write it in a template string (`${left}`) or give it to `add`, `subtract`, `multiply`, `divide` and `negate`, which take it as they take a token. `left + 1` is a type error. `left.get()` is the number.
-
-**The unit.** The variable holds the number as the engine writes a number for any custom property: as it is, with no unit. Give the unit as the second argument (`useStyleValue(0, 'px')`, `useStyleValue(10, '%')`) and the variable holds `0px`, `10%`, so `left: ${left}` is a length. A unit is `%` or letters; another throws a `TypeError`, and so does a number that is not finite.
+**The unit.** The variable holds the number as the engine writes a number for any custom property: as it is, with no unit. Two ways give it one. A percentage as the first value, `useStyleValue('10%')`, reads the unit from it: the variable holds `10%`, `get()` returns `'10%'`, and the setter takes `'40%'` or a number. A string set must keep the unit (`'40px'` is a `TypeError`, and a type error in a typed source), and a number keeps it: after `setLeft(12.5)` the variable holds `12.5%`. Or give the unit as the second argument, `useStyleValue(0, 'px')` or `useStyleValue(10, '%')`: the variable holds `0px`, `10%`, `get()` returns the number, and the setter takes numbers only. A unit is `%` or letters; another throws a `TypeError`, as does a unit given together with a percentage, and a number that is not finite.
 
 **Where it is declared.** While the component is mounted its variable is declared in a rule of its own, `:root{--<prefix>-value-<id>:10%;}`, in the theme layer (`@layer <prefix>-theme`, or no layer without layers), in a style element of its own, `<style data-style="<prefix>-values">`, written with `insertRule`, so a change touches that one declaration and parses nothing. The element carries the nonce of the cache. Under a `CacheProvider` the variable is named after the provider's prefix and declared in its cache's document (an iframe's: tested in Chromium too). The rule is removed when the component unmounts. No `style` attribute is rendered.
 
-**A server render.** The reference carries the first number as its fallback, so the class that a server sends with the page shows it with no rule and no script: `{left:var(--ss-value-..., 25%);}` (`packages/react/src/hooks/useStyleValue.ssr.test.tsx`). The variable is named from `useId`, so the browser makes the same class, and hydration writes nothing again; the rule is declared once the component is mounted. In the server components build `useStyleValue` gives a value whose reference is its first number, and its setter changes only `get()`, with a warning in development: a server component does not run in the browser.
+**A server render.** The reference carries the first value as its fallback, so the class that a server sends with the page shows it with no rule and no script: `{left:var(--ss-value-..., 25%);}` (`packages/react/src/hooks/useStyleValue.ssr.test.tsx`). The variable is named from `useId`, so the browser makes the same class, and hydration writes nothing again; the rule is declared once the component is mounted. In the server components build `useStyleValue` gives a value whose reference is its first value, and its setter changes only `get()`, with a warning in development: a server component does not run in the browser.
 
-**Vue.** `useStyleValue(initial, unit?)` in `setup` gives the value in the shape of a ref: `${left}` in a style, `left.value = 40` to change it with no render, `left.value` and `left.get()` to read it (`packages/vue/src/useStyleValue.test.ts`).
+**Vue.** `useStyleValue(initial, unit?)` in `setup` gives the value in the shape of a ref: `{ left }` or `${left}` in a style, `left.value = 40` (or `left.value = '40%'` for a value made from a percentage) to change it with no render, `left.value` and `left.get()` to read it (`packages/vue/src/useStyleValue.test.ts`). It has no setter function: the ref is the setter.
+
+### On React Native
+
+`useStyleValue(initial)` returns the shared value of react-native-reanimated and its setter, through the animated entry; it throws without it. `{ left }` puts the shared value in the style, and the library applies it to the view on the UI thread. The extras are the library's: `left.value`, a setter that takes an animation such as `withTiming(...)`, and arithmetic through `useDerivedValue`. The two platforms differ:
+
+|                               | Web (React)                                                                                                        | React Native                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| What `value` is               | An object whose reference is `var(--<prefix>-value-<id>, 10%)`; `{ left }` or a template string puts it in a style | The library's own shared value, put in `style` as it is; arithmetic is `useDerivedValue`  |
+| The unit                      | A percentage as the first value (`useStyleValue('10%')`), or the second argument: `useStyleValue(10, '%')`         | None: a number, or a percentage as the first argument (`useStyleValue('10%')`)            |
+| The setter                    | A value or a function of the previous one; a percentage value also takes a number                                  | The library's `set`: a value, a function, or an animation such as `withTiming(...)`       |
+| What it needs                 | Nothing                                                                                                            | The animated entry; without it the hook throws                                            |
+| Where it lives                | A rule of its own in the style sheet, declared while the component is mounted                                      | The shared value, applied on the UI thread; no rule, no class                             |
+| The helpers (`multiply`, ...) | Take it as an operand                                                                                              | Throw for it                                                                              |
+| Server render                 | The first value is the fallback of the reference                                                                   | None: there is no server render                                                           |
+| Where the style goes          | Any `style` of a styled component                                                                                  | The `style` prop only; a render that holds one renders the animated form of the component |
+
+The page [React Native](react-native.md#a-value-that-changes-without-a-render) has the example and its limits.
 
 Use a plain object in `style` for a value that changes now and then (a size from a prop, a measured width): it is the default, and costs a class per value. Use `useStyleValue` for one that changes on every frame. Measured on 0.8.0 by `packages/react/bench/values-setter.bench.ts` in jsdom (50 changes, then one macrotask; `pnpm bench react values-setter --rounds 3`, the median of three rounds): 1.23 ms through the setter, 6.66 ms through a render with a plain object in `style`.
 
@@ -548,8 +579,8 @@ Use a plain object in `style` for a value that changes now and then (a size from
 - A `label` is not checked: a space or a character that a class name cannot hold is written into the class name as it is.
 - Only the tags of React's JSX types are own members of `styled` (in Vue too, which shares the list). `Object.assign` does not copy another name that a shorthand would make on access, such as a custom element: write `styled('my-element')` for it.
 - A value that a function style returns that is not a style is checked in development only, where `process.env.NODE_ENV` is `development`. A key whose value is `undefined`, `null` or `false` cannot be used to remove an earlier declaration: give the property another value, such as `initial` or `auto`.
-- `useStyleValue` does not exist on React Native: a variable does not exist there, and its form on the platform waits for its animations (a later task). A source that calls it runs on the web only.
-- The value of `useStyleValue` is placed in a style through a template string or a helper. The value object itself is not a style value: the types reject it, and given from plain JavaScript it is read as a nested style. The helpers take it as an operand; their factor is still a number (`multiply(left, 2)`), so a unit is given to the value, not to `multiply`.
+- `useStyleValue` is on React Native too, with the same names and a different thing behind them (see the table above). `umber-style/react-hybrid` has the common form only: a number or a percentage, `{ left }`, `get()` and the setter, with no unit, no helper, no `.value` and no animation; on React Native it needs the animated entry.
+- The value of `useStyleValue` is placed in a style as a property value (`{ left }`), through a template string or through a helper. The helpers take it as an operand; their factor is still a number (`multiply(left, 2)`), so a unit is given to the value, not to `multiply`. In the steps of `keyframes` a value given as it is is a `TypeError` (a step is flat, and the value is not text there): write the reference, `${left}`.
 - Each component that calls `useStyleValue` has a variable of its own, so each has a class of its own for the style that reads it. The variable is named from `useId`: two React roots of one page with the same `identifierPrefix` could give two components the same name.
 - The cache of a value is the one above the component when it first rendered: a `CacheProvider` that changes its `value` later does not move it.
 - The rule of a value is declared in an effect (an insertion effect in React, `onMounted` in Vue): until then, and on a page with no script, the fallback (the first number) is in effect. `extractPageStyles` does not send the rule: there is none on a server.

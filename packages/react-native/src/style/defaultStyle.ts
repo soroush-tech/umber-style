@@ -98,6 +98,7 @@ export function createDefaultStyle() {
     styled,
     StyleSheet,
     useStyle,
+    useStyleValue: forward('useStyleValue'),
     withStyle: withStyle as NativeStyle<Theme>['withStyle'],
     useTheme,
     withTheme: withTheme as NativeStyle<Theme>['withTheme'],

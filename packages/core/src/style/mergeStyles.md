@@ -3,9 +3,9 @@
 ## What it does
 
 Declares `StyleObject` and `StyleValue`, the shape of a style the serializer reads, and merges style
-objects: `mergeStyles(styles)` merges left to right; a later key wins and moves to the end; nested objects
-merge the same way. A value that is an object but not a nested style (an `alpha()` result, a marked value of
-`markedValue.ts`) is a value: it is replaced, never merged into. `joinLabels(earlier, label)` joins two labels, and `readLabel(style)` reads the `label`
+objects: `mergeStyles(styles)` merges left to right; a later key wins and moves to the end, except a nested block, which
+keeps the place where it first appeared; nested objects merge the same way. A value that is an object but not a nested style (an `alpha()` result, a marked value of
+`markedValue.ts`, a live value of `useStyleValue`) is a value: it is replaced, never merged into. `joinLabels(earlier, label)` joins two labels, and `readLabel(style)` reads the `label`
 key of a style.
 
 ## Why it exists
@@ -24,14 +24,16 @@ flowchart TD
   keys --> nothing{"undefined, null or false?"}
   nothing -->|yes| keys
   nothing -->|no| earlier{"an earlier value?"}
-  earlier -->|yes| del["delete it, so the key moves to the end"]
+  earlier -->|yes| block{"an object on both sides?"}
+  block -->|yes| set
+  block -->|no| del["delete it, so the key moves to the end"]
   earlier -->|no| set
   del --> set["mergeValue: two labels are joined, two objects merged, else the value"]
 ```
 
 ## The data
 
-`StyleObject` maps a key to a `StyleValue`: string, number, `AlphaColor`, nothing, a list, or a nested
+`StyleObject` maps a key to a `StyleValue`: string, number, `AlphaColor`, a live value, nothing, a list, or a nested
 `StyleObject`. `joinLabels('Typography', 'Link')` is `Typography-Link`; a label already a whole run of the
 earlier one (as `-`-separated parts) is not written again, and an empty one adds nothing.
 
@@ -44,6 +46,12 @@ earlier one (as `-`-separated parts) is not written again, and an empty one adds
   that has one, in order.
 
 ## Decisions
+
+- A nested block (an object under the key on both sides: an at-rule or a selector) written again keeps its
+  first place, and the later one is merged into it (issue 146). The order of at-rules is the order of the CSS,
+  so moving a narrow `@media` block behind a wider one made the narrow one win on a wide screen. A
+  declaration still moves to the end, so it wins over a shorthand written before it. A value that is not an
+  object on both sides (a block replaced by a plain value) moves to the end, as before.
 
 - Only a key that is there moves to the end: a `delete` of a key that is not there changes nothing, and is
   slow.

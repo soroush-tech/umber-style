@@ -3,7 +3,14 @@ import { StrictMode, useEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { expectTypeOf } from 'vitest'
-import { add, createCache, createDomSheet, multiply, type LiveValue } from '@umber-style/core'
+import {
+  add,
+  createCache,
+  createDomSheet,
+  multiply,
+  type LivePercent,
+  type LiveValue,
+} from '@umber-style/core'
 import { CacheProvider } from '../cache/CacheProvider'
 import { createStyle } from '../style/createStyle'
 import type { StyleValueSetter } from '../types'
@@ -170,5 +177,85 @@ describe('useStyleValue', () => {
     expect(String(values[0])).toMatch(/^var\(--frame-value-\w+, 3\)$/)
     expect(Object.values(readDeclared('frame', frame))).toEqual(['3'])
     expect(readDeclared('frame')).toEqual({})
+  })
+})
+
+describe('useStyleValue given straight into a style, and with a percentage', () => {
+  it('writes the value given as a property value as its reference, as the template of its text does', () => {
+    const style = createStyle({}, { prefix: 'sk' })
+    const Thumb = style.styled('div', { name: 'Thumb' })({ position: 'absolute' })
+    let set: StyleValueSetter | undefined
+    function Slider() {
+      const [left, setLeft] = style.useStyleValue(10, '%')
+      set = setLeft
+      return (
+        <>
+          <Thumb data-testid="object" style={{ left }} />
+          <Thumb data-testid="text" style={{ left: `${left}` }} />
+          <Thumb
+            data-testid="nested"
+            style={{ '&:hover': { left }, '@media (min-width: 1px)': { top: [left, '5px'] } }}
+          />
+        </>
+      )
+    }
+    const { getByTestId } = render(<Slider />)
+    expect(getByTestId('object').className).toBe(getByTestId('text').className)
+    const css = [...document.head.querySelectorAll('style')].map((tag) => tag.textContent).join('')
+    expect(css).toMatch(/left:var\(--sk-value-\w+, 10%\)/)
+    expect(css).not.toContain('[object Object]')
+    const className = getByTestId('object').className
+    act(() => set?.(30))
+    expect(Object.values(readDeclared('sk'))).toEqual(['30%'])
+    expect(getByTestId('object').className).toBe(className)
+  })
+
+  it('reads the unit from a percentage, and takes a percentage as text or a number, which keeps the unit', () => {
+    const style = createStyle({}, { prefix: 'sl' })
+    const seen: {
+      value?: LiveValue<LivePercent>
+      set?: StyleValueSetter<LivePercent>
+      renders: number
+    } = {
+      renders: 0,
+    }
+    function Slider() {
+      const [left, setLeft] = style.useStyleValue('10%')
+      seen.renders += 1
+      seen.value = left
+      seen.set = setLeft
+      return null
+    }
+    render(<Slider />)
+    const [value, set] = [
+      seen.value as LiveValue<LivePercent>,
+      seen.set as StyleValueSetter<LivePercent>,
+    ]
+    expectTypeOf(value.get()).toEqualTypeOf<LivePercent>()
+    expectTypeOf(set).toEqualTypeOf<StyleValueSetter<LivePercent>>()
+    expect(String(value)).toMatch(/^var\(--sl-value-\w+, 10%\)$/)
+    expect(value.get()).toBe('10%')
+    expect(Object.values(readDeclared('sl'))).toEqual(['10%'])
+    act(() => set('40%'))
+    expect(Object.values(readDeclared('sl'))).toEqual(['40%'])
+    expect(value.get()).toBe('40%')
+    act(() => set(12.5))
+    expect(Object.values(readDeclared('sl'))).toEqual(['12.5%'])
+    act(() => set((previous) => `${Number.parseFloat(previous) + 7.5}%`))
+    expect(value.get()).toBe('20%')
+    act(() => set((previous) => Number.parseFloat(previous) * 2))
+    expect(Object.values(readDeclared('sl'))).toEqual(['40%'])
+    expect(seen.renders).toBe(1)
+  })
+
+  it('throws a TypeError for a percentage set with a unit that is not %', () => {
+    const style = createStyle({}, { prefix: 'sm' })
+    let set: StyleValueSetter<LivePercent> | undefined
+    function Slider() {
+      set = style.useStyleValue('10%')[1]
+      return null
+    }
+    render(<Slider />)
+    expect(() => set?.('40px' as LivePercent)).toThrow(TypeError)
   })
 })
