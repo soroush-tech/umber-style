@@ -9,7 +9,7 @@ prints one line for each problem and exits 1, or prints a count and exits 0.
 ## Why it exists
 
 Nothing checked that the family carries one version, that `CORE_VERSION` names it, or that siblings are
-declared as `workspace:^`. The decisions are in `versions-check.mjs`; this file is the reading and the
+declared as `workspace:*`. The decisions are in `versions-check.mjs`; this file is the reading and the
 printing. It runs in `.husky/pre-commit`, in the lint job of `.github/workflows/ci.yml`, and in
 `.github/workflows/cd-packages.yml` before the versions of the run are written, so a release cannot
 start from a tree whose versions differ.

@@ -54,10 +54,10 @@ function findCoreMismatch(packages, coreVersion) {
   ]
 }
 
-/** The form a sibling must be declared in, for each kind of dependency (packages/packages.md). */
+/** The form a sibling must be declared in, for each kind of dependency (packages/packages.md): exact on every channel. */
 const EXPECTED_RANGE = [
-  ['dependencies', 'workspace:^'],
-  ['peerDependencies', 'workspace:^'],
+  ['dependencies', 'workspace:*'],
+  ['peerDependencies', 'workspace:*'],
   ['devDependencies', 'workspace:*'],
 ]
 

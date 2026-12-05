@@ -53,7 +53,7 @@ flowchart TD
 
 - **One N for the family.** N is read across every publishable package, so a re-run after a partial
   failure, or a run of one package, gives every package the same label.
-- **The core first, on stable only.** A stable release publishes `^<target>` of the core, so the core is on
+- **The core first, on stable only.** A stable release publishes the exact target of the core, so the core is on
   npm before its dependents land. A prerelease pins its siblings exactly, and the owner chose to publish
   every package of an alpha or rc at once.
 - **The waves are worked out here, not in the workflow.** The expressions of a workflow cannot filter a

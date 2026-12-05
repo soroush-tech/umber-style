@@ -441,7 +441,7 @@ importers:
   packages/cache:
     dependencies:
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@types/node':
@@ -512,7 +512,7 @@ importers:
   packages/css:
     dependencies:
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@soroush.tech/bench':
@@ -598,13 +598,13 @@ importers:
   packages/react:
     dependencies:
       '@umber-style/cache':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../cache
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
       '@umber-style/is-prop-valid':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../is-prop-valid
     devDependencies:
       '@soroush.tech/bench':
@@ -668,10 +668,10 @@ importers:
   packages/react-native:
     dependencies:
       '@umber-style/cache':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../cache
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@soroush.tech/bench':
@@ -738,7 +738,7 @@ importers:
   packages/rtl:
     dependencies:
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@types/node':
@@ -766,7 +766,7 @@ importers:
   packages/server:
     dependencies:
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@types/node':
@@ -818,7 +818,7 @@ importers:
   packages/styled:
     dependencies:
       '@umber-style/react':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../react
     devDependencies:
       '@testing-library/react':
@@ -867,16 +867,16 @@ importers:
   packages/umber-style:
     dependencies:
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
       '@umber-style/react':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../react
       '@umber-style/react-native':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../react-native
       '@umber-style/vue':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../vue
     devDependencies:
       '@testing-library/react':
@@ -946,10 +946,10 @@ importers:
   packages/vue:
     dependencies:
       '@umber-style/cache':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../cache
       '@umber-style/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@soroush.tech/bench':

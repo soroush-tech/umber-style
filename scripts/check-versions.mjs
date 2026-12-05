@@ -22,7 +22,7 @@ const problems = findVersionProblems(manifests, coreSource)
 if (problems.length > 0) {
   console.error('The publishable packages do not agree on their versions:')
   for (const problem of problems) console.error(`  - ${problem}`)
-  console.error('\nSee packages/packages.md: one version for the family, siblings as workspace:^.')
+  console.error('\nSee packages/packages.md: one version for the family, siblings as workspace:*.')
   process.exit(1)
 }
 

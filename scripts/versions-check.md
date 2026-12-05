@@ -39,8 +39,7 @@ flowchart TD
   missing --> ranges["each sibling in each dependency field"]
   differs --> ranges
   ranges --> form{"the form of its field?"}
-  form -->|"dependencies, peerDependencies: workspace:^"| ok["no line"]
-  form -->|"devDependencies: workspace:*"| ok
+  form -->|"dependencies, peerDependencies, devDependencies: workspace:*"| ok["no line"]
   form -->|another| rangeLine["line: package, sibling, found, expected"]
 ```
 
@@ -48,14 +47,13 @@ flowchart TD
 
 - A package of another version is named with the versions found and the packages that have each.
 - `CORE_VERSION` is compared with every version of the family, so a split family also fails it.
-- A sibling in `dependencies` or `peerDependencies` that is not `workspace:^`, or in `devDependencies`
-  that is not `workspace:*`, is named with its package and field (AGENTS.md and `packages/packages.md`).
+- A sibling in `dependencies` or `peerDependencies` or `devDependencies` that is not `workspace:*` (the exact version on every channel, #143), is named with its package and field (AGENTS.md and `packages/packages.md`).
 
 ## Decisions
 
 - `CORE_VERSION` is read with `indexOf` between the quotes of its declaration, not a regular
   expression: nothing in it can backtrack.
-- The rule for a `devDependency` is checked because AGENTS.md states it as a rule.
+- Every kind of sibling takes `workspace:*`: pnpm publishes the exact version, so the family moves together (#143).
 
 ## Limits
 

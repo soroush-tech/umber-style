@@ -27,7 +27,7 @@ anything reaches npm, by `.github/workflows/cd-packages.yml` after `scripts/prer
 
 ```mermaid
 flowchart TD
-  s0["each sibling range in source is workspace:^, or workspace:* in a package whose version is a prerelease"] --> dist{"every packages/dir/dist exists?"}
+  s0["each sibling range in source is workspace:*"] --> dist{"every packages/dir/dist exists?"}
   dist -->|no| stop["say run pnpm build, exit 1"]
   dist -->|yes| s1["1: pnpm pack each, extract, inspect"]
   s1 --> types{"every entry exports each type of the core its declarations name?"}
@@ -54,7 +54,7 @@ flowchart TD
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
 `/src/` in the manifest; `LICENSE` and `README.md` present, and no relative link in the README (it would break on npm); no `workspace:` left; each sibling published
-as `^<its version>`, or as the exact version where the source has `workspace:*` (a prerelease); nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
+as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `package.json`; and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
@@ -96,7 +96,7 @@ that does not build fails its check and the app is not compiled. Step 5c copies 
 (a library that depends on the React binding alone and leaves `createCache(...)` and a `css` result to inference)
 into a folder of its own, installs it with `pnpm` (the binding from its tarball, every other package of the
 family overridden to its tarball), builds its declarations with `skipLibCheck` off and fails when they name
-`@umber-style/core` or do not name the binding (#111). Step 6 (#116) asks npm for the versions of each of `react`, `react-native`, `vue`, `cache` and `server` and takes the previous patch of the same minor (`previous-patch.mjs`). With none for the core (`x.y.0`) it prints a `skip` line saying why: a minor may change the internal entry of the core. Otherwise 6a installs those previous patches from npm next to the packed core, forced over every sibling's range by npm `overrides` (which is what a fresh install of an older patch gets, the newest core of its minor), and checks that the `styled` export of each is defined and that the React and Vue ones render on the server with their class (`css-box-root-...`), the React Native one renders over the stand-in, and the previous `cache` and `server` put a page's `<style data-umber>` tags in front of a React render. 6b makes an app that uses the packed core and depends on a local package that pins the previous patch's core exactly (so npm nests a second copy): both engines render their rules, and, with `NODE_ENV=development`, the warning of the core names both versions. A patch that changes the internal entry in a way an older binding does not take fails 6a at import (0.9.3 did: `createLazyStyled` read `definition.options` of an argument 0.9.2 passed as a target). Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
+`@umber-style/core` or do not name the binding (#111). Step 6 (#116) asks npm for the versions of each of `react`, `react-native`, `vue`, `cache` and `server` and takes the previous patch of the same minor (`previous-patch.mjs`). With none for the core (`x.y.0`) it prints a `skip` line saying why: a minor may change the internal entry of the core. Otherwise 6a installs those previous patches from npm next to the packed core, forced over every sibling's range by npm `overrides` (the bindings of 0.11.2 and below took the newest core of their minor through a caret, and later ones pin their own exactly, so the override is what puts the packed core under them), and checks that the `styled` export of each is defined and that the React and Vue ones render on the server with their class (`css-box-root-...`), the React Native one renders over the stand-in, and the previous `cache` and `server` put a page's `<style data-umber>` tags in front of a React render. 6b makes an app that uses the packed core and depends on a local package that pins the previous patch's core exactly (so npm nests a second copy): both engines render their rules, and, with `NODE_ENV=development`, the warning of the core names both versions. A patch that changes the internal entry in a way an older binding does not take fails 6a at import (0.9.3 did: `createLazyStyled` read `definition.options` of an argument 0.9.2 passed as a target). Step 3a requires `@umber-style/react/next`, renders `StyleRegistry` on the server over
 the stand-in of `next`, and requires `umber-style/react/next` for the same component; neither is
 imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
 
@@ -142,13 +142,14 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - A stand-in for `react-native`, because Node cannot load the real one; the real types are covered by the
   workspace typecheck.
 - Relative paths for `tar`: a drive letter in an argument makes GNU tar look for a remote host.
-- `workspace:^` for siblings is checked in the source: an exact version would nest a second copy of a
-  sibling under a package when that sibling is released alone.
-- In the release workflow it runs after `prerelease-versions.mjs`, which pins the siblings of each package
-  of an alpha or rc run to `workspace:*` (#106). So `workspace:*` is accepted in a package whose version
-  is a prerelease, and its tarball must then hold the exact version; a package with a release version
-  must still have `workspace:^`. A package outside the run whose version was pointed at a prerelease
-  keeps `workspace:^`, which is accepted too.
+- `workspace:*` for siblings is checked in the source, and the exact version in the tarball (no `^`, no
+  `~`), on every channel (#143): a package never takes another version of a sibling through a range, so
+  one copy of the core. In the release workflow it runs after `prerelease-versions.mjs`, which writes the
+  version of the run to every package, and `workspace:*` is that version.
+- Step 6 (#116) stays: with exact pins the install of an older patch brings its own core, so the step
+  forces the packed one under the older bindings with `overrides`, and still proves that the core works
+  under the bindings of its minor at or below it. It matters because an app, or a library that pins another
+  patch, can hold two copies.
 - Versions of `react`, `react-dom`, `vue`, `typescript` and the types are read from the devDependencies of
   the workspace packages, so the consumer uses the same ones.
 
