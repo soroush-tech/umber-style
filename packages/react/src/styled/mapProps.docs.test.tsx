@@ -48,4 +48,41 @@ describe('the mapProps example of docs/writing-styles.md', () => {
     expect([view.id, view.className]).toEqual(['a', expect.stringMatching(/own slot$/)])
     expect([panel.id, panel.className]).toEqual(['panel-b', expect.stringMatching(/panel$/)])
   })
+
+  it('checks the parameter against the props of the component, and the result where it is annotated', () => {
+    // region: map-props-types
+    interface TextProps {
+      color?: 'primary' | 'error'
+    }
+    interface ErrorTextProps extends TextProps {
+      error?: boolean
+    }
+
+    // The parameter has the props of the component, the result the props it gives: a wrong token is caught.
+    const ErrorText = styled('span', {
+      mapProps: ({ error, ...props }: ErrorTextProps): TextProps => ({
+        ...props,
+        color: error ? 'error' : props.color,
+      }),
+    })<ErrorTextProps>()
+
+    const Misspelt = styled('span', {
+      mapProps: ({ error, ...props }: ErrorTextProps): TextProps => ({
+        ...props,
+        // @ts-expect-error 'eror' is not a token of the colour
+        color: error ? 'eror' : props.color,
+      }),
+    })<ErrorTextProps>()
+
+    // @ts-expect-error the parameter requires `other`, which the component does not take
+    styled('span', { mapProps: (props: { other: number }) => props })<ErrorTextProps>()
+
+    // @ts-expect-error the parameter is not annotated
+    styled('span', { mapProps: ({ error, ...props }) => ({ ...props, error }) })<ErrorTextProps>()
+    // endregion: map-props-types
+
+    const { container } = render(<ErrorText error />)
+    expect(container.firstElementChild?.getAttribute('color')).toBe('error')
+    expect(Misspelt).toBeTypeOf('function')
+  })
 })

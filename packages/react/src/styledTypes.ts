@@ -17,6 +17,19 @@ import type {
 import type { Interpolation, Theme } from './themeTypes'
 import type { FilteringStyledOptions, StyledOptions } from './optionTypes'
 
+/**
+ * The check of a styled factory that its component's props `Props` fit the parameter `In` of the `mapProps`
+ * option. It is the `this` of the factory's call signatures: `unknown` where they fit (a `this` of any kind
+ * is accepted, the tag shorthands call the factory as a method), and an object whose key is the message
+ * where they do not, which a call reports as an error. `In` is `unknown` with no `mapProps` and `never`
+ * for a `mapProps` typed `(props: never) => object` (a wrapper's pass-through): neither is checked.
+ */
+type MapPropsFits<Props, In> = [In] extends [never]
+  ? unknown
+  : [Props] extends [In]
+    ? unknown
+    : { 'the parameter of mapProps does not take the props of the component': In }
+
 /** The props of a component or a tag, as an element of it takes them. */
 export type PropsOf<C extends ElementType> = JSX.LibraryManagedAttributes<C, ComponentProps<C>>
 
@@ -183,6 +196,7 @@ export interface CreateStyledComponent<
   SpecificComponentProps extends object = object,
   JSXProps extends object = object,
   T = ThemeRefs<Theme>,
+  In = unknown,
 > {
   // Four forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
@@ -190,6 +204,7 @@ export interface CreateStyledComponent<
   // styled component in it (a selector, not a style), with the props given or none. Then the styles,
   // last, so that a mistake in a style object is reported against a style.
   <AdditionalProps extends object = object>(
+    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
     style: (
       props: StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps> & {
         theme: T
@@ -205,6 +220,7 @@ export interface CreateStyledComponent<
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
   <AdditionalProps extends object = object>(
+    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
     template: TemplateStringsArray,
     ...values: InferringTemplateValue<
       StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
@@ -218,6 +234,7 @@ export interface CreateStyledComponent<
   // The props are not inferred from the values: a styled component among them is a function whose
   // parameter is not a style's.
   <AdditionalProps extends object = object>(
+    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
     template: TemplateStringsArray,
     ...values: TemplateValue<
       NoInfer<StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>>,
@@ -229,6 +246,7 @@ export interface CreateStyledComponent<
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
   <AdditionalProps extends object = object>(
+    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
     ...styles: Interpolation<
       StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
       T
@@ -249,7 +267,8 @@ export type StyledFactory<
   T,
   C extends ElementType,
   Base extends object = ComponentProps<C>,
-> = CreateStyledComponent<object, Base, object, T>
+  In = unknown,
+> = CreateStyledComponent<object, Base, object, T, In>
 
 /** The shorthand of each HTML and SVG tag: `styled.div(...styles)` is `styled('div')(...styles)`. */
 export type StyledTags<T> = {
@@ -258,13 +277,16 @@ export type StyledTags<T> = {
 
 /** `styled(tag, options)`: with a `shouldForwardProp` type guard, the component takes only the props of `tag` that it names. */
 export interface StyledCall<T> {
-  <C extends ElementType, Forwarded extends keyof ComponentProps<C> & string>(
+  <C extends ElementType, Forwarded extends keyof ComponentProps<C> & string, In = unknown>(
     tag: C,
-    options: FilteringStyledOptions<ComponentProps<C>, Forwarded> & {
+    options: FilteringStyledOptions<ComponentProps<C>, Forwarded, In> & {
       shouldForwardProp: (prop: string) => prop is Forwarded
     }
-  ): StyledFactory<T, C, Pick<ComponentProps<C>, Forwarded>>
-  <C extends ElementType>(tag: C, options?: StyledOptions): StyledFactory<T, C>
+  ): StyledFactory<T, C, Pick<ComponentProps<C>, Forwarded>, In>
+  <C extends ElementType, In = unknown>(
+    tag: C,
+    options?: StyledOptions<unknown, In>
+  ): StyledFactory<T, C, ComponentProps<C>, In>
 }
 
 /** `styled` of a theme `T`: a call with a tag and options, and the shorthand of each tag. */

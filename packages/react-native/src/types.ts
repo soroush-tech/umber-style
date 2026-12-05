@@ -93,8 +93,12 @@ export interface AnimatedDriver {
   bind(context: MotionContext): Motion
 }
 
-/** The options of `styled(tag, options)`: the label of the component, and which props reach the element. */
-export interface StyledOptions extends StylerOptions {
+/**
+ * The options of `styled(tag, options)`: the label of the component, and which props reach the element. `In`
+ * is the parameter of `mapProps`, which `styled(tag, options)` captures to check it against the props of the
+ * component; where nothing is captured, `mapProps` takes any function of any props.
+ */
+export interface StyledOptions<In = never> extends StylerOptions {
   /** Whether a prop is forwarded. Default: every prop but `as`, `theme` and `style`. */
   shouldForwardProp?: (prop: string) => boolean
   /**
@@ -102,12 +106,25 @@ export interface StyledOptions extends StylerOptions {
    * returns is the props the component uses from then on: for its function styles, `style`, `as`,
    * the filter and the element. It is pure and calls no hook (it runs before the component's own), and
    * it returns what it does not change, `ref` and `children` included. Annotate the parameter with the
-   * component's props: `styled(tag, options)` takes the options before the props type exists, so the
-   * result is not checked against them. `styled(Inner)` over a styled component runs its own `mapProps`
-   * first, then the inner one's, as the inner component renders.
+   * component's props: the factory checks that the props of the component fit it. The result is checked
+   * only where it is annotated with the props it gives. `styled(Inner)` over a styled component runs its
+   * own `mapProps` first, then the inner one's, as the inner component renders.
    */
-  mapProps?: (props: never) => object
+  mapProps?: (props: In) => object
 }
+
+/**
+ * The check of a styled factory that its component's props `Props` fit the parameter `In` of the `mapProps`
+ * option. It is the `this` of the factory's call signatures: `unknown` where they fit (a `this` of any kind
+ * is accepted, the tag shorthands call the factory as a method), and an object whose key is the message
+ * where they do not, which a call reports as an error. `In` is `unknown` with no `mapProps` and `never`
+ * for a `mapProps` typed `(props: never) => object` (a wrapper's pass-through): neither is checked.
+ */
+type MapPropsFits<Props, In> = [In] extends [never]
+  ? unknown
+  : [Props] extends [In]
+    ? unknown
+    : { 'the parameter of mapProps does not take the props of the component': In }
 
 /**
  * A shared value of Reanimated 4, copied by shape so that the types of the binding need no import of the
@@ -195,10 +212,13 @@ export type StyledComponent<C extends ElementType, P extends object> = FunctionC
 >
 
 /** `styled` of a theme `T`: a tag and options, then the styles of the component. */
-export type Styled<T> = <C extends ElementType>(
+export type Styled<T> = <C extends ElementType, In = unknown>(
   tag: C,
-  options?: StyledOptions
-) => <P extends object = object>(...styles: NativeStyleInput<T, P>[]) => StyledComponent<C, P>
+  options?: StyledOptions<In>
+) => <P extends object = object>(
+  this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
+  ...styles: NativeStyleInput<T, P>[]
+) => StyledComponent<C, P>
 
 /** A set of named styles; `E` is what one of them becomes. */
 export interface SheetDefinition<S extends NativeSheetStyles, E> {

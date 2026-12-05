@@ -362,8 +362,44 @@ const Panel = styled(View, {
 - `styled(View, { mapProps })` is one component on the web, and it keeps the `mapProps` of `View` and adds its own. The outer one runs first, then the one of `View` on what it returned: the order of a component that wraps `View` and renders it. On React Native the inner styled component is rendered as its own component, which gives the same order.
 - It is pure. On React it calls no hook: the server components build has none. On Vue it calls nothing that reads the component's context (no `inject`, no composable): it runs in the render function, before the component's own calls. It runs on every render, so keep it cheap.
 - Return what it does not change. A prop it leaves out of the result is gone for the component, `children` and `ref` included (`ref` is a prop in React 19).
-- Annotate the parameter with the props of the component. `styled(tag, options)` takes the options before the props type exists, so the result is not checked against the props that the style functions are typed with.
+- Annotate the parameter with the props of the component, in the default and in the strict style types. `styled(tag, options)` takes the options before the props type exists, so the check is made at the next call, `<Props>(...styles)`: the props of the component (those of the tag, and the declared ones) must fit the parameter. A parameter that takes props the component does not have is an error, and so is one that is not annotated.
+- Annotate the result with the props it gives, to have it checked. The engine does not check the result itself: without an annotation TypeScript widens a literal such as `color: 'error'` to `string`, and a check would reject correct code.
 - A component with no `mapProps` pays nothing for it: one check of a missing function on the web, nothing on React Native.
+
+An `ErrorText` over a text component, whose `error` prop stands for a colour token. The result is annotated `TextProps`, so the token that is misspelt is caught, and a parameter that is wrong in the two ways of the list is an error at the call that follows:
+
+```tsx
+interface TextProps {
+  color?: 'primary' | 'error'
+}
+interface ErrorTextProps extends TextProps {
+  error?: boolean
+}
+
+// The parameter has the props of the component, the result the props it gives: a wrong token is caught.
+const ErrorText = styled('span', {
+  mapProps: ({ error, ...props }: ErrorTextProps): TextProps => ({
+    ...props,
+    color: error ? 'error' : props.color,
+  }),
+})<ErrorTextProps>()
+
+const Misspelt = styled('span', {
+  mapProps: ({ error, ...props }: ErrorTextProps): TextProps => ({
+    ...props,
+    // @ts-expect-error 'eror' is not a token of the colour
+    color: error ? 'eror' : props.color,
+  }),
+})<ErrorTextProps>()
+
+// @ts-expect-error the parameter requires `other`, which the component does not take
+styled('span', { mapProps: (props: { other: number }) => props })<ErrorTextProps>()
+
+// @ts-expect-error the parameter is not annotated
+styled('span', { mapProps: ({ error, ...props }) => ({ ...props, error }) })<ErrorTextProps>()
+```
+
+The two errors of the calls are reported at the factory call, and read: `The 'this' context of type 'void' is not assignable to method's 'this' of type '{ 'the parameter of mapProps does not take the props of the component': { other: number; }; }'`. For a parameter that is not annotated, the type in that message is what its destructuring names, `{ [x: string]: any; error: any; }`: the shape of its destructuring, where every name is required.
 
 ## Template strings
 
@@ -597,7 +633,8 @@ Use a plain object in `style` for a value that changes now and then (a size from
 
 ## Limits
 
-- The result of `mapProps` is not type-checked against the props of the component: the style functions are typed with the props the component declares, and `mapProps` is typed as any function of any props. A prop that `mapProps` adds and a style function reads is typed by the declared props only.
+- The result of `mapProps` is type-checked only where it is annotated with the props it gives (`(props: ErrorTextProps): TextProps => ...`). The style functions are typed with the props the component declares, not the mapped ones: a prop that `mapProps` adds and a style function reads is typed by the declared props only.
+- A parameter that is not annotated is caught only when its destructuring names a prop that is optional in the component: the names are required and `any` in the shape the check reads, so one that names only required props compiles. Annotate the parameter in every case.
 - What the template form does not read: an at-rule that is a statement (`@import`, `@charset`) is an error; `/*` inside an unquoted `url(...)` starts a comment (quote the URL); an interpolation is a statement of its own only when it stands alone on its line, so `${card} color: red;` reads `${card} color` as a property name; a value is text, so a number without a unit (`padding: 8`) is written as `8`, where the object `{ padding: 8 }` writes `8px`; a nested selector without `&` (`a:hover { }`) is a descendant of the element.
 - The template form is not offered by `styled` on React Native in this release; `css` and `keyframes` take it there.
 - The parser of the template form is loaded by code that never writes a template: about 1.6 kB gzipped of the core (see [Template strings](#template-strings) for how it was measured). It is not split into a module of its own that loads on first use.

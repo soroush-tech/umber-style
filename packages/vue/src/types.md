@@ -64,6 +64,7 @@ flowchart TD
 ## Decisions
 
 - Every type of the core that the declarations of this package name is re-exported here (#108): a library that depends on the binding alone and hands an API on as a value gets declarations that name these types, and a package manager that lets a package see only what it lists cannot resolve them through `@umber-style/core`. TypeScript names a type through a re-export it can reach, so the binding is that path. `pnpm smoke:packed` lists what the built declarations name from the core and the entry does not export (`scripts/public-types.md`), and fails on one.
+- `mapProps` is checked at the factory, as in the React binding (`packages/react/src/styledTypes.md`): `Styled` captures the parameter `In` of `mapProps` from its option (`StyledOptions<In>`, `never` by default) and `StyledFactory<T, In>` gives each call signature `this: MapPropsFits<StyleAttributes<P>, In>`, so (with a `MapPropsFits` of this file's own) the attributes of the component (any attribute and the props `P` of an annotated style) must fit the parameter. The result is checked only where it is annotated.
 - `FilteringStyledOptions` only types the guard of `shouldForwardProp`, since a Vue styled component takes any
   attribute but `style` (the comment says so).
 - `useThemeClass` and `useTheme` return `ComputedRef`s, called in `setup`.

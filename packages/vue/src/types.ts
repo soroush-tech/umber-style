@@ -108,11 +108,28 @@ export type Interpolation<
   T = ThemeRefs<Theme>,
 > = CoreInterpolation<Props, T>
 
+/**
+ * The check of a styled factory that its component's props `Props` fit the parameter `In` of the `mapProps`
+ * option. It is the `this` of the factory's call signatures: `unknown` where they fit (a `this` of any kind
+ * is accepted, the tag shorthands call the factory as a method), and an object whose key is the message
+ * where they do not, which a call reports as an error. `In` is `unknown` with no `mapProps` and `never`
+ * for a `mapProps` typed `(props: never) => object` (a wrapper's pass-through): neither is checked.
+ */
+type MapPropsFits<Props, In> = [In] extends [never]
+  ? unknown
+  : [Props] extends [In]
+    ? unknown
+    : { 'the parameter of mapProps does not take the props of the component': In }
+
 /** The options of `createStyle`: the engine options of the core, or an engine to bind. */
 export type StyleOptions<T = never> = BindingOptions<T>
 
-/** The options of `styled(tag, options)`: the label of the class, what reaches the element, a class name of your own. */
-export interface StyledOptions extends StylerOptions {
+/**
+ * The options of `styled(tag, options)`: the label of the class, what reaches the element, a class name of
+ * your own. `In` is the parameter of `mapProps`, which `styled(tag, options)` captures to check it against
+ * the attributes of the component; where nothing is captured, `mapProps` takes any function of any props.
+ */
+export interface StyledOptions<In = never> extends StylerOptions {
   /** Whether an attribute is forwarded to a string tag. Default: every attribute but `as`, `theme`, `class` and `style`, which the component handles itself; a component that is not made by `styled` is always rendered, and is given `as`. */
   shouldForwardProp?: (prop: string) => boolean
   /**
@@ -127,11 +144,11 @@ export interface StyledOptions extends StylerOptions {
    * `as`, the filter and the element. It is pure and calls nothing that reads the component's context
    * (no `inject`, no composable): it runs in the render function, before the component's own calls.
    * It returns what it does not change, `ref` and `children` included. Annotate the parameter with
-   * the component's props: `styled(tag, options)` takes the options before the props type exists, so
-   * the result is not checked against them. `styled(X)` keeps the `mapProps` of `X` and runs its own
-   * first, then `X`'s.
+   * the component's props: the factory checks that the attributes of the component fit it. The result
+   * is checked only where it is annotated with the props it gives. `styled(X)` keeps the `mapProps` of
+   * `X` and runs its own first, then `X`'s.
    */
-  mapProps?: (props: never) => object
+  mapProps?: (props: In) => object
 }
 
 /**
@@ -141,7 +158,8 @@ export interface StyledOptions extends StylerOptions {
 export interface FilteringStyledOptions<
   Props = Record<string, unknown>,
   Forwarded extends keyof Props & string = keyof Props & string,
-> extends StyledOptions {
+  In = never,
+> extends StyledOptions<In> {
   /** Whether an attribute is forwarded to a string tag, as a type guard over the names it forwards. */
   shouldForwardProp?: (prop: string) => prop is Forwarded
 }
@@ -232,32 +250,41 @@ type InferringTemplateValue<Props, T> =
  * style whose parameter is annotated reads the attributes it names with their types (`P`, inferred), and
  * `theme`, which the annotation must accept; the component still takes any attribute.
  */
-export interface StyledFactory<T> {
+export interface StyledFactory<T, In = unknown> {
   // Four forms, in this order. A function first: a function style whose parameters are annotated is
   // typed by the first form that sees it, and keeps its literal values only against a style. The
   // template, twice: first with the props of its functions inferred, then, for a template with a styled
   // component in it (a selector, not a style), with any attribute. Then the styles, last, so that a
   // mistake in a style object is reported against a style.
   <P extends object = object>(
+    this: MapPropsFits<StyleAttributes<P>, In>,
     style: (props: StyleAttributes<P> & { theme: T }) => InterpolationResult,
     ...styles: Interpolation<StyleAttributes<P>, T>[]
   ): StyledComponent
   <P extends object = object>(
+    this: MapPropsFits<StyleAttributes<P>, In>,
     template: TemplateStringsArray,
     ...values: InferringTemplateValue<StyleAttributes<P>, T>[]
   ): StyledComponent
   (
+    this: MapPropsFits<Record<string, unknown>, In>,
     template: TemplateStringsArray,
     ...values: TemplateValue<Record<string, unknown>, T>[]
   ): StyledComponent
-  <P extends object = object>(...styles: Interpolation<StyleAttributes<P>, T>[]): StyledComponent
+  <P extends object = object>(
+    this: MapPropsFits<StyleAttributes<P>, In>,
+    ...styles: Interpolation<StyleAttributes<P>, T>[]
+  ): StyledComponent
 }
 
 /** The shorthand of each HTML and SVG tag: `styled.div(...styles)` is `styled('div')(...styles)`. */
 export type StyledTags<T> = { readonly [K in keyof IntrinsicElementAttributes]: StyledFactory<T> }
 
 /** `styled` over the theme `T`: a function of a tag or a component and its options, with the tag shorthands. */
-export type Styled<T> = ((tag: string | Component, options?: StyledOptions) => StyledFactory<T>) &
+export type Styled<T> = (<In = unknown>(
+  tag: string | Component,
+  options?: StyledOptions<In>
+) => StyledFactory<T, In>) &
   StyledTags<T>
 
 /** The type of `styled` itself, with the tag shorthands: `Styled` of this binding's `Theme` unless another is given. */

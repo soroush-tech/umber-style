@@ -24,4 +24,5 @@ flowchart TD
 ## Decisions
 
 - The comment of `shouldForwardProp` on `StyledOptions` lists what a styled component never forwards; `style/types.docs.test.tsx` reads it from this file.
+- `StyledOptions<_Props, In>` and `FilteringStyledOptions<Props, Forwarded, In>` carry the parameter of `mapProps` as `In`, `never` by default so that `mapProps` takes any function where nothing captures it (a wrapper that names `StyledOptions<ComponentProps<C>>`). `StyledCall` in `styledTypes.ts` captures `In` from the option the caller wrote. `_Props` keeps its meaning (it changes nothing).
 - The types are the ones `types.ts` declared, moved with the same names and text.

@@ -359,3 +359,19 @@ describe('Direction from umber-style/react-hybrid', () => {
     expect(getByText('inside').closest('[dir="rtl"]')).not.toBeNull()
   })
 })
+
+describe('mapProps of styled from umber-style/react-hybrid', () => {
+  it('checks the props of the component against the parameter, and the result where it is annotated', () => {
+    interface TagProps {
+      tone?: string
+    }
+    const Mapped = styled('div', { mapProps: (props: TagProps) => props })<TagProps>()
+    // @ts-expect-error the component takes no `other`, which the parameter requires
+    styled('div', { mapProps: (props: { other: number }) => props })<TagProps>()
+    // @ts-expect-error the parameter of a destructuring that is not annotated is `unknown`
+    styled('div', { mapProps: ({ tone, ...props }) => ({ ...props, tone }) })<TagProps>()
+    // @ts-expect-error `tone` is a string, not a number
+    styled('div', { mapProps: (props: TagProps): TagProps => ({ ...props, tone: 1 }) })<TagProps>()
+    expect(Mapped).toBeDefined()
+  })
+})

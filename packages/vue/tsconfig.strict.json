@@ -8,5 +8,5 @@
     "src/defaultStyle.definitions.test.ts",
     "src/styleTypes.default.test.ts"
   ],
-  "files": ["src/styleTypes.strict.test.ts", "src/webStyle.test.ts"]
+  "files": ["src/mapProps.types.test.ts", "src/styleTypes.strict.test.ts", "src/webStyle.test.ts"]
 }

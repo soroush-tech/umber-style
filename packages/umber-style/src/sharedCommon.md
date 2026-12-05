@@ -81,6 +81,7 @@ flowchart TD
 - `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the React
   Native binding), so shared code can tell a component its state; React Native reads them, the web does not
   (its selectors decide). `state(name)` is declared with the core's `StateName` and `StateKey`.
+- `SharedStyled` checks `mapProps` as the bindings do: it has a `MapPropsFits` of its own (see `packages/react/src/styledTypes.md`), captures the parameter `In` from `StyledOptions<unknown, In>` and the factory has `this: MapPropsFits<ComponentProps<C> & P & StateProps, In>`.
 - `SharedStyled`: the own props `P` of a component are its type argument or, with none, inferred from the
   annotation of a function style, through a private mapped type (`SharedOwnProps`) that makes `theme`
   `unknown` there, so the annotation's `theme` is checked against the theme `T` of the style; the component

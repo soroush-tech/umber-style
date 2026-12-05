@@ -65,7 +65,7 @@ describe('the mapProps option of styled in the server components build', () => {
         ...props,
         'data-result': `${props.tone}!`,
       }),
-    })()
+    })<{ tone?: string; label?: string }>()
     const Outer = styled(Inner, {
       mapProps: ({ label, ...props }: { tone?: string; label?: string }) => ({
         ...props,

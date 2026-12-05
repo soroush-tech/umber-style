@@ -51,9 +51,11 @@ export interface DefaultStyleOptions extends BindingOptions<Theme>, ServerStyleO
 /**
  * The options of `styled(tag, options)`: the label of the class, which props reach the element, and a class
  * of your own. `_Props`, the props of the tag, changes nothing: it lets a wrapper of `styled` write
- * `StyledOptions<ComponentProps<C>>` next to `FilteringStyledOptions<ComponentProps<C>, Forwarded>`.
+ * `StyledOptions<ComponentProps<C>>` next to `FilteringStyledOptions<ComponentProps<C>, Forwarded>`. `In` is the
+ * parameter of `mapProps`, which `styled(tag, options)` captures to check it against the component's props; where
+ * nothing is captured, `mapProps` takes any function of any props.
  */
-export interface StyledOptions<_Props = unknown> extends StylerOptions {
+export interface StyledOptions<_Props = unknown, In = never> extends StylerOptions {
   /**
    * Whether a prop is forwarded to the element or component that is rendered. It replaces the default,
    * which forwards to a string tag the attributes of HTML and SVG (by their React names), `data-*`,
@@ -75,11 +77,11 @@ export interface StyledOptions<_Props = unknown> extends StylerOptions {
    * returns is the props the component uses from then on: for its function styles, `style`, `className`,
    * `as`, the filter and the element. It is pure and calls no hook (the server components build has
    * none), and it returns what it does not change, `ref` and `children` included. Annotate the
-   * parameter with the component's props: `styled(tag, options)` takes the options before the props
-   * type exists, so the result is not checked against them. `styled(X)` keeps the `mapProps` of `X`
-   * and runs its own first, then `X`'s.
+   * parameter with the component's props: the factory checks that the props of the component fit it. The
+   * result is checked only where it is annotated with the props it gives. `styled(X)` keeps the `mapProps`
+   * of `X` and runs its own first, then `X`'s.
    */
-  mapProps?: (props: never) => object
+  mapProps?: (props: In) => object
 }
 
 /**
@@ -89,7 +91,8 @@ export interface StyledOptions<_Props = unknown> extends StylerOptions {
 export interface FilteringStyledOptions<
   Props = Record<string, unknown>,
   Forwarded extends keyof Props & string = keyof Props & string,
-> extends StyledOptions<Props> {
+  In = never,
+> extends StyledOptions<Props, In> {
   /** A type guard of the props that are forwarded: the component takes only the props of the tag that it names. */
   shouldForwardProp?: (prop: string) => prop is Forwarded
 }

@@ -21,6 +21,7 @@
   "files": [
     "src/styleTypes.strict.test.tsx",
     "src/style/sheetTypes.test.tsx",
+    "src/styled/mapProps.types.test.tsx",
     "src/styled/styledSystem.types.test.tsx",
     "src/typeNames.types.test.tsx",
     "src/webStyle.server.test.tsx",

@@ -89,7 +89,7 @@ describe('the mapProps option of styled', () => {
         calls.push('inner')
         return { ...props, 'data-result': `${props.tone}!` }
       },
-    })()
+    })<{ tone?: string; label?: string }>()
     const Outer = styled(Inner, {
       mapProps: ({ label, ...props }: { tone?: string; label?: string }) => {
         calls.push('outer')
@@ -117,10 +117,10 @@ describe('the mapProps option of styled', () => {
     const style = createDefaultStyle()
     const Inner = style.styled('div', {
       mapProps: (props: { tone?: string }) => ({ ...props, 'data-inner': props.tone }),
-    })()
+    })<{ tone?: string }>()
     const Outer = style.styled(Inner, {
       mapProps: (props: { label?: string }) => ({ ...props, tone: props.label }),
-    })()
+    })<{ label?: string }>()
     expect((Outer as unknown as { _mapProps?: unknown })._mapProps).toBeTypeOf('function')
     const sheet = createMemorySheet()
     style.configure({
