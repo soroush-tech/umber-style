@@ -69,7 +69,10 @@ describe('the types of mapProps', () => {
 
   it('is an error where the parameter is not annotated', () => {
     // @ts-expect-error the parameter of a destructuring that is not annotated is `unknown`
-    styled('div', { mapProps: ({ slotProps, ...props }) => ({ ...props, slotProps }) })<ViewProps>()
+    const Unannotated = styled('div', {
+      mapProps: ({ slotProps, ...props }) => ({ ...props, slotProps }),
+    })<ViewProps>()
+    expect(Unannotated).toBeTypeOf('function')
   })
 
   it('checks the result where it is annotated with the props it gives', () => {
@@ -140,6 +143,7 @@ describe('the types of mapProps', () => {
   it('is an error where the outer parameter does not take the props of the outer component', () => {
     const Base = styled('div', { mapProps: (props: ViewProps) => props })<ViewProps>()
     // @ts-expect-error the outer component takes no `other`
-    styled(Base, { mapProps: (props: { other: number }) => props })<ViewProps>()
+    const Outer = styled(Base, { mapProps: (props: { other: number }) => props })<ViewProps>()
+    expect(Outer).toBeTypeOf('function')
   })
 })

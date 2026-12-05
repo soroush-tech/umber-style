@@ -30,6 +30,11 @@ type MapPropsFits<Props, In> = [In] extends [never]
     ? unknown
     : { 'the parameter of mapProps does not take the props of the component': In }
 
+/** The props a styled component takes, which the parameter of its `mapProps` must take: those of the wrapper, of the tag, and its own. */
+type TakenProps<ComponentProps, SpecificComponentProps, AdditionalProps> = ComponentProps &
+  SpecificComponentProps &
+  AdditionalProps
+
 /** The props of a component or a tag, as an element of it takes them. */
 export type PropsOf<C extends ElementType> = JSX.LibraryManagedAttributes<C, ComponentProps<C>>
 
@@ -204,7 +209,7 @@ export interface CreateStyledComponent<
   // styled component in it (a selector, not a style), with the props given or none. Then the styles,
   // last, so that a mistake in a style object is reported against a style.
   <AdditionalProps extends object = object>(
-    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
+    this: MapPropsFits<TakenProps<ComponentProps, SpecificComponentProps, AdditionalProps>, In>,
     style: (
       props: StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps> & {
         theme: T
@@ -220,7 +225,7 @@ export interface CreateStyledComponent<
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
   <AdditionalProps extends object = object>(
-    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
+    this: MapPropsFits<TakenProps<ComponentProps, SpecificComponentProps, AdditionalProps>, In>,
     template: TemplateStringsArray,
     ...values: InferringTemplateValue<
       StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
@@ -234,7 +239,7 @@ export interface CreateStyledComponent<
   // The props are not inferred from the values: a styled component among them is a function whose
   // parameter is not a style's.
   <AdditionalProps extends object = object>(
-    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
+    this: MapPropsFits<TakenProps<ComponentProps, SpecificComponentProps, AdditionalProps>, In>,
     template: TemplateStringsArray,
     ...values: TemplateValue<
       NoInfer<StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>>,
@@ -246,7 +251,7 @@ export interface CreateStyledComponent<
     ElementProps<ComponentProps, SpecificComponentProps, JSXProps>
   >
   <AdditionalProps extends object = object>(
-    this: MapPropsFits<ComponentProps & SpecificComponentProps & AdditionalProps, In>,
+    this: MapPropsFits<TakenProps<ComponentProps, SpecificComponentProps, AdditionalProps>, In>,
     ...styles: Interpolation<
       StyleFunctionProps<ComponentProps & SpecificComponentProps, AdditionalProps>,
       T
