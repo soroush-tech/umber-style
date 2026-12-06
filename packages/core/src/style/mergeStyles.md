@@ -61,6 +61,8 @@ earlier one (as `-`-separated parts) is not written again, and an empty one adds
   render 3.97 against 3.91 ms, and 3.97 against 3.97 ms with no guard for a key `__proto__`), and the gate
   allocated more (a hit of the same style 217 B against 162 B). The `delete` stays.
 
+- The order that `mergeStyles` keeps is the order of the names. The width blocks of the merged style are put in the order the widest wins later, when the class is compiled (`breakpointOrder.ts`, issue 161), not here.
+
 ## Limits
 
 - A state key is not translated here: a style with both `@state pressed` and `&:active` keeps two keys

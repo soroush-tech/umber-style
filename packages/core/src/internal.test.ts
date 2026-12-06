@@ -55,6 +55,7 @@ describe('the internal entry', () => {
       'isStyledTag',
       'isTemplateStrings',
       'mergeTheme',
+      'orderBreakpoints',
       'parseKeyframesTemplate',
       'parseStyleTemplate',
       'pickServerTheme',

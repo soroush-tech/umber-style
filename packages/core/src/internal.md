@@ -23,6 +23,7 @@ and an app never does:
   nonce (`./server/extractStyles.ts`, `./server/nonceSource.ts`, `./theme/documentNonce.ts`), and the marker of a `Global`
   (`./server/scanHtml.ts`);
 - `isMarkedValue` (`./style/markedValue.ts`), which React Native reads a `dir()` value with;
+- `orderBreakpoints` (`./style/breakpointOrder.ts`), the order of the width blocks of a style, which React Native applies to its media keys as the web compiler does;
 - what React Native shares: `toRgba` and `assertAlphaInput` (`./style/alpha.ts`), `readKeyframesSteps`
   (`./sheet/keyframes.ts`), and its development checks, `createThemeGuard` (`./dev/referenceKeys.ts`) and
   `callCheckedStyle` (`./sheet/styleBase.ts`);

@@ -28,7 +28,8 @@ flowchart TD
   web -->|"an animation or transition key, with motion"| keep
   keep --> translateNode["motion.translate: shorthands expanded, values read, at this level"]
   translateNode --> conv
-  merge --> part{"each key: a nested part that matches?"}
+  merge --> order["orderBreakpoints: the width blocks in the order the web writes them"]
+  order --> part{"each key, in that order: a nested part that matches?"}
   part -->|"when or whenScheme key and condition matches"| apply["resolve the part, merge over the result"]
   part -->|"media key and the window matches"| apply
   part -->|"state key and its state is true in interaction"| apply
@@ -70,7 +71,9 @@ no object.
 - With no `condition` a condition part never applies, with no `state` a media part never applies, and with
   no `interaction` a state part never applies (a sheet entry, `css()`).
 - The parts that apply are merged after the plain keys, in written order: later wins, as the web writes
-  them after the base rule.
+  them after the base rule. The media blocks with one lower or upper bound of the width are first put in the
+  order the web writes them (`orderBreakpoints` of the core, issue 161), so the widest matching lower-bound
+  block wins whatever order the styles named them in.
 - `collectKeys` looks inside `native` and inside every condition or media part, at any depth.
 - A `label` key is dropped without a warning; the other web-only keys warn in development.
 - Without `motion` the animation and transition keys are dropped with the warning they always had. With it
