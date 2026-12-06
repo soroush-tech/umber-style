@@ -1,0 +1,2308 @@
+{
+  "times": [
+    -500, -250, -1, 0, 1, 100, 200, 250, 399, 400, 401, 500, 800, 999, 1000, 1001, 1200, 1600, 2000,
+    2500
+  ],
+  "cases": [
+    {
+      "name": "plain",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "auto",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -250,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.001,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.1,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.399,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.4,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.401,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1001,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1200,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1600,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2500,
+          "progress": null,
+          "iteration": null
+        }
+      ]
+    },
+    {
+      "name": "delay",
+      "timing": {
+        "delay": 250,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "auto",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -250,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 0,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 100,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 200,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.14900000000000002,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.15000000000000002,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.15100000000000002,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.55,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.749,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0.75,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0.7509999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 0.95,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2500,
+          "progress": null,
+          "iteration": null
+        }
+      ]
+    },
+    {
+      "name": "negative delay",
+      "timing": {
+        "delay": -250,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "auto",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -250,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 0,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.251,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.35,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.45,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.649,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.65,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.651,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.75,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 999,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1001,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1200,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1600,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2500,
+          "progress": null,
+          "iteration": null
+        }
+      ]
+    },
+    {
+      "name": "end delay",
+      "timing": {
+        "delay": 0,
+        "endDelay": 500,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "auto",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -250,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.001,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.1,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.399,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.4,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.401,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1001,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1200,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1600,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2500,
+          "progress": null,
+          "iteration": null
+        }
+      ]
+    },
+    {
+      "name": "fill both",
+      "timing": {
+        "delay": 200,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.04999999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.199,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.201,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.3,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.6000000000000001,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.7989999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0.8009999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 0
+        }
+      ]
+    },
+    {
+      "name": "fill forwards",
+      "timing": {
+        "delay": 200,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "forwards",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -250,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 0,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 100,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.04999999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.199,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.201,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.3,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.6000000000000001,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.7989999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0.8009999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 0
+        }
+      ]
+    },
+    {
+      "name": "fill backwards",
+      "timing": {
+        "delay": 200,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "backwards",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.04999999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.199,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.201,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.3,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.6000000000000001,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.7989999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0.8009999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1600,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2500,
+          "progress": null,
+          "iteration": null
+        }
+      ]
+    },
+    {
+      "name": "fill none",
+      "timing": {
+        "delay": 200,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "none",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -250,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": -1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 0,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 100,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.04999999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.199,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.201,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.3,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.6000000000000001,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.7989999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0.8009999999999999,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 1600,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2000,
+          "progress": null,
+          "iteration": null
+        },
+        {
+          "t": 2500,
+          "progress": null,
+          "iteration": null
+        }
+      ]
+    },
+    {
+      "name": "three iterations",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 3,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.0025,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.625,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.9975,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0,
+          "iteration": 1
+        },
+        {
+          "t": 401,
+          "progress": 0.0024999999999999467,
+          "iteration": 1
+        },
+        {
+          "t": 500,
+          "progress": 0.25,
+          "iteration": 1
+        },
+        {
+          "t": 800,
+          "progress": 0,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 0.49750000000000005,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 0.5024999999999995,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 2
+        }
+      ]
+    },
+    {
+      "name": "fractional iterations",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 2.5,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.0025,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.625,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.9975,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0,
+          "iteration": 1
+        },
+        {
+          "t": 401,
+          "progress": 0.0024999999999999467,
+          "iteration": 1
+        },
+        {
+          "t": 500,
+          "progress": 0.25,
+          "iteration": 1
+        },
+        {
+          "t": 800,
+          "progress": 0,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 0.49750000000000005,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 2000,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 2500,
+          "progress": 0.5,
+          "iteration": 2
+        }
+      ]
+    },
+    {
+      "name": "zero iterations",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 0,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 2000,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 2500,
+          "progress": 0,
+          "iteration": 0
+        }
+      ]
+    },
+    {
+      "name": "infinite",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": "infinite",
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.0025,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.625,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.9975,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0,
+          "iteration": 1
+        },
+        {
+          "t": 401,
+          "progress": 0.0024999999999999467,
+          "iteration": 1
+        },
+        {
+          "t": 500,
+          "progress": 0.25,
+          "iteration": 1
+        },
+        {
+          "t": 800,
+          "progress": 0,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 0.49750000000000005,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 0.5024999999999995,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 0.9999999999999996,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 0,
+          "iteration": 4
+        },
+        {
+          "t": 2000,
+          "progress": 0,
+          "iteration": 5
+        },
+        {
+          "t": 2500,
+          "progress": 0.25,
+          "iteration": 6
+        }
+      ]
+    },
+    {
+      "name": "iteration start",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 2,
+        "iterationStart": 0.25,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.2525,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.75,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.875,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.24750000000000005,
+          "iteration": 1
+        },
+        {
+          "t": 400,
+          "progress": 0.25,
+          "iteration": 1
+        },
+        {
+          "t": 401,
+          "progress": 0.25249999999999995,
+          "iteration": 1
+        },
+        {
+          "t": 500,
+          "progress": 0.5,
+          "iteration": 1
+        },
+        {
+          "t": 800,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 2000,
+          "progress": 0.25,
+          "iteration": 2
+        },
+        {
+          "t": 2500,
+          "progress": 0.25,
+          "iteration": 2
+        }
+      ]
+    },
+    {
+      "name": "reverse",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "reverse",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.999,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.9,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.75,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.601,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.6,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.599,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.19999999999999996,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.0010000000000000009,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 2000,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 2500,
+          "progress": 0,
+          "iteration": 0
+        }
+      ]
+    },
+    {
+      "name": "alternate",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 4,
+        "iterationStart": 0,
+        "direction": "alternate",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.0025,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.625,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.9975,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 1,
+          "iteration": 1
+        },
+        {
+          "t": 401,
+          "progress": 0.9975,
+          "iteration": 1
+        },
+        {
+          "t": 500,
+          "progress": 0.75,
+          "iteration": 1
+        },
+        {
+          "t": 800,
+          "progress": 0,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 0.49750000000000005,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 0.5024999999999995,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 0.9999999999999996,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 0,
+          "iteration": 3
+        },
+        {
+          "t": 2000,
+          "progress": 0,
+          "iteration": 3
+        },
+        {
+          "t": 2500,
+          "progress": 0,
+          "iteration": 3
+        }
+      ]
+    },
+    {
+      "name": "alternate-reverse",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 4,
+        "iterationStart": 0,
+        "direction": "alternate-reverse",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.9975,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.75,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.375,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.0024999999999999467,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0,
+          "iteration": 1
+        },
+        {
+          "t": 401,
+          "progress": 0.0024999999999999467,
+          "iteration": 1
+        },
+        {
+          "t": 500,
+          "progress": 0.25,
+          "iteration": 1
+        },
+        {
+          "t": 800,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 0.5025,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 0.4975000000000005,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 4.440892098500626e-16,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 3
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 3
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 3
+        }
+      ]
+    },
+    {
+      "name": "zero duration",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 0,
+        "iterations": 3,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 1,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 100,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 200,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 250,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 399,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 400,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 401,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 500,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 800,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 999,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 1000,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 1001,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 1200,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 2
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 2
+        }
+      ]
+    },
+    {
+      "name": "negative rate",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": -1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.001,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.1,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.399,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.4,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.401,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 0
+        }
+      ]
+    },
+    {
+      "name": "slow rate",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 1000,
+        "iterations": 1,
+        "iterationStart": 0,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 0.5
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -250,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": -1,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 0,
+          "progress": 0,
+          "iteration": 0
+        },
+        {
+          "t": 1,
+          "progress": 0.001,
+          "iteration": 0
+        },
+        {
+          "t": 100,
+          "progress": 0.1,
+          "iteration": 0
+        },
+        {
+          "t": 200,
+          "progress": 0.2,
+          "iteration": 0
+        },
+        {
+          "t": 250,
+          "progress": 0.25,
+          "iteration": 0
+        },
+        {
+          "t": 399,
+          "progress": 0.399,
+          "iteration": 0
+        },
+        {
+          "t": 400,
+          "progress": 0.4,
+          "iteration": 0
+        },
+        {
+          "t": 401,
+          "progress": 0.401,
+          "iteration": 0
+        },
+        {
+          "t": 500,
+          "progress": 0.5,
+          "iteration": 0
+        },
+        {
+          "t": 800,
+          "progress": 0.8,
+          "iteration": 0
+        },
+        {
+          "t": 999,
+          "progress": 0.999,
+          "iteration": 0
+        },
+        {
+          "t": 1000,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1001,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1200,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 1600,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2000,
+          "progress": 1,
+          "iteration": 0
+        },
+        {
+          "t": 2500,
+          "progress": 1,
+          "iteration": 0
+        }
+      ]
+    },
+    {
+      "name": "iteration start past one",
+      "timing": {
+        "delay": 0,
+        "endDelay": 0,
+        "duration": 400,
+        "iterations": 2,
+        "iterationStart": 1.5,
+        "direction": "normal",
+        "fill": "both",
+        "playbackRate": 1
+      },
+      "readings": [
+        {
+          "t": -500,
+          "progress": 0.5,
+          "iteration": 1
+        },
+        {
+          "t": -250,
+          "progress": 0.5,
+          "iteration": 1
+        },
+        {
+          "t": -1,
+          "progress": 0.5,
+          "iteration": 1
+        },
+        {
+          "t": 0,
+          "progress": 0.5,
+          "iteration": 1
+        },
+        {
+          "t": 1,
+          "progress": 0.5025,
+          "iteration": 1
+        },
+        {
+          "t": 100,
+          "progress": 0.75,
+          "iteration": 1
+        },
+        {
+          "t": 200,
+          "progress": 0,
+          "iteration": 2
+        },
+        {
+          "t": 250,
+          "progress": 0.125,
+          "iteration": 2
+        },
+        {
+          "t": 399,
+          "progress": 0.49750000000000005,
+          "iteration": 2
+        },
+        {
+          "t": 400,
+          "progress": 0.5,
+          "iteration": 2
+        },
+        {
+          "t": 401,
+          "progress": 0.5025,
+          "iteration": 2
+        },
+        {
+          "t": 500,
+          "progress": 0.75,
+          "iteration": 2
+        },
+        {
+          "t": 800,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 999,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 1000,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 1001,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 1200,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 1600,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 2000,
+          "progress": 0.5,
+          "iteration": 3
+        },
+        {
+          "t": 2500,
+          "progress": 0.5,
+          "iteration": 3
+        }
+      ]
+    }
+  ]
+}
