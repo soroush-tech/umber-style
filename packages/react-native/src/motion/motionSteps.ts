@@ -1,4 +1,4 @@
-import type { KeyframesSteps } from '@umber-style/core'
+import type { KeyframesBlock, KeyframesContent, KeyframesSteps } from '@umber-style/core'
 import { readTransform } from './motionText'
 import { isMotionKey, toNativeStyle } from '../styled'
 import { warnAboutMotion } from '../window'
@@ -209,7 +209,12 @@ function translateStep(
   const own: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(step)) {
     if (!isMotionKey(key)) own[key] = value
-    else if (key !== 'animationTimingFunction') {
+    else if (key === 'animationComposition') {
+      warnAboutMotion(
+        `"animationComposition" in the step "${offset}" is ignored: the animation library does not compose the steps of an animation, so it runs them as replace.`,
+        name
+      )
+    } else if (key !== 'animationTimingFunction') {
       warnAboutMotion(
         `"${key}" in the step "${offset}" is ignored, as the web ignores it in a step.`,
         name
@@ -233,17 +238,43 @@ function translateStep(
   return native
 }
 
+/** The steps of the array form as the object form keys them: a block by its offset in percent, its `easing` and `composition` as the properties they are written as. */
+function toKeyedSteps(blocks: readonly KeyframesBlock[]): [string, Record<string, unknown>][] {
+  return blocks.map(({ offset, easing, composition, ...step }) => {
+    const keyed: Record<string, unknown> = step
+    if (easing !== undefined) keyed.animationTimingFunction = easing
+    if (composition !== undefined) keyed.animationComposition = composition
+    return [`${Number.parseFloat((offset * 100).toPrecision(12))}%`, keyed]
+  })
+}
+
 /**
- * The steps of an animation, as `keyframes` was given them, in the form the library takes: each key split
- * at its commas and named by its offset, each step turned into a native style as a style is (lengths in
- * `px` and `rem` are numbers, web-only keys dropped), the keys the library does not animate dropped with a
- * development warning, and the steps of one offset merged with the later winning.
+ * The steps of an animation, as `keyframes` was given them (an object, or the array of blocks), in the form
+ * the library takes: each key split at its commas and named by its offset, each step turned into a native
+ * style as a style is (lengths in `px` and `rem` are numbers, web-only keys dropped), the keys the library
+ * does not animate dropped with a development warning, and the steps of one offset merged with the later
+ * winning: the library keeps one step for an offset, so two blocks of one offset reach it as one.
  */
-export function translateSteps(steps: KeyframesSteps, settings: StepSettings): LibrarySteps {
+export function translateSteps(steps: KeyframesContent, settings: StepSettings): LibrarySteps {
   const translated: LibrarySteps = {}
-  for (const [key, step] of Object.entries(steps)) {
+  const keyed = Array.isArray(steps)
+    ? toKeyedSteps(steps as readonly KeyframesBlock[])
+    : Object.entries(steps as KeyframesSteps)
+  const easings = new Map<string, unknown>()
+  for (const [key, step] of keyed) {
+    const easing = (step as Record<string, unknown>).animationTimingFunction
     for (const part of key.split(',')) {
       const offset = toOffset(part.trim())
+      if (easing !== undefined) {
+        const earlier = easings.get(offset)
+        if (earlier !== undefined && earlier !== easing) {
+          warnAboutMotion(
+            `the steps at "${offset}" have different easings; the animation library runs one step for an offset, so the later easing applies to all of its properties.`,
+            settings.name
+          )
+        }
+        easings.set(offset, easing)
+      }
       const native = translateStep(step as Record<string, unknown>, offset, settings)
       translated[offset] = { ...translated[offset], ...native }
     }

@@ -12,9 +12,9 @@ import type {
   Interpolation as CoreInterpolation,
   InterpolationResult,
   Keyframes,
+  KeyframesContent,
   KeyframesInput,
   KeyframesOptions,
-  KeyframesSteps,
   LivePercent,
   LiveValue,
   ObjectSheet,
@@ -66,6 +66,10 @@ export type {
   GlobalInput,
   GlobalStyleObject,
   GlobalStyles,
+  KeyframesBlock,
+  KeyframesBlocks,
+  KeyframesComposition,
+  KeyframesContent,
   KeyframesSteps,
   LivePercent,
   LiveValue,
@@ -420,7 +424,7 @@ export interface Style<T> {
    * It writes nothing and needs no engine, so a module can call it before `configure()`: the
    * `@keyframes` rule is written once, when a class that uses the name is first written.
    */
-  keyframes(steps: (theme: View<T>) => KeyframesSteps, options?: KeyframesOptions): Keyframes
+  keyframes(steps: (theme: View<T>) => KeyframesContent, options?: KeyframesOptions): Keyframes
   /** As a tag: the steps written as CSS text (`from { ... } to { ... }`); a function among the interpolations is called with `{ theme }`. */
   keyframes(template: TemplateStringsArray, ...values: TemplateValue<unknown, View<T>>[]): Keyframes
   /** The steps as an object, or a function of the theme. */

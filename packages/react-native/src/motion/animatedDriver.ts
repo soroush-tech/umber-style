@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { type KeyframesSteps } from '@umber-style/core'
+import { type KeyframesContent } from '@umber-style/core'
 import { readKeyframesSteps } from '@umber-style/core/internal'
 import { guardTheme, warnAboutMotion } from '../window'
 import type { NativeStyleObject, Percent } from '../native'
@@ -154,7 +154,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         if (rule === undefined) {
           const steps = isThemed ? input(guardTheme(theme as object, `keyframes ${name}`)) : input
           const settings = { remBase, name: styleName, readEasing: readEasingItem }
-          const translated = translateSteps(steps as KeyframesSteps, settings)
+          const translated = translateSteps(steps as KeyframesContent, settings)
           rule = library.keyframes(translated)
           stepsByRule.set(rule, translated)
           byName.set(name, rule)
