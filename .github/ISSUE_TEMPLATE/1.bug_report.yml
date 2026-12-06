@@ -15,6 +15,7 @@ body:
         - css
         - eslint-config
         - is-prop-valid
+        - motion
         - react
         - react-native
         - rtl

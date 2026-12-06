@@ -19,6 +19,7 @@ coverage:
           - css
           - eslint-config
           - is-prop-valid
+          - motion
           - react
           - react-native
           - rtl
@@ -51,6 +52,9 @@ flag_management:
     - name: is-prop-valid
       paths:
         - packages/is-prop-valid/
+    - name: motion
+      paths:
+        - packages/motion/
     - name: react
       paths:
         - packages/react/
@@ -103,6 +107,10 @@ component_management:
       name: is-prop-valid
       paths:
         - packages/is-prop-valid/**
+    - component_id: motion
+      name: motion
+      paths:
+        - packages/motion/**
     - component_id: react
       name: react
       paths:
