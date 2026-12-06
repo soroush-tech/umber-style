@@ -223,7 +223,7 @@ A query is read once for each text and remembered, wherever it is written.
 
 ### The order
 
-The blocks that match are merged over every plain key of the same style object, in the order the blocks are written: a later block wins over an earlier one, and a plain key wins over none of them, even one written after the block. That is what the web does: the base rule of the object comes first in the style sheet and each nested media rule after it, with the same specificity. `when()` and `whenScheme()` blocks take their turn in the same order.
+The blocks that match are merged over every plain key of the same style object, in the order the blocks are written: a later block wins over an earlier one, and a plain key wins over none of them, even one written after the block. That is what the web does: the base rule of the object comes first in the style sheet and each nested media rule after it, with the same specificity. `when()` and `whenScheme()` blocks take their turn in the same order. The width blocks are first put in the order the web writes them, which makes the widest match win whatever order they were named in: those with one lower bound (`min-width`, `width >= `) in ascending order of their width, those with one upper bound (`max-width`, `width <= `) in descending order, each within the places those blocks already hold, so every other key keeps its place (the rule is in [Writing styles](writing-styles.md#object-styles-and-function-styles), and `packages/react-native/src/media.test.tsx` runs it).
 
 ```tsx
 const style = {
@@ -235,7 +235,7 @@ const style = {
 }
 ```
 
-This style resolves to `{ padding: 1, margin: 1, opacity: 1 }` at a width of 400, to `{ padding: 1, margin: 3, opacity: 0.5 }` at 550, and to `{ padding: 2, margin: 3, opacity: 0.5 }` at 700.
+This style resolves to `{ padding: 1, margin: 1, opacity: 1 }` at a width of 400, to `{ padding: 1, margin: 3, opacity: 0.5 }` at 550, and to `{ padding: 2, margin: 2, opacity: 0.5 }` at 700: the 500px block is put before the 600px one, so the wider block wins.
 
 A block in the `native` part of a shared style, a block inside another block, and a block inside a `when()` block are evaluated too. The values inside a block are converted as any value is (`'8px'` is `8`), with the same warnings. Each style given to `styled` is its own entry of the style array, so a later style wins over an earlier one, its media blocks included.
 
@@ -665,6 +665,8 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 ## Limits
 
 - `useStyleValue` is the library's shared value and needs the animated entry; its own limits are in [A value that changes without a render](#a-value-that-changes-without-a-render).
+
+- Only a media block with one width condition is put in order (a lower or an upper bound, in `px`, `em` or `rem`, `em` and `rem` as 16 pixels whatever the `remBase`): a block with two conditions, a range, `height`, `orientation` or another unit keeps the place it was written in.
 
 <!-- readme:react-native-limits start -->
 

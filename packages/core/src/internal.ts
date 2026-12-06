@@ -90,6 +90,7 @@ export {
   getBoundaryClass,
   getSchemeClass,
   isMarkedValue,
+  orderBreakpoints,
   readCondition,
   toRgba,
 } from './style'

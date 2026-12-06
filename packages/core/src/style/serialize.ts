@@ -9,6 +9,7 @@ import {
   type Scoping,
 } from './scope'
 import { type CompileContext, toDeclarations } from './declarations'
+import { orderBreakpoints } from './breakpointOrder'
 import { isStyleObject, type StyleObject } from './mergeStyles'
 import { type CachePlugin, ConditionalDeclarations } from './plugins'
 import { conditionSelector, prefixSelector, resolveSelector, suffixSelector } from './selectors'
@@ -108,7 +109,7 @@ export function compileStyle(
   // Declarations under a condition are written in rules of their own; a step of an animation writes one.
   const conditional = context.condition === undefined ? new ConditionalDeclarations() : undefined
 
-  for (const key of Object.keys(style)) {
+  for (const key of orderBreakpoints(Object.keys(style))) {
     const value = style[key]
     if (key === 'label' || value === null || value === undefined || value === false) continue
     if (isStyleObject(value)) {
