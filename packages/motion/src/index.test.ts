@@ -1,7 +1,29 @@
-import { hold } from './index'
+import * as motion from './index'
 
-describe('hold', () => {
-  it('is the timing function that holds a value until the next keyframe', () => {
-    expect(hold).toBe('steps(1, end)')
+describe('the entry of the package', () => {
+  it('exports the public functions and no helper', () => {
+    expect(Object.keys(motion).sort()).toEqual([
+      'bounce',
+      'clamp',
+      'cubicBezier',
+      'evaluate',
+      'fromCss',
+      'hold',
+      'interpolate',
+      'linear',
+      'mix',
+      'overshoot',
+      'progress',
+      'progressAt',
+      'spring',
+      'steps',
+      'toCss',
+      'wiggle',
+      'wrap',
+    ])
+  })
+
+  it('keeps hold as the string it was', () => {
+    expect(motion.hold).toBe('steps(1, end)')
   })
 })
