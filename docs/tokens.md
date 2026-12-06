@@ -391,6 +391,8 @@ const theme = defineTheme({
 //   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1)
 ```
 
+`@umber-style/motion` reads these tokens and has easing values to put in `motion.easing`: see [Motion](motion.md#motion-tokens).
+
 A style reads them as any token: `transitionDuration: theme.motion.duration.fast` is `var(--css-motion-duration-fast)` with the default prefix.
 
 `timeKeys` names the paths whose numbers are durations. A path is dotted, and it matches itself and everything under it (`'motion.duration'` covers `motion.duration.fast`, and `'delays'` covers `delays.short`). A list you give replaces the default, and a number elsewhere is declared as it is. `lengthKeys` is unchanged and takes top-level keys.

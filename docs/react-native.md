@@ -341,6 +341,8 @@ Measured on 0.8.0 with `pnpm bench react-native states --rounds 3` in the sorous
 
 The `animation*` and `transition*` keys of a style run on React Native through react-native-reanimated, from an entry of their own: `@umber-style/react-native/animated` (`umber-style/react-native/animated`). Without that entry they are dropped, as they always were, with a development warning, and the app loads nothing of it.
 
+The typed builders of `@umber-style/motion` (`animation()`, `transition()`, `on()`, `stagger()` and the easings, `linear()` springs included) produce these keys. What of them runs on React Native, and what is web only, is on its page: [Motion](motion.md#react-native).
+
 ### Installing the library
 
 ```sh

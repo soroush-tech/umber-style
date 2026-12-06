@@ -6,6 +6,8 @@ The examples use the React binding unless they say otherwise. `keyframes`, `glob
 
 ## An animation: `keyframes`
 
+For a typed animation (`animation()`, easings, timelines, triggers) built on `keyframes`, see [Motion](motion.md).
+
 ```tsx
 import { createStyle } from '@umber-style/react'
 
