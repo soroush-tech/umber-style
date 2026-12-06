@@ -46,8 +46,22 @@ export type TimelineScopeStyle = {
 }
 
 const NAME_PATTERN = /^--[\w-]+$/
-const RANGE_PATTERN =
-  /^(normal|-?\d+(\.\d+)?%|(cover|contain|entry|exit|entry-crossing|exit-crossing) -?\d+(\.\d+)?%)$/
+const PERCENT_PATTERN = /^-?\d+(?:\.\d+)?%$/
+const RANGE_NAMES: ReadonlySet<string> = new Set([
+  'cover',
+  'contain',
+  'entry',
+  'exit',
+  'entry-crossing',
+  'exit-crossing',
+])
+
+/** `normal`, a percentage, or a range name, one space and a percentage. */
+function isRangeValue(value: string): boolean {
+  if (value === 'normal' || PERCENT_PATTERN.test(value)) return true
+  const parts = value.split(' ')
+  return parts.length === 2 && RANGE_NAMES.has(parts[0]) && PERCENT_PATTERN.test(parts[1])
+}
 
 /** Throws a `TypeError` for text that is not a dashed identifier: `--` and then letters, digits, `-` or `_`. */
 export function assertTimelineName(name: string): asserts name is TimelineName {
@@ -60,7 +74,7 @@ export function assertTimelineName(name: string): asserts name is TimelineName {
 
 /** Throws a `TypeError` for text that is not a range value. */
 export function assertRangeValue(value: string): asserts value is RangeValue {
-  if (!RANGE_PATTERN.test(value)) {
+  if (!isRangeValue(value)) {
     throw new TypeError(
       `"${value}" is not a range: use "normal", a percentage such as "25%", or a name and a percentage such as "cover 10%" (names: cover, contain, entry, exit, entry-crossing, exit-crossing).`
     )

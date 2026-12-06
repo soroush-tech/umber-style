@@ -1,8 +1,11 @@
 import { bounce, cubicBezier, overshoot, spring, wiggle } from './easingValues'
 
-/** A family's out-in: its in-out with the axes swapped, which inverts the curve. */
-function outIn(x1: number, y1: number, x2: number, y2: number): string {
-  return cubicBezier(y1, x1, y2, x2)
+/**
+ * A family's out-in: its in-out with the axes swapped, which inverts the curve. The arguments are the
+ * in-out's two control points, `p1` and `p2`; each one's x and y change places.
+ */
+function outIn(p1x: number, p1y: number, p2x: number, p2y: number): string {
+  return cubicBezier(p1y, p1x, p2y, p2x)
 }
 
 /** The studio's springs are one "bounce" number: stiffness 100, mass 1, damping 20(1-b) to 2 decimals. */

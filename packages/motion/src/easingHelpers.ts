@@ -64,7 +64,10 @@ export function mirrorEasing(css: string): string {
  */
 export const anticipate = sampled(
   'anticipate',
-  (t) =>
-    t >= 1 ? 1 : t < 0.5 ? 0.5 * evaluate(easeInBack, 2 * t) : 0.5 * (2 - 2 ** (-10 * (2 * t - 1))),
+  (t) => {
+    if (t >= 1) return 1
+    if (t < 0.5) return 0.5 * evaluate(easeInBack, 2 * t)
+    return 0.5 * (2 - 2 ** (-10 * (2 * t - 1)))
+  },
   [0.5]
 )

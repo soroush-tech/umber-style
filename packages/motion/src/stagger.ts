@@ -48,11 +48,16 @@ function gridOrder(
   [columns, rows]: readonly [number, number]
 ): number {
   const [startColumn, startRow] =
-    from === 'center'
-      ? [(columns - 1) / 2, (rows - 1) / 2]
-      : cellOf(from === 'first' ? 0 : from === 'last' ? count - 1 : from, columns)
+    from === 'center' ? [(columns - 1) / 2, (rows - 1) / 2] : cellOf(startOf(from, count), columns)
   const [column, row] = cellOf(index, columns)
   return Math.hypot(column - startColumn, row - startRow)
+}
+
+/** The index a grid wave starts from: the first cell, the last one, or the given index. */
+function startOf(from: Exclude<StaggerFrom, 'center'>, count: number): number {
+  if (from === 'first') return 0
+  if (from === 'last') return count - 1
+  return from
 }
 
 function assertCount(value: number, name: string, min: number): void {
