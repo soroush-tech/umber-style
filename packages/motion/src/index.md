@@ -41,6 +41,10 @@ recorded fixtures (`fixtures/README.md`).
 | `transition.ts`    | `transition`, `transitions`: the `transition` list             |
 | `timeline.ts`      | `scroll`, `view`, and the named timelines and their scope      |
 | `time.ts`          | A duration or a delay: a number in ms, or text such as a token |
+| `trigger.ts`       | `on` (hover, focus, active, toggle, enter) and `toggle`        |
+| `inView.ts`        | The in-view observer that starts itself, and `observeInView`   |
+| `reduce.ts`        | The `prefers-reduced-motion` block that lands on the end state |
+| `stagger.ts`       | `stagger`: the delay of each child of a list                   |
 
 ```mermaid
 flowchart LR

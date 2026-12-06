@@ -29,6 +29,7 @@ describe('animation', () => {
       'animationTimeline',
       'animationRangeStart',
       'animationRangeEnd',
+      '@media (prefers-reduced-motion: reduce)',
     ])
     expect(style).toEqual({
       animationName: 'fade-1',
@@ -41,6 +42,13 @@ describe('animation', () => {
       animationTimeline: 'auto',
       animationRangeStart: 'normal',
       animationRangeEnd: 'normal',
+      '@media (prefers-reduced-motion: reduce)': {
+        animationDuration: '0s',
+        animationDelay: '0s',
+        animationIterationCount: 1,
+        animationFillMode: 'both',
+        animationTimeline: 'auto',
+      },
     })
   })
 
@@ -57,6 +65,7 @@ describe('animation', () => {
         composition: 'add',
         timeline: '--section',
         range: { start: 'entry-crossing 0%', end: '75%' },
+        reduce: 'none',
       })
     ).toEqual({
       animationName: 'k',
@@ -113,7 +122,9 @@ describe('animation', () => {
   })
 
   it('compiles to the declarations the design studio writes for a 1000ms linear effect', () => {
-    expect(compile(animation({ keyframes: 'opacity-fade', duration: 1000 }))).toEqual([
+    expect(
+      compile(animation({ keyframes: 'opacity-fade', duration: 1000, reduce: 'none' }))
+    ).toEqual([
       '&{animation-name:opacity-fade;animation-duration:1000ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;}',
     ])
   })
@@ -134,11 +145,31 @@ describe('animation', () => {
   it('compiles inside a nested block, on its selector', () => {
     expect(
       compile({
-        '&::before': animation({ keyframes: 'k', duration: 200, composition: 'add' }),
+        '&::before': animation({
+          keyframes: 'k',
+          duration: 200,
+          composition: 'add',
+          reduce: 'none',
+        }),
       })
     ).toEqual([
       '&::before{animation-name:k;animation-duration:200ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;animation-composition:add;}',
     ])
+  })
+
+  it('writes the reduced-motion block after the longhands, which stay as they are', () => {
+    const rules = compile(animation({ keyframes: 'k', duration: 200, fill: 'forwards' }))
+    expect(rules).toHaveLength(2)
+    expect(rules[0]).toContain('animation-fill-mode:forwards;')
+    expect(rules[1].replace(/.m-[a-z0-9]+/, '&')).toBe(
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+    )
+  })
+
+  it('writes no block with reduce none', () => {
+    expect(animation({ keyframes: 'k', duration: 1, reduce: 'none' })).not.toHaveProperty(
+      '@media (prefers-reduced-motion: reduce)'
+    )
   })
 
   it('spreads into a style next to other properties and the timeline styles', () => {
@@ -152,13 +183,14 @@ describe('animation', () => {
 })
 
 describe('animations', () => {
-  const fade = animation({ keyframes: 'fade', duration: 300, delay: 20 })
+  const fade = animation({ keyframes: 'fade', duration: 300, delay: 20, reduce: 'none' })
   const spin = animation({
     keyframes: 'spin',
     duration: '2s',
     easing: 'ease-in',
     iterations: 'infinite',
     fill: 'forwards',
+    reduce: 'none',
   })
 
   it('joins each longhand into a comma list, in order, a number as milliseconds', () => {
@@ -183,6 +215,21 @@ describe('animations', () => {
   it('fills replace for the ones with no composition when another has one', () => {
     const add = animation({ keyframes: 'add', duration: 1, composition: 'add' })
     expect(animations([fade, add, spin]).animationComposition).toBe('replace, add, replace')
+  })
+
+  it('joins the reduced-motion blocks, an item with none counting as its own values', () => {
+    const reduced = animation({ keyframes: 'r', duration: 100 })
+    expect(animations([fade, reduced, spin])['@media (prefers-reduced-motion: reduce)']).toEqual({
+      animationDuration: '300ms, 0s, 2s',
+      animationDelay: '20ms, 0s, 0ms',
+      animationIterationCount: '1, 1, infinite',
+      animationFillMode: 'none, both, forwards',
+      animationTimeline: 'auto, auto, auto',
+    })
+  })
+
+  it('writes no reduced-motion block when none of them has one', () => {
+    expect(animations([fade, spin])).not.toHaveProperty('@media (prefers-reduced-motion: reduce)')
   })
 
   it('compiles to one rule with the lists', () => {

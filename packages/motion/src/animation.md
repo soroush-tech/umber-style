@@ -21,6 +21,11 @@ interpolated alone on a template line.
   and a call that slips past it (plain JavaScript) throws a `TypeError`.
 - **Times pass through**: a number stays a number in `animation()` (the engine writes it as
   milliseconds); `animations()` has to write a list, so it turns each into `<n>ms` with `formatTime`.
+- **`reduce` (default `end`) writes the end state for a visitor who asked for less motion**: a block
+  `@media (prefers-reduced-motion: reduce)` after the longhands that sets duration and delay to `0s`,
+  one iteration, fill `both` and the document timeline (a scroll timeline would otherwise keep the pace).
+  The longhands themselves never change; `none` writes no block. `animations()` joins the block like the
+  longhands, an animation with no block counting as its own values.
 - **Joining**: when one animation has a composition and another does not, the other counts as
   `replace`, so the lists stay the same length.
 

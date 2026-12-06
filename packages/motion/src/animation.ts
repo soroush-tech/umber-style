@@ -1,3 +1,4 @@
+import { REDUCED_MOTION, type ReduceMotion } from './reduce'
 import { formatTime, type MotionTime } from './time'
 import {
   assertRangeValue,
@@ -36,6 +37,12 @@ interface AnimationBaseOptions {
   composition?: AnimationComposition
   /** The part of the timeline the animation plays over. Default `normal` to `normal`. */
   range?: AnimationRange
+  /**
+   * What a visitor who asked for less motion gets. `end` (the default) writes a block under
+   * `prefers-reduced-motion: reduce` after the animation's declarations that lands it on its end
+   * state at once; `none` writes no block.
+   */
+  reduce?: ReduceMotion
 }
 
 /**
@@ -59,6 +66,15 @@ export type AnimationOptions = AnimationBaseOptions &
   )
 
 // A type alias, not an interface: an interface has no index signature, so it would not assign to a style.
+/** The longhands that the reduced-motion block of an animation overrides. */
+export type ReducedAnimationStyle = {
+  animationDuration: MotionTime
+  animationDelay: MotionTime
+  animationIterationCount: number | string
+  animationFillMode: string
+  animationTimeline: string
+}
+
 /** The `animation-*` longhands of one animation, as a style object, in the order the design studio writes them. */
 export type AnimationStyle = {
   animationName: string
@@ -73,6 +89,17 @@ export type AnimationStyle = {
   animationRangeEnd: string
   /** Written only when it is not `replace`. */
   animationComposition?: string
+  /** Written after the longhands, unless `reduce` is `none`: the animation landed on its end state. */
+  [REDUCED_MOTION]?: ReducedAnimationStyle
+}
+
+/** What an animation does under reduced motion: it runs for no time, once, on the document's clock, and holds its end. */
+const REDUCED_ANIMATION: ReducedAnimationStyle = {
+  animationDuration: '0s',
+  animationDelay: '0s',
+  animationIterationCount: 1,
+  animationFillMode: 'both',
+  animationTimeline: 'auto',
 }
 
 /**
@@ -81,7 +108,8 @@ export type AnimationStyle = {
  * duration or the delay is milliseconds.
  *
  * Throws a `TypeError` for a timeline name or a range that is not written as CSS takes it, and for
- * a document timeline given no duration.
+ * a document timeline given no duration. Unless `reduce` is `none`, the style ends with a block under
+ * `prefers-reduced-motion: reduce` that lands the animation on its end state.
  */
 export function animation(options: AnimationOptions): AnimationStyle {
   const {
@@ -94,6 +122,7 @@ export function animation(options: AnimationOptions): AnimationStyle {
     composition = 'replace',
     timeline = 'auto',
     range = { start: 'normal', end: 'normal' },
+    reduce = 'end',
   } = options
   const { start, end } = range
   const { duration = timeline === 'auto' ? undefined : 'auto' } = options
@@ -117,17 +146,26 @@ export function animation(options: AnimationOptions): AnimationStyle {
     animationRangeStart: start,
     animationRangeEnd: end,
     ...(composition !== 'replace' && { animationComposition: composition }),
+    ...(reduce === 'end' && { [REDUCED_MOTION]: REDUCED_ANIMATION }),
   }
 }
 
 /**
  * The style that runs several animations at once: each longhand of the objects `animation()` made
  * is joined into a comma list, in the order given. When one of them has a composition and another
- * has none, the other counts as `replace`.
+ * has none, the other counts as `replace`. The reduced-motion block is the same join over the five
+ * longhands it sets, an item with no block counting as its own values.
  */
 export function animations(list: readonly [AnimationStyle, ...AnimationStyle[]]): AnimationStyle {
   const join = (pick: (item: AnimationStyle) => MotionTime, isTime = false): string =>
     list.map((item) => (isTime ? formatTime(pick(item)) : String(pick(item)))).join(', ')
+  const joinReduced = (key: keyof ReducedAnimationStyle, isTime = false): string =>
+    list
+      .map((item) => {
+        const value = (item[REDUCED_MOTION] ?? item)[key]
+        return isTime ? formatTime(value as MotionTime) : String(value)
+      })
+      .join(', ')
   const hasComposition = list.some((item) => item.animationComposition !== undefined)
   return {
     animationName: join((item) => item.animationName),
@@ -142,6 +180,15 @@ export function animations(list: readonly [AnimationStyle, ...AnimationStyle[]])
     animationRangeEnd: join((item) => item.animationRangeEnd),
     ...(hasComposition && {
       animationComposition: join((item) => item.animationComposition ?? 'replace'),
+    }),
+    ...(list.some((item) => item[REDUCED_MOTION] !== undefined) && {
+      [REDUCED_MOTION]: {
+        animationDuration: joinReduced('animationDuration', true),
+        animationDelay: joinReduced('animationDelay', true),
+        animationIterationCount: joinReduced('animationIterationCount'),
+        animationFillMode: joinReduced('animationFillMode'),
+        animationTimeline: joinReduced('animationTimeline'),
+      },
     }),
   }
 }

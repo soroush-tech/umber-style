@@ -1,0 +1,60 @@
+# trigger.ts
+
+## What it does
+
+`on(trigger, ...)` returns a style object that runs a motion when something happens to the element:
+a hover, a focus, a press, a toggle, or scrolling into view. `toggle(element, isOn?)` is the one
+imperative half of `on('toggle')`: it sets or removes `data-on`.
+
+## The model
+
+There are two families, and they share one rule: **the element's own style is the start, the values
+you pass are the end.**
+
+- **`hover`, `focus`, `active`, `toggle`: a transition and a block of end values.** The `transition` list
+  has one entry per property of `values` (kebab-case, the same duration, easing and delay, built with
+  `transition()` and `transitions()`); the block is `at(state('hovered' | 'focused' | 'pressed'), values)`
+  or `'&[data-on]'`. The state keys are the engine's, not selectors written here: on the web they compile
+  to `&:hover`, `&:focus-visible` and `&:active`, and React Native follows them through the binding's
+  states. `toggle` uses a selector key, so it is web only (React Native drops a selector key with a
+  warning; that is the limit, until the next release).
+- **`enter`: the animation of an effect, started by the element coming into view.** The native form is the
+  design studio's: `timeline-trigger: --<name>-enter view() entry 0% entry 100%` and
+  `animation-trigger: --<name>-enter play-once` (`play-forwards play-backwards` with `repeat`). `<name>` is
+  the effect's `animation-name` with every character outside `[\w-]` replaced by `-`, so a list of
+  animations is one trigger.
+  - The **fallback exists only under `@supports not (timeline-trigger: --x view())`**, never beside the
+    native rule: with both, a full-page capture, which has no scrolling, would play everything at once. It
+    holds the animation at its start (`animation-play-state: paused`, and the fill mode made one that
+    applies before the start: `none` becomes `backwards`, `forwards` becomes `both`), and runs it under
+    `&[data-umber-in-view]` (`running`). The attribute is set by the observer of `inView.ts`.
+  - **The observer starts itself.** `animation-trigger` is a marked value with a handler (`enterTrigger`,
+    as `dir()` does): when the engine writes the rule, the handler sees the selector and registers it.
+    So no code in the app's root is needed. The handler writes the same declaration the native form needs.
+- **Reduced motion** (`reduce`, `'end'` by default): a block under `prefers-reduced-motion: reduce`
+  after the main declarations. For a transition it is `transition: none`; for `enter` it is the block
+  `animation()` already made, moved to the end so that it comes after the fallback. The main
+  declarations never change.
+
+```mermaid
+flowchart TD
+  api["on(trigger, values or effect, options)"] --> t{"trigger"}
+  t -->|hover, focus, active| st["transition list + at(state key, values)"]
+  t -->|toggle| tg["transition list + '&[data-on]': values"]
+  t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
+  en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running"]
+  en --> rule["engine writes the rule: the handler registers the selector, the observer starts"]
+  st --> rd{"reduce is end?"}
+  tg --> rd
+  fb --> rd
+  rd -->|yes| media["+ @media (prefers-reduced-motion: reduce) block, last"]
+  rd -->|no| done["style object"]
+  media --> done
+```
+
+## Not here
+
+- `values` takes properties with a single value; a nested block inside it is not a transition and is
+  not supported.
+- `enter` expects to be used on the element's own rule: nested under a selector (`&:hover`), the registered
+  selector matches only while that selector does.

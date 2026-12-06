@@ -1,3 +1,6 @@
+// The core's types that the declarations of this package name, so a library that depends on this
+// package alone can name them too (#108).
+export type { StateKey, WebNested, WebProperties, WebStyleObject } from '@umber-style/core'
 export { animation, animations } from './animation'
 export type {
   AnimationComposition,
@@ -5,6 +8,7 @@ export type {
   AnimationFill,
   AnimationOptions,
   AnimationStyle,
+  ReducedAnimationStyle,
 } from './animation'
 export type {
   BezierEasing,
@@ -25,6 +29,7 @@ export { bounce, cubicBezier, hold, linear, overshoot, spring, steps, wiggle } f
 export type { LinearStopInput } from './easingValues'
 export { anticipate, mirrorEasing, reverseEasing } from './easingHelpers'
 export { evaluate } from './evaluate'
+export { observeInView } from './inView'
 export { clamp, interpolate, mix, progress, wrap } from './interpolate'
 export type { InterpolateOptions } from './interpolate'
 export {
@@ -67,6 +72,9 @@ export {
   springs,
   wiggles,
 } from './presets'
+export type { ReduceMotion } from './reduce'
+export { stagger } from './stagger'
+export type { StaggerDelay, StaggerFrom, StaggerOptions } from './stagger'
 export type { MotionTime } from './time'
 export { scroll, scrollTimeline, timelineScope, view, viewTimeline } from './timeline'
 export type {
@@ -84,4 +92,13 @@ export type {
 export { progressAt } from './timing'
 export type { FillMode, IterationProgress, PlayDirection, Timing } from './timing'
 export { transition, transitions } from './transition'
+export { on, toggle } from './trigger'
+export type {
+  EnterOptions,
+  OnOptions,
+  OnValues,
+  StateOnStyle,
+  StateTrigger,
+  ToggleOnStyle,
+} from './trigger'
 export type { TransitionOptions, TransitionStyle } from './transition'
