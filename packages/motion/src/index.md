@@ -24,17 +24,23 @@ recorded fixtures (`fixtures/README.md`).
 
 ## The modules
 
-| Module            | What it holds                                                  |
-| ----------------- | -------------------------------------------------------------- |
-| `easing.ts`       | The types of an easing description                             |
-| `easingCss.ts`    | `toCss`, `fromCss` and the rules for the inputs of `linear()`  |
-| `easingValues.ts` | `hold` and the constructors that return CSS strings            |
-| `evaluate.ts`     | `evaluate`: the progress of an easing at a time                |
-| `physics.ts`      | The damped oscillator and the four physics curves              |
-| `sampleLinear.ts` | A physics curve as the points of a `linear()` ramp             |
-| `number.ts`       | The three ways a number is written into CSS                    |
-| `timing.ts`       | `progressAt`: a clock reading into an iteration and a progress |
-| `interpolate.ts`  | `mix`, `interpolate`, `clamp`, `progress`, `wrap`              |
+| Module             | What it holds                                                  |
+| ------------------ | -------------------------------------------------------------- |
+| `easing.ts`        | The types of an easing description                             |
+| `easingCss.ts`     | `toCss`, `fromCss` and the rules for the inputs of `linear()`  |
+| `easingValues.ts`  | `hold` and the constructors that return CSS strings            |
+| `presets.ts`       | The studio's named easings as values                           |
+| `easingHelpers.ts` | `reverseEasing`, `mirrorEasing` and `anticipate`               |
+| `evaluate.ts`      | `evaluate`: the progress of an easing at a time                |
+| `physics.ts`       | The damped oscillator and the four physics curves              |
+| `sampleLinear.ts`  | A physics curve as the points of a `linear()` ramp             |
+| `number.ts`        | The three ways a number is written into CSS                    |
+| `timing.ts`        | `progressAt`: a clock reading into an iteration and a progress |
+| `interpolate.ts`   | `mix`, `interpolate`, `clamp`, `progress`, `wrap`              |
+| `animation.ts`     | `animation`, `animations`: the `animation-*` longhands         |
+| `transition.ts`    | `transition`, `transitions`: the `transition` list             |
+| `timeline.ts`      | `scroll`, `view`, and the named timelines and their scope      |
+| `time.ts`          | A duration or a delay: a number in ms, or text such as a token |
 
 ```mermaid
 flowchart LR

@@ -1,8 +1,10 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
     globals: true,
+    // The real-browser tier has its own config: vitest.browser.config.ts.
+    exclude: [...configDefaults.exclude, '**/*.browser.test.*'],
     environment: 'node',
     coverage: {
       provider: 'v8',

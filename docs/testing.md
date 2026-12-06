@@ -4,11 +4,11 @@ After this page you can tell which of three kinds of test a check belongs in, ru
 
 ## The three tiers
 
-| Tier                    | Where                                                        | What runs it                           | What it is for                                                                                   |
-| ----------------------- | ------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1. Unit and integration | `packages/*/src/*.test.ts(x)`                                | vitest, in jsdom (or Node)             | Rule text, class names, what is inserted where. Fast, and held to 100% coverage                  |
-| 2. Real browser         | `packages/core` and `packages/react`, `*.browser.test.ts(x)` | vitest browser mode, headless Chromium | What only a browser's cascade and layout decide: which rule wins, a computed value, a transition |
-| 3. End to end           | `e2e/` against the apps in `fixtures/`                       | Playwright Test, headless Chromium     | A whole page from a real build: hydration, extraction, navigation, no-script, size               |
+| Tier                    | Where                                                                           | What runs it                           | What it is for                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1. Unit and integration | `packages/*/src/*.test.ts(x)`                                                   | vitest, in jsdom (or Node)             | Rule text, class names, what is inserted where. Fast, and held to 100% coverage                  |
+| 2. Real browser         | `packages/core`, `packages/motion` and `packages/react`, `*.browser.test.ts(x)` | vitest browser mode, headless Chromium | What only a browser's cascade and layout decide: which rule wins, a computed value, a transition |
+| 3. End to end           | `e2e/` against the apps in `fixtures/`                                          | Playwright Test, headless Chromium     | A whole page from a real build: hydration, extraction, navigation, no-script, size               |
 
 Put a check in the lowest tier that can see the thing. A claim about the text of a rule is tier 1. A claim that one rule beats another, or that a variable resolves to a value, is tier 2. A claim about what a framework does with the engine (what the first HTML holds, whether the page looks the same however you arrive at it) is tier 3.
 
@@ -16,7 +16,7 @@ Put a check in the lowest tier that can see the thing. A claim about the text of
 
 ```sh
 pnpm test:coverage        # tier 1, every package; fails below 100%
-pnpm test:browser         # tier 2, in core and react
+pnpm test:browser         # tier 2, in core, motion and react
 pnpm test:e2e             # tier 3, every fixture; builds each one first
 E2E_FIXTURE=next-app pnpm test:e2e     # one fixture (a comma-separated list works)
 pnpm test:e2e:dev         # tier 3 against development servers; see "Tier 3 in development"
@@ -27,7 +27,7 @@ pnpm typecheck            # the type tests of every package, and the budget of t
 
 The examples of the package READMEs are tier 1 tests too: `packages/umber-style/readme-examples/<package>.<platform>.test.ts(x)`, one example in each file, the code at the top level between `// readme start` and `// readme end`, the assertions after it. They run with the tests of `umber-style`, outside its coverage, and `pnpm gen:readmes` copies the region into the README of the package, so a README shows code that a passing test ran.
 
-Tiers 2 and 3 need Chromium, which Playwright installs once: `pnpm --filter @umber-style/core exec playwright install chromium`. The version of `playwright` in the packages and of `@playwright/test` in `e2e` is the same exact version, so one download serves both. Tier 2 has its own `vitest.browser.config.ts`: `pnpm test` and `pnpm test:coverage` never open a browser. In CI the `browser` job runs tier 2 for `core` and `react`, and the `e2e` job runs one matrix row for each folder of `fixtures/`; a new fixture appears in the matrix with no change to the workflow.
+Tiers 2 and 3 need Chromium, which Playwright installs once: `pnpm --filter @umber-style/core exec playwright install chromium`. The version of `playwright` in the packages and of `@playwright/test` in `e2e` is the same exact version, so one download serves both. Tier 2 has its own `vitest.browser.config.ts`: `pnpm test` and `pnpm test:coverage` never open a browser. In CI the `browser` job runs tier 2 for `core`, `motion` and `react`, and the `e2e` job runs one matrix row for each folder of `fixtures/`; a new fixture appears in the matrix with no change to the workflow.
 
 ### On each React 19 minor
 

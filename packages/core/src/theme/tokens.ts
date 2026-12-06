@@ -40,6 +40,11 @@ export interface TokenOptions {
   /** Top-level theme keys whose numbers are lengths, declared with px. Default ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']. */
   lengthKeys?: readonly string[]
   /**
+   * Theme paths whose numbers are durations, declared in ms (0 is `0ms`): the path itself or anything under it.
+   * Default ['motion.duration'], so `var()` of a number token there is a valid duration.
+   */
+  timeKeys?: readonly string[]
+  /**
    * The mode of a token, by dotted theme path ('zIndex', 'transitions.duration', 'palette.primary'), or
    * by a pattern in which `*` stands for any one key ('typography.*.fontSize'). The longest path wins, an
    * exact path before a pattern of the same length and a pattern with fewer `*` before one with more,
@@ -96,6 +101,7 @@ const CSS_WIDE_KEYWORDS = new Set(['inherit', 'initial', 'unset', 'revert', 'rev
 export type KeywordReport = (path: string, keyword: string, name: string) => void
 
 const DEFAULT_RAW_KEYS = ['breakpoints', 'components']
+const DEFAULT_TIME_KEYS = ['motion.duration']
 const DEFAULT_LENGTH_KEYS = ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']
 
 /** Whether `value` is a string or a number, the values that get a variable. */
@@ -249,7 +255,7 @@ export function createTokens<T extends object>(
   reportKeyword?: KeywordReport,
   reportMark?: MarkReport
 ): Tokens<T> {
-  const { prefix = '', lengthKeys = DEFAULT_LENGTH_KEYS } = options
+  const { prefix = '', lengthKeys = DEFAULT_LENGTH_KEYS, timeKeys = DEFAULT_TIME_KEYS } = options
   const asIsKeys = readAsIsKeys(options) ?? DEFAULT_RAW_KEYS
   const configured = createModeTable(
     new Map(
@@ -313,9 +319,18 @@ export function createTokens<T extends object>(
   const isLengthValue = (path: readonly string[], value: string | number): boolean =>
     typeof value === 'number' && lengthKeys.includes(path[0])
 
-  /** The value a variable at `path` holds: a number under a length key is in px. */
-  const toDeclared = (path: readonly string[], value: string | number): string =>
-    isLengthValue(path, value) && value !== 0 ? `${value}px` : String(value)
+  /** Whether `value` is a number at or under a time key: it is a duration, written in ms, 0 too. */
+  const isTimeValue = (path: readonly string[], value: string | number): boolean => {
+    if (typeof value !== 'number') return false
+    const joined = path.join('.')
+    return timeKeys.some((key) => joined === key || joined.startsWith(`${key}.`))
+  }
+
+  /** The value a variable at `path` holds: a number under a length key is in px, one under a time key in ms. */
+  const toDeclared = (path: readonly string[], value: string | number): string => {
+    if (isTimeValue(path, value)) return `${value}ms`
+    return isLengthValue(path, value) && value !== 0 ? `${value}px` : String(value)
+  }
 
   // The objects of the walk under way, from the theme down: one met again is a cycle, and is not walked.
   const ancestors = new Set<unknown>()

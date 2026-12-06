@@ -11,5 +11,7 @@
     "skipLibCheck": true,
     "types": ["vitest/globals", "node"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  // These assert the strict style types, which animation.strict.test.ts switches on for the whole program: tsconfig.strict.json.
+  "exclude": ["src/animation.strict.test.ts"]
 }

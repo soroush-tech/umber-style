@@ -1,0 +1,193 @@
+import {
+  createCache,
+  createLazyEngine,
+  createMemorySheet,
+  type WebStyleObject,
+} from '@umber-style/core'
+import { animation, animations } from './animation'
+import { scroll, view, viewTimeline } from './timeline'
+
+/** The rules the engine writes for a style. */
+function compile(style: WebStyleObject): string[] {
+  const sheet = createMemorySheet()
+  const engine = createLazyEngine({ cache: createCache({ hasLayers: false, prefix: 'm', sheet }) })
+  engine.css(style)
+  return sheet.rules.map((rule) => rule.replace(/^\.m-[a-z0-9]+/, '&'))
+}
+
+describe('animation', () => {
+  it('returns the longhands in the order of the design studio, with the defaults', () => {
+    const style = animation({ keyframes: 'fade-1', duration: 1000 })
+    expect(Object.keys(style)).toEqual([
+      'animationName',
+      'animationDuration',
+      'animationTimingFunction',
+      'animationDelay',
+      'animationIterationCount',
+      'animationDirection',
+      'animationFillMode',
+      'animationTimeline',
+      'animationRangeStart',
+      'animationRangeEnd',
+    ])
+    expect(style).toEqual({
+      animationName: 'fade-1',
+      animationDuration: 1000,
+      animationTimingFunction: 'linear',
+      animationDelay: 0,
+      animationIterationCount: 1,
+      animationDirection: 'normal',
+      animationFillMode: 'none',
+      animationTimeline: 'auto',
+      animationRangeStart: 'normal',
+      animationRangeEnd: 'normal',
+    })
+  })
+
+  it('takes every option', () => {
+    expect(
+      animation({
+        keyframes: 'k',
+        duration: 'var(--d)',
+        delay: 250,
+        easing: 'ease-in',
+        iterations: 'infinite',
+        direction: 'alternate',
+        fill: 'both',
+        composition: 'add',
+        timeline: '--section',
+        range: { start: 'entry-crossing 0%', end: '75%' },
+      })
+    ).toEqual({
+      animationName: 'k',
+      animationDuration: 'var(--d)',
+      animationTimingFunction: 'ease-in',
+      animationDelay: 250,
+      animationIterationCount: 'infinite',
+      animationDirection: 'alternate',
+      animationFillMode: 'both',
+      animationTimeline: '--section',
+      animationRangeStart: 'entry-crossing 0%',
+      animationRangeEnd: '75%',
+      animationComposition: 'add',
+    })
+  })
+
+  it('writes the composition only when it is not replace', () => {
+    expect(animation({ keyframes: 'k', duration: 1, composition: 'replace' })).not.toHaveProperty(
+      'animationComposition'
+    )
+    expect(animation({ keyframes: 'k', duration: 1, composition: 'accumulate' })).toHaveProperty(
+      'animationComposition',
+      'accumulate'
+    )
+  })
+
+  it('defaults the duration to auto on a timeline other than the document', () => {
+    expect(animation({ keyframes: 'k', timeline: view() }).animationDuration).toBe('auto')
+    expect(animation({ keyframes: 'k', timeline: scroll({ axis: 'y' }) })).toMatchObject({
+      animationDuration: 'auto',
+      animationTimeline: 'scroll(y)',
+    })
+    expect(animation({ keyframes: 'k', timeline: 'none' }).animationDuration).toBe('auto')
+    expect(animation({ keyframes: 'k', timeline: view(), duration: 500 }).animationDuration).toBe(
+      500
+    )
+  })
+
+  it('throws a TypeError for the document timeline with no duration', () => {
+    expect(() => animation({ keyframes: 'k' } as never)).toThrow(TypeError)
+    expect(() => animation({ keyframes: 'k', timeline: 'auto' } as never)).toThrow(TypeError)
+  })
+
+  it('throws a TypeError for a named timeline that is not a dashed identifier', () => {
+    expect(() => animation({ keyframes: 'k', timeline: '--bad name' })).toThrow(TypeError)
+    expect(() => animation({ keyframes: 'k', timeline: '--' })).toThrow(TypeError)
+  })
+
+  it('throws a TypeError for a range that is not written as CSS takes it', () => {
+    const bad = (range: unknown) => () =>
+      animation({ keyframes: 'k', timeline: view(), range: range as never })
+    expect(bad({ start: 'middle 10%', end: 'normal' })).toThrow(TypeError)
+    expect(bad({ start: 'normal', end: '10px' })).toThrow(TypeError)
+  })
+
+  it('compiles to the declarations the design studio writes for a 1000ms linear effect', () => {
+    expect(compile(animation({ keyframes: 'opacity-fade', duration: 1000 }))).toEqual([
+      '&{animation-name:opacity-fade;animation-duration:1000ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;}',
+    ])
+  })
+
+  it('compiles a view timeline effect to the declarations the design studio writes', () => {
+    const [rule] = compile(
+      animation({
+        keyframes: 'k',
+        timeline: view(),
+        range: { start: 'cover 10%', end: 'contain 90%' },
+      })
+    )
+    expect(rule).toContain('animation-timeline:view();')
+    expect(rule).toContain('animation-duration:auto;')
+    expect(rule).toContain('animation-range-start:cover 10%;animation-range-end:contain 90%;')
+  })
+
+  it('compiles inside a nested block, on its selector', () => {
+    expect(
+      compile({
+        '&::before': animation({ keyframes: 'k', duration: 200, composition: 'add' }),
+      })
+    ).toEqual([
+      '&::before{animation-name:k;animation-duration:200ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;animation-composition:add;}',
+    ])
+  })
+
+  it('spreads into a style next to other properties and the timeline styles', () => {
+    const style: WebStyleObject = {
+      color: 'red',
+      ...viewTimeline('--section', { axis: 'x' }),
+      ...animation({ keyframes: 'k', duration: 10 }),
+    }
+    expect(compile(style)[0]).toContain('view-timeline-name:--section;view-timeline-axis:x;')
+  })
+})
+
+describe('animations', () => {
+  const fade = animation({ keyframes: 'fade', duration: 300, delay: 20 })
+  const spin = animation({
+    keyframes: 'spin',
+    duration: '2s',
+    easing: 'ease-in',
+    iterations: 'infinite',
+    fill: 'forwards',
+  })
+
+  it('joins each longhand into a comma list, in order, a number as milliseconds', () => {
+    expect(animations([fade, spin])).toEqual({
+      animationName: 'fade, spin',
+      animationDuration: '300ms, 2s',
+      animationTimingFunction: 'linear, ease-in',
+      animationDelay: '20ms, 0ms',
+      animationIterationCount: '1, infinite',
+      animationDirection: 'normal, normal',
+      animationFillMode: 'none, forwards',
+      animationTimeline: 'auto, auto',
+      animationRangeStart: 'normal, normal',
+      animationRangeEnd: 'normal, normal',
+    })
+  })
+
+  it('writes no composition when none of them has one', () => {
+    expect(animations([fade, spin])).not.toHaveProperty('animationComposition')
+  })
+
+  it('fills replace for the ones with no composition when another has one', () => {
+    const add = animation({ keyframes: 'add', duration: 1, composition: 'add' })
+    expect(animations([fade, add, spin]).animationComposition).toBe('replace, add, replace')
+  })
+
+  it('compiles to one rule with the lists', () => {
+    expect(compile(animations([fade, spin]))[0]).toContain(
+      'animation-name:fade, spin;animation-duration:300ms, 2s;'
+    )
+  })
+})

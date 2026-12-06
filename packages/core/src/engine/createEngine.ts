@@ -5,6 +5,7 @@ import {
   createThemeClass,
   declareRootTheme,
   type DeepPartial,
+  isSameTokenOptions,
   isSameView,
   type KeywordReport,
   type MarkReport,
@@ -48,17 +49,6 @@ const RECENT_VIEWS = 8
 /** What is thrown when something needs the shape of the theme before any theme is known. */
 export const NO_THEME_MESSAGE =
   'There is no theme yet: render a ThemeProvider with the full theme first, or call setTheme (or configure({ theme })) before a function style, a sheet or useTheme is used.'
-
-/** Whether two sets of token options are the same objects, as the engines of one family pass them on. */
-function isSameTokenOptions(first: TokenOptions, second: TokenOptions): boolean {
-  return (
-    first.prefix === second.prefix &&
-    readAsIsKeys(first) === readAsIsKeys(second) &&
-    first.lengthKeys === second.lengthKeys &&
-    first.modes === second.modes &&
-    first.registered === second.registered
-  )
-}
 
 /**
  * The tokens of `theme` with `options`, made once for each theme object and prefix and shared by the
@@ -111,7 +101,7 @@ function selectCache(
       ? withPlugins(given, styleOptions, plugins)
       : given.withStyleOptions(styleOptions)
   }
-  const { lengthKeys, modes, registered, alwaysDeclare = [] } = options
+  const { lengthKeys, timeKeys, modes, registered, alwaysDeclare = [] } = options
   const asIsKeys = readAsIsKeys(options)
   return createPluginCache(
     {
@@ -132,6 +122,7 @@ function selectCache(
       tokenSignature: createTokenSignature([
         asIsKeys,
         lengthKeys,
+        timeKeys,
         modes,
         registered,
         alwaysDeclare,
@@ -172,7 +163,7 @@ function createFamilyEngine<T extends object>(
   const { cache: given, hasColorFallbacks, hasBaseClass, hasDevChecks, hasValueRepair } = options
   const { hasVendorPrefixes } = options
   const { alwaysDeclare = [] } = options
-  const { lengthKeys, modes, registered, prefix: optionPrefix } = options
+  const { lengthKeys, timeKeys, modes, registered, prefix: optionPrefix } = options
   const asIsKeys = readAsIsKeys(options)
   if (given && optionPrefix !== undefined && optionPrefix !== given.prefix) {
     throw new TypeError(
@@ -206,6 +197,7 @@ function createFamilyEngine<T extends object>(
     prefix,
     ...toLegacyKeys(asIsKeys),
     lengthKeys,
+    timeKeys,
     modes,
     registered,
   }
@@ -474,6 +466,7 @@ function createFamilyEngine<T extends object>(
         {
           ...toLegacyKeys(asIsKeys),
           lengthKeys,
+          timeKeys,
           modes,
           registered,
           alwaysDeclare: options.alwaysDeclare,
