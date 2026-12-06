@@ -2,6 +2,9 @@ import type { StyleInput, StylerOptions } from '../types'
 import { createComponentSelector } from './css'
 import type { Engine, Styler } from './engineTypes'
 
+/** The `mapProps` of a component: a function of the props it received that gives the props it uses. */
+export type MapProps = (props: never) => object
+
 /** What a styled component of any binding keeps, so that styling it again flattens into one element. */
 export interface StyledMarks<Tag> {
   /** Every style of the component, the styles of the components it wraps first. */
@@ -12,6 +15,8 @@ export interface StyledMarks<Tag> {
   readonly _shouldForwardProp?: (prop: string) => boolean
   /** The `target` classes of the component and of the components it wraps. */
   readonly _target?: string
+  /** The `mapProps` of the component and of the components it wraps, the component's own first. */
+  readonly _mapProps?: MapProps
 }
 
 /** The options of `styled(tag, options)` that the preparation reads: those of the styler, the filter of props and the `target`. */
@@ -20,6 +25,8 @@ export interface StyledPartsOptions extends StylerOptions {
   shouldForwardProp?: (prop: string) => boolean
   /** A class name of the element's own, after the engine's classes. */
   target?: string
+  /** What the component does to the props it received before it uses them. */
+  mapProps?: MapProps
 }
 
 /** Whether `tag` is a styled component of any binding: a function that has `_styles`. */
@@ -33,6 +40,18 @@ export function joinTargets(
   own: string | undefined
 ): string | undefined {
   return [inner, own].filter(Boolean).join(' ') || undefined
+}
+
+/**
+ * The `mapProps` of a component that wraps one: the component's own (`outer`) runs first, then the inner
+ * one's, on what the outer gave. Neither gives undefined, one gives that function itself.
+ */
+export function composeMapProps(
+  outer: MapProps | undefined,
+  inner: MapProps | undefined
+): MapProps | undefined {
+  if (outer === undefined || inner === undefined) return outer ?? inner
+  return (props) => (inner as (props: object) => object)((outer as (props: never) => object)(props))
 }
 
 /** `className` with `target` after it, or `target` alone where there is no class; `className` as it is without a `target`. */
@@ -63,8 +82,8 @@ export function forwardProps(
 
 /**
  * What a web binding's `styled(tag, options)(...styles)` prepares before it makes the component: the tag
- * that is finally rendered, the filter of props and the `target` it inherits from a styled component it
- * wraps, the styler of the engine, the function that gives the styler of the engine over another cache (a
+ * that is finally rendered, the filter of props, the `mapProps` and the `target` it inherits from a
+ * styled component it wraps, the styler of the engine, the function that gives the styler of the engine over another cache (a
  * cache provider's, made on first use), and the statics that styling the component again reads.
  */
 export function prepareStyled<T, Tag>(
@@ -77,6 +96,7 @@ export function prepareStyled<T, Tag>(
   const baseTag: Tag = inner?._tag ?? tag
   const shouldForward = options.shouldForwardProp ?? inner?._shouldForwardProp
   const target = joinTargets(inner?._target, options.target)
+  const mapProps = composeMapProps(options.mapProps, inner?._mapProps)
   const styler = engine.createStyler(options, styles, inner?._styles)
   const stylers = new WeakMap<Engine<T>, Styler>()
   const readStyler = (local: Engine<T>): Styler => {
@@ -93,8 +113,9 @@ export function prepareStyled<T, Tag>(
     _tag: baseTag,
     _shouldForwardProp: shouldForward,
     _target: target,
+    _mapProps: mapProps,
     // The component as a selector in a template or a key: `${Button}:hover &`.
     toString: createComponentSelector(options.target, styler),
   }
-  return { baseTag, shouldForward, target, styler, readStyler, statics }
+  return { baseTag, shouldForward, target, mapProps, styler, readStyler, statics }
 }

@@ -1,6 +1,6 @@
 import { createComponentSelector, readStyleArguments } from './css'
 import { createStyleList, createThemedSheet, type ThemedSheetOptions } from '../sheet'
-import { isStyledTag, joinTargets } from './styledParts'
+import { composeMapProps, isStyledTag, joinTargets, type MapProps } from './styledParts'
 import type { StyleInput, StylerOptions } from '../types'
 
 /** A function that stands for the one a maker returns, and the way to read that one. */
@@ -85,6 +85,7 @@ export interface StyledDefinition {
   options?: StylerOptions & {
     target?: string
     shouldForwardProp?: (prop: string) => boolean
+    mapProps?: MapProps
   }
   args: readonly unknown[]
 }
@@ -95,16 +96,18 @@ interface StyledStatics {
   _tag: unknown
   _shouldForwardProp: ((prop: string) => boolean) | undefined
   _target: string | undefined
+  _mapProps: MapProps | undefined
 }
 
 /** The name of a static, and the others the same code reads. */
-const STYLED_STATICS = ['_styles', '_tag', '_shouldForwardProp', '_target'] as const
+const STYLED_STATICS = ['_styles', '_tag', '_shouldForwardProp', '_target', '_mapProps'] as const
 
 /**
  * The statics a styled component has, from what was given at its definition, with no engine: the tag
  * and the shouldForwardProp of the component it wraps unless the options give their own, the targets
- * joined (inner first), and the style list (`createStyleList`). It is what the engine's `styled` gives
- * the real component, so styling the stand-in again gives what styling the real one would.
+ * joined (inner first), the `mapProps` composed (the component's own first), and the style list
+ * (`createStyleList`). It is what the engine's `styled` gives the real component, so styling the
+ * stand-in again gives what styling the real one would.
  */
 function readDefinedStatics({ tag, options = {}, args }: StyledDefinition): StyledStatics {
   const inner = isStyledTag(tag) ? tag : undefined
@@ -113,14 +116,15 @@ function readDefinedStatics({ tag, options = {}, args }: StyledDefinition): Styl
     _tag: inner?._tag ?? tag,
     _shouldForwardProp: options.shouldForwardProp ?? inner?._shouldForwardProp,
     _target: joinTargets(inner?._target, options.target),
+    _mapProps: composeMapProps(options.mapProps, inner?._mapProps),
   }
 }
 
 /**
  * A styled component that stands for the one `make` returns, made when it first renders: a module can
  * define it before the engine exists. The statics that styling it again reads (`_styles`, `_tag`,
- * `_shouldForwardProp`, `_target`) are getters that give what the definition was given, worked out when
- * first read, and make nothing: a wrapper that copies them when it is defined, or `styled(Card)` over
+ * `_shouldForwardProp`, `_target`, `_mapProps`) are getters that give what the definition was given,
+ * worked out when first read, and make nothing: a wrapper that copies them when it is defined, or `styled(Card)` over
  * the stand-in, leaves the engine unbound. Its `toString`, the selector of a template or a key
  * (`${Card}:hover &`), needs no engine when the component has a `target`: it is the selector of that, so
  * a module can use it at once. Without a `target` it makes the real component, which is what holds the

@@ -5,7 +5,7 @@ Build: both (no hook, no context; the server guard lists it).
 ## What it does
 
 `prepareStyled(engine, tag, options, styles)` does what both `styled` builds share. It prepares the component with
-`prepareStyled` of the core (`packages/core/src/engine/styledParts.ts`: the tag, the filter, the `target`, the `Styler` and
+`prepareStyled` of the core (`packages/core/src/engine/styledParts.ts`: the tag, the filter, the `target`, the composed `mapProps`, the `Styler` and
 the statics), and returns `{ styler, resolve, statics }`. `resolve(props, theme, canHold, cache)`
 gives `{ element, forwarded, className, isHeld, hold }` for one render: the element to render, the props that
 reach it, the class, whether the `style` prop holds a plain object, and the hold of the class made from it.
@@ -23,11 +23,16 @@ flowchart TD
   tag["tag, options, styles"] --> inner{"tag is a styled component?"}
   inner -->|yes| flat["baseTag = its _tag; styles joined after its _styles"]
   inner -->|no| plain["baseTag = tag"]
-  flat --> replaced
-  plain --> replaced{"as replaces the base?"}
+  flat --> mapped
+  plain --> mapped["mapProps: the own one, then the inner one, composed once"]
+  mapped --> replaced{"as replaces the base?"}
   replaced --> styler["engine.createStyler(options, styles, inner styles)"]
   styler --> resolve["resolve(props, theme, canHold, cache)"]
-  resolve --> own{"cache given?"}
+  resolve --> mp{"mapProps?"}
+  mp -->|yes| mapnow["props = mapProps(given), before anything else"]
+  mp -->|no| keep["props = given: one undefined check"]
+  mapnow --> own{"cache given?"}
+  keep --> own
   own -->|yes| other["styler of engine.withCache(cache), made once"]
   own -->|no| main["the styler"]
   other --> flatten
@@ -46,12 +51,17 @@ flowchart TD
 
 ## The data
 
-- `StyledStatics`: `_styles`, `_tag`, `_shouldForwardProp`, `_target`, `toString` (a selector made by
+- `StyledStatics`: `_styles`, `_tag`, `_shouldForwardProp`, `_target`, `_mapProps`, `toString` (a selector made by
   `createComponentSelector`).
 - Stylers for other caches live in a `WeakMap` from an engine to a `Styler`, made on first use.
 
 ## What it guarantees
 
+- `mapProps` is the first thing `resolve` does, on the props the component received: the function styles, `style`,
+  `className`, `as`, the filter and the element all read what it returned. It is a plain function with no
+  hook, which is why the server components build, which shares this file, gets it too. With none, a render
+  does one check of an undefined constant; the composed function is worked out when the component is
+  defined (outer first, then the one of the wrapped component), never per render.
 - `as` always replaces a string tag. For a component it replaces only when `shouldForwardProp('as')` is
   false (the comment in the file); otherwise the component gets `as` as a prop.
 - The props are read with `Object.keys` and each value by its key, in the order of `Object.entries`, so that

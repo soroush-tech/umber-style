@@ -170,14 +170,28 @@ export type SharedStyledComponent<C extends ElementType, P extends object> = Fun
 type SharedOwnProps<P> = { [K in keyof P]: K extends 'theme' ? unknown : P[K] }
 
 /**
+ * The check of a styled factory that its component's props `Props` fit the parameter `In` of the `mapProps`
+ * option. It is the `this` of the factory's call signatures: `unknown` where they fit (a `this` of any kind
+ * is accepted, the tag shorthands call the factory as a method), and an object whose key is the message
+ * where they do not, which a call reports as an error. `In` is `unknown` with no `mapProps` and `never`
+ * for a `mapProps` typed `(props: never) => object` (a wrapper's pass-through): neither is checked.
+ */
+type MapPropsFits<Props, In> = [In] extends [never]
+  ? unknown
+  : [Props] extends [In]
+    ? unknown
+    : { 'the parameter of mapProps does not take the props of the component': In }
+
+/**
  * `styled` in shared code: a tag or a component and its options, then the styles of the component. Its own
  * props are the type argument, or the props that the annotation of a function style names; `theme` is
  * never one of them.
  */
-export type SharedStyled<T> = <C extends ElementType>(
+export type SharedStyled<T> = <C extends ElementType, In = unknown>(
   tag: C,
-  options?: StyledOptions
+  options?: StyledOptions<unknown, In>
 ) => <P extends object = object>(
+  this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
   ...styles: SharedStyleInput<T, SharedOwnProps<P>>[]
 ) => SharedStyledComponent<C, 'theme' extends keyof P ? Omit<P, 'theme'> : P>
 

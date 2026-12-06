@@ -27,12 +27,8 @@ export function prepareStyled<T>(
   options: StyledOptions,
   styles: StyleInput[]
 ) {
-  const { baseTag, shouldForward, target, styler, readStyler, statics } = prepareStyledParts(
-    engine,
-    tag,
-    options,
-    styles
-  )
+  const { baseTag, shouldForward, target, mapProps, styler, readStyler, statics } =
+    prepareStyledParts(engine, tag, options, styles)
   // `as` replaces the base unless the filter forwards it. A string tag is always replaced: its default
   // filter does not forward `as`, and a filter given for it is not asked. A component's default forwards
   // every prop, so it is replaced only by a filter that keeps `as` off.
@@ -40,13 +36,18 @@ export function prepareStyled<T>(
     typeof baseTag === 'string' || (shouldForward !== undefined && !shouldForward('as'))
 
   /**
-   * The element, its props and the engine class for `props`; `theme` is the view that function styles
-   * read. `isHeld` says whether `style` holds a plain object, the same on a server and in the browser.
+   * The element, its props and the engine class for `given`, the props the component received, which
+   * `mapProps` turns into the props it uses (nothing runs when there is none); `theme` is the view
+   * that function styles read. `isHeld` says whether `style` holds a plain object, the same on a server and in the browser.
    * With `canHold` (the browser), such an object makes a class that the element holds: `hold` counts it,
    * and is undefined when there is nothing to hold. With `cache` (a cache provider's) the class is made
    * by the engine over that cache, and written there.
    */
-  const resolve = (props: Record<string, unknown>, theme?: T, canHold = false, cache?: Cache) => {
+  const resolve = (given: Record<string, unknown>, theme?: T, canHold = false, cache?: Cache) => {
+    const props =
+      mapProps === undefined
+        ? given
+        : (mapProps as (props: Record<string, unknown>) => Record<string, unknown>)(given)
     const own = cache === undefined ? styler : readStyler(engine.withCache(cache))
     // Everything in the style prop, entries and plain objects, joins the one class, after the styles.
     // No style attribute is ever rendered.

@@ -22,7 +22,7 @@ flowchart TD
   def["createLazyFunction(make, readVersion, length)"] --> stand["standIn(...args) = read()(...args)"]
   stand --> read["read(): make when never made, or when readVersion() changed"]
   styled["createLazyStyled(make, definition, readVersion, length)"] --> def
-  styled --> statics["defineLazyStatics: _styles, _tag, _shouldForwardProp, _target as getters of the definition"]
+  styled --> statics["defineLazyStatics: _styles, _tag, _shouldForwardProp, _target, _mapProps as getters of the definition"]
   statics --> defined["readDefinedStatics(tag, options, args), once: no engine"]
   styled --> ts{"options.target?"}
   ts -->|yes| sel["toString = the selector of the target, no engine"]
@@ -33,11 +33,12 @@ flowchart TD
 
 ## The data
 
-A `StyledDefinition` is what `styled(tag, options)(...args)` was given: `{ tag, options, args }`. The four
+A `StyledDefinition` is what `styled(tag, options)(...args)` was given: `{ tag, options, args }`. The five
 statics are worked out from it, the way the engine's own `styled` works them out for the real component, so
 styling the stand-in again (`styled(Card)`) reads the same values as styling the real one:
 `_tag` is the `_tag` of the component it wraps, else the tag; `_shouldForwardProp` is the option, else the
-wrapped component's; `_target` is the wrapped one's and the option's, joined with a space; `_styles` is the
+wrapped component's; `_target` is the wrapped one's and the option's, joined with a space; `_mapProps` is `composeMapProps` of the option and the wrapped component's (the
+component's own runs first), so `styled(Card)` over the stand-in inherits it with no engine; `_styles` is the
 wrapped component's list, the own `{ label }` when `name` or `label` is given, then the arguments read as
 the engine reads them (`createStyleList` of `../sheet/styleList.ts`). A component is wrapped when it is a function with
 `_styles`, a stand-in or a real one.

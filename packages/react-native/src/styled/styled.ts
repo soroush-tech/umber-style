@@ -127,7 +127,7 @@ export function createStyled<T>(
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
   const styled = (tag: ElementType, options: StyledOptions = {}) => {
     assertNativeTag(tag)
-    const { shouldForwardProp: shouldForward } = options
+    const { shouldForwardProp: shouldForward, mapProps } = options
     const settings: NativeSettings = {
       remBase,
       name: options.name ?? readComponentName(tag),
@@ -424,15 +424,21 @@ export function createStyled<T>(
       if (kinds.includes('conditional')) Component = ConditionalStyled
       if (hasFunction) Component = DynamicStyled
       if (heldNames.length > 0) Component = HeldStyled
-      if (plugins.length === 0 && !isHandled) return Component
-      // With plugins the component calls their hooks first, then renders as it would have.
-      const Inner = Component
-      const PluginStyled = (props: Record<string, unknown>) => {
-        direction = useDirection()
-        return Inner(props)
+      if (plugins.length > 0 || isHandled) {
+        // With plugins the component calls their hooks first, then renders as it would have.
+        const Inner = Component
+        const PluginStyled = (props: Record<string, unknown>) => {
+          direction = useDirection()
+          return Inner(props)
+        }
+        Component = PluginStyled
       }
-      Component = PluginStyled
-      return PluginStyled
+      if (mapProps === undefined) return Component
+      // The props are mapped before anything else; a handle in `style` renders `Component` again with its
+      // entry, which is already mapped, so that one stays the component itself.
+      const Mapped = Component
+      return (props: Record<string, unknown>) =>
+        Mapped((mapProps as (props: Record<string, unknown>) => Record<string, unknown>)(props))
     }
   }
   return styled as unknown as Styled<T>

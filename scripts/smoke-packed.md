@@ -59,7 +59,7 @@ as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
 it imports take at most `REACT_CLIENT_LIMIT` bytes (55,000) before minification (`measureReachable` of
-`client-size.mjs`, #102: past about 57,000 a Next.js page loads one more script). Step 3 loads every key of
+`client-size.mjs`, #102: past about 57,000 a Next.js page loads one more script); and for each source file of the package (tests excluded) whose first statement is `'use client'`, its `.mjs` and `.cjs` in the tarball exist and keep the directive (`findLostDirectives` of `client-directives.mjs`, #148: a server component of the App Router imports these files, and the fixtures, which run on source, cannot see the directive lost). Step 3 loads every key of
 `ENTRIES` and also checks that each entry of `NAMED_DEFAULTS` exports its default by name, the same
 function, that the bindings and the umbrella hand out the very functions of one core,
 that each prop filter answers for its platform, that `@umber-style/is-prop-valid` has no root entry, that

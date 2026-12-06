@@ -1,6 +1,7 @@
 import { createEngine } from './createEngine'
 import {
   addTarget,
+  composeMapProps,
   forwardProps,
   isStyledTag,
   joinTargets,
@@ -17,6 +18,22 @@ describe('isStyledTag', () => {
     expect(isStyledTag(() => null)).toBe(false)
     expect(isStyledTag('div')).toBe(false)
     expect(isStyledTag({ _styles: [] })).toBe(false)
+  })
+})
+
+describe('composeMapProps', () => {
+  const outer = (props: { n: string }) => ({ n: `${props.n}o` })
+  const inner = (props: { n: string }) => ({ n: `${props.n}i` })
+
+  it('gives undefined for neither, and the function itself for one', () => {
+    expect(composeMapProps(undefined, undefined)).toBeUndefined()
+    expect(composeMapProps(outer, undefined)).toBe(outer)
+    expect(composeMapProps(undefined, inner)).toBe(inner)
+  })
+
+  it('runs the outer one first, then the inner one on what it gave', () => {
+    const both = composeMapProps(outer, inner) as (props: { n: string }) => object
+    expect(both({ n: '' })).toEqual({ n: 'oi' })
   })
 })
 
@@ -102,6 +119,20 @@ describe('prepareStyled', () => {
     expect(
       prepareStyled(engine, wrapped, { shouldForwardProp: () => true }, []).shouldForward
     ).not.toBe(filter)
+  })
+
+  it('composes the mapProps of the options (first) and of the component it wraps, and carries it as a static', () => {
+    const outer = (props: { n: string }) => ({ n: `${props.n}o` })
+    const inner = (props: { n: string }) => ({ n: `${props.n}i` })
+    const base = prepareStyled(engine, 'div', { mapProps: inner }, [])
+    expect(base.mapProps).toBe(inner)
+    expect(base.statics._mapProps).toBe(inner)
+    expect(prepareStyled(engine, 'div', {}, []).mapProps).toBeUndefined()
+    const wrapped = Object.assign(() => null, base.statics) as StyledMarks<unknown> & (() => null)
+    expect(prepareStyled(engine, wrapped, {}, []).mapProps).toBe(inner)
+    const both = prepareStyled(engine, wrapped, { mapProps: outer }, [])
+    expect((both.mapProps as (props: { n: string }) => object)({ n: '' })).toEqual({ n: 'oi' })
+    expect(both.statics._mapProps).toBe(both.mapProps)
   })
 
   it('gives the styler of the engine for its own cache, and one made once for another cache', () => {
