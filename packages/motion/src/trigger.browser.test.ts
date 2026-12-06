@@ -175,6 +175,27 @@ describe('enter in a real browser', () => {
     expect(element.hasAttribute(IN_VIEW_ATTRIBUTE)).toBe(true)
   })
 
+  it.skipIf(!hasNativeTrigger)(
+    'starts the native trigger when one jump lands the element in the middle of the view',
+    async () => {
+      const engine = createEngine({}, { prefix: nextPrefix() })
+      const appear = engine.keyframes(
+        { from: { opacity: 0 }, to: { opacity: 1 } },
+        { label: 'appear' }
+      )
+      const element = pageWith(
+        engine,
+        engine.css(on('enter', animation({ keyframes: appear, duration: 100, fill: 'forwards' })))
+      )
+      expect(getComputedStyle(element).getPropertyValue('timeline-trigger')).toContain('entry exit')
+      await wait(100)
+      expect(element.getAnimations()[0]?.playState).toBe('paused')
+      element.scrollIntoView({ block: 'center' })
+      await wait(500)
+      expect(element.getAnimations()[0]?.playState).toBe('finished')
+    }
+  )
+
   it('observes a root of its own and stops', async () => {
     const stop = observeInView(document)
     stop()
@@ -189,13 +210,14 @@ describe('enter in a real browser', () => {
 function fallbackStyle(name: string, repeat: boolean): WebStyleObject {
   const style = on(
     'enter',
-    animation({ keyframes: name, duration: 200, fill: 'forwards', reduce: 'none' })
+    animation({ keyframes: name, duration: 200, fill: 'forwards', reduce: 'none' }),
+    { repeat }
   ) as Record<string, unknown>
   const key = Object.keys(style).find((item) => item.startsWith('@supports')) as string
   const { timelineTrigger: _a, animationTrigger: _b, [key]: fallback, ...held } = style
   return {
     ...held,
-    '--umber-observer': enterTrigger('--none play-once', repeat),
+    '--umber-observer': enterTrigger('--none play-once'),
     ...(fallback as object),
   } as WebStyleObject
 }
@@ -313,5 +335,70 @@ describe('reduced motion in a real browser', () => {
     await wait(100)
     // Out of view, and the animation has already landed on its end.
     expect(Number(getComputedStyle(element).opacity)).toBe(1)
+  })
+})
+
+/** What the engine hands to the cache when it writes an enter rule that is already in the page: the handler, asked for `&` alone. */
+function hydrate(): void {
+  const value = enterTrigger('--none play-once') as never as {
+    handler: { declaration: (property: string, value: unknown, selector: string) => unknown }
+  }
+  value.handler.declaration('animation-trigger', value, '&')
+}
+
+describe('the fallback of enter on a page whose CSS came from the server', () => {
+  /** The rules a server wrote into the first HTML, written without the `@supports` that only a browser with no native trigger applies. */
+  function serverPage(repeat: boolean): HTMLElement {
+    const style = document.createElement('style')
+    style.textContent = `
+      @keyframes ssr-appear { from { opacity: 0 } to { opacity: 1 } }
+      .ssr-enter { animation: ssr-appear 100ms forwards; animation-fill-mode: both; animation-play-state: paused; }
+      @media all {
+        .ssr-enter[data-umber-in-view] { animation-play-state: running; ${repeat ? '--umber-enter: repeat;' : ''} }
+      }
+    `
+    document.head.appendChild(style)
+    const spacer = document.createElement('div')
+    spacer.className = 'ssr-spacer'
+    const gap = document.createElement('style')
+    gap.textContent = '.ssr-spacer { height: 3000px; }'
+    document.head.appendChild(gap)
+    const element = document.createElement('div')
+    element.className = 'ssr-enter'
+    element.textContent = 'enter'
+    document.body.append(spacer, element)
+    return element
+  }
+
+  it('finds the element from the stylesheet when hydration only asks for `&`, and plays it on entry', async () => {
+    const element = serverPage(false)
+    await wait(200)
+    expect(Number(getComputedStyle(element).opacity)).toBe(0)
+    hydrate()
+    await wait(50)
+    element.scrollIntoView({ block: 'center' })
+    await wait(500)
+    expect(element.hasAttribute(IN_VIEW_ATTRIBUTE)).toBe(true)
+    expect(Number(getComputedStyle(element).opacity)).toBe(1)
+  })
+
+  it('reads repeat from the stylesheet: the attribute goes when the element leaves', async () => {
+    const element = serverPage(true)
+    observeInView()
+    element.scrollIntoView({ block: 'center' })
+    await wait(400)
+    expect(element.hasAttribute(IN_VIEW_ATTRIBUTE)).toBe(true)
+    window.scrollTo(0, 0)
+    await wait(400)
+    expect(element.hasAttribute(IN_VIEW_ATTRIBUTE)).toBe(false)
+  })
+
+  it('finds a stylesheet that is added after the runtime has started', async () => {
+    observeInView()
+    const element = serverPage(false)
+    await wait(50)
+    element.scrollIntoView({ block: 'center' })
+    await wait(400)
+    expect(element.hasAttribute(IN_VIEW_ATTRIBUTE)).toBe(true)
   })
 })

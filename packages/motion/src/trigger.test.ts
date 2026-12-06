@@ -96,7 +96,7 @@ describe('on: enter', () => {
 
   it('adds the native trigger of the design studio, and the fallback only where it is missing', () => {
     expect(compile(on('enter', effect))).toEqual([
-      '&{animation-name:fade in;animation-duration:500ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;timeline-trigger:--fade-in-enter view() entry 0% entry 100%;animation-trigger:--fade-in-enter play-once;}',
+      '&{animation-name:fade in;animation-duration:500ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;timeline-trigger:--fade-in-enter view() entry 0% exit 100%;animation-trigger:--fade-in-enter play-once;}',
       '@supports not (timeline-trigger: --x view()){&{animation-play-state:paused;animation-fill-mode:backwards;}}',
       '@supports not (timeline-trigger: --x view()){&[data-umber-in-view]{animation-play-state:running;}}',
       '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}',
@@ -106,6 +106,12 @@ describe('on: enter', () => {
   it('plays forwards and backwards with repeat', () => {
     const [rule] = compile(on('enter', effect, { repeat: true }))
     expect(rule).toContain('animation-trigger:--fade-in-enter play-forwards play-backwards;')
+  })
+
+  it('marks the in-view rule of the fallback as repeated, which is how the observer knows', () => {
+    expect(compile(on('enter', effect, { repeat: true }))[2]).toBe(
+      '@supports not (timeline-trigger: --x view()){&[data-umber-in-view]{animation-play-state:running;--umber-enter:repeat;}}'
+    )
   })
 
   it('makes the fill of the fallback one that shows the first keyframe', () => {

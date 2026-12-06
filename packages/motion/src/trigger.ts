@@ -7,7 +7,7 @@ import {
   type WebStyleObject,
 } from '@umber-style/core'
 import type { AnimationStyle } from './animation'
-import { enterTrigger } from './inView'
+import { IN_VIEW_ATTRIBUTE, REPEAT_PROPERTY, enterTrigger } from './inView'
 import { NO_TRANSITION, REDUCED_MOTION, type ReduceMotion } from './reduce'
 import type { MotionTime } from './time'
 import { transition, transitions, type TransitionStyle } from './transition'
@@ -110,13 +110,16 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): WebSty
   const actions = repeat ? 'play-forwards play-backwards' : 'play-once'
   return {
     ...main,
-    timelineTrigger: `${name} view() entry 0% entry 100%`,
-    animationTrigger: enterTrigger(`${name} ${actions}`, repeat),
+    timelineTrigger: `${name} view() entry 0% exit 100%`,
+    animationTrigger: enterTrigger(`${name} ${actions}`),
     // Only where the native trigger is missing: with both, a full-page capture would play everything at once.
     [NATIVE_TRIGGER]: {
       animationPlayState: 'paused',
       animationFillMode: heldFill(main.animationFillMode),
-      '&[data-umber-in-view]': { animationPlayState: 'running' },
+      [`&[${IN_VIEW_ATTRIBUTE}]`]: {
+        animationPlayState: 'running',
+        ...(repeat && { [REPEAT_PROPERTY]: 'repeat' }),
+      },
     },
     ...(reduced !== undefined && { [REDUCED_MOTION]: reduced }),
   } as WebStyleObject

@@ -19,18 +19,23 @@ you pass are the end.**
   states. `toggle` uses a selector key, so it is web only (React Native drops a selector key with a
   warning; that is the limit, until the next release).
 - **`enter`: the animation of an effect, started by the element coming into view.** The native form is the
-  design studio's: `timeline-trigger: --<name>-enter view() entry 0% entry 100%` and
+  design studio's: `timeline-trigger: --<name>-enter view() entry 0% exit 100%` and
   `animation-trigger: --<name>-enter play-once` (`play-forwards play-backwards` with `repeat`). `<name>` is
   the effect's `animation-name` with every character outside `[\w-]` replaced by `-`, so a list of
-  animations is one trigger.
+  animations is one trigger. The range is `entry 0% exit 100%`, not the studio's `entry 0% entry 100%`:
+  it is active the whole time any part of the element is in view, so a jump that lands anywhere inside
+  (an anchor, `scrollIntoView`, a fast fling) starts it, where the entry range alone, about one line of
+  text tall, is passed over. With `repeat`, leaving the view entirely ends the range and plays backwards.
   - The **fallback exists only under `@supports not (timeline-trigger: --x view())`**, never beside the
     native rule: with both, a full-page capture, which has no scrolling, would play everything at once. It
     holds the animation at its start (`animation-play-state: paused`, and the fill mode made one that
     applies before the start: `none` becomes `backwards`, `forwards` becomes `both`), and runs it under
-    `&[data-umber-in-view]` (`running`). The attribute is set by the observer of `inView.ts`.
+    `&[data-umber-in-view]` (`running`; with `repeat` it also holds `--umber-enter: repeat`, which the observer reads). The attribute is set by the observer of `inView.ts`, which finds the elements from this rule in the page's stylesheets.
   - **The observer starts itself.** `animation-trigger` is a marked value with a handler (`enterTrigger`,
-    as `dir()` does): when the engine writes the rule, the handler sees the selector and registers it.
-    So no code in the app's root is needed. The handler writes the same declaration the native form needs.
+    as `dir()` does): when the engine writes the rule, the handler starts the runtime in a browser; the runtime finds the
+    elements from the fallback rule in the stylesheets, not from the handler's selector (which is `&` on a
+    page whose CSS came from the server). So no code in the app's root is needed. The handler writes the
+    same declaration the native form needs.
 - **Reduced motion** (`reduce`, `'end'` by default): a block under `prefers-reduced-motion: reduce`
   after the main declarations. For a transition it is `transition: none`; for `enter` it is the block
   `animation()` already made, moved to the end so that it comes after the fallback. The main
@@ -43,7 +48,7 @@ flowchart TD
   t -->|toggle| tg["transition list + '&[data-on]': values"]
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
   en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running"]
-  en --> rule["engine writes the rule: the handler registers the selector, the observer starts"]
+  en --> rule["engine writes the rule: the handler starts the runtime, which reads the fallback rule from the stylesheets"]
   st --> rd{"reduce is end?"}
   tg --> rd
   fb --> rd
@@ -56,5 +61,5 @@ flowchart TD
 
 - `values` takes properties with a single value; a nested block inside it is not a transition and is
   not supported.
-- `enter` expects to be used on the element's own rule: nested under a selector (`&:hover`), the registered
-  selector matches only while that selector does.
+- `enter` expects to be used on the element's own rule: nested under a selector (`&:hover`), the selector
+  found in the stylesheet matches only while that selector does.
