@@ -103,7 +103,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 
 ## The data
 
-- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, is-prop-valid, react, styled,
+- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, styled,
   react-native, vue, umber-style).
 - `ENTRIES`: specifier -> the names that entry must export (`'@umber-style/react': ['createStyle',
   'styled', ...]`, `'@umber-style/css/create-instance': []`). For the two entries of the core the names

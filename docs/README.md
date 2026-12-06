@@ -54,6 +54,7 @@ These pages are the one set of documentation for every package below. A document
 | `@umber-style/cache`         | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
 | `@umber-style/server`        | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |
 | `@umber-style/rtl`           | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
+| `@umber-style/motion`        | `hold`: an easing value, a CSS string; the rest of the package (motion tokens, animations, transitions, timelines, triggers) follows                                |
 | `@umber-style/is-prop-valid` | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
 | `@umber-style/styled`        | Legacy: the `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                 |
 

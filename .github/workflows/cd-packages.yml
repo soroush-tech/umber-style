@@ -37,6 +37,7 @@ on:
           - core
           - css
           - is-prop-valid
+          - motion
           - react
           - react-native
           - rtl

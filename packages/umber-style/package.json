@@ -203,6 +203,7 @@
     "@umber-style/css": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/is-prop-valid": "workspace:*",
+    "@umber-style/motion": "workspace:*",
     "@umber-style/rtl": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
