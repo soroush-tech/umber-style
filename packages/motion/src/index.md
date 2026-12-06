@@ -1,0 +1,48 @@
+# index.ts
+
+## What it does
+
+The entry of `@umber-style/motion`, the package for animation. It depends on `@umber-style/core`
+alone and knows no framework and no DOM, so one source serves plain JavaScript, React, Vue and React
+Native. The rest of the package (motion tokens, keyframes, animations, transitions, timelines and
+triggers) is added by the tasks of the epic #150.
+
+It holds no logic: it names what is public, and every other module of `src/` stays internal. The test
+beside it lists the exports, so a helper cannot become API by accident.
+
+## The model of an easing value
+
+An easing is a CSS string: the value of `animation-timing-function` or `transition-timing-function` as
+written. It is not an object and not a function, so it goes into a style as it is, the cache writes it
+into a rule unchanged, and a test compares it as text. `hold`, `cubicBezier`, `steps`, `linear`,
+`spring`, `bounce`, `wiggle` and `overshoot` make such strings (`easingValues.ts`).
+
+Behind the strings is the **description**, the `Easing` type: the studio's JSON shape (`kind` tag,
+camelCase fields), which `toCss` writes to CSS and `fromCss` reads back. The code of the easing, the
+number formats and the timing model are ports of the design studio's Rust crate, pinned to its
+recorded fixtures (`fixtures/README.md`).
+
+## The modules
+
+| Module            | What it holds                                                  |
+| ----------------- | -------------------------------------------------------------- |
+| `easing.ts`       | The types of an easing description                             |
+| `easingCss.ts`    | `toCss`, `fromCss` and the rules for the inputs of `linear()`  |
+| `easingValues.ts` | `hold` and the constructors that return CSS strings            |
+| `evaluate.ts`     | `evaluate`: the progress of an easing at a time                |
+| `physics.ts`      | The damped oscillator and the four physics curves              |
+| `sampleLinear.ts` | A physics curve as the points of a `linear()` ramp             |
+| `number.ts`       | The three ways a number is written into CSS                    |
+| `timing.ts`       | `progressAt`: a clock reading into an iteration and a progress |
+| `interpolate.ts`  | `mix`, `interpolate`, `clamp`, `progress`, `wrap`              |
+
+```mermaid
+flowchart LR
+  values["easingValues: cubicBezier, steps, linear, spring, ..."] --> css["easingCss.toCss"]
+  css --> sample["sampleLinear (physics kinds)"] --> physics["physics"]
+  css --> number["number"]
+  text["CSS text"] --> from["easingCss.fromCss"] --> desc["Easing"]
+  desc --> evaluate["evaluate"] --> physics
+  timing["timing.progressAt"] --> progress["iteration progress"] --> evaluate
+  evaluate --> interp["interpolate.mix"]
+```

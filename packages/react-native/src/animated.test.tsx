@@ -360,6 +360,27 @@ describe('the steps', () => {
     ])
   })
 
+  it('take the array of blocks, keep two blocks of one offset as the one step the library keeps, and ignore a composition with a warning', () => {
+    const blocks = keyframes(
+      [
+        { offset: 0, opacity: 0 },
+        { offset: 0.5, opacity: 0.4, easing: 'steps(2)' },
+        { offset: 0.5, paddingTop: '1rem', composition: 'add' },
+        { offset: 1, opacity: 1 },
+      ],
+      { label: 'blocks' }
+    )
+    const rule = translate({ animationName: blocks }).animationName as library.CSSKeyframesRule
+    expect(rule.cssRules).toEqual({
+      '0%': { opacity: 0 },
+      '50%': { opacity: 0.4, paddingTop: 16, animationTimingFunction: steps(2, 'end') },
+      '100%': { opacity: 1 },
+    })
+    expect(readWarnings(warn)).toEqual([
+      'Pulse: "animationComposition" in the step "50%" is ignored: the animation library does not compose the steps of an animation, so it runs them as replace.',
+    ])
+  })
+
   it('drop a transform the library would reject, with a warning, and give none as no transform', () => {
     const turn = keyframes(
       { from: { transform: 'none' }, to: { transform: 'rotate(1turn)', opacity: 0 } },
