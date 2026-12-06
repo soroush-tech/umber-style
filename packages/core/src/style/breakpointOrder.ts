@@ -62,13 +62,13 @@ function readWidthBound(text: string): Pick<Breakpoint, 'bound' | 'width'> | und
  * undefined for any other key.
  */
 export function readBreakpoint(key: string): Breakpoint | undefined {
-  if (key.charCodeAt(0) !== 64) return undefined
+  if (!key.startsWith('@')) return undefined
   const lower = key.toLowerCase()
   const isMedia = lower.startsWith('@media')
   if (!isMedia && !lower.startsWith('@container')) return undefined
   let rest = lower.slice(isMedia ? 6 : 10)
   // `@media(` is a query; `@mediax` is another at-rule.
-  if (rest !== '' && rest[0] !== '(' && rest.trim() === rest) return undefined
+  if (rest !== '' && !rest.startsWith('(') && rest.trim() === rest) return undefined
   rest = rest.trim()
   let group = isMedia ? 'media' : 'container'
   if (isMedia) rest = rest.replace(MEDIA_TYPE, '')
