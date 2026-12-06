@@ -1,5 +1,10 @@
 import { readState, type StateName } from '@umber-style/core'
-import { isMarkedValue, readCondition, type Condition } from '@umber-style/core/internal'
+import {
+  isMarkedValue,
+  orderBreakpoints,
+  readCondition,
+  type Condition,
+} from '@umber-style/core/internal'
 import { matchesCondition, type InteractionState, type NativeCondition } from '../state'
 import {
   isMediaKey,
@@ -185,15 +190,17 @@ export function toNativeStyle(
   // The keys of this level are translated before the parts are merged over them, as the web reads each
   // rule apart: a shorthand here is expanded, and a value that is not valid is dropped, at this level.
   motion?.translate(resolved, name)
-  const matching = Object.entries(merged).filter(
-    ([key, part]) =>
-      isNested(part) &&
+  // The width blocks are merged in the order the web writes them (`orderBreakpoints`), so the widest
+  // block that matches wins here too, whatever order the styles named them in.
+  const matching = orderBreakpoints(Object.keys(merged)).filter(
+    (key) =>
+      isNested(merged[key]) &&
       (matchesCondition(key, condition, interaction) || matchesMedia(key, state, remBase))
   )
-  for (const [, part] of matching)
+  for (const key of matching)
     Object.assign(
       resolved,
-      toNativeStyle(part as Record<string, unknown>, condition, settings, state, interaction)
+      toNativeStyle(merged[key] as Record<string, unknown>, condition, settings, state, interaction)
     )
   if (settings.resolvesMarked) removeMarked(resolved, name)
   convertValues(resolved, remBase)

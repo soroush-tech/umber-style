@@ -188,6 +188,7 @@ const CORE_INTERNAL_EXPORTS = [
   'isStyledTag',
   'isTemplateStrings',
   'mergeTheme',
+  'orderBreakpoints',
   'parseKeyframesTemplate',
   'parseStyleTemplate',
   'pickServerTheme',

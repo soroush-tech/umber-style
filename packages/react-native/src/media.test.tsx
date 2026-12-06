@@ -65,12 +65,34 @@ describe('the order of the media blocks', () => {
       margin: 3,
       opacity: 0.5,
     })
-    // The later block wins over the earlier one; the plain margin written after both does not.
+    // The widest block wins, though the 500px one is written after it; the plain margin written after both does not.
     expect(toNativeStyle(style, undefined, settings, at(700))).toEqual({
       padding: 2,
-      margin: 3,
+      margin: 2,
       opacity: 0.5,
     })
+  })
+
+  it('lets the widest matching lower-bound block win, however the blocks are named', () => {
+    const style = {
+      '@media (min-width: 1200px)': { padding: 12 },
+      '@media (min-width: 600px)': { padding: 6 },
+      '@media (min-width: 840px)': { padding: 8 },
+    }
+    expect(toNativeStyle(style, undefined, settings, at(1440))).toEqual({ padding: 12 })
+    expect(toNativeStyle(style, undefined, settings, at(900))).toEqual({ padding: 8 })
+    expect(toNativeStyle(style, undefined, settings, at(700))).toEqual({ padding: 6 })
+  })
+
+  it('lets the narrowest matching upper-bound block win, and keeps other blocks in their places', () => {
+    const style = {
+      '@media (max-width: 500px)': { padding: 5 },
+      [portrait]: { padding: 99 },
+      '@media (max-width: 900px)': { padding: 9 },
+    }
+    expect(toNativeStyle(style, undefined, settings, at(400, 300))).toEqual({ padding: 5 })
+    expect(toNativeStyle(style, undefined, settings, at(700, 800))).toEqual({ padding: 99 })
+    expect(toNativeStyle(style, undefined, settings, at(700, 300))).toEqual({ padding: 9 })
   })
 
   it('takes media and condition blocks in the order they are written', () => {

@@ -23,7 +23,8 @@ type).
 
 ```mermaid
 flowchart TD
-  start["compileStyle(selector, style, context)"] --> each["for each key of style"]
+  start["compileStyle(selector, style, context)"] --> order["orderBreakpoints: the width blocks in the order the widest wins"]
+  order --> each["for each key of style"]
   each --> skip{"label, null, undefined or false?"}
   skip -->|yes| each
   skip -->|no| obj{"value is a nested style object?"}
@@ -59,7 +60,7 @@ rule alone; the rules of a nested key, a state or an at-rule have their own.
 ## What it guarantees
 
 - A state key gives exactly the rules of its selector key, in the place it is written (`state.test.ts`).
-- Output is deterministic: key order is the order of the object, so equal objects give equal text.
+- Output is deterministic: key order is the order of the object, except that the width blocks (`breakpointOrder.ts`) are written ascending (lower bounds) or descending (upper bounds) within the places they hold, so the widest match wins whatever order the styles named them in. Equal objects give equal text.
 - Nothing is written for a rule with no declarations: the own rule is omitted and an empty condition gives
   no rule.
 - No browser global is touched.
