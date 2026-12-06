@@ -31,7 +31,7 @@ jobs:
       # last. Each row pins the newest patch of its minor when it runs (scripts/use-next.mjs through the
       # setup action). A pull request runs the newest only; a push to main runs both. When Next.js
       # releases a new minor, replace the last; when the range is raised, replace the first.
-      NEXT_MINORS: '["16.3", "16.4"]'
+      NEXT_MINORS: '["16.3", "16.4", "16.5"]'
     outputs:
       node_version: ${{ steps.node-version.outputs.version }}
       manager: ${{ steps.detect-package-manager.outputs.manager }}
