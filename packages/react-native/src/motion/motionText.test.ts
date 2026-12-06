@@ -61,6 +61,13 @@ describe('readEasing', () => {
     })
   })
 
+  it('reads linear() with its outputs and the inputs of each as fractions', () => {
+    expect(readEasing('linear(0, 0.5 30%, 1 60% 80%, 1)')).toEqual({
+      kind: 'linear',
+      stops: [0, [0.5, 0.3], [1, 0.6, 0.8], 1],
+    })
+  })
+
   it('reads nothing from text that is not a valid easing', () => {
     for (const text of [
       'cubic-bezier(-0.1, 0, 1, 1)',
@@ -71,6 +78,13 @@ describe('readEasing', () => {
       'steps(1, jump-none)',
       'steps(2, sideways)',
       'cubic-bezier(0, 0, 1, 1',
+      'linear(0)',
+      'linear(0, 1 101%)',
+      'linear(0, 1 10% 20% 30%)',
+      'linear(0, 1 x%)',
+      'linear(0, 1 10)',
+      'linear(0, a)',
+      'linear(0,, 1)',
       'wobble',
     ]) {
       expect(readEasing(text)).toBeUndefined()

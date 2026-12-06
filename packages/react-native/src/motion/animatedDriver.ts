@@ -20,6 +20,7 @@ import {
   splitList,
   toCamelCase,
   type EasingReading,
+  type LinearStop,
 } from './motionText'
 import { isMotionKey } from '../styled'
 import type { AnimatedDriver, Motion, MotionContext, NativeStyleValue } from '../types'
@@ -35,6 +36,8 @@ export interface AnimationLibrary {
   readonly keyframes: (steps: LibrarySteps) => object
   /** `cubicBezier`: the easing object of a curve. */
   readonly cubicBezier: (x1: number, y1: number, x2: number, y2: number) => object
+  /** `linear`: the easing object of control points, each an output or an output with its inputs as fractions. */
+  readonly linear: (...points: LinearStop[]) => object
   /** `steps`: the easing object of steps. */
   readonly steps: (count: number, position: StepsPosition) => object
   /** `useSharedValue`: the hook of a shared value, which `useStyleValue` is made over. */
@@ -42,6 +45,9 @@ export interface AnimationLibrary {
   /** `isSharedValue`: whether a value is a shared value, read without reading its number. */
   readonly isSharedValue: (value: unknown) => boolean
 }
+
+/** The keys of timelines, ranges and triggers, which the web runs and the library does not yet. */
+const WEB_ONLY_KEY = /^animation(?:Timeline|Range|Trigger)/
 
 /** How many keys and values one styling remembers what they set before it forgets them all. */
 const MAX_READ_KEYS = 1000
@@ -53,7 +59,8 @@ type ReadItem = (item: unknown) => unknown
 const HINTS: Readonly<Record<string, string>> = {
   animationName: 'a name that keyframes returned, or none',
   animationDuration: 'a time of 0 or more, such as 1.5s or 300ms',
-  animationTimingFunction: 'a named easing, cubic-bezier(x1, y1, x2, y2) or steps(count, position)',
+  animationTimingFunction:
+    'a named easing, cubic-bezier(x1, y1, x2, y2), steps(count, position) or linear(stop, stop, ...)',
   animationDelay: 'a time, such as 1.5s or 300ms',
   animationIterationCount: 'a number of 0 or more, or infinite',
   animationDirection: 'normal, reverse, alternate or alternate-reverse',
@@ -62,7 +69,7 @@ const HINTS: Readonly<Record<string, string>> = {
   transitionProperty: 'all, none (alone), or style properties',
   transitionDuration: 'a time of 0 or more, such as 1.5s or 300ms',
   transitionTimingFunction:
-    'a named easing, cubic-bezier(x1, y1, x2, y2) or steps(count, position)',
+    'a named easing, cubic-bezier(x1, y1, x2, y2), steps(count, position) or linear(stop, stop, ...)',
   transitionDelay: 'a time, such as 1.5s or 300ms',
   transitionBehavior: 'normal or allow-discrete',
 }
@@ -119,6 +126,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
     if (reading.kind === 'steps') {
       return library.steps(reading.count, reading.position as StepsPosition)
     }
+    if (reading.kind === 'linear') return library.linear(...reading.stops)
     return library.cubicBezier(...reading.points)
   }
 
@@ -217,10 +225,10 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         styleName: string | undefined
       ) => {
         if (!(key in HINTS)) {
-          warnAboutMotion(
-            `"${key}" is not run by the animation library on React Native; it is dropped.`,
-            styleName
-          )
+          const reason = WEB_ONLY_KEY.test(key)
+            ? 'runs on the web only in this release (React Native runs it from 0.15)'
+            : 'is not run by the animation library on React Native'
+          warnAboutMotion(`"${key}" ${reason}; it is dropped.`, styleName)
           return
         }
         const read = readLonghand(key, value, styleName)

@@ -16,7 +16,7 @@ vi.mock('react-native-reanimated', async (importOriginal) => {
   return { ...mock, createAnimatedComponent: vi.fn(mock.createAnimatedComponent) }
 })
 
-const { css, cubicBezier, steps } = library
+const { css, cubicBezier, linear, steps } = library
 const createAnimatedComponent = vi.mocked(library.createAnimatedComponent)
 
 const theme = { palette: { muted: '#cccccc' }, space: ['0px', '4px', '8px'] }
@@ -123,10 +123,57 @@ describe('the translation, one row at a time', () => {
         steps(3, 'end'),
       ],
     })
+    expect(
+      translate({ animationTimingFunction: 'ease', transitionTimingFunction: 'step-end' })
+    ).toEqual({ animationTimingFunction: 'ease', transitionTimingFunction: 'step-end' })
     const easing = cubicBezier(0, 0, 1, 1)
     expect(translate({ animationTimingFunction: easing as never }).animationTimingFunction).toBe(
       easing
     )
+  })
+
+  it('turns linear() text into the linear easing of the library, with its control points as fractions, in a longhand, a step, a transition and a shorthand', () => {
+    const spring = 'linear(0 0%, 0.25 50%, 1 100%)'
+    const read = (value: unknown) => (value as { normalize(): { name: string } }).normalize()
+    const expected = read(linear(0, [0.25, '50%'], 1))
+    expect(read(translate({ animationTimingFunction: spring }).animationTimingFunction)).toEqual({
+      name: 'linear',
+      points: [
+        { x: 0, y: 0 },
+        { x: 0.5, y: 0.25 },
+        { x: 1, y: 1 },
+      ],
+    })
+    expect(read(translate({ animationTimingFunction: spring }).animationTimingFunction)).toEqual(
+      expected
+    )
+    // a value with a pair of inputs is two control points; missing inputs are filled as CSS fills them
+    const held = translate({ transitionTimingFunction: 'LINEAR(0, 0.5 30% 60%, 1)' })
+    expect(read(held.transitionTimingFunction)).toEqual(read(linear(0, [0.5, '30%', '60%'], 1)))
+    expect(read(held.transitionTimingFunction)).toEqual({
+      name: 'linear',
+      points: [
+        { x: 0, y: 0 },
+        { x: 0.3, y: 0.5 },
+        { x: 0.6, y: 0.5 },
+        { x: 1, y: 1 },
+      ],
+    })
+    const shorthand = translate({
+      transition: 'opacity 200ms linear(0, 0.5 30%, 1), transform 1s steps(4, jump-start)',
+    })
+    expect(
+      (shorthand.transitionTimingFunction as unknown[]).map((easing) => read(easing).name)
+    ).toEqual(['linear', 'steps'])
+    expect(shorthand.transitionTimingFunction).toHaveLength(2)
+    const wobble = keyframes(
+      { to: { opacity: 0, animationTimingFunction: 'linear(0, 1)' } },
+      { label: 'wobble' }
+    )
+    const rule = translate({ animationName: wobble }).animationName as library.CSSKeyframesRule
+    const step = (rule.cssRules as Record<string, Props>)['100%']
+    expect(read(step.animationTimingFunction)).toEqual(read(linear(0, 1)))
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('drops an easing it cannot read, with a warning, so that the library takes its default, ease, as the web does', () => {
@@ -138,15 +185,21 @@ describe('the translation, one row at a time', () => {
       'steps(2.5)',
       'steps(2, middle)',
       'steps(2, end, end)',
-      'linear(0, 1)',
+      'linear(0)',
+      'linear(0, 1 120%)',
+      'linear(0, 1 10% 20% 30%)',
+      'linear(0, 1 half)',
+      'linear(0, 1 -5%)',
+      'linear(a, 1)',
+      'linear(var(--spring))',
       'bounce',
     ]) {
       expect(translate({ opacity: 1, animationTimingFunction: text })).toEqual({ opacity: 1 })
     }
     expect(readWarnings(warn)[0]).toBe(
-      'Pulse: "animationTimingFunction: cubic-bezier(1.5, 0, 0, 1)" is not valid: it is dropped, as the web drops it. Write a named easing, cubic-bezier(x1, y1, x2, y2) or steps(count, position).'
+      'Pulse: "animationTimingFunction: cubic-bezier(1.5, 0, 0, 1)" is not valid: it is dropped, as the web drops it. Write a named easing, cubic-bezier(x1, y1, x2, y2), steps(count, position) or linear(stop, stop, ...).'
     )
-    expect(warn).toHaveBeenCalledTimes(9)
+    expect(warn).toHaveBeenCalledTimes(15)
   })
 
   it('reads the count, the direction, the fill mode, the play state and the behavior', () => {
@@ -199,11 +252,41 @@ describe('the translation, one row at a time', () => {
   })
 
   it('drops the animation keys the library does not run, with a warning', () => {
-    expect(translate({ opacity: 1, animationTimeline: 'scroll()' } as never)).toEqual({
+    expect(translate({ opacity: 1, animationComposition: 'add' } as never)).toEqual({
       opacity: 1,
     })
     expect(readWarnings(warn)).toEqual([
-      'Pulse: "animationTimeline" is not run by the animation library on React Native; it is dropped.',
+      'Pulse: "animationComposition" is not run by the animation library on React Native; it is dropped.',
+    ])
+  })
+
+  it('drops the timelines, the ranges and the triggers, which run on the web only in this release, with a warning', () => {
+    const style = {
+      opacity: 1,
+      animationTimeline: 'scroll()',
+      animationRangeStart: 'entry 0%',
+      animationTrigger: 'enter',
+      viewTimelineName: '--card',
+      scrollTimelineName: '--page',
+      timelineScope: '--card',
+      timelineTrigger: '--card',
+      '&[data-on]': { opacity: 0.5 },
+    }
+    expect(translate(style as never)).toEqual({ opacity: 1 })
+    const web =
+      'runs on the web only in this release (React Native runs it from 0.15); it is dropped.'
+    const reason =
+      'timelines and triggers run on the web only in this release (React Native runs them from 0.15)'
+    const tail = 'A key for the web only goes in the web part of a shared style.'
+    expect(readWarnings(warn)).toEqual([
+      `Pulse: "viewTimelineName" is dropped: ${reason}. ${tail}`,
+      `Pulse: "scrollTimelineName" is dropped: ${reason}. ${tail}`,
+      `Pulse: "timelineScope" is dropped: ${reason}. ${tail}`,
+      `Pulse: "timelineTrigger" is dropped: ${reason}. ${tail}`,
+      `Pulse: "&[data-on]" is dropped: React Native has no selectors. ${tail}`,
+      `Pulse: "animationTimeline" ${web}`,
+      `Pulse: "animationRangeStart" ${web}`,
+      `Pulse: "animationTrigger" ${web}`,
     ])
   })
 })
@@ -551,6 +634,27 @@ describe('a styled component with the entry', () => {
       { opacity: 1, transitionProperty: 'opacity', transitionDuration: 150 },
     ])
     expect(createAnimatedComponent.mock.calls).toEqual([[Pressable]])
+  })
+
+  it('animates a transition with a curve through a state key, as the hover, focus and press triggers of motion compile', () => {
+    const { styled } = createStyle(theme, { animated })
+    const Button = styled(Pressable)({
+      opacity: 1,
+      transition: 'opacity 200ms cubic-bezier(0.2, 0, 0, 1)',
+      ...at(state('pressed'), { opacity: 0.5 }),
+    })
+    render(<Button testID="press" />)
+    const record = platform.pressable('press')
+    const motion = {
+      transitionProperty: 'opacity',
+      transitionDuration: 200,
+      transitionTimingFunction: cubicBezier(0.2, 0, 0, 1),
+    }
+    expect(record.style).toMatchObject([{ opacity: 1, ...motion }])
+    act(() => record.pressIn())
+    expect(record.style).toMatchObject([{ opacity: 0.5, ...motion }])
+    act(() => record.pressOut())
+    expect(record.style).toMatchObject([{ opacity: 1, ...motion }])
   })
 
   it('runs no animation and no transition while the system asks for less motion', async () => {
