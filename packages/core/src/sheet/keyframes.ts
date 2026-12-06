@@ -24,8 +24,28 @@ export type KeyframesStep = WebProperties & {
 /** The steps of an animation, by offset: `from`, `to`, a percentage (`'50%'`), or a comma list of them (`'0%, 100%'`). */
 export type KeyframesSteps = Record<string, KeyframesStep>
 
-/** What `keyframes` is given: the steps, or a function of the theme that returns them. */
-export type KeyframesInput<T> = KeyframesSteps | ((theme: T) => KeyframesSteps)
+/** How a block of an animation composes with the value below it: the values of `animation-composition`. */
+export type KeyframesComposition = 'replace' | 'add' | 'accumulate'
+
+/**
+ * One block of an animation in the array form. `offset` is a number from 0 to 1 (a string such as `'50%'`
+ * is for the object form). `easing` is written as `animation-timing-function` in the block, `composition`
+ * as `animation-composition`; the rest is a step as the object form takes it.
+ */
+export type KeyframesBlock = Omit<KeyframesStep, 'offset'> & {
+  offset: number
+  easing?: string
+  composition?: KeyframesComposition
+}
+
+/** The blocks of an animation, in the order given: blocks of one offset stay apart, as written. */
+export type KeyframesBlocks = readonly KeyframesBlock[]
+
+/** What a function of the theme returns for `keyframes`: the steps of the object form, or the blocks of the array form. */
+export type KeyframesContent = KeyframesSteps | KeyframesBlocks
+
+/** What `keyframes` is given: the steps or the blocks, or a function of the theme that returns them. */
+export type KeyframesInput<T> = KeyframesContent | ((theme: T) => KeyframesContent)
 
 /** How `keyframes` names an animation. */
 export interface KeyframesOptions {
@@ -38,6 +58,11 @@ const LABEL_PATTERN = /^[A-Za-z_][\w-]*$/
 const OFFSET_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)%$/
 const ANIMATION = 'animation'
 const NAME_SUFFIX = '-name:'
+const COMPOSITIONS: ReadonlySet<unknown> = new Set<KeyframesComposition>([
+  'replace',
+  'add',
+  'accumulate',
+])
 const NONE: readonly string[] = []
 
 // The steps of every name that `keyframes` returned. A name is a hash of the steps, so it is the same in
@@ -68,6 +93,15 @@ function readOffset(part: string, key: string): number {
   return offset
 }
 
+/** `step` as a flat style, each value read (a stand-in turned into its path); `key` names the step in an error. */
+function flattenStep(key: string, step: Record<string, unknown>): StyleObject {
+  const flat: StyleObject = {}
+  for (const [name, value] of Object.entries(step)) {
+    flat[name] = readStepValue(key, name, value) as StyleObject[string]
+  }
+  return flat
+}
+
 /** The steps by offset, sorted: comma lists expanded, `from` and `to` as 0% and 100%, steps of one offset merged with the later one winning. */
 function normalizeSteps(steps: KeyframesSteps): [number, StyleObject][] {
   if (typeof steps !== 'object' || steps === null) {
@@ -78,10 +112,7 @@ function normalizeSteps(steps: KeyframesSteps): [number, StyleObject][] {
     if (typeof step !== 'object' || step === null) {
       throw new TypeError(`keyframes(): the step "${key}" must be an object of declarations.`)
     }
-    const flat: StyleObject = {}
-    for (const [name, value] of Object.entries(step)) {
-      flat[name] = readStepValue(key, name, value) as StyleObject[string]
-    }
+    const flat = flattenStep(key, step)
     for (const part of key.split(',')) {
       const offset = readOffset(part.trim(), key)
       const earlier = merged.get(offset)
@@ -91,9 +122,42 @@ function normalizeSteps(steps: KeyframesSteps): [number, StyleObject][] {
   return [...merged].sort(([first], [second]) => first - second)
 }
 
-/** The body of a `@keyframes` rule: each step that declares something, sorted, written as the rule of a class, as `context` says (its scoping is never read: a step holds no condition). */
-function compileSteps(steps: KeyframesSteps, context: CompileContext): string {
-  return normalizeSteps(steps)
+/** One block as its offset in percent and its flat step: `easing` and `composition` written as their properties. */
+function normalizeBlock(block: KeyframesBlock, index: number): [number, StyleObject] {
+  if (typeof block !== 'object' || block === null) {
+    throw new TypeError(`keyframes(): the block ${index} must be an object with an offset.`)
+  }
+  const { offset, easing, composition, ...step } = block
+  if (typeof offset !== 'number' || !(offset >= 0 && offset <= 1)) {
+    throw new TypeError(
+      `keyframes(): the block ${index} has the offset ${String(offset)}: an offset is a number from 0 to 1.`
+    )
+  }
+  if (easing !== undefined && typeof easing !== 'string') {
+    throw new TypeError(`keyframes(): the easing of the block ${index} must be a string.`)
+  }
+  if (composition !== undefined && !COMPOSITIONS.has(composition)) {
+    throw new TypeError(
+      `keyframes(): the composition of the block ${index} must be replace, add or accumulate.`
+    )
+  }
+  const flat = flattenStep(String(offset), step)
+  if (easing !== undefined) flat.animationTimingFunction = easing
+  if (composition !== undefined) flat.animationComposition = composition
+  return [Number.parseFloat((offset * 100).toPrecision(12)), flat]
+}
+
+/** The blocks by offset in percent, sorted by offset and, for one offset, in the order given: none is merged. */
+function normalizeBlocks(blocks: KeyframesBlocks): [number, StyleObject][] {
+  return blocks.map(normalizeBlock).sort(([first], [second]) => first - second)
+}
+
+/** The body of a `@keyframes` rule: each block or step that declares something, sorted, written as the rule of a class, as `context` says (its scoping is never read: a step holds no condition). */
+function compileSteps(steps: KeyframesContent, context: CompileContext): string {
+  const normalized = Array.isArray(steps)
+    ? normalizeBlocks(steps as KeyframesBlocks)
+    : normalizeSteps(steps as KeyframesSteps)
+  return normalized
     .flatMap(([offset, step]) => compileStyleRules(`${offset}%`, step, context))
     .join('')
 }
@@ -110,13 +174,14 @@ const NAMING_CONTEXT: CompileContext = {
  * class that names it in `animation` or `animation-name` is inserted. The hash is made from the steps
  * alone, so it does not depend on the theme, the prefix or the token options; a function of the theme is
  * called for it with a stand-in theme whose every token is its own path as text. Equal steps give the same
- * name. As a tag, the template is read as steps (`parseKeyframesTemplate`), and gives the name of the
+ * name. An array is the blocks form (`KeyframesBlock`): blocks of one offset are written as blocks of their
+ * own, in the order given, and not merged. As a tag, the template is read as steps (`parseKeyframesTemplate`), and gives the name of the
  * equal object. Throws a `TypeError` for a step that is not one, a nested style in a step, or a label
  * that is not an identifier.
  */
 // A function first, the template, then the steps, last: see the forms of `styled` in a binding.
 export function keyframes<T = never>(
-  steps: (theme: T) => KeyframesSteps,
+  steps: (theme: T) => KeyframesContent,
   options?: KeyframesOptions
 ): string
 export function keyframes<T = never>(

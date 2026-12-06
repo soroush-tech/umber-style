@@ -87,4 +87,52 @@ describe('translateSteps', () => {
       '100%': { opacity: 1 },
     })
   })
+
+  it('takes the blocks of the array form: the offset as a percentage, the easing as a step easing, two blocks of one offset as one', () => {
+    const readEasing = (value: unknown) => `read:${String(value)}`
+    expect(
+      translateSteps(
+        [
+          { offset: 0, opacity: 0, easing: 'ease-in' },
+          { offset: 0.07, margin: '8px' },
+          { offset: 0.5, opacity: 0.5, margin: '4px' },
+          { offset: 0.5, opacity: 0.6, easing: 'linear' },
+          { offset: 1, opacity: 1 },
+        ],
+        { remBase: 16, name: undefined, readEasing }
+      )
+    ).toEqual({
+      '0%': { opacity: 0, animationTimingFunction: 'read:ease-in' },
+      '7%': { margin: 8 },
+      '50%': { opacity: 0.6, margin: 4, animationTimingFunction: 'read:linear' },
+      '100%': { opacity: 1 },
+    })
+  })
+
+  it('warns when two blocks of one offset have different easings, and not when they are equal', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const settings = { remBase: 16, name: undefined, readEasing: () => undefined }
+    translateSteps(
+      [
+        { offset: 0.5, opacity: 0, easing: 'ease-in' },
+        { offset: 0.5, margin: 1, easing: 'ease-in' },
+        { offset: 0.5, padding: 1, easing: 'linear' },
+      ],
+      settings
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain(
+      'the steps at "50%" have different easings; the animation library runs one step for an offset, so the later easing applies to all of its properties.'
+    )
+    warn.mockRestore()
+  })
+
+  it('drops the composition of a block, as a key of a step it does not run', () => {
+    const steps = translateSteps([{ offset: 1, opacity: 1, composition: 'add' }], {
+      remBase: 16,
+      name: undefined,
+      readEasing: () => undefined,
+    })
+    expect(steps).toEqual({ '100%': { opacity: 1 } })
+  })
 })

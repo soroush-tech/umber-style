@@ -2,7 +2,7 @@
 
 ## What it does
 
-`keyframes(steps, options?)` registers an animation and returns its name, `<label>-<hash>`, at once. Nothing
+`keyframes(steps, options?)` (the steps as an object, or as an array of blocks) registers an animation and returns its name, `<label>-<hash>`, at once. Nothing
 is written to a sheet then. The rest of the file lets the cache use the registry: `isKeyframesName`,
 `createKeyframesRules` (the `@keyframes` rules of a name, and its name under each condition of the plugins),
 `toAnimationValues` (the value of an `animation` declaration under each condition) and `findAnimationNames` (which registered names the
@@ -39,7 +39,11 @@ flowchart TD
   store --> ret["return name"]
 ```
 
-`compileSteps` calls `normalizeSteps` first: each key is split on commas, `from` is 0 and `to` is 100, an
+`compileSteps` takes the object form through `normalizeSteps` and an array through `normalizeBlocks`.
+
+The array form is a list of blocks `{ offset, easing?, composition?, ...step }`. `offset` is a number from 0 to 1, written as a percentage (rounded to 12 significant digits, so `0.07` is `7%`). `easing` becomes `animation-timing-function` and `composition` `animation-composition` in the block, after the block's own declarations. Blocks are sorted by offset with a stable sort and never merged: two blocks of one offset are two blocks in the rule, in the order given, as CSS allows. An offset outside 0..1 or not a number, a block that is not an object, an easing that is not a string and a composition that is not `replace`, `add` or `accumulate` throw a `TypeError`; a nested style in a block throws as in a step. The registry keeps the array as given. The array form only adds to the object form, which is unchanged.
+
+For the object form, `normalizeSteps`: each key is split on commas, `from` is 0 and `to` is 100, an
 offset must be a percentage from 0% to 100%, steps of one offset are merged with the later winning, and the
 result is sorted. A stand-in value is turned into its path, and a nested style in a step throws a
 `TypeError`. Later, `createKeyframesRules(name, readTheme, context)` compiles the registered steps again with
@@ -97,6 +101,7 @@ default scoping, so a name does not change with the options of an engine.
 
 ## What it guarantees
 
+- The label of a name is kept verbatim (validated by the identifier pattern, never escaped) and the hash is base 36 (`../text/hash.ts`), which has no `-`, so `name.slice(0, name.lastIndexOf('-'))` is the label (`keeps the label verbatim ...`, tested). Equal steps give the same name, blocks included.
 - Equal steps give the same name; `from`/`to`, a comma list and the order of keys are the same steps.
 - A function of the theme is named by the tokens it reads, not by their values (it sees a stand-in theme).
 - Nothing is read from the registry in `findAnimationNames` while no name is registered.
@@ -113,6 +118,7 @@ default scoping, so a name does not change with the options of an engine.
 ## Limits
 
 - A step holds declarations only; a selector or at-rule in it throws.
+- The object form cannot hold two blocks of one offset (it merges them); the array form can. The offset of a block is a number: `'50%'` and `from` are not accepted there.
 - `findAnimationNames` is written for compiled rules, whose declarations each end with `;`. For text with
   a value that has no closing `;`, the value runs to the end of the rule, so the words after it (a `}`, a
   later selector) are read as part of it: a registered name there is found, which is the one place such

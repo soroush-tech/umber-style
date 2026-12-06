@@ -16,9 +16,9 @@ import type {
   GlobalStyles,
   GlobalStylesInput,
   Keyframes,
+  KeyframesContent,
   KeyframesInput,
   KeyframesOptions,
-  KeyframesSteps,
   LivePercent,
   LiveValue,
   ObjectSheet,
@@ -138,7 +138,7 @@ export interface Style<T, E> {
    * `@keyframes` rule is written once, when a class that uses the name is first written. On React Native
    * it only returns the name.
    */
-  keyframes(steps: (theme: View<T>) => KeyframesSteps, options?: KeyframesOptions): Keyframes
+  keyframes(steps: (theme: View<T>) => KeyframesContent, options?: KeyframesOptions): Keyframes
   /** As a tag: the steps written as CSS text (`from { ... } to { ... }`); a function among the interpolations is called with `{ theme }`. */
   keyframes(template: TemplateStringsArray, ...values: TemplateValue<unknown, View<T>>[]): Keyframes
   keyframes(steps: KeyframesInput<View<T>>, options?: KeyframesOptions): Keyframes
