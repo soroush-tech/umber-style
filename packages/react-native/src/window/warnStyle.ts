@@ -14,6 +14,8 @@ const VIEWPORT_UNIT = /^[sld]?v(?:h|w|i|b|min|max)$/
 const CALC = /calc\(/i
 const CURRENT_COLOR = /currentcolor/i
 const ANIMATION_KEY = /^(?:animation|transition)/
+/** The keys of timelines and triggers: the ones that name a timeline, and the ones that use it. */
+const TIMELINE_KEY = /^(?:viewTimeline|scrollTimeline|timeline)/
 
 const warned = new Set<string>()
 
@@ -87,6 +89,10 @@ export function warnAboutMarked(key: string, mark: string, name?: string): void 
   console.error(`@umber-style/react-native: ${text}`)
 }
 
+/** Why a key of a timeline or a trigger is dropped, and until when. */
+const TIMELINES_WEB_ONLY =
+  'timelines and triggers run on the web only in this release (React Native runs them from 0.15)'
+
 /** Why the web-only key `key` is dropped, or undefined when dropping it is not a mistake (`label`, a condition or state key, a media query that is evaluated). */
 function describeDropped(key: string): string | undefined {
   if (key === 'label' || readCondition(key) !== undefined || readState(key) !== undefined) {
@@ -96,6 +102,7 @@ function describeDropped(key: string): string | undefined {
     const { problem } = readMediaQuery(key)
     return problem === undefined ? undefined : `React Native does not evaluate ${problem}`
   }
+  if (TIMELINE_KEY.test(key)) return TIMELINES_WEB_ONLY
   if (key.startsWith('@')) return 'React Native has no at-rules'
   if (key.startsWith('--')) return 'React Native has no custom properties'
   return 'React Native has no selectors'

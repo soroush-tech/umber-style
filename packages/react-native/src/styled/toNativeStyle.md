@@ -11,7 +11,8 @@ components animate.
 ## Why it exists
 
 A style may carry things a native style cannot: selectors, at-rules, custom properties, `animation*` and
-`transition*` keys, a `web` part, a `native` part, `when()`, `whenScheme()` and `state()` keys, and `@media`
+`transition*` keys, the timeline keys (`viewTimelineName`, `scrollTimelineName`, `timelineScope`,
+`timelineTrigger`: dropped with a warning until 0.15), a `web` part, a `native` part, `when()`, `whenScheme()` and `state()` keys, and `@media`
 keys. Every
 place that makes a native style (a styled component, a sheet entry, `css()`) needs the same answer for them,
 so this is the one function that resolves a style. `styled.ts` and `../style/createStyle.ts` call both functions.

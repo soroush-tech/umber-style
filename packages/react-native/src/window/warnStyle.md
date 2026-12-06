@@ -51,7 +51,7 @@ flowchart TD
 
 The set `warned` holds the full text of each message, with the component or sheet entry name in front when
 known (`sheet entry "card": ...`, `css(): ...`). A dropped-key reason is one of: unsupported media part,
-`React Native has no at-rules`, `no custom properties`, `no selectors`. An animation or transition key has a
+`React Native has no at-rules`, `no custom properties`, `no selectors`, and for a timeline key (`viewTimeline*`, `scrollTimeline*`, `timeline*`) that timelines and triggers run on the web only in this release (until 0.15). An animation or transition key has a
 message of its own (`MOTION_OFF`): the animated entry is not on, and how to turn it on, with no hint about
 the `web` part, since the key runs on React Native with the entry.
 

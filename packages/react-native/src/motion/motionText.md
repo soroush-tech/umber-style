@@ -5,14 +5,15 @@
 Readers of the text of animation and transition values, with no regular expression that can backtrack:
 `splitList` and `splitWords` cut a value at its commas or its white space outside parentheses;
 `readCssNumber` reads a number as CSS writes one; `readTime` reads a time into milliseconds; `readEasing`
-reads a named easing, `cubic-bezier(...)` or `steps(...)`; `isEasingWord` tells a word that looks like an
+reads a named easing, `cubic-bezier(...)`, `steps(...)` or `linear(...)`; `isEasingWord` tells a word that looks like an
 easing; `readTransform` tells a transform written as text that the animation library reads; `toCamelCase`
 names a CSS property as the platform does.
 
 ## Why it exists
 
-The web writes `cubic-bezier(0.25, 0.1, 0.25, 1)` and `steps(4, jump-start)` as text, and the animation
-library throws for that text in a longhand. The repository's analyser rejects regular expressions that can
+The web writes `cubic-bezier(0.25, 0.1, 0.25, 1)`, `steps(4, jump-start)` and `linear(0, 0.5 30%, 1)` (the
+form a spring or a bounce of `@umber-style/motion` is sampled into) as text, and the animation library throws
+for that text in a longhand. The repository's analyser rejects regular expressions that can
 backtrack, so the parsers are written by hand. `motionShorthand.ts` and `animatedDriver.ts` import this file.
 
 ## The logic
@@ -26,7 +27,9 @@ flowchart TD
   curveQ -->|"yes"| curve["four numbers, both x from 0 to 1, else nothing"]
   curveQ -->|"no"| stepsQ{"steps( ... )?"}
   stepsQ -->|"yes"| stepsNode["a whole count of 1 or more, a position or end; jump-none needs 2 or more; else nothing"]
-  stepsQ -->|"no"| nothing["nothing"]
+  stepsQ -->|"no"| linearQ{"linear( ... )?"}
+  linearQ -->|"yes"| linearNode["two stops or more; each an output, then up to two inputs of 0% to 100%, as fractions; else nothing"]
+  linearQ -->|"no"| nothing["nothing"]
   timeText["readTime(value)"] --> num{"a number?"}
   num -->|"yes"| ms["milliseconds, when finite"]
   num -->|"no"| unit{"text ending in ms or s, any case?"}
@@ -36,8 +39,10 @@ flowchart TD
 
 ## The data
 
-`EasingReading` is `{ kind: 'named', name }`, `{ kind: 'cubic-bezier', points }` or `{ kind: 'steps',
-count, position }`. The named easings are `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`,
+`EasingReading` is `{ kind: 'named', name }`, `{ kind: 'cubic-bezier', points }`, `{ kind: 'steps',
+count, position }` or `{ kind: 'linear', stops }`, each stop an output alone or an output with its inputs
+as fractions (`30%` is `0.3`), which is the control point of the library's `linear(...points)`. A stop with
+no input is left for the library to fill as CSS does (`src/css/easing/linear.ts` of 4.8.0). The named easings are `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`,
 `step-start` and `step-end`, the seven of CSS and of the library (`src/css/constants/settings.ts` of
 react-native-reanimated 4.8.0). The positions of `steps()` are `jump-start`, `jump-end`, `jump-none`,
 `jump-both`, `start` and `end`.
@@ -58,8 +63,10 @@ react-native-reanimated 4.8.0). The positions of `steps()` are `jump-start`, `ju
 
 ## Decisions
 
-- `linear(...)` is recognised as an easing word by `isEasingWord` (so a shorthand reads it as the easing
-  part) and not read by `readEasing`: the entry drops it with a warning.
+- `linear(...)` is an easing word of `isEasingWord` (so a shorthand reads it as the easing part) and is read
+  by `readEasing`. Inputs are given to the library as fractions, not as `'30%'` text: a number is what its
+  parser takes first (`parsePercentage`), and a text of a number such as `1e-7%` would not pass its check.
+  An input outside 0% to 100% gives nothing, because the library throws for it where CSS allows it.
 - A time is read in any case (`300MS`), as CSS reads a unit.
 
 ## Limits

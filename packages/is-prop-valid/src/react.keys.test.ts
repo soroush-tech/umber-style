@@ -643,6 +643,7 @@ const REACT_KEYS = [
   'viewTarget',
   'visibility',
   'vocab',
+  'webkitdirectory',
   'webpreferences',
   'width',
   'widths',

@@ -71,10 +71,15 @@ function isNested(value: unknown): value is Record<string, unknown> {
 
 /**
  * Whether the key `name` exists only on the web: a selector, an at-rule, a custom property, `label`, or
- * an `animation*` or `transition*` property (running an animation on React Native is not built yet).
+ * an `animation*` or `transition*` property (running an animation on React Native is not built yet), or a
+ * timeline key (`viewTimelineName`, `scrollTimelineName`, `timelineScope`, `timelineTrigger`), which no release runs yet.
  */
 function isWebOnlyKey(name: string): boolean {
-  return name === 'label' || name.includes('&') || /^(?::|@|--|animation|transition)/.test(name)
+  return (
+    name === 'label' ||
+    name.includes('&') ||
+    /^(?::|@|--|animation|transition|viewTimeline|scrollTimeline|timeline)/.test(name)
+  )
 }
 
 /** Whether `key` is an animation or transition property, or one of their shorthands. */

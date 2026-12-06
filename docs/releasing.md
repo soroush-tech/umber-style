@@ -2,7 +2,7 @@
 
 After this page you can publish the packages to npm, try a change in a real app before it reaches everyone, install a prerelease as a consumer, and check that what npm holds is what you meant to ship.
 
-The packages are `@umber-style/core`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl`, `@umber-style/is-prop-valid`, `@umber-style/react`, `@umber-style/react-native`, `@umber-style/vue`, `@umber-style/styled` and `umber-style`: every folder of `packages/` that is not private. They are published by one workflow, by hand, never from a push or a merge.
+The packages are `@umber-style/core`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl`, `@umber-style/motion`, `@umber-style/is-prop-valid`, `@umber-style/react`, `@umber-style/react-native`, `@umber-style/vue`, `@umber-style/styled` and `umber-style`: every folder of `packages/` that is not private. They are published by one workflow, by hand, never from a push or a merge.
 
 ## Channels
 
@@ -36,11 +36,11 @@ In the repository on GitHub, open Actions, choose **CD - Packages (npm)**, and R
 The packages depend on each other:
 
 1. `@umber-style/core` and `@umber-style/is-prop-valid`, which depend on no other package of the family
-2. `@umber-style/cache`, `@umber-style/server`, `@umber-style/css` and `@umber-style/rtl`, which depend on the core alone
+2. `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl` and `@umber-style/motion`, which depend on the core alone
 3. `@umber-style/react-native` and `@umber-style/vue`, which depend on the core and `@umber-style/cache` (the `createCache` they re-export), and `@umber-style/react`, which depends on the core, `@umber-style/cache` and `@umber-style/is-prop-valid`
 4. `@umber-style/styled`, which depends on `@umber-style/react` alone, and `umber-style`, which depends on the core and the three bindings
 
-The server, css and rtl packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
+The server, css, rtl and motion packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
 
 A run publishes each package in a job of its own. An alpha or an rc publishes them all at once: each depends on the exact version of its siblings, all the same version. A stable run publishes `@umber-style/core` first and the others at once when it is on npm, so the exact version of the core that they depend on can be installed. With a named package, publish its dependencies first: a prerelease run points each dependency that is not in the run at its newest version on the same channel, and stops with a message to publish that dependency first when there is none. A stable run stops the same way when the version of a dependency is not on npm.
 

@@ -187,10 +187,8 @@ export const PPR_SCENARIOS: readonly PprScenario[] = [
   {
     title: '(p6) the HTML as sent holds the rule of each class once',
     tiers: ['production'],
-    known: {
-      production:
-        'KNOWN: under partial prerendering the registry writes the rules of the client components of the static shell at build time, and the render of the request, which renders those components again, writes them again: their rule is in the head twice',
-    },
+    // A known failure up to Next.js 16.4 (the rule of a client component of the static shell was in
+    // the head twice); it passes from 16.5, the version this fixture installs.
     async run(_page, tools) {
       const { html } = await fetchSent(tools, '/ppr')
       const sent = readSentLayout(html, PREFIX).styles.flatMap(({ hrefs }) => hrefs)

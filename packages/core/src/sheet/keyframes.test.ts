@@ -155,6 +155,118 @@ describe('keyframes', () => {
     expect(() => keyframes((() => 'x') as never)).toThrow(/the steps must be an object/)
   })
 
+  describe('the array of blocks', () => {
+    it('writes each block at its offset in percent, sorted, with its easing and composition as properties', () => {
+      const name = keyframes(
+        [
+          { offset: 1, opacity: 1 },
+          { offset: 0, opacity: 0, easing: 'ease-in', composition: 'add' },
+          { offset: 0.07, opacity: 0.5 },
+          { offset: 0.335, opacity: 0.6, composition: 'accumulate' },
+        ],
+        { label: 'blocks' }
+      )
+      expect(ruleOf(name)).toBe(
+        `@keyframes ${name}{0%{opacity:0;animation-timing-function:ease-in;animation-composition:add;}7%{opacity:0.5;}33.5%{opacity:0.6;animation-composition:accumulate;}100%{opacity:1;}}`
+      )
+    })
+
+    it('writes two blocks of one offset as two blocks, in the order given, and does not merge them', () => {
+      const name = keyframes(
+        [
+          { offset: 0.5, opacity: 0.2 },
+          { offset: 0, opacity: 0 },
+          { offset: 0.5, color: 'red', easing: 'linear' },
+        ],
+        { label: 'twice' }
+      )
+      expect(ruleOf(name)).toBe(
+        `@keyframes ${name}{0%{opacity:0;}50%{opacity:0.2;}50%{color:red;animation-timing-function:linear;}}`
+      )
+      const reversed = keyframes([
+        { offset: 0.5, color: 'red', easing: 'linear' },
+        { offset: 0.5, opacity: 0.2 },
+      ])
+      expect(ruleOf(reversed)).toBe(
+        `@keyframes ${reversed}{50%{color:red;animation-timing-function:linear;}50%{opacity:0.2;}}`
+      )
+    })
+
+    it('gives the name of the equal steps of the object form, when no offset is shared', () => {
+      const name = keyframes({ from: { opacity: 0 }, '50%': { opacity: 0.5 }, to: { opacity: 1 } })
+      expect(
+        keyframes([
+          { offset: 1, opacity: 1 },
+          { offset: 0.5, opacity: 0.5 },
+          { offset: 0, opacity: 0 },
+        ])
+      ).toBe(name)
+    })
+
+    it('takes a function of the theme that returns blocks, named by the tokens it reads', () => {
+      const themed = (theme: StandInTheme) => [
+        { offset: 0, color: theme.palette.muted },
+        { offset: 0, color: theme.palette.other },
+      ]
+      const name = keyframes(themed)
+      expect(keyframes(themed)).toBe(name)
+      expect(ruleOf(name, { palette: { muted: 'var(--m)', other: 'var(--o)' } })).toBe(
+        `@keyframes ${name}{0%{color:var(--m);}0%{color:var(--o);}}`
+      )
+      expect(readKeyframesSteps(name)).toBe(themed)
+    })
+
+    it('registers the blocks as given and writes them under each condition of the plugins', () => {
+      const blocks = [{ offset: 0, opacity: 0 }]
+      const name = keyframes(blocks)
+      expect(readKeyframesSteps(name)).toBe(blocks)
+      expect(
+        createKeyframesRules(name, NO_THEME, { ...PLAIN, plugins: [] }).rules.join('')
+      ).toContain('0%{opacity:0;}')
+    })
+
+    it('keeps the label verbatim and ends the name in a hash of base 36 with no hyphen', () => {
+      for (const label of ['pulse', 'Fade_in-2', 'a-b-c', '_x']) {
+        const name = keyframes([{ offset: 0, opacity: 0.31 }], { label })
+        const hash = name.slice(name.lastIndexOf('-') + 1)
+        expect(name.slice(0, name.lastIndexOf('-'))).toBe(label)
+        expect(hash).toMatch(/^[0-9a-z]+$/)
+        expect(name).toBe(`${label}-${hash}`)
+        // The same steps give the same name, whatever the form.
+        expect(keyframes({ from: { opacity: 0.31 } }, { label })).toBe(name)
+      }
+    })
+
+    it('throws a TypeError for an offset that is not a number from 0 to 1, a block that is not an object, and an easing or composition that is not valid', () => {
+      for (const offset of [-0.1, 1.1, Number.NaN, '50%', undefined, null]) {
+        expect(() => keyframes([{ offset, opacity: 0 } as never])).toThrow(
+          new TypeError(
+            `keyframes(): the block 0 has the offset ${String(offset)}: an offset is a number from 0 to 1.`
+          )
+        )
+      }
+      expect(() => keyframes([{ offset: 0 }, null as never])).toThrow(
+        new TypeError('keyframes(): the block 1 must be an object with an offset.')
+      )
+      expect(() => keyframes([{ offset: 0, easing: 3 } as never])).toThrow(
+        new TypeError('keyframes(): the easing of the block 0 must be a string.')
+      )
+      expect(() => keyframes([{ offset: 0, composition: 'merge' } as never])).toThrow(
+        new TypeError(
+          'keyframes(): the composition of the block 0 must be replace, add or accumulate.'
+        )
+      )
+    })
+
+    it('throws a TypeError for a nested style in a block', () => {
+      expect(() => keyframes([{ offset: 0.5, '&:hover': { opacity: 1 } } as never])).toThrow(
+        new TypeError(
+          'keyframes(): the step "0.5" holds "&:hover", a nested style (a selector or an at-rule). A step is flat: it holds declarations only.'
+        )
+      )
+    })
+  })
+
   it('throws a TypeError for a label that is not an identifier', () => {
     for (const label of ['', 'two words', '1st', '-x', 'a.b']) {
       expect(() => keyframes({ to: { opacity: 1 } }, { label })).toThrow(

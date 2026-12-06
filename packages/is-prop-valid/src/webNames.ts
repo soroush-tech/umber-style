@@ -35,6 +35,6 @@ export const WEB_NAMES =
   'start:,Offset stdDeviation stemh stemv step stitchTiles string stroke style summary ' +
   'surfaceScale systemLanguage tabIndex tableValues target:,X,Y textLength title to transform ' +
   'translate type typeof u:1,2 unicode unselectable useMap useragent valign value values version ' +
-  'view:Box,Target visibility vocab webpreferences width widths wmode wrap writingSuggestions ' +
+  'view:Box,Target visibility vocab webkitdirectory webpreferences width widths wmode wrap writingSuggestions ' +
   'x:,1,2,ChannelSelector xlink:Actuate,Arcrole,Href,Role,Show,Title,Type xmlns:,Xlink ' +
   'y:,1,2,ChannelSelector z zoomAndPan'

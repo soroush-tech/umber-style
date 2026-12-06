@@ -2,7 +2,7 @@
 
 ## What it does
 
-`translateSteps(steps, settings)` turns the steps of an animation, as `keyframes` was given them, into the
+`translateSteps(steps, settings)` turns the steps of an animation, as `keyframes` was given them (an object, or an array of blocks), into the
 steps the animation library takes. `findEndOffset(count, direction)` and `readEndStyle(style, readSteps)` say
 where a finished animation leaves a view, for reduced motion. `ANIMATED_KEYS` is the set of style properties
 the library animates on React Native.
@@ -23,6 +23,7 @@ flowchart TD
   each --> step["the step"]
   step --> motionKey{"an animation key in it?"}
   motionKey -->|"animationTimingFunction"| easing["read by the entry: a name or an easing object, dropped when it cannot be read"]
+  motionKey -->|"animationComposition"| composition["ignored, warning: the library does not compose steps"]
   motionKey -->|"another"| ignored["ignored, warning: the web ignores it in a step"]
   motionKey -->|"no"| native["toNativeStyle: lengths to numbers, web-only keys dropped"]
   native --> animatedQ{"a key the library animates?"}
@@ -52,7 +53,7 @@ react-native-reanimated 4.8.0) that the library does not set to `false`.
   `'8px'` is `8`, `'1rem'` is `remBase`, a selector or a custom property is dropped with its warning.
 - A key the library does not animate is dropped from the step with a development warning that names it; the
   library would drop it without one (`src/common/style/createPropsBuilder.ts` of 4.8.0, 89-95).
-- The steps of one offset are merged, the later winning, as `keyframes` of the core merges them.
+- The steps of one offset are merged, the later winning, as `keyframes` of the core merges the steps of the object form. A block of the array form becomes a step keyed by its offset in percent, with its `easing` as `animationTimingFunction` and its `composition` as `animationComposition`; two blocks of one offset therefore reach the library as one step. The library would merge them itself (`processKeyframes` of `src/css/native/normalization/animation/keyframes.ts` of 4.8.0 merges equal offsets, the later winning), so no property is lost. An easing is: the web keeps the easing of each block for its own properties, and the merged step has one, the later. When blocks of one offset carry different `easing` values, a development warning says so (`the steps at "50%" have different easings ...`); equal easings do not warn. The library has no composition (no `animationComposition` in its source), so a composition is ignored with a development warning; the web does allow `animation-composition` in a block.
 - A transform written as text in a step reaches the library only when the library reads every function of
   it (`readTransform` of `motionText.ts`): `none` becomes no transform (`[]`), which 4.7 does not read, and
   other text is dropped with a development warning, because 4.7 throws for it and 4.8 ignores it.

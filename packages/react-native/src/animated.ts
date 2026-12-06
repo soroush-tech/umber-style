@@ -6,10 +6,11 @@ import {
   css,
   cubicBezier,
   isSharedValue,
+  linear,
   steps,
   useSharedValue,
 } from 'react-native-reanimated'
-import { createAnimatedDriver } from './motion'
+import { createAnimatedDriver, type AnimationLibrary } from './motion'
 import type { AnimatedDriver } from './types'
 
 /**
@@ -20,6 +21,7 @@ export const animated: AnimatedDriver = createAnimatedDriver({
   createAnimatedComponent,
   keyframes: css.keyframes,
   cubicBezier,
+  linear: linear as AnimationLibrary['linear'], // the library types an input as `${number}%`; it also takes a fraction
   steps,
   useSharedValue,
   isSharedValue,

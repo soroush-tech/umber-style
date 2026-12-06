@@ -1,0 +1,416 @@
+# Motion
+
+After this page you can write an easing as a value (a curve, a spring, a bounce), name the durations and easings of a theme, run keyframes with `animation()`, write a transition or a hover with `transition()` and `on()`, tie an animation to scroll with `scroll()`, `view()` and named timelines, start one when an element comes into view, give a list a stagger, honour reduced motion, compute progress in JavaScript, and say what runs on React Native and what does not yet.
+
+`@umber-style/motion` depends on `@umber-style/core` alone and knows no framework, so one source serves plain JavaScript, React, Vue and React Native.
+
+```sh
+pnpm add @umber-style/motion
+```
+
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts`, which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+
+```ts
+const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
+```
+
+## The rule: values, never a `style` attribute
+
+The builders return style objects (`animation()`, `transition()`, `on()`, `viewTimeline()`) or strings (an easing, a timeline). Spread them into a style, as you would any other object. What the engine writes from them is rules, CSS variables and `data-*` attributes: no `style` attribute, on any platform (see [No inline styles](no-inline-styles.md)). A number for a duration or a delay is milliseconds; a string is written as given, so a token (`var(--x)`) or `'0.4s'` works.
+
+## Easing values
+
+An easing is a CSS string: the value of `animation-timing-function` or `transition-timing-function`. It is not an object and not a function, so it goes into a style as it is, the class cache writes it into a rule unchanged, and a test compares it as text.
+
+```ts
+const standard = cubicBezier(0.2, 0, 0, 1) // 'cubic-bezier(0.2, 0, 0, 1)'
+const quarters = steps(4) // 'steps(4, jump-end)'
+const flat = hold // 'steps(1, end)': the value of a keyframe until the next one
+const ramp = linear([0, { value: 0.8, at: 0.5 }, 1]) // a linear() ramp
+const settle = spring({ stiffness: 170, damping: 26, mass: 1 }) // sampled into a linear() ramp
+const drop = bounce({ bounces: 3, damping: 35, mass: 1 })
+const shake = wiggle({ wiggles: 3, damping: 20, mass: 1 })
+const past = overshoot({ damping: 20, mass: 1 })
+```
+
+There are eight kinds. Four have a CSS spelling of their own: `cubicBezier`, `steps`, `linear` and `hold`. Four are physics (`spring`, `bounce`, `wiggle`, `overshoot`): the curve is sampled into a `linear()` ramp, so a browser needs no script to play it. An easing has no duration of its own: the length of the animation is the duration, and the physics numbers shape the curve inside it. The same call returns the same string, so the sampling is done once.
+
+```ts
+const style = {
+  animationName: fade,
+  animationDuration: 600,
+  animationTimingFunction: spring({ stiffness: 170, damping: 26, mass: 1 }),
+}
+```
+
+### Reading and writing the description
+
+`toCss` writes the description of an easing (the shape the design studio stores: a `kind` tag and camelCase fields) as CSS, and `fromCss` reads CSS back. Text that is not an easing gives `undefined`: a refusal is a value, not an exception.
+
+```ts
+toCss({ kind: 'bezier', x1: 0.2, y1: 0, x2: 0, y2: 1 }) // 'cubic-bezier(0.2, 0, 0, 1)'
+fromCss('ease-in') // { kind: 'bezier', x1: 0.42, y1: 0, x2: 1, y2: 1 }
+fromCss('steps(1, jump-end)') // { kind: 'hold' }
+fromCss('wobble') // undefined: a refusal is a value, not an exception
+```
+
+### Presets
+
+The easings the design studio offers by name are values here, and each is the same text the studio writes: `easeIn`, `easeOut`, `easeInOut`, the three `back` ones (`easeInBack`, `easeOutBack`, `easeInOutBack`), and seven families (`sine`, `quad`, `cubic`, `quart`, `quint`, `expo`, `circ`) each with `In`, `Out`, `InOut` and `OutIn` (`sineIn`, ..., `circOutIn`). The physics presets are frozen groups: `springs` (`slow`, `gentle`, `quick`, `bouncy`, `heavy`, `drop`, `glide`, `snap`, `lazy`, `elastic`), `bounces`, `wiggles` and `overshoots`. A ramp is sampled the first time it is read, so importing the package costs nothing for the ones an app never uses.
+
+```ts
+const presets = [
+  easeOut, // 'cubic-bezier(0, 0, 0.58, 1)'
+  quadIn, // one of the seven families: sine, quad, cubic, quart, quint, expo, circ
+  springs.gentle, // a frozen group by kind: springs, bounces, wiggles, overshoots
+  bounces.firm,
+]
+```
+
+### Turning an easing round
+
+`reverseEasing` plays an easing backwards, `mirrorEasing` makes an in-easing in-out, and `anticipate` is the curve that pulls back before it goes. A bezier reversed stays a bezier; any other easing is sampled into a `linear()` ramp. Text that is not an easing throws a `RangeError`.
+
+```ts
+const backwards = reverseEasing(cubicBezier(0.2, 0, 0, 1)) // 'cubic-bezier(1, 0, 0.8, 1)': a bezier stays a bezier
+const inOut = mirrorEasing(quadIn) // an in-easing made in-out, sampled into a linear() ramp
+const pullBack = anticipate // pulls back first, then overshoots in
+```
+
+## Motion tokens
+
+A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
+
+```ts
+const theme = {
+  motion: {
+    duration: { fast: 150, slow: 400 },
+    easing: { standard: cubicBezier(0.2, 0, 0, 1) },
+  },
+}
+const engine = createEngine(theme, { prefix: 'app', cache: createCache({ prefix: 'app' }) })
+const { motion } = engine.refs
+
+const style = {
+  ...animation({
+    keyframes: fade,
+    duration: motion.duration.fast,
+    easing: motion.easing.standard,
+  }),
+}
+// motion.duration.fast is 'var(--app-motion-duration-fast)', declared as 150ms
+```
+
+## Keyframes
+
+The steps of an animation are `keyframes` of the engine (`@umber-style/core`, the bindings and `@umber-style/css` export it). The object form (`from`, `to`, percentages) and the array of blocks (`{ offset, easing, composition, ...step }`, which keeps two blocks of one offset apart) are in [Animations and global styles](animations-and-global-styles.md#the-array-of-blocks). `keyframes` returns the name, and `animation()` takes it.
+
+## `animation()` and `animations()`
+
+`animation()` returns the `animation-*` longhands of one animation as a style object, in the order the design studio writes them. The defaults are the studio's: easing `linear`, delay 0, one iteration, direction `normal`, fill `none`, the document's timeline, range `normal` to `normal`. `animationComposition` is written only when it is not `replace`.
+
+```ts
+const appear = animation({
+  keyframes: fade, // the name keyframes() returned
+  duration: 400, // milliseconds; a token or '0.4s' is written as it is
+  easing: easeOut, // the default easing of each keyframe
+  fill: 'both',
+})
+```
+
+The text it writes:
+
+```text
+@keyframes fade-1acbpvw{0%{opacity:0;}100%{opacity:1;}}
+&{animation-name:fade-1acbpvw;animation-duration:400ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;}
+@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}
+```
+
+(`&` stands for the class the engine makes.) The options are `keyframes`, `duration`, `easing`, `delay`, `iterations` (a number or `'infinite'`), `direction`, `fill`, `composition`, `timeline`, `range` and `reduce`.
+
+- **`easing` is the default easing of each keyframe**, not a curve over the whole effect: CSS has no effect-wide easing, and the `easing` of a keyframe block wins over it.
+- **The duration is required on the document's timeline**, and a call without it is a type error (and a `TypeError` in plain JavaScript). On `scroll()`, `view()` or a named timeline, the timeline sets the pace, so the duration defaults to `auto`.
+- A timeline name or a range that CSS would not take throws a `TypeError`.
+
+`animations()` joins several into the comma lists CSS takes for more than one animation. When one has a composition and another does not, the other counts as `replace`, so the lists stay the same length.
+
+```ts
+const both = animations([appear, animation({ keyframes: fade, duration: 'var(--d)', delay: 100 })])
+// each longhand becomes a comma list: animationName 'fade-1acbpvw, fade-1acbpvw'
+```
+
+## `transition()` and `transitions()`
+
+`transition()` returns the `transition` shorthand as a style object, and `transitions()` joins several into one list. The order is fixed, `<property> <duration> <easing> [<delay>] [allow-discrete]`, so the two times cannot be mistaken for each other. The property defaults to `all` and the easing to `ease`; the duration is required, since a transition with no duration does not run. The delay is left out when it is 0.
+
+```ts
+const one = transition({ property: 'opacity', duration: 300 })
+// { transition: 'opacity 300ms ease' }
+const list = transitions([
+  transition({ property: 'opacity', duration: 300 }),
+  transition({ property: 'transform', duration: 200, easing: easeOut, delay: 50 }),
+])
+// { transition: 'opacity 300ms ease, transform 200ms cubic-bezier(0, 0, 0.58, 1) 50ms' }
+```
+
+## Timelines
+
+An animation can follow scroll instead of the clock. `scroll()` and `view()` make the anonymous timelines `animation({ timeline })` takes. The defaults are left out of the text: `scroll()` is `scroll(nearest block)`, `view()` is `view(block auto)`.
+
+`scroll({ source, axis })` follows the scroll position of a scroller (`'nearest'`, `'root'` or `'self'`):
+
+```ts
+const progressBar = animation({
+  keyframes: fade,
+  timeline: scroll({ source: 'root' }), // 'scroll(root)'; the timeline sets the pace
+  fill: 'both',
+})
+```
+
+`view({ axis, inset })` follows how much of the element is visible in its scroller, and `range` picks the part of that timeline the animation plays over. A range end is `'normal'`, a percentage, or one of the six names (`cover`, `contain`, `entry`, `exit`, `entry-crossing`, `exit-crossing`) with a percentage. The range is written as the two longhands, `animation-range-start` and `animation-range-end`.
+
+```ts
+const reveal = animation({
+  keyframes: fade,
+  timeline: view(), // 'view()': the element's own visibility in its scroller
+  range: { start: 'entry 0%', end: 'cover 40%' },
+  fill: 'both',
+})
+```
+
+### Named timelines and a parallax
+
+An element can run over a timeline that belongs to another element. `viewTimeline(name)` names the view timeline of its subject, `scrollTimeline(name)` names the scroll timeline of a scroller, and `timelineScope(...names)` goes on a common ancestor so that its descendants and their siblings can use the names. A name is a dashed identifier (`--section`), checked at run time: text such as `--a; color: red` throws a `TypeError`.
+
+```ts
+const section = {
+  ...viewTimeline('--section'), // on the subject: { viewTimelineName: '--section' }
+}
+const page = { ...timelineScope('--section') } // on a common ancestor
+// The heading is not inside the section, but its parallax follows the section's scroll.
+const heading = animation({
+  keyframes: fade,
+  timeline: '--section',
+  range: { start: 'cover 0%', end: 'cover 100%' },
+  fill: 'both',
+})
+```
+
+Spread `section` into the style of the section, `page` into the style of their common ancestor, and `heading` into the style of the heading: its parallax follows the section's scroll.
+
+## Triggers
+
+`on(trigger, ...)` returns a style that runs a motion when something happens to the element. In every form, the element's own style is the start and the values you give are the end.
+
+### Hover, focus and active
+
+`on('hover' | 'focus' | 'active', values, { duration, easing, delay, reduce })` is a transition to the end values, under the engine's state keys: on the web they compile to `&:hover`, `&:focus-visible` and `&:active`, and React Native follows the same keys through its states, so it runs there too. The `transition` list has one entry for each property of `values`.
+
+```ts
+const button = {
+  opacity: 0.8,
+  ...on('hover', { opacity: 1, backgroundColor: 'red' }, { duration: 200 }),
+}
+```
+
+`values` takes properties with a single value; a block nested inside it is not a transition and is not supported.
+
+### Toggle
+
+`on('toggle', values, options)` is the same under `&[data-on]`, and `toggle(element, isOn?)` sets, removes or flips the attribute and returns the new state. It is web only.
+
+```ts
+const panel = on('toggle', { opacity: 1 }, { duration: 200 })
+// the end values are under &[data-on]; toggle() sets and removes the attribute
+toggle(button) // flips it: data-on is set
+toggle(button, false) // data-on is removed
+```
+
+### Enter
+
+`on('enter', effect, { repeat })` starts an `animation()` effect when the element scrolls into view. It writes the native form, `timeline-trigger: --<name>-enter view() entry 0% exit 100%` and `animation-trigger: --<name>-enter play-once` (`play-forwards play-backwards` with `repeat`). The `<name>` is the effect's `animation-name`, so a list of animations is one trigger. The range is active the whole time any part of the element is in view, so a jump that lands anywhere inside it (an anchor link, `scrollIntoView`, a fast fling) starts the animation; with `repeat`, leaving the view entirely ends the range and the animation plays backwards.
+
+```ts
+const card = on('enter', animation({ keyframes: fade, duration: 400, fill: 'both' }), {
+  repeat: false,
+})
+```
+
+A browser without `timeline-trigger` gets a fallback, written only under `@supports not (timeline-trigger: --x view())` and never beside the native rule: with both, a full-page capture, which has no scrolling, would play everything at once. The fallback holds the animation at its start (`animation-play-state: paused`, and a fill mode that applies before the start: `none` becomes `backwards`, `forwards` becomes `both`) and runs it under `[data-umber-in-view]`.
+
+An observer sets that attribute while any part of the element is in view, and it starts itself, so no code in the root of the app is needed: it starts in the browser when the engine writes the rule or when a page from the server hydrates. It finds the elements from the page's own stylesheets: it looks for the rules that end in `[data-umber-in-view]` inside the `@supports not` block, which exist exactly in the browsers that need the fallback, so a page whose CSS came from the server works the same. It looks again when a `<style>` or a `<link rel=stylesheet>` is added. On a server nothing starts; the rule is written and that is all. `observeInView(root)` starts the observers for a root of your own (an iframe, a shadow root) and returns the function that stops them.
+
+## Reduced motion
+
+`reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
+
+```ts
+const landed = animation({ keyframes: fade, duration: 400, fill: 'both' }) // reduce: 'end'
+const alone = animation({ keyframes: fade, duration: 400, reduce: 'none' }) // no block
+```
+
+## `stagger()`
+
+`stagger({ step, from, startDelay, ease, grid })` builds the function that gives each child of a list its delay in milliseconds: `(index, count) => ms`. It is pure, so it fits a style function over a list; a number in `animationDelay` is written as ms.
+
+- `step`: milliseconds between one order and the next, 0 or more.
+- `from`: where the wave starts: `'first'` (the default), `'last'`, `'center'`, or the index of a child.
+- `startDelay`: milliseconds every child waits first.
+- `ease`: an easing (CSS text or a description) that the delays are spread along. The first and the last keep their delay; the easing moves the ones between.
+- `grid`: `[columns, rows]`, for children laid out in a grid and filled row by row. The order is then the straight-line distance in cells from the start cell, so the wave ripples.
+
+The orders of a line are the design studio's, so a stagger drawn there has the same numbers here. An `index` outside `0..count-1` throws a `RangeError`.
+
+```ts
+const delay = stagger({ step: 80 })
+;[0, 1, 2, 3].map((index) => delay(index, 4)) // [0, 80, 160, 240]
+
+const fromCentre = stagger({ step: 80, from: 'center' })
+;[0, 1, 2, 3, 4].map((index) => fromCentre(index, 5)) // [160, 80, 0, 80, 160]
+
+// In a style function over a list: the number is written in milliseconds.
+const item = ({ index, count }: { index: number; count: number }) => ({
+  ...animation({ keyframes: fade, duration: 400, fill: 'both' }),
+  animationDelay: stagger({ step: 80, startDelay: 100 })(index, count),
+})
+```
+
+```ts
+const ripple = stagger({ step: 100, grid: [3, 2], from: 'center' })
+;[0, 1, 2, 3, 4, 5].map((index) => ripple(index, 6)) // the distance from the middle of the grid
+
+const eased = stagger({ step: 100, ease: easeInOut })
+;[0, 1, 2, 3].map((index) => eased(index, 4)) // the first and the last keep their delay
+```
+
+In React, with a list:
+
+```tsx
+import { animation, easeOut, on, stagger } from '@umber-style/motion'
+import { keyframes, styled } from '@umber-style/react'
+import { renderToString } from 'react-dom/server'
+
+const rise = keyframes(
+  { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'none' } },
+  { label: 'rise' }
+)
+const delay = stagger({ step: 80 })
+
+// Each item rises 80 ms after the one before it, and the hovered one grows.
+const Item = styled('li', { name: 'Item' })<{ index: number; count: number }>(
+  ({ index, count }) => ({
+    ...animation({ keyframes: rise, duration: 400, easing: easeOut, fill: 'both' }),
+    animationDelay: delay(index, count),
+    ...on('hover', { scale: 1.05 }, { duration: 150 }),
+  })
+)
+
+const items = ['One', 'Two', 'Three']
+const html = renderToString(
+  <ul>
+    {items.map((label, index) => (
+      <Item key={label} index={index} count={items.length}>
+        {label}
+      </Item>
+    ))}
+  </ul>
+)
+```
+
+## Calculation for JavaScript
+
+The browser runs the CSS. For a value you need in script (a test, a canvas, a platform with no CSS), the package has the calculation the other way.
+
+`evaluate(easing, t)` is the progress of an easing at `t` (an easing description or CSS text; `t` is held to 0..1, the answer is not: a spring leaves 0..1 on purpose). `progressAt(timing, localTime)` is the Web Animations timing model: it says which iteration an effect is in and how far through, or `undefined` where it does not apply.
+
+```ts
+evaluate(easeInOut, 0.5) // 0.5
+evaluate(spring({ stiffness: 170, damping: 26, mass: 1 }), 0.3) // the progress of the spring at 30%
+
+// Iteration 1 of a 1 s animation that alternates, 1.5 s in, is halfway back.
+progressAt({ duration: 1000, iterations: 2, direction: 'alternate', fill: 'forwards' }, 1500)
+// { iteration: 1, progress: 0.5, isBefore: false }
+progressAt({ duration: 1000, delay: 500 }, 200) // undefined: it does not apply yet
+```
+
+`mix(from, to, amount)` mixes numbers, strings with the same text around their numbers (lengths, percentages, lists), and two colours (hex, `rgb()`, `hsl()`), which mix in Oklab. `interpolate(inRange, outRange, { clamp, ease })` maps piecewise between stops. `clamp`, `progress` and `wrap` are the three helpers they are made of.
+
+```ts
+mix(0, 10, 0.25) // 2.5
+mix('0px 10px', '4px 20px', 0.5) // '2px 15px': the text around the numbers must match
+mix('#000000', '#ffffff', 0.5) // 'rgb(99, 99, 99)': colours mix in Oklab
+
+const opacity = interpolate([0, 100], [0, 1])
+opacity(50) // 0.5
+opacity(200) // 1: clamped to the ends unless { clamp: false }
+
+clamp(0, 1, 2) // 1
+progress(10, 20, 15) // 0.5
+wrap(0, 360, 370) // 10
+```
+
+## React Native
+
+On React Native the engine hands the animation library the values, with the animated entry (`@umber-style/react-native/animated`, see [Animations](react-native.md#animations)). What runs from this package:
+
+- the easings, including the `linear()` ones: a spring, bounce, wiggle or overshoot is turned into the library's `linear(...)` in a longhand, a keyframe step and a transition;
+- `keyframes`, `animation()`, `animations()`, `transition()` and `transitions()`;
+- `on('hover' | 'focus' | 'active')`, through the binding's state keys (hovered, focused, pressed);
+- `stagger()`, which is plain numbers;
+- reduced motion: the entry follows the system setting, and the `prefers-reduced-motion` block is a media key the binding evaluates.
+
+What is web only in this release, and dropped with a development warning that says so: timelines (`scroll()`, `view()`), ranges, named timelines (`viewTimeline`, `scrollTimeline`, `timelineScope`), `on('toggle')` and `on('enter')`. React Native gets them in 0.15. The rest of what the library runs and what it drops is in [React Native](react-native.md#animations).
+
+## What a tool that writes this code can rely on
+
+A design tool that writes this code, and reads it back, can rely on three things:
+
+- The arguments of a builder are literals, tokens of the theme, or a `keyframes` value from the same file.
+- A `keyframes` label is kept verbatim and is unique in its file.
+- The name is `<label>-<hash>` with a hash that has no `-`, so the label is what comes before the last `-`:
+
+```ts
+const name = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'hero-in' })
+const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
+```
+
+## API at a glance
+
+<!-- readme:motion-api start -->
+
+| Export                                                                            | What it is                                                                            |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `cubicBezier`, `steps`, `linear`, `hold`                                          | Easing values with a CSS spelling of their own, as CSS strings                        |
+| `spring`, `bounce`, `wiggle`, `overshoot`                                         | Physics easings, sampled into a `linear()` ramp                                       |
+| `easeIn`, `easeOut`, `quadIn`, ..., `springs`, `bounces`, `wiggles`, `overshoots` | The design studio's named easings as values                                           |
+| `reverseEasing`, `mirrorEasing`, `anticipate`                                     | An easing played backwards, an in-easing made in-out, the curve that pulls back first |
+| `toCss`, `fromCss`, `evaluate`                                                    | An easing description to CSS and back, and its progress at a time                     |
+| `animation`, `animations`                                                         | The `animation-*` longhands of one or several animations, with a reduced-motion block |
+| `transition`, `transitions`                                                       | The `transition` shorthand of one or several properties                               |
+| `scroll`, `view`, `viewTimeline`, `scrollTimeline`, `timelineScope`               | Anonymous and named timelines for scroll-driven animation                             |
+| `on`, `toggle`, `observeInView`                                                   | Triggers: hover, focus, active, toggle and enter, and the in-view observer            |
+| `stagger`                                                                         | The delay of each child of a list, in a line or a grid                                |
+| `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                   | The timing model and the mixing of values, for JavaScript                             |
+
+<!-- readme:motion-api end -->
+
+## Limits
+
+<!-- readme:motion-limits start -->
+
+- The fallback of `on('enter')` restarts the animation each time the element enters again (with `repeat`), where the native trigger plays it backwards when the element leaves. A transition on the same element is left alone. Nested under a selector (`&:hover`), the fallback's rule names that selector too, so the observer finds the element only while it matches: use `enter` on the element's own rule.
+- The fallback finds its elements in the page's stylesheets, and a stylesheet of another origin cannot be read: an `enter` rule served from another origin's stylesheet is not found, and its element stays at its start in a browser without `timeline-trigger`.
+- `on('toggle')`, `on('enter')`, timelines, ranges and named timelines are web only until 0.15: React Native drops them with a development warning.
+- React Native keeps one step for an offset, so two keyframe blocks at one offset reach it as one: the later easing applies to both. The web keeps each block's easing for its own properties.
+- A custom `timeKeys` is an option of the style, not of the theme, so it does not cross from a server component to the browser (see [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser)).
+- A duration token registered with `registered: true` infers `<number>` from its number, so the `@property` rule does not type it as a time. See [Animating tokens](tokens.md#animating-tokens). This was not checked in a browser.
+- `evaluate` solves a physics curve on each call. For a value every frame, use the CSS string and let the browser run it.
+- Reversing `steps` or `hold` with `reverseEasing`, and mirroring them, gives a steep ramp, not a jump, because `linear()` cannot jump. Use `steps(n, 'jump-start')` instead.
+- A bare range name (`cover`) is refused: write the percentage (`cover 0%`). The studio always writes it.
+- Not here, because CSS cannot hold them: the end delay, the start of an iteration, the playback rate and tangents of an effect. `progressAt` takes them, but `animation()` does not write them.
+- `progressAt` does not drive a scroll or view timeline: it needs the geometry of a scroller, which this package does not have. The caller converts a clock to a local time.
+- `on()` takes properties with a single value; a nested block in `values` is not a transition.
+- `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
+- The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
+
+<!-- readme:motion-limits end -->

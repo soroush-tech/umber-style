@@ -1,8 +1,15 @@
-/** An easing as the web writes it, read: a name the animation library takes, a curve, or steps. */
+/**
+ * A stop of `linear()`, read: its output alone, or its output and the one or two inputs it is written with,
+ * each as a fraction from 0 to 1 (`30%` is `0.3`), which is how the animation library takes a control point.
+ */
+export type LinearStop = number | readonly [number, ...number[]]
+
+/** An easing as the web writes it, read: a name the animation library takes, a curve, steps, or a `linear()`. */
 export type EasingReading =
   | { readonly kind: 'named'; readonly name: string }
   | { readonly kind: 'cubic-bezier'; readonly points: readonly [number, number, number, number] }
   | { readonly kind: 'steps'; readonly count: number; readonly position: string }
+  | { readonly kind: 'linear'; readonly stops: readonly LinearStop[] }
 
 /** The named easings of CSS, which the animation library takes as they are. */
 const NAMED_EASINGS: ReadonlySet<string> = new Set([
@@ -112,12 +119,34 @@ function readSteps(parts: readonly string[]): EasingReading | undefined {
   return { kind: 'steps', count, position }
 }
 
+/** One stop of `linear()`, `value`, `value pct%` or `value pct% pct%`, read; undefined when it is none of them. */
+function readStop(text: string): LinearStop | undefined {
+  const [first, ...inputs] = splitWords(text)
+  const value = first === undefined ? undefined : readCssNumber(first)
+  if (value === undefined || inputs.length > 2) return undefined
+  const fractions = inputs.map((input) => {
+    const percent = input.endsWith('%') ? readCssNumber(input.slice(0, -1)) : undefined
+    return percent === undefined || percent < 0 || percent > 100 ? undefined : percent / 100
+  })
+  if (fractions.includes(undefined)) return undefined
+  return fractions.length === 0 ? value : [value, ...(fractions as number[])]
+}
+
+/** `linear(stop, stop, ...)` read: at least two stops, each valid, with inputs from 0% to 100%. */
+function readLinear(parts: readonly string[]): EasingReading | undefined {
+  const stops = parts.map(readStop)
+  if (stops.length < 2 || stops.includes(undefined)) return undefined
+  return { kind: 'linear', stops: stops as LinearStop[] }
+}
+
 /** An easing written as the web writes it, read; undefined for text that is not a valid easing. */
 export function readEasing(value: string): EasingReading | undefined {
   const text = value.trim().toLowerCase()
   if (NAMED_EASINGS.has(text)) return { kind: 'named', name: text }
   const curve = readArguments(text, 'cubic-bezier')
   if (curve !== undefined) return readCurve(curve)
+  const line = readArguments(text, 'linear')
+  if (line !== undefined) return readLinear(line)
   const steps = readArguments(text, 'steps')
   return steps === undefined ? undefined : readSteps(steps)
 }

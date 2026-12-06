@@ -2,7 +2,7 @@
 
 UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript. Every theme token becomes a CSS variable, so a style is the same for every theme and is computed once. A theme is a class on an element: switching it re-renders nothing. React Native has no CSS, so there the same API hands your styles the real values.
 
-**Status:** UmberStyle is at version 0.13.1 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
+**Status:** UmberStyle is at version 0.14.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
 These pages are the one set of documentation for every package below. A documentation site will be built from them later; until then they are read in this folder.
 
@@ -30,6 +30,7 @@ These pages are the one set of documentation for every package below. A document
 | [React Native](react-native.md)                                 | Use what is specific to the React Native binding                                                                                                                                   |
 | [Plain JavaScript](plain-javascript.md)                         | Use the engine with no framework                                                                                                                                                   |
 | [Class names without a theme](css.md)                           | Make class names from styles with `@umber-style/css`: no framework, no theme, no provider                                                                                          |
+| [Motion](motion.md)                                             | Write easings, animations, transitions, timelines, triggers and staggers with `@umber-style/motion`, and know what runs on React Native                                            |
 | [Right to left](right-to-left.md)                               | Write both directions in one class with `@umber-style/rtl`, switch with `dir`, keep an area left to right with `Direction` of the binding, give a value per direction with `dir()` |
 | [Working with styled-system](styled-system.md)                  | Use `@soroush.tech/styled-system` parsers and variants, and know the gaps                                                                                                          |
 | [No inline styles](no-inline-styles.md)                         | Understand the guarantee, its one caveat, and what a content security policy needs                                                                                                 |
@@ -54,6 +55,7 @@ These pages are the one set of documentation for every package below. A document
 | `@umber-style/cache`         | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
 | `@umber-style/server`        | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |
 | `@umber-style/rtl`           | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
+| `@umber-style/motion`        | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
 | `@umber-style/is-prop-valid` | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
 | `@umber-style/styled`        | Legacy: the `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                 |
 

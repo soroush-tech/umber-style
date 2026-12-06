@@ -6,6 +6,8 @@ The examples use the React binding unless they say otherwise. `keyframes`, `glob
 
 ## An animation: `keyframes`
 
+For a typed animation (`animation()`, easings, timelines, triggers) built on `keyframes`, see [Motion](motion.md).
+
 ```tsx
 import { createStyle } from '@umber-style/react'
 
@@ -48,6 +50,7 @@ The hash is made from the steps alone. It does not depend on the theme, its valu
 
 - The server and the browser make the same name, and so does every engine in the process: equal steps give one name.
 - A module can call `keyframes` at its top level, before `configure()` and before there is a theme or an engine. `keyframes` from `@umber-style/core` and from every binding return the same name for the same steps.
+- The label is kept as you wrote it (it is checked against the identifier rule, never escaped), and the hash after it is base 36 with no `-`. So the label is what comes before the last `-` of the name: `name.slice(0, name.lastIndexOf('-'))`. The same steps (blocks included) give the same name.
 - Steps given as a function of the theme are named by the tokens they read, not by their values: the function is called once, at the call, with a stand-in theme whose every token reads as its path. Listing the keys of that stand-in throws (see Limits).
 
 ### The template form
@@ -87,6 +90,29 @@ const blink = keyframes(
 ```text
 @keyframes blink-1l3v8jv{0%{color:red;opacity:0.1;}25%{opacity:0.5;}75%{opacity:0.5;}100%{opacity:1;}}
 ```
+
+### The array of blocks
+
+The steps can also be given as an array of blocks, in the order you write them. A block is a step with an `offset`, a number from `0` to `1` (not a string: `0.5` is `50%`), and two optional keys: `easing`, a string written as `animation-timing-function` in the block, and `composition`, `'replace'`, `'add'` or `'accumulate'`, written as `animation-composition`. The rest of a block is what a step of the object form holds, with the same checks. A function of the theme can return the array as it returns the object.
+
+Where the object form merges the steps of one offset into one, the array form does not: two blocks of one offset are two blocks in the rule, in the order given, and the later one wins a property they both declare, as two blocks of a CSS rule do. Blocks are sorted by offset; blocks of one offset keep their order.
+
+```ts
+const twice = keyframes(
+  [
+    { offset: 0.5, opacity: 0.2 },
+    { offset: 0, opacity: 0 },
+    { offset: 0.5, color: 'red', easing: 'linear' },
+  ],
+  { label: 'twice' }
+)
+```
+
+```text
+@keyframes twice-4squc8{0%{opacity:0;}50%{opacity:0.2;}50%{color:red;animation-timing-function:linear;}}
+```
+
+The name is made from the compiled steps as for the object form, so blocks that compile to the same steps as an object (no offset shared) get its name. A block with an offset that is not a number from 0 to 1, an `easing` that is not a string, a `composition` that is not one of the three, and a nested style in a block throw a `TypeError`.
 
 A key that is not a step, a nested style in a step, steps that are not an object and a label that is not an identifier throw a `TypeError`, in every build:
 
@@ -482,6 +508,7 @@ On the web the skeleton animates and `body` gets its rule. On React Native witho
 - `@import` is not supported. A key `@import` is written as an at-rule with declarations, which is not valid CSS; put an `@import` in a stylesheet of your own.
 - The template form of `keyframes` takes no `label`. A template of `globalStyles` holds rules only: a declaration at its top level is an error, as a key that holds no style is.
 - A `css()` value under a selector of `globalStyles` at module level makes the default style's engine: see the limits of [Style sheets](style-sheets.md).
+- In the object form the steps of one offset are merged into one, the later winning, so an object cannot hold two blocks at one offset; use the array form for that. Blocks of the array form are not merged. The offset of a block is a number from 0 to 1 only: a string (`'50%'`, `'from'`) throws.
 - Timeline range offsets (`entry 10%`, `exit 50%`) are not steps: `keyframes` throws for them. Only `from`, `to` and percentages are.
 - A function of the theme given to `keyframes` or `globalStyles` cannot iterate the theme. It is called with a stand-in theme for its name, before the theme is known. Listing the keys of a part of it (`Object.keys`, a spread, `for...in`) throws at the call, in every build:
 
@@ -501,6 +528,7 @@ On the web the skeleton animates and `body` gets its rule. On React Native witho
 - Two caches of one prefix in one document read the same page; `findCache` gives the first, and a `Global` of a server component is released through it.
 - There is no development warning for an animation name that has the engine's form and is not registered: the engine's names cannot be told from ordinary names such as `fade-in`. `insertKeyframes` with an unknown name throws.
 - The types check the keys of a step (a misspelt property and a nested style are errors) and the style under a selector of global styles, but not a step key: `keyframes({ middle: { ... } })` compiles and throws when it runs.
+- On React Native the animation library keeps one step for an offset, so two blocks of one offset reach it as one step, the later winning a property, which is how the web's cascade resolves them too, except for the easing: the web keeps each block's easing for its own properties, the merged step keeps the later one, and a development warning says so when they differ; `animationComposition` in a step or `composition` in a block is ignored with a development warning (see [React Native](react-native.md#limits)).
 - React Native runs an animation only with the animated entry. It was seen on an iPhone (a pulsing animation, a transition on a pressed state, and reduced motion stopping both), not on an Android device: see the limits of [React Native](react-native.md#limits). Without the entry, `keyframes` there is a name only, and `animation*` and `transition*` keys are dropped.
 - Rules that came from a server page and that the browser cannot match to the text it read (a style element whose rules the browser did not all keep) cannot be deleted: when their `Global` unmounts they stay.
 - A running animation was checked in Chromium only (`packages/core/src/sheet/keyframes.browser.test.ts` and the fixture apps end to end); other browsers were not run.

@@ -313,6 +313,7 @@ Two more options decide which tokens are lengths and which are real values by de
 | ------------ | ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Deprecated, give the path the mode `asIs` in `$modes`. Top-level keys that stay real values. A list you give replaces the default list |
 | `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default                                     |
+| `timeKeys`   | `string[]` | `['motion.duration']`                                      | Theme paths whose numbers are durations, declared with `ms`. A list you give replaces the default                                      |
 
 ### A token used as a key
 
@@ -370,6 +371,33 @@ With the defaults, the theme class of `id` is `.umber-theme-1342wv{--umber-palet
 A page that was extracted on the server and hydrated does not repeat a declaration and loses none: the browser reads the theme rules on the page, takes a theme class that the server sent to declare the variables of that rule and no more, and learns the used variables from the rules of the page. Rules that arrive later (streamed content, a route fetched by the framework) are read as they arrive, so a theme class that only the browser made is completed with the variables they use.
 
 In the server components build each `<style href precedence>` is sent before the elements below it render, so a provider cannot know which variables they use. It sends every variable of its theme class (`cache.getFullRules`). Pruning is on in that engine's cache, but only the classic server render and the browser are smaller. See [Server rendering](server-rendering.md).
+
+## Motion tokens
+
+A number under `motion.duration` is a duration in milliseconds, and the variable is declared with the unit, so `var()` of it is a valid `<time>` (a bare `150` is not one). Zero is declared as `0ms`, because CSS needs the unit on a time even for zero. A string is declared as written, so `motion.easing` holds easing strings (the values of `@umber-style/motion`, or any CSS easing) and needs nothing from the engine.
+
+```ts
+import { cubicBezier } from '@umber-style/motion'
+
+const theme = defineTheme({
+  motion: {
+    duration: { fast: 150, none: 0 },
+    easing: { standard: cubicBezier(0.2, 0, 0, 1) },
+  },
+})
+// the variables, after the prefix of the engine:
+//   --motion-duration-fast: 150ms
+//   --motion-duration-none: 0ms
+//   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1)
+```
+
+`@umber-style/motion` reads these tokens and has easing values to put in `motion.easing`: see [Motion](motion.md#motion-tokens).
+
+A style reads them as any token: `transitionDuration: theme.motion.duration.fast` is `var(--css-motion-duration-fast)` with the default prefix.
+
+`timeKeys` names the paths whose numbers are durations. A path is dotted, and it matches itself and everything under it (`'motion.duration'` covers `motion.duration.fast`, and `'delays'` covers `delays.short`). A list you give replaces the default, and a number elsewhere is declared as it is. `lengthKeys` is unchanged and takes top-level keys.
+
+On React Native a theme is not converted under `timeKeys`: a number duration stays a number, which is what the animated entry reads, in milliseconds.
 
 ## Animating tokens
 

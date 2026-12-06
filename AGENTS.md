@@ -109,11 +109,11 @@ the fix turns out to move something that was being relied on.
 - **Bindings are thin:** `@umber-style/react`, `@umber-style/react-native` and `@umber-style/vue` adapt
   the engine to one platform and keep the same names (`styled`, `ThemeProvider`, `useTheme`,
   `StyleSheet`, `useStyle`, `apply`, `Direction`). Logic that two bindings need belongs in core. `umber-style` only
-  re-exports; it holds no logic. `@umber-style/css`, `@umber-style/cache`, `@umber-style/server` and `@umber-style/rtl`
+  re-exports; it holds no logic. `@umber-style/css`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/rtl` and `@umber-style/motion`
   are built on core and know no framework: class names with no theme, the cache that
   server-rendering set-ups read, the CSS of one page as `data-umber` chunks, and the plugin of
   `configure` that writes both directions of a class under `:dir()` (the plugin and `dir()` only: `Direction`,
-  the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer).
+  the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer), and the values and builders of animation (`motion`).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
 - **Source layout:** the `src` of `core`, `react`, `react-native` and `vue` is folders by concern, each with an
@@ -152,7 +152,7 @@ the fix turns out to move something that was being relied on.
 - **Packages:** everything under `packages/` is a workspace package. `packages/packages.md` is the
   **standard** for packages - read it first, and follow it when creating or changing any package
   (structure, exports, publishing, registration chores). Every package but `eslint-config` is publishable
-  (`core`, `cache`, `server`, `css`, `rtl`, `is-prop-valid`, `react`, `react-native`, `vue`, `styled`, `umber-style`) and built with
+  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `react-native`, `vue`, `styled`, `umber-style`) and built with
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
@@ -198,6 +198,7 @@ the fix turns out to move something that was being relied on.
 | Cache            | `packages/cache`                                          | `createCache({ key })`: the engine's cache with the members server-rendering set-ups read                                                                                                          |
 | Server           | `packages/server`                                         | `/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                                                                    |
 | Right to left    | `packages/rtl`                                            | `rtl()`, the plugin of `configure` that writes both directions of a class under `:dir()`, and `dir()`: the plugin only, no framework, no peer; `Direction` is in each binding                      |
+| Motion           | `packages/motion`                                         | Easing values, motion tokens and the builders of animations, transitions, timelines and triggers, compiled to rules; no framework                                                                  |
 | Prop filters     | `packages/is-prop-valid`                                  | `/react`, `/vue`, `/react-native`: whether a prop is one an element takes. No dependency                                                                                                           |
 | Legacy entry     | `packages/styled`                                         | The `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                                                        |
 | Lint config      | `packages/eslint-config`                                  | Private oxlint base and React layers, shared by every package                                                                                                                                      |

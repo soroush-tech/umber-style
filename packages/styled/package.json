@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/styled",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "UmberStyle's styled as a default export: the styled of the React binding, with its server build for server components.",
   "keywords": [
     "styling",
@@ -62,18 +62,18 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@umber-style/core": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
-    "@vitest/coverage-v8": "^5.1.0",
-    "jsdom": "^31.0.0",
-    "oxlint": "^1.93.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "oxlint": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }

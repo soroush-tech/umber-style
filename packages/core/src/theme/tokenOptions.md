@@ -4,7 +4,9 @@
 
 Reads the deprecated `rawKeys` option of the engine in one place, and puts it back into options that are
 passed on. `readAsIsKeys(options)` returns the top-level keys that stay real values; `toLegacyKeys(keys)` is
-the object to spread into options that go on to another engine.
+the object to spread into options that go on to another engine. `isSameTokenOptions(first, second)` tells whether
+two sets of token options are the same objects (compared member by member with `===`, `timeKeys` included), which
+lets the engines of one family share the tokens of a theme.
 
 ## Why it exists
 
@@ -19,7 +21,7 @@ else uses the result, named `asIsKeys`. The file is its own module so that `inde
 ```mermaid
 flowchart TD
   opts["options given to an engine or to createTokens"] --> read["readAsIsKeys: options as LegacyTokenOptions, .rawKeys"]
-  read --> use["asIsKeys: createTokens (default breakpoints, components), the token signature, isSameTokenOptions"]
+  read --> use["asIsKeys: createTokens (default breakpoints, components), the token signature, isSameTokenOptions (which lives in this file)"]
   read --> back["toLegacyKeys(asIsKeys): spread into the token options and the options of withCache"]
 ```
 

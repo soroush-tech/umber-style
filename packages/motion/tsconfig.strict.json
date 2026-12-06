@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [],
+  // src/animation.strict.test.ts switches the strict style types on for the whole program.
+  "exclude": [],
+  "files": ["src/animation.strict.test.ts"]
+}

@@ -26,6 +26,7 @@ the transform (see Limits):
 | `'1.5s'`, `'300ms'`, a number                            | the three: a number is milliseconds; text must match `-?(\d*\.)?\d+ms` or `...s`, lower case, else it throws (`src/css/utils/parsers.ts`, 80-91; `src/css/native/normalization/common/settings.ts`, 24-42) | gives a number of milliseconds, read in any case and with an exponent, and drops a negative duration               |
 | a named easing                                           | the seven names of CSS (`src/css/constants/settings.ts`); any other text throws (`.../common/settings.ts`, 44-64)                                                                                          | passes the seven names                                                                                             |
 | `'cubic-bezier(...)'`, `'steps(...)'` text in a longhand | throws (`.../common/settings.ts`, 44-64); its `transition` shorthand parses them (`.../transition/shorthand.ts`, 62-115)                                                                                   | parses them by hand (`motionText.ts`) into `cubicBezier(...)` and `steps(...)` of the library                      |
+| `'linear(0, 0.5 30%, 1)'` text in a longhand             | throws (`.../common/settings.ts`, 44-64); `linear(...points)` of `src/css/easing` is an object with `normalize()`, taken on every path                                                                     | parses it by hand into the library's `linear(...)`, so a spring or a bounce sampled into `linear()` plays          |
 | `transform: 'translateX(10px) rotate(45deg)'` in a step  | text, each value read with `parseFloat`, so `px` is taken off by the library (`src/common/style/processors/transform.ts`, 12-22); an angle needs `deg` or `rad`                                            | passes the text: no `px` needs taking off                                                                          |
 | the component                                            | one made by `createAnimatedComponent`; it reads the style of its props as a list, and a function style is not seen (`src/createAnimatedComponent/utils.ts`, 55-71)                                         | wraps the component once, only when its styles animate (`../styled/styled.ts`)                                     |
 
@@ -117,7 +118,12 @@ is passed as it is.
 - A `'none'` in a list of names is left out, so the lists of the other longhands no longer line up with the
   names by position after it (the library takes a list with `'none'` in it as no animation at all,
   `src/css/utils/props.ts`, 106-112).
-- `linear(...)` as text is not read (only `cubic-bezier` and `steps` are): it is dropped with a warning.
+- A `linear(...)` with an input below 0% or above 100% is not read (CSS allows it, the library throws): it is
+  dropped with a warning. A `var()` or a function the entry does not know is dropped the same way.
+- Timelines, ranges and triggers (`animationTimeline`, `animationRange*`, `animationTrigger`) are dropped with
+  a warning that says they run on the web only in this release (until 0.15); `toNativeStyle.ts` does the same
+  for `viewTimelineName`, `scrollTimelineName`, `timelineScope` and `timelineTrigger`, which are not
+  `animation*` keys, and for a selector key such as `'&[data-on]'`.
 - 4.7.1 differs from 4.8.0 on transforms: `none` is not read (`src/common/style/processors/transform.ts`
   of 4.7.1, 180-200; 4.8.0 returns no transform for it, 190-192), and text it cannot read throws, because
   its props builder does not catch the error (`src/common/style/createPropsBuilder.ts` of 4.7.1, 97; 4.8.0

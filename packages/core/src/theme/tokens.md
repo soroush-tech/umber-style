@@ -62,6 +62,9 @@ base theme, and for any other theme (a partial theme to `declare`, a real theme 
 of the base theme's `$modes` with the walked theme's own over them, made once for each `$modes` object. A name is `--` plus the
 prefix and each key part (`toSegment`: camelCase becomes kebab-case, other characters become `-`). A number
 under a length key (default `space`, `sizes`, `radii`, `fontSizes`, `borderWidths`) is declared in px, except 0.
+A number at or under a time key (`timeKeys`, dotted paths, default `motion.duration`) is declared in ms, 0 included
+(`0ms`: CSS needs the unit on a time), so `var()` of it is a valid duration; the time key is checked first and
+it does not mark the token as a length.
 
 ## The data
 

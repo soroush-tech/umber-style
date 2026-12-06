@@ -96,6 +96,41 @@ describe('createTokens', () => {
       '--line-heights-body': '2px',
     })
   })
+
+  it('declares a number under motion.duration in ms, and 0 as 0ms', () => {
+    const motion = {
+      motion: { duration: { fast: 150, none: 0, slow: '0.4s' }, easing: { out: 'ease-out' } },
+    }
+    const { declare } = createTokens(motion, { prefix: 'p' })
+    expect(declare(motion)).toEqual({
+      '--p-motion-duration-fast': '150ms',
+      '--p-motion-duration-none': '0ms',
+      '--p-motion-duration-slow': '0.4s',
+      '--p-motion-easing-out': 'ease-out',
+    })
+  })
+
+  it('takes the numbers at or under a custom time key, and only those', () => {
+    const time = {
+      delays: { short: 50 },
+      delaysLong: 900,
+      motion: { duration: { fast: 150 } },
+      space: [4],
+    }
+    const { declare } = createTokens(time, { timeKeys: ['delays'] })
+    expect(declare(time)).toEqual({
+      '--delays-short': '50ms',
+      '--delays-long': '900',
+      '--motion-duration-fast': '150',
+      '--space-0': '4px',
+    })
+    expect(createTokens(time, { timeKeys: ['delays', 'delaysLong'] }).declare(time)).toMatchObject({
+      '--delays-long': '900ms',
+    })
+    expect(createTokens(time, { timeKeys: ['delays.short'] }).declare(time)).toMatchObject({
+      '--delays-short': '50ms',
+    })
+  })
 })
 
 describe('findMissingPaths', () => {
