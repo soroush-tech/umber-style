@@ -1,4 +1,4 @@
-import { expectTypeOf } from 'vitest'
+import { describe, expectTypeOf, it } from 'vitest'
 import type { ComponentProps } from 'react'
 import {
   Global,
@@ -99,3 +99,11 @@ export const App = () => (
     <ThemeProvider theme={{ unrelated: 1 }} />
   </ThemeProvider>
 )
+
+// The checks above run when the compiler reads this file (tsconfig.*.json here); vitest does not run it.
+describe('the registered theme in every API of React Native', () => {
+  it('gives the APIs of this file their types', () => {
+    expectTypeOf(spin).toBeString()
+    expectTypeOf(sheet).not.toBeAny()
+  })
+})
