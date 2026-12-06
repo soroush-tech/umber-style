@@ -76,6 +76,15 @@ function getLinearProgress(points: LinearPoint[], t: number): number {
   )
 }
 
+/** The easing `text` describes; text that is not an easing throws a `TypeError`. */
+function parseEasing(text: string): Easing {
+  const parsed = fromCss(text)
+  if (parsed === undefined) {
+    throw new TypeError(`Not an easing: ${text}`)
+  }
+  return parsed
+}
+
 /**
  * The progress of an easing at `t`: 0 is the start value of the segment, 1 its end value.
  *
@@ -85,10 +94,7 @@ function getLinearProgress(points: LinearPoint[], t: number): number {
  * `t` is approached from below, as `progressAt` reports for an effect before its interval.
  */
 export function evaluate(easing: Easing | string, t: number, isBefore = false): number {
-  const resolved = typeof easing === 'string' ? fromCss(easing) : easing
-  if (resolved === undefined) {
-    throw new TypeError(`Not an easing: ${String(easing)}`)
-  }
+  const resolved = typeof easing === 'string' ? parseEasing(easing) : easing
   const time = clampUnit(t)
   switch (resolved.kind) {
     case 'hold':

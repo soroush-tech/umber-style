@@ -58,12 +58,21 @@ function snap(time: number, boundary: number): number {
   return isSameTime(time, boundary) ? boundary : time
 }
 
-/**
- * What an effect is doing at `localTime`, its own clock in milliseconds (the timeline's time less
- * the start time, scaled by the playback rate), or `undefined` where it does not apply because its
- * fill does not reach there. The Web Animations timing model as Chrome computes it.
- */
-export function progressAt(timing: Timing, localTime: number): IterationProgress | undefined {
+/** A timing with its defaults filled and its derived lengths worked out. */
+interface ResolvedTiming {
+  delay: number
+  iterations: number
+  iterationStart: number
+  direction: PlayDirection
+  fill: FillMode
+  playbackRate: number
+  duration: number
+  activeDuration: number
+  endTime: number
+}
+
+/** The timing with every default applied, and the active duration and end time that follow from it. */
+function resolveTiming(timing: Timing): ResolvedTiming {
   const {
     delay = 0,
     endDelay = 0,
@@ -76,71 +85,143 @@ export function progressAt(timing: Timing, localTime: number): IterationProgress
   const duration = Math.max(timing.duration ?? 0, 0)
   const activeDuration = duration === 0 || iterations === 0 ? 0 : duration * iterations
   const endTime = Math.max(delay + activeDuration + endDelay, 0)
+  return {
+    delay,
+    iterations,
+    iterationStart,
+    direction,
+    fill,
+    playbackRate,
+    duration,
+    activeDuration,
+    endTime,
+  }
+}
 
-  // A boundary belongs to the phase the clock is leaving: forwards, the end is already after the
-  // interval; backwards (a negative playback rate), the start is already before it.
+/**
+ * The phase of the effect at `localTime`, and the time snapped onto a boundary it is within a
+ * microsecond of. A boundary belongs to the phase the clock is leaving: forwards, the end is already
+ * after the interval; backwards (a negative playback rate), the start is already before it.
+ */
+function getPhase(resolved: ResolvedTiming, localTime: number): { phase: Phase; time: number } {
+  const { delay, activeDuration, endTime, playbackRate } = resolved
   const isBackwards = playbackRate < 0
   const beforeBoundary = Math.max(Math.min(delay, endTime), 0)
-  let time = snap(localTime, beforeBoundary)
+  const snapped = snap(localTime, beforeBoundary)
+  if (snapped < beforeBoundary || (isBackwards && snapped === beforeBoundary)) {
+    return { phase: 'before', time: snapped }
+  }
   const afterBoundary = Math.max(Math.min(delay + activeDuration, endTime), 0)
-  let phase: Phase = 'before'
-  if (!(time < beforeBoundary || (isBackwards && time === beforeBoundary))) {
-    time = snap(time, afterBoundary)
-    phase = time > afterBoundary || (!isBackwards && time === afterBoundary) ? 'after' : 'active'
-  }
+  const time = snap(snapped, afterBoundary)
+  const isAfter = time > afterBoundary || (!isBackwards && time === afterBoundary)
+  return { phase: isAfter ? 'after' : 'active', time }
+}
 
-  let activeTime: number
+/** Whether the fill keeps the effect applied in `phase`; the active phase always applies. */
+function isFilled(phase: Phase, fill: FillMode): boolean {
   if (phase === 'before') {
-    if (fill !== 'backwards' && fill !== 'both') {
-      return undefined
-    }
-    activeTime = Math.max(time - delay, 0)
-  } else if (phase === 'active') {
-    activeTime = time - delay
-  } else {
-    if (fill !== 'forwards' && fill !== 'both') {
-      return undefined
-    }
-    activeTime = Math.max(Math.min(time - delay, activeDuration), 0)
+    return fill === 'backwards' || fill === 'both'
   }
+  if (phase === 'after') {
+    return fill === 'forwards' || fill === 'both'
+  }
+  return true
+}
 
-  const overall =
-    iterationStart +
-    (isSameTime(duration, 0) ? (phase === 'before' ? 0 : iterations) : activeTime / duration)
-  let simple = Number.isFinite(overall) ? overall % 1 : iterationStart % 1
+/** The time into the active interval, held at its ends by the fill. */
+function getActiveTime(resolved: ResolvedTiming, phase: Phase, time: number): number {
+  const { delay, activeDuration } = resolved
+  if (phase === 'before') {
+    return Math.max(time - delay, 0)
+  }
+  if (phase === 'active') {
+    return time - delay
+  }
+  return Math.max(Math.min(time - delay, activeDuration), 0)
+}
+
+/** How many iterations the effect is through, counting from zero and including `iterationStart`. */
+function getOverallProgress(resolved: ResolvedTiming, phase: Phase, activeTime: number): number {
+  const { duration, iterations, iterationStart } = resolved
+  if (!isSameTime(duration, 0)) {
+    return iterationStart + activeTime / duration
+  }
+  return iterationStart + (phase === 'before' ? 0 : iterations)
+}
+
+/** The fraction of the current iteration; reaching the end of the interval on a boundary is 1. */
+function getSimpleProgress(
+  resolved: ResolvedTiming,
+  phase: Phase,
+  activeTime: number,
+  overall: number
+): number {
+  const simple = Number.isFinite(overall) ? overall % 1 : resolved.iterationStart % 1
   // Reaching the end of the active interval on an iteration boundary means the last iteration
   // finished, not that a new one began.
-  if (
+  const isFinished =
     Math.abs(simple) <= EPSILON &&
     phase !== 'before' &&
-    isSameTime(activeTime, activeDuration) &&
-    Math.abs(iterations) > EPSILON
-  ) {
-    simple = 1
-  }
-  let iteration: number
-  if (phase === 'after' && iterations === Infinity) {
-    iteration = Infinity
-  } else if (simple === 1) {
-    // Never below the first iteration, for an effect with no duration (crbug.com/954558).
-    iteration = Math.max(Math.floor(overall) - 1, 0)
-  } else {
-    iteration = Math.floor(overall)
-  }
+    isSameTime(activeTime, resolved.activeDuration) &&
+    Math.abs(resolved.iterations) > EPSILON
+  return isFinished ? 1 : simple
+}
 
+/** Which iteration the effect is in. */
+function getIteration(
+  resolved: ResolvedTiming,
+  phase: Phase,
+  simple: number,
+  overall: number
+): number {
+  if (phase === 'after' && resolved.iterations === Infinity) {
+    return Infinity
+  }
+  // Never below the first iteration, for an effect with no duration (crbug.com/954558).
+  return simple === 1 ? Math.max(Math.floor(overall) - 1, 0) : Math.floor(overall)
+}
+
+/** Whether `iteration` runs from 0 to 1, as the direction and its parity say. */
+function isForwardsIteration(direction: PlayDirection, iteration: number): boolean {
   const isEven = iteration === Infinity || Math.abs(iteration % 2) <= EPSILON
-  const isForwards =
+  return (
     direction === 'normal' ||
     (direction === 'alternate' && isEven) ||
     (direction === 'alternate-reverse' && !isEven)
-  let progress = isForwards ? simple : 1 - simple
-  // At the end, a progress a rounding error from it is the end, so a step easing reaches its last step.
-  if (phase === 'after') {
-    if (isForwards && Math.abs(progress - 1) <= EPSILON) {
-      progress = 1
-    } else if (!isForwards && Math.abs(progress) <= EPSILON) {
-      progress = 0
-    }
+  )
+}
+
+/** At the end, a progress a rounding error from it is the end, so a step easing reaches its last step. */
+function snapEnd(progress: number, isForwards: boolean): number {
+  if (isForwards && Math.abs(progress - 1) <= EPSILON) {
+    return 1
   }
-  return { iteration, progress, isBefore: isForwards ? phase === 'before' : phase === 'after' }
+  if (!isForwards && Math.abs(progress) <= EPSILON) {
+    return 0
+  }
+  return progress
+}
+
+/**
+ * What an effect is doing at `localTime`, its own clock in milliseconds (the timeline's time less
+ * the start time, scaled by the playback rate), or `undefined` where it does not apply because its
+ * fill does not reach there. The Web Animations timing model as Chrome computes it.
+ */
+export function progressAt(timing: Timing, localTime: number): IterationProgress | undefined {
+  const resolved = resolveTiming(timing)
+  const { phase, time } = getPhase(resolved, localTime)
+  if (!isFilled(phase, resolved.fill)) {
+    return undefined
+  }
+  const activeTime = getActiveTime(resolved, phase, time)
+  const overall = getOverallProgress(resolved, phase, activeTime)
+  const simple = getSimpleProgress(resolved, phase, activeTime, overall)
+  const iteration = getIteration(resolved, phase, simple, overall)
+  const isForwards = isForwardsIteration(resolved.direction, iteration)
+  const directed = isForwards ? simple : 1 - simple
+  return {
+    iteration,
+    progress: phase === 'after' ? snapEnd(directed, isForwards) : directed,
+    isBefore: isForwards ? phase === 'before' : phase === 'after',
+  }
 }

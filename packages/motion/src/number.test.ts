@@ -1,17 +1,4 @@
-import { formatExact, formatNumber, formatSampled } from './number'
-
-describe('formatNumber', () => {
-  it('writes negative zero as 0', () => {
-    expect(formatNumber(-0)).toBe('0')
-    expect(formatNumber(0)).toBe('0')
-  })
-
-  it('writes any other number as JavaScript does', () => {
-    expect(formatNumber(1.5)).toBe('1.5')
-    expect(formatNumber(-2)).toBe('-2')
-    expect(formatNumber(1e-7)).toBe('1e-7')
-  })
-})
+import { formatExact, formatSampled } from './number'
 
 describe('formatExact', () => {
   it('drops the noise that scaling leaves', () => {

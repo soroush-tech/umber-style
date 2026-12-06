@@ -13,6 +13,8 @@ boundaries.
 
 ## The pipeline
 
+`progressAt` only chains small helpers, one per step: `resolveTiming`, `getPhase`, `isFilled`, `getActiveTime`, `getOverallProgress`, `getSimpleProgress`, `getIteration`, `isForwardsIteration` and `snapEnd`.
+
 `local time -> phase -> active time -> overall progress -> simple progress -> directed progress`. Each
 step can erase the answer or change its meaning, in the spec's order. It is Blink's calculation,
 checked against Chrome: `fixtures/timing.json` is what `getComputedTiming()` reported for twenty

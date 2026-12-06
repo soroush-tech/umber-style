@@ -1,5 +1,5 @@
 import type { Easing, LinearPoint, StepPosition } from './easing'
-import { formatExact, formatNumber, formatSampled } from './number'
+import { formatExact, formatSampled } from './number'
 import { createPhysicsCurve } from './physics'
 import { sampleLinear } from './sampleLinear'
 
@@ -27,7 +27,7 @@ export function toCss(easing: Easing): string {
       return `cubic-bezier(${[clampUnit(x1), y1, clampUnit(x2), y2].map(formatExact).join(', ')})`
     }
     case 'steps':
-      return `steps(${formatNumber(easing.count)}, ${easing.position})`
+      return `steps(${String(easing.count)}, ${easing.position})`
     case 'linear':
       return writeLinear(easing.points, formatExact)
     default: {
@@ -57,7 +57,7 @@ const POSITIONS: Record<string, StepPosition> = {
   'jump-both': 'jump-both',
 }
 
-const NUMBER_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
+const NUMBER_PATTERN = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/
 
 /** A number as the reference reads it: empty text is 0, text that is not a decimal is `NaN`. */
 function readNumber(text: string): number {
@@ -71,7 +71,7 @@ function readNumber(text: string): number {
 /** A stop before its input is known: `at` is a fraction, or `undefined` for a gap. */
 export interface LinearStop {
   value: number
-  at?: number | undefined
+  at?: number
 }
 
 /**
