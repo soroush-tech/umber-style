@@ -149,7 +149,9 @@ function normalizeBlock(block: KeyframesBlock, index: number): [number, StyleObj
 
 /** The blocks by offset in percent, sorted by offset and, for one offset, in the order given: none is merged. */
 function normalizeBlocks(blocks: KeyframesBlocks): [number, StyleObject][] {
-  return blocks.map(normalizeBlock).sort(([first], [second]) => first - second)
+  return blocks
+    .map((block, index) => normalizeBlock(block, index))
+    .sort(([first], [second]) => first - second)
 }
 
 /** The body of a `@keyframes` rule: each block or step that declares something, sorted, written as the rule of a class, as `context` says (its scoping is never read: a step holds no condition). */

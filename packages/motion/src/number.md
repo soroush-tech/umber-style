@@ -5,11 +5,13 @@
 Writes the numbers that end up in a CSS easing function. Chrome parses the output, and the fixtures
 compare it as text, so the spelling is part of the contract and not a formatting choice.
 
-## The three spellings
+## The spellings
 
-- `formatNumber`: JavaScript's `String(number)`. The reference spells negative zero `0` and switches
-  to an exponent below 1e-6 and from 1e21 on by hand; `String` already does all three.
-- `formatExact`: 12 significant digits first (`toPrecision(12)`), then `formatNumber`. It is for
+Both end in JavaScript's `String(number)`. The reference spells negative zero `0` and switches to an
+exponent below 1e-6 and from 1e21 on by hand; `String` already does all three, so there is no helper
+for it.
+
+- `formatExact`: 12 significant digits first (`toPrecision(12)`), then `String`. It is for
   numbers a person authored (a bezier control point, a `linear()` stop): scaling by 100 leaves float
   noise, and rounding to 12 digits drops it while keeping every digit anyone typed.
 - `formatSampled`: 5 decimals, for numbers the sampler produced. The sampler's budget is 0.001 of
@@ -22,5 +24,5 @@ compare it as text, so the spelling is part of the contract and not a formatting
 flowchart LR
   authored["authored number"] --> exact["formatExact: 12 significant digits"] --> text
   sampled["sampler output"] --> fixed["formatSampled: 5 decimals, ties up"] --> text
-  text["formatNumber: String, -0 as 0"]
+  text["String: -0 as 0"]
 ```

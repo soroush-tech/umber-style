@@ -36,7 +36,10 @@ export type LinearStopInput = number | { value: number; at?: number }
  * Fewer than two stops throw a `RangeError`.
  */
 export function linear(points: LinearStopInput[]): string {
-  const key = `linear:${points.map((point) => (typeof point === 'number' ? point : `${point.value}@${point.at}`)).join(',')}`
+  const parts = points.map((point) =>
+    typeof point === 'number' ? String(point) : `${point.value}@${point.at}`
+  )
+  const key = `linear:${parts.join(',')}`
   return memoise(key, () => {
     const filled = fillLinearStops(
       points.map((point) => (typeof point === 'number' ? { value: point } : point))

@@ -65,7 +65,7 @@ function readColor(text: string): Rgba | undefined {
   const hex = HEX_PATTERN.exec(value)?.[1]
   if (hex !== undefined) {
     const full = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join('') : hex
-    const pairs = (full.match(/../g) as string[]).map((pair) => parseInt(pair, 16))
+    const pairs = (full.match(/../g) as string[]).map((pair) => Number.parseInt(pair, 16))
     const [r, g, b] = pairs as [number, number, number]
     return { r, g, b, a: (pairs[3] ?? 255) / 255 }
   }
