@@ -76,15 +76,15 @@
     "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@umber-style/eslint-config": "workspace:*",
-    "@vitest/coverage-v8": "^5.1.0",
-    "oxlint": "^1.93.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.96.0",
     "react-native": "^0.88.1",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.0",
-    "vue": "^3.5.45"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47"
   }
 }

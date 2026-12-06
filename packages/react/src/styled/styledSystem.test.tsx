@@ -105,13 +105,13 @@ describe('styled-system parsers as style functions', () => {
     expect(cssOf()).toContain('--p-buttons-primary-padding:8;')
   })
 
-  it('space: a negative margin is not valid CSS today', () => {
+  it('space: a negative margin is the scale value times -1', () => {
     const { styled, cssOf } = setup()
     const Box = styled('div')(space)
     render(<Box m={-2} />)
-    // KNOWN GAP: styled-system turns a negative key into '-' + the scale value, and the value
-    // is a var() text here. The valid rule would be calc(var(--p-space-2) * -1).
-    expect(cssOf()).toContain('margin:-var(--p-space-2);')
+    // From styled-system 6.1.0 a negative key multiplies the scale value, a var() text here, by -1;
+    // up to 6.0.x it wrote '-var(--p-space-2)', which is not valid CSS.
+    expect(cssOf()).toContain('margin:calc(var(--p-space-2) * -1);')
   })
 
   it('space: a margin with a scale value that is not negative is fine', () => {

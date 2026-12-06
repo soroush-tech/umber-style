@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0",
-    "@types/node": "^26.6.6",
-    "lighthouse": "13.6.0",
-    "rolldown": "1.3.3",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.6.11",
+    "lighthouse": "13.7.0",
+    "rolldown": "1.4.0",
     "typescript": "~7.0.2"
   }
 }

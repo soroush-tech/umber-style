@@ -355,9 +355,9 @@ The library and its worklets runtime are optional peer dependencies of `@umber-s
 | react-native-reanimated | react-native-worklets  | React Native |
 | ----------------------- | ---------------------- | ------------ |
 | 4.7.x (4.7.1 tested)    | 0.13.x (0.13.0 tested) | 0.86 to 0.88 |
-| 4.8.x (4.8.0 tested)    | 0.14.x (0.14.0 tested) | 0.87 to 0.89 |
+| 4.8.x (4.8.1 tested)    | 0.14.x (0.14.1 tested) | 0.87 to 0.89 |
 
-The binding without the entry keeps its own range, `react-native` `>=0.76.0`. Set up the library as its documentation says (the Babel plugin of the worklets runtime; Expo's preset adds it). Expo Go for SDK 58 carries 4.7.1 and 0.13.0, which is what `npx expo install` chooses there, inside the range. The whole test set of the binding passed against 4.7.1 and 0.13.0 as it does against 4.8.0 and 0.14.0; the repository's tests run against 4.8.0.
+The binding without the entry keeps its own range, `react-native` `>=0.76.0`. Set up the library as its documentation says (the Babel plugin of the worklets runtime; Expo's preset adds it). Expo Go for SDK 58 carries 4.7.1 and 0.13.0, which is what `npx expo install` chooses there, inside the range. The whole test set of the binding passed against 4.7.1 and 0.13.0 as it does against 4.8.1 and 0.14.1; the repository's tests run against 4.8.1.
 
 ### Turning it on
 

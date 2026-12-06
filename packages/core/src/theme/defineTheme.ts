@@ -56,9 +56,8 @@ type MarkEntries<Node, Path extends string, Depth extends unknown[]> = 0 extends
       ? never
       : Depth extends [unknown, ...infer Rest extends unknown[]]
         ? MarkOf<Node> extends infer Mark
-          ?
-              | ([Mark] extends [never] ? never : [Path, Mark])
-              | ChildEntries<[Mark] extends [never] ? Node : Unmark<Node>, Path, Rest>
+          ? | ([Mark] extends [never] ? never : [Path, Mark])
+            | ChildEntries<[Mark] extends [never] ? Node : Unmark<Node>, Path, Rest>
           : never
         : never
     : never
