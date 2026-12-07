@@ -71,6 +71,21 @@ describe('inView', () => {
     stop()
   })
 
+  it('delivers an entry to the listeners it had when it came, even when one of them stops another', () => {
+    const element = document.createElement('div')
+    const second = vi.fn()
+    let stopSecond = () => {}
+    stops.push(
+      inView(element, () => {
+        stopSecond()
+      })
+    )
+    stopSecond = inView(element, second)
+    const [observer] = FakeObserver.all
+    observer.send(element, true, 1)
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+
   it('takes an enter that returns nothing', () => {
     const element = document.createElement('div')
     const enter = vi.fn()

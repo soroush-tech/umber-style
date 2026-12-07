@@ -50,6 +50,12 @@ function isInsideNestedScroller(
   return false
 }
 
+/** The size of one page of the scroller along the axis: `isY` is the height, otherwise the width. */
+function readPageSize(container: Element | undefined, isY: boolean): number {
+  if (container === undefined) return isY ? window.innerHeight : window.innerWidth
+  return isY ? container.clientHeight : container.clientWidth
+}
+
 /** How many pixels a wheel event asks for on `axis`: lines and pages are turned into pixels. */
 function readWheelDelta(
   event: WheelEvent,
@@ -57,14 +63,7 @@ function readWheelDelta(
   axis: DriverAxis
 ): number {
   const isY = axis === 'y'
-  const page =
-    container === undefined
-      ? isY
-        ? window.innerHeight
-        : window.innerWidth
-      : isY
-        ? container.clientHeight
-        : container.clientWidth
+  const page = readPageSize(container, isY)
   const scale = [1, LINE_HEIGHT, page][event.deltaMode] as number
   return (isY ? event.deltaY : event.deltaX) * scale
 }
@@ -82,7 +81,7 @@ function readWheelDelta(
  */
 export function smoothScroll(options: SmoothScrollOptions = {}): () => void {
   const { container, axis = 'y', smoothing = DEFAULT_SMOOTHING } = options
-  if (!(smoothing > 0) || !Number.isFinite(smoothing)) {
+  if (!Number.isFinite(smoothing) || smoothing <= 0) {
     throw new RangeError('smoothScroll(): smoothing must be a number of milliseconds, more than 0.')
   }
   if (!hasWindow() || prefersReducedMotion()) return () => undefined

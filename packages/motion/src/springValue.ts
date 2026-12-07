@@ -93,7 +93,14 @@ export function springValue(
   options: SpringValueOptions
 ): StyleValue {
   const { stiffness, damping, mass, restDelta = 0.01, restSpeed = 0.01, ...valueOptions } = options
-  if (!(stiffness > 0) || !(mass > 0) || !(damping >= 0)) {
+  if (
+    Number.isNaN(stiffness) ||
+    stiffness <= 0 ||
+    Number.isNaN(mass) ||
+    mass <= 0 ||
+    Number.isNaN(damping) ||
+    damping < 0
+  ) {
     throw new RangeError('springValue(): stiffness and mass must be above 0 and damping 0 or more.')
   }
   const hasSource = typeof source !== 'number'

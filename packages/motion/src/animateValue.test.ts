@@ -304,6 +304,7 @@ describe('animate a value', () => {
     expect(() => animate(x, 1, { duration: 10, delay: Infinity })).toThrow(RangeError)
     expect(() => animate(x, 1, { duration: 10, endDelay: NaN })).toThrow(RangeError)
     expect(() => animate(x, 1, { duration: 10, iterations: -1 })).toThrow(RangeError)
+    expect(() => animate(x, 1, { duration: 10, iterations: NaN })).toThrow(RangeError)
     expect(() => animate(x, 1, undefined as never)).toThrow(TypeError)
     expect(() => animate(x, 1, null as never)).toThrow(TypeError)
     expect(x.isAnimating()).toBe(false)

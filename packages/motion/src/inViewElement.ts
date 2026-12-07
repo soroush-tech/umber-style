@@ -66,7 +66,9 @@ function subscribe(
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          for (const listener of [...(handlers.get(entry.target) ?? [])]) listener(entry)
+          // A snapshot: a listener added or removed by a listener does not change this delivery.
+          const snapshot = Array.from(handlers.get(entry.target) ?? [])
+          for (const listener of snapshot) listener(entry)
         }
       },
       { root: root ?? null, rootMargin: margin, threshold }

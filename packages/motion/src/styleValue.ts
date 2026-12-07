@@ -176,7 +176,9 @@ export function styleValue(
   let velocity = 0
 
   const emit = (event: StyleValueEvent) => {
-    for (const listener of [...(listeners.get(event) ?? [])]) listener(readLive())
+    // A snapshot: a listener added by a listener during this emit hears the next one, not this one.
+    const snapshot = Array.from(listeners.get(event) ?? [])
+    for (const listener of snapshot) listener(readLive())
   }
 
   const set = (next: number | string) => {

@@ -259,6 +259,8 @@ describe('the options of a spring value', () => {
     [{ stiffness: 1, damping: -1, mass: 1 }],
     [{ stiffness: 1, damping: 1, mass: 0 }],
     [{ stiffness: Number.NaN, damping: 1, mass: 1 }],
+    [{ stiffness: 1, damping: Number.NaN, mass: 1 }],
+    [{ stiffness: 1, damping: 1, mass: Number.NaN }],
   ])('refuses %j', (options) => {
     expect(() => springValue(0, { ...options, cache: nextCache() })).toThrow(RangeError)
   })

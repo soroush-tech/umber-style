@@ -28,7 +28,7 @@ export interface FollowValueOptions extends StyleValueOptions {
  */
 export function followValue(source: AnyStyleValue, options: FollowValueOptions): StyleValue {
   const { duration, easing, ...valueOptions } = options
-  if (!(duration >= 0)) {
+  if (Number.isNaN(duration) || duration < 0) {
     throw new RangeError('followValue(): duration must be 0 or more.')
   }
   const value = styleValue(readNumber(source.get()), valueOptions)

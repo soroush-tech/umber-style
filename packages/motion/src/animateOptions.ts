@@ -114,7 +114,7 @@ export function checkAnimateOptions(options: AnimateOptions): void {
   if (!Number.isFinite(delay) || !Number.isFinite(endDelay)) {
     throw new RangeError('animate(): delay and endDelay must be numbers of milliseconds.')
   }
-  if (!(iterations >= 0)) {
+  if (Number.isNaN(iterations) || iterations < 0) {
     throw new RangeError('animate(): iterations must be 0 or more.')
   }
 }

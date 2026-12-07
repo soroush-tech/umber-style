@@ -38,9 +38,14 @@ function readTargetPosition(
   from: number
 ): number {
   if (typeof target === 'number') return target
-  const element =
-    typeof target === 'string' ? (container ?? document).querySelector(target) : target
-  if (element === null) throw new TypeError(`scrollTo(): no element matches "${String(target)}".`)
+  let element: Element
+  if (typeof target === 'string') {
+    const found = (container ?? document).querySelector(target)
+    if (found === null) throw new TypeError(`scrollTo(): no element matches "${target}".`)
+    element = found
+  } else {
+    element = target
+  }
   const origin = container === undefined ? 0 : readEdge(container, axis)
   return from + readEdge(element, axis) - origin
 }

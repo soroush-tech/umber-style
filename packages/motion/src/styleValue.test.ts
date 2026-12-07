@@ -196,6 +196,21 @@ describe('the members of a value', () => {
     expect(seen).toEqual([1])
   })
 
+  it('does not tell a listener that another one added during a change until the next change', () => {
+    const left = styleValue(0, { cache: createCache({ prefix: 'sv9b' }) })
+    const late = vi.fn()
+    let isAdded = false
+    left.on('change', () => {
+      if (isAdded) return
+      isAdded = true
+      left.on('change', late)
+    })
+    left.set(1)
+    expect(late).not.toHaveBeenCalled()
+    left.set(2)
+    expect(late).toHaveBeenCalledTimes(1)
+  })
+
   it('has an animation that tells it started, that it completed and that it is running', () => {
     const left = styleValue(0, { cache: createCache({ prefix: 'sv10' }) })
     const log: string[] = []

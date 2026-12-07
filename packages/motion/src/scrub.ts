@@ -7,7 +7,7 @@ import type { MotionTime } from './time'
 export type ScrubStyle = AnimationStyle & { animationPlayState: 'paused' }
 
 /** A time as CSS text: digits and `ms` or `s`. */
-const CSS_TIME = /^(\d*\.?\d+)(ms|s)$/
+const CSS_TIME = /^(\d+(?:\.\d+)?|\.\d+)(ms|s)$/
 
 /** The milliseconds of a time that is a number or CSS text such as `400ms` or `1.2s`; a `TypeError` for a token or `auto`. */
 function readMilliseconds(time: MotionTime, name: string): number {
@@ -42,7 +42,8 @@ export function scrub(value: StyleValue, effect: AnimationStyle | AnimationOptio
   const style = 'animationName' in effect ? effect : animation(effect)
   const { [REDUCED_MOTION]: reduced, ...longhands } = style
   const duration = readMilliseconds(longhands.animationDuration, 'duration')
-  if (!(duration > 0)) throw new RangeError('scrub(): the duration must be more than 0.')
+  if (Number.isNaN(duration) || duration <= 0)
+    throw new RangeError('scrub(): the duration must be more than 0.')
   if (readMilliseconds(longhands.animationDelay, 'delay') !== 0) {
     throw new RangeError('scrub(): the delay must be 0: the value sets where the animation is.')
   }
@@ -56,7 +57,7 @@ export function scrub(value: StyleValue, effect: AnimationStyle | AnimationOptio
   }
   return {
     ...longhands,
-    animationDelay: `calc(${value} * -${duration}ms)`,
+    animationDelay: `calc(${value.toString()} * -${duration}ms)`,
     animationFillMode: 'both',
     animationPlayState: 'paused',
     ...(reduced !== undefined && { [REDUCED_MOTION]: reduced }),

@@ -77,6 +77,9 @@ describe('useSpringValue', () => {
       { stiffness: 0, damping: 1, mass: 1 },
       { stiffness: 1, damping: -1, mass: 1 },
       { stiffness: 1, damping: 1, mass: 0 },
+      { stiffness: Number.NaN, damping: 1, mass: 1 },
+      { stiffness: 1, damping: Number.NaN, mass: 1 },
+      { stiffness: 1, damping: 1, mass: Number.NaN },
     ]
     vi.spyOn(console, 'error').mockImplementation(() => {})
     for (const options of bad) {

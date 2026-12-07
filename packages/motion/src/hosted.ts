@@ -69,7 +69,7 @@ export function createScopedAnimate(): ScopedAnimate {
   return {
     animate: scoped as typeof animate,
     stopAll() {
-      for (const controls of [...running]) controls.stop()
+      for (const controls of running) controls.stop()
       running.clear()
     },
   }

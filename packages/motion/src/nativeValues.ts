@@ -74,7 +74,14 @@ export function useSpringValue(
   options: NativeSpringOptions
 ): SharedValue<number> {
   const { stiffness, damping, mass } = options
-  if (!(stiffness > 0) || !(mass > 0) || !(damping >= 0)) {
+  if (
+    Number.isNaN(stiffness) ||
+    stiffness <= 0 ||
+    Number.isNaN(mass) ||
+    mass <= 0 ||
+    Number.isNaN(damping) ||
+    damping < 0
+  ) {
     throw new RangeError(
       'useSpringValue(): stiffness and mass must be above 0 and damping 0 or more.'
     )
@@ -122,7 +129,7 @@ function createNativeAnimate(): { animate: NativeAnimate; stopAll(): void } {
   return {
     animate,
     stopAll() {
-      for (const controls of [...running]) controls.stop()
+      for (const controls of running) controls.stop()
     },
   }
 }

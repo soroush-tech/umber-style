@@ -68,6 +68,13 @@ describe('scrub', () => {
     const base = { keyframes: fade, duration: 400 }
     expect(() => scrub(progress, { ...base, duration: 'var(--x)' })).toThrow(TypeError)
     expect(() => scrub(progress, { ...base, duration: 0 })).toThrow(RangeError)
+    expect(() => scrub(progress, { ...base, duration: Number.NaN })).toThrow(RangeError)
+    for (const duration of ['1.', 'ms', '1.2.3s', '-1s']) {
+      expect(() => scrub(progress, { ...base, duration })).toThrow(TypeError)
+    }
+    for (const duration of ['400ms', '1.2s', '.5s', '0.5s', '0ms']) {
+      expect(() => scrub(progress, { ...base, duration })).not.toThrow(TypeError)
+    }
     expect(() => scrub(progress, { ...base, delay: 100 })).toThrow(RangeError)
     expect(() => scrub(progress, { ...base, delay: '0s' })).not.toThrow()
     expect(() => scrub(progress, { ...base, iterations: 2 })).toThrow(RangeError)
