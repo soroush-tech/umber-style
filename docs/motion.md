@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`), which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`), which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -362,6 +362,43 @@ const intro = animate([
 ])
 ```
 
+## Drivers
+
+A driver is JavaScript that writes one value, and CSS that does the rest. The page keeps its keyframes, its easing and its reduced-motion block in a class; a driver only moves the one CSS variable that the class reads, on the [frame loop](#the-frame-loop-and-stylevalue), and never writes a `style` attribute or `element.style`. Where there is no window (a server) a driver is at its first value and listens to nothing.
+
+**`scrub(value, effect)`** takes a `styleValue` from 0 to 1 and an `animation()` effect (or its options) and returns the style of that animation paused, with `animation-delay: calc(<value> * -<duration>)`: 0 is the first keyframe, 1 the last, and the easing of the effect applies along the way. It goes into `styled`, `css` or a sheet entry as `animation()` does. The delay is what carries the position, so the effect must run once on the document timeline, with a duration in milliseconds (a number, or `ms` or `s` text, not a token) and no delay of its own: other values are a `RangeError` (a delay, iterations other than 1, a duration of 0) or a `TypeError` (a token as the duration, a scroll or view timeline, a value that holds a percentage or text). The fill is `both`, so a value past 0..1 is held at an end, and the `reduce` block of the effect is kept: a visitor who asked for less motion sees the end state.
+
+**`pointerValue({ element?, axis? })`** is a value from 0 to 1 for where the pointer is within the box of `element` (the window by default) on `axis` (`x` by default): 0 at the start edge, 1 at the end edge, held there outside the box. It listens to `pointermove` on the window, measures in the `read` step and writes once in the `render` step, so a hundred moves in a frame are one write. It starts at 0.5, which is also its value on a server.
+
+```ts
+const progress = pointerValue({ cache }) // 0 at the left of the window, 1 at the right
+const style = scrub(progress, { keyframes: fade, duration: 600, easing: 'ease-in-out' })
+// style.animationPlayState: 'paused'
+// style.animationDelay: `calc(var(--...-value-m1, 0.5) * -600ms)`
+```
+
+**`scrollVelocityValue({ container?, axis? })`** is a value of how fast the page (or `container`) scrolls, in pixels per second, negative going up. Sampling starts with a `scroll` event and stops when the velocity has fallen under 1 px/s (it halves every 50 ms once the scroll has stopped), so a page at rest costs no frame. Feed it to `mapValue` to skew or stretch what moves with the scroll.
+
+```ts
+const velocity = scrollVelocityValue({ cache }) // pixels a second, 0 at rest
+const skew = mapValue(velocity, [-2000, 2000], [-10, 10], { cache })
+// a style reads `skew` as a number of degrees: { transform: `skewY(${skew}deg)` }
+```
+
+**`scrollTo(target, { duration, easing?, offset?, axis?, container? })`** scrolls the page, or `container`, to a position (a number), an element or a selector, and returns the controls of `animate()`. It writes with `scrollTo({ behavior: 'instant' })` of the scroller, so a `scroll-behavior: smooth` of the page does not slow it, and it holds the target between 0 and the furthest the scroller can scroll, `offset` included. The visitor wins: a `wheel`, `touchstart`, `pointerdown` or `keydown` on the scroller stops the scroll where it is, as `stop()` does, and `finished` resolves. Under `prefers-reduced-motion: reduce` it jumps to the target at once and the controls are done. A selector that matches nothing is a `TypeError`.
+
+```ts
+const scrolling = scrollTo('#contact', { duration: 800, easing: 'ease-in-out', offset: -80 })
+// the visitor's wheel, touch, press or key takes the scroll back: scrolling.finished resolves
+```
+
+**`smoothScroll({ container?, axis?, smoothing? })`** is a smooth-scroll runtime, off until you call it, and returns the function that stops it and gives native scrolling back. A wheel moves a target position and the scroll glides to it on the frame loop, covering 63% of what is left every `smoothing` milliseconds (120 by default); wheels in one glide add up, lines and pages are turned into pixels, and the target is held to the scroll's ends. It leaves to the browser what it cannot do better: touch, the keyboard, the scrollbar, anchors, `ctrl` + wheel, a wheel over a nested element that scrolls on that axis (a text area, a list), and a wheel at the end of the scroll, which passes to what holds the page. When something else moves the scroller mid-glide the glide ends, and the next wheel starts from where it is. With `prefers-reduced-motion: reduce` at the call it does nothing.
+
+```ts
+const stopSmooth = smoothScroll({ smoothing: 100 }) // off until called
+// ...later: stopSmooth() gives native scrolling back
+```
+
 ## Reduced motion
 
 `reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
@@ -518,6 +555,9 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `transformValue`, `mapValue`                                                      | A value worked out of other values, once per frame                                    |
 | `springValue`, `followValue`                                                      | A value that follows a target with a spring or a transition                           |
 | `animate`                                                                         | A value, an element or a sequence, run with controls                                  |
+| `scrub`                                                                           | An animation paused and put where a value from 0 to 1 says, by its delay              |
+| `pointerValue`, `scrollVelocityValue`                                             | A value of where the pointer is in a box, and of how fast the page scrolls            |
+| `scrollTo`, `smoothScroll`                                                        | A scroll to a target with easing and controls, and an optional smooth wheel scroll    |
 
 <!-- readme:motion-api end -->
 
@@ -542,6 +582,8 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - A value of text takes no `unit` (the text carries its own), and `springValue` and `followValue` stay numeric: they take a number or a percentage as a source, never a text value. A text value is not a source for `mapValue`. Text is checked only as one declaration value, not as a valid value of the property it is used for: a colour the browser does not parse is dropped by the browser, as any invalid value is.
 - `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
 - `animate()` on a value runs on the frame loop, so where there are no frames (a server) it does nothing and returns controls that are done; on an element it needs `element.animate`. It was checked with a manual clock in jsdom and, for an element and a value, in Chromium (`packages/motion/src/animate.browser.test.ts`); other browsers were not run. A segment of a sequence starts at its own delay, so an element in a sequence is a separate browser animation from a value's, and they share no clock; their alignment was not measured. `finished` is settled once: playing again after a stop or a completion does not settle it again. Seeking (`time`) an animation of a value that already ended stores the time and writes nothing, so it does not fight whatever drives the value now.
+- The drivers were checked with a manual clock in jsdom and in Chromium (`packages/motion/src/scrub.browser.test.ts` and `scrollTo.browser.test.ts`); other browsers were not run, and `prefers-reduced-motion: reduce` was checked in jsdom with a stand-in for `matchMedia`, not in a browser. `scrub` needs a browser that animates a negative delay of a paused animation from a variable, which Chromium does; it takes one animation, and its position is the delay, so a delay of your own or iterations other than 1 are refused. `pointerValue` and `scrollVelocityValue` read the window's coordinates and the scroll position of the page or of one container; a pointer inside an iframe or a scroll of an element you did not name is not seen. `scrollTo` takes the scroll back for the visitor on any `keydown`, not only on the keys that scroll, and measures an element against the edge of its container without the container's border. The page's `scroll-behavior` is bypassed, not changed.
+- `smoothScroll` is small on purpose: it glides wheel scrolling of the page or one container and nothing else. Touch, the keyboard, the scrollbar and anchor links stay native, and a scroll they make during a glide ends the glide; a wheel with a vertical delta on the horizontal axis (or the reverse) is left native; a trackpad that already smooths its wheel is smoothed twice; the reduced-motion query is read once, at the call. It does not keep `scrollTo` and a glide from running together: start one after the other has ended.
 - The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 
