@@ -1,17 +1,17 @@
 import { type AlphaColor, isAlphaColor } from './alpha'
 import { isMarkedValue } from './markedValue'
-import { isLiveValue, type LivePercent, type LiveValue } from '../theme'
+import { type AnyLiveValue, isLiveValue } from '../theme'
 
 /** The value of a key of a style: a CSS value, a falsy value that is left out, a list of values (one declaration each, in order), or a nested style. */
 export type StyleValue =
   | string
   | number
   | AlphaColor
-  | LiveValue<number | LivePercent>
+  | AnyLiveValue
   | null
   | undefined
   | false
-  | readonly (string | number | AlphaColor | LiveValue<number | LivePercent>)[]
+  | readonly (string | number | AlphaColor | AnyLiveValue)[]
   | StyleObject
 
 /** A style the serializer reads: CSS properties in camelCase or as written, selectors and at-rules, each to its value. */

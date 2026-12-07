@@ -1,10 +1,13 @@
 import { createCache, createDomSheet, createMemorySheet } from '../cache'
 import { add, divide, multiply, negate, subtract } from '../style/calc'
 import {
+  createLiveText,
   createLiveValue,
   declareLiveValue,
+  isLivePercent,
   isLiveValue,
   readLiveName,
+  readLiveReference,
   readLiveText,
   writeLiveValue,
 } from './liveValue'
@@ -66,6 +69,7 @@ describe('a live value', () => {
     expect(String(left)).toBe('var(--a-value-1, 12%)')
     expect(`${left}`).toBe('var(--a-value-1, 12%)')
     expect(readLiveName(left)).toBe('--a-value-1')
+    expect(readLiveReference(left)).toBe('var(--a-value-1, 12%)')
     expect(readLiveText(left)).toBe('12%')
     expect(writeLiveValue(left, 40)).toBe('40%')
     // The reference stays: the class that uses it is the same whatever the value holds.
@@ -103,6 +107,82 @@ describe('a live value', () => {
     expect(add(left, '1px')).toBe('calc(var(--a-value-1, 0) + 1px)')
     expect(subtract(left, 4)).toBe('calc(var(--a-value-1, 0) - 4px)')
     expect(subtract('100%', left)).toBe('calc(100% - var(--a-value-1, 0))')
+  })
+})
+
+describe('a live value of text', () => {
+  it('holds a colour, a length or a list, and is the reference with the first text as its fallback', () => {
+    const colour = createLiveText('--a-value-1', '#000')
+    expect(String(colour)).toBe('var(--a-value-1, #000)')
+    expect(colour.get()).toBe('#000')
+    expect(readLiveText(colour)).toBe('#000')
+    expect(Object.keys(colour)).toEqual(['name', 'reference', 'unit', 'isText', 'current'])
+    expect(writeLiveValue(colour, 'oklab(0.5 0.1 -0.1 / 50%)')).toBe('oklab(0.5 0.1 -0.1 / 50%)')
+    expect(colour.get()).toBe('oklab(0.5 0.1 -0.1 / 50%)')
+    expect(String(colour)).toBe('var(--a-value-1, #000)')
+    expect(createLiveText('--a-value-2', '10px 20px').get()).toBe('10px 20px')
+    expect(createLiveText('--a-value-3', 'url("a(b)") [x]').get()).toBe('url("a(b)") [x]')
+    expect(add(createLiveText('--a-value-4', '2rem'), '1px')).toBe(
+      'calc(var(--a-value-4, 2rem) + 1px)'
+    )
+  })
+
+  it.each([
+    ['', 'empty'],
+    ['  ', 'empty'],
+    ['red; color: blue', ';'],
+    ['red} a{b:c', '}'],
+    ['{red', '{'],
+    ['red !important', '!'],
+    ['a\\b', 'a backslash'],
+    ['red\nblue', 'a newline'],
+    ['red\rblue', 'a return'],
+    ['red /* x */', 'a comment'],
+    ['red</style><script>x()</script>', 'a closing style tag'],
+  ])('throws for %j: not one declaration value (%s)', (text) => {
+    expect(() => createLiveText('--a', text)).toThrow(TypeError)
+    expect(() => writeLiveValue(createLiveText('--a', 'red'), text)).toThrow(
+      /must be one declaration value/
+    )
+  })
+
+  it.each(['rgb(1, 2', 'a)', 'a]', 'a(]', 'a[)', '"red', "'red", 'a("b)'])(
+    'throws for %j: quotes or brackets that are not closed',
+    (text) => {
+      expect(() => createLiveText('--a', text)).toThrow(/not closed/)
+    }
+  )
+
+  it('tells a percentage from other text', () => {
+    expect(['10%', '-.5%', '4.%'].map(isLivePercent)).toEqual([true, true, true])
+    expect(['10px', '10px 5%', '%', ''].map(isLivePercent)).toEqual([false, false, false, false])
+  })
+
+  it('throws for a number or a non-string where the value is text, and for text where it is a number', () => {
+    const colour = createLiveText('--a', 'red')
+    expect(() => writeLiveValue(colour, 3)).toThrow(TypeError)
+    expect(() => createLiveText('--a', 3 as unknown as string)).toThrow(TypeError)
+    expect(() => writeLiveValue(createLiveValue('--a', 1), 'red')).toThrow(TypeError)
+    expect(colour.get()).toBe('red')
+  })
+
+  it('is declared with setProperty on an empty :root rule, never as text of a rule', () => {
+    const cache = createCache({ prefix: 'lt', hasLayers: false })
+    const colour = createLiveText('--lt-value-1', 'rgb(0, 0, 0)')
+    const rule = declareLiveValue(cache, colour)
+    const [declared] = readValueRules('lt') as CSSStyleRule[]
+    expect(declared.style.getPropertyValue('--lt-value-1')).toBe('rgb(0, 0, 0)')
+    rule.set(writeLiveValue(colour, '#fff'))
+    expect(readValueRules('lt')).toHaveLength(1)
+    expect(declared.style.getPropertyValue('--lt-value-1')).toBe('#fff')
+  })
+
+  it('writes the rule empty first: the insertRule call never holds the text', () => {
+    const cache = createCache({ prefix: 'lx', hasLayers: false })
+    const insert = vi.spyOn(CSSStyleSheet.prototype, 'insertRule')
+    declareLiveValue(cache, createLiveText('--lx-value-1', 'red'))
+    expect(insert.mock.calls.map(([text]) => text)).toEqual([':root{}'])
+    insert.mockRestore()
   })
 })
 

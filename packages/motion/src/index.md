@@ -24,27 +24,58 @@ recorded fixtures (`fixtures/README.md`).
 
 ## The modules
 
-| Module             | What it holds                                                  |
-| ------------------ | -------------------------------------------------------------- |
-| `easing.ts`        | The types of an easing description                             |
-| `easingCss.ts`     | `toCss`, `fromCss` and the rules for the inputs of `linear()`  |
-| `easingValues.ts`  | `hold` and the constructors that return CSS strings            |
-| `presets.ts`       | The studio's named easings as values                           |
-| `easingHelpers.ts` | `reverseEasing`, `mirrorEasing` and `anticipate`               |
-| `evaluate.ts`      | `evaluate`: the progress of an easing at a time                |
-| `physics.ts`       | The damped oscillator and the four physics curves              |
-| `sampleLinear.ts`  | A physics curve as the points of a `linear()` ramp             |
-| `number.ts`        | The three ways a number is written into CSS                    |
-| `timing.ts`        | `progressAt`: a clock reading into an iteration and a progress |
-| `interpolate.ts`   | `mix`, `interpolate`, `clamp`, `progress`, `wrap`              |
-| `animation.ts`     | `animation`, `animations`: the `animation-*` longhands         |
-| `transition.ts`    | `transition`, `transitions`: the `transition` list             |
-| `timeline.ts`      | `scroll`, `view`, and the named timelines and their scope      |
-| `time.ts`          | A duration or a delay: a number in ms, or text such as a token |
-| `trigger.ts`       | `on` (hover, focus, active, toggle, enter) and `toggle`        |
-| `inView.ts`        | The in-view observer that starts itself, and `observeInView`   |
-| `reduce.ts`        | The `prefers-reduced-motion` block that lands on the end state |
-| `stagger.ts`       | `stagger`: the delay of each child of a list                   |
+| Module                   | What it holds                                                  |
+| ------------------------ | -------------------------------------------------------------- |
+| `easing.ts`              | The types of an easing description                             |
+| `easingCss.ts`           | `toCss`, `fromCss` and the rules for the inputs of `linear()`  |
+| `easingValues.ts`        | `hold` and the constructors that return CSS strings            |
+| `presets.ts`             | The studio's named easings as values                           |
+| `easingHelpers.ts`       | `reverseEasing`, `mirrorEasing` and `anticipate`               |
+| `evaluate.ts`            | `evaluate`: the progress of an easing at a time                |
+| `physics.ts`             | The damped oscillator and the four physics curves              |
+| `sampleLinear.ts`        | A physics curve as the points of a `linear()` ramp             |
+| `number.ts`              | The three ways a number is written into CSS                    |
+| `timing.ts`              | `progressAt`: a clock reading into an iteration and a progress |
+| `interpolate.ts`         | `mix`, `interpolate`, `clamp`, `progress`, `wrap`              |
+| `animation.ts`           | `animation`, `animations`: the `animation-*` longhands         |
+| `transition.ts`          | `transition`, `transitions`: the `transition` list             |
+| `timeline.ts`            | `scroll`, `view`, and the named timelines and their scope      |
+| `time.ts`                | A duration or a delay: a number in ms, or text such as a token |
+| `trigger.ts`             | `on` (hover, focus, active, toggle, enter) and `toggle`        |
+| `inView.ts`              | The in-view observer that starts itself, and `observeInView`   |
+| `reduce.ts`              | The `prefers-reduced-motion` block that lands on the end state |
+| `stagger.ts`             | `stagger`: the delay of each child of a list                   |
+| `frame.ts`               | The frame loop: `frame`, `cancelFrame`, `frameData`, `time`    |
+| `styleValue.ts`          | `styleValue`: a number a style reads, changed in place         |
+| `derivedValue.ts`        | `transformValue`, `mapValue`: a value worked out of others     |
+| `springValue.ts`         | `springValue`: a value that follows a target with a spring     |
+| `followValue.ts`         | `followValue`: a value that follows another with a transition  |
+| `animate.ts`             | `animate`: a value, an element or a sequence, and its controls |
+| `animateOptions.ts`      | The options and controls of `animate`, and what checks them    |
+| `animateValue.ts`        | The animation of a value on the frame loop                     |
+| `animateElement.ts`      | The animation of an element through `element.animate`          |
+| `animateTarget.ts`       | Which of the two a target is, and what a server gets           |
+| `animateSequence.ts`     | A sequence: where each segment starts, one set of controls     |
+| `driver.ts`              | The window, reduced-motion and cleanup helpers of the drivers  |
+| `scroller.ts`            | Reading and writing the scroll of the page or a container      |
+| `scrub.ts`               | `scrub`: an animation paused and put where a value says        |
+| `pointerValue.ts`        | `pointerValue`: where the pointer is in a box, 0 to 1          |
+| `scrollVelocityValue.ts` | `scrollVelocityValue`: how fast a scroller moves               |
+| `scrollTo.ts`            | `scrollTo`: a scroll to a target, with easing and controls     |
+| `smoothScroll.ts`        | `smoothScroll`: an optional glide of the wheel                 |
+| `scope.ts`               | `scope`, and the hook that effects and listeners register with |
+| `createEffect.ts`        | `createEffect`: an effect of your own, one write per frame     |
+| `attrEffect.ts`          | `attrEffect`: attributes from values                           |
+| `propEffect.ts`          | `propEffect`: object properties from values                    |
+| `listen.ts`              | `listen` and `noop`: the event helper of the listeners         |
+| `hover.ts`               | `hover`: a pointer enters and leaves, touch ignored            |
+| `press.ts`               | `press`: pointer and key presses, hold, count, cancel          |
+| `inViewElement.ts`       | `inView`: an element enters and leaves the view                |
+| `scrollInfo.ts`          | `scrollInfo`: where a scroller is on both axes, per frame      |
+| `resize.ts`              | `resize`: the window or an element changes size                |
+| `delay.ts`               | `delay`: a function run after a time on the frame loop         |
+| `pipe.ts`                | `pipe`: functions composed left to right                       |
+| `snap.ts`                | `snap`: round to a step or to the nearest point                |
 
 ```mermaid
 flowchart LR

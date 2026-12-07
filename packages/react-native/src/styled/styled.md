@@ -131,6 +131,11 @@ entry leaves with its theme object, and a component has at most 16 for each them
   a component that cannot read a function `style` is never handed one.
 - A function `style` prop is called with the same `{ pressed }` (or the pressed state the props say, when
   no function goes to the platform) and its result comes last.
+- A key `&[data-name]` in a style is a state like these: the part applies while the prop `data-name` is set
+  (anything but `false`, `null` and `undefined`, as `data-name=""` is on the web), and the prop is not
+  forwarded unless `shouldForwardProp` returns true for it. This is how `on('toggle')` (`data-on`) and
+  `on('enter')` (`data-umber-in-view`) of `@umber-style/motion` run here; the names are in `attributes` of
+  the keys, beside `states`, and in the key of the resolved style.
 - Where the styles name a state, `pressed`, `hovered` and `focused` are read from the props and not
   forwarded, unless `shouldForwardProp` returns true for the name; `disabled`, `aria-disabled`,
   `accessibilityState` and `editable` are read and still forwarded.

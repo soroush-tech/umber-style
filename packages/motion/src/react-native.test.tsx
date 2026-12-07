@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import * as native from './react-native'
+
+// The entry takes the animation library and the platform as peers: stand-ins, as for the hooks it exports.
+vi.mock('react-native-reanimated', () => ({}))
+vi.mock('react-native', () => ({}))
+vi.mock('react-native-worklets', () => ({}))
+
+describe('the entry of React Native', () => {
+  it('has the names of motion/react, and the two hooks of scrolling', () => {
+    expect(Object.keys(native).sort()).toEqual([
+      'useAnimate',
+      'useInView',
+      'useMotionValue',
+      'useScrollProgress',
+      'useSpringValue',
+      'useTimelineProgress',
+      'useToggle',
+      'useTransformValue',
+    ])
+  })
+})
+
+describe('useToggle', () => {
+  it('flips, and gives data-on while it is on and none while it is off', () => {
+    const { result } = renderHook(() => native.useToggle())
+    expect(result.current[0]).toBe(false)
+    expect(result.current[2]).toEqual({})
+    act(() => result.current[1]())
+    expect(result.current[0]).toBe(true)
+    expect(result.current[2]).toEqual({ 'data-on': '' })
+    act(() => result.current[1]())
+    expect(result.current[2]).toEqual({})
+  })
+
+  it('starts on when asked to, and keeps one toggle function', () => {
+    const { result, rerender } = renderHook(() => native.useToggle(true))
+    const toggle = result.current[1]
+    expect(result.current[2]).toEqual({ 'data-on': '' })
+    rerender()
+    expect(result.current[1]).toBe(toggle)
+  })
+})

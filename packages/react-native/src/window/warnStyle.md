@@ -35,7 +35,7 @@ flowchart TD
   motionKeyQ -->|"no"| drop["label, condition and state keys and evaluated media: no problem"]
   kind -->|"unheld state"| held["the state, and the events that would keep it"]
   held --> has
-  kind -->|"option names"| opt["names outside theme, remBase, lengthKeys, animated, plugins"]
+  kind -->|"option names"| opt["names outside serverTheme, theme, remBase, lengthKeys, animated, plugins"]
   kind -->|"motion"| motionNode["the text the entry gives, or that a function style starts an animation"]
   motionNode --> has
   val --> has{"a message?"}
@@ -51,7 +51,7 @@ flowchart TD
 
 The set `warned` holds the full text of each message, with the component or sheet entry name in front when
 known (`sheet entry "card": ...`, `css(): ...`). A dropped-key reason is one of: unsupported media part,
-`React Native has no at-rules`, `no custom properties`, `no selectors`, and for a timeline key (`viewTimeline*`, `scrollTimeline*`, `timeline*`) that timelines and triggers run on the web only in this release (until 0.15). An animation or transition key has a
+`React Native has no at-rules`, `no custom properties`, `no selectors`, and for a named-timeline key (`viewTimeline*`, `scrollTimeline*`, `timelineScope`) that named timelines run on the web only, with the hooks that React Native has. `timelineTrigger`, an attribute key (`&[data-on]`) and the `@supports not (timeline-trigger` block of `on('enter')` are not mistakes: React Native runs that trigger from the `native` part of its style. An animation or transition key has a
 message of its own (`MOTION_OFF`): the animated entry is not on, and how to turn it on, with no hint about
 the `web` part, since the key runs on React Native with the entry.
 
@@ -59,7 +59,7 @@ the `web` part, since the key runs on React Native with the entry.
 
 - A message is printed once for each distinct text, for the life of the program.
 - Nothing is printed outside development; `process` may not exist, and then nothing is printed.
-- `label`, a condition key, a known `state()` key and a media query that is evaluated are not mistakes and
+- `label`, a condition key, a known `state()` key, an attribute key and a media query that is evaluated are not mistakes and
   are never warned about. A selector key such as `&:active` still gets `React Native has no selectors`, as
   before the state keys; a `@state` key with an unknown name gets `React Native has no at-rules`.
 - A key that is a media query with an unsupported part is warned about, with the `problem` from

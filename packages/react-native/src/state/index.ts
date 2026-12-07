@@ -1,6 +1,7 @@
 export {
   createNativeThemeKey,
   matchesCondition,
+  readAttributeKey,
   readSchemeName,
   type InteractionState,
   type NativeCondition,

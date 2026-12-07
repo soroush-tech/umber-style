@@ -27,7 +27,9 @@ flowchart TD
   reuse --> key
   m["matchesCondition(key, current, interaction)"] --> st{"readState: a state key?"}
   st -->|"yes"| inter["interaction of that state is true?"]
-  st -->|"no"| rc{"readCondition: a condition key and a current?"}
+  st -->|"no"| at{"readAttributeKey: an attribute key?"}
+  at -->|"yes"| attr["its name is in interaction.attributes?"]
+  at -->|"no"| rc{"readCondition: a condition key and a current?"}
   rc -->|"no"| f["false"]
   rc -->|"yes"| kind{"kind"}
   kind -->|"theme"| cmp["themesById(id) is current.theme?"]
@@ -36,8 +38,11 @@ flowchart TD
 
 ## The data
 
-`InteractionState` is `{ hovered?, pressed?, focused?, disabled? }`, booleans named as the platform names
-them (`Pressable` gives `{ pressed }`); a state that is not given does not hold. `../styled/styled.ts` makes it
+`InteractionState` is `{ hovered?, pressed?, focused?, disabled?, attributes? }`, booleans named as the platform names
+them (`Pressable` gives `{ pressed }`); a state that is not given does not hold. `attributes` lists the data
+attributes that are on (`['data-on']`): an attribute key `&[data-on]` (`readAttributeKey` reads its name; the
+web selector that tests for an attribute) holds when its name is in it. It is how the toggle and enter triggers of
+`@umber-style/motion` apply here, with no new state name in the core. `../styled/styled.ts` makes it
 (`interaction.ts`), `../styled/toNativeStyle.ts` passes it down.
 
 `NativeCondition` is `{ theme: object | undefined, colorScheme: SchemeName | undefined }`: the object given to

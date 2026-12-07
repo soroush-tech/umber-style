@@ -36,7 +36,7 @@ import {
 import { createStyled } from '../styled'
 import { createWrappers } from './createWrappers'
 import type { ServerStyleOptions, StyleOptions, WebStyle } from '../types'
-import { createUseStyleValue } from '../hooks'
+import { createUseCache, createUseStyleValue } from '../hooks'
 
 export type { StyleOptions } from '../types'
 
@@ -121,6 +121,7 @@ export function bindEngine<T extends object>(
     useStyle,
     withStyle: withStyle as WebStyle<T>['withStyle'],
     useStyleValue: createUseStyleValue(() => engine.cache),
+    useCache: createUseCache(() => engine.cache),
     // The class is made in the cache of the entries: under a cache provider, the entries of `useStyle`
     // are that cache's.
     apply: (...entries) => applyEntries(engine, entries, 'className'),

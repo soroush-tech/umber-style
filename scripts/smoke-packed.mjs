@@ -157,6 +157,7 @@ const CORE_INTERNAL_EXPORTS = [
   'createLazyFunction',
   'createLazyRecord',
   'createLazyStyled',
+  'createLiveText',
   'createLiveValue',
   'createNoSchemeGuard',
   'createNonceAttribute',
@@ -183,6 +184,7 @@ const CORE_INTERNAL_EXPORTS = [
   'getSchemeClass',
   'hashString',
   'insertGlobalSets',
+  'isLivePercent',
   'isMarkedValue',
   'isPlainObject',
   'isSameConfiguration',
@@ -197,6 +199,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readCondition',
   'readEntrySource',
   'readKeyframesSteps',
+  'readLiveReference',
   'readNonceSource',
   'readPageNonce',
   'readSharedState',
@@ -306,6 +309,32 @@ const ENTRIES = {
     'wiggles',
     'wrap',
   ],
+  '@umber-style/motion/react': [
+    'useAnimate',
+    'useInView',
+    'useMotionValue',
+    'useSpringValue',
+    'useToggle',
+    'useTransformValue',
+  ],
+  '@umber-style/motion/vue': [
+    'useAnimate',
+    'useInView',
+    'useMotionValue',
+    'useSpringValue',
+    'useToggle',
+    'useTransformValue',
+  ],
+  '@umber-style/motion/react-native': [
+    'useAnimate',
+    'useInView',
+    'useMotionValue',
+    'useScrollProgress',
+    'useSpringValue',
+    'useTimelineProgress',
+    'useToggle',
+    'useTransformValue',
+  ],
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
@@ -313,6 +342,7 @@ const ENTRIES = {
     'createStyle',
     'styled',
     'ThemeProvider',
+    'useCache',
     'useTheme',
     'withTheme',
     'withStyle',
@@ -356,6 +386,7 @@ const ENTRIES = {
     'state',
     'styled',
     'ThemeProvider',
+    'useCache',
     'useTheme',
     'StyleSheet',
     'Global',
@@ -696,6 +727,7 @@ try {
       'exports.AccessibilityInfo = { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove() {} }) }',
       'exports.Pressable = function Pressable() { return null }',
       'exports.View = function View() { return null }',
+      'exports.useWindowDimensions = () => ({ width: 400, height: 800, scale: 1, fontScale: 1 })',
       '',
     ].join('\n')
   )
@@ -711,6 +743,7 @@ try {
       'export const AccessibilityInfo: { isReduceMotionEnabled(): Promise<boolean>; addEventListener(eventName: "reduceMotionChanged", handler: (isEnabled: boolean) => void): { remove(): void } }',
       'export function Pressable(props: { style?: unknown; children?: unknown }): null',
       'export function View(props: { style?: unknown; children?: unknown }): null',
+      'export function useWindowDimensions(): { width: number; height: number; scale: number; fontScale: number }',
       '',
     ].join('\n')
   )
@@ -752,6 +785,16 @@ try {
       'exports.linear = (...points) => ({ points })',
       'exports.useSharedValue = (initial) => ({ value: initial, _isReanimatedSharedValue: true })',
       'exports.isSharedValue = (value) => value?._isReanimatedSharedValue === true',
+      // What the hooks of motion/react-native call; they are loaded here, not run.
+      'exports.cancelAnimation = () => undefined',
+      'exports.measure = () => null',
+      'exports.useAnimatedReaction = () => undefined',
+      'exports.useAnimatedRef = () => ({ current: null })',
+      'exports.useAnimatedScrollHandler = (handler) => handler',
+      'exports.useDerivedValue = (compute) => ({ value: compute() })',
+      'exports.withDelay = (delay, animation) => animation',
+      'exports.withSpring = (to) => to',
+      'exports.withTiming = (to) => to',
       '',
     ].join('\n')
   )
@@ -765,8 +808,41 @@ try {
       'export function linear(...points: (number | [number, number] | [number, number, number])[]): object',
       'export function useSharedValue<V>(initial: V): { value: V }',
       'export function isSharedValue(value: unknown): boolean',
+      'export interface SharedValue<V = unknown> { value: V; get(): V; set(value: V): void }',
+      'export interface DerivedValue<V = unknown> { readonly value: V; get(): V }',
+      'export interface AnimatedRef<T> { current: T | null }',
+      'export interface MeasuredDimensions { x: number; y: number; width: number; height: number; pageX: number; pageY: number }',
+      'export function cancelAnimation(value: SharedValue<never> | SharedValue<unknown>): void',
+      'export function measure(ref: AnimatedRef<never> | AnimatedRef<unknown>): MeasuredDimensions | null',
+      'export function useAnimatedReaction<P>(prepare: () => P, react: (current: P, previous: P | null) => void): void',
+      'export function useAnimatedRef<T = unknown>(): AnimatedRef<T>',
+      'export function useAnimatedScrollHandler(handler: (event: { contentOffset: { x: number; y: number }; contentSize: { width: number; height: number }; layoutMeasurement: { width: number; height: number } }) => void): (event: unknown) => void',
+      'export function useDerivedValue<V>(compute: () => V): DerivedValue<V>',
+      'export function withDelay<V>(delay: number, animation: V): V',
+      'export function withSpring<V>(to: V, config?: object): V',
+      'export function withTiming<V>(to: V, config?: object, callback?: (isFinished: boolean) => void): V',
       '',
     ].join('\n')
+  )
+  // The stand-in for `react-native-worklets`, the other half of the animation library.
+  const worklets = join(consumer, 'worklets-stub')
+  mkdirSync(worklets)
+  writeFileSync(
+    join(worklets, 'package.json'),
+    JSON.stringify({
+      name: 'react-native-worklets',
+      version: '0.14.1',
+      main: 'index.js',
+      types: 'index.d.ts',
+    })
+  )
+  writeFileSync(
+    join(worklets, 'index.js'),
+    'exports.scheduleOnRN = (callback, ...args) => callback(...args)\n'
+  )
+  writeFileSync(
+    join(worklets, 'index.d.ts'),
+    'export function scheduleOnRN<A extends unknown[]>(callback: (...args: A) => void, ...args: A): void\n'
   )
   writeFileSync(
     join(consumer, 'package.json'),
@@ -781,6 +857,7 @@ try {
           vue: readVersion('vue', 'devDependencies', 'vue'),
           'react-native': 'file:./react-native-stub',
           'react-native-reanimated': 'file:./reanimated-stub',
+          'react-native-worklets': 'file:./worklets-stub',
           next: 'file:./next-stub',
           '@types/react': readVersion('react', 'devDependencies', '@types/react'),
           '@types/node': readVersion('react', 'devDependencies', '@types/node'),

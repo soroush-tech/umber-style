@@ -5,7 +5,12 @@ import {
   readCondition,
   type Condition,
 } from '@umber-style/core/internal'
-import { matchesCondition, type InteractionState, type NativeCondition } from '../state'
+import {
+  matchesCondition,
+  readAttributeKey,
+  type InteractionState,
+  type NativeCondition,
+} from '../state'
 import {
   isMediaKey,
   readMediaQuery,
@@ -44,6 +49,8 @@ export interface StyleKeys {
   queries: string[]
   /** The states its `state()` keys name, each once, in the order they are met: then it depends on what the component is doing. */
   states: StateName[]
+  /** The data attributes its `&[data-on]` keys test, each once, in the order they are met: then it depends on the props of those names. */
+  attributes: string[]
 }
 
 /** The keys of a style that depends on nothing, which the styles with no key share. */
@@ -52,12 +59,14 @@ export const NO_KEYS: StyleKeys = {
   hasScheme: false,
   queries: [],
   states: [],
+  attributes: [],
 }
 
 /** What a key of a part stands for: a media query, a state, or a condition of the providers. */
 type PartKey =
   | { readonly kind: 'media' }
   | { readonly kind: 'state'; readonly name: StateName }
+  | { readonly kind: 'attribute'; readonly name: string }
   | Condition
 
 const MEDIA_PART: PartKey = { kind: 'media' }
@@ -71,8 +80,9 @@ function isNested(value: unknown): value is Record<string, unknown> {
 
 /**
  * Whether the key `name` exists only on the web: a selector, an at-rule, a custom property, `label`, or
- * an `animation*` or `transition*` property (running an animation on React Native is not built yet), or a
- * timeline key (`viewTimelineName`, `scrollTimelineName`, `timelineScope`, `timelineTrigger`), which no release runs yet.
+ * an `animation*` or `transition*` property (without the animated entry), or a timeline key
+ * (`viewTimelineName`, `scrollTimelineName`, `timelineScope`, `timelineTrigger`), which React Native does not run
+ * (`on('enter')` and the scroll and view timelines are run by `@umber-style/motion/react-native`).
  */
 function isWebOnlyKey(name: string): boolean {
   return (
@@ -120,7 +130,7 @@ export function collectKeys(
     }
     const part = readPartKey(key)
     if (part === undefined) continue
-    found ??= { isConditional: false, hasScheme: false, queries: [], states: [] }
+    found ??= { isConditional: false, hasScheme: false, queries: [], states: [], attributes: [] }
     addKey(found, key, part)
     found = collectKeys(value, found)
   }
@@ -131,15 +141,19 @@ export function collectKeys(
 function readPartKey(key: string): PartKey | undefined {
   if (isMediaKey(key)) return MEDIA_PART
   const name = readState(key)
-  return name === undefined ? readCondition(key) : { kind: 'state', name }
+  if (name !== undefined) return { kind: 'state', name }
+  const attribute = readAttributeKey(key)
+  return attribute === undefined ? readCondition(key) : { kind: 'attribute', name: attribute }
 }
 
-/** Adds the key `key` of a part to `found`: a media query or a state once, else that there is a condition, and whether it is a scheme. */
+/** Adds the key `key` of a part to `found`: a media query, a state or an attribute once, else that there is a condition, and whether it is a scheme. */
 function addKey(found: StyleKeys, key: string, part: PartKey): void {
   if (part.kind === 'media') {
     if (!found.queries.includes(key)) found.queries.push(key)
   } else if (part.kind === 'state') {
     if (!found.states.includes(part.name)) found.states.push(part.name)
+  } else if (part.kind === 'attribute') {
+    if (!found.attributes.includes(part.name)) found.attributes.push(part.name)
   } else {
     found.isConditional = true
     found.hasScheme ||= part.kind === 'scheme'

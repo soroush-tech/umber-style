@@ -56,6 +56,7 @@ export function createDefaultStyle() {
     useStyle,
     withStyle: withStyle as ServerStyle<Theme>['withStyle'],
     useStyleValue: forward('useStyleValue'),
+    useCache: forward('useCache'),
     useTheme,
     withTheme: withTheme as ServerStyle<Theme>['withTheme'],
     readTheme: useTheme,

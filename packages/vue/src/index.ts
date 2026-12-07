@@ -15,6 +15,7 @@ export const {
   StyleSheet,
   useStyle,
   useStyleValue,
+  useCache,
   useTheme,
   ThemeProvider,
   ThemeScope,

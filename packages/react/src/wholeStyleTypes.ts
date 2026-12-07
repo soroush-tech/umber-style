@@ -214,6 +214,13 @@ export interface WebStyle<T> extends Omit<Style<T, SheetEntry>, 'ThemeProvider' 
    * value goes straight into a style, `{ left }`, as `${left}` does.
    */
   useStyleValue: StyleValueHook
+  /**
+   * The cache that this style writes into at the component: the cache of the nearest `CacheProvider`
+   * above it, else the cache of the style's engine. For code that builds on the engine and has to write
+   * where the styled components of the same tree write (the hooks of `@umber-style/motion/react`). In the
+   * server components build it is a plain function that returns the engine's cache: there is no context.
+   */
+  useCache(): Cache
   /** The props that apply sheet entries (or class names) to a plain element: a class name. */
   apply(...entries: (SheetEntry | string | null | undefined | false)[]): { className?: string }
   /**

@@ -1,5 +1,5 @@
 import { type AlphaColor, isAlphaColor } from './alpha'
-import { isLiveValue, type LivePercent, type LiveValue } from '../theme'
+import { type AnyLiveValue, isLiveValue } from '../theme'
 import { isMarkedValue, type MarkedValue } from './markedValue'
 import { applyPlugins, type CachePlugin, type ConditionalDeclarations } from './plugins'
 import { REFERENCE, repairValue } from './repairValue'
@@ -211,7 +211,7 @@ function toValue(
 }
 
 /** One item of a property's value: a value, a live value (written as its reference), an `alpha()` result, which is two declarations (the fallback, then the mix) or just the mix, or a value that only plugins read. */
-type DeclaredItem = string | number | AlphaColor | MarkedValue | LiveValue<number | LivePercent>
+type DeclaredItem = string | number | AlphaColor | MarkedValue | AnyLiveValue
 
 /** The declarations of one item: a custom property takes any text, so a fallback would always win there, and is not written. */
 function toItemDeclarations(

@@ -46,8 +46,11 @@ export interface AnimationLibrary {
   readonly isSharedValue: (value: unknown) => boolean
 }
 
-/** The keys of timelines, ranges and triggers, which the web runs and the library does not yet. */
-const WEB_ONLY_KEY = /^animation(?:Timeline|Range|Trigger)/
+/** The keys of timelines and ranges, which the web runs and the library does not. */
+const WEB_ONLY_KEY = /^animation(?:Timeline|Range)/
+
+/** What a timeline or a range is when it names none (`animation()` writes them in every style): nothing is dropped, so nothing is warned about. */
+const NO_TIMELINE: ReadonlySet<string> = new Set(['auto', 'normal'])
 
 /** How many keys and values one styling remembers what they set before it forgets them all. */
 const MAX_READ_KEYS = 1000
@@ -224,9 +227,12 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         value: unknown,
         styleName: string | undefined
       ) => {
+        // The native trigger of `on('enter')`, which React Native runs from the `native` part of that style.
+        if (key === 'animationTrigger') return
+        if (WEB_ONLY_KEY.test(key) && NO_TIMELINE.has(String(value).trim())) return
         if (!(key in HINTS)) {
           const reason = WEB_ONLY_KEY.test(key)
-            ? 'runs on the web only in this release (React Native runs it from 0.15)'
+            ? 'runs on the web only: React Native has scroll() and view() with useTimelineProgress of @umber-style/motion/react-native'
             : 'is not run by the animation library on React Native'
           warnAboutMotion(`"${key}" ${reason}; it is dropped.`, styleName)
           return

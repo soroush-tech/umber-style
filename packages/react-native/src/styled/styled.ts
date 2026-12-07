@@ -137,9 +137,11 @@ export function createStyled<T>(
     // In development, what a write into the frozen argument of a style function is thrown again with.
     const owner = readStyleOwner(settings.name)
 
-    /** Whether the prop `name` reaches the element; with `hasStates` the props that tell a state are the binding's unless `shouldForwardProp` asks for them. */
-    const isForwarded = (name: string, hasStates: boolean): boolean => {
-      if (hasStates && isStateProp(name)) return shouldForward?.(name) === true
+    /** Whether the prop `name` reaches the element; with `hasStates` the props that tell a state, and the data attributes the styles test, are the binding's unless `shouldForwardProp` asks for them. */
+    const isForwarded = (name: string, hasStates: boolean, tested: readonly string[]): boolean => {
+      if (hasStates && (isStateProp(name) || tested.includes(name))) {
+        return shouldForward?.(name) === true
+      }
       const isOwn = name === 'as' || name === 'theme' || name === 'style'
       return !isOwn && (!shouldForward || shouldForward(name))
     }
@@ -156,8 +158,13 @@ export function createStyled<T>(
       )
       const kinds = styles.map((style, index): Kind => {
         if (typeof style === 'function') return 'function'
-        const { isConditional, states: own, queries: ownQueries } = keys[index]
-        if (isConditional || own.length > 0) return 'conditional'
+        const {
+          isConditional,
+          states: own,
+          attributes: ownAttributes,
+          queries: ownQueries,
+        } = keys[index]
+        if (isConditional || own.length > 0 || ownAttributes.length > 0) return 'conditional'
         return ownQueries.length > 0 ? 'window' : 'fixed'
       })
       // The queries of the object styles come first, so that the key of a render starts with theirs.
@@ -165,6 +172,8 @@ export function createStyled<T>(
       const hasScheme = keys.some((found) => found.hasScheme)
       // The states of the object styles; hover and focus among them are kept from the component's events.
       const states = joinItems(keys.map((found) => found.states))
+      // The data attributes the object styles test (`&[data-on]`): their props tell the state, and are not forwarded.
+      const attributes = joinItems(keys.map((found) => found.attributes))
       // Whether the object styles animate: then the component renders the animated form of its component.
       const isAnimated = styles.some((style) => isMovingStyle(style, motion))
       // A component that animates keeps its press too, so that its style is a list and not a function.
@@ -229,7 +238,7 @@ export function createStyled<T>(
         const states = STATE_ORDER.map((name) => (interaction?.[name] === true ? '1' : '0')).join(
           ''
         )
-        const cacheKey = `${index}|${key}|${colorScheme}|${states}`
+        const cacheKey = `${index}|${key}|${colorScheme}|${states}|${interaction?.attributes?.join(',') ?? ''}`
         let resolved = found.get(cacheKey)
         if (resolved === undefined) {
           const style = styles[index] as Record<string, unknown>
@@ -292,9 +301,10 @@ export function createStyled<T>(
         used: readonly StateName[],
         styleOf: (interaction: InteractionState) => NativeStyleObject[],
         held: HeldStates | undefined,
-        isMoving: boolean
+        isMoving: boolean,
+        tested: readonly string[]
       ) => {
-        const base = readInteraction(props, held?.states)
+        const base = readInteraction(props, held?.states, tested)
         const own = props.style
         const build = (interaction: InteractionState, press: PressState) =>
           finishList(
@@ -329,10 +339,11 @@ export function createStyled<T>(
         }
         // The states of the function styles are known once they ran; they come after the others.
         const used = found === undefined ? states : joinItems([states, found.states])
-        const hasStates = used.length > 0
+        const tested = found === undefined ? attributes : joinItems([attributes, found.attributes])
+        const hasStates = used.length > 0 || tested.length > 0
         const forwarded: Record<string, unknown> = {}
         for (const [name, value] of Object.entries(props)) {
-          if (isForwarded(name, hasStates)) forwarded[name] = value
+          if (isForwarded(name, hasStates, tested)) forwarded[name] = value
         }
         const own = (props.as as ElementType | undefined) ?? tag
         // The animated form too for a render whose `style` holds a shared value: per render, not per component.
@@ -350,7 +361,7 @@ export function createStyled<T>(
         }
         const styleOf = (interaction: InteractionState) =>
           resolve(key, condition, results, state, interaction)
-        forwarded.style = createStateStyle(props, used, styleOf, held, isMoving)
+        forwarded.style = createStateStyle(props, used, styleOf, held, isMoving, tested)
         if (held) Object.assign(forwarded, createHeldHandlers(heldNames, props, held))
         return createElement(component, forwarded)
       }

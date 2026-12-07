@@ -5,7 +5,7 @@ Build: client. The server build's entry is `index.server.ts`.
 ## What it does
 
 It is the public entry of `@umber-style/react`. It makes the default style once, exports its members by name
-(`styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useTheme`, `withTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`,
+(`styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useCache`, `useTheme`, `withTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`,
 `ThemeContext`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`,
 `configure`, `getEngine`), makes `Direction` over its `styled` (`./styled/Direction.ts`, with the type `DirectionProps`), and re-exports the math helpers of the core, `defineTheme` (with the types
 `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme

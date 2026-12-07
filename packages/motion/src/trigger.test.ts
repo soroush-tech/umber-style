@@ -133,6 +133,18 @@ describe('on: enter', () => {
     expect(rules[1]).toContain('animation-fill-mode:backwards, both;')
   })
 
+  it('writes what React Native runs in a native part: held and paused until the in-view prop, or no animation until then with repeat', () => {
+    expect((on('enter', effect) as Record<string, unknown>).native).toEqual({
+      animationPlayState: 'paused',
+      animationFillMode: 'backwards',
+      '&[data-umber-in-view]': { animationPlayState: 'running' },
+    })
+    expect((on('enter', effect, { repeat: true }) as Record<string, unknown>).native).toEqual({
+      animationName: 'none',
+      '&[data-umber-in-view]': { animationName: 'fade in' },
+    })
+  })
+
   it('writes no reduced-motion block when the animation has none', () => {
     const rules = compile(on('enter', animation({ keyframes: 'k', duration: 1, reduce: 'none' })))
     expect(rules).toHaveLength(3)

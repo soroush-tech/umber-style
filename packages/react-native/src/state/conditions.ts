@@ -37,11 +37,23 @@ export function readSchemeName(colorScheme: string | undefined): SchemeName | un
  * What a component is doing, for the `state()` keys: each state that holds is `true`; a state that is
  * not given does not hold. The names are the platform's (`Pressable` reports `{ pressed }`).
  */
-export type InteractionState = { readonly [N in StateName]?: boolean }
+export type InteractionState = { readonly [N in StateName]?: boolean } & {
+  /** The names of the data attributes that are on, for the `&[data-on]` keys: the props of those names that are set. */
+  readonly attributes?: readonly string[]
+}
+
+/** An attribute key: `&[data-on]`, the selector of the web that tests for a data attribute. */
+const ATTRIBUTE_KEY = /^&\[(data-[\w-]+)\]$/
+
+/** The name of the data attribute that the key `key` tests (`&[data-on]` is `data-on`); undefined for any other key. */
+export function readAttributeKey(key: string): string | undefined {
+  return ATTRIBUTE_KEY.exec(key)?.[1]
+}
 
 /**
  * Whether the condition key `key` holds: a `when()` or `whenScheme()` key when the nearest theme or color
- * scheme of `current` is the one it names, a `state()` key when its state is `true` in `interaction`.
+ * scheme of `current` is the one it names, a `state()` key when its state is `true` in `interaction`, and
+ * an attribute key (`&[data-on]`) when the prop of that name is on in `interaction`.
  */
 export function matchesCondition(
   key: string,
@@ -50,6 +62,8 @@ export function matchesCondition(
 ): boolean {
   const stateName = readState(key)
   if (stateName !== undefined) return interaction?.[stateName] === true
+  const attribute = readAttributeKey(key)
+  if (attribute !== undefined) return interaction?.attributes?.includes(attribute) === true
   const condition = readCondition(key)
   if (condition === undefined || current === undefined) return false
   if (condition.kind === 'theme') return themesById.get(condition.id) === current.theme

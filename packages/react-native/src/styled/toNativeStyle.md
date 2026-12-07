@@ -12,7 +12,7 @@ components animate.
 
 A style may carry things a native style cannot: selectors, at-rules, custom properties, `animation*` and
 `transition*` keys, the timeline keys (`viewTimelineName`, `scrollTimelineName`, `timelineScope`,
-`timelineTrigger`: dropped with a warning until 0.15), a `web` part, a `native` part, `when()`, `whenScheme()` and `state()` keys, and `@media`
+`timelineTrigger`: dropped, the first three with a warning, the last without one, for `on('enter')` runs on the `native` part of its style), a `web` part, a `native` part, `when()`, `whenScheme()` and `state()` keys, and `@media`
 keys. Every
 place that makes a native style (a styled component, a sheet entry, `css()`) needs the same answer for them,
 so this is the one function that resolves a style. `styled.ts` and `../style/createStyle.ts` call both functions.
@@ -54,8 +54,8 @@ and the reverse.
 
 `NativeSettings` is `{ remBase, name?, motion?, resolvesMarked? }` (`name` only feeds the warnings; `motion` is the `Motion` of
 the `animated` option, `../types.ts`; `resolvesMarked` is true when no configured plugin has `native`). `StyleKeys` is
-`{ isConditional, hasScheme, queries, states }` (`NO_KEYS` is the one value of a style that has none, which `styled.ts` and `../style/createStyle.ts` share): `queries` holds each media key once and `states` each
-state name once, in the order met. `isConditional` stays for `when()` and `whenScheme()` only; a state key
+`{ isConditional, hasScheme, queries, states, attributes }` (`NO_KEYS` is the one value of a style that has none, which `styled.ts` and `../style/createStyle.ts` share): `queries` holds each media key once and `states` each
+state name once, and `attributes` each data attribute that an attribute key (`&[data-on]`) tests, in the order met. An attribute key is a part like a state key: it applies when the prop of that name is on in `interaction.attributes` (`../state/conditions.ts`), and its key is not a mistake to drop. `isConditional` stays for `when()` and `whenScheme()` only; a state key
 does not set it. A
 `collectKeys` result is `undefined` when the style has none and no `into` was given, so a plain style costs
 no object.

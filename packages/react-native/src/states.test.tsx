@@ -3,7 +3,7 @@ import { createElement, useState } from 'react'
 import { Pressable } from 'react-native'
 import { at, state } from '@umber-style/core'
 import { platform } from '../vitest.react-native'
-import { matchesCondition } from './state'
+import { matchesCondition, readAttributeKey, readInteraction } from './state'
 import { createStyle } from './style'
 import { createDefaultStyle } from './style'
 import { collectKeys, toNativeStyle } from './styled'
@@ -92,6 +92,7 @@ describe('toNativeStyle with state keys', () => {
       hasScheme: true,
       queries: [],
       states: ['pressed', 'hovered'],
+      attributes: [],
     })
     expect(collectKeys({ [state('nope' as never)]: { opacity: 1 } })).toBeUndefined()
   })
@@ -524,5 +525,82 @@ describe('a state key in a sheet entry', () => {
       button: { opacity: 1, ...at(state('pressed'), { opacity: 0.7 }) },
     })
     expect(sheet.button).toEqual({ opacity: 1 })
+  })
+})
+
+describe('an attribute key', () => {
+  it('reads the name of the attribute from the key, and from no other key', () => {
+    expect(readAttributeKey('&[data-on]')).toBe('data-on')
+    expect(readAttributeKey('&[data-umber-in-view]')).toBe('data-umber-in-view')
+    expect(readAttributeKey('&[aria-busy]')).toBeUndefined()
+    expect(readAttributeKey('&[data-on="x"]')).toBeUndefined()
+    expect(readAttributeKey('&:hover')).toBeUndefined()
+  })
+
+  it('matches while the attribute is on in what the component is doing, and nothing else', () => {
+    expect(matchesCondition('&[data-on]', undefined, { attributes: ['data-on'] })).toBe(true)
+    expect(matchesCondition('&[data-on]', undefined, { attributes: ['data-other'] })).toBe(false)
+    expect(matchesCondition('&[data-on]', undefined, { pressed: true })).toBe(false)
+    expect(matchesCondition('&[data-on]', undefined)).toBe(false)
+  })
+
+  it('is told by a prop that is set, as data-on="" is on the web, and by none that is not', () => {
+    expect(readInteraction({ 'data-on': '' }, undefined, ['data-on']).attributes).toEqual([
+      'data-on',
+    ])
+    expect(readInteraction({ 'data-on': true }, undefined, ['data-on']).attributes).toEqual([
+      'data-on',
+    ])
+    for (const off of [undefined, null, false]) {
+      expect(readInteraction({ 'data-on': off }, undefined, ['data-on']).attributes).toEqual([])
+    }
+    expect(readInteraction({ 'data-on': '' }).attributes).toEqual([])
+  })
+
+  it('is told by collectKeys, each once, and drops without a warning', () => {
+    const style = { '&[data-on]': { '&[data-on]': {} }, native: { '&[data-off]': { opacity: 1 } } }
+    expect(collectKeys(style)).toEqual({
+      isConditional: false,
+      hasScheme: false,
+      queries: [],
+      states: [],
+      attributes: ['data-on', 'data-off'],
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    warnAboutDroppedKey('&[data-on]', 'Card')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('applies the part of a component that is given the prop, and does not forward the prop', () => {
+    const { styled } = createStyle(theme)
+    const { View, calls } = createStandIn()
+    const Card = styled(View)({
+      opacity: 1,
+      '&[data-on]': { opacity: 0.5 },
+    } as never)
+    render(
+      <>
+        <Card />
+        <Card data-on="" />
+        <Card data-on={false} />
+      </>
+    )
+    expect(calls.map((call) => call.style)).toEqual([
+      [{ opacity: 1 }],
+      [{ opacity: 0.5 }],
+      [{ opacity: 1 }],
+    ])
+    for (const call of calls) expect(call).not.toHaveProperty('data-on')
+  })
+
+  it('forwards the prop that shouldForwardProp asks for, and follows a function style that tests it', () => {
+    const { styled } = createStyle(theme)
+    const { View, calls } = createStandIn()
+    const Card = styled(View, { shouldForwardProp: (prop) => prop === 'data-on' })(() => ({
+      opacity: 1,
+      '&[data-on]': { opacity: 0.5 },
+    }))
+    render(<Card data-on="" />)
+    expect(calls[0]).toEqual({ 'data-on': '', style: [{ opacity: 0.5 }] })
   })
 })

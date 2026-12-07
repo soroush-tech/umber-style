@@ -18,6 +18,7 @@ import { createGlobal } from './Global'
 import { createStyled } from './styled'
 import { createThemeKeys, createThemeProvider, createThemeScope } from './ThemeProvider'
 import type { Style, StyleOptions } from './types'
+import { createUseCache } from './useCache'
 import { createUseStyleValue } from './useStyleValue'
 
 export type { StyleOptions } from './types'
@@ -61,6 +62,7 @@ export function bindEngine<T extends object>(engine: Engine<T>): Style<T> {
     },
     useStyle,
     useStyleValue: createUseStyleValue(() => engine.cache),
+    useCache: createUseCache(() => engine.cache),
     // The class is made in the cache of the entries: under a cache provider, those of `useStyle`.
     apply: (...entries) => applyEntries(engine, entries, 'class'),
     css: ((...args: unknown[]) => createCssEntry(engine.cache, args)) as Style<T>['css'],

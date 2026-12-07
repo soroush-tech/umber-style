@@ -9,6 +9,7 @@ describe('the entry of @umber-style/react', () => {
       'useThemeClass',
       'ThemeContext',
       'useTheme',
+      'useCache',
       'StyleSheet',
       'useStyle',
       'withTheme',

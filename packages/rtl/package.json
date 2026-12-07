@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/rtl",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "The plugin of the UmberStyle default style that writes both directions of a style in one class: each declaration that has a side under :where(:dir(ltr)) as written and under :where(:dir(rtl)) flipped.",
   "keywords": [
     "styling",

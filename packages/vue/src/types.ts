@@ -1,6 +1,7 @@
 import type { Component, ComputedRef, FunctionalComponent, IntrinsicElementAttributes } from 'vue'
 import type {
   BindingOptions,
+  Cache,
   ColorScheme,
   ComponentSelector,
   CssArgument,
@@ -364,6 +365,12 @@ export interface Style<T> {
    */
   useStyleValue(initial: number, unit?: string): StyleValueRef
   useStyleValue(initial: LivePercent): StyleValueRef<LivePercent>
+  /**
+   * The cache this style writes into at the component: the cache of the nearest `CacheProvider` above it,
+   * else the cache of the style's engine. Call it in `setup`. For code that builds on the engine and has to
+   * write where the styled components of the same tree write (the composables of `@umber-style/motion/vue`).
+   */
+  useCache(): Cache
   /** The engine every member writes through. */
   engine: Engine<T>
   /** The cache of the engine: its rules and sheet. */

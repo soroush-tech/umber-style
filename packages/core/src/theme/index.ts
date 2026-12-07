@@ -1,12 +1,16 @@
 export * from './defineTheme'
 export { findPageNonce, readPageNonce } from './documentNonce'
 export {
+  createLiveText,
   createLiveValue,
   declareLiveValue,
+  type AnyLiveValue,
+  isLivePercent,
   isLiveValue,
   type LivePercent,
   type LiveRule,
   type LiveValue,
+  readLiveReference,
   writeLiveValue,
 } from './liveValue'
 export { isPlainObject } from './isPlainObject'

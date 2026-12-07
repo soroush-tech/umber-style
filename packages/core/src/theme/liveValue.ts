@@ -4,6 +4,10 @@ import { createThemeRule } from './theme'
 
 const BRAND = Symbol.for('umber-style.live-value')
 const UNIT_PATTERN = /^(?:%|[a-z]+)$/i
+const TEXT_PREFIX = 'A live value of text'
+// A semicolon, braces, `!`, a backslash, a line break, the start of a comment, and `<`: a server writes
+// the reference into a `<style>` element, which `</style>` would close.
+const FORBIDDEN_PATTERN = /[;{}!<\\\n\r\f]|\/\*/
 const PERCENT_PATTERN = /^(-?(?:\d+(?:\.\d*)?|\.\d+))%$/
 
 /** A percentage written as text: a number and `%`. */
@@ -15,8 +19,8 @@ export type LivePercent = `${number}%`
  * the same whatever the value holds; `get()` returns the number it holds now. Arithmetic on it is a type
  * error: it is not a number.
  */
-export interface LiveValue<V extends number | LivePercent = number> {
-  /** What the value holds now: the number, or, for a value made from a percentage (`'10%'`), the percentage as text. */
+export interface LiveValue<V extends number | string = number> {
+  /** What the value holds now: the number; for a value made from a percentage (`'10%'`) the percentage as text; for a text value the text. */
   get(): V
   /** The reference to the variable, with the first value as its fallback: `var(--<prefix>-value-<id>, 0)`. */
   toString(): string
@@ -29,14 +33,18 @@ interface LiveData {
   readonly unit: string
   /** Whether the value was made from a percentage, so `get()` and the setter read and write it as text. */
   readonly isText: boolean
-  current: number
+  /** The number, or, for a text value (`createLiveText`), the text. */
+  current: number | string
 }
+
+/** A live value of any kind: a number, a percentage as text or CSS text. */
+export type AnyLiveValue = LiveValue<number | string>
 
 /** The one `get` and `toString` that every value shares: making a value makes no function. */
 const LIVE_PROTOTYPE = {
   [BRAND]: true,
-  get(this: LiveData): number | LivePercent {
-    return this.isText ? `${this.current}%` : this.current
+  get(this: LiveData): number | string {
+    return this.isText && typeof this.current === 'number' ? `${this.current}%` : this.current
   },
   toString(this: LiveData): string {
     return this.reference
@@ -44,7 +52,7 @@ const LIVE_PROTOTYPE = {
 }
 
 /** Whether `value` was made by `createLiveValue` (of any copy of the core). */
-export function isLiveValue(value: unknown): value is LiveValue<number | LivePercent> {
+export function isLiveValue(value: unknown): value is AnyLiveValue {
   return typeof value === 'object' && value !== null && BRAND in value
 }
 
@@ -53,6 +61,46 @@ function assertNumber(value: unknown): asserts value is number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new TypeError(`useStyleValue(): a value must be a finite number, got ${String(value)}.`)
   }
+}
+
+/** Whether every quote, parenthesis and bracket of `text` is closed, in order. */
+function hasClosedBrackets(text: string): boolean {
+  const closers: string[] = []
+  let quote = ''
+  for (const char of text) {
+    if (quote !== '') {
+      if (char === quote) quote = ''
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '(') {
+      closers.push(')')
+    } else if (char === '[') {
+      closers.push(']')
+    } else if ((char === ')' || char === ']') && closers.pop() !== char) {
+      return false
+    }
+  }
+  return quote === '' && closers.length === 0
+}
+
+/**
+ * Throws a `TypeError` unless `text` is one declaration value that cannot end its declaration: not empty,
+ * with none of `;`, `{`, `}`, `!`, a backslash, a line break or `/*`, and with its quotes, parentheses
+ * and brackets closed in order. The text goes into class rules (in `var(<name>, <text>)`) and into the
+ * rule of the variable, and what passes this can end neither.
+ */
+function assertDeclarationValue(text: unknown): asserts text is string {
+  if (typeof text !== 'string' || text.trim() === '' || FORBIDDEN_PATTERN.test(text)) {
+    throw new TypeError(`${TEXT_PREFIX} must be one declaration value, got ${String(text)}.`)
+  }
+  if (!hasClosedBrackets(text)) {
+    throw new TypeError(`${TEXT_PREFIX} has quotes or brackets that are not closed, got ${text}.`)
+  }
+}
+
+/** Whether `text` is a percentage as a live value takes it: a number and `%`, such as `'40%'`. */
+export function isLivePercent(text: string): text is LivePercent {
+  return PERCENT_PATTERN.test(text)
 }
 
 /** The number of a percentage given as text, or a `TypeError` for text that is not one. */
@@ -111,27 +159,53 @@ export function createLiveValue(
   return data as unknown as LiveValue
 }
 
+/**
+ * Makes a value of the variable `name` that holds `initial` as CSS text: a colour, a length with its unit,
+ * a list (`10px 20px`). Its reference is `var(<name>, <initial>)`. Throws a `TypeError` for text that is
+ * not one declaration value (see `assertDeclarationValue`).
+ */
+export function createLiveText(name: string, initial: string): LiveValue<string> {
+  assertDeclarationValue(initial)
+  const data: LiveData = Object.create(LIVE_PROTOTYPE)
+  Object.assign(data, {
+    name,
+    reference: `var(${name}, ${initial})`,
+    unit: '',
+    isText: true,
+    current: initial,
+  })
+  return data as unknown as LiveValue<string>
+}
+
+/** The reference of `value` to its variable, `var(<name>, <first value>)`: what a style writes for it, as text. */
+export function readLiveReference(value: AnyLiveValue): string {
+  return (value as unknown as LiveData).reference
+}
+
 /** The name of the variable of `value`. */
-export function readLiveName(value: LiveValue<number | LivePercent>): string {
+export function readLiveName(value: AnyLiveValue): string {
   return (value as unknown as LiveData).name
 }
 
 /** The text that the variable of `value` declares now: its number, then its unit. */
-export function readLiveText(value: LiveValue<number | LivePercent>): string {
+export function readLiveText(value: AnyLiveValue): string {
   const { current, unit } = value as unknown as LiveData
   return `${current}${unit}`
 }
 
 /**
  * Gives `value` the number `next`, and returns the text the variable declares then. A value made from a
- * percentage also takes a percentage as text (`'40%'`); a number keeps its unit. Throws a `TypeError`
- * for a number that is not finite, and for text where the value is a number or the text is not a percentage.
+ * percentage also takes a percentage as text (`'40%'`); a number keeps its unit; a text value takes text
+ * that is one declaration value. Throws a `TypeError` for a number that is not finite, for text where the
+ * value is a number or the text is not a percentage, and for a number or bad text where the value is text.
  */
-export function writeLiveValue(
-  value: LiveValue<number | LivePercent>,
-  next: number | LivePercent
-): string {
+export function writeLiveValue(value: AnyLiveValue, next: number | string): string {
   const data = value as unknown as LiveData
+  if (typeof data.current === 'string') {
+    assertDeclarationValue(next)
+    data.current = next
+    return next
+  }
   const number = typeof next === 'string' && data.isText ? readPercent(next) : next
   assertNumber(number)
   data.current = number
@@ -174,23 +248,20 @@ function findValuesElement(page: Document, prefix: string, nonce: string | undef
  * and parses nothing. Without a document (a server) there is no rule: the fallback of the reference
  * stands for the first value.
  */
-export function declareLiveValue(cache: Cache, value: LiveValue<number | LivePercent>): LiveRule {
+export function declareLiveValue(cache: Cache, value: AnyLiveValue): LiveRule {
   const page = cache.document
   if (page === undefined) return NO_RULE
   const name = readLiveName(value)
   const element = findValuesElement(page, cache.prefix, cache.nonce)
   const sheet = element.sheet as CSSStyleSheet
-  const text = createThemeRule(
-    cache.prefix,
-    cache.hasLayers,
-    ':root',
-    `${name}:${readLiveText(value)};`
-  )
+  // The rule goes in empty and the value is set on it, so that text is never part of the text of a rule.
+  const text = createThemeRule(cache.prefix, cache.hasLayers, ':root', '')
   const outer = sheet.cssRules[sheet.insertRule(text, sheet.cssRules.length)]
   // In a layer the declaration is in the rule inside the layer block.
   const declared = (
     cache.hasLayers ? (outer as CSSGroupingRule).cssRules[0] : outer
   ) as CSSStyleRule
+  declared.style.setProperty(name, readLiveText(value))
   let isRemoved = false
   return {
     set: (next) => declared.style.setProperty(name, next),
