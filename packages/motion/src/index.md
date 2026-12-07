@@ -47,6 +47,9 @@ recorded fixtures (`fixtures/README.md`).
 | `stagger.ts`       | `stagger`: the delay of each child of a list                   |
 | `frame.ts`         | The frame loop: `frame`, `cancelFrame`, `frameData`, `time`    |
 | `styleValue.ts`    | `styleValue`: a number a style reads, changed in place         |
+| `derivedValue.ts`  | `transformValue`, `mapValue`: a value worked out of others     |
+| `springValue.ts`   | `springValue`: a value that follows a target with a spring     |
+| `followValue.ts`   | `followValue`: a value that follows another with a transition  |
 
 ```mermaid
 flowchart LR

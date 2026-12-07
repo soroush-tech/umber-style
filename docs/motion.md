@@ -272,6 +272,38 @@ x.destroy() // removes the rule
 
 `jump(v)` sets the value and stops an animation of it. `on` takes `'change'`, `'animationStart'` and `'animationComplete'` and returns what removes the listener. `getVelocity()` is the speed between the last two frames that changed the value, and 0 once it has been still for 30 ms. A test drives the loop with `startManualClock()`: `advance(ms)` moves its clock and runs the frame that was asked for, and `stop()` gives the page back.
 
+### Values worked out of others
+
+`transformValue(compute, { unit, cache })` is a value that holds what `compute` returns. It finds the values `compute` reads with `get()`, and works it out again, once per frame in the `update` step, after any of them has changed (several changes in one frame are one run, and a chain of derived values settles in one frame). Which values it reads is found on each run, so a branch that reads a value only sometimes is followed. `mapValue(source, inRange, outRange, { clamp, ease, unit, cache })` is `interpolate` over a value. Both write their own variable, like `styleValue`, and `destroy()` also stops listening to their inputs.
+
+```ts
+const scroll = styleValue(0, { cache })
+const width = styleValue(200, { cache })
+const half = transformValue(() => (scroll.get() + width.get()) / 2, { unit: 'px', cache })
+const opacity = mapValue(scroll, [0, 300], [1, 0], { cache }) // clamped to 0..1 by default
+scroll.set(150) // half and opacity are worked out once, in the next frame
+half.destroy() // also stops listening to scroll and width
+```
+
+`springValue(source, { stiffness, damping, mass, restDelta, restSpeed, unit, cache })` follows a target with a spring, frame by frame. `source` is a value (the spring follows it) or a number (the first target; `set(target)` on the result moves it). The motion is the damped oscillator in closed form, so it is the same whatever the length of a frame. A target that changes in flight keeps the position and the speed the value has, so the motion bends and does not restart. It comes to rest exactly on the target when it is within `restDelta` of it and slower than `restSpeed` (both 0.01 by default), and tells `animationStart` and `animationComplete`; `isAnimating()` and `jump()` work as for any value.
+
+```ts
+const target = styleValue(0, { cache })
+const x = springValue(target, { stiffness: 170, damping: 26, mass: 1, cache })
+target.set(100) // x moves towards 100 on the frames that follow
+target.set(40) // a target that changes in flight keeps the position and the speed
+const pointer = springValue(0, { stiffness: 300, damping: 30, mass: 1, cache })
+pointer.set(80) // made from a number, set(target) retargets it
+```
+
+`followValue(source, { duration, easing, unit, cache })` follows a value with a transition: each change of `source` makes it travel from where it is to the new number in `duration` milliseconds along `easing` (any easing of this package, as a description or CSS text; a spring overshoots). A change in flight starts a new transition from the number it shows.
+
+```ts
+const target = styleValue(0, { cache })
+const eased = followValue(target, { duration: 300, easing: 'ease-out', cache })
+target.set(100) // eased travels to 100 in 300 ms
+```
+
 ## Reduced motion
 
 `reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
@@ -425,6 +457,8 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                   | The timing model and the mixing of values, for JavaScript                             |
 | `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                   | The shared frame loop, its timestamps and the manual clock for tests                  |
 | `styleValue`                                                                      | A number a style reads through a CSS variable, changed in place                       |
+| `transformValue`, `mapValue`                                                      | A value worked out of other values, once per frame                                    |
+| `springValue`, `followValue`                                                      | A value that follows a target with a spring or a transition                           |
 
 <!-- readme:motion-api end -->
 
@@ -445,8 +479,10 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - `progressAt` does not drive a scroll or view timeline: it needs the geometry of a scroller, which this package does not have. The caller converts a clock to a local time.
 - `on()` takes properties with a single value; a nested block in `values` is not a transition.
 - `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
-- `styleValue` was checked in a DOM that parses style sheets (jsdom), not in a real browser. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
-- The frame loop drives nothing by itself yet: `styleValue` and the frame functions are the base that springs and `animate` use.
+- `styleValue` was checked in a DOM that parses style sheets (jsdom) and in Chromium (`packages/motion/src/styleValue.browser.test.ts`); other browsers were not run. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
+- `mapValue` holds numbers: its outputs are numbers, written with a `unit`. A colour or a length with its unit as output is not held, because a live value holds a number; `interpolate` still computes them for you to use elsewhere.
+- `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
+- The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 
 <!-- readme:motion-limits end -->

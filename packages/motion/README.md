@@ -134,6 +134,8 @@ From the passing test [`motion.timeline.test.ts`](https://github.com/soroush-tec
 | `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                   | The timing model and the mixing of values, for JavaScript                             |
 | `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                   | The shared frame loop, its timestamps and the manual clock for tests                  |
 | `styleValue`                                                                      | A number a style reads through a CSS variable, changed in place                       |
+| `transformValue`, `mapValue`                                                      | A value worked out of other values, once per frame                                    |
+| `springValue`, `followValue`                                                      | A value that follows a target with a spring or a transition                           |
 
 <!-- gen:readme end -->
 
@@ -154,8 +156,10 @@ From the passing test [`motion.timeline.test.ts`](https://github.com/soroush-tec
 - `progressAt` does not drive a scroll or view timeline: it needs the geometry of a scroller, which this package does not have. The caller converts a clock to a local time.
 - `on()` takes properties with a single value; a nested block in `values` is not a transition.
 - `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
-- `styleValue` was checked in a DOM that parses style sheets (jsdom), not in a real browser. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
-- The frame loop drives nothing by itself yet: `styleValue` and the frame functions are the base that springs and `animate` use.
+- `styleValue` was checked in a DOM that parses style sheets (jsdom) and in Chromium (`packages/motion/src/styleValue.browser.test.ts`); other browsers were not run. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
+- `mapValue` holds numbers: its outputs are numbers, written with a `unit`. A colour or a length with its unit as output is not held, because a live value holds a number; `interpolate` still computes them for you to use elsewhere.
+- `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
+- The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 
 <!-- gen:readme end -->

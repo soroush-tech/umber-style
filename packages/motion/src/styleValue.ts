@@ -60,13 +60,31 @@ const controls = new WeakMap<object, StyleValueControl>()
 
 let counter = 0
 
+/** The values that `get()` is reading for a tracked computation, or undefined when none runs. */
+let tracked: Set<object> | undefined
+
+/**
+ * Runs `compute` and returns what it returned with every value whose `get()` it called. A computation
+ * inside it is tracked on its own, and what it read is not counted for the one around it.
+ */
+export function trackStyleValueReads<T>(compute: () => T): { result: T; reads: Set<object> } {
+  const outer = tracked
+  const reads = new Set<object>()
+  tracked = reads
+  try {
+    return { result: compute(), reads }
+  } finally {
+    tracked = outer
+  }
+}
+
 /** The control of `value` that an animation uses, or undefined for what `styleValue` did not make. */
 export function readStyleValueControl(value: object): StyleValueControl | undefined {
   return controls.get(value)
 }
 
 /** The number of what a value holds or writes: a number as it is, a percentage without its `%`. */
-function readNumber(held: number | string): number {
+export function readNumber(held: number | string): number {
   return Number.parseFloat(String(held))
 }
 
@@ -105,21 +123,22 @@ export function styleValue(
   const name = `--${cache?.prefix ?? DEFAULT_PREFIX}-value-m${counter.toString(36)}`
   const live = createLiveValue(name, initial, options.unit)
   const rule = cache === undefined ? undefined : declareLiveValue(cache, live)
+  const readLive = live.get.bind(live)
   const listeners = new Map<StyleValueEvent, Set<(value: number | LivePercent) => void>>()
   let isDestroyed = false
   let stopAnimation: (() => void) | undefined
   let changedAt: number | undefined
-  let previousValue = readNumber(live.get())
+  let previousValue = readNumber(readLive())
   let previousAt: number | undefined
   let velocity = 0
 
   const emit = (event: StyleValueEvent) => {
-    for (const listener of [...(listeners.get(event) ?? [])]) listener(live.get())
+    for (const listener of [...(listeners.get(event) ?? [])]) listener(readLive())
   }
 
   const set = (next: number | LivePercent) => {
     if (isDestroyed) return
-    const before = readNumber(live.get())
+    const before = readNumber(readLive())
     const text = writeLiveValue(live, next)
     const after = readNumber(text)
     if (after === before) return
@@ -156,6 +175,10 @@ export function styleValue(
   })
 
   return Object.assign(live, {
+    get() {
+      tracked?.add(live)
+      return readLive()
+    },
     set,
     jump(next: number | LivePercent) {
       if (isDestroyed) return

@@ -4,7 +4,7 @@
 
 `styleValue(initial, options)` is the framework-free twin of `useStyleValue` of the React and Vue
 bindings: a number that a style reads through a CSS variable, and that JavaScript changes without
-rendering anything. It is the target that the animation of later tasks writes to (springs, `animate`).
+rendering anything. It is the target that the animation of later tasks writes to (`springValue`, `followValue`, `animate`).
 
 ## The model
 
@@ -38,6 +38,10 @@ rendering anything. It is the target that the animation of later tasks writes to
   gives the later tasks `start(stop)` and `complete()`: `start` stops the animation that was running,
   keeps `stop` and fires `animationStart`; `complete` fires `animationComplete` unless the animation was
   stopped. `isAnimating()` is whether a stopper is held. The control is not in the entry of the package.
+- **A read can be tracked.** `get()` adds the value to the set of a tracked run, when one is going
+  (`trackStyleValueReads`, internal): how `transformValue` finds what its function reads. Reads inside this
+  file (`set`, the listeners) go around it, so they are never dependencies. `readNumber` (the number of
+  a held value) is exported for the derived values, and is not in the entry.
 - **`jump(v)`** stops the animation (calls its `stop`, no `animationComplete`: it was cut, not finished)
   and sets the value. `set` does not stop an animation, because an animation moves the value by `set`.
 - **`destroy()`** stops the animation, removes the rule and the listeners. After it `set`, `jump` and

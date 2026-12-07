@@ -85,6 +85,12 @@ export {
 export type { ReduceMotion } from './reduce'
 export { stagger } from './stagger'
 export type { StaggerDelay, StaggerFrom, StaggerOptions } from './stagger'
+export { followValue } from './followValue'
+export type { FollowValueOptions } from './followValue'
+export { mapValue, transformValue } from './derivedValue'
+export type { AnyStyleValue, MapValueOptions } from './derivedValue'
+export { springValue } from './springValue'
+export type { SpringValueOptions } from './springValue'
 export { styleValue } from './styleValue'
 export type {
   StyleValue,
