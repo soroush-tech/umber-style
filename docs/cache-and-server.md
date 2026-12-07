@@ -497,14 +497,29 @@ and `styleTags` is one element for each chunk that has CSS:
 
 The class `unused` and the variable `--app-palette-accent` are in neither: no element of the page has that class.
 
+### A theme that no element has
+
+The three functions that read the HTML take a second argument, `{ themes }`: the theme classes that no element of the HTML has, such as the one on `<html>` or a theme the page offers for switching. A value is a whole `themeClass(...)` result or its first class, as in `extractPageStyles` (see [The root theme and switching](root-theme.md)). The global chunk then holds the rule of that class, trimmed to the variables the page uses, and its id is among the ids of the chunk. From `createInstance.test.ts`:
+
+```ts
+const dark = engine.themeClass(theme, 'dark')
+const { extractCriticalToChunks, extractCritical, renderStylesToString } = createInstance(cache)
+const [global] = extractCriticalToChunks(html, { themes: [dark] }).styles
+// global.ids: [themeId, darkId, 'app-global-...']; global.css has .<darkId>{--app-palette-primary:#0000ff;color-scheme:dark;}
+extractCritical(html, { themes: [dark] })
+renderStylesToString(html, { themes: [dark] })
+```
+
+Without `themes`, or with an empty list, the output is the same as without the argument.
+
 <!-- readme:server-api start -->
 
-| Function                               | Returns                                                                                                                                                                                                                                               |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extractCriticalToChunks(html)`        | `{ html, styles }`: the chunk `<key>-global` (the layer order, the `@property` and `@keyframes` rules, the theme classes and the global rules; its ids are the theme classes and the global ids), then `<key>` (the rules of the classes of the page) |
-| `constructStyleTagsFromChunks(chunks)` | One `<style data-umber="<chunk key> <ids>">` for each chunk that has CSS, in order, as text, with ` nonce="..."` (escaped) when the cache has a nonce. A page with no class of the engine gets the global element only                                |
-| `extractCritical(html)`                | `{ html, css, ids }`: the chunks joined, in the same order                                                                                                                                                                                            |
-| `renderStylesToString(html)`           | `html` with the elements of its chunks right after its `<head>` when it has one, else at its start                                                                                                                                                    |
+| Function                                  | Returns                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extractCriticalToChunks(html, options?)` | `{ html, styles }`: the chunk `<key>-global` (the layer order, the `@property` and `@keyframes` rules, the theme classes and the global rules; its ids are the theme classes and the global ids), then `<key>` (the rules of the classes of the page) |
+| `constructStyleTagsFromChunks(chunks)`    | One `<style data-umber="<chunk key> <ids>">` for each chunk that has CSS, in order, as text, with ` nonce="..."` (escaped) when the cache has a nonce. A page with no class of the engine gets the global element only                                |
+| `extractCritical(html, options?)`         | `{ html, css, ids }`: the chunks joined, in the same order                                                                                                                                                                                            |
+| `renderStylesToString(html, options?)`    | `html` with the elements of its chunks right after its `<head>` when it has one, else at its start. `options` is `{ themes }`, the theme classes no element of the HTML has                                                                           |
 
 <!-- readme:server-api end -->
 

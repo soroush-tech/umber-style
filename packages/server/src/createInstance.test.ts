@@ -116,4 +116,32 @@ describe('createInstance', () => {
       `.${second.box}{`
     )
   })
+
+  it('adds the theme classes it is given, trimmed to the variables in use, and gives the same output without them', () => {
+    const { cache, engine, themeId, html } = setup()
+    const dark = engine.themeClass(theme, 'dark')
+    const darkId = dark.split(' ')[0]
+    const instance = createInstance(cache)
+    const plain = instance.extractCriticalToChunks(html)
+    expect(instance.extractCriticalToChunks(html, {})).toEqual(plain)
+    expect(instance.extractCriticalToChunks(html, { themes: [] })).toEqual(plain)
+    expect(plain.styles[0].css).not.toContain(darkId)
+
+    const [whole, first] = [dark, darkId].map((value) =>
+      instance.extractCriticalToChunks(html, { themes: [value] })
+    )
+    expect(first).toEqual(whole)
+    const [global, classes] = whole.styles
+    expect(global.ids).toEqual([themeId, darkId, expect.stringMatching(/^app-global-\w+$/)])
+    expect(global.css).toContain(`.${darkId}{--app-palette-primary:#0000ff;color-scheme:dark;}`)
+    expect(global.css).not.toContain('--app-palette-accent')
+    expect(classes).toEqual(plain.styles[1])
+
+    const critical = instance.extractCritical(html, { themes: [dark] })
+    expect(critical.ids).toContain(darkId)
+    expect(critical.css).toBe(global.css + classes.css)
+    expect(instance.renderStylesToString(html, { themes: [dark] })).toBe(
+      instance.constructStyleTagsFromChunks(whole) + html
+    )
+  })
 })
