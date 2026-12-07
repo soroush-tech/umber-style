@@ -1,10 +1,12 @@
 // The helpers the bindings share, not for apps: this entry makes no promise of stability between releases.
 export {
+  createLiveText,
   createLiveValue,
   createThemeClass,
   createThemeId,
   createThemeRule,
   declareLiveValue,
+  isLivePercent,
   type LiveRule,
   readPageNonce,
   ROOT_SELECTOR,

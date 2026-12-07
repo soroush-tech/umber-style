@@ -1,5 +1,6 @@
 import { createCache, createLazyEngine } from '@umber-style/core'
 import { startManualClock, type ManualClock } from './frame'
+import { mapValue } from './derivedValue'
 import { springValue } from './springValue'
 import { styleValue } from './styleValue'
 
@@ -33,6 +34,37 @@ describe('a style value in a real browser', () => {
     expect(element.hasAttribute('style')).toBe(false)
     expect(element.className).toBe(className)
     expect(document.querySelectorAll('[style]')).toHaveLength(0)
+  })
+
+  it('changes the computed colour when a text value is set, with no style attribute', () => {
+    const prefix = nextPrefix()
+    const cache = createCache({ prefix })
+    const tint = styleValue('rgb(0, 0, 0)', { cache })
+    const engine = createLazyEngine({ cache })
+    const element = document.createElement('div')
+    element.className = engine.css({ width: 10, height: 10, color: tint })
+    document.body.appendChild(element)
+    expect(getComputedStyle(element).color).toBe('rgb(0, 0, 0)')
+    tint.set('rgb(255, 0, 0)')
+    expect(getComputedStyle(element).color).toBe('rgb(255, 0, 0)')
+    expect(element.hasAttribute('style')).toBe(false)
+    expect(document.querySelectorAll('[style]')).toHaveLength(0)
+  })
+
+  it('follows a map of a number onto colours', () => {
+    const prefix = nextPrefix()
+    const cache = createCache({ prefix })
+    const scroll = styleValue(0, { cache })
+    const tint = mapValue(scroll, [0, 100], ['#000', '#fff'], { cache })
+    const engine = createLazyEngine({ cache })
+    const element = document.createElement('div')
+    element.className = engine.css({ width: 10, height: 10, backgroundColor: tint })
+    document.body.appendChild(element)
+    expect(getComputedStyle(element).backgroundColor).toBe('rgb(0, 0, 0)')
+    scroll.set(100)
+    clock.advance(16)
+    expect(getComputedStyle(element).backgroundColor).toBe('rgb(255, 255, 255)')
+    expect(element.hasAttribute('style')).toBe(false)
   })
 
   it('moves a spring retargeted in flight without a jump, and settles on the target', () => {

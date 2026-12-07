@@ -131,6 +131,44 @@ describe('transformValue', () => {
   })
 })
 
+describe('transformValue of text', () => {
+  it('holds the text that compute returns and works it out again after an input changes', () => {
+    const cache = nextCache()
+    const across = styleValue(10, { cache })
+    const down = styleValue(20, { cache })
+    const offset = transformValue(() => `${across.get()}px ${down.get()}px`, { cache })
+    expect(offset.get()).toBe('10px 20px')
+    across.set(30)
+    clock.advance(16)
+    expect(offset.get()).toBe('30px 20px')
+    expect(offset.getVelocity()).toBe(0)
+    offset.destroy()
+  })
+
+  it('reads a value of text, and listens to it', () => {
+    const cache = nextCache()
+    const base = styleValue('#000', { cache })
+    const copy = transformValue(() => base.get() as string, { cache })
+    base.set('#fff')
+    clock.advance(16)
+    expect(copy.get()).toBe('#fff')
+  })
+
+  it('is a TypeError when a later result is of the other kind, in the frame that works it out', () => {
+    const cache = nextCache()
+    const flag = styleValue(0, { cache })
+    const toText = transformValue(() => (flag.get() === 0 ? 1 : ('red' as unknown as number)), {
+      cache,
+    })
+    const toNumber = transformValue(() => (flag.get() === 0 ? 'red' : (1 as unknown as string)), {
+      cache,
+    })
+    flag.set(1)
+    expect(() => clock.advance(16)).toThrow(TypeError)
+    expect([toText.get(), toNumber.get()]).toEqual([1, 'red'])
+  })
+})
+
 describe('mapValue', () => {
   it('maps a value through the ranges, clamped by default', () => {
     const cache = nextCache()
@@ -160,6 +198,22 @@ describe('mapValue', () => {
     expect(eased.get()).toBe(25)
   })
 
+  it('maps to text: colours mix, lengths keep their unit', () => {
+    const cache = nextCache()
+    const scroll = styleValue(0, { cache })
+    const colour = mapValue(scroll, [0, 100], ['#000', '#fff'], { cache })
+    const length = mapValue(scroll, [0, 100], ['0rem', '4rem'], { cache, ease: (t) => t })
+    expect([colour.get(), length.get()]).toEqual(['rgb(0, 0, 0)', '0rem'])
+    scroll.set(100)
+    clock.advance(16)
+    expect([colour.get(), length.get()]).toEqual(['rgb(255, 255, 255)', '4rem'])
+    scroll.set(50)
+    clock.advance(16)
+    expect(length.get()).toBe('2rem')
+    expect(colour.get()).toBe('rgb(99, 99, 99)')
+    expect(() => mapValue(scroll, [0, 100], ['1px', '2rem'], { cache })).toThrow(TypeError)
+  })
+
   it('throws a RangeError for ranges that do not pair up', () => {
     const cache = nextCache()
     expect(() => mapValue(styleValue(0, { cache }), [0, 1, 2], [0, 1], { cache })).toThrow(
@@ -182,5 +236,21 @@ describe('the example of docs/motion.md', () => {
     clock.advance(16)
     expect(opacity.get()).toBe(0.5)
     expect(half.get()).toBe(100)
+  })
+
+  it('maps a value onto colours and works out text', () => {
+    const cache = nextCache()
+    const scroll = styleValue(0, { cache })
+    const across = styleValue(10, { cache })
+    // region: text-value
+    const tint = mapValue(scroll, [0, 300], ['#000', '#fff'], { cache }) // a colour, mixed in Oklab
+    const gap = transformValue(() => `${across.get()}px ${scroll.get()}px`, { cache })
+    const line = styleValue('2rem', { cache }) // text is a value too: set('3rem')
+    // endregion: text-value
+    scroll.set(300)
+    clock.advance(16)
+    expect(tint.get()).toBe('rgb(255, 255, 255)')
+    expect(gap.get()).toBe('10px 300px')
+    expect(line.get()).toBe('2rem')
   })
 })

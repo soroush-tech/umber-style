@@ -28,10 +28,15 @@ never changes.
   has run would drop the request.
 - **The first value is computed at once**, so the value exists with a number (and a server, with no
   frames, shows it). Where there are no frames nothing recomputes.
-- **`mapValue` holds numbers.** A live value of the core holds a number with a unit (`px`, `%`), not text,
-  so the outputs of `mapValue` are numbers, written with `options.unit`. A colour or a length with its
-  unit as output is not held: `interpolate` can compute it, but there is no variable to write it to
-  without a change in the core's live value. A percentage source is read as its number.
+- **`mapValue` holds numbers or text.** Number outputs give a value of a number, written with `options.unit`;
+  text outputs (colours, lengths with their unit, lists) give a value of text, mixed by `interpolate`. A text
+  value takes no `unit`: the text carries its own. A percentage source is read as its number; a text
+  value is not a source (it has no number).
+- **The result decides the kind of `transformValue`.** The first result is given to `styleValue`: a number
+  makes a value of a number, text (not a percentage) a value of text. The kind is then fixed: a later
+  result of the other kind is a `TypeError` from the value's `set`, thrown in the `update` step that
+  works it out. Rejected: letting the kind change, because the unit and the rule of the variable are
+  fixed when the value is made. A text result must be one declaration value (the core checks it).
 - **`destroy()`** removes the listeners on the inputs, takes a waiting run out of the loop and destroys
   the value.
 

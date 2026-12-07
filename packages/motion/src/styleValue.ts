@@ -1,8 +1,10 @@
 import type { Cache, LivePercent, LiveValue } from '@umber-style/core'
 import {
+  createLiveText,
   createLiveValue,
   declareLiveValue,
   findCache,
+  isLivePercent,
   writeLiveValue,
 } from '@umber-style/core/internal'
 import { time } from './frame'
@@ -16,7 +18,7 @@ export const MAX_VELOCITY_AGE = 30
 /** What a value tells: that it changed, that an animation of it started, or that one completed. */
 export type StyleValueEvent = 'change' | 'animationStart' | 'animationComplete'
 
-/** The cache of the value and nothing else: a percentage carries its unit, so it takes no `unit`. */
+/** The cache of the value and nothing else: a percentage or text carries its unit, so it takes no `unit`. */
 export interface StyleValueCacheOption {
   /** The cache whose sheet holds the rule of the value. Default: the cache of the engine's prefix (`css`) in the document. */
   readonly cache?: Cache
@@ -28,16 +30,26 @@ export interface StyleValueOptions extends StyleValueCacheOption {
   readonly unit?: string
 }
 
+/** What a value takes: a number or a percentage as text for a value of a number, text only for a value of text. */
+export type StyleValueInput<V extends number | string> = V extends LivePercent
+  ? V | number
+  : V extends string
+    ? V
+    : V | number
+
 /**
  * A value that a style reads through a CSS variable and that JavaScript changes in place: a `LiveValue`
  * (in a style it is the reference to its variable, so the class never changes) with the members to
  * change it, watch it and read how fast it moves. It never writes a `style` attribute.
  */
-export interface StyleValue<V extends number | LivePercent = number> extends LiveValue<V> {
-  /** Gives the value `next` (a number, or text such as `'40%'` for a percentage), by changing the declaration in its rule. */
-  set(next: V | number): void
+export interface StyleValue<V extends number | string = number> extends LiveValue<V> {
+  /**
+   * Gives the value `next` (a number, or text such as `'40%'` for a percentage, or CSS text for a text
+   * value: a number is a `TypeError` there), by changing the declaration in its rule.
+   */
+  set(next: StyleValueInput<V>): void
   /** Sets the value and stops the animation of it, if there is one. The stopped animation does not complete. */
-  jump(next: V | number): void
+  jump(next: StyleValueInput<V>): void
   /** Calls `listener` with the value on each event of the kind; returns what stops it. */
   on(event: StyleValueEvent, listener: (value: V) => void): () => void
   /** How fast the value moves, in units per second: 0 when it did not change in the last 30 ms. */
@@ -106,25 +118,31 @@ function findValueCache(given: Cache | undefined): Cache | undefined {
  * prefix is the one of `options.cache`, else of the engine's cache of the document, which a browser must
  * have: without one it is a `TypeError` that says how to pass it. With no document (a server) nothing is
  * declared and the reference falls back to `initial`. A percentage as text (`'40%'`) is the number with
- * the unit `%`, and `get()` returns text then. Throws a `TypeError` for a number that is not finite and a
- * unit that is not `%` or letters.
+ * the unit `%`, and `get()` returns text then. Any other text is a text value: a colour, a length with its
+ * unit, a list (`'10px 20px'`); `get()` returns the text, `set` takes text only, `getVelocity()` is 0, and
+ * the text must be one declaration value (a `TypeError` for one that is not: see the core's live value).
+ * Throws a `TypeError` for a number that is not finite and a unit that is not `%` or letters.
  */
 export function styleValue(initial: number, options?: StyleValueOptions): StyleValue
 export function styleValue(
   initial: LivePercent,
   options?: StyleValueCacheOption
 ): StyleValue<LivePercent>
+export function styleValue(initial: string, options?: StyleValueCacheOption): StyleValue<string>
 export function styleValue(
-  initial: number | LivePercent,
+  initial: number | string,
   options: StyleValueOptions = {}
-): StyleValue<number | LivePercent> {
+): StyleValue<number | string> {
+  const isTextual = typeof initial === 'string' && !isLivePercent(initial)
   const cache = findValueCache(options.cache)
   counter++
   const name = `--${cache?.prefix ?? DEFAULT_PREFIX}-value-m${counter.toString(36)}`
-  const live = createLiveValue(name, initial, options.unit)
+  const live = isTextual
+    ? createLiveText(name, initial)
+    : createLiveValue(name, initial as number, options.unit)
   const rule = cache === undefined ? undefined : declareLiveValue(cache, live)
   const readLive = live.get.bind(live)
-  const listeners = new Map<StyleValueEvent, Set<(value: number | LivePercent) => void>>()
+  const listeners = new Map<StyleValueEvent, Set<(value: number | string) => void>>()
   let isDestroyed = false
   let stopAnimation: (() => void) | undefined
   let changedAt: number | undefined
@@ -136,8 +154,16 @@ export function styleValue(
     for (const listener of [...(listeners.get(event) ?? [])]) listener(readLive())
   }
 
-  const set = (next: number | LivePercent) => {
+  const set = (next: number | string) => {
     if (isDestroyed) return
+    if (isTextual) {
+      const held = readLive()
+      const written = writeLiveValue(live, next)
+      if (written === held) return
+      rule?.set(written)
+      emit('change')
+      return
+    }
     const before = readNumber(readLive())
     const text = writeLiveValue(live, next)
     const after = readNumber(text)
@@ -180,12 +206,12 @@ export function styleValue(
       return readLive()
     },
     set,
-    jump(next: number | LivePercent) {
+    jump(next: number | string) {
       if (isDestroyed) return
       stop()
       set(next)
     },
-    on(event: StyleValueEvent, listener: (value: number | LivePercent) => void) {
+    on(event: StyleValueEvent, listener: (value: number | string) => void) {
       if (isDestroyed) return () => undefined
       const forEvent = listeners.get(event) ?? new Set()
       forEvent.add(listener)
@@ -206,5 +232,5 @@ export function styleValue(
       rule?.remove()
       listeners.clear()
     },
-  }) as StyleValue<number | LivePercent>
+  }) as StyleValue<number | string>
 }

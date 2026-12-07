@@ -1,9 +1,9 @@
 import { isAlphaColor } from './alpha'
 import { readStandIn } from './standIn'
-import { isLiveValue, type LivePercent, type LiveValue } from '../theme'
+import { type AnyLiveValue, isLiveValue } from '../theme'
 
-/** A value of `useStyleValue` as an operand: it holds a number or a percentage. */
-type Live = LiveValue<number | LivePercent>
+/** A live value as an operand: it holds a number, a percentage or CSS text. */
+type Live = AnyLiveValue
 
 /** A value of arithmetic on tokens: a CSS value (a reference such as `var(--space-2)`, a length) or a number. */
 export type Operand = string | number

@@ -285,6 +285,14 @@ scroll.set(150) // half and opacity are worked out once, in the next frame
 half.destroy() // also stops listening to scroll and width
 ```
 
+A value can also hold CSS text: a colour, a length with its unit, a list. `styleValue('2rem')` (any text that is not a percentage) is a value of text: `get()` gives the text, `set(text)` writes it, `getVelocity()` is 0 and the events work. `mapValue(source, inRange, outRange)` takes text outputs and mixes them as `interpolate` does (colours in Oklab, lengths and lists number by number), and `transformValue` makes a value of text when `compute` returns text. The kind of the first result is the kind of the value: a later result of the other kind is a `TypeError`. The text goes into a class rule and into the rule of the variable, so it must be one declaration value: a `TypeError` for `;`, `{`, `}`, `!`, `<`, a backslash, a line break, `/*`, an empty text, and quotes, parentheses or brackets that are not closed.
+
+```ts
+const tint = mapValue(scroll, [0, 300], ['#000', '#fff'], { cache }) // a colour, mixed in Oklab
+const gap = transformValue(() => `${across.get()}px ${scroll.get()}px`, { cache })
+const line = styleValue('2rem', { cache }) // text is a value too: set('3rem')
+```
+
 `springValue(source, { stiffness, damping, mass, restDelta, restSpeed, unit, cache })` follows a target with a spring, frame by frame. `source` is a value (the spring follows it) or a number (the first target; `set(target)` on the result moves it). The motion is the damped oscillator in closed form, so it is the same whatever the length of a frame. A target that changes in flight keeps the position and the speed the value has, so the motion bends and does not restart. It comes to rest exactly on the target when it is within `restDelta` of it and slower than `restSpeed` (both 0.01 by default), and tells `animationStart` and `animationComplete`; `isAnimating()` and `jump()` work as for any value.
 
 ```ts
@@ -480,7 +488,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - `on()` takes properties with a single value; a nested block in `values` is not a transition.
 - `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
 - `styleValue` was checked in a DOM that parses style sheets (jsdom) and in Chromium (`packages/motion/src/styleValue.browser.test.ts`); other browsers were not run. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
-- `mapValue` holds numbers: its outputs are numbers, written with a `unit`. A colour or a length with its unit as output is not held, because a live value holds a number; `interpolate` still computes them for you to use elsewhere.
+- A value of text takes no `unit` (the text carries its own), and `springValue` and `followValue` stay numeric: they take a number or a percentage as a source, never a text value. A text value is not a source for `mapValue`. Text is checked only as one declaration value, not as a valid value of the property it is used for: a colour the browser does not parse is dropped by the browser, as any invalid value is.
 - `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
 - The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.

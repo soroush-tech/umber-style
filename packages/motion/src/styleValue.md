@@ -29,6 +29,13 @@ rendering anything. It is the target that the animation of later tasks writes to
 - **A change is a different number.** `set` to what the value holds writes nothing and tells nobody.
   A percentage as text behaves as in the hook (the core owns the rules: unit from the text, `get()` as
   text, a number keeps the unit, a bad value is a `TypeError` and leaves the value as it was).
+- **A text value is a different kind.** An `initial` that is text and not a percentage (`'#000'`, `'2rem'`,
+  `'10px 20px'`) is made with `createLiveText` of the core: `get()` is the text, `set` and `jump` take text
+  only (a number is a `TypeError`), there is no unit option, and `getVelocity()` is 0 because no change is
+  measured (`set` takes its own short path: same text writes nothing, else it writes the declaration and
+  tells `change`). The core validates the text as one declaration value, because it is written into class
+  rules and into the rule of the variable. What a percentage is comes from the core (`isLivePercent`), so the
+  two packages never disagree.
 - **Velocity** is the change between the value as of the previous time and the value now, over the time
   between them, per second. A time is `time.now()` of `frame.ts`: the timestamp of the frame while a
   frame runs, so a value that a frame loop changes has a velocity per frame, and several changes in one

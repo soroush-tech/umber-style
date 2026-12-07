@@ -88,6 +88,63 @@ describe('the rule of a value', () => {
   })
 })
 
+describe('a value of text', () => {
+  it('holds a colour, a length or a list, declared in its rule and changed in place', () => {
+    const cache = createCache({ prefix: 'sv30' })
+    const colour = styleValue('#000', { cache })
+    const [name] = /--sv30-value-m[0-9a-z]+/.exec(String(colour)) ?? []
+    expect(String(colour)).toBe(`var(${name}, #000)`)
+    expect(colour.get()).toBe('#000')
+    expect(readValueRules('sv30')).toEqual([`@layersv30-theme{:root{${name}:#000;}}`])
+    colour.set('rgb(255, 0, 0)')
+    expect(colour.get()).toBe('rgb(255, 0, 0)')
+    expect(readValueRules('sv30')).toEqual([`@layersv30-theme{:root{${name}:rgb(255,0,0);}}`])
+    expect(styleValue('2rem', { cache }).get()).toBe('2rem')
+    expect(styleValue('10px 20px', { cache }).get()).toBe('10px 20px')
+    expect(document.querySelectorAll('[style]')).toHaveLength(0)
+  })
+
+  it('tells change, has no velocity, and writes nothing for the text it holds', () => {
+    const cache = createCache({ prefix: 'sv31' })
+    const colour = styleValue('red', { cache })
+    const seen: (number | string)[] = []
+    colour.on('change', (value) => seen.push(value))
+    colour.set('red')
+    colour.set('blue')
+    colour.jump('green')
+    expect(seen).toEqual(['blue', 'green'])
+    expect(colour.getVelocity()).toBe(0)
+    colour.destroy()
+    colour.set('pink')
+    expect(colour.get()).toBe('green')
+  })
+
+  it('throws for text that is not one declaration value, and for a number, and keeps what it held', () => {
+    const cache = createCache({ prefix: 'sv32' })
+    expect(() => styleValue('red; color: blue', { cache })).toThrow(TypeError)
+    const colour = styleValue('red', { cache })
+    expect(() => colour.set('red} a{b:c')).toThrow(TypeError)
+    expect(() => colour.set(3 as unknown as string)).toThrow(TypeError)
+    expect(colour.get()).toBe('red')
+  })
+
+  it('is a percentage, not text, when the text is one', () => {
+    const cache = createCache({ prefix: 'sv33' })
+    const width = styleValue('10%', { cache })
+    expect(() => width.set('10px' as '10%')).toThrow(TypeError)
+    expect(styleValue('10px 5%', { cache }).get()).toBe('10px 5%')
+  })
+
+  it('goes into a style as a reference, whatever it holds', () => {
+    const cache = createCache({ prefix: 'sv34', sheet: createMemorySheet() })
+    const engine = createLazyEngine({ cache })
+    const colour = styleValue('#000', { cache })
+    const before = engine.css({ color: colour })
+    colour.set('#fff')
+    expect(engine.css({ color: colour })).toBe(before)
+  })
+})
+
 describe('the cache of a value', () => {
   it('is the one of the engine in the document when none is given', () => {
     // The cache registers itself for its prefix in the document, for good: this is the one test that makes it.

@@ -1,9 +1,6 @@
 import type * as CSS from 'csstype'
-import type { LivePercent, LiveValue } from '../theme'
+import type { AnyLiveValue } from '../theme'
 import type { AlphaColor } from './alpha'
-
-/** A value of `useStyleValue`, which holds a number or a percentage. */
-type AnyLiveValue = LiveValue<number | LivePercent>
 
 /** A property's value: what the CSS typings allow, or a list of those (fallbacks, tried in order), or nothing. */
 type WebValue<V> = V | readonly V[] | null | undefined | false

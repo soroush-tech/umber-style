@@ -24,6 +24,9 @@ milliseconds along `easing`. It is built on the animation hooks of `styleValue`,
   stays where it is.
 - A source is a value only: a number to follow has no use here, because nothing could change it.
 
+The value is numeric: its source is a number or a percentage, never a text value (a colour has nothing to
+spring between), and it takes no text.
+
 ```mermaid
 flowchart TD
   make["followValue(source, options)"] --> listen["listen to the change of source"]

@@ -34,6 +34,9 @@ first target; `set(target)` on the result moves it). It is built on the animatio
 - **On a server** there are no frames: the value stays where it is and a retarget leaves it
   `isAnimating()` until `jump`.
 
+The value is numeric: its source is a number or a percentage, never a text value (a colour has nothing to
+spring between), and it takes no text.
+
 ```mermaid
 flowchart TD
   make["springValue(source, options)"] --> kind{"source is a value?"}

@@ -2,9 +2,11 @@
 
 ## What it does
 
-The engine side of `useStyleValue`: a value that a style reads through a CSS variable, and the rule that
-declares the variable in a document. `createLiveValue(name, initial, unit?)` makes the value,
-`writeLiveValue(value, next)` gives it a new number and returns the text to declare, `declareLiveValue(cache,
+The engine side of `useStyleValue` and of the `styleValue` of motion: a value that a style reads through a
+CSS variable, and the rule that declares the variable in a document. `createLiveValue(name, initial, unit?)`
+makes a value of a number (or a percentage as text), `createLiveText(name, initial)` one of CSS text (a
+colour, `2rem`, `10px 20px`),
+`writeLiveValue(value, next)` gives it a new number or text and returns the text to declare, `declareLiveValue(cache,
 value)` writes the rule and returns what changes it in place (`set`) and takes it away (`remove`), and
 `isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand, and the serializer
 (`../style/declarations.ts`) writes a value given as a property value, `{ left }`, as its reference, exactly
@@ -30,30 +32,56 @@ flowchart TD
   check -->|no| fail["throw TypeError"]
   check -->|yes| data["own data on the shared prototype: name, reference, unit, isText, current"]
   data --> ref["reference: var(name, initial + unit)"]
+  maketext["createLiveText(name, initial)"] --> valid{"one declaration value?"}
+  valid -->|no| fail
+  valid -->|yes| tdata["same data, current is the text, unit empty; reference: var(name, text)"]
   declare["declareLiveValue(cache, value)"] --> page{"the cache has a document?"}
   page -->|no| none["a rule that does nothing: the fallback stands"]
   page -->|yes| element{"style data-style='prefix-values' in the head?"}
   element -->|no| create["make it, with the nonce of the cache, else of the page (readPageNonce), before it is in the document"]
   element -->|yes| insert
-  create --> insert["insertRule ':root{name:text;}' in the theme layer, or in none"]
+  create --> insert["insertRule ':root{}' (empty) in the theme layer, or in none, then setProperty(name, text) on it"]
   insert --> handle["set: setProperty on the rule; remove: deleteRule, once"]
-  write["writeLiveValue(value, next)"] --> same{"text next: the value isText and next a percentage?"}
+  write["writeLiveValue(value, next)"] --> istext{"a text value?"}
+  istext -->|yes| valid
+  istext -->|no| same{"text next: the value isText and next a percentage?"}
   same -->|no| fail
   same -->|yes| finite{"finite?"}
   finite -->|no| fail
   finite -->|yes| text["current = next, return number + unit"]
 ```
 
+## Text and the safety rule
+
+A text value holds one CSS declaration value. The text is written in two places: into the reference
+`var(<name>, <text>)` that goes into class rules, and into the `:root` rule of the values sheet. Text that
+could end its declaration would escape into the rule around it, so it is checked when a value is made and
+on every write (`assertDeclarationValue`), and it is a `TypeError` for:
+
+- anything that is not a string, and a string that is empty or only spaces;
+- `;`, `{`, `}`, `!`, a backslash, a line break (a line feed, a carriage return or a form feed) and
+  `/*` (an unclosed comment would swallow the closing parenthesis of the reference);
+- `<`: a server writes the reference into a `<style>` element of the page, and `</style>` in it would
+  close the element and let what follows run as HTML;
+- a quote, parenthesis or bracket that is not closed, or closed out of order. Inside quotes nothing else
+  counts (a backslash is refused, so a quote cannot be escaped).
+
+The declaration itself never takes the text as text of a rule: `declareLiveValue` inserts `:root{}` empty and
+then calls `setProperty(name, text)` on its style, for numbers as well, so there is one path. Both the
+refusals and the landing of a valid value are tested. What is not checked is whether the text is a valid
+value of the property it is used for: the browser drops an invalid one, as it does for any value.
+
 ## The data
 
 - A value is an object made from one prototype, `LIVE_PROTOTYPE`, that every value shares: it carries
   `get()` (the number now, or, for a value made from a percentage, the percentage as text: `'40%'`), `toString()` (the reference) and a brand, `Symbol.for('umber-style.live-value')`,
   so that a value made by another copy of the core is told apart too. Its own keys are data only: `name`
-  (`--<prefix>-value-<id>`), `reference`, `unit`, `isText` (made from a percentage) and `current`. Making a value makes no function; two values
+  (`--<prefix>-value-<id>`), `reference`, `unit`, `isText` (made from a percentage) and `current`. A text value has the same keys: `current` is the text, `unit` is empty and `isText` is true, and `get()`
+  returns the text. Making a value makes no function; two values
   share one `get` (the test `holds its data only...`).
 - The reference is `var(<name>, <initial><unit>)`, fixed when the value is made: the class that uses it is
   the same whatever the value holds, and with no rule the first number is in effect.
-- The rule is `:root{<name>:<text>;}`, wrapped as `@layer <prefix>-theme{...}` when the cache has layers.
+- The rule is `:root{<name>:<text>;}` as the browser holds it (inserted empty, the declaration set on it), wrapped as `@layer <prefix>-theme{...}` when the cache has layers.
   The handle keeps the browser's object of that rule: the inner style rule for `set`, the outer one for
   `remove`, found by its place at that time.
 
@@ -85,6 +113,12 @@ flowchart TD
 - The variable holds the number as the engine writes a number for any custom property, with no unit, unless
   the value is given one. A unit could not be inferred from the property, because the variable is declared
   apart from the rules that read it.
+- A text value is the same object as a number, told apart by `typeof current`: the keys do not change, so
+  every reader of a value (the serializer, the merge, the memo) treats it as a value with no change. Rejected:
+  a second brand, which every `isLiveValue` would have to learn. `LiveValue<V>` is widened to `number | string`
+  (a percentage is a string already); a number takes no text and text takes no number, as a `TypeError`.
+  `useStyleValue` of the bindings still makes numbers and percentages only.
+- `isLivePercent` is exported so that motion's `styleValue` and the core agree on what a percentage is.
 - The rule is in the theme layer, where the other declarations of variables are.
 - Rejected: changing the text of a text node of the cache's element (it parses the whole element again),
   and a `style` attribute (the engine renders none on the web).
