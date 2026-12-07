@@ -45,6 +45,8 @@ recorded fixtures (`fixtures/README.md`).
 | `inView.ts`        | The in-view observer that starts itself, and `observeInView`   |
 | `reduce.ts`        | The `prefers-reduced-motion` block that lands on the end state |
 | `stagger.ts`       | `stagger`: the delay of each child of a list                   |
+| `frame.ts`         | The frame loop: `frame`, `cancelFrame`, `frameData`, `time`    |
+| `styleValue.ts`    | `styleValue`: a number a style reads, changed in place         |
 
 ```mermaid
 flowchart LR

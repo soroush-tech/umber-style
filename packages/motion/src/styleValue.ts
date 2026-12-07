@@ -1,0 +1,187 @@
+import type { Cache, LivePercent, LiveValue } from '@umber-style/core'
+import {
+  createLiveValue,
+  declareLiveValue,
+  findCache,
+  writeLiveValue,
+} from '@umber-style/core/internal'
+import { time } from './frame'
+
+/** The prefix of the cache that the engine makes when none is given: where a value looks for its cache. */
+const DEFAULT_PREFIX = 'css'
+
+/** The longest time since the last change, in milliseconds, for which a value still has a velocity. */
+export const MAX_VELOCITY_AGE = 30
+
+/** What a value tells: that it changed, that an animation of it started, or that one completed. */
+export type StyleValueEvent = 'change' | 'animationStart' | 'animationComplete'
+
+/** The cache of the value and nothing else: a percentage carries its unit, so it takes no `unit`. */
+export interface StyleValueCacheOption {
+  /** The cache whose sheet holds the rule of the value. Default: the cache of the engine's prefix (`css`) in the document. */
+  readonly cache?: Cache
+}
+
+/** The options of a number: its unit, and the cache. */
+export interface StyleValueOptions extends StyleValueCacheOption {
+  /** What is written after the number: `%` or letters such as `px`. Default: none, the number as it is. */
+  readonly unit?: string
+}
+
+/**
+ * A value that a style reads through a CSS variable and that JavaScript changes in place: a `LiveValue`
+ * (in a style it is the reference to its variable, so the class never changes) with the members to
+ * change it, watch it and read how fast it moves. It never writes a `style` attribute.
+ */
+export interface StyleValue<V extends number | LivePercent = number> extends LiveValue<V> {
+  /** Gives the value `next` (a number, or text such as `'40%'` for a percentage), by changing the declaration in its rule. */
+  set(next: V | number): void
+  /** Sets the value and stops the animation of it, if there is one. The stopped animation does not complete. */
+  jump(next: V | number): void
+  /** Calls `listener` with the value on each event of the kind; returns what stops it. */
+  on(event: StyleValueEvent, listener: (value: V) => void): () => void
+  /** How fast the value moves, in units per second: 0 when it did not change in the last 30 ms. */
+  getVelocity(): number
+  /** Whether an animation of the value is running. */
+  isAnimating(): boolean
+  /** Removes the rule of the value and its listeners; a later `set` does nothing. */
+  destroy(): void
+}
+
+/** What an animation of a value uses to say it started and completed: the part of a value that the rest of the package reaches. */
+export interface StyleValueControl {
+  /** Says an animation started, with what stops it; one that was running is stopped first. */
+  start(stop: () => void): void
+  /** Says the animation completed, unless it was stopped already. */
+  complete(): void
+}
+
+const controls = new WeakMap<object, StyleValueControl>()
+
+let counter = 0
+
+/** The control of `value` that an animation uses, or undefined for what `styleValue` did not make. */
+export function readStyleValueControl(value: object): StyleValueControl | undefined {
+  return controls.get(value)
+}
+
+/** The number of what a value holds or writes: a number as it is, a percentage without its `%`. */
+function readNumber(held: number | string): number {
+  return Number.parseFloat(String(held))
+}
+
+/** The cache for a value: the one given, else the engine's in the document; none where there is no document. */
+function findValueCache(given: Cache | undefined): Cache | undefined {
+  if (given !== undefined || typeof document === 'undefined') return given
+  const found = findCache(DEFAULT_PREFIX, document)
+  if (found === undefined) {
+    throw new TypeError(
+      `styleValue(): no cache of the prefix "${DEFAULT_PREFIX}" is in this document. Pass the cache that holds your rules: styleValue(0, { cache }).`
+    )
+  }
+  return found
+}
+
+/**
+ * Makes a value that holds `initial`, with a variable named `--<prefix>-value-<id>` (the name the
+ * bindings give) and a rule on `:root` that declares it, written once and changed in place by `set`. The
+ * prefix is the one of `options.cache`, else of the engine's cache of the document, which a browser must
+ * have: without one it is a `TypeError` that says how to pass it. With no document (a server) nothing is
+ * declared and the reference falls back to `initial`. A percentage as text (`'40%'`) is the number with
+ * the unit `%`, and `get()` returns text then. Throws a `TypeError` for a number that is not finite and a
+ * unit that is not `%` or letters.
+ */
+export function styleValue(initial: number, options?: StyleValueOptions): StyleValue
+export function styleValue(
+  initial: LivePercent,
+  options?: StyleValueCacheOption
+): StyleValue<LivePercent>
+export function styleValue(
+  initial: number | LivePercent,
+  options: StyleValueOptions = {}
+): StyleValue<number | LivePercent> {
+  const cache = findValueCache(options.cache)
+  counter++
+  const name = `--${cache?.prefix ?? DEFAULT_PREFIX}-value-m${counter.toString(36)}`
+  const live = createLiveValue(name, initial, options.unit)
+  const rule = cache === undefined ? undefined : declareLiveValue(cache, live)
+  const listeners = new Map<StyleValueEvent, Set<(value: number | LivePercent) => void>>()
+  let isDestroyed = false
+  let stopAnimation: (() => void) | undefined
+  let changedAt: number | undefined
+  let previousValue = readNumber(live.get())
+  let previousAt: number | undefined
+  let velocity = 0
+
+  const emit = (event: StyleValueEvent) => {
+    for (const listener of [...(listeners.get(event) ?? [])]) listener(live.get())
+  }
+
+  const set = (next: number | LivePercent) => {
+    if (isDestroyed) return
+    const before = readNumber(live.get())
+    const text = writeLiveValue(live, next)
+    const after = readNumber(text)
+    if (after === before) return
+    rule?.set(text)
+    // A velocity is the change between two times, and several changes in one time are one.
+    const at = time.now()
+    if (at !== changedAt) {
+      previousValue = before
+      previousAt = changedAt
+    }
+    changedAt = at
+    // The first change has no time before it to measure from.
+    velocity = previousAt === undefined ? 0 : (after - previousValue) / ((at - previousAt) / 1000)
+    emit('change')
+  }
+
+  const stop = () => {
+    const stopper = stopAnimation
+    stopAnimation = undefined
+    stopper?.()
+  }
+
+  controls.set(live, {
+    start(stopper) {
+      stop()
+      stopAnimation = stopper
+      emit('animationStart')
+    },
+    complete() {
+      if (stopAnimation === undefined) return
+      stopAnimation = undefined
+      emit('animationComplete')
+    },
+  })
+
+  return Object.assign(live, {
+    set,
+    jump(next: number | LivePercent) {
+      if (isDestroyed) return
+      stop()
+      set(next)
+    },
+    on(event: StyleValueEvent, listener: (value: number | LivePercent) => void) {
+      if (isDestroyed) return () => undefined
+      const forEvent = listeners.get(event) ?? new Set()
+      forEvent.add(listener)
+      listeners.set(event, forEvent)
+      return () => {
+        forEvent.delete(listener)
+      }
+    },
+    getVelocity() {
+      if (changedAt === undefined || time.now() - changedAt > MAX_VELOCITY_AGE) return 0
+      return velocity
+    },
+    isAnimating: () => stopAnimation !== undefined,
+    destroy() {
+      if (isDestroyed) return
+      stop()
+      isDestroyed = true
+      rule?.remove()
+      listeners.clear()
+    },
+  }) as StyleValue<number | LivePercent>
+}

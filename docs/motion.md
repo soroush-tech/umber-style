@@ -240,6 +240,38 @@ A browser without `timeline-trigger` gets a fallback, written only under `@suppo
 
 An observer sets that attribute while any part of the element is in view, and it starts itself, so no code in the root of the app is needed: it starts in the browser when the engine writes the rule or when a page from the server hydrates. It finds the elements from the page's own stylesheets: it looks for the rules that end in `[data-umber-in-view]` inside the `@supports not` block, which exist exactly in the browsers that need the fallback, so a page whose CSS came from the server works the same. It looks again when a `<style>` or a `<link rel=stylesheet>` is added. On a server nothing starts; the rule is written and that is all. `observeInView(root)` starts the observers for a root of your own (an iframe, a shadow root) and returns the function that stops them.
 
+## The frame loop and `styleValue`
+
+Everything JavaScript drives shares one loop, so reads happen before writes and one `requestAnimationFrame` serves them all. `frame.read`, `frame.update` and `frame.render` each take a function, run it in that order in the next frame, and return it; a second argument `true` keeps it running every frame, and `cancelFrame(fn)` takes it out. A function scheduled while a frame runs waits for the next frame, unless a third argument `true` asks for this one and its step has not finished. The loop starts when something is scheduled and stops when nothing is kept alive. `frameData` is the `timestamp` and `delta` of the frame (the delta is never more than 40 ms), and `time.now()` is one time for code that runs in one go.
+
+```ts
+let width = 0
+frame.read(() => {
+  width = 200 // measure here, before anything is written
+})
+const tick = frame.update(({ delta }) => {
+  seen.push(delta)
+}, true) // true: every frame, until it is cancelled
+frame.render(() => {
+  seen.push(width) // write here, after every read
+})
+cancelFrame(tick)
+```
+
+`styleValue(initial, { unit, cache })` is the same value as `useStyleValue`, for plain JavaScript: a number that a style reads through a CSS variable and that you change in place. It goes into a style as it is (`{ left: x }`, or inside a template string), the class never changes, and `x.set(120)` changes one declaration in a rule. It writes no `style` attribute. The cache is `options.cache`, else the one of the engine's prefix (`css`) in the document; a browser with neither gets a `TypeError` that says to pass one, and a server declares nothing, so the reference shows the first number.
+
+```ts
+const x = styleValue(0, { unit: 'px', cache })
+const style = { transform: `translateX(${x})` } // the style never changes
+x.set(120) // changes the declaration of its variable, in place
+const stop = x.on('change', (value) => value)
+x.getVelocity() // units per second
+stop()
+x.destroy() // removes the rule
+```
+
+`jump(v)` sets the value and stops an animation of it. `on` takes `'change'`, `'animationStart'` and `'animationComplete'` and returns what removes the listener. `getVelocity()` is the speed between the last two frames that changed the value, and 0 once it has been still for 30 ms. A test drives the loop with `startManualClock()`: `advance(ms)` moves its clock and runs the frame that was asked for, and `stop()` gives the page back.
+
 ## Reduced motion
 
 `reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
@@ -391,6 +423,8 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `on`, `toggle`, `observeInView`                                                   | Triggers: hover, focus, active, toggle and enter, and the in-view observer            |
 | `stagger`                                                                         | The delay of each child of a list, in a line or a grid                                |
 | `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                   | The timing model and the mixing of values, for JavaScript                             |
+| `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                   | The shared frame loop, its timestamps and the manual clock for tests                  |
+| `styleValue`                                                                      | A number a style reads through a CSS variable, changed in place                       |
 
 <!-- readme:motion-api end -->
 
@@ -411,6 +445,8 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - `progressAt` does not drive a scroll or view timeline: it needs the geometry of a scroller, which this package does not have. The caller converts a clock to a local time.
 - `on()` takes properties with a single value; a nested block in `values` is not a transition.
 - `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
+- `styleValue` was checked in a DOM that parses style sheets (jsdom), not in a real browser. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
+- The frame loop drives nothing by itself yet: `styleValue` and the frame functions are the base that springs and `animate` use.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 
 <!-- readme:motion-limits end -->
