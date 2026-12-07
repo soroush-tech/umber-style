@@ -1,5 +1,6 @@
 import { readState } from '@umber-style/core'
 import { readCondition } from '@umber-style/core/internal'
+import { readAttributeKey } from '../state'
 import { isMediaKey, readMediaQuery } from './mediaQuery'
 
 /** A length or `auto`: one value of a CSS shorthand. */
@@ -14,8 +15,8 @@ const VIEWPORT_UNIT = /^[sld]?v(?:h|w|i|b|min|max)$/
 const CALC = /calc\(/i
 const CURRENT_COLOR = /currentcolor/i
 const ANIMATION_KEY = /^(?:animation|transition)/
-/** The keys of timelines and triggers: the ones that name a timeline, and the ones that use it. */
-const TIMELINE_KEY = /^(?:viewTimeline|scrollTimeline|timeline)/
+/** The keys that name a timeline or scope it, which React Native does not run. */
+const TIMELINE_KEY = /^(?:viewTimeline|scrollTimeline|timelineScope)/
 
 const warned = new Set<string>()
 
@@ -91,11 +92,21 @@ export function warnAboutMarked(key: string, mark: string, name?: string): void 
 
 /** Why a key of a timeline or a trigger is dropped, and until when. */
 const TIMELINES_WEB_ONLY =
-  'timelines and triggers run on the web only in this release (React Native runs them from 0.15)'
+  'named timelines run on the web only: React Native has scroll() and view() with useTimelineProgress of @umber-style/motion/react-native'
 
-/** Why the web-only key `key` is dropped, or undefined when dropping it is not a mistake (`label`, a condition or state key, a media query that is evaluated). */
+/** The at-rule `on('enter')` writes the web's fallback under, for a browser without the native trigger; React Native runs the trigger from the `native` part of the same style. */
+const NATIVE_TRIGGER_FALLBACK = '@supports not (timeline-trigger'
+
+/** Why the web-only key `key` is dropped, or undefined when dropping it is not a mistake (`label`, `timelineTrigger` and the fallback at-rule that `on('enter')` writes for the web, a condition, state or attribute key, a media query that is evaluated). */
 function describeDropped(key: string): string | undefined {
-  if (key === 'label' || readCondition(key) !== undefined || readState(key) !== undefined) {
+  if (
+    key === 'label' ||
+    key === 'timelineTrigger' ||
+    key.startsWith(NATIVE_TRIGGER_FALLBACK) ||
+    readCondition(key) !== undefined ||
+    readState(key) !== undefined ||
+    readAttributeKey(key) !== undefined
+  ) {
     return undefined
   }
   if (isMediaKey(key)) {

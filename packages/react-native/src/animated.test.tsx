@@ -260,7 +260,7 @@ describe('the translation, one row at a time', () => {
     ])
   })
 
-  it('drops the timelines, the ranges and the triggers, which run on the web only in this release, with a warning', () => {
+  it('drops the timelines and the ranges, which run on the web only, with a warning, and the enter trigger without one', () => {
     const style = {
       opacity: 1,
       animationTimeline: 'scroll()',
@@ -274,19 +274,16 @@ describe('the translation, one row at a time', () => {
     }
     expect(translate(style as never)).toEqual({ opacity: 1 })
     const web =
-      'runs on the web only in this release (React Native runs it from 0.15); it is dropped.'
+      'runs on the web only: React Native has scroll() and view() with useTimelineProgress of @umber-style/motion/react-native; it is dropped.'
     const reason =
-      'timelines and triggers run on the web only in this release (React Native runs them from 0.15)'
+      'named timelines run on the web only: React Native has scroll() and view() with useTimelineProgress of @umber-style/motion/react-native'
     const tail = 'A key for the web only goes in the web part of a shared style.'
     expect(readWarnings(warn)).toEqual([
       `Pulse: "viewTimelineName" is dropped: ${reason}. ${tail}`,
       `Pulse: "scrollTimelineName" is dropped: ${reason}. ${tail}`,
       `Pulse: "timelineScope" is dropped: ${reason}. ${tail}`,
-      `Pulse: "timelineTrigger" is dropped: ${reason}. ${tail}`,
-      `Pulse: "&[data-on]" is dropped: React Native has no selectors. ${tail}`,
       `Pulse: "animationTimeline" ${web}`,
       `Pulse: "animationRangeStart" ${web}`,
-      `Pulse: "animationTrigger" ${web}`,
     ])
   })
 })
@@ -634,6 +631,26 @@ describe('a styled component with the entry', () => {
       { opacity: 1, transitionProperty: 'opacity', transitionDuration: 150 },
     ])
     expect(createAnimatedComponent.mock.calls).toEqual([[Pressable]])
+  })
+
+  it('runs a transition through an attribute key, as the toggle trigger of motion compiles: the data-on prop is the state', () => {
+    const { styled } = createStyle(theme, { animated })
+    const { View, calls } = createStandIn()
+    const Panel = styled(View)({
+      opacity: 1,
+      transitionProperty: 'opacity',
+      transitionDuration: '150ms',
+      '&[data-on]': { opacity: 0.5 },
+    } as never)
+    const { rerender } = render(<Panel />)
+    rerender(<Panel data-on="" />)
+    rerender(<Panel />)
+    expect(calls.map((call) => call.style)).toEqual([
+      [{ opacity: 1, transitionProperty: 'opacity', transitionDuration: 150 }],
+      [{ opacity: 0.5, transitionProperty: 'opacity', transitionDuration: 150 }],
+      [{ opacity: 1, transitionProperty: 'opacity', transitionDuration: 150 }],
+    ])
+    expect(createAnimatedComponent.mock.calls).toEqual([[View]])
   })
 
   it('animates a transition with a curve through a state key, as the hover, focus and press triggers of motion compile', () => {

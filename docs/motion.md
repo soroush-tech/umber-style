@@ -2,7 +2,7 @@
 
 After this page you can write an easing as a value (a curve, a spring, a bounce), name the durations and easings of a theme, run keyframes with `animation()`, write a transition or a hover with `transition()` and `on()`, tie an animation to scroll with `scroll()`, `view()` and named timelines, start one when an element comes into view, give a list a stagger, honour reduced motion, compute progress in JavaScript, and say what runs on React Native and what does not yet.
 
-`@umber-style/motion` depends on `@umber-style/core` alone and knows no framework, so one source serves plain JavaScript, React, Vue and React Native. Two optional entries, `@umber-style/motion/react` and `@umber-style/motion/vue`, add the hooks and composables that a component needs ([React and Vue](#react-and-vue)).
+`@umber-style/motion` depends on `@umber-style/core` alone and knows no framework, so one source serves plain JavaScript, React, Vue and React Native. Three optional entries, `@umber-style/motion/react`, `@umber-style/motion/vue` and `@umber-style/motion/react-native`, add the hooks and composables that a component needs ([React and Vue](#react-and-vue), [React Native](#react-native)).
 
 ```sh
 pnpm add @umber-style/motion
@@ -217,7 +217,7 @@ const button = {
 
 ### Toggle
 
-`on('toggle', values, options)` is the same under `&[data-on]`, and `toggle(element, isOn?)` sets, removes or flips the attribute and returns the new state. It is web only.
+`on('toggle', values, options)` is the same under `&[data-on]`, and `toggle(element, isOn?)` sets, removes or flips the attribute and returns the new state. On React Native the binding reads the key as a state that the prop `data-on` tells (`useToggle()` from [`@umber-style/motion/react-native`](#react-native) gives it), and the transition runs through its driver.
 
 ```ts
 const panel = on('toggle', { opacity: 1 }, { duration: 200 })
@@ -666,10 +666,63 @@ On React Native the engine hands the animation library the values, with the anim
 - the easings, including the `linear()` ones: a spring, bounce, wiggle or overshoot is turned into the library's `linear(...)` in a longhand, a keyframe step and a transition;
 - `keyframes`, `animation()`, `animations()`, `transition()` and `transitions()`;
 - `on('hover' | 'focus' | 'active')`, through the binding's state keys (hovered, focused, pressed);
+- `on('toggle')`, through an attribute key: the binding reads `&[data-on]` as a state that the prop `data-on` tells, and `useToggle()` gives that prop;
+- `on('enter')`, from a `native` part of its style that the web drops: the animation is held at its first keyframe, paused, until the prop `data-umber-in-view` is set, which `useInView` does when the element is in view of its scroll view (with `repeat`, there is no animation until then, so each entry starts it again);
+- `scroll()` and `view()` timelines and their ranges, as a value: `useTimelineProgress` gives the progress of the animation as a shared value;
 - `stagger()`, which is plain numbers;
 - reduced motion: the entry follows the system setting, and the `prefers-reduced-motion` block is a media key the binding evaluates.
 
-What is web only in this release, and dropped with a development warning that says so: timelines (`scroll()`, `view()`), ranges, named timelines (`viewTimeline`, `scrollTimeline`, `timelineScope`), `on('toggle')` and `on('enter')`. React Native gets them in 0.15. The rest of what the library runs and what it drops is in [React Native](react-native.md#animations).
+`@umber-style/motion/react-native` is the entry of the hooks, with the names of [`motion/react`](#react-and-vue) over the shared values of the animation library (`react-native-reanimated` and `react-native-worklets`, optional peers, as the animated entry's are). There is no `useCache` and no hosted CSS variable: React Native has no CSS cache, so a value is a shared value made once for the component, and a style takes it as it is.
+
+| Name                                                   | What it gives                                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMotionValue(initial)`                              | A shared value, made once. A number, or a percentage as text                                                                                                                                                                                         |
+| `useSpringValue(source, { stiffness, damping, mass })` | A shared value that follows `source` with the library's spring, which solves the same oscillator and keeps its speed when the target moves. There are no `restDelta` and `restSpeed`                                                                 |
+| `useTransformValue(compute)`                           | A derived value. `compute` runs on the UI thread, so it is a worklet (`'worklet'` as its first statement)                                                                                                                                            |
+| `useAnimate()`                                         | `animate(value, to, { duration, delay, easing })`, with the web's curve: `easing` is sampled once with `evaluate` and read on the UI thread. It returns `{ stop(), finished }` and stops what it started when the component unmounts                 |
+| `useToggle(isOn?)`                                     | `[isOn, toggle, props]`: `props` is `data-on` while on, so the block of `on('toggle')` applies                                                                                                                                                       |
+| `useScrollProgress({ axis? })`                         | `ref` and `onScroll` for an animated scroll view, and its `offset` (pixels) and `progress` (0 to 1) as shared values; they are 0 until it scrolls                                                                                                    |
+| `useInView({ scroll?, amount?, margin?, repeat? })`    | `{ isInView, props }`: whether the element is in view, and the props to put on it (`ref`, `onLayout`, and `data-umber-in-view` once it is, or, with `repeat`, while it is). `amount` is `'some'`, `'all'` or a share; `margin` is a number of pixels |
+| `useTimelineProgress(timeline, scroll, range?)`        | `{ progress, props }`: the progress of an animation over `scroll()` or `view()`, with the ranges of the web, as a shared value                                                                                                                       |
+
+**The model.** The element is measured against its scroll view (or the window) each time it lays out, on the UI thread, and its place in the scrolled content is kept. After that a scroll frame reads the offset and subtracts it: nothing is measured on a scroll. The geometry is the web's: `cover`, `entry`, `exit`, `contain` and percentages (`entry-crossing` and `exit-crossing` are read as `entry` and `exit`), and a scroll timeline is the share of the scrollable length.
+
+From `packages/react-native/src/motionTriggers.docs.test.tsx`, a toggle (the transition runs through the binding's driver):
+
+```tsx
+const Card = styled(View, { name: 'Card' })({
+  opacity: 1,
+  ...on('toggle', { opacity: 0.6 }, { duration: 200 }),
+})
+
+function Panel() {
+  const [, toggle, props] = useToggle()
+  return <Card {...props} onPress={toggle} />
+}
+```
+
+A scroll view, an element that knows whether it is in view, and a value that follows its way through the scroll view (`Animated` is the default export of `react-native-reanimated`):
+
+```tsx
+const Fade = styled(View, { name: 'Fade' })({ height: 120 })
+
+function Screen() {
+  const scroll = useScrollProgress()
+  const { isInView, props: inViewProps } = useInView({ scroll, amount: 0.5 })
+  const { progress, props } = useTimelineProgress(view(), scroll, {
+    start: 'entry 0%',
+    end: 'cover 50%',
+  })
+  return (
+    <Animated.ScrollView ref={scroll.ref} onScroll={scroll.onScroll} scrollEventThrottle={16}>
+      <Fade {...props} style={{ opacity: progress }} />
+      <Fade {...inViewProps} testID={isInView ? 'in' : 'out'} />
+    </Animated.ScrollView>
+  )
+}
+```
+
+What is web only, and dropped with a development warning that says so: named timelines (`viewTimeline`, `scrollTimeline`, `timelineScope`) and `animation-timeline` and `animation-range` as style keys. A timeline in a style does not run on React Native; the value does. The rest of what the library runs and what it drops is in [React Native](react-native.md#animations), and the attribute keys that run the triggers in [Triggers: toggle and enter](react-native.md#triggers-toggle-and-enter).
 
 ## What a tool that writes this code can rely on
 
@@ -688,31 +741,32 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 
 <!-- readme:motion-api start -->
 
-| Export                                                                                          | What it is                                                                                |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `cubicBezier`, `steps`, `linear`, `hold`                                                        | Easing values with a CSS spelling of their own, as CSS strings                            |
-| `spring`, `bounce`, `wiggle`, `overshoot`                                                       | Physics easings, sampled into a `linear()` ramp                                           |
-| `easeIn`, `easeOut`, `quadIn`, ..., `springs`, `bounces`, `wiggles`, `overshoots`               | The design studio's named easings as values                                               |
-| `reverseEasing`, `mirrorEasing`, `anticipate`                                                   | An easing played backwards, an in-easing made in-out, the curve that pulls back first     |
-| `toCss`, `fromCss`, `evaluate`                                                                  | An easing description to CSS and back, and its progress at a time                         |
-| `animation`, `animations`                                                                       | The `animation-*` longhands of one or several animations, with a reduced-motion block     |
-| `transition`, `transitions`                                                                     | The `transition` shorthand of one or several properties                                   |
-| `scroll`, `view`, `viewTimeline`, `scrollTimeline`, `timelineScope`                             | Anonymous and named timelines for scroll-driven animation                                 |
-| `on`, `toggle`, `observeInView`                                                                 | Triggers: hover, focus, active, toggle and enter, and the in-view observer                |
-| `stagger`                                                                                       | The delay of each child of a list, in a line or a grid                                    |
-| `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                                 | The timing model and the mixing of values, for JavaScript                                 |
-| `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                                 | The shared frame loop, its timestamps and the manual clock for tests                      |
-| `styleValue`                                                                                    | A number a style reads through a CSS variable, changed in place                           |
-| `transformValue`, `mapValue`                                                                    | A value worked out of other values, once per frame                                        |
-| `springValue`, `followValue`                                                                    | A value that follows a target with a spring or a transition                               |
-| `animate`                                                                                       | A value, an element or a sequence, run with controls                                      |
-| `scrub`                                                                                         | An animation paused and put where a value from 0 to 1 says, by its delay                  |
-| `pointerValue`, `scrollVelocityValue`                                                           | A value of where the pointer is in a box, and of how fast the page scrolls                |
-| `scrollTo`, `smoothScroll`                                                                      | A scroll to a target with easing and controls, and an optional smooth wheel scroll        |
-| `attrEffect`, `propEffect`, `createEffect`                                                      | Attributes and properties written from values on the frame loop, and your own effect      |
-| `hover`, `press`, `inView`, `scrollInfo`, `resize`                                              | Listeners for the pointer, a press, the view, the scroll and the size, with cleanups      |
-| `scope`, `delay`, `pipe`, `snap`                                                                | One stop for everything made in a function, a frame-loop delay, composition, snapping     |
-| `useMotionValue`, `useSpringValue`, `useTransformValue`, `useInView`, `useToggle`, `useAnimate` | The hooks of `@umber-style/motion/react` and the composables of `@umber-style/motion/vue` |
+| Export                                                                                          | What it is                                                                                              |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `cubicBezier`, `steps`, `linear`, `hold`                                                        | Easing values with a CSS spelling of their own, as CSS strings                                          |
+| `spring`, `bounce`, `wiggle`, `overshoot`                                                       | Physics easings, sampled into a `linear()` ramp                                                         |
+| `easeIn`, `easeOut`, `quadIn`, ..., `springs`, `bounces`, `wiggles`, `overshoots`               | The design studio's named easings as values                                                             |
+| `reverseEasing`, `mirrorEasing`, `anticipate`                                                   | An easing played backwards, an in-easing made in-out, the curve that pulls back first                   |
+| `toCss`, `fromCss`, `evaluate`                                                                  | An easing description to CSS and back, and its progress at a time                                       |
+| `animation`, `animations`                                                                       | The `animation-*` longhands of one or several animations, with a reduced-motion block                   |
+| `transition`, `transitions`                                                                     | The `transition` shorthand of one or several properties                                                 |
+| `scroll`, `view`, `viewTimeline`, `scrollTimeline`, `timelineScope`                             | Anonymous and named timelines for scroll-driven animation                                               |
+| `on`, `toggle`, `observeInView`                                                                 | Triggers: hover, focus, active, toggle and enter, and the in-view observer                              |
+| `stagger`                                                                                       | The delay of each child of a list, in a line or a grid                                                  |
+| `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                                 | The timing model and the mixing of values, for JavaScript                                               |
+| `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                                 | The shared frame loop, its timestamps and the manual clock for tests                                    |
+| `styleValue`                                                                                    | A number a style reads through a CSS variable, changed in place                                         |
+| `transformValue`, `mapValue`                                                                    | A value worked out of other values, once per frame                                                      |
+| `springValue`, `followValue`                                                                    | A value that follows a target with a spring or a transition                                             |
+| `animate`                                                                                       | A value, an element or a sequence, run with controls                                                    |
+| `scrub`                                                                                         | An animation paused and put where a value from 0 to 1 says, by its delay                                |
+| `pointerValue`, `scrollVelocityValue`                                                           | A value of where the pointer is in a box, and of how fast the page scrolls                              |
+| `scrollTo`, `smoothScroll`                                                                      | A scroll to a target with easing and controls, and an optional smooth wheel scroll                      |
+| `attrEffect`, `propEffect`, `createEffect`                                                      | Attributes and properties written from values on the frame loop, and your own effect                    |
+| `hover`, `press`, `inView`, `scrollInfo`, `resize`                                              | Listeners for the pointer, a press, the view, the scroll and the size, with cleanups                    |
+| `scope`, `delay`, `pipe`, `snap`                                                                | One stop for everything made in a function, a frame-loop delay, composition, snapping                   |
+| `useMotionValue`, `useSpringValue`, `useTransformValue`, `useInView`, `useToggle`, `useAnimate` | The hooks of `@umber-style/motion/react` and the composables of `@umber-style/motion/vue`               |
+| `useScrollProgress`, `useTimelineProgress`                                                      | With the six above, the hooks of `@umber-style/motion/react-native` (see [React Native](#react-native)) |
 
 <!-- readme:motion-api end -->
 
@@ -722,7 +776,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 
 - The fallback of `on('enter')` restarts the animation each time the element enters again (with `repeat`), where the native trigger plays it backwards when the element leaves. A transition on the same element is left alone. Nested under a selector (`&:hover`), the fallback's rule names that selector too, so the observer finds the element only while it matches: use `enter` on the element's own rule.
 - The fallback finds its elements in the page's stylesheets, and a stylesheet of another origin cannot be read: an `enter` rule served from another origin's stylesheet is not found, and its element stays at its start in a browser without `timeline-trigger`.
-- `on('toggle')`, `on('enter')`, timelines, ranges and named timelines are web only until 0.15: React Native drops them with a development warning.
+- On React Native, `on('enter')` plays again at each entry with `repeat` but does not play backwards when the element leaves; it needs `useInView` on the element, and it is told wrong where an element moves with no layout (a transform, a scroll view inside another). Timelines in a style, ranges in a style and named timelines are web only: `useTimelineProgress` gives a `scroll()` or `view()` timeline as a value, without the axis or inset of its text, the source of `scroll()`, or the difference between the crossing ranges and `entry` and `exit`. `useSpringValue` has no `restDelta` or `restSpeed`, and follows the library's spring, not `stepSpring`. None of this has run on a device.
 - React Native keeps one step for an offset, so two keyframe blocks at one offset reach it as one: the later easing applies to both. The web keeps each block's easing for its own properties.
 - A custom `timeKeys` is an option of the style, not of the theme, so it does not cross from a server component to the browser (see [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser)).
 - A duration token registered with `registered: true` infers `<number>` from its number, so the `@property` rule does not type it as a time. See [Animating tokens](tokens.md#animating-tokens). This was not checked in a browser.

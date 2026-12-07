@@ -126,12 +126,14 @@ describe('the order of the media blocks', () => {
       hasScheme: true,
       queries: [wide, portrait],
       states: [],
+      attributes: [],
     })
     expect(collectKeys({ [darkSystem]: { padding: 1 } })).toEqual({
       isConditional: false,
       hasScheme: false,
       queries: [darkSystem],
       states: [],
+      attributes: [],
     })
   })
 

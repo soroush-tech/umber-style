@@ -4,7 +4,7 @@
 
 What a styled component knows of its own state, for the `state()` keys: `readInteraction(props, held?)`
 reads `disabled`, `pressed`, `hovered` and `focused` from the props and the states the component keeps;
-`useHeldStates()` keeps hover and focus (and the press of a component that animates) as React state;
+`readInteraction` also takes the names of the data attributes the styles test (`&[data-on]`) and gives `attributes`, the ones whose prop is set (anything but `false`, `null` and `undefined`); a data attribute is not kept from events. `useHeldStates()` keeps hover and focus (and the press of a component that animates) as React state;
 `createHeldHandlers(names, props, held)` makes the `onHoverIn`/`onHoverOut`, `onFocus`/`onBlur` and
 `onPressIn`/`onPressOut` handlers that set them and then call the author's own;
 `isStateProp` and `isHeldName` answer which names are the state props and which states are kept.

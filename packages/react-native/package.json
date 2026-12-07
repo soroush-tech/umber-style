@@ -106,6 +106,7 @@
     "@types/react-dom": "^19.3.0",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/is-prop-valid": "workspace:*",
+    "@umber-style/motion": "workspace:*",
     "@umber-style/rtl": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",

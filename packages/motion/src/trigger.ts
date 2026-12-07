@@ -1,11 +1,4 @@
-import {
-  at,
-  state,
-  type StateKey,
-  type WebNested,
-  type WebProperties,
-  type WebStyleObject,
-} from '@umber-style/core'
+import { at, state, type StateKey, type WebNested, type WebProperties } from '@umber-style/core'
 import type { AnimationStyle } from './animation'
 import { IN_VIEW_ATTRIBUTE, REPEAT_PROPERTY, enterTrigger } from './inView'
 import { NO_TRANSITION, REDUCED_MOTION, type ReduceMotion } from './reduce'
@@ -48,6 +41,18 @@ export type StateOnStyle = TransitionStyle & Record<StateKey, WebNested> & Reduc
 
 /** The style of `on('toggle')`: the transition and the `[data-on]` block with the end values. */
 export type ToggleOnStyle = TransitionStyle & Record<'&[data-on]', WebNested> & ReducedTransition
+
+/**
+ * The style of `on('enter')`: the animation's own keys, the keys of the native trigger of the web, a `native`
+ * part for React Native and a fallback block for a browser without the trigger. The keys that are not an
+ * animation's are typed loosely: they are written for a platform, not read by an author.
+ */
+export type EnterOnStyle = Omit<AnimationStyle, typeof REDUCED_MOTION> &
+  ReducedTransition & {
+    timelineTrigger: string
+    animationTrigger: string
+    native: WebNested
+  }
 
 /** The attribute `toggle()` sets. */
 export const TOGGLE_ATTRIBUTE = 'data-on'
@@ -104,7 +109,24 @@ function triggerName(effect: AnimationStyle): string {
   return `--${effect.animationName.replace(/[^\w-]/g, '-')}-enter`
 }
 
-function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): WebStyleObject {
+/**
+ * What React Native runs of `on('enter')`, in the `native` part (dropped on the web): the binding follows the
+ * `&[data-umber-in-view]` block as a state that the `data-umber-in-view` prop tells (`useInView` of
+ * `@umber-style/motion/react-native` gives it). Once: the animation is held at its first keyframe, paused,
+ * until the element is in view. Repeating: there is no animation until the element is in view, so each entry
+ * starts it again.
+ */
+function enterNative(effect: AnimationStyle, repeat: boolean): WebNested {
+  const inView = `&[${IN_VIEW_ATTRIBUTE}]`
+  if (repeat) return { animationName: 'none', [inView]: { animationName: effect.animationName } }
+  return {
+    animationPlayState: 'paused',
+    animationFillMode: heldFill(effect.animationFillMode),
+    [inView]: { animationPlayState: 'running' },
+  }
+}
+
+function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): EnterOnStyle {
   const { [REDUCED_MOTION]: reduced, ...main } = effect
   const name = triggerName(effect)
   const actions = repeat ? 'play-forwards play-backwards' : 'play-once'
@@ -121,8 +143,9 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): WebSty
         ...(repeat && { [REPEAT_PROPERTY]: 'repeat' }),
       },
     },
+    native: enterNative(effect, repeat),
     ...(reduced !== undefined && { [REDUCED_MOTION]: reduced }),
-  } as WebStyleObject
+  } as EnterOnStyle
 }
 
 /**
@@ -137,12 +160,12 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): WebSty
  */
 export function on(trigger: StateTrigger, values: OnValues, options: OnOptions): StateOnStyle
 export function on(trigger: 'toggle', values: OnValues, options: OnOptions): ToggleOnStyle
-export function on(trigger: 'enter', effect: AnimationStyle, options?: EnterOptions): WebStyleObject
+export function on(trigger: 'enter', effect: AnimationStyle, options?: EnterOptions): EnterOnStyle
 export function on(
   trigger: StateTrigger | 'toggle' | 'enter',
   values: OnValues | AnimationStyle,
   options: OnOptions | EnterOptions = {}
-): StateOnStyle | ToggleOnStyle | WebStyleObject {
+): StateOnStyle | ToggleOnStyle | EnterOnStyle {
   if (trigger === 'enter') return enter(values as AnimationStyle, options as EnterOptions)
   const end = values as OnValues
   const given = options as OnOptions

@@ -49,6 +49,9 @@ export const Dimensions = {
   addEventListener: vi.fn((name: string, handler: Handler) => dimensionEvents.add(name, handler)),
 }
 
+// A stand-in for the platform hook of the window's size: the size of `Dimensions`.
+export const useWindowDimensions = () => Dimensions.get('window')
+
 // A stand-in for the platform AccessibilityInfo: reduced motion is off until a test sets it.
 export const AccessibilityInfo = {
   isReduceMotionEnabled: vi.fn(() => Promise.resolve(false)),

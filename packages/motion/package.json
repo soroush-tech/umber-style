@@ -30,7 +30,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react.ts",
-    "./vue": "./src/vue.ts"
+    "./vue": "./src/vue.ts",
+    "./react-native": "./src/react-native.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -64,6 +65,16 @@
           "types": "./dist/vue.d.cts",
           "default": "./dist/vue.cjs"
         }
+      },
+      "./react-native": {
+        "import": {
+          "types": "./dist/react-native.d.mts",
+          "default": "./dist/react-native.mjs"
+        },
+        "require": {
+          "types": "./dist/react-native.d.cts",
+          "default": "./dist/react-native.cjs"
+        }
       }
     },
     "main": "./dist/index.cjs",
@@ -86,6 +97,9 @@
     "@umber-style/react": "workspace:*",
     "@umber-style/vue": "workspace:*",
     "react": "^19.0.0",
+    "react-native": ">=0.76.0",
+    "react-native-reanimated": "~4.7.0 || ~4.8.0",
+    "react-native-worklets": "~0.13.0 || ~0.14.0",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
@@ -96,6 +110,15 @@
       "optional": true
     },
     "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    },
+    "react-native-worklets": {
       "optional": true
     },
     "vue": {
@@ -117,6 +140,9 @@
     "playwright": "1.65.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-native": "^0.88.1",
+    "react-native-reanimated": "4.8.1",
+    "react-native-worklets": "0.14.1",
     "tsdown": "^0.23.8",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2",

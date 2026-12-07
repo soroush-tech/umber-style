@@ -120,10 +120,13 @@ is passed as it is.
   `src/css/utils/props.ts`, 106-112).
 - A `linear(...)` with an input below 0% or above 100% is not read (CSS allows it, the library throws): it is
   dropped with a warning. A `var()` or a function the entry does not know is dropped the same way.
-- Timelines, ranges and triggers (`animationTimeline`, `animationRange*`, `animationTrigger`) are dropped with
-  a warning that says they run on the web only in this release (until 0.15); `toNativeStyle.ts` does the same
-  for `viewTimelineName`, `scrollTimelineName`, `timelineScope` and `timelineTrigger`, which are not
-  `animation*` keys, and for a selector key such as `'&[data-on]'`.
+- Timelines and ranges (`animationTimeline`, `animationRange*`) are dropped with a warning that says they run
+  on the web only and points to `useTimelineProgress` of `@umber-style/motion/react-native`, which runs
+  `scroll()` and `view()` as a value; `animation()` writes them in every style with the values that mean
+  none (`auto`, `normal`), and those are dropped without a word. `animationTrigger` is dropped without a
+  word: `on('enter')` writes it for the web, and runs on React Native from the `native` part of its style
+  (an attribute key, see `../state/conditions.md`). `toNativeStyle.ts` does the same for `timelineTrigger`,
+  and warns about `viewTimelineName`, `scrollTimelineName` and `timelineScope` (named timelines).
 - 4.7.1 differs from 4.8.0 on transforms: `none` is not read (`src/common/style/processors/transform.ts`
   of 4.7.1, 180-200; 4.8.0 returns no transform for it, 190-192), and text it cannot read throws, because
   its props builder does not catch the error (`src/common/style/createPropsBuilder.ts` of 4.7.1, 97; 4.8.0

@@ -160,6 +160,7 @@ export type { FillMode, IterationProgress, PlayDirection, Timing } from './timin
 export { transition, transitions } from './transition'
 export { on, toggle } from './trigger'
 export type {
+  EnterOnStyle,
   EnterOptions,
   OnOptions,
   OnValues,

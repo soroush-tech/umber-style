@@ -16,8 +16,10 @@ you pass are the end.**
   `transition()` and `transitions()`); the block is `at(state('hovered' | 'focused' | 'pressed'), values)`
   or `'&[data-on]'`. The state keys are the engine's, not selectors written here: on the web they compile
   to `&:hover`, `&:focus-visible` and `&:active`, and React Native follows them through the binding's
-  states. `toggle` uses a selector key, so it is web only (React Native drops a selector key with a
-  warning; that is the limit, until the next release).
+  states. `toggle` uses the selector key `&[data-on]`, which React Native reads as well: the binding treats
+  an attribute key `&[data-name]` as a state that the prop `data-name` tells, so the block and its
+  transition run through the binding's driver (`useToggle` of `@umber-style/motion/react-native` gives
+  the prop).
 - **`enter`: the animation of an effect, started by the element coming into view.** The native form is the
   design studio's: `timeline-trigger: --<name>-enter view() entry 0% exit 100%` and
   `animation-trigger: --<name>-enter play-once` (`play-forwards play-backwards` with `repeat`). `<name>` is
@@ -36,6 +38,13 @@ you pass are the end.**
     elements from the fallback rule in the stylesheets, not from the handler's selector (which is `&` on a
     page whose CSS came from the server). So no code in the app's root is needed. The handler writes the
     same declaration the native form needs.
+  - **React Native runs it from a `native` part** of the same style (dropped on the web, so the CSS above
+    is unchanged). The binding reads `&[data-umber-in-view]` as a state that the prop `data-umber-in-view`
+    tells, which `useInView` of `@umber-style/motion/react-native` sets. Once: `animation-play-state:
+    paused` and the held fill until then, `running` under the state. With `repeat`: `animation-name: none`
+    until then, and the name under the state, so each entry starts the animation again (it does not play
+    backwards when the element leaves, as the native trigger does). The two trigger keys of the web form
+    are dropped by the binding without a warning, for this part runs it.
 - **Reduced motion** (`reduce`, `'end'` by default): a block under `prefers-reduced-motion: reduce`
   after the main declarations. For a transition it is `transition: none`; for `enter` it is the block
   `animation()` already made, moved to the end so that it comes after the fallback. The main
@@ -47,6 +56,7 @@ flowchart TD
   t -->|hover, focus, active| st["transition list + at(state key, values)"]
   t -->|toggle| tg["transition list + '&[data-on]': values"]
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
+  en --> nat["native part: paused + held fill (or name none with repeat), '&[data-umber-in-view]': running (or the name)"]
   en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running"]
   en --> rule["engine writes the rule: the handler starts the runtime, which reads the fallback rule from the stylesheets"]
   st --> rd{"reduce is end?"}

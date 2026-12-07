@@ -27,6 +27,7 @@ const HELD_EVENTS: Readonly<Record<HeldName, readonly [string, string]>> = {
 }
 
 const NO_STATES: InteractionState = {}
+const NO_ATTRIBUTES: readonly string[] = []
 
 /** Whether `name` is one of the props that tell a state: `pressed`, `hovered`, `focused`. */
 export function isStateProp(name: string): boolean {
@@ -41,11 +42,13 @@ export function isHeldName(name: StateName): name is Exclude<HeldName, 'pressed'
 /**
  * What a component is doing, as its props and the states it keeps say: `disabled` from `disabled`,
  * `aria-disabled`, `accessibilityState.disabled` or `editable={false}` (a `TextInput`); `pressed`,
- * `hovered` and `focused` from the props of those names, or from `held`.
+ * `hovered` and `focused` from the props of those names, or from `held`. `attributes` are the data
+ * attributes the styles test (`&[data-on]`): each is on when the prop of its name is set.
  */
 export function readInteraction(
   props: Record<string, unknown>,
-  held?: InteractionState
+  held?: InteractionState,
+  attributes: readonly string[] = NO_ATTRIBUTES
 ): InteractionState {
   const accessibilityState = props.accessibilityState as { disabled?: unknown } | undefined
   return {
@@ -57,7 +60,13 @@ export function readInteraction(
     pressed: props.pressed === true || held?.pressed === true,
     hovered: props.hovered === true || held?.hovered === true,
     focused: props.focused === true || held?.focused === true,
+    attributes: attributes.filter((name) => isOn(props[name])),
   }
+}
+
+/** Whether the prop of a data attribute is on: set to anything but `false`, `null` and `undefined`, as `data-on=""` is on the web. */
+function isOn(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== false
 }
 
 /** The hover and focus of a component, kept as its state. */
