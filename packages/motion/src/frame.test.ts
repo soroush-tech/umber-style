@@ -2,6 +2,7 @@ import {
   cancelFrame,
   frame,
   frameData,
+  hasFrames,
   MAX_FRAME_DELTA,
   startManualClock,
   time,
@@ -233,7 +234,9 @@ describe('the page and the server', () => {
   })
 
   it('does nothing where there is no requestAnimationFrame, and throws nothing', () => {
+    expect(hasFrames()).toBe(true)
     clock.stop()
+    expect(hasFrames()).toBe(false)
     const fn = vi.fn()
     expect(frame.update(fn, true)).toBe(fn)
     expect(() => cancelFrame(fn)).not.toThrow()

@@ -36,6 +36,9 @@ frames by hand.
 - **A server has no frames.** Without `requestAnimationFrame` (checked at each use, never at load, so no
   global is touched when the module loads) scheduling does nothing and returns the function. It does
   not queue, so nothing waits for a frame that never comes.
+- **`hasFrames()`** says whether anything would run a scheduled function (the page's
+  `requestAnimationFrame` or a manual clock). It is internal: `animate` asks it to give a value on a server
+  controls that are done, instead of a promise that never resolves.
 - **A throwing function** ends the run of that frame (the error reaches the page's handler as any error
   in a frame callback does), but the loop stays sound: `finally` resets the running flag and asks for the
   next frame.

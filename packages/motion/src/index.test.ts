@@ -3,6 +3,7 @@ import * as motion from './index'
 describe('the entry of the package', () => {
   it('exports the public functions and no helper', () => {
     expect(Object.keys(motion).sort()).toEqual([
+      'animate',
       'animation',
       'animations',
       'anticipate',

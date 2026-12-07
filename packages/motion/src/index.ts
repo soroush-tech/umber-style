@@ -9,6 +9,19 @@ export type {
   WebProperties,
   WebStyleObject,
 } from '@umber-style/core'
+export { animate } from './animate'
+export type {
+  AnimatableValue,
+  AnimateControls,
+  AnimateElementKeyframes,
+  AnimateOptions,
+  AnimateValueOptions,
+  AnimateValueTarget,
+  SequenceAt,
+  SequenceOptions,
+  SequenceSegment,
+  SequenceSegmentOptions,
+} from './animateOptions'
 export { animation, animations } from './animation'
 export type {
   AnimationComposition,

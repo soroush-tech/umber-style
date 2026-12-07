@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts`, which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`), which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -312,6 +312,56 @@ const eased = followValue(target, { duration: 300, easing: 'ease-out', cache })
 target.set(100) // eased travels to 100 in 300 ms
 ```
 
+## `animate()`
+
+`animate()` is for what a class cannot say: a value that JavaScript steers, an animation you can pause or seek, a sequence across several targets. Where CSS can say it, use `animation()` or `transition()`. It returns the same controls for a value, an element and a sequence.
+
+**A value.** `animate(value, to, { duration, delay, easing, iterations, direction, endDelay, fill, offsets })` animates a `styleValue` (or a derived value) on the frame loop, with the easing of this package and the timing model of `progressAt`. `to` is one target, which starts from where the value is, or keyframes, the first of which is the start; `offsets` places them (0 to 1, not decreasing, one for each), and they are evenly spaced otherwise. Numbers, percentages and text all work: text is mixed as `mix` does, and text that cannot be mixed is a `TypeError` at the call. The animation goes through the control of the value, so `isAnimating()`, `animationStart` and `animationComplete` work, and a new `animate` or a `jump` on the same value stops the old one with no completion. Times are milliseconds. A value always keeps its end; `fill: 'backwards'` or `'both'` also sets the first keyframe during the delay.
+
+```ts
+const x = styleValue(0, { unit: 'px', cache })
+animate(x, 100, { duration: 300, easing: 'ease-out' }) // from where it is, to 100
+animate(x, [0, 100, 40], { duration: 600, offsets: [0, 0.3, 1] }) // the first keyframe is the start
+
+const tint = styleValue('#000000', { cache })
+animate(tint, '#ffffff', { duration: 400, delay: 100 }) // text is mixed: colours in Oklab
+```
+
+**An element.** `animate(element, keyframes, options)` runs the browser's `element.animate(keyframes, timing)`: the options are milliseconds, and an easing value (a CSS string) or a description goes into `easing`. It never calls `commitStyles()` and writes no `style` attribute, so when it ends the element goes back to what its class says; `fill` is passed only when you give it, so the browser's own default holds. Where there is no `element.animate` (a server, an old test DOM) it does nothing and returns controls that are already finished.
+
+```ts
+const fade = animate(element, [{ opacity: 0 }, { opacity: 1 }], {
+  duration: 300,
+  easing: easeOut,
+})
+// element.animate(keyframes, { duration: 300, easing: 'cubic-bezier(0, 0, 0.58, 1)' }):
+// no commitStyles() and no style attribute: the class of the element decides what stays
+```
+
+**Controls.** `play()`, `pause()`, `stop()` (cancels, with no completion: a value stays where it is, an element goes back to its class), `complete()` (jumps to the end), `time` (milliseconds on its own clock, delay included; get and set), `speed` (get and set; negative runs backwards) and `finished`. `finished` resolves the first time the animation completes or is stopped, and it never rejects, so `await controls.finished` needs no `catch`; `animationComplete` of a value tells a completion from a stop. There is no `then`: the controls are not awaited by accident. `complete()` of an animation that never ends (`iterations: Infinity`) is a `RangeError`.
+
+```ts
+const run = animate(x, 100, { duration: 1000 })
+run.pause()
+run.time = 500 // milliseconds on its own clock, delay included
+run.speed = 2
+run.play()
+run.complete() // jumps to the end, as a completion
+await run.finished // resolves on completion and on stop(), and never rejects
+```
+
+**A sequence.** `animate([...], { delay })` takes segments `[target, keyframes, { at, duration, ... }]` and labels (strings). `at` places a segment: a number is milliseconds from the start; `'+200'` and `'-100'` are from the end of the segment before; `'<'` is with its start; any other string is a label. With no `at` a segment starts when the one before ends. A string in the array defines a label at the end of the segment before. Each segment compiles to a plain delay (its start plus its own delay), so what runs equals what was declared, and one set of controls acts on all of them: `finished` resolves when every segment has. Everything is checked before the first segment starts: an unknown label is a `TypeError`, and so is a segment that is not `[target, keyframes, options]`; a start that is negative is a `RangeError`.
+
+```ts
+const intro = animate([
+  [title, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }],
+  [x, 100, { duration: 400, at: '-100' }], // 100 ms before the title ends
+  'settled', // a label at the end of the segment before
+  [subtitle, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, at: 'settled' }],
+  [y, 50, { duration: 300, at: '<' }], // with the start of the segment before
+])
+```
+
 ## Reduced motion
 
 `reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
@@ -467,6 +517,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `styleValue`                                                                      | A number a style reads through a CSS variable, changed in place                       |
 | `transformValue`, `mapValue`                                                      | A value worked out of other values, once per frame                                    |
 | `springValue`, `followValue`                                                      | A value that follows a target with a spring or a transition                           |
+| `animate`                                                                         | A value, an element or a sequence, run with controls                                  |
 
 <!-- readme:motion-api end -->
 
@@ -490,6 +541,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - `styleValue` was checked in a DOM that parses style sheets (jsdom) and in Chromium (`packages/motion/src/styleValue.browser.test.ts`); other browsers were not run. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
 - A value of text takes no `unit` (the text carries its own), and `springValue` and `followValue` stay numeric: they take a number or a percentage as a source, never a text value. A text value is not a source for `mapValue`. Text is checked only as one declaration value, not as a valid value of the property it is used for: a colour the browser does not parse is dropped by the browser, as any invalid value is.
 - `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
+- `animate()` on a value runs on the frame loop, so where there are no frames (a server) it does nothing and returns controls that are done; on an element it needs `element.animate`. It was checked with a manual clock in jsdom and, for an element and a value, in Chromium (`packages/motion/src/animate.browser.test.ts`); other browsers were not run. A segment of a sequence starts at its own delay, so an element in a sequence is a separate browser animation from a value's, and they share no clock; their alignment was not measured. `finished` is settled once: playing again after a stop or a completion does not settle it again. Seeking (`time`) an animation of a value that already ended stores the time and writes nothing, so it does not fight whatever drives the value now.
 - The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 

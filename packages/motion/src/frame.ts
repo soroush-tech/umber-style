@@ -230,3 +230,8 @@ export function startManualClock(): ManualClock {
     },
   }
 }
+
+/** Whether anything would run a scheduled function: the page's `requestAnimationFrame` or a manual clock. False on a server. */
+export function hasFrames(): boolean {
+  return readSource().request !== undefined
+}
