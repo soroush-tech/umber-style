@@ -14,7 +14,7 @@ value, so a module can define before `configure` runs.
 
 ## Why it exists
 
-An app imports `styled` from the package and calls `configure({ theme, remBase, lengthKeys, animated })`, possibly
+An app imports `styled` from the package and calls `configure({ serverTheme, remBase, lengthKeys, animated })` (`theme` is the older name of `serverTheme`), possibly
 after other modules already created sheets and styled components. The default style therefore cannot bind a
 holder when it is created: it binds on the first real use and, until then, only records `configure`'s
 options. `index.ts` is the only caller and pulls the members out of it.

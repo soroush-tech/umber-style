@@ -35,7 +35,7 @@ flowchart TD
   motionKeyQ -->|"no"| drop["label, condition and state keys and evaluated media: no problem"]
   kind -->|"unheld state"| held["the state, and the events that would keep it"]
   held --> has
-  kind -->|"option names"| opt["names outside theme, remBase, lengthKeys, animated, plugins"]
+  kind -->|"option names"| opt["names outside serverTheme, theme, remBase, lengthKeys, animated, plugins"]
   kind -->|"motion"| motionNode["the text the entry gives, or that a function style starts an animation"]
   motionNode --> has
   val --> has{"a message?"}

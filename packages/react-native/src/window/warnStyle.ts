@@ -196,7 +196,14 @@ export function warnAboutLateMotion(component: string | undefined): void {
 }
 
 /** The options of `createStyle` and `configure` that React Native uses; every other option is for the web. */
-const NATIVE_OPTIONS = new Set(['theme', 'remBase', 'lengthKeys', 'animated', 'plugins'])
+const NATIVE_OPTIONS = new Set([
+  'serverTheme',
+  'theme',
+  'remBase',
+  'lengthKeys',
+  'animated',
+  'plugins',
+])
 
 /** In development, warns (once) about the options of `createStyle` or `configure` that React Native does not use, by name. */
 export function warnAboutIgnoredOptions(options: object): void {
@@ -206,7 +213,7 @@ export function warnAboutIgnoredOptions(options: object): void {
     .map(([name]) => name)
   if (ignored.length === 0) return
   warnOnce(
-    `the options ${ignored.join(', ')} are for the web, and React Native does not use them: they are ignored. Only theme, remBase, lengthKeys, animated and plugins are read.`,
+    `the options ${ignored.join(', ')} are for the web, and React Native does not use them: they are ignored. Only serverTheme, theme, remBase, lengthKeys, animated and plugins are read.`,
     undefined
   )
 }
