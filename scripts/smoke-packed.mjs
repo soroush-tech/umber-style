@@ -199,6 +199,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readCondition',
   'readEntrySource',
   'readKeyframesSteps',
+  'readLiveReference',
   'readNonceSource',
   'readPageNonce',
   'readSharedState',

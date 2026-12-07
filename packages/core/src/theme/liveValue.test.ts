@@ -7,6 +7,7 @@ import {
   isLivePercent,
   isLiveValue,
   readLiveName,
+  readLiveReference,
   readLiveText,
   writeLiveValue,
 } from './liveValue'
@@ -68,6 +69,7 @@ describe('a live value', () => {
     expect(String(left)).toBe('var(--a-value-1, 12%)')
     expect(`${left}`).toBe('var(--a-value-1, 12%)')
     expect(readLiveName(left)).toBe('--a-value-1')
+    expect(readLiveReference(left)).toBe('var(--a-value-1, 12%)')
     expect(readLiveText(left)).toBe('12%')
     expect(writeLiveValue(left, 40)).toBe('40%')
     // The reference stays: the class that uses it is the same whatever the value holds.

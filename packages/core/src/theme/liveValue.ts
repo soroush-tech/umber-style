@@ -177,6 +177,11 @@ export function createLiveText(name: string, initial: string): LiveValue<string>
   return data as unknown as LiveValue<string>
 }
 
+/** The reference of `value` to its variable, `var(<name>, <first value>)`: what a style writes for it, as text. */
+export function readLiveReference(value: AnyLiveValue): string {
+  return (value as unknown as LiveData).reference
+}
+
 /** The name of the variable of `value`. */
 export function readLiveName(value: AnyLiveValue): string {
   return (value as unknown as LiveData).name

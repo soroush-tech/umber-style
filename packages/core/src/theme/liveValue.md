@@ -11,7 +11,9 @@ value)` writes the rule and returns what changes it in place (`set`) and takes i
 `isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand, and the serializer
 (`../style/declarations.ts`) writes a value given as a property value, `{ left }`, as its reference, exactly
 as `${left}` is: `mergeStyles`, the content memo, `findInvalidValues` and global styles all treat it as a
-value, never as a nested style.
+value, never as a nested style. `readLiveReference(value)` gives that reference as typed text, for code
+that builds a value around it (motion's `scrub` writes `calc(<reference> * -<duration>)`) without
+stringifying the object.
 
 ## Why it exists
 

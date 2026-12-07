@@ -65,6 +65,7 @@ describe('the internal entry', () => {
       'readCondition',
       'readEntrySource',
       'readKeyframesSteps',
+      'readLiveReference',
       'readNonceSource',
       'readPageNonce',
       'readSharedState',

@@ -10,6 +10,7 @@ export {
   type LivePercent,
   type LiveRule,
   type LiveValue,
+  readLiveReference,
   writeLiveValue,
 } from './liveValue'
 export { isPlainObject } from './isPlainObject'

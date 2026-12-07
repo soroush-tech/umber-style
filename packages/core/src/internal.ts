@@ -8,6 +8,7 @@ export {
   declareLiveValue,
   isLivePercent,
   type LiveRule,
+  readLiveReference,
   readPageNonce,
   ROOT_SELECTOR,
   type ThemeRuleOptions,

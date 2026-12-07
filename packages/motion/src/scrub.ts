@@ -1,3 +1,4 @@
+import { readLiveReference } from '@umber-style/core/internal'
 import { animation, type AnimationOptions, type AnimationStyle } from './animation'
 import { REDUCED_MOTION } from './reduce'
 import type { StyleValue } from './styleValue'
@@ -57,7 +58,7 @@ export function scrub(value: StyleValue, effect: AnimationStyle | AnimationOptio
   }
   return {
     ...longhands,
-    animationDelay: `calc(${value.toString()} * -${duration}ms)`,
+    animationDelay: `calc(${readLiveReference(value)} * -${duration}ms)`,
     animationFillMode: 'both',
     animationPlayState: 'paused',
     ...(reduced !== undefined && { [REDUCED_MOTION]: reduced }),
