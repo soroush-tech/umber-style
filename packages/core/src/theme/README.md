@@ -15,6 +15,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 | `sameTheme.ts`     | Whether two themes have the same contents, and the memo that finds the first one seen.             |
 | `sameView.ts`      | Whether two theme views hold the same thing.                                                       |
 | `theme.ts`         | Turns the variable declarations of a theme into theme classes, root rules and names.               |
+| `themeScript.ts`   | The text of the inline script that puts the stored theme name on `<html>` before the first paint.  |
 | `themeInput.ts`    | What a theme provider is given, and how it is resolved and merged over the theme above.            |
 | `themeRefs.ts`     | `ThemeRefs<T>`: the type of a theme as a web style function sees it, with references for tokens.   |
 | `tokenMarks.ts`    | `variable`, `fallback`, `val` and `asIs`: the marks that give an object a token mode.              |

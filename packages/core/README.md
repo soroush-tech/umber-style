@@ -109,6 +109,7 @@ From the passing test [`core.server.test.ts`](https://github.com/soroush-tech/um
 | `variable`, `fallback`, `val`, `asIs`                               | Mark an object of a theme with a token mode, for `defineTheme` to read: see [Tokens](https://github.com/soroush-tech/umber-style/blob/main/docs/tokens.md#definetheme-and-the-marks)                                                                            |
 | `keyframes`, `globalStyles`                                         | An animation's name and a handle of global styles: see [Animations and global styles](https://github.com/soroush-tech/umber-style/blob/main/docs/animations-and-global-styles.md)                                                                               |
 | `setNonceSource`                                                    | Register where the nonce of a request comes from, for the style elements of the server components build of React (see [Server rendering](https://github.com/soroush-tech/umber-style/blob/main/docs/server-rendering.md#content-security-policy))               |
+| `themeScript`                                                       | The text of the inline script that puts the stored theme name on `<html>` before the first paint: see [The root theme and switching](https://github.com/soroush-tech/umber-style/blob/main/docs/root-theme.md#applying-the-stored-choice-themescript)           |
 
 <!-- gen:readme end -->
 

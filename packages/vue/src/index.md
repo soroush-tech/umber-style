@@ -5,7 +5,7 @@
 The entry of `@umber-style/vue`. It makes the default style once, exports its members by name (`configure`,
 `getEngine`, `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `useCache`, `useTheme`, `ThemeProvider`, `ThemeScope`, `useThemeClass`,
 `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`, `globalStyles`, `Global`), makes `Direction` over
-its `styled` (`Direction.ts`, with its props type `DirectionProps`), and re-exports the rest of the public API.
+its `styled` (`Direction.ts`, with its props type `DirectionProps`), `ThemeScript` (`ThemeScript.ts`, #180), and re-exports the rest of the public API.
 
 ## Why it exists
 
@@ -25,6 +25,7 @@ flowchart LR
   cp["CacheProvider.ts"] --> api["package entry"]
   cr["createStyle.ts: bindEngine, createStyle"] --> api
   df["defaultStyle.ts: createDefaultStyle, DefaultStyleOptions"] --> api
+  ts["ThemeScript.ts"] --> api
   ty["types.ts"] --> api
   mem --> api
   h --> api

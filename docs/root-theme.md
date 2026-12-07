@@ -209,6 +209,34 @@ export const darkClass = themeClass(darkTheme, 'dark')
 
 A registered theme class is completed as rules arrive: when a rule first uses a variable, the variable is appended to every registered class that declares it, whether the rule came from a component that rendered in the browser or from a style element that the server or the framework added to the page (the engine reads those too). End-to-end scenario H runs this in every fixture: land on a page, switch to dark, navigate in the browser to a page with a component that uses a token that no earlier page used, and check with `findMissingStyles` and the computed colour that it has its value.
 
+## Applying the stored choice: `themeScript`
+
+`themeScript(options)` of `@umber-style/core` returns the text of an inline script, with no `<script>` tag, that puts the name of the theme on `<html>` as an attribute before the first paint:
+
+```ts
+const text = themeScript({ names: ['light', 'dark'], defaultTheme: 'light' })
+```
+
+| Option         | Default                            | What it is                                                                                                                                                         |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `names`        | required                           | Every theme name the page can show. Letters, digits, underscores and hyphens only. A stored value is accepted only when it is one of them. `system` is not a name. |
+| `defaultTheme` | required                           | One of `names`, or `'system'`: the system's colour scheme picks a name, through `system`.                                                                          |
+| `attribute`    | `data-theme`                       | The attribute of `<html>`. It must be `data-` and lowercase letters, digits and hyphens.                                                                           |
+| `storageKey`   | `umber-theme`                      | The `localStorage` key that holds the stored choice.                                                                                                               |
+| `system`       | `{ light: 'light', dark: 'dark' }` | The names `'system'` picks for a light and a dark preference. Both must be in `names`.                                                                             |
+
+The script always sets the attribute: to the stored name, else the default, else the one the system picks. So the CSS of a page is the default theme on `:where(:root)` (specificity 0, which is what the outermost provider writes) and each other theme on `:root[data-theme="<name>"]`, which wins by specificity; the default theme's own name needs no rule. With no script (scripting off, or before it runs) the attribute is absent and the page shows the default. A blocked storage, or a missing `matchMedia`, leaves the default (the light name, for `'system'`). The text depends only on the options, so a policy can allow it by hash, or by a nonce on the element.
+
+`ThemeScript` of `@umber-style/react` and of `@umber-style/vue` renders it, with a `nonce` prop and the options as props. Put it in the head of a server render; in React, put `suppressHydrationWarning` on `<html>`, since the attribute is set after the server's HTML was made:
+
+```tsx
+<head>
+  <ThemeScript names={['light', 'dark']} defaultTheme="system" nonce={nonce} />
+</head>
+```
+
+React Native has no document, so it has no `ThemeScript`. A client-side render of the component does not run the script (the browser runs only the scripts of the HTML it parses): a page that only mounts on the client puts the text of `themeScript(...)` in its `index.html`. The script is tested in `packages/core/src/theme/themeScript.test.ts` against stand-ins for `document`, `localStorage` and `matchMedia`, and the markup in `packages/react/src/script/ThemeScript.test.tsx` and `packages/vue/src/ThemeScript.test.ts`; no browser ran it.
+
 ## Client-only apps
 
 A client-only app has no server HTML. Before the engine runs, the page holds only `index.html`, so the file must carry what the first paint needs, as static CSS and a script:
@@ -227,7 +255,7 @@ The `spa` fixture does exactly this (`fixtures/spa/index.html`), and end-to-end 
 - The `:root` rule of a server render is removed from the page, where the browser kept it as it was sent, when the browser cache declares its own root theme, at hydration. A rule the browser could not tell apart (its style element lost a rule) stays, and a later rule with the same selector wins over it only by its place in the document.
 - "No flash" is reasoned from the order of events (the script runs before the first paint). It was not observed in a browser.
 - The switch was checked in jsdom, which resolves custom properties from classes on an ancestor. A real browser was not used.
-- The inline script needs a content security policy nonce or hash. The engine has no option to produce one.
+- The inline script needs a content security policy nonce or hash: `ThemeScript` takes a `nonce`, and the text of `themeScript` is stable, so it can be hashed.
 - With `isRoot`, the provider renders no wrapper, no theme class and makes no theme rule, and no `:root` rule. If the class is not on an ancestor, or `themeClass` was not called for it, the variables are not declared and styles that use them have no values.
 - Scenario H was run on Chromium only, on the fixtures' own theme switch (a class on `<html>`).
 - The server components build handles `isRoot` too: it sends the `<style>` of the theme classes that `themeClass` already made for its theme object, and makes none; see [Server rendering](server-rendering.md).

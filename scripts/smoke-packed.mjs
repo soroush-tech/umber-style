@@ -133,6 +133,7 @@ const CORE_EXPORTS = [
   'setNonceSource',
   'state',
   'subtract',
+  'themeScript',
   'val',
   'variable',
 ]
@@ -342,6 +343,7 @@ const ENTRIES = {
     'createStyle',
     'styled',
     'ThemeProvider',
+    'ThemeScript',
     'useCache',
     'useTheme',
     'withTheme',
@@ -386,6 +388,7 @@ const ENTRIES = {
     'state',
     'styled',
     'ThemeProvider',
+    'ThemeScript',
     'useCache',
     'useTheme',
     'StyleSheet',

@@ -10,7 +10,7 @@ It is the public entry of `@umber-style/react`. It makes the default style once,
 `configure`, `getEngine`), makes `Direction` over its `styled` (`./styled/Direction.ts`, with the type `DirectionProps`), and re-exports the math helpers of the core, `defineTheme` (with the types
 `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme
 (`variable`, `fallback`, `val`, `asIs`), `createCache` (of `@umber-style/cache`, with its two types),
-`CacheProvider`, `useMediaQuery`, `createStyle`, `defaultStyle` and the types.
+`CacheProvider`, `ThemeScript` (`./script/`, #180), `useMediaQuery`, `createStyle`, `defaultStyle` and the types.
 
 ## Why it exists
 

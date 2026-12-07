@@ -137,6 +137,8 @@ export {
   mergeDeep,
   type RegisteredSyntax,
   type ThemeInput,
+  themeScript,
+  type ThemeScriptOptions,
   type ThemeModes,
   type ThemePath,
   type ThemeRefs,
