@@ -109,6 +109,7 @@ export function createDefaultStyle() {
     useStyle,
     withStyle: withStyle as WebStyle<Theme>['withStyle'],
     useStyleValue: forward('useStyleValue'),
+    useCache: forward('useCache'),
     useTheme,
     withTheme: withTheme as WebStyle<Theme>['withTheme'],
     ThemeProvider: forward('ThemeProvider'),

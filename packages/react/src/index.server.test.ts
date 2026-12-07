@@ -6,6 +6,7 @@ describe('the server entry of @umber-style/react', () => {
       'styled',
       'ThemeProvider',
       'useTheme',
+      'useCache',
       'readTheme',
       'StyleSheet',
       'useStyle',

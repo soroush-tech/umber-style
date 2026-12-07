@@ -114,6 +114,7 @@ export function createDefaultStyle() {
     StyleSheet,
     useStyle: forward('useStyle'),
     useStyleValue: forward('useStyleValue'),
+    useCache: forward('useCache'),
     useTheme: forward('useTheme'),
     ThemeProvider,
     ThemeScope,

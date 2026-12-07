@@ -28,7 +28,9 @@
     "dist"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts",
+    "./vue": "./src/vue.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -41,6 +43,26 @@
         "require": {
           "types": "./dist/index.d.cts",
           "default": "./dist/index.cjs"
+        }
+      },
+      "./react": {
+        "import": {
+          "types": "./dist/react.d.mts",
+          "default": "./dist/react.mjs"
+        },
+        "require": {
+          "types": "./dist/react.d.cts",
+          "default": "./dist/react.cjs"
+        }
+      },
+      "./vue": {
+        "import": {
+          "types": "./dist/vue.d.mts",
+          "default": "./dist/vue.mjs"
+        },
+        "require": {
+          "types": "./dist/vue.d.cts",
+          "default": "./dist/vue.cjs"
         }
       }
     },
@@ -60,16 +82,44 @@
   "dependencies": {
     "@umber-style/core": "workspace:*"
   },
+  "peerDependencies": {
+    "@umber-style/react": "workspace:*",
+    "@umber-style/vue": "workspace:*",
+    "react": "^19.0.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@umber-style/react": {
+      "optional": true
+    },
+    "@umber-style/vue": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@umber-style/eslint-config": "workspace:*",
+    "@umber-style/react": "workspace:*",
+    "@umber-style/vue": "workspace:*",
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "oxlint": "^1.96.0",
     "playwright": "1.65.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsdown": "^0.23.8",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47"
   }
 }

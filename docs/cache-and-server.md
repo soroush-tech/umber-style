@@ -152,6 +152,20 @@ An engine given a `cache` directly (`createStyle(theme, { cache })`) follows the
 
 **The cost.** Until the first `CacheProvider` renders, no component reads its context: a component with only object styles calls no hook, as before. From then on each styled component, `Global`, `useStyle` and `ThemeProvider` read the cache with `use`, which React allows to start being read in a component that is mounted already, so the order of its hooks does not change (`packages/react/src/cache/CacheProvider.order.test.tsx`).
 
+### `useCache`: the cache of a component
+
+`useCache()` returns the cache a component writes into: the cache of the nearest `CacheProvider` above it, or, with none, the cache of the style's engine. It is a member of every style, as `useStyleValue` is (`createStyle(theme).useCache()` falls back to that style's engine; the direct import to the default style's), and an export of `@umber-style/react` and `@umber-style/vue`. In Vue call it in `setup`. It is for code that builds on the engine and has to write where the styled components of the same tree write; the hooks of `@umber-style/motion/react` and the composables of `@umber-style/motion/vue` use it, so a value they make is declared in the cache of the provider (see [Motion](motion.md#react-and-vue)). From `packages/react/src/hooks/useCache.test.tsx`:
+
+```tsx
+function Probe() {
+  const cache = useCache()
+  written = cache.prefix // the cache that styled components below the provider write into
+  return null
+}
+```
+
+In the server components build `useCache` is a plain function that returns the cache of the engine: there is no context, so no provider is seen. On React Native there is no `useCache`: it writes no CSS, so there is no cache to give (see the Limits). The test of each binding gives a component under two nested providers and a sibling outside (`packages/react/src/hooks/useCache.test.tsx`, `packages/vue/src/useCache.test.ts`).
+
 ### Another document
 
 A cache serves the document of its sheet. `createDomSheet(key, container)` looks up and creates its `<style data-style="key">` element in the document of `container`, and a cache made over that sheet reads that document: the style elements a server left there, the stamp of the options, the elements that arrive later, and in development the check of the page. A subtree rendered into an iframe through a portal, under a provider of such a cache, gets its rules in the iframe. From `packages/react/src/cache/CacheProvider.browser.test.tsx`:
@@ -552,6 +566,7 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 - A subtree under a `CacheProvider` with no `ThemeProvider` of its own has no rule that declares the variables of the cache's prefix: put one in it.
 - `ThemeScope` and `useThemeClass` under a `CacheProvider` with no `ThemeProvider` of its own repeat the wrapper of the nearest provider outside, whose classes are in the other cache.
 - In Vue `value` is read once, in `setup` (see [Vue](vue.md)). In React another `value` is used at the next render.
+- `useCache` has no counterpart on React Native or in `umber-style/react-hybrid`: React Native writes no CSS and its `CacheProvider` reads no cache, so there is nothing for it to return. A component of one source that needs the cache is a web component.
 - Two engines over one cache (a style made with `createStyle(theme, { cache })`, and the engine of another style for the same cache under a provider) both give the cache the theme for keyframes written as a function of the theme, and the last one wins, as with any two engines over one cache.
 
 <!-- readme:limits-start start -->

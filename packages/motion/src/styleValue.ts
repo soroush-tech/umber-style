@@ -8,6 +8,7 @@ import {
   writeLiveValue,
 } from '@umber-style/core/internal'
 import { time } from './frame'
+import { noop } from './listen'
 import { registerCleanup } from './scope'
 
 /** The prefix of the cache that the engine makes when none is given: where a value looks for its cache. */
@@ -59,6 +60,27 @@ export interface StyleValue<V extends number | string = number> extends LiveValu
   isAnimating(): boolean
   /** Removes the rule of the value and its listeners; a later `set` does nothing. */
   destroy(): void
+}
+
+/** The key under which a framework's hook gives a value its host: not a public option, so it is a symbol that no object literal of an app can spell. */
+export const VALUE_HOST = Symbol('umber-style.motion.value-host')
+
+/**
+ * What a hook of a framework gives `styleValue`: the name of the variable, made from the framework's own id so
+ * that a server and a browser agree, and a place for the value to hand back what declares its rule. A hosted
+ * value declares nothing when it is made: it is made while a component renders, and a render may run twice
+ * or never commit. The hook calls `mount` when the component is mounted.
+ */
+export interface ValueHost {
+  /** The name of the variable, with its `--`. */
+  readonly name: string
+  /** Set by the value when it has a cache: declares the rule with the number held now, and returns what removes it. */
+  mount?: () => () => void
+}
+
+/** The options of a value that a hook of a framework makes: the public ones, and the host. */
+export interface HostedValueOptions extends StyleValueOptions {
+  readonly [VALUE_HOST]?: ValueHost
 }
 
 /** What an animation of a value uses to say it started and completed: the part of a value that the rest of the package reaches. */
@@ -136,12 +158,14 @@ export function styleValue(
 ): StyleValue<number | string> {
   const isTextual = typeof initial === 'string' && !isLivePercent(initial)
   const cache = findValueCache(options.cache)
-  counter++
-  const name = `--${cache?.prefix ?? DEFAULT_PREFIX}-value-m${counter.toString(36)}`
+  const host = (options as HostedValueOptions)[VALUE_HOST]
+  if (host === undefined) counter++
+  const name = host?.name ?? `--${cache?.prefix ?? DEFAULT_PREFIX}-value-m${counter.toString(36)}`
   const live = isTextual
     ? createLiveText(name, initial)
     : createLiveValue(name, initial as number, options.unit)
-  const rule = cache === undefined ? undefined : declareLiveValue(cache, live)
+  // A hosted value is declared by its host when the component mounts, not now.
+  let rule = host === undefined && cache !== undefined ? declareLiveValue(cache, live) : undefined
   const readLive = live.get.bind(live)
   const listeners = new Map<StyleValueEvent, Set<(value: number | string) => void>>()
   let isDestroyed = false
@@ -201,6 +225,17 @@ export function styleValue(
     },
   })
 
+  if (host !== undefined && cache !== undefined) {
+    host.mount = () => {
+      if (isDestroyed) return noop
+      rule = declareLiveValue(cache, live)
+      return () => {
+        rule?.remove()
+        rule = undefined
+      }
+    }
+  }
+
   const result = Object.assign(live, {
     get() {
       tracked?.add(live)
@@ -231,6 +266,7 @@ export function styleValue(
       stop()
       isDestroyed = true
       rule?.remove()
+      rule = undefined
       listeners.clear()
     },
   }) as StyleValue<number | string>

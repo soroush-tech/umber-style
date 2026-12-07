@@ -4,7 +4,7 @@ Build: server (components build: no hook, no context). The client counterpart is
 
 ## What it does
 
-`createDefaultStyle()` makes the default styling for server components: `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`,
+`createDefaultStyle()` makes the default styling for server components: `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useCache`,
 `useTheme`, `readTheme` (the same function), `withTheme`, `ThemeProvider`, `apply`, `css`, `when`, `whenScheme`,
 `themeClass`, `keyframes`, `globalStyles`, `Global`, plus `configure` and `getEngine`. Each forwards to a
 style bound on first use.

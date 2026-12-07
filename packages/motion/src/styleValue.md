@@ -26,6 +26,7 @@ rendering anything. It is the target that the animation of later tasks writes to
   sheet no component reads. With no document (a server) there is nothing to look for, the prefix is
   `css` (or the given cache's), and `declareLiveValue` declares nothing: the reference falls back to
   `initial`, as it does for a server render of the hook.
+- **A host can name it and declare it later.** The hooks of `react.ts` and `vue.ts` give a value a host through a symbol key of the options (`VALUE_HOST`, not in the entry and not in the public option types): the host names the variable from the framework's id, the value declares nothing when it is made, and hands back a `mount` that declares its rule with the number it holds (`hosted.md`). Without a host nothing changes, and the counter is not used for a hosted name.
 - **A change is a different number.** `set` to what the value holds writes nothing and tells nobody.
   A percentage as text behaves as in the hook (the core owns the rules: unit from the text, `get()` as
   text, a number keeps the unit, a bad value is a `TypeError` and leaves the value as it was).

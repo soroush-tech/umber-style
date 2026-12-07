@@ -89,6 +89,8 @@ export function bindEngine<T extends object>(
     useStyle,
     withStyle: withStyle as ServerStyle<T>['withStyle'],
     useStyleValue: createServerStyleValue(engine.cache),
+    // No context in this build: the cache of the engine, as a plain function.
+    useCache: () => engine.cache,
     apply: (...entries) => {
       rejectThemedEntries(entries, 'apply()')
       return { className: engine.css(...entries) || undefined }

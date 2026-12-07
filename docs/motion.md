@@ -2,13 +2,13 @@
 
 After this page you can write an easing as a value (a curve, a spring, a bounce), name the durations and easings of a theme, run keyframes with `animation()`, write a transition or a hover with `transition()` and `on()`, tie an animation to scroll with `scroll()`, `view()` and named timelines, start one when an element comes into view, give a list a stagger, honour reduced motion, compute progress in JavaScript, and say what runs on React Native and what does not yet.
 
-`@umber-style/motion` depends on `@umber-style/core` alone and knows no framework, so one source serves plain JavaScript, React, Vue and React Native.
+`@umber-style/motion` depends on `@umber-style/core` alone and knows no framework, so one source serves plain JavaScript, React, Vue and React Native. Two optional entries, `@umber-style/motion/react` and `@umber-style/motion/vue`, add the hooks and composables that a component needs ([React and Vue](#react-and-vue)).
 
 ```sh
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, and the ones of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -482,6 +482,74 @@ snap([0, 25, 100])(60) // 25
 delay(() => (timer += 1), 100) // after 100 ms of frames; returns its cancel
 ```
 
+## React and Vue
+
+`@umber-style/motion/react` and `@umber-style/motion/vue` are two more entries of the package, with the same six names: hooks in React, composables in Vue (call them in `setup`). Each is thin over the API above, makes what it needs once for the component, ends it when the component unmounts, and writes no `style` attribute. They need `react` and `@umber-style/react`, or `vue` and `@umber-style/vue`, which are optional peers: install the pair you use. The values go in the cache that the binding gives (`useCache()`: the nearest `CacheProvider`'s, else the default style's, see [Cache and server](cache-and-server.md#usecache-the-cache-of-a-component)), or in `options.cache`.
+
+| Name                                   | What it gives                                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMotionValue(initial, options?)`    | A `styleValue`, made once. A number, a percentage as text or CSS text; `options` are `unit` and `cache`                                     |
+| `useSpringValue(source, options)`      | A `springValue` that follows `source` (a value, or a number as the first target)                                                            |
+| `useTransformValue(compute, options?)` | A `transformValue`; `compute` reads values with `get()`                                                                                     |
+| `useInView(ref, options?)`             | Whether the element is in view: state in React, a ref in Vue (`ref` is a template ref or a getter there). The options are those of `inView` |
+| `useToggle(isOn?)`                     | `[isOn, toggle, props]`: `props` is `data-on` while on and nothing while off, so the block of `on('toggle')` applies                        |
+| `useAnimate()`                         | The `animate` of the component: the same function, and each animation it starts stops when the component unmounts                           |
+
+**What a value does in a component.** It is made once, at the first render, so its first argument, its source and its `compute` are those of that render. Its variable is named from the framework's own id (`useId`, which React and Vue both have), so a server render and the browser name it alike and hydration keeps the markup. The rule is not declared during render: it is declared when the component mounts, with the number the value holds then, and removed when it unmounts, and the value is destroyed after that (so React's strict mode, which unmounts and mounts at once, keeps it). On a server nothing mounts, so no rule is declared and each reference falls back to the first number, as it does for `useStyleValue`. A value is not state: setting it changes one declaration in place and renders nothing. `useInView` and `useToggle` are state, because what a component renders depends on them.
+
+React, from `packages/motion/src/react.docs.test.tsx`:
+
+```tsx
+const Card = styled('section', { name: 'Card' })({
+  ...on('toggle', { opacity: 0.6 }, { duration: 200 }),
+})
+const Bar = styled('div', { name: 'Bar' })({ height: 4, transformOrigin: 'left' })
+
+function Meter() {
+  const ref = useRef<HTMLElement>(null)
+  const isInView = useInView(ref, { amount: 0.5 })
+  const [, toggle, props] = useToggle()
+  const target = useMotionValue(0)
+  const eased = useSpringValue(target, { stiffness: 220, damping: 26, mass: 1 })
+  return (
+    <Card ref={ref} {...props}>
+      <Bar style={{ transform: `scaleX(${eased})` }} />
+      <button onClick={() => target.set(target.get() === 0 ? 1 : 0)}>move</button>
+      <button onClick={toggle}>{isInView ? 'in view' : 'out of view'}</button>
+    </Card>
+  )
+}
+```
+
+Vue, from `packages/motion/src/vue.docs.test.ts`:
+
+```ts
+const Card = styled('section', { name: 'Card' })({
+  ...on('toggle', { opacity: 0.6 }, { duration: 200 }),
+})
+const Bar = styled('div', { name: 'Bar' })({ height: 4, transformOrigin: 'left' })
+
+const Meter = defineComponent({
+  setup() {
+    const root = ref<Element | null>(null)
+    const isInView = useInView(root, { amount: 0.5 })
+    const [, toggle, props] = useToggle()
+    const target = useMotionValue(0)
+    const eased = useSpringValue(target, { stiffness: 220, damping: 26, mass: 1 })
+    return () =>
+      h('div', { ref: root }, [
+        h(Card, { ...props.value }, () => [
+          h(Bar, { style: { transform: `scaleX(${eased})` } }),
+          h('button', { onClick: () => target.set(target.get() === 0 ? 1 : 0) }, 'move'),
+          h('button', { onClick: toggle }, isInView.value ? 'in view' : 'out of view'),
+        ]),
+      ])
+  },
+})
+```
+
+The React file starts with `'use client'`: a hook cannot run in a server component, and a client component that uses one renders on the server too. There is no `react-server` condition for the entry, since the directive is what keeps it out of a server component's own code.
+
 ## Reduced motion
 
 `reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
@@ -620,30 +688,31 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 
 <!-- readme:motion-api start -->
 
-| Export                                                                            | What it is                                                                            |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `cubicBezier`, `steps`, `linear`, `hold`                                          | Easing values with a CSS spelling of their own, as CSS strings                        |
-| `spring`, `bounce`, `wiggle`, `overshoot`                                         | Physics easings, sampled into a `linear()` ramp                                       |
-| `easeIn`, `easeOut`, `quadIn`, ..., `springs`, `bounces`, `wiggles`, `overshoots` | The design studio's named easings as values                                           |
-| `reverseEasing`, `mirrorEasing`, `anticipate`                                     | An easing played backwards, an in-easing made in-out, the curve that pulls back first |
-| `toCss`, `fromCss`, `evaluate`                                                    | An easing description to CSS and back, and its progress at a time                     |
-| `animation`, `animations`                                                         | The `animation-*` longhands of one or several animations, with a reduced-motion block |
-| `transition`, `transitions`                                                       | The `transition` shorthand of one or several properties                               |
-| `scroll`, `view`, `viewTimeline`, `scrollTimeline`, `timelineScope`               | Anonymous and named timelines for scroll-driven animation                             |
-| `on`, `toggle`, `observeInView`                                                   | Triggers: hover, focus, active, toggle and enter, and the in-view observer            |
-| `stagger`                                                                         | The delay of each child of a list, in a line or a grid                                |
-| `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                   | The timing model and the mixing of values, for JavaScript                             |
-| `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                   | The shared frame loop, its timestamps and the manual clock for tests                  |
-| `styleValue`                                                                      | A number a style reads through a CSS variable, changed in place                       |
-| `transformValue`, `mapValue`                                                      | A value worked out of other values, once per frame                                    |
-| `springValue`, `followValue`                                                      | A value that follows a target with a spring or a transition                           |
-| `animate`                                                                         | A value, an element or a sequence, run with controls                                  |
-| `scrub`                                                                           | An animation paused and put where a value from 0 to 1 says, by its delay              |
-| `pointerValue`, `scrollVelocityValue`                                             | A value of where the pointer is in a box, and of how fast the page scrolls            |
-| `scrollTo`, `smoothScroll`                                                        | A scroll to a target with easing and controls, and an optional smooth wheel scroll    |
-| `attrEffect`, `propEffect`, `createEffect`                                        | Attributes and properties written from values on the frame loop, and your own effect  |
-| `hover`, `press`, `inView`, `scrollInfo`, `resize`                                | Listeners for the pointer, a press, the view, the scroll and the size, with cleanups  |
-| `scope`, `delay`, `pipe`, `snap`                                                  | One stop for everything made in a function, a frame-loop delay, composition, snapping |
+| Export                                                                                          | What it is                                                                                |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `cubicBezier`, `steps`, `linear`, `hold`                                                        | Easing values with a CSS spelling of their own, as CSS strings                            |
+| `spring`, `bounce`, `wiggle`, `overshoot`                                                       | Physics easings, sampled into a `linear()` ramp                                           |
+| `easeIn`, `easeOut`, `quadIn`, ..., `springs`, `bounces`, `wiggles`, `overshoots`               | The design studio's named easings as values                                               |
+| `reverseEasing`, `mirrorEasing`, `anticipate`                                                   | An easing played backwards, an in-easing made in-out, the curve that pulls back first     |
+| `toCss`, `fromCss`, `evaluate`                                                                  | An easing description to CSS and back, and its progress at a time                         |
+| `animation`, `animations`                                                                       | The `animation-*` longhands of one or several animations, with a reduced-motion block     |
+| `transition`, `transitions`                                                                     | The `transition` shorthand of one or several properties                                   |
+| `scroll`, `view`, `viewTimeline`, `scrollTimeline`, `timelineScope`                             | Anonymous and named timelines for scroll-driven animation                                 |
+| `on`, `toggle`, `observeInView`                                                                 | Triggers: hover, focus, active, toggle and enter, and the in-view observer                |
+| `stagger`                                                                                       | The delay of each child of a list, in a line or a grid                                    |
+| `progressAt`, `mix`, `interpolate`, `clamp`, `progress`, `wrap`                                 | The timing model and the mixing of values, for JavaScript                                 |
+| `frame`, `cancelFrame`, `frameData`, `time`, `startManualClock`                                 | The shared frame loop, its timestamps and the manual clock for tests                      |
+| `styleValue`                                                                                    | A number a style reads through a CSS variable, changed in place                           |
+| `transformValue`, `mapValue`                                                                    | A value worked out of other values, once per frame                                        |
+| `springValue`, `followValue`                                                                    | A value that follows a target with a spring or a transition                               |
+| `animate`                                                                                       | A value, an element or a sequence, run with controls                                      |
+| `scrub`                                                                                         | An animation paused and put where a value from 0 to 1 says, by its delay                  |
+| `pointerValue`, `scrollVelocityValue`                                                           | A value of where the pointer is in a box, and of how fast the page scrolls                |
+| `scrollTo`, `smoothScroll`                                                                      | A scroll to a target with easing and controls, and an optional smooth wheel scroll        |
+| `attrEffect`, `propEffect`, `createEffect`                                                      | Attributes and properties written from values on the frame loop, and your own effect      |
+| `hover`, `press`, `inView`, `scrollInfo`, `resize`                                              | Listeners for the pointer, a press, the view, the scroll and the size, with cleanups      |
+| `scope`, `delay`, `pipe`, `snap`                                                                | One stop for everything made in a function, a frame-loop delay, composition, snapping     |
+| `useMotionValue`, `useSpringValue`, `useTransformValue`, `useInView`, `useToggle`, `useAnimate` | The hooks of `@umber-style/motion/react` and the composables of `@umber-style/motion/vue` |
 
 <!-- readme:motion-api end -->
 
@@ -671,6 +740,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - The drivers were checked with a manual clock in jsdom and in Chromium (`packages/motion/src/scrub.browser.test.ts` and `scrollTo.browser.test.ts`); other browsers were not run, and `prefers-reduced-motion: reduce` was checked in jsdom with a stand-in for `matchMedia`, not in a browser. `scrub` needs a browser that animates a negative delay of a paused animation from a variable, which Chromium does; it takes one animation, and its position is the delay, so a delay of your own or iterations other than 1 are refused. `pointerValue` and `scrollVelocityValue` read the window's coordinates and the scroll position of the page or of one container; a pointer inside an iframe or a scroll of an element you did not name is not seen. `scrollTo` takes the scroll back for the visitor on any `keydown`, not only on the keys that scroll, and measures an element against the edge of its container without the container's border. The page's `scroll-behavior` is bypassed, not changed.
 - `smoothScroll` is small on purpose: it glides wheel scrolling of the page or one container and nothing else. Touch, the keyboard, the scrollbar and anchor links stay native, and a scroll they make during a glide ends the glide; a wheel with a vertical delta on the horizontal axis (or the reverse) is left native; a trackpad that already smooths its wheel is smoothed twice; the reduced-motion query is read once, at the call. It does not keep `scrollTo` and a glide from running together: start one after the other has ended.
 - The effects and listeners were checked with a manual clock in jsdom, with stand-ins for `IntersectionObserver` and `ResizeObserver`, and in Chromium for `inView` with a margin and an amount, `press` with a hold and `attrEffect` (`packages/motion/src/inViewElement.browser.test.ts`, `press.browser.test.ts` and `attrEffect.browser.test.ts`); other browsers were not run. `attrEffect` refuses `style` and `on` attributes, but writes any other attribute as given: a URL attribute such as `href` or an `innerHTML` property is the caller's to keep safe. A cleanup stops listening and does not call the end or leave function of a hover, press or view in progress. `press` tells a release outside from one inside by the pointer's position against the element's box, so a rotated or rounded element counts by its bounding box; a key press needs an element that can take focus, and it does not stop the page scrolling on Space. `inView` with `amount: 'all'` never fires for an element larger than its root; an `IntersectionObserver` in an iframe measures against the top page's viewport, so use a scroller as `root` there. `scrollInfo` reads the page or one container, on both axes at once, and its velocity is the change between frames, not smoothed. `scope` collects only what is created while its setup runs, and `delay` counts frames, so it never runs where there are none.
+- The hooks of `@umber-style/motion/react` and `/vue` were checked in jsdom (React 19 with strict mode and hydration, Vue 3.5 with hydration), and on a server with no document; they were not run in a framework's own dev server or in Chromium. A value is made at the first render: its first argument, its source and its `compute` are read once (a `compute` that reads props or state sees them as they were at first). A value of a subtree that React brings back after it was hidden (an offscreen subtree) is destroyed with the unmount and does not come back. A render that never commits leaves its value listening to its inputs until they are collected. `useAnimate` stops only what its own function started: an animation started with the root `animate` in the same component is not stopped.
 - The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 
