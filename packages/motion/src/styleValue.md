@@ -53,6 +53,8 @@ rendering anything. It is the target that the animation of later tasks writes to
   and sets the value. `set` does not stop an animation, because an animation moves the value by `set`.
 - **`destroy()`** stops the animation, removes the rule and the listeners. After it `set`, `jump` and
   `on` do nothing and `get()` keeps the last number.
+- **Scopes.** A value registers `() => value.destroy()` with the running `scope` (`scope.ts`), read when the
+  scope stops so that a `destroy` a derived value or a driver wrapped runs too.
 
 Decided: `set` takes a number or text, not a function of the previous value (the hook has one for
 React's batching; here `set(x.get() + 1)` says the same). Rejected: a copy of the value per cache, a

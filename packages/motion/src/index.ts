@@ -10,6 +10,24 @@ export type {
   WebStyleObject,
 } from '@umber-style/core'
 export { animate } from './animate'
+export { attrEffect } from './attrEffect'
+export { createEffect } from './createEffect'
+export type { Effect, EffectInput, EffectSource, EffectWriter } from './createEffect'
+export { delay } from './delay'
+export { hover } from './hover'
+export type { HoverEnd, HoverStart } from './hover'
+export { inView } from './inViewElement'
+export type { InViewAmount, InViewEnter, InViewLeave, InViewOptions } from './inViewElement'
+export { pipe } from './pipe'
+export { press } from './press'
+export type { PressEnd, PressEndInfo, PressEvent, PressOptions, PressStart } from './press'
+export { propEffect } from './propEffect'
+export { resize } from './resize'
+export type { ResizeInfo } from './resize'
+export { scope } from './scope'
+export { scrollInfo } from './scrollInfo'
+export type { ScrollAxisInfo, ScrollInfo, ScrollInfoOptions } from './scrollInfo'
+export { snap } from './snap'
 export type {
   AnimatableValue,
   AnimateControls,

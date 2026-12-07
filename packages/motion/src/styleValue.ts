@@ -8,6 +8,7 @@ import {
   writeLiveValue,
 } from '@umber-style/core/internal'
 import { time } from './frame'
+import { registerCleanup } from './scope'
 
 /** The prefix of the cache that the engine makes when none is given: where a value looks for its cache. */
 const DEFAULT_PREFIX = 'css'
@@ -200,7 +201,7 @@ export function styleValue(
     },
   })
 
-  return Object.assign(live, {
+  const result = Object.assign(live, {
     get() {
       tracked?.add(live)
       return readLive()
@@ -233,4 +234,7 @@ export function styleValue(
       listeners.clear()
     },
   }) as StyleValue<number | string>
+  // Read at the time, not now: a derived value or a driver wraps `destroy` after this returns.
+  registerCleanup(() => result.destroy())
+  return result
 }

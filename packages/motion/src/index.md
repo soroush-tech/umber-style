@@ -63,6 +63,19 @@ recorded fixtures (`fixtures/README.md`).
 | `scrollVelocityValue.ts` | `scrollVelocityValue`: how fast a scroller moves               |
 | `scrollTo.ts`            | `scrollTo`: a scroll to a target, with easing and controls     |
 | `smoothScroll.ts`        | `smoothScroll`: an optional glide of the wheel                 |
+| `scope.ts`               | `scope`, and the hook that effects and listeners register with |
+| `createEffect.ts`        | `createEffect`: an effect of your own, one write per frame     |
+| `attrEffect.ts`          | `attrEffect`: attributes from values                           |
+| `propEffect.ts`          | `propEffect`: object properties from values                    |
+| `listen.ts`              | `listen` and `noop`: the event helper of the listeners         |
+| `hover.ts`               | `hover`: a pointer enters and leaves, touch ignored            |
+| `press.ts`               | `press`: pointer and key presses, hold, count, cancel          |
+| `inViewElement.ts`       | `inView`: an element enters and leaves the view                |
+| `scrollInfo.ts`          | `scrollInfo`: where a scroller is on both axes, per frame      |
+| `resize.ts`              | `resize`: the window or an element changes size                |
+| `delay.ts`               | `delay`: a function run after a time on the frame loop         |
+| `pipe.ts`                | `pipe`: functions composed left to right                       |
+| `snap.ts`                | `snap`: round to a step or to the nearest point                |
 
 ```mermaid
 flowchart LR

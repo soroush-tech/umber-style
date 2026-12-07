@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`), which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example is from `packages/umber-style/readme-examples/motion.react.test.tsx`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -399,6 +399,89 @@ const stopSmooth = smoothScroll({ smoothing: 100 }) // off until called
 // ...later: stopSmooth() gives native scrolling back
 ```
 
+## Effects and listeners
+
+An effect writes values to a target on the [frame loop](#the-frame-loop-and-stylevalue), and a listener runs your function when the page does something to an element. Each returns a cleanup, and none writes a `style` attribute or `element.style`. Where there is no window or no frames (a server) a listener listens to nothing, an effect writes nothing, and their cleanups do nothing.
+
+**`attrEffect(element, inputs)`** writes attributes from values. A key is the attribute in camel case (`ariaValuenow` writes `aria-valuenow`, `dataValue` writes `data-value`); a value is a `StyleValue` or a derived value (written again after each change) or a number or text (written once). It writes in the `render` step of the frame, at most once per frame for each effect, however many inputs changed in it. It refuses `style` and any `on` attribute with a `TypeError`, before it writes anything: a style is a class, not an attribute, and a handler is not data. **`propEffect(target, inputs)`** is the same for properties of an object (a text node's `textContent`, a canvas object) and refuses `style` and `__proto__`. **`createEffect(writer)`** makes an effect of your own from `writer(target, key, value)`; `attrEffect` and `propEffect` are made with it.
+
+```ts
+const percent = styleValue(0, { cache })
+const stopAttrs = attrEffect(bar, { role: 'progressbar', ariaValuenow: percent })
+const stopText = propEffect(label, { textContent: percent })
+percent.set(40) // one write of each in the next frame, however many times it changes
+```
+
+```ts
+const logEffect = createEffect<string[]>((log, key, value) => {
+  log.push(`${key}=${value}`)
+})
+const stopLog = logEffect(written, { size: styleValue(3, { cache }), kind: 'dot' })
+// attrEffect(bar, { style: 'color: red' }) and { onclick: '...' } are a TypeError
+```
+
+**`hover(element, start)`** calls `start(element, event)` when a mouse or a pen enters the element, and the function it returns, if any, when it leaves. A touch pointer is ignored: a tap is not a hover.
+
+**`press(element, start, { hold?, count? })`** calls `start(element, event)` when the element is pressed, and the function it returns, if any, as `end(element, event, { isCancelled })` when the press ends. A press is the primary pointer going down on the element, or Enter or Space going down while the element has focus (a held key that repeats is one press). A pointer press ends when that pointer goes up or is cancelled, anywhere on the page, and `isCancelled` is true when it was released outside the element's box or cancelled by the browser; a key press ends on the key going up, and is cancelled if the element loses focus first. `hold` is milliseconds on the frame loop: `start` waits that long, and a press released sooner calls nothing, not even `end`. `count` is how many presses make one: with `count: 2` only the second press calls `start`, and each press must begin within 300 ms of the one before, or the count starts over. There is one press at a time.
+
+```ts
+const stopHover = hover(card, () => {
+  seen.push('hover')
+  return () => seen.push('unhover')
+})
+const stopPress = press(
+  card,
+  () => {
+    seen.push('press')
+    return (_element, _event, { isCancelled }) => seen.push(isCancelled ? 'cancel' : 'release')
+  },
+  { hold: 200 } // starts after 200 ms of holding; { count: 2 } is a double press
+)
+```
+
+**`inView(element, enter, { root?, margin?, amount? })`** calls `enter(element, entry)` each time the element comes into view, and the function it returns, if any, each time it goes out. `amount` is how much must show: `'some'` (any part, the default), `'all'`, or a share from 0 to 1; `margin` is CSS text (`'-20% 0px'`) that shrinks or grows the box of `root` (the viewport by default). Elements with the same `root`, `margin` and `amount` share one `IntersectionObserver`. It is not the observer behind `on('enter')`, which has no function to call.
+
+**`scrollInfo(fn, { container? })`** calls `fn({ x, y, time })` once per frame while the page (or `container`) scrolls, and once more in the frame where it is seen at rest. Each of `x` and `y` is `{ current, progress, scrollLength, velocity }`: the position and the furthest it can scroll in pixels, the share from 0 to 1 (0 where there is nothing to scroll) and the velocity in pixels per second. It reads in the `read` step, and a page at rest costs no frame.
+
+**`resize(fn)`** calls `fn({ width, height })` with the window's inner size, once per frame after it resizes. **`resize(element, fn)`** uses a `ResizeObserver` and calls `fn({ width, height }, element)` with the content size, once when it starts and on each change.
+
+```ts
+const stopView = inView(
+  section,
+  () => {
+    seen.push('in')
+    return () => seen.push('out')
+  },
+  { amount: 0.5, margin: '-10% 0px' }
+)
+const stopScroll = scrollInfo(({ y }) => seen.push(`${Math.round(y.progress * 100)}%`))
+const stopSize = resize(section, ({ width }) => seen.push(`${width}px`))
+```
+
+**`scope(setup)`** runs `setup` and collects every cleanup of the effects, listeners and delays created while it runs, and the `destroy` of every value made in it (`styleValue`, the derived values, `pointerValue`...). The function it returns ends them all, the last made first. A scope inside a scope is one of the cleanups of the outer one. Only what is created while `setup` runs is collected, not what a callback makes later.
+
+```ts
+const stop = scope(() => {
+  const open = styleValue(0, { cache }) // destroyed with the scope
+  attrEffect(box, { ariaExpanded: open })
+  hover(box, () => {
+    open.set(1)
+    return () => open.set(0)
+  })
+  delay(() => open.set(1), 1000) // cancelled with the scope
+})
+// ...later: stop() ends the value, the effect, the listener and the delay
+```
+
+**`delay(fn, milliseconds)`** runs `fn` once, in the `update` step of the first frame at least that long after the call, and returns its cancel; a manual clock drives it. **`pipe(...fns)`** composes functions from left to right. **`snap(step)`** rounds to a multiple of the step, and **`snap(points)`** to the nearest of the points (the lower one in a tie).
+
+```ts
+const toStep = pipe(snap(10), (value: number) => `${value}px`)
+toStep(47) // '50px'
+snap([0, 25, 100])(60) // 25
+delay(() => (timer += 1), 100) // after 100 ms of frames; returns its cancel
+```
+
 ## Reduced motion
 
 `reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
@@ -558,6 +641,9 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `scrub`                                                                           | An animation paused and put where a value from 0 to 1 says, by its delay              |
 | `pointerValue`, `scrollVelocityValue`                                             | A value of where the pointer is in a box, and of how fast the page scrolls            |
 | `scrollTo`, `smoothScroll`                                                        | A scroll to a target with easing and controls, and an optional smooth wheel scroll    |
+| `attrEffect`, `propEffect`, `createEffect`                                        | Attributes and properties written from values on the frame loop, and your own effect  |
+| `hover`, `press`, `inView`, `scrollInfo`, `resize`                                | Listeners for the pointer, a press, the view, the scroll and the size, with cleanups  |
+| `scope`, `delay`, `pipe`, `snap`                                                  | One stop for everything made in a function, a frame-loop delay, composition, snapping |
 
 <!-- readme:motion-api end -->
 
@@ -584,6 +670,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - `animate()` on a value runs on the frame loop, so where there are no frames (a server) it does nothing and returns controls that are done; on an element it needs `element.animate`. It was checked with a manual clock in jsdom and, for an element and a value, in Chromium (`packages/motion/src/animate.browser.test.ts`); other browsers were not run. A segment of a sequence starts at its own delay, so an element in a sequence is a separate browser animation from a value's, and they share no clock; their alignment was not measured. `finished` is settled once: playing again after a stop or a completion does not settle it again. Seeking (`time`) an animation of a value that already ended stores the time and writes nothing, so it does not fight whatever drives the value now.
 - The drivers were checked with a manual clock in jsdom and in Chromium (`packages/motion/src/scrub.browser.test.ts` and `scrollTo.browser.test.ts`); other browsers were not run, and `prefers-reduced-motion: reduce` was checked in jsdom with a stand-in for `matchMedia`, not in a browser. `scrub` needs a browser that animates a negative delay of a paused animation from a variable, which Chromium does; it takes one animation, and its position is the delay, so a delay of your own or iterations other than 1 are refused. `pointerValue` and `scrollVelocityValue` read the window's coordinates and the scroll position of the page or of one container; a pointer inside an iframe or a scroll of an element you did not name is not seen. `scrollTo` takes the scroll back for the visitor on any `keydown`, not only on the keys that scroll, and measures an element against the edge of its container without the container's border. The page's `scroll-behavior` is bypassed, not changed.
 - `smoothScroll` is small on purpose: it glides wheel scrolling of the page or one container and nothing else. Touch, the keyboard, the scrollbar and anchor links stay native, and a scroll they make during a glide ends the glide; a wheel with a vertical delta on the horizontal axis (or the reverse) is left native; a trackpad that already smooths its wheel is smoothed twice; the reduced-motion query is read once, at the call. It does not keep `scrollTo` and a glide from running together: start one after the other has ended.
+- The effects and listeners were checked with a manual clock in jsdom, with stand-ins for `IntersectionObserver` and `ResizeObserver`, and in Chromium for `inView` with a margin and an amount, `press` with a hold and `attrEffect` (`packages/motion/src/inViewElement.browser.test.ts`, `press.browser.test.ts` and `attrEffect.browser.test.ts`); other browsers were not run. `attrEffect` refuses `style` and `on` attributes, but writes any other attribute as given: a URL attribute such as `href` or an `innerHTML` property is the caller's to keep safe. A cleanup stops listening and does not call the end or leave function of a hover, press or view in progress. `press` tells a release outside from one inside by the pointer's position against the element's box, so a rotated or rounded element counts by its bounding box; a key press needs an element that can take focus, and it does not stop the page scrolling on Space. `inView` with `amount: 'all'` never fires for an element larger than its root; an `IntersectionObserver` in an iframe measures against the top page's viewport, so use a scroller as `root` there. `scrollInfo` reads the page or one container, on both axes at once, and its velocity is the change between frames, not smoothed. `scope` collects only what is created while its setup runs, and `delay` counts frames, so it never runs where there are none.
 - The frame loop drives nothing by itself: `styleValue`, the derived values, `springValue` and `followValue` are what use it.
 - The in-view fallback and the native triggers were checked in Chromium only (`packages/motion/src/trigger.browser.test.ts` and `timeline.browser.test.ts`); other browsers were not run.
 
