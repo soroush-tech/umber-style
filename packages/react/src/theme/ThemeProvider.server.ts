@@ -263,6 +263,8 @@ export function createThemeProvider<T extends object>(
       slot.isSet = true
       slot.current = given
     }
+    // The first provider of a request is the page's: the conditions that this build compiles read its set.
+    if (settings !== undefined && isFirst) engine.registerThemeSet(settings)
     const stamped = isFirst ? [createStampElement(engine.cache)] : []
     const plain = readPlain(given)
     // A root provider renders no element: the app puts the class on an ancestor, and the rules it made are sent.

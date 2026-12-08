@@ -147,7 +147,11 @@ export function createThemeValue<T extends object>(
     const scheme =
       readSchemeName(set === undefined ? colorScheme : set.colorSchemes[name as string]) ??
       outerScheme
-    const condition = useMemo(() => ({ theme: given, colorScheme: scheme }), [given, scheme])
+    const shownName = name ?? outerSet?.name
+    const condition = useMemo(
+      () => ({ theme: given, colorScheme: scheme, name: shownName }),
+      [given, scheme, shownName]
+    )
     return (
       <ThemeContext.Provider value={value}>
         <SetContext.Provider value={setValue ?? outerSet}>

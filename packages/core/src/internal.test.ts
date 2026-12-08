@@ -42,6 +42,7 @@ describe('the internal entry', () => {
       'createThemeGuard',
       'createThemeId',
       'createThemeKey',
+      'createThemeNameKey',
       'createThemeRule',
       'createThemeSetRules',
       'createThemedSheet',

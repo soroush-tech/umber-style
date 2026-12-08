@@ -1,4 +1,4 @@
-import { createCache, createEngine, createLazyEngine } from '@umber-style/core'
+import { at, createCache, createEngine, createLazyEngine } from '@umber-style/core'
 import { bindEngine } from '../style/createStyle.server'
 import type { ProviderScopeProps } from './ProviderScope'
 import type { CacheFunction } from '../server/serverContext'
@@ -62,6 +62,20 @@ describe('a server ThemeProvider with themes', () => {
     expect(described?.attributes).toBeUndefined()
     expect(described?.isWhole).toBe(false)
     expect(described?.base?.theme).toEqual(theme)
+  })
+
+  it('tells the cache the set of the first provider of the request, for the conditions compiled after', async () => {
+    const engine = createEngine(theme, { prefix: 'ss' })
+    const { ThemeProvider } = bindEngine(engine, requestCache)
+    await resolveTree(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <b />
+      </ThemeProvider>
+    )
+    engine.css({ ...at(engine.when('light'), { color: 'red' }) })
+    expect(engine.cache.extract().css).toContain(
+      ':where(:not([data-theme],[data-theme] *)){color:red;}'
+    )
   })
 
   it('sends the base theme whether or not it is the first provider of the request', async () => {

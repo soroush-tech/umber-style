@@ -119,6 +119,7 @@ export {
   type StateName,
   type StyleTypeOptions,
   type ThemeKey,
+  type ThemeSetScope,
   type WebNested,
   type WebProperties,
   type WebStyleObject,

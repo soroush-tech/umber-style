@@ -36,7 +36,9 @@ flowchart TD
 ```
 
 `useTheme` returns the context value, or `toNative` of the base theme (or an empty theme) with no provider.
-`useCondition` returns the context value, or `{ theme: holder.baseTheme, colorScheme: undefined }`.
+`useCondition` returns the context value, or `{ theme: holder.baseTheme, colorScheme: undefined }`. The
+condition also holds `name`, the name of the nearest set (`name ?? outerSet?.name`: a provider with no `themes`
+keeps the one above), for `when(name)`; the resolved styles of `../styled/styled.ts` are cached by it too.
 
 ## The data
 

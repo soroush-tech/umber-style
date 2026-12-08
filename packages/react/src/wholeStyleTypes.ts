@@ -133,6 +133,8 @@ export interface Style<T, E> {
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
   /** A style key for "the nearest theme is this theme": `{ [when(dark)]: { border: ... } }`. On the web it needs `@scope`; on React Native it matches the theme object of the nearest provider. */
   when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
+  /** A style key for "the nearest switch shows the theme named `name`": the name of a provider with `themes`, in the attribute of `<html>` or of a nested provider with a `switchKey`. On React Native it matches the name that the nearest provider shows. */
+  when(name: string): ThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest provider given that `colorScheme`, else the system preference. */
   whenScheme(scheme: SchemeName): SchemeKey
   /**

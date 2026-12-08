@@ -460,8 +460,8 @@ export interface NativeStyle<T> {
   ): WrappedComponent<C, 'theme'>
   /** Always '': there are no classes on React Native. */
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
-  /** A style key for "the nearest provider has this theme object" (compared by identity; `colorScheme` is not used here). */
-  when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
+  /** A style key for "the nearest provider has this theme object" (compared by identity; `colorScheme` is not used here), or, for a name (letters, digits, underscores and hyphens), "the nearest provider with `themes` shows that name". */
+  when(theme: DeepPartial<T> | string, colorScheme?: ColorScheme): ThemeKey
   /** A style key for "the nearest provider's `colorScheme` is this one"; with none above, the platform's color scheme. */
   whenScheme(scheme: SchemeName): SchemeKey
   /** The name of an animation, as on the web, so one source runs on both. It runs with the `animated` option; without it the `animation*` and `transition*` keys are dropped from a style. */

@@ -177,6 +177,7 @@ const CORE_INTERNAL_EXPORTS = [
   'createThemeGuard',
   'createThemeId',
   'createThemeKey',
+  'createThemeNameKey',
   'createThemeRule',
   'createThemeSetRules',
   'createThemedSheet',

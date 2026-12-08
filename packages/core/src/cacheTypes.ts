@@ -1,7 +1,7 @@
 import type { PageDocument } from './domTypes'
 import type { GlobalStyleObject, SheetEntry } from './sheet'
 import type { RULE_LAYERS } from './cache'
-import type { StyleObject, WebStyleObject } from './style'
+import type { StyleObject, ThemeSetScope, WebStyleObject } from './style'
 
 /**
  * The options of a cache that describe how the author wrote a style, and so how its declarations are
@@ -356,6 +356,13 @@ export interface Cache {
    * theme layer, pruned like a theme class. It is kept for good; the same id again does nothing.
    */
   insertThemeSet(id: string, blocks: readonly ThemeBlock[]): void
+  /**
+   * Tells the cache which theme set the page has (the outermost provider's), replacing the one it knew: a
+   * `when(name)` or `whenScheme()` style that is compiled afterwards also reads the attribute of the set, the
+   * color scheme of each name, and what the page shows while it has no attribute. A style compiled before
+   * keeps its rules, so a provider declares its set before its subtree renders.
+   */
+  registerThemeSet(scope: ThemeSetScope): void
   /**
    * Gives the cache the `@property` rule of each registered variable, by variable name (`createTokens`
    * makes them), replacing those it had. A rule is written once, outside every layer, when its variable

@@ -91,6 +91,9 @@ share it.
   the page helpers and the reports are plain functions and cost nothing.
 - The sheet decides removal: without `remove` every class is permanent and global rules stay.
 - Keyframes live outside every layer (an at-rule that is not a layer's to hold).
+- `registerThemeSet(scope)` only sets `themeSet` on the `Scoping` that every compile context of the cache
+  shares: the conditions compiled afterwards read the set of the page (`../style/serialize.md`). It writes
+  nothing and is not part of the stamp: a class made before keeps its rules.
 - Pruning is the default: a theme class holds only variables a rule uses, so a page does not carry tokens it
   never reads. Without pruning every variable is declared.
 

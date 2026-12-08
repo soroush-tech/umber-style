@@ -307,6 +307,8 @@ export interface SharedStyleBase<T> {
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
   /** A style key for "the nearest theme is this theme", at the top of a style or inside `web` or `native`. On the web it needs `@scope`; on React Native it matches the theme object of the nearest provider. */
   when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
+  /** A style key for "the nearest switch shows the theme named `name`" (a provider with `themes`), at the top of a style or inside `web` or `native`. On React Native it matches the name that the nearest provider shows. */
+  when(name: string): ThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
   whenScheme(scheme: SchemeName): SchemeKey
   /** Registers an animation and returns its name, for `animationName` or `animation` in the `web` part. On React Native the name only: nothing runs it. */

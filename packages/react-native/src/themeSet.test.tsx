@@ -122,6 +122,35 @@ describe('the provider with themes on React Native', () => {
     expect(colors[2]).not.toContain('blue')
   })
 
+  it('gives when(name) the name shown: the page, a follower, a switch of its own, and one inside a provider given a theme', () => {
+    const { ThemeProvider, styled, when } = setup()
+    const { View, calls } = createStandIn()
+    const Moon = styled(View)({ opacity: 0, [when('dark')]: { opacity: 1 } } as never)
+    render(
+      <>
+        <Moon />
+        <ThemeProvider themes={{ light, dark }} defaultTheme="dark">
+          <Moon />
+          <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+            <Moon />
+          </ThemeProvider>
+          <ThemeProvider themes={{ light, dark }} defaultTheme="light" switchKey="panel">
+            <Moon />
+          </ThemeProvider>
+          <ThemeProvider theme={contrast}>
+            <Moon />
+          </ThemeProvider>
+        </ThemeProvider>
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+          <Moon />
+        </ThemeProvider>
+      </>
+    )
+    expect(calls.map((call) => (call.style as { opacity: number }[]).at(-1)?.opacity)).toEqual([
+      0, 1, 1, 0, 1, 0,
+    ])
+  })
+
   it('passes its set below, with the name shown and the whole theme of each name; a provider given one theme passes it on', () => {
     const { ThemeValueProvider, SetContext } = createThemeValue(
       { baseTheme: light },

@@ -1,5 +1,5 @@
 import { compileRules } from './serialize'
-import { createSchemeKey, createThemeKey } from './scope'
+import { createSchemeKey, createThemeKey, createThemeNameKey, type ThemeSetScope } from './scope'
 
 const scoping = { prefix: 'u', hasScope: true }
 const fallback = { prefix: 'u', hasScope: false }
@@ -85,5 +85,148 @@ describe('compileRules with a scheme condition', () => {
 
   it('writes nothing for an empty condition', () => {
     expect(compileRules('.c', { [createSchemeKey('dark')]: {} }, true, scoping)).toEqual([])
+  })
+})
+
+describe('compileRules with a name condition', () => {
+  const key = createThemeNameKey('dark')
+  const style = {
+    border: 'none',
+    [key]: { border: '1px solid white', '&:hover': { color: 'red' } },
+  }
+  const NO_ATTRIBUTE = ':where(:not([data-theme],[data-theme] *))'
+  const fixed: ThemeSetScope = {
+    attribute: 'data-theme',
+    schemes: { light: 'light', dark: 'dark' },
+    defaultName: 'light',
+    system: undefined,
+  }
+  const system: ThemeSetScope = {
+    ...fixed,
+    defaultName: undefined,
+    system: { light: 'light', dark: 'dark' },
+  }
+
+  it('writes the scope from the nearest attribute to the next attribute, with no set known', () => {
+    expect(compileRules('.c', style, true, scoping)).toEqual([
+      '.c{border:none;}',
+      '@scope ([data-theme="dark"]) to ([data-theme]){.c{border:1px solid white;}.c:hover{color:red;}}',
+    ])
+  })
+
+  it('writes the descendant form without hasScope', () => {
+    expect(compileRules('.c', { [key]: { color: 'red' } }, true, fallback)).toEqual([
+      ':where([data-theme="dark"]) .c{color:red;}',
+    ])
+  })
+
+  it('reads the attribute of the set', () => {
+    const scopedBy = { ...scoping, themeSet: { ...fixed, attribute: 'data-mode' } }
+    expect(compileRules('.c', { [key]: { color: 'red' } }, true, scopedBy)[0]).toBe(
+      '@scope ([data-mode="dark"]) to ([data-mode]){.c{color:red;}}'
+    )
+  })
+
+  it('adds the page default for a page with a fixed default: its name matches with no attribute', () => {
+    const light = createThemeNameKey('light')
+    const set = { ...scoping, themeSet: fixed }
+    expect(compileRules('.c', { [light]: { color: 'red' } }, true, set)).toEqual([
+      '@scope ([data-theme="light"]) to ([data-theme]){.c{color:red;}}',
+      `.c${NO_ATTRIBUTE}{color:red;}`,
+    ])
+    expect(compileRules('.c', { [key]: { color: 'red' } }, true, set)).toEqual([
+      '@scope ([data-theme="dark"]) to ([data-theme]){.c{color:red;}}',
+    ])
+  })
+
+  it('adds the system choices for a page whose default is system', () => {
+    const set = { ...scoping, themeSet: system }
+    expect(compileRules('.c', { [key]: { color: 'red' } }, true, set)).toEqual([
+      '@scope ([data-theme="dark"]) to ([data-theme]){.c{color:red;}}',
+      `@media (prefers-color-scheme: dark){.c${NO_ATTRIBUTE}{color:red;}}`,
+    ])
+    expect(
+      compileRules('.c', { [createThemeNameKey('light')]: { color: 'red' } }, true, set)
+    ).toEqual([
+      '@scope ([data-theme="light"]) to ([data-theme]){.c{color:red;}}',
+      `@media not (prefers-color-scheme: dark){.c${NO_ATTRIBUTE}{color:red;}}`,
+    ])
+    expect(
+      compileRules('.c', { [createThemeNameKey('contrast')]: { color: 'red' } }, true, set)
+    ).toEqual(['@scope ([data-theme="contrast"]) to ([data-theme]){.c{color:red;}}'])
+  })
+
+  it('writes nothing for an empty condition', () => {
+    const set = { ...scoping, themeSet: fixed }
+    expect(compileRules('.c', { [key]: { color: null } }, true, set)).toEqual([])
+  })
+})
+
+describe('compileRules with a scheme condition in a page with a theme set', () => {
+  const dark = createSchemeKey('dark')
+  const GUARD_ATTRIBUTE =
+    ':where(:not(.u-scheme-light,.u-scheme-dark,.u-scheme-light *,.u-scheme-dark *,[data-theme],[data-theme] *))'
+  const base: ThemeSetScope = {
+    attribute: 'data-theme',
+    schemes: { light: 'light', dark: 'dark', night: 'dark' },
+    defaultName: 'light',
+    system: undefined,
+  }
+  const system: ThemeSetScope = {
+    ...base,
+    defaultName: undefined,
+    system: { light: 'light', dark: 'dark' },
+  }
+
+  it('matches every name of the scheme through the attribute, and stops at an attribute or a marker', () => {
+    const set = { ...scoping, themeSet: base }
+    expect(compileRules('.c', { [dark]: { boxShadow: 'none' } }, true, set)).toEqual([
+      '@scope (.u-scheme-dark) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{box-shadow:none;}}',
+      '@scope ([data-theme="dark"],[data-theme="night"]) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{box-shadow:none;}}',
+    ])
+  })
+
+  it('follows the system preference only while there is no attribute, for a default of system', () => {
+    const set = { ...scoping, themeSet: system }
+    expect(compileRules('.c', { [dark]: { boxShadow: 'none' } }, true, set)).toEqual([
+      '@scope (.u-scheme-dark) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{box-shadow:none;}}',
+      '@scope ([data-theme="dark"],[data-theme="night"]) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{box-shadow:none;}}',
+      `@media (prefers-color-scheme: dark){.c${GUARD_ATTRIBUTE}{box-shadow:none;}}`,
+    ])
+  })
+
+  it('shows the scheme of the default name with no attribute, and never the system preference, for a fixed default', () => {
+    const set = { ...scoping, themeSet: base }
+    expect(compileRules('.c', { [createSchemeKey('light')]: { opacity: 1 } }, true, set)).toEqual([
+      '@scope (.u-scheme-light) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{opacity:1;}}',
+      '@scope ([data-theme="light"]) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{opacity:1;}}',
+      `.c${GUARD_ATTRIBUTE}{opacity:1;}`,
+    ])
+  })
+
+  it('writes no attribute rule for a scheme that no name has, and none for a default with no scheme', () => {
+    const none: ThemeSetScope = { ...base, schemes: { light: 'light' }, defaultName: 'brand' }
+    const set = { ...scoping, themeSet: none }
+    expect(compileRules('.c', { [dark]: { boxShadow: 'none' } }, true, set)).toEqual([
+      '@scope (.u-scheme-dark) to (.u-scheme-light,.u-scheme-dark,[data-theme]){.c{box-shadow:none;}}',
+    ])
+    const unknown: ThemeSetScope = { ...base, defaultName: undefined }
+    expect(
+      compileRules('.c', { [dark]: { boxShadow: 'none' } }, true, { ...scoping, themeSet: unknown })
+    ).toHaveLength(2)
+  })
+
+  it('writes the descendant forms without hasScope', () => {
+    const set = { ...fallback, themeSet: system }
+    expect(compileRules('.c', { [dark]: { boxShadow: 'none' } }, true, set)).toEqual([
+      ':where(.u-scheme-dark) .c{box-shadow:none;}',
+      ':where([data-theme="dark"],[data-theme="night"]) .c{box-shadow:none;}',
+      `@media (prefers-color-scheme: dark){.c${GUARD_ATTRIBUTE}{box-shadow:none;}}`,
+    ])
+  })
+
+  it('writes nothing for an empty condition', () => {
+    const set = { ...scoping, themeSet: base }
+    expect(compileRules('.c', { [dark]: {} }, true, set)).toEqual([])
   })
 })

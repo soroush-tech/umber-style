@@ -229,7 +229,7 @@ export function createStyled<T>(
         state: WindowState | undefined,
         interaction: InteractionState | undefined
       ): NativeStyleObject => {
-        const { theme, colorScheme = '' } = condition
+        const { theme, colorScheme = '', name = '' } = condition
         let found = theme === undefined ? resolvedWithoutTheme : resolvedByTheme.get(theme)
         if (found === undefined) {
           found = new Map()
@@ -238,7 +238,7 @@ export function createStyled<T>(
         const states = STATE_ORDER.map((name) => (interaction?.[name] === true ? '1' : '0')).join(
           ''
         )
-        const cacheKey = `${index}|${key}|${colorScheme}|${states}|${interaction?.attributes?.join(',') ?? ''}`
+        const cacheKey = `${index}|${key}|${colorScheme}|${name}|${states}|${interaction?.attributes?.join(',') ?? ''}`
         let resolved = found.get(cacheKey)
         if (resolved === undefined) {
           const style = styles[index] as Record<string, unknown>

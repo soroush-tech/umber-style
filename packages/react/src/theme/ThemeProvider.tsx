@@ -132,6 +132,8 @@ export function createThemeProvider<T extends object>({
     const readKey = read && JSON.stringify(read)
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
     const defaultName = set && readDefaultName(set)
+    // A style that this subtree compiles while it renders reads the set (its root rule is written in an insertion effect, after).
+    if (isOutermost && set !== undefined) engine.registerThemeSet(set)
     // The switch this provider holds: the page's, its own, or none (it follows the switch above).
     const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
     const current = useSwitchName({

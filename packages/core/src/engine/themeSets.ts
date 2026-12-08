@@ -1,6 +1,6 @@
 import type { Cache } from '../cacheTypes'
 import { isDevelopment } from '../dev'
-import { createThemeClassName } from '../style'
+import { createThemeClassName, type SchemeName } from '../style'
 import {
   createNestedSetBlocks,
   createRootSetBlocks,
@@ -8,6 +8,7 @@ import {
   hashThemeBlocks,
   type NestedKind,
   readDefaultName,
+  SYSTEM_THEME,
   type DeepPartial,
   type ThemeSetSettings,
   type Tokens,
@@ -54,11 +55,28 @@ export function createThemeSets<T extends object>({
     return declared
   }
 
+  /** Tells the cache the set of the page, for the conditions that read its attribute and the scheme of each name. */
+  const registerThemeSet = (settings: ThemeSetSettings): void => {
+    const { attribute, colorSchemes, defaultTheme, system } = settings
+    const schemes: Record<string, SchemeName> = {}
+    for (const [name, scheme] of Object.entries(colorSchemes)) {
+      if (scheme === 'light' || scheme === 'dark') schemes[name] = scheme
+    }
+    const isSystem = defaultTheme === SYSTEM_THEME
+    cache.registerThemeSet({
+      attribute,
+      schemes,
+      defaultName: isSystem ? undefined : defaultTheme,
+      system: isSystem ? system : undefined,
+    })
+  }
+
   /**
    * Declares the theme set `themes` (a whole theme for each name) as the root theme, and returns its id,
    * `<prefix>-root-<hash>`: named by what every name declares, so the same set is the same id.
    */
   const declareRootSet = (settings: ThemeSetSettings, themes: Readonly<Record<string, T>>) => {
+    registerThemeSet(settings)
     adoptTheme(themes[readDefaultName(settings)])
     const blocks = createRootSetBlocks(settings, declareAll(themes))
     const id = `${cache.prefix}-root-${hashThemeBlocks(blocks)}`
@@ -86,5 +104,5 @@ export function createThemeSets<T extends object>({
     return createThemeClassName(cache.prefix, id)
   }
 
-  return { declareRootSet, declareThemeSet }
+  return { declareRootSet, declareThemeSet, registerThemeSet }
 }

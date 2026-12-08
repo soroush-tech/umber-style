@@ -107,3 +107,8 @@ provider and one with a switch; the outermost one writes it on `<html>`. `ThemeC
 name for such a provider, so `useTheme()` readers render again; `ViewContext` has the default's, so no styled
 component does. `SetContext` has the set with the whole merged theme of each name. A provider given `theme` (an
 object) takes none of these paths. A `theme` that is a name takes the paths, and controls the provider.
+
+The outermost provider with a set also tells the engine the set in the render itself (`engine.registerThemeSet`),
+before any child renders: the root rule is written in an insertion effect, which runs after the children, and a
+style with `when(name)` or `whenScheme()` that a child compiles while it renders reads the set (the attribute,
+the scheme of each name, the default) to write its rules. A style compiled before keeps its rules.

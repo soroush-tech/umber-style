@@ -1,5 +1,10 @@
 import { readState, type SchemeName, type StateName, type ThemeKey } from '@umber-style/core'
-import { createThemeKey, readCondition, readSharedState } from '@umber-style/core/internal'
+import {
+  createThemeKey,
+  createThemeNameKey,
+  readCondition,
+  readSharedState,
+} from '@umber-style/core/internal'
 import { platformAppearance } from '../native'
 
 /** What a condition key is matched against: the theme object and the color scheme of the nearest provider. */
@@ -8,6 +13,8 @@ export interface NativeCondition {
   readonly theme: object | undefined
   /** The color scheme the nearest provider that has one was given; undefined when there is none. */
   readonly colorScheme: SchemeName | undefined
+  /** The name that the nearest provider with `themes` shows, which `when(name)` names; undefined when no provider above has `themes`. */
+  readonly name?: string | undefined
 }
 
 // The theme of each id that `when(theme)` names, shared by every copy of the binding in the program: the
@@ -17,8 +24,12 @@ const { themesById, idsByTheme } = readSharedState('react-native.theme-ids@1', (
   idsByTheme: new WeakMap<object, string>(),
 }))
 
-/** The key of `when(theme)`: it names the theme object itself, which `matchesCondition` compares by identity. */
-export function createNativeThemeKey(theme: object): ThemeKey {
+/**
+ * The key of `when(theme)`: it names the theme object itself, which `matchesCondition` compares by identity.
+ * The key of `when(name)`, with a string, names the theme that a provider with `themes` shows.
+ */
+export function createNativeThemeKey(theme: object | string): ThemeKey {
+  if (typeof theme === 'string') return createThemeNameKey(theme)
   let id = idsByTheme.get(theme)
   if (id === undefined) {
     id = `n${themesById.size}`
@@ -66,6 +77,7 @@ export function matchesCondition(
   if (attribute !== undefined) return interaction?.attributes?.includes(attribute) === true
   const condition = readCondition(key)
   if (condition === undefined || current === undefined) return false
+  if (condition.kind === 'name') return current.name === condition.name
   if (condition.kind === 'theme') return themesById.get(condition.id) === current.theme
   return (current.colorScheme ?? platformAppearance.getColorScheme()) === condition.scheme
 }

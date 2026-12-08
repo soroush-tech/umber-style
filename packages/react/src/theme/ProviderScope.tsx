@@ -92,6 +92,8 @@ export interface CrossingHolder {
   readonly givenTheme: unknown
   /** The token options of the engine, which say which values of a theme are raw. */
   readonly tokenOptions: Readonly<TokenOptions>
+  /** Tells the cache of the engine the theme set of the page, for the conditions that it compiles (`Engine.registerThemeSet`). */
+  readonly registerThemeSet?: (settings: ThemeSetSettings) => void
 }
 
 /** The styles of the client build of one prefix: the contexts they share, and the engine whose base theme a provider of the server build merges over. */
@@ -365,6 +367,8 @@ export function ProviderScope({
   const outer = completeTheme(context, holder, prefix) ?? base
   const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
   const tokens = holder?.tokenOptions
+  // The outermost provider with themes is the page's: the conditions that the styles of this prefix compile read its set.
+  if (settings !== undefined && !isNested) holder?.registerThemeSet?.(settings)
   // `values` read over `over`: with no base theme under it (no style of the client build of the prefix
   // is loaded yet, and none of the providers above had one), the theme is a copy of its own, marked for
   // the styles that read it.

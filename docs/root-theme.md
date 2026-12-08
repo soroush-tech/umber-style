@@ -120,6 +120,8 @@ A nested provider given a `switchKey` renders its element with the attribute of 
 
 These were checked in a real browser (`packages/react/src/theme/themeSet.browser.test.tsx` and `themeSwitch.browser.test.tsx`): the attribute switches every element and `color-scheme` with no styled component rendering again, `'system'` follows an emulated scheme until the attribute is set, a theme class on an inner element still wins, a shadow root takes the page's theme, a follower switches with the page, one inside a panel follows the panel, the page and a panel switch apart, and the script of a panel has set its stored name before React hydrates it, with no warning.
 
+A style can be written for one theme or one colour scheme of the set, at the root and inside an area with its own switch: `when('dark')` and `whenScheme('dark')` read the attribute ([Theme conditions](theme-conditions.md#conditions-with-several-themes-whenname)). The sun and the moon of that page, `data-theme="light"` on a dark system, and an area that shows another theme than the page were checked in Chromium (`packages/react/src/theme/themeConditions.browser.test.tsx`).
+
 The same page in a classic server render and in the server components build is in `packages/react/src/theme/themeSet.ssr.test.tsx` and `themeSet.scope.test.tsx`.
 
 ## The default: the theme on `:root`
@@ -142,7 +144,7 @@ In the server components build the root theme can change from the server: a cook
 
 An engine has one root theme. Two outermost providers that share an engine (two React roots on one page, or two providers side by side with nothing above them) share the rule: the theme of the one that was written last is there, for both. See [Themes](themes.md).
 
-The default gives no marker class at the root. `when(theme)` and `whenScheme()` work with classes (see [Theme conditions](theme-conditions.md)), and `:root` has none, so below the outermost provider and outside any nested one, `when(rootTheme)` does not match and `whenScheme()` follows the system preference, whatever `colorScheme` the provider has. A page that needs either at the root uses the class on `<html>`, below.
+The default gives no marker class at the root. `when(theme)` and `whenScheme()` work with classes (see [Theme conditions](theme-conditions.md)), and `:root` has none, so below the outermost provider and outside any nested one, `when(rootTheme)` does not match and `whenScheme()` follows the system preference, whatever `colorScheme` the provider has. A page that needs either at the root uses the class on `<html>`, below, or a provider given `themes` ([Several themes](#several-themes-themes)), whose conditions read the attribute.
 
 ## The class on `<html>`: `isRoot`
 
@@ -377,7 +379,7 @@ The `spa` fixture does exactly this (`fixtures/spa/index.html`), and end-to-end 
 - The storage event of another tab is not followed.
 - A nested provider that follows the page reads the attribute of the nearest element that has one: an element of the app that sets the same attribute with another meaning changes it. Use `attribute` for another name.
 - The outermost provider writes the attribute on `<html>` when a name is known (a `setTheme`, a `theme` prop, or the name that the script wrote); with none known it leaves `<html>` as it is.
-- With the default provider, `when(rootTheme)` does not match at the root and `whenScheme()` follows the system preference there: `:root` carries no marker class. Use `isRoot` and a class on `<html>` for conditions at the root.
+- With the default provider given one `theme`, `when(rootTheme)` does not match at the root and `whenScheme()` follows the system preference there: `:root` carries no marker class. Use `isRoot` and a class on `<html>` for conditions at the root, or give the provider `themes`: `when(name)` and `whenScheme()` then read the attribute ([Conditions with several themes](theme-conditions.md#conditions-with-several-themes-whenname)).
 - One engine has one `:root` rule. Two outermost providers of one engine with different themes (two React roots) share it: the last one written wins, for both.
 - `extractPageStyles` takes the root theme that the cache declared last, so render and extract one page before the next one starts. The style elements of the React builds carry their root theme with them and do not depend on this.
 - In the server components build, after the root theme changed from the server, the root rule of the earlier theme is deleted from the element that React keeps once the new provider has committed (a layout effect, before the paint); until then both are in the document and the later one wins by its place. The pass reads the elements that React hoisted for the prefix (`data-precedence`) only. Two outermost providers side by side each leave their own rule alone in turn: the one that committed last wins.

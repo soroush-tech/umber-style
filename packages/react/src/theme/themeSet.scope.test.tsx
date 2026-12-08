@@ -1,6 +1,6 @@
 import { act, useContext, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { createEngine } from '@umber-style/core'
+import { at, createEngine } from '@umber-style/core'
 import { bindEngine as bindServer } from '../style/createStyle.server'
 import { bindEngine as bindClient } from '../style/createStyle'
 import { keepRootRule, readPrefixStyle } from './ProviderScope'
@@ -77,6 +77,20 @@ describe('the browser part of a provider with themes', () => {
     )
     expect(root).toContain('@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){')
     expect(styleElements()[0].dataset.href).toMatch(new RegExp(`^${p}-root-`))
+  })
+
+  it('tells the cache of its engine the set of the page, for the conditions compiled below it', () => {
+    const { engine, request } = setup()
+    const { ThemeProvider } = request()
+    mount(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <i />
+      </ThemeProvider>
+    )
+    engine.css({ ...at(engine.when('light'), { color: 'red' }) })
+    expect(engine.cache.extract().css).toContain(
+      `:where(:not([data-theme],[data-theme] *)){color:red;}`
+    )
   })
 
   it('renders a nested provider that follows the page as a wrapper with no attribute', () => {

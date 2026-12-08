@@ -104,6 +104,7 @@ export {
   createScopeRule,
   createThemeClassName,
   createThemeKey,
+  createThemeNameKey,
   getBoundaryClass,
   getSchemeClass,
   isMarkedValue,

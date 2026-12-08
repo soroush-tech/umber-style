@@ -110,3 +110,5 @@ flowchart TD
 and does what the React provider does, with the whole theme of each name in a computed value and the set in
 the `set` key. Neither `theme` nor `themes` is a `TypeError`. The wrapper of a provider that stays on a name has
 the attribute, and `ThemeScope` repeats it.
+The outermost provider declares its set in `setup` (`engine.declareRootSet`, which also tells the cache the set for the
+conditions `when(name)` and `whenScheme()`), before its children render, so no other call is needed.

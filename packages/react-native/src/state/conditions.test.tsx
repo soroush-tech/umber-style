@@ -36,6 +36,17 @@ describe('the keys of when()', () => {
     expect(createNativeThemeKey(dark)).toBe(when(dark))
   })
 
+  it('names a theme by its name, which matches the name of the provider', () => {
+    const { when } = createStyle(base)
+    expect(when('dark')).toBe('@theme name:dark')
+    expect(createNativeThemeKey('dark')).toBe(when('dark'))
+    expect(() => when('a b')).toThrow(TypeError)
+    const current = { theme: dark, colorScheme: undefined, name: 'dark' }
+    expect(matchesCondition(when('dark'), current)).toBe(true)
+    expect(matchesCondition(when('light'), current)).toBe(false)
+    expect(matchesCondition(when('dark'), { theme: dark, colorScheme: undefined })).toBe(false)
+  })
+
   it('reads light and dark as a scheme, and nothing else', () => {
     expect(readSchemeName('dark')).toBe('dark')
     expect(readSchemeName('light')).toBe('light')

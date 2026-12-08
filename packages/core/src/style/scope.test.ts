@@ -1,9 +1,11 @@
 import {
+  createNoAttributeGuard,
   createNoSchemeGuard,
   createSchemeKey,
   createScopeRule,
   createThemeClassName,
   createThemeKey,
+  createThemeNameKey,
   getBoundaryClass,
   getSchemeClass,
   readCondition,
@@ -21,6 +23,27 @@ describe('the condition keys', () => {
     for (const key of ['@media (x)', '@scheme', '@scheme blue', '@themes x', ':hover', 'color']) {
       expect(readCondition(key)).toBeUndefined()
     }
+  })
+})
+
+describe('the name key', () => {
+  it('writes a theme key whose id is name:<name>, which reads back as a name', () => {
+    expect(createThemeNameKey('dark')).toBe('@theme name:dark')
+    expect(readCondition(createThemeNameKey('high-contrast_2'))).toEqual({
+      kind: 'name',
+      name: 'high-contrast_2',
+    })
+  })
+
+  it('throws for a name that cannot go into an attribute selector', () => {
+    for (const name of ['', 'a b', 'a"]x', 'a.b']) {
+      expect(() => createThemeNameKey(name)).toThrow(TypeError)
+    }
+  })
+
+  it('reads no condition from a name key that was written by hand with a bad name', () => {
+    expect(readCondition('@theme name:')).toBeUndefined()
+    expect(readCondition('@theme name:a"]')).toBeUndefined()
   })
 })
 
@@ -53,5 +76,12 @@ describe('the scope rule and the guard', () => {
     expect(createNoSchemeGuard('u')).toBe(
       ':where(:not(.u-scheme-light,.u-scheme-dark,.u-scheme-light *,.u-scheme-dark *))'
     )
+  })
+
+  it('also excludes an element with an attribute on it or above it, when asked', () => {
+    expect(createNoSchemeGuard('u', 'data-theme')).toBe(
+      ':where(:not(.u-scheme-light,.u-scheme-dark,.u-scheme-light *,.u-scheme-dark *,[data-theme],[data-theme] *))'
+    )
+    expect(createNoAttributeGuard('data-theme')).toBe(':where(:not([data-theme],[data-theme] *))')
   })
 })

@@ -149,8 +149,24 @@ export interface Engine<T> {
   readThemeText(theme: DeepPartial<T>): ThemeText
   /** A style key for "the nearest theme is this theme": `{ [when(dark)]: { border: ... } }`. Needs `@scope` (see `hasScope`). */
   when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
-  /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
+  /**
+   * A style key for "the nearest switch shows the theme named `name`": the name that the attribute of a
+   * provider with `themes` holds, on `<html>` or on the element of a nested provider that has a switch.
+   * Throws a `TypeError` for a name that is not letters, digits, underscores and hyphens.
+   */
+  when(name: string): ThemeKey
+  /**
+   * A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`,
+   * else, in a page whose provider has `themes`, the nearest attribute that names a theme of that scheme,
+   * else the system preference (or the scheme of the default theme, when the page has no attribute yet).
+   */
   whenScheme(scheme: SchemeName): SchemeKey
+  /**
+   * Tells the cache the theme set of the page (the outermost provider's): the attribute, the color scheme
+   * of each name, what the page shows with no attribute. `declareRootSet` does it; a provider that does not
+   * declare the set through the engine (the server components build) calls it.
+   */
+  registerThemeSet(settings: ThemeSetSettings): void
   /** The class of a wrapper that a provider renders: it only has display: contents. Inserted once. It is not part of a theme class, which is also put on <html>. */
   scopeClass(): string
   /**

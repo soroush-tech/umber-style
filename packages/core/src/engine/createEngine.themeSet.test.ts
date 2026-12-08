@@ -1,4 +1,5 @@
 import { createCache, createMemorySheet } from '../cache'
+import { at } from '../style'
 import { readThemeSet, type ThemeSetProps } from '../theme'
 import { createEngine, createLazyEngine } from './createEngine'
 
@@ -146,5 +147,73 @@ describe('the parts that are not variables', () => {
       contrast: withBreakpoints('1px'),
     } as never)
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('the conditions of a page with a theme set', () => {
+  const GUARD =
+    ':where(:not(.r-scheme-light,.r-scheme-dark,.r-scheme-light *,.r-scheme-dark *,[data-theme],[data-theme] *))'
+
+  it('reads the attribute and the schemes of the set that declareRootSet declared', () => {
+    const { cache, settings, sheet } = setup({ defaultTheme: 'system' })
+    const engine = createEngine(light, { cache })
+    engine.declareRootSet(settings, { light, dark, contrast })
+    const card = engine.css({
+      ...at(engine.when('dark'), { opacity: 0.5 }),
+      ...at(engine.whenScheme('dark'), { boxShadow: 'none' }),
+    })
+    const rules = sheet.rules.filter((rule) => rule.includes(card))
+    expect(rules).toEqual([
+      `@layer r-components{@scope ([data-theme="dark"]) to ([data-theme]){.${card}{opacity:0.5;}}}`,
+      `@layer r-components{@media (prefers-color-scheme: dark){.${card}:where(:not([data-theme],[data-theme] *)){opacity:0.5;}}}`,
+      `@layer r-components{@scope (.r-scheme-dark) to (.r-scheme-light,.r-scheme-dark,[data-theme]){.${card}{box-shadow:none;}}}`,
+      `@layer r-components{@scope ([data-theme="dark"]) to (.r-scheme-light,.r-scheme-dark,[data-theme]){.${card}{box-shadow:none;}}}`,
+      `@layer r-components{@media (prefers-color-scheme: dark){.${card}${GUARD}{box-shadow:none;}}}`,
+    ])
+  })
+
+  it('leaves out the names whose color scheme is not light or dark, and takes the attribute given', () => {
+    const { cache, settings, sheet } = setup({
+      attribute: 'data-mode',
+      colorSchemes: { contrast: 'light dark', dark: 'dark' },
+    })
+    const engine = createEngine(light, { cache })
+    engine.declareRootSet(settings, { light, dark, contrast })
+    const card = engine.css({ ...at(engine.whenScheme('dark'), { boxShadow: 'none' }) })
+    expect(sheet.rules.filter((rule) => rule.includes(card))).toEqual([
+      `@layer r-components{@scope (.r-scheme-dark) to (.r-scheme-light,.r-scheme-dark,[data-mode]){.${card}{box-shadow:none;}}}`,
+      `@layer r-components{@scope ([data-mode="dark"]) to (.r-scheme-light,.r-scheme-dark,[data-mode]){.${card}{box-shadow:none;}}}`,
+    ])
+  })
+
+  it('registers the set without declaring it, for a provider that declares it elsewhere', () => {
+    const { cache, settings, sheet } = setup()
+    const engine = createEngine(light, { cache })
+    engine.registerThemeSet(settings)
+    const card = engine.css({ ...at(engine.when('light'), { opacity: 0.5 }) })
+    expect(sheet.rules.filter((rule) => rule.includes(card))).toEqual([
+      `@layer r-components{@scope ([data-theme="light"]) to ([data-theme]){.${card}{opacity:0.5;}}}`,
+      `@layer r-components{.${card}:where(:not([data-theme],[data-theme] *)){opacity:0.5;}}`,
+    ])
+  })
+
+  it('does not change a page with no set: a name has only its scope, a scheme only its marker rules', () => {
+    const { cache, sheet } = setup()
+    const engine = createEngine(light, { cache })
+    const card = engine.css({
+      ...at(engine.when('dark'), { opacity: 0.5 }),
+      ...at(engine.whenScheme('dark'), { boxShadow: 'none' }),
+    })
+    expect(sheet.rules.filter((rule) => rule.includes(card))).toEqual([
+      `@layer r-components{@scope ([data-theme="dark"]) to ([data-theme]){.${card}{opacity:0.5;}}}`,
+      `@layer r-components{@scope (.r-scheme-dark) to (.r-scheme-light,.r-scheme-dark){.${card}{box-shadow:none;}}}`,
+      `@layer r-components{@media (prefers-color-scheme: dark){.${card}:where(:not(.r-scheme-light,.r-scheme-dark,.r-scheme-light *,.r-scheme-dark *)){box-shadow:none;}}}`,
+    ])
+  })
+
+  it('throws for a name that is not letters, digits, underscores and hyphens', () => {
+    const { cache } = setup()
+    const engine = createEngine(light, { cache })
+    expect(() => engine.when('a b')).toThrow(TypeError)
   })
 })

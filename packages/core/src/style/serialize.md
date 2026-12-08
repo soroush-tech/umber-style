@@ -5,7 +5,7 @@
 The last stage of the serializer: `compileRules` and `compileStyleRules` take a selector and a style and
 return an array of rule strings. It walks the keys of the style, hands each declaration to `declarations.ts`
 and each nested object to the rule that its key stands for: a `@theme` or `@scheme` condition (a `@scope`
-rule), a `@state` key (the rule of its selector), an at-rule (its rules wrapped in the key), or a selector
+rule; a name condition `@theme name:<name>` too), a `@state` key (the rule of its selector), an at-rule (its rules wrapped in the key), or a selector
 inside the parent (`selectors.ts`).
 
 ## Why it exists
@@ -29,7 +29,7 @@ flowchart TD
   skip -->|yes| each
   skip -->|no| obj{"value is a nested style object?"}
   obj -->|yes| cond{"key is @theme or @scheme?"}
-  cond -->|yes| scoped["compileCondition: @scope rule; scheme adds a guarded media rule"]
+  cond -->|yes| scoped["compileCondition: @scope rule; scheme adds a guarded media rule; name and scheme read the theme set of the page"]
   cond -->|no| state{"readState: a known @state key?"}
   state -->|yes| swap["the key is STATE_SELECTORS of the state, e.g. '&:active'"]
   state -->|no| at{"key starts with @?"}
@@ -49,6 +49,23 @@ flowchart TD
 A state key (`state.ts`) is read before the at-rule test: its selector takes the place of the key, and the
 rest is the path of a selector key, so `@state pressed` and `&:active` give the same rules, and so the same
 class name. A `@state` key with another name is an at-rule, as before.
+
+### The conditions of a page with a theme set
+
+`compileCondition` reads `context.scoping.themeSet`. With none, a theme or scheme condition writes what it
+always wrote, byte for byte, and a name condition is the scope `@scope ([data-theme="<name>"]) to ([data-theme])`.
+With a set:
+
+- A name condition adds the rule of "no attribute above" (`:where(:not([attr],[attr] *))` after the selector)
+  when the name is what the page shows then: the default name, or for `'system'` the light choice under
+  `@media not (prefers-color-scheme: dark)` and the dark choice under `@media (prefers-color-scheme: dark)`,
+  as the theme CSS shows them.
+- A scheme condition writes, besides the rule that starts at the scheme marker class, one that starts at every
+  name whose scheme it is (`@scope ([attr="a"],[attr="b"]) to (markers,[attr])`); the marker rule stops at
+  `[attr]` too, so the nearer of a class and an attribute decides. Its media rule follows the system
+  preference only for `'system'` and only where no marker and no attribute is above (the guard has both).
+  For a default that is a name it writes no media rule: the page with no attribute shows the scheme of
+  that name, written as a rule with the guard and no media.
 
 ## The data
 

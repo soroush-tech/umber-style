@@ -155,7 +155,9 @@ both values and the fix (#81).
 
 With `theme.set` the browser part makes the style elements of the set from plain data (`setStyles.ts`), checks
 a `switchKey` on the outermost provider (the one error only the tree can tell), merges each name over the theme
-above, and gives `SetContext` the set. `keepRootRule` (in `keepRootRule.ts`) knows the first block of a set in every form.
+above, and gives `SetContext` the set. For the outermost provider with a set it also calls `holder.registerThemeSet`
+(the engine of the client build, when there is one) in the render, so the conditions that the styles of the
+prefix compile below it read the attribute, the schemes and the default of the page. `keepRootRule` (in `keepRootRule.ts`) knows the first block of a set in every form.
 
 A provider that holds a switch (the page's, or a nested one with a `switchKey`) reads its name with
 `useSwitchName`: the `controlled` prop (the `theme` the server provider was given), else the store. `ThemeContext`
