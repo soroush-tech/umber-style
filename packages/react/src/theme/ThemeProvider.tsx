@@ -10,7 +10,7 @@ import {
   useRef,
   type ReactElement,
 } from 'react'
-import { type ColorScheme, type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
+import { type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
 import {
   createScopeClassName,
   mergeTheme,
@@ -88,24 +88,14 @@ function createSetWrapper<T extends object>(
   }
 }
 
-/** What the wrapper of any nested provider is made from: that of a set, and the theme and scheme of one given `theme`. */
-interface WrapperParts<T> extends SetWrapperParts<T> {
-  given: DeepPartial<T>
-  nested: DeepPartial<T>
-  colorScheme: ColorScheme | undefined
+/** Where a provider sits: the outermost one (none of this engine above it, and not `isRoot`), or nested under another. */
+function readPlace(isAbove: boolean, isRoot: boolean | undefined) {
+  return { isOutermost: !isAbove && !isRoot, isNested: isAbove && !isRoot }
 }
 
-/** The wrapper of a nested provider: that of its set, or the scope class of the theme it was given; none for the outermost one or one with `isRoot`. */
-function createWrapper<T extends object>(
-  engine: Engine<T>,
-  isNested: boolean,
-  set: ThemeSetSettings | undefined,
-  parts: WrapperParts<T>
-): ThemeScopeValue | undefined {
-  if (!isNested) return undefined
-  if (set !== undefined) return createSetWrapper(engine, set, parts)
-  const { as, className, given, nested, colorScheme } = parts
-  return { as, className: createScopeClassName(engine, given, nested, colorScheme, className) }
+/** Whether a provider holds a switch: the page's (the outermost one with `themes`) or its own (a `switchKey`). */
+function holdsSwitch(set: ThemeSetSettings | undefined, isOutermost: boolean): boolean {
+  return set !== undefined && (isOutermost || set.switchKey !== undefined)
 }
 
 /** What each name was given (or the one theme, under `''`), resolved against the theme above: a function theme reads it. */
@@ -230,8 +220,7 @@ export function createThemeProvider<T extends object>({
       completeTheme(useContext(ThemeContext), engine, engine.cache.prefix) ?? engine.givenTheme
     const outerSet = useContext(SetContext)
     const element = useRef<Element | null>(null)
-    const isOutermost = above === undefined && !isRoot
-    const isNested = above !== undefined && !isRoot
+    const { isOutermost, isNested } = readPlace(above !== undefined, isRoot)
     // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined. A
     // follower given no `defaultTheme` takes the default of the set above (the page's, or a switch area's).
     const read = readThemeSet(props as ThemeSetProps, {
@@ -245,7 +234,7 @@ export function createThemeProvider<T extends object>({
     // A style that this subtree compiles while it renders reads the set (its root rule is written in an insertion effect, after).
     if (isOutermost && set !== undefined) engine.registerThemeSet(set)
     // The switch this provider holds: the page's, its own, or none (it follows the switch above).
-    const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
+    const hasSwitch = holdsSwitch(set, isOutermost)
     const current = useSwitchName({
       key: readSwitchKey(hasSwitch, isOutermost, set?.switchKey),
       set,
@@ -278,37 +267,45 @@ export function createThemeProvider<T extends object>({
     )
     // The themes of the nested providers down to this one, merged; the outermost theme is on `:root`.
     const nested = useMemo(
-      () => (isNested ? mergeTheme(above.nested as T | undefined, given) : above?.nested),
+      () => (isNested ? mergeTheme(above?.nested as T | undefined, given) : above?.nested),
       [isNested, above, given]
     )
-    const wrapper = useMemo(
-      () =>
-        createWrapper(engine, isNested, set, {
+    const wrapper = useMemo((): ThemeScopeValue | undefined => {
+      if (!isNested) return undefined
+      if (set !== undefined) {
+        return createSetWrapper(engine, set, {
           as,
           className,
           givens,
           mergedByName,
           inherited,
           current,
-          given,
-          nested: nested as DeepPartial<T>,
-          colorScheme,
-        }),
-      [
-        engine,
-        isNested,
-        set,
-        mergedByName,
-        inherited,
-        current,
-        givens,
-        given,
-        nested,
-        colorScheme,
-        className,
+        })
+      }
+      return {
         as,
-      ]
-    )
+        className: createScopeClassName(
+          engine,
+          given,
+          nested as DeepPartial<T>,
+          colorScheme,
+          className
+        ),
+      }
+    }, [
+      engine,
+      isNested,
+      set,
+      mergedByName,
+      inherited,
+      current,
+      givens,
+      given,
+      nested,
+      colorScheme,
+      className,
+      as,
+    ])
     const below = useMemo(
       () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),
       [marks, key, wrapper, above, nested]

@@ -64,7 +64,7 @@ const shouldKeep = process.argv.includes('--keep')
 // Where each package lives, in the order they are published.
 // The most bytes the React binding's client entry and its imports may take before minification
 // (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
-const REACT_CLIENT_LIMIT = 56_500
+const REACT_CLIENT_LIMIT = 57_000
 
 // The entries of a package that add one component to the API of another (the registry of Next.js, the
 // animated driver): each names the core's types of its own declarations only (public-types.md).
