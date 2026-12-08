@@ -172,3 +172,25 @@ describe('an animated styled component in the browser', () => {
     expect(rules).toContain(`.${dot.className}{animation-name:${pulse};animation-duration:300ms;}`)
   })
 })
+
+describe('Global that uses a variable no rule used before, in the browser', () => {
+  it('removes only its own rules when it unmounts, though the root rule was written anew', () => {
+    const { Global, ThemeProvider, styled, rules } = setup()
+    const Box = styled('div')(({ theme: view }) => ({ color: view.palette.text }))
+    const tree = (hasGlobal: boolean) => (
+      <ThemeProvider theme={theme}>
+        <Box />
+        {hasGlobal ? (
+          <Global styles={(view) => ({ body: { background: view.palette.background } })} />
+        ) : null}
+      </ThemeProvider>
+    )
+    const { rerender } = render(tree(false))
+    rerender(tree(true))
+    expect(rules).toContainEqual('body{background:var(--g-palette-background);}')
+    rerender(tree(false))
+    expect(rules.filter((rule) => rule.includes('body{'))).toEqual([])
+    expect(rules.filter((rule) => rule.includes('color:var(--g-palette-text)'))).toHaveLength(1)
+    expect(rules.filter((rule) => rule.includes('--g-palette-background:#ffffff'))).toHaveLength(1)
+  })
+})

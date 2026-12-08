@@ -333,7 +333,6 @@ export function createRuleWriter(state: CacheState) {
       onInsert?.(id, rules.join(''))
       checkLater?.(rules)
     }
-    markUsed(rules.flatMap((rule) => scanVariables(rule, VARIABLE_START)))
     const entry: GlobalEntry = {
       count: 0,
       appCount: 0,
@@ -342,7 +341,10 @@ export function createRuleWriter(state: CacheState) {
       indexes,
       pageRules,
     }
+    // Registered before the variables are marked: marking can write the root rule anew, which moves the
+    // places of every entry in `globals`, and this one must be among them.
     globals.set(id, entry)
+    markUsed(rules.flatMap((rule) => scanVariables(rule, VARIABLE_START)))
     return entry
   }
 

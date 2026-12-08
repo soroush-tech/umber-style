@@ -106,7 +106,7 @@ flowchart TD
   take --> page{"all found?"}
   page -->|no| put["layer order, then each rule into the sheet; onInsert; checkLater"]
   page -->|yes| mark
-  put --> mark["markUsed of the variables in the rules"]
+  put --> mark["register the entry in globals, then markUsed of the variables in the rules"]
   mark --> count["count++, appCount++ unless isRendered"]
   count --> release["the release function: count--; at 0 removeGlobal"]
   release --> rem{"page rules all found, or the sheet can remove?"}
@@ -133,6 +133,12 @@ undefined where it cannot be told). `pageGlobals` is the global rules of the pag
 
 - The style elements that arrived since the page was last read are read before a set is written
   (`readArrived`): React puts an element in the head in a commit, and the watch reports it after it.
+- The entry is registered in `globals` before `markUsed` runs. Marking a variable no rule used before can
+  write the root rule anew (removed, then written at the end), which moves down the places of every entry
+  in `globals`, `held`, `themes` and `root` through `removeAt`; an entry not yet registered would keep places
+  one too high, and its release would remove the rule after its own. The other holders are safe: a held
+  class sets its entry before `insertClass`, and a theme or the root sets its place after `insertLayered`,
+  which never marks.
 
 ### Limits
 
