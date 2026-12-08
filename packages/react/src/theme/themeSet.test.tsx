@@ -97,10 +97,15 @@ describe('an outermost ThemeProvider with themes', () => {
 
 describe('a ThemeProvider with themes that cannot be a set', () => {
   const cases: [string, (props: Record<string, unknown>) => Record<string, unknown>, RegExp][] = [
-    ['theme', (props) => ({ ...props, theme: light }), /either theme or themes/],
+    ['a theme object', (props) => ({ ...props, theme: light }), /it is the name to show/],
+    ['a theme that is no name', (props) => ({ ...props, theme: 'x' }), /theme "x" must be one of/],
     ['isRoot', (props) => ({ ...props, isRoot: true }), /isRoot cannot be used with themes/],
     ['colorScheme', (props) => ({ ...props, colorScheme: 'dark' }), /use colorSchemes/],
-    ['mode on the outermost', (props) => ({ ...props, mode: 'dark' }), /mode is for a nested/],
+    [
+      'switchKey on the outermost',
+      (props) => ({ ...props, switchKey: 'panel' }),
+      /switchKey is for a nested/,
+    ],
     [
       'a default that is no name',
       (props) => ({ ...props, defaultTheme: 'x' }),
@@ -142,11 +147,16 @@ describe('a nested ThemeProvider with themes', () => {
     )
   })
 
-  it('stays on a name: its wrapper has the attribute and its class the whole theme of that name', () => {
+  it('has a switch: its wrapper has the attribute of its default, a script first, and a rule for each name', () => {
     const { ThemeProvider, Box, sheet } = setup()
     const { container } = render(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
-        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" mode="dark" as="section">
+        <ThemeProvider
+          themes={{ light: brand, dark: brandDark }}
+          defaultTheme="dark"
+          switchKey="panel"
+          as="section"
+        >
           <Box>box</Box>
         </ThemeProvider>
       </ThemeProvider>
@@ -154,17 +164,37 @@ describe('a nested ThemeProvider with themes', () => {
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.tagName).toBe('SECTION')
     expect(wrapper.getAttribute('data-theme')).toBe('dark')
+    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
+    expect(wrapper.firstElementChild?.textContent).toContain('"key":"umber-theme:panel"')
     const id = wrapper.className.split(' ')[0]
-    expect(sheet.rules.find((rule) => rule.includes(`.${id}[data-theme="dark"]`))).toBe(
-      `@layer ts-theme{.${id}[data-theme="dark"]{--ts-palette-primary:#ff8888;--ts-palette-text:#111111;color-scheme:dark;}}`
+    const text = sheet.rules.find((rule) => rule.includes(`.${id}[data-theme="dark"]`))
+    // The text is the same in both names and in the page: the page gives it.
+    expect(text).toContain(
+      `.${id}[data-theme="light"]{--ts-palette-primary:#ff0000;color-scheme:light;}`
     )
+    expect(text).toContain(
+      `.${id}[data-theme="dark"]{--ts-palette-primary:#ff8888;color-scheme:dark;}`
+    )
+  })
+
+  it('has no attribute and no script with no switchKey', () => {
+    const { ThemeProvider } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark">
+          <i />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('[data-theme]')).toBeNull()
   })
 
   it('repeats the attribute in a ThemeScope', () => {
     const { ThemeProvider, ThemeScope } = setup()
     const { container } = render(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
-        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" mode="dark">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" switchKey="panel">
           <ThemeScope>
             <i />
           </ThemeScope>
@@ -222,21 +252,17 @@ describe('a nested ThemeProvider with themes', () => {
     expect(sheet.rules.some((rule) => rule.includes('@scope ([data-theme="other"])'))).toBe(true)
   })
 
-  it('throws for a mode that is not a name', () => {
+  it('throws for a switchKey that is empty', () => {
     const { ThemeProvider } = setup()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(() =>
       render(
         <ThemeProvider themes={{ light, dark }} defaultTheme="light">
-          <ThemeProvider
-            themes={{ dark: brandDark }}
-            defaultTheme="dark"
-            {...({ mode: 'nope' } as object)}
-          >
+          <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" switchKey="">
             x
           </ThemeProvider>
         </ThemeProvider>
       )
-    ).toThrow(/mode "nope"/)
+    ).toThrow(/switchKey must be a non-empty string/)
   })
 })

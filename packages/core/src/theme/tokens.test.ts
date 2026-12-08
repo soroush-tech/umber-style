@@ -151,3 +151,14 @@ describe('findMissingPaths', () => {
     ).toEqual(['palette.primary.dark', 'palette.none.x', 'space.2', '*.secondary'])
   })
 })
+
+describe('readKept', () => {
+  it('lists the parts that keep their real value, by path', () => {
+    const tokens = createTokens({ palette: { text: '#111' }, breakpoints: { sm: '1px' } })
+    expect(tokens.readKept({ palette: { text: '#222' }, breakpoints: { sm: '2px' } })).toEqual({
+      breakpoints: { sm: '2px' },
+    })
+    expect(tokens.readKept({ palette: { text: '#222' } })).toEqual({})
+    expect(tokens.declare({ breakpoints: { sm: '2px' } })).toEqual({})
+  })
+})

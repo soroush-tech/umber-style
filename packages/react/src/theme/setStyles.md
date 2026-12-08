@@ -15,7 +15,7 @@ flowchart TD
   scope["ScopeTheme and ScopeSet, plain data"] --> kind{"root or nested?"}
   kind -->|root| under["the base theme under each name, when it was sent"]
   under --> rootBlocks["createRootSetBlocks, then createThemeSetRules"]
-  kind -->|nested| own["each name's own declarations, or the whole theme of the mode"]
+  kind -->|nested| own["each name's own declarations, or for a switch the whole theme of each name and the themes above"]
   own --> nestedBlocks["createNestedSetBlocks, then createThemeSetRules"]
   rootBlocks --> styleOne["style element: layer order, properties, rules, href = rootId"]
   nestedBlocks --> styleTwo["style element of the class, then the other classes' elements"]

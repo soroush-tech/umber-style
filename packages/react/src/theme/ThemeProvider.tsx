@@ -7,15 +7,20 @@ import {
   useContext,
   useInsertionEffect,
   useMemo,
+  useRef,
   type ReactElement,
 } from 'react'
 import { type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
 import {
   createScopeClassName,
   mergeTheme,
+  PAGE_SWITCH_KEY,
   readThemeOrEmpty,
   readDefaultName,
+  readShownName,
+  readSwitchAttribute,
   readThemeSet,
+  themeSwitchScript,
   resolveThemeInput,
   type ThemeScopeValue,
   type ThemeSetProps,
@@ -24,6 +29,7 @@ import { useProvidedCache } from '../cache'
 import { addMark, completeTheme, getMarksContext } from './ProviderScope'
 import { useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
+import { useSwitchName } from './useSwitchName'
 import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
 
 /** What a provider needs to render the style of its classes, where the build does that (a server render of the client build). */
@@ -66,9 +72,13 @@ export interface ThemeProviderParts<T> {
  * - With `isRoot` it renders no element and makes no rule: the app puts `themeClass(theme)` on an ancestor
  *   of its own, usually `<html>`.
  * - With `themes` (a set of named themes) the outermost provider declares one root rule for the whole
- *   set, keyed by an attribute on `<html>` that a script and later a switch write; a nested one follows
- *   that attribute (no attribute on its wrapper) or, with `mode`, stays on one name (its wrapper has the
- *   attribute). The set is given to `SetContext`. A provider given `theme` is as it always was.
+ *   set, keyed by an attribute on `<html>` that a script and the switch of the page write; a nested one
+ *   follows that attribute (no attribute on its wrapper) or, with a `switchKey`, has a switch of its own: its
+ *   wrapper has the attribute, a script as its first child sets it before the first paint, and its class has
+ *   a rule for each name. The name that the switch shows (the `theme` prop, else the store; see
+ *   `useSwitchName`) is the theme that `useTheme()` reads below; the view that styled components read is
+ *   the default's and does not change, so a switch renders no styled component. The set is given to
+ *   `SetContext`. A provider given `theme` alone is as it always was.
  *
  * On a server, where the build renders style elements, it sends those of its rules, and the stamp, in
  * one place in front of its content. The browser renders that place empty, so that both render the same
@@ -113,6 +123,7 @@ export function createThemeProvider<T extends object>({
     const outer =
       completeTheme(useContext(ThemeContext), engine, engine.cache.prefix) ?? engine.givenTheme
     const outerSet = useContext(SetContext)
+    const element = useRef<Element | null>(null)
     const isOutermost = above === undefined && !isRoot
     const isNested = above !== undefined && !isRoot
     // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined.
@@ -120,7 +131,16 @@ export function createThemeProvider<T extends object>({
     // The same settings stay the same object while their text does, so that what depends on it is not made again.
     const readKey = read && JSON.stringify(read)
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
-    const name = set && (set.mode ?? readDefaultName(set))
+    const defaultName = set && readDefaultName(set)
+    // The switch this provider holds: the page's, its own, or none (it follows the switch above).
+    const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
+    const current = useSwitchName({
+      key: !hasSwitch ? undefined : isOutermost ? PAGE_SWITCH_KEY : set.switchKey,
+      set,
+      controlled: typeof theme === 'string' ? theme : undefined,
+      element,
+    })
+    const shown = set && readShownName(set, current)
     // What each name was given, resolved against the theme above (a function theme reads it).
     const givens = useMemo((): Record<string, DeepPartial<T>> => {
       const resolve = (input: unknown) =>
@@ -128,13 +148,12 @@ export function createThemeProvider<T extends object>({
       if (themes === undefined) return { '': resolve(theme) }
       return Object.fromEntries(Object.keys(themes).map((each) => [each, resolve(themes[each])]))
     }, [theme, themes, outer])
-    const given = givens[name ?? '']
+    // The default name's theme: what the view, the nested providers and the engine's shape come from.
+    const given = givens[defaultName ?? '']
     // The first provider gives the engine the shape of its tokens, before its children render. It is not
     // a given base theme: what has no provider above never reads it.
     engine.adoptTheme(given as T)
-    // A provider that stays on a name starts from the theme that name has above, so that it never mixes with the page.
-    const base = (set?.mode === undefined ? undefined : outerSet?.themes[set.mode]) ?? outer
-    const merged = useMemo(() => mergeTheme(base, given), [base, given])
+    const merged = useMemo(() => mergeTheme(outer, given), [outer, given])
     // The whole theme of each name: what a root rule declares and what a switch of the theme reads.
     const mergedByName = useMemo((): Record<string, T> => {
       if (set === undefined) return {}
@@ -145,6 +164,13 @@ export function createThemeProvider<T extends object>({
         ])
       ) as Record<string, T>
     }, [set, isOutermost, outer, outerSet, givens])
+    // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
+    const readable = hasSwitch ? mergedByName[shown as string] : merged
+    // Every theme that the provider above can show, as the switch of this one never mixes with them.
+    const inherited = useMemo(
+      (): T[] => (outerSet === undefined ? [outer as T] : Object.values(outerSet.themes)),
+      [outerSet, outer]
+    )
     // The themes of the nested providers down to this one, merged; the outermost theme is on `:root`.
     const nested = useMemo(
       () => (isNested ? mergeTheme(above.nested as T | undefined, given) : above?.nested),
@@ -153,16 +179,16 @@ export function createThemeProvider<T extends object>({
     const wrapper = useMemo((): ThemeScopeValue | undefined => {
       if (!isNested) return undefined
       if (set !== undefined) {
-        const kind = set.mode === undefined ? 'following' : 'fixed'
-        const own = engine.declareThemeSet(
-          set,
-          kind === 'fixed' ? { [set.mode as string]: merged } : (givens as Record<string, T>),
-          kind
-        )
+        const own =
+          set.switchKey === undefined
+            ? engine.declareThemeSet(set, givens as Record<string, T>, 'following')
+            : engine.declareThemeSet(set, mergedByName, 'switch', inherited)
+        const attribute =
+          set.switchKey === undefined ? undefined : readSwitchAttribute(set, current)
         return {
           as,
           className: [own, engine.scopeClass(), className].filter(Boolean).join(' '),
-          ...(set.mode !== undefined && { attributes: { [set.attribute]: set.mode } }),
+          ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
         }
       }
       return {
@@ -175,7 +201,20 @@ export function createThemeProvider<T extends object>({
           className
         ),
       }
-    }, [engine, isNested, set, merged, givens, given, nested, colorScheme, className, as])
+    }, [
+      engine,
+      isNested,
+      set,
+      mergedByName,
+      inherited,
+      current,
+      givens,
+      given,
+      nested,
+      colorScheme,
+      className,
+      as,
+    ])
     const below = useMemo(
       () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),
       [marks, key, wrapper, above, nested]
@@ -205,7 +244,7 @@ export function createThemeProvider<T extends object>({
 
     const content = (
       <MarksContext.Provider value={below}>
-        <ThemeContext.Provider value={merged}>
+        <ThemeContext.Provider value={readable}>
           <SetContext.Provider value={setValue ?? outerSet}>
             <ViewContext.Provider value={engine.createThemeView(merged)}>
               {children}
@@ -214,13 +253,33 @@ export function createThemeProvider<T extends object>({
         </ThemeContext.Provider>
       </MarksContext.Provider>
     )
-    const element = wrapper
-      ? createElement(as, { ...wrapper.attributes, className: wrapper.className }, content)
-      : content
+    // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
+    // before the first paint; the wrapper may differ from the server's markup in that attribute only.
+    const script =
+      set?.switchKey === undefined
+        ? undefined
+        : createElement('script', {
+            nonce: engine.cache.nonce,
+            dangerouslySetInnerHTML: { __html: themeSwitchScript(set) },
+          })
+    const wrapped =
+      wrapper &&
+      createElement(
+        as,
+        {
+          ...wrapper.attributes,
+          className: wrapper.className,
+          ref: element,
+          ...(script && { suppressHydrationWarning: true }),
+        },
+        script,
+        content
+      )
+    const rendered = wrapped ?? content
     // Under a cache provider the app sends the rules of its cache itself.
-    if (cache !== undefined || !hasServerStyleElements) return element
+    if (cache !== undefined || !hasServerStyleElements) return rendered
     const server = getServerStyle()
-    if (server === undefined) return createElement(Fragment, null, null, element)
+    if (server === undefined) return createElement(Fragment, null, null, rendered)
     // The rules that this provider stands for: its wrapper's classes, its root theme, or for `isRoot` the
     // theme classes that the app already made for its theme.
     const styled = wrapper?.className ?? rootId ?? engine.findThemeIds(given).join(' ')
@@ -230,6 +289,6 @@ export function createThemeProvider<T extends object>({
       server.createStamp(),
       ...server.createStyleElements(styled, registry)
     )
-    return createElement(Fragment, null, sent, element)
+    return createElement(Fragment, null, sent, rendered)
   }
 }

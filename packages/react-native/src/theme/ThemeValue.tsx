@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, type Context, type ReactNode } from
 import { type ColorScheme, type DeepPartial, type ThemeInput } from '@umber-style/core'
 import {
   mergeTheme,
+  PAGE_SWITCH_KEY,
   readThemeOrEmpty,
   readThemeSet,
   resolveThemeInput,
@@ -15,10 +16,19 @@ import { platformAppearance } from '../native'
 import { guardTheme } from '../window'
 import type { NativeTheme } from '../native'
 import type { ThemeSet } from '../types'
+import { useSwitchName } from './useSwitchName'
 
-/** The name that a provider with the set `set` shows, where the provider above shows `aboveName` (or none is above). */
-function readName(set: ThemeSetSettings, aboveName: string | undefined): string {
-  if (set.mode !== undefined) return set.mode
+/**
+ * The name that a provider with the set `set` shows: the one `chosen` (by its `theme` prop or its switch),
+ * else the one the provider above shows (`aboveName`; none for a provider that holds a switch) when this set
+ * has it, else its default (for `'system'`, the one that the platform's color scheme picks).
+ */
+function readName(
+  set: ThemeSetSettings,
+  chosen: string | undefined,
+  aboveName: string | undefined
+): string {
+  if (chosen !== undefined) return chosen
   if (aboveName !== undefined && set.names.includes(aboveName)) return aboveName
   if (set.defaultTheme !== 'system') return set.defaultTheme
   return platformAppearance.getColorScheme() === 'dark' ? set.system.dark : set.system.light
@@ -29,8 +39,8 @@ function readName(set: ThemeSetSettings, aboveName: string | undefined): string 
  * `themes` (a set of named themes, see `ThemeSetProps`).
  */
 export interface ThemeValueProviderProps<T> extends Omit<ThemeSetProps, 'theme' | 'themes'> {
-  /** The theme of this subtree, or a function of the theme above: merged over the theme above. */
-  readonly theme?: ThemeInput<T>
+  /** The theme of this subtree, or a function of the theme above: merged over the theme above. With `themes`, the name to show: it controls the provider. */
+  readonly theme?: ThemeInput<T> | string
   /** One theme for each name: with it the provider has a set of themes instead of `theme`. */
   readonly themes?: Readonly<Record<string, ThemeInput<T>>>
   /** The color scheme of this subtree, for `whenScheme`; `light dark` and nothing keep the one above. */
@@ -41,7 +51,7 @@ export interface ThemeValueProviderProps<T> extends Omit<ThemeSetProps, 'theme' 
 
 /** What a provider with `themes` gives below it: its set, and the name it shows now. */
 export interface ThemeSetValue<T> extends ThemeSet<T> {
-  /** The name this subtree shows: the default (the system's choice for `'system'`), or `mode`, or the one the set above shows. */
+  /** The name this subtree shows: its `theme` prop, else its switch, else (a follower) the one the set above shows, else the default (the system's choice for `'system'`). */
   readonly name: string
 }
 
@@ -96,15 +106,23 @@ export function createThemeValue<T extends object>(
     const readKey = read && JSON.stringify(read)
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
     // The name shown: a provider that stays on one, else the one above (a nested set), else the default.
-    const name = set && readName(set, outerSet?.name)
+    const hasSwitch = set !== undefined && (above === undefined || set.switchKey !== undefined)
+    const stored = useSwitchName({
+      key: !hasSwitch ? undefined : above === undefined ? PAGE_SWITCH_KEY : set.switchKey,
+      set,
+    })
+    const controlled = set !== undefined && typeof theme === 'string' ? theme : undefined
+    const name = set && readName(set, controlled ?? stored, hasSwitch ? undefined : outerSet?.name)
     const givens = useMemo((): Record<string, DeepPartial<T>> => {
       const resolve = (input: ThemeInput<T> | undefined) =>
         resolveThemeInput(input as ThemeInput<T>, readThemeOrEmpty(outer), guardTheme)
-      if (themes === undefined) return { '': resolve(theme) }
+      if (themes === undefined) return { '': resolve(theme as ThemeInput<T>) }
       return Object.fromEntries(Object.keys(themes).map((each) => [each, resolve(themes[each])]))
     }, [theme, themes, outer])
     const given = givens[name ?? '']
-    const base = (set?.mode === undefined ? undefined : outerSet?.themes[set.mode]) ?? outer
+    // A provider with a switch starts from the theme that its name has above, so that it never mixes with the page.
+    const base =
+      (set?.switchKey === undefined ? undefined : outerSet?.themes[name as string]) ?? outer
     const value = useMemo(() => toNative(mergeTheme(base, given)), [base, given])
     const mergedByName = useMemo((): Record<string, T> => {
       if (set === undefined) return {}

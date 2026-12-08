@@ -154,5 +154,13 @@ both values and the fix (#81).
 ## Themes (a set)
 
 With `theme.set` the browser part makes the style elements of the set from plain data (`setStyles.ts`), checks
-a `mode` on the outermost provider (the one error only the tree can tell), merges each name over the theme
-above, and gives `SetContext` the set. `keepRootRule` knows the first block of a set in every form.
+a `switchKey` on the outermost provider (the one error only the tree can tell), merges each name over the theme
+above, and gives `SetContext` the set. `keepRootRule` (in `keepRootRule.ts`) knows the first block of a set in every form.
+
+A provider that holds a switch (the page's, or a nested one with a `switchKey`) reads its name with
+`useSwitchName`: the `controlled` prop (the `theme` the server provider was given), else the store. `ThemeContext`
+is then the merged theme of the shown name; `ViewContext` stays undefined. The wrapper of a switch has the
+attribute of the shown name (the default at the first render), `suppressHydrationWarning` for that attribute
+only, a ref for the store to read the attribute the script set, and the inline script as its first child
+(`themeSwitchScript`, with the nonce of the theme). Its class is made from every name's whole merged theme and the
+themes the provider above can show (`createNestedSetStyles`).

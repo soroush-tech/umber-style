@@ -4,6 +4,8 @@ import {
   h,
   inject,
   mergeProps,
+  onBeforeUnmount,
+  onMounted,
   provide,
   ref,
   watch,
@@ -17,10 +19,15 @@ import { type ColorScheme, type DeepPartial, type Engine, type ThemeInput } from
 import {
   createScopeClassName,
   mergeTheme,
+  PAGE_SWITCH_KEY,
   readDefaultName,
+  readShownName,
+  readSwitchAttribute,
   readThemeOrEmpty,
   readThemeSet,
   resolveThemeInput,
+  themeSwitch,
+  themeSwitchScript,
   type ThemeScopeValue,
   type ThemeSetProps,
 } from '@umber-style/core/internal'
@@ -75,8 +82,12 @@ export function createThemeKeys<T>(): ThemeKeys<T> {
  * - With `isRoot` it renders no element and makes no rule: the app puts `themeClass(theme)` on an
  *   ancestor, usually `<html>`.
  * - With `themes` (a set of named themes) the outermost provider declares one root rule for the whole
- *   set, keyed by an attribute on `<html>`; a nested one follows that attribute or, with `mode`, stays on
- *   one name (its wrapper has the attribute). A provider given `theme` is as it always was.
+ *   set, keyed by an attribute on `<html>`, and is the switch of the page; a nested one follows that
+ *   attribute or, with a `switchKey`, has a switch of its own (its wrapper has the attribute, a script as its
+ *   first child sets the stored name before the first paint, and its class has a rule for each name). A
+ *   string `theme` is the name to show and controls the provider. The theme below a switch is that of the
+ *   name it shows; its view is the default's, so a switch renders no styled component. A provider given
+ *   `theme` alone is as it always was.
  *
  * Whether a provider is the outermost one, and `isRoot`, are read once, in `setup`. Under a
  * `CacheProvider` it works with the engine over the cache that the provider gives (the same base theme,
@@ -96,7 +107,10 @@ export function createThemeProvider<T extends object>(
     inheritAttrs: false,
     props: {
       /** The theme, or the part of it that this subtree changes; or a function of the theme above that returns it. */
-      theme: { type: [Object, Function] as PropType<ThemeInput<T>>, default: undefined },
+      theme: {
+        type: [Object, Function, String] as PropType<ThemeInput<T> | string>,
+        default: undefined,
+      },
       colorScheme: { type: String as PropType<ColorScheme>, default: undefined },
       as: { type: String, default: 'div' },
       /** Renders no element, no class and no rule: the app puts `themeClass(theme)` on an ancestor, usually `<html>`. */
@@ -104,7 +118,7 @@ export function createThemeProvider<T extends object>(
       /** One theme for each name: with it the provider has a set of themes instead of `theme`. */
       themes: { type: Object as PropType<Record<string, ThemeInput<T>>>, default: undefined },
       defaultTheme: { type: String, default: undefined },
-      mode: { type: String, default: undefined },
+      switchKey: { type: String, default: undefined },
       colorSchemes: { type: Object as PropType<Record<string, ColorScheme>>, default: undefined },
       system: { type: Object as PropType<{ light: string; dark: string }>, default: undefined },
       attribute: { type: String, default: undefined },
@@ -125,7 +139,17 @@ export function createThemeProvider<T extends object>(
         isOutermost: scope === null && !props.isRoot,
         isRequired: true,
       })
-      const name = set && (set.mode ?? readDefaultName(set))
+      const defaultName = set && readDefaultName(set)
+      const isOutermost = scope === null && !props.isRoot
+      // The switch this provider holds: the page's, its own, or none (it follows the switch above).
+      const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
+      const switchKey = !hasSwitch ? undefined : isOutermost ? PAGE_SWITCH_KEY : set.switchKey
+      const controlled =
+        set !== undefined && typeof props.theme === 'string' ? props.theme : undefined
+      // The name in the store: undefined on a server and until the provider is mounted, so the markup is the server's.
+      const stored = ref<string | undefined>(undefined)
+      const current = computed(() => controlled ?? stored.value)
+      const element = ref<Element | null>(null)
       const readOuter = () => outer?.value ?? engine.givenTheme
       const givens = computed((): Record<string, DeepPartial<T>> => {
         const resolve = (input: unknown) =>
@@ -135,17 +159,15 @@ export function createThemeProvider<T extends object>(
             baseEngine.guardTheme
           )
         const { themes } = props
-        if (themes === undefined) return { '': resolve(props.theme) }
+        if (themes === undefined) return { '': resolve(props.theme as ThemeInput<T>) }
         return Object.fromEntries(Object.keys(themes).map((each) => [each, resolve(themes[each])]))
       })
-      const given = computed(() => givens.value[name ?? ''])
+      // The default name's theme: what the view, the nested providers and the engine's shape come from.
+      const given = computed(() => givens.value[defaultName ?? ''])
       // The first provider gives the engine the shape of its tokens, before its children are set up. It is
       // not a given base theme: what has no provider above never reads it.
       engine.adoptTheme(given.value as T)
-      // A provider that stays on a name starts from the theme that name has above, so that it never mixes with the page.
-      const readBase = () =>
-        (set?.mode === undefined ? undefined : outerSet.value?.themes[set.mode]) ?? readOuter()
-      const merged = computed(() => mergeTheme(readBase(), given.value))
+      const merged = computed(() => mergeTheme(readOuter(), given.value))
       // The whole theme of each name: what a root rule declares and what a switch of the theme reads.
       const mergedByName = computed((): Record<string, T> => {
         if (set === undefined) return {}
@@ -159,6 +181,14 @@ export function createThemeProvider<T extends object>(
           ])
         ) as Record<string, T>
       })
+      // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
+      const readable = computed(() =>
+        hasSwitch ? mergedByName.value[readShownName(set, current.value)] : merged.value
+      )
+      // Every theme that the provider above can show, as the switch of this one never mixes with them.
+      const inherited = computed((): T[] =>
+        outerSet.value === undefined ? [readOuter() as T] : Object.values(outerSet.value.themes)
+      )
       // The themes of the nested providers down to this one, merged; the outermost theme is on `:root`.
       const nested = computed(() =>
         isNested ? mergeTheme(above?.value, given.value) : above?.value
@@ -175,22 +205,20 @@ export function createThemeProvider<T extends object>(
             ),
           }
         }
-        const kind = set.mode === undefined ? 'following' : 'fixed'
-        const own = engine.declareThemeSet(
-          set,
-          kind === 'fixed'
-            ? { [set.mode as string]: merged.value }
-            : (givens.value as Record<string, T>),
-          kind
-        )
+        const own =
+          set.switchKey === undefined
+            ? engine.declareThemeSet(set, givens.value as Record<string, T>, 'following')
+            : engine.declareThemeSet(set, mergedByName.value, 'switch', inherited.value)
+        const attribute =
+          set.switchKey === undefined ? undefined : readSwitchAttribute(set, current.value)
         return {
           as: props.as,
           className: [own, engine.scopeClass()].join(' '),
-          ...(set.mode !== undefined && { attributes: { [set.attribute]: set.mode } }),
+          ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
         }
       })
       provide(keys.engine, engine)
-      provide(keys.theme, merged)
+      provide(keys.theme, readable)
       provide(keys.nested, nested)
       provide(
         keys.set,
@@ -219,12 +247,61 @@ export function createThemeProvider<T extends object>(
         declare()
         watch([merged, mergedByName, () => props.colorScheme], declare)
       }
+      onMounted(() => {
+        if (switchKey === undefined || set === undefined) return
+        const off = themeSwitch.register(switchKey, {
+          names: set.names,
+          storageKey: set.storageKey,
+        })
+        if (controlled === undefined) {
+          const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
+          themeSwitch.adopt(switchKey, target, set.attribute)
+        }
+        stored.value = themeSwitch.read(switchKey)
+        const unsubscribe = themeSwitch.subscribe(switchKey, () => {
+          stored.value = themeSwitch.read(switchKey)
+        })
+        // The switch of the page writes the name on `<html>`, once there is one; a nested provider renders its own attribute.
+        const stop =
+          switchKey === PAGE_SWITCH_KEY
+            ? watch(
+                current,
+                (name) => {
+                  if (name !== undefined) document.documentElement.setAttribute(set.attribute, name)
+                },
+                { immediate: true }
+              )
+            : undefined
+        onBeforeUnmount(() => {
+          stop?.()
+          unsubscribe()
+          off()
+        })
+      })
+      // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
+      // before the first paint; the wrapper may differ from the server's markup in that attribute only.
+      const script =
+        set?.switchKey === undefined
+          ? undefined
+          : h('script', {
+              nonce: engine.cache.nonce,
+              'data-allow-mismatch': 'attribute',
+              innerHTML: themeSwitchScript(set),
+            })
       return () =>
         isNested
           ? h(
               props.as,
-              mergeProps({ ...wrapper.value.attributes, class: wrapper.value.className }, attrs),
-              slots.default?.()
+              mergeProps(
+                {
+                  ...wrapper.value.attributes,
+                  class: wrapper.value.className,
+                  ref: element,
+                  ...(script && { 'data-allow-mismatch': 'attribute' }),
+                },
+                attrs
+              ),
+              script ? [script, ...(slots.default?.() ?? [])] : slots.default?.()
             )
           : slots.default?.()
     },

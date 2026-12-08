@@ -8,7 +8,11 @@ import { type ColorScheme, type DeepPartial, type TokenOptions } from '@umber-st
 import {
   createThemeRule,
   mergeTheme,
+  PAGE_SWITCH_KEY,
+  readShownName,
   readSharedState,
+  readSwitchAttribute,
+  themeSwitchScript,
   ROOT_SELECTOR,
   toDeclarationText,
   type ThemeScopeValue,
@@ -16,9 +20,11 @@ import {
 } from '@umber-style/core/internal'
 import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
+import { keepRootRule } from './keepRootRule'
 import { createNestedSetStyles, createRootSetStyle, declareRecord } from './setStyles'
+import { useSwitchName } from './useSwitchName'
 
-export { createNestedSetStyles, createRootSetStyle }
+export { createNestedSetStyles, createRootSetStyle, keepRootRule }
 import { NonceStyles, type StyleText } from '../server'
 
 /** What a provider tells the components below it about itself, for its engine. */
@@ -184,7 +190,7 @@ export interface ScopeTheme {
   readonly className: string
   /** The theme set, when the provider was given `themes`: the browser makes the rules of its blocks. */
   readonly set?: ScopeSet
-  /** The attributes of the wrapper besides its class: the name of a nested provider that stays on one. */
+  /** The attributes of the wrapper besides its class: the default name of a nested provider that has a switch. */
   readonly attributes?: Readonly<Record<string, string>>
   /** The theme class of the given theme: the class, and the `href` of its rule when the provider is nested. */
   readonly classId: string
@@ -221,6 +227,8 @@ export interface ProviderScopeProps {
   readonly prefix: string
   /** The theme the provider was given (after a function theme was called), as plain data. */
   readonly given: object
+  /** The name that the `theme` prop of a provider with `themes` gave: it controls the provider, which ignores the switch. */
+  readonly controlled?: string
   /** The rules and the wrapper; none for a provider with `isRoot`, which renders neither. */
   readonly theme?: ScopeTheme
   /** The subtree that the theme applies to. */
@@ -268,43 +276,6 @@ export function createNestedStyles(
 }
 
 /**
- * Leaves one root rule of `prefix` in the style elements that React keeps for it (`data-precedence`): the
- * one in the element of `rootId`, written again there when an earlier pass deleted it, and none in any
- * other element. React keeps a style element for the life of the document, so after the root theme
- * changed (a refresh that renders another theme, a navigation back) the elements of the earlier ones are
- * still there. The elements a `StyleRegistry` wrote for `prefix` (`data-umber-registry`) count with them:
- * they stand for React's under a registry. Nothing changes until the element of `rootId` is in the
- * document. The elements of the browser's cache and of a registry an app wrote are not touched.
- */
-export function keepRootRule(prefix: string, rootId: string, rule: string, page: Document): void {
-  const elements = [
-    ...page.querySelectorAll<HTMLStyleElement>(
-      `style[data-precedence="${prefix}"], style[data-umber-registry][data-umber~="${prefix}"]`
-    ),
-  ]
-  const own = elements.find((element) =>
-    (element.dataset.href ?? element.dataset.umber)?.split(' ').includes(rootId)
-  )
-  if (own === undefined) return
-  // The rule of a root theme, or of a theme set: its first block is on `:where(:root)`, on the root or a host with the attribute, or the media rule of the system's choice.
-  const pattern = new RegExp(
-    String.raw`^(@layer ${prefix}-theme\s*\{\s*)?(:where\(:root\)|:root\[data-|:host\(\[data-|@media \(prefers-color-scheme: dark\)\s*\{\s*:where\(:root:not\(\[data-)`
-  )
-  for (const element of elements) {
-    const { sheet } = element
-    // An element that a content security policy refused has no sheet: it holds no rule to keep or remove.
-    if (sheet === null) continue
-    let isKept = element !== own
-    for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
-      if (!pattern.test(sheet.cssRules[index].cssText)) continue
-      if (isKept) sheet.deleteRule(index)
-      isKept = true
-    }
-    if (!isKept) sheet.insertRule(rule, sheet.cssRules.length)
-  }
-}
-
-/**
  * The browser part of a provider of the server build, which renders it with the theme it was given, as
  * plain data, and the data of its rules. Whether a provider of the same engine is above is decided here,
  * in the tree as it is rendered: a server render of a part of the page (a client-side navigation renders
@@ -330,6 +301,7 @@ export function keepRootRule(prefix: string, rootId: string, rule: string, page:
 export function ProviderScope({
   prefix,
   given,
+  controlled,
   theme,
   children,
 }: ProviderScopeProps): React.ReactElement {
@@ -342,15 +314,34 @@ export function ProviderScope({
     theme !== undefined && (above !== undefined || (!theme.isWhole && theme.base === undefined))
   const set = theme?.set
   // Every build throws for a set that cannot be one: the server checked all but this, which only the tree tells.
-  if (set?.settings.mode !== undefined && !isNested) {
+  if (set?.settings.switchKey !== undefined && !isNested) {
     throw new TypeError(
-      'ThemeProvider: mode is for a nested provider: the outermost one follows the page.'
+      'ThemeProvider: switchKey is for a nested provider: the outermost one is the switch of the page, which useSwitchTheme() reaches with no key.'
     )
   }
+  // The switch this provider holds: the page's (the outermost one with themes), its own, or none.
+  const settings = set?.settings
+  const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
+  const element = React.useRef<Element | null>(null)
+  const current = useSwitchName({
+    key: !hasSwitch ? undefined : isNested ? settings.switchKey : PAGE_SWITCH_KEY,
+    set: settings,
+    controlled,
+    element,
+  })
   // The wrapper stays the same object while its element and classes do, for the marks below.
   const as = theme?.as as string
   const className = theme?.className as string
-  const attributes = theme?.attributes
+  // The attribute of a provider with a switch follows the name that the switch shows.
+  const attribute =
+    settings?.switchKey === undefined ? undefined : readSwitchAttribute(settings, current)
+  const attributes = React.useMemo(
+    () =>
+      attribute === undefined
+        ? undefined
+        : { [(settings as ThemeSetSettings).attribute]: attribute },
+    [attribute, settings]
+  )
   const wrapper = React.useMemo(
     (): ThemeScopeValue | undefined => (isNested ? { as, className, attributes } : undefined),
     [isNested, as, className, attributes]
@@ -388,10 +379,7 @@ export function ProviderScope({
     },
     [prefix, tokens, base]
   )
-  // A provider that stays on a name starts from the theme that name has above, so that it never mixes with the page.
-  const mode = set?.settings.mode
-  const over = (mode === undefined ? undefined : outerSet?.themes[mode]) ?? outer
-  const merged = React.useMemo(() => mergeOver(over, given), [mergeOver, over, given])
+  const merged = React.useMemo(() => mergeOver(outer, given), [mergeOver, outer, given])
   // The whole theme of each name, for the set that this provider gives below it.
   const mergedByName = React.useMemo((): Record<string, object> | undefined => {
     if (set === undefined) return undefined
@@ -402,6 +390,16 @@ export function ProviderScope({
       ])
     )
   }, [set, mergeOver, outerSet, outer])
+  // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
+  const readable = hasSwitch
+    ? (mergedByName as Record<string, object>)[readShownName(settings, current)]
+    : merged
+  // Every theme that the provider above can show, as the switch of this one never mixes with them.
+  const inherited = React.useMemo(
+    (): readonly object[] =>
+      outerSet === undefined ? [outer ?? {}] : Object.values(outerSet.themes),
+    [outerSet, outer]
+  )
   const setValue = React.useMemo(
     (): ThemeSet<object> | undefined =>
       set && mergedByName && { ...set.settings, themes: mergedByName },
@@ -411,7 +409,16 @@ export function ProviderScope({
     if (theme === undefined) return { list: [] as readonly StyleText[], rule: undefined }
     if (set !== undefined) {
       if (isNested) {
-        return { list: createNestedSetStyles(prefix, theme, set, merged), rule: undefined }
+        return {
+          list: createNestedSetStyles(
+            prefix,
+            theme,
+            set,
+            mergedByName as Record<string, object>,
+            inherited
+          ),
+          rule: undefined,
+        }
       }
       const root = createRootSetStyle(prefix, theme, set)
       return { list: [root.style], rule: root.rule }
@@ -419,7 +426,7 @@ export function ProviderScope({
     if (isNested) return { list: createNestedStyles(prefix, given, theme), rule: undefined }
     const root = createRootStyle(prefix, given, theme)
     return { list: root === undefined ? [] : [root.style], rule: root?.rule }
-  }, [prefix, given, theme, set, isNested, merged])
+  }, [prefix, given, theme, set, isNested, mergedByName, inherited])
   const rootRule = styles.rule
   const rootId = theme?.rootId
   React.useLayoutEffect(() => {
@@ -431,7 +438,7 @@ export function ProviderScope({
     { value: below },
     React.createElement(
       contexts.ThemeContext.Provider,
-      { value: merged },
+      { value: readable },
       React.createElement(
         contexts.SetContext.Provider,
         { value: setValue ?? outerSet },
@@ -439,6 +446,15 @@ export function ProviderScope({
       )
     )
   )
+  // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
+  // before the first paint; the wrapper may differ from the server's markup in that attribute only.
+  const script =
+    settings?.switchKey === undefined
+      ? undefined
+      : React.createElement('script', {
+          nonce: theme?.nonce,
+          dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
+        })
   return React.createElement(
     React.Fragment,
     null,
@@ -460,7 +476,13 @@ export function ProviderScope({
       ? content
       : React.createElement(
           wrapper.as,
-          { ...wrapper.attributes, className: wrapper.className },
+          {
+            ...wrapper.attributes,
+            className: wrapper.className,
+            ref: element,
+            ...(script && { suppressHydrationWarning: true }),
+          },
+          script,
           content
         )
   )

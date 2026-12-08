@@ -68,6 +68,13 @@ request and a partial theme, the base theme as plain data (`readBase`, one objec
   with no warning (#81), so React's development build has nothing to report about it.
 - It calls no hook and imports nothing of the client build (`../serverGuard.test.ts`).
 
+## Themes (a set)
+
+A provider with `themes` describes its set (`describeSet`): ids named by the settings and the plain themes, the
+attribute of the default name for a nested provider that has a `switchKey` (the browser part follows the switch),
+and the `theme` prop that is a name, handed to `ProviderScope` as `controlled`. Whether `switchKey` is on the
+outermost provider only the tree tells, so `ProviderScope` throws for it.
+
 ## The nonce of a request
 
 The style it sends (that of `isRoot`, and the one `ProviderScope` renders from `ScopeTheme`) carries the

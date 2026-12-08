@@ -337,8 +337,16 @@ export interface ThemeSetProviderProps<T> {
   themes: Record<string, ThemeInput<T>>
   /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. */
   defaultTheme: string
-  /** Nested provider only: stays on this name, whatever the page shows. */
-  mode?: string
+  /**
+   * The name to show, which controls the provider: it follows this prop, not the switch. Without it the
+   * outermost provider is the switch of the page and a provider with a `switchKey` follows its own switch.
+   */
+  theme?: string
+  /**
+   * A nested provider only: a key, unique in the app, that makes this provider a switch of its own.
+   * `useSwitchTheme(switchKey)` finds it by the key, which has nothing to do with the names.
+   */
+  switchKey?: string
   /** The color scheme of each name. By default `light` and `dark` (and the names `system` picks) have their own. */
   colorSchemes?: Record<string, ColorScheme>
   /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
@@ -349,7 +357,6 @@ export interface ThemeSetProviderProps<T> {
   storageKey?: string
   /** The element of the wrapper of a nested provider. Default 'div'. */
   as?: string
-  theme?: never
   colorScheme?: never
   isRoot?: never
 }

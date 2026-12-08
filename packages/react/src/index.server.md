@@ -16,7 +16,7 @@ marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umb
 A server component must not import anything that calls a hook or makes a context. This entry reaches only the
 files of the server build, so the bundle of server components holds none of the client build. Compared with
 `index.ts`, it has `readTheme` and lacks `ThemeScope`, `useThemeClass`, `ThemeContext`, `CacheProvider` and
-`useMediaQuery`.
+`useMediaQuery` and `useSwitchTheme`.
 
 ## The logic
 

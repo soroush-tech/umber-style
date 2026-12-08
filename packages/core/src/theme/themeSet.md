@@ -4,7 +4,8 @@
 
 Reads and checks the props of a provider that has several named themes (`themes`), and makes the blocks
 of CSS that such a provider writes: `readThemeSet`, `createRootSetBlocks`, `createNestedSetBlocks`,
-`hashThemeBlocks`, `createThemeSetRules` and `wrapRule`. It knows no framework: every binding gives it its
+`hashThemeBlocks`, `createThemeSetRules` and `wrapRule`; and what a provider shows while a name is chosen:
+`readKnownName`, `readShownName` and `readSwitchAttribute`. It knows no framework: every binding gives it its
 props and writes what it returns, through the cache (`insertRootSet`, `insertThemeSet`) or, where there is
 no cache (the browser part of a provider of the server components build), as text.
 
@@ -20,23 +21,27 @@ so that none of them can drift.
 flowchart TD
   props["props of a provider"] --> has{"themes given?"}
   has -->|no| plain["undefined: the provider behaves as it always did"]
-  has -->|yes| clash{"theme, isRoot or colorScheme too?"}
+  has -->|yes| clash{"a theme object, isRoot or colorScheme too?"}
   clash -->|yes| fail["TypeError that says what to use"]
-  clash -->|no| names{"names fit, none is system, default and mode are names, system has both names?"}
+  clash -->|no| names{"names fit, none is system, default and theme are names, system has both names, switchKey is a string and nested?"}
   names -->|no| fail
-  names -->|yes| settings["ThemeSetSettings: names, default, attribute, storageKey, system, colorSchemes, mode"]
+  names -->|yes| settings["ThemeSetSettings: names, default, attribute, storageKey, system, colorSchemes, switchKey"]
   settings --> where{"outermost?"}
   where -->|yes| root["createRootSetBlocks: :where(:root) default, a block per name, a media block for system"]
-  where -->|no| kind{"mode?"}
+  where -->|no| kind{"switchKey?"}
   kind -->|no| follow["createNestedSetBlocks following: .class:not([attr]), @scope per other name, media plus scope for system"]
-  kind -->|yes| fixed["createNestedSetBlocks fixed: .class[attr=mode], the whole theme of the mode"]
+  fixed["createNestedSetBlocks switch: .class[attr=name] for each name, the whole theme of the name pruned to what is not the same everywhere"]
 ```
 
 ## What it guarantees
 
 - A provider with no `themes` gets `undefined`, so the code that serves `theme` alone is not touched.
-- Every error is a `TypeError` that names the prop to use. `mode` on the outermost provider is an error where
+- Every error is a `TypeError` that names the prop to use. `switchKey` on the outermost provider is an error where
   the caller knows it is outermost (`isOutermost`); the server components build only knows it in the browser part.
+- `theme` with `themes` is the name to show and must be one of the names: a theme object is the error. The name
+  is not part of the settings (a name that changes must not make new ids or new rules); the provider reads it.
+- The storage key of a switch is `umber-theme:<switchKey>`, else `umber-theme` (the page's, the key
+  `themeScript` reads), unless `storageKey` is given.
 - The color scheme of a name is `colorSchemes[name]`, else `light` for `light` and the name `system` picks for light,
   `dark` likewise, else none: a rule of such a name has no `color-scheme`.
 - The ids are named by what the blocks write (`hashThemeBlocks`), so a server and a browser that write the same
@@ -45,10 +50,18 @@ flowchart TD
 ## Decisions
 
 - A following nested provider declares a color scheme only when `colorSchemes` was given (`hasColorSchemes`):
-  the page declares its own, and a rule for each nested provider would repeat it. A fixed one always does.
+  the page declares its own, and a rule for each nested provider would repeat it. One with a switch always does.
+- A switch writes a variable only when it is not the same in every name and in every state of the provider
+  above (`inherited`): a variable that is the same everywhere is left to the page, which gives that value
+  whatever it shows. A variable the panel sets to one value in every name still gets a rule when the page's
+  value differs between its states, so the panel never mixes with the page.
+- A switch with `'system'` has no attribute until a name is chosen: `.class:not([attr])` holds the light
+  choice and the dark choice sits under `prefers-color-scheme`. Followers inside it see the page's attribute
+  until then (a limit).
+- Removed: `mode`. An area that is always dark is a follower with `themes={{ light: dark, dark: dark }}`.
 - A nested provider has the blocks of its default theme as the first rule and of every other name in `@scope`:
   a name it lacks shows its default. The `@scope` of a name stops at the next element with the attribute, so a
-  follower inside a fixed provider stays on that one.
+  follower inside a provider with a switch follows that one.
 - Rejected: a bare `:host` rule. A shadow host takes the page's theme because custom properties inherit; a
   `:host([attr])` block exists only so that a host can carry the attribute itself.
 - Rejected: an error for a `colorSchemes` key that is no name. Not asked for; the key is ignored.

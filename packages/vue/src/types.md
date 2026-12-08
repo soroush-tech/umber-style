@@ -78,4 +78,4 @@ flowchart TD
 
 ## The props of a set
 
-`ThemeSetProviderProps<T>` is a member of the union that `ThemeProvider` takes. Vue components are not generic, so the names are `string` here and a name that is not one of `themes` is a `TypeError` at run time. `ThemeSet<T>` is the set that a provider gives below it.
+`ThemeSetProviderProps<T>` is a member of the union that `ThemeProvider` takes. Vue components are not generic, so the names are `string` here and a name that is not one of `themes` is a `TypeError` at run time. `ThemeSet<T>` is the set that a provider gives below it. `theme` is a name there (it controls the provider), and `switchKey` makes a nested provider a switch of its own; there is no `mode`.

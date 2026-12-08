@@ -56,6 +56,6 @@ export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-sty
 export { setNonceSource, type NonceSource } from '@umber-style/core'
 export { CacheProvider } from './cache'
 export { ThemeScript, type ThemeScriptProps } from './script'
-export { useMediaQuery, type MediaQueryOptions } from './hooks'
+export { useMediaQuery, useSwitchTheme, type MediaQueryOptions } from './hooks'
 export * from './style'
 export * from './types'

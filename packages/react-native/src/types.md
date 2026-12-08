@@ -93,4 +93,4 @@ flowchart TD
 
 ## The props of a set
 
-`ThemeSetProviderProps<T, N>` is the second call signature of `ThemeProvider`, as on the web, with `attribute` and `storageKey` accepted and ignored. `ThemeSet<T>` is the set that the context holds.
+`ThemeSetProviderProps<T, N>` is the second call signature of `ThemeProvider`, as on the web: `theme` is a name of `themes` that controls it, `switchKey` gives a nested provider its own switch, and `attribute` and `storageKey` are accepted and ignored (nothing is stored). `ThemeSet<T>` is the set that the context holds.

@@ -77,14 +77,14 @@ describe('a server ThemeProvider with themes', () => {
     expect(propsOf(second).theme?.base?.theme).toEqual(theme)
   })
 
-  it('has the attribute of a nested provider that stays on a name, and the properties once', async () => {
+  it('has the attribute of the default name of a nested provider with a switch', async () => {
     const { ThemeProvider } = setup()
     const tree = await resolveTree(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
         <ThemeProvider
           themes={{ dark: brand }}
           defaultTheme="dark"
-          mode="dark"
+          switchKey="panel"
           attribute="data-mode"
         >
           <b />
@@ -94,7 +94,29 @@ describe('a server ThemeProvider with themes', () => {
     const [, nested] = findScopes(tree)
     expect(propsOf(nested).theme?.attributes).toEqual({ 'data-mode': 'dark' })
     expect(propsOf(nested).given).toEqual(brand)
-    expect(propsOf(nested).theme?.className).toContain('ss-scheme-dark')
+    expect(propsOf(nested).theme?.className).not.toContain('ss-scheme')
+  })
+
+  it('hands the name of its theme prop to the browser part, which it controls', async () => {
+    const { ThemeProvider } = setup()
+    const [scope, plain] = [
+      ...findScopes(
+        await resolveTree(
+          <ThemeProvider themes={{ light, dark }} defaultTheme="light" theme="dark">
+            <b />
+          </ThemeProvider>
+        )
+      ),
+      ...findScopes(
+        await resolveTree(
+          <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+            <b />
+          </ThemeProvider>
+        )
+      ),
+    ]
+    expect(propsOf(scope).controlled).toBe('dark')
+    expect(propsOf(plain)).not.toHaveProperty('controlled')
   })
 
   it('plays as one style element for the root and a wrapper for the nested provider', async () => {
@@ -151,11 +173,11 @@ describe('a server ThemeProvider with themes', () => {
   })
 
   it.each([
-    ['theme', { theme: light }, /either theme or themes/],
+    ['a theme object', { theme: light }, /it is the name to show/],
     ['isRoot', { isRoot: true }, /isRoot cannot be used/],
     ['colorScheme', { colorScheme: 'dark' }, /use colorSchemes/],
     ['a default that is no name', { defaultTheme: 'x' }, /defaultTheme must be/],
-    ['a mode that is no name', { mode: 'x' }, /mode "x" must be/],
+    ['a theme that is no name', { theme: 'x' }, /theme "x" must be/],
   ])('throws a TypeError for %s', async (_, change, message) => {
     const { ThemeProvider } = setup()
     const props = { themes: { light, dark }, defaultTheme: 'light', ...change }

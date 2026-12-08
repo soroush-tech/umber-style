@@ -45,25 +45,35 @@ export function createRootSetStyle(
   return { style: { href: rootId, text }, rule: layerOrder !== '' ? rules[0] : undefined }
 }
 
-/** The style elements of a nested provider's theme set: its class (none when it declares nothing), then its other classes. `whole` is the whole theme of the mode of a provider that stays on one. */
+/**
+ * The style elements of a nested provider's theme set: its class (none when it declares nothing), then its
+ * other classes. `whole` is the whole theme of each name, which a provider with a switch declares, and
+ * `inherited` the whole themes that the provider above can show (see `createNestedSetBlocks`).
+ */
 export function createNestedSetStyles(
   prefix: string,
   theme: ScopeTheme,
   set: ScopeSet,
-  whole: object
+  whole: Readonly<Record<string, object>>,
+  inherited: readonly object[]
 ): readonly StyleText[] {
   const { classId, layerOrder, properties, styles, tokens } = theme
   const { settings } = set
-  const kind = settings.mode === undefined ? 'following' : 'fixed'
+  const kind = settings.switchKey === undefined ? 'following' : 'switch'
   const declared: Record<string, Record<string, string>> = {}
-  if (kind === 'fixed') declared[settings.mode as string] = declareRecord(prefix, whole, tokens)
-  else
-    for (const name of settings.names)
-      declared[name] = declareRecord(prefix, set.plains[name], tokens)
+  for (const name of settings.names) {
+    declared[name] = declareRecord(
+      prefix,
+      kind === 'switch' ? whole[name] : set.plains[name],
+      tokens
+    )
+  }
+  const above =
+    kind === 'switch' ? inherited.map((each) => declareRecord(prefix, each, tokens)) : []
   const rules = createThemeSetRules(
     prefix,
     layerOrder !== '',
-    createNestedSetBlocks(classId, settings, declared, kind)
+    createNestedSetBlocks(classId, settings, declared, kind, above)
   )
   if (rules.length === 0) return styles
   return [{ href: classId, text: layerOrder + properties + rules.join('') }, ...styles]

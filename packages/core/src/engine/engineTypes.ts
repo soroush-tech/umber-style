@@ -129,13 +129,15 @@ export interface Engine<T> {
   declareRootSet(settings: ThemeSetSettings, themes: Readonly<Record<string, T>>): string
   /**
    * Registers the class of the theme set of a nested provider and returns its class string: `themes` is
-   * what the provider changes for each name when it follows the page, or the whole merged theme of its
-   * `mode` when it stays on one name (see `createNestedSetBlocks`).
+   * what the provider changes for each name when it follows the page, or the whole merged theme of each
+   * name when it has a switch, with the whole themes that the provider above can show as `inherited` (see
+   * `createNestedSetBlocks`).
    */
   declareThemeSet(
     settings: ThemeSetSettings,
     themes: Readonly<Record<string, T>>,
-    kind: NestedKind
+    kind: NestedKind,
+    inherited?: readonly T[]
   ): string
   /**
    * The variables of `theme` (a whole theme or a partial one) as text, with the `@property` rules of the

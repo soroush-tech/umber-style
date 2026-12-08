@@ -70,5 +70,6 @@ export {
 } from './native'
 export { CacheProvider, createDefaultStyle, createStyle, type DefaultStyleOptions } from './style'
 export { Direction, type DirectionProps } from './styled'
+export { useSwitchTheme, type SwitchThemeName, type SwitchThemeResult } from './theme'
 export * from './types'
 export type { MediaQueryOptions } from './window'

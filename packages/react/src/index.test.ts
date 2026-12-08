@@ -25,6 +25,7 @@ describe('the entry of @umber-style/react', () => {
       'Direction',
       'CacheProvider',
       'ThemeScript',
+      'useSwitchTheme',
       'getEngine',
       'configure',
       'createStyle',

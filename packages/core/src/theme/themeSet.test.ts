@@ -5,6 +5,9 @@ import {
   createThemeSetRules,
   hashThemeBlocks,
   readDefaultName,
+  readKnownName,
+  readShownName,
+  readSwitchAttribute,
   readThemeSet,
   type ThemeSetProps,
 } from './themeSet'
@@ -39,7 +42,7 @@ describe('readThemeSet', () => {
       storageKey: 'umber-theme',
       system: { light: 'light', dark: 'dark' },
       colorSchemes: { light: 'light', dark: 'dark' },
-      mode: undefined,
+      switchKey: undefined,
       hasColorSchemes: false,
     })
   })
@@ -60,13 +63,28 @@ describe('readThemeSet', () => {
     expect(settings?.hasColorSchemes).toBe(true)
   })
 
-  it('takes attribute, storageKey and mode of a nested provider', () => {
-    const settings = read({ attribute: 'data-mode', storageKey: 'k', mode: 'dark' }, false)
-    expect(settings).toMatchObject({ attribute: 'data-mode', storageKey: 'k', mode: 'dark' })
+  it('takes attribute, storageKey and switchKey of a nested provider', () => {
+    const settings = read({ attribute: 'data-mode', storageKey: 'k', switchKey: 'panel' }, false)
+    expect(settings).toMatchObject({
+      attribute: 'data-mode',
+      storageKey: 'k',
+      switchKey: 'panel',
+    })
+  })
+
+  it('stores the choice of a switch under umber-theme:<switchKey> unless storageKey says otherwise', () => {
+    expect(read({ switchKey: 'panel' }, false)?.storageKey).toBe('umber-theme:panel')
+    expect(read({}, false)?.storageKey).toBe('umber-theme')
+  })
+
+  it('takes a theme that is the name to show, in the outermost provider too', () => {
+    expect(() => read({ theme: 'dark' })).not.toThrow()
+    expect(() => read({ theme: 'dark' }, false)).not.toThrow()
   })
 
   it.each([
-    [{ theme: {} }, /either theme or themes/],
+    [{ theme: {} }, /with themes it is the name to show/],
+    [{ theme: 'nope' }, /theme "nope" must be one of/],
     [{ isRoot: true }, /isRoot cannot be used with themes/],
     [{ colorScheme: 'dark' as const }, /use colorSchemes/],
     [{ themes: {} }, /at least one theme/],
@@ -81,9 +99,10 @@ describe('readThemeSet', () => {
     expect(() => read(props as ThemeSetProps)).toThrow(message)
   })
 
-  it('throws for a mode on the outermost provider, and for one that is not a name', () => {
-    expect(() => read({ mode: 'dark' })).toThrow(/mode is for a nested provider/)
-    expect(() => read({ mode: 'nope' }, false)).toThrow(/mode "nope" must be one of/)
+  it('throws for a switchKey on the outermost provider, and for one that is not a non-empty string', () => {
+    expect(() => read({ switchKey: 'panel' })).toThrow(/switchKey is for a nested provider/)
+    expect(() => read({ switchKey: '' }, false)).toThrow(/switchKey must be a non-empty string/)
+    expect(() => read({ switchKey: 3 as unknown as string }, false)).toThrow(/non-empty string/)
     expect(() => readThemeSet({ themes, defaultTheme: 'system' }, nested)).not.toThrow()
   })
 })
@@ -101,6 +120,22 @@ describe('the blocks of a set', () => {
     expect(readDefaultName(settings())).toBe('light')
     expect(readDefaultName(settings({ defaultTheme: 'system' }))).toBe('light')
     expect(readDefaultName(settings({ defaultTheme: 'contrast' }))).toBe('contrast')
+  })
+
+  it('reads the name a store holds against the names of the set', () => {
+    expect(readKnownName(settings(), 'dark')).toBe('dark')
+    expect(readKnownName(settings(), 'sepia')).toBeUndefined()
+    expect(readKnownName(settings(), undefined)).toBeUndefined()
+    expect(readShownName(settings({ defaultTheme: 'contrast' }), 'dark')).toBe('dark')
+    expect(readShownName(settings({ defaultTheme: 'contrast' }), 'sepia')).toBe('contrast')
+    expect(readShownName(settings({ defaultTheme: 'system' }), undefined)).toBe('light')
+  })
+
+  it('renders the attribute of a switch: the chosen name, else the default, none for system', () => {
+    expect(readSwitchAttribute(settings(), 'dark')).toBe('dark')
+    expect(readSwitchAttribute(settings(), undefined)).toBe('light')
+    expect(readSwitchAttribute(settings({ defaultTheme: 'system' }), undefined)).toBeUndefined()
+    expect(readSwitchAttribute(settings({ defaultTheme: 'system' }), 'dark')).toBe('dark')
   })
 
   it('writes the default on :where(:root) and each name on the root and on a shadow host', () => {
@@ -180,17 +215,61 @@ describe('the blocks of a set', () => {
     })
   })
 
-  it('writes a provider that stays on a name as one rule on the class with the attribute', () => {
-    expect(
-      createNestedSetBlocks('u-theme-x', settings({ mode: 'dark' }, false), declared, 'fixed')
-    ).toEqual([
-      {
+  describe('a nested provider with a switch', () => {
+    const own = settings({ switchKey: 'panel' }, false)
+    const whole = {
+      light: { '--u-a': '1', '--u-same': 'x', '--u-own': 'red' },
+      dark: { '--u-a': '2', '--u-same': 'x', '--u-own': 'red' },
+      contrast: { '--u-a': '3', '--u-same': 'x', '--u-own': 'red' },
+    }
+
+    it('writes a rule for each name, with the variables that are not the same in every name', () => {
+      const blocks = createNestedSetBlocks('u-theme-x', own, whole, 'switch', [
+        { '--u-a': '1', '--u-same': 'x', '--u-own': 'blue' },
+      ])
+      expect(blocks.map(({ selector }) => selector)).toEqual([
+        '.u-theme-x[data-theme="light"]',
+        '.u-theme-x[data-theme="dark"]',
+        '.u-theme-x[data-theme="contrast"]',
+      ])
+      expect(blocks[1]).toEqual({
         selector: '.u-theme-x[data-theme="dark"]',
         wraps: [],
-        declarations: declared.dark,
+        declarations: { '--u-a': '2', '--u-own': 'red' },
         colorScheme: 'dark',
-      },
-    ])
+      })
+    })
+
+    it('leaves a variable that is the same in every name and every state above to the page', () => {
+      const blocks = createNestedSetBlocks('u-theme-x', own, whole, 'switch', [
+        { '--u-a': '1', '--u-same': 'x', '--u-own': 'red' },
+      ])
+      expect(blocks[0].declarations).toEqual({ '--u-a': '1' })
+    })
+
+    it('writes a variable that only some names have, and takes a name with no theme as empty', () => {
+      const blocks = createNestedSetBlocks('u-theme-x', own, { light: { '--u-a': '1' } }, 'switch')
+      expect(blocks.map(({ declarations }) => declarations)).toEqual([{ '--u-a': '1' }, {}, {}])
+    })
+
+    it('adds the light choice with no attribute, and the dark one under a media rule, for system', () => {
+      const system = settings({ switchKey: 'panel', defaultTheme: 'system' }, false)
+      const blocks = createNestedSetBlocks('u-theme-x', system, whole, 'switch')
+      expect(blocks.slice(-2)).toEqual([
+        {
+          selector: '.u-theme-x:not([data-theme])',
+          wraps: [],
+          declarations: { '--u-a': '1' },
+          colorScheme: 'light',
+        },
+        {
+          selector: '.u-theme-x:not([data-theme])',
+          wraps: ['@media (prefers-color-scheme: dark)'],
+          declarations: { '--u-a': '2' },
+          colorScheme: 'dark',
+        },
+      ])
+    })
   })
 
   it('names blocks by what they write', () => {

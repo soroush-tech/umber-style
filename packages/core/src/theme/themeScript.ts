@@ -44,6 +44,49 @@ function isText(value: unknown): value is string {
 }
 
 /**
+ * Checks the options that every script of this module shares, and throws a `TypeError` that starts with
+ * `label`: a non-empty list of names that fit (none is `system`), an attribute, and a storage key.
+ */
+export function checkScriptOptions(
+  label: string,
+  {
+    names,
+    attribute,
+    storageKey,
+  }: Required<Pick<ThemeScriptOptions, 'names' | 'attribute' | 'storageKey'>>
+): void {
+  if (!Array.isArray(names) || names.length === 0 || !names.every(isThemeName)) {
+    throw new TypeError(
+      `${label}: names must be a non-empty list of names of letters, digits, underscores and hyphens.`
+    )
+  }
+  if (names.includes(SYSTEM_THEME)) {
+    throw new TypeError(
+      `${label}: "${SYSTEM_THEME}" is the keyword of defaultTheme, not a theme name.`
+    )
+  }
+  if (!THEME_ATTRIBUTE_PATTERN.test(attribute)) {
+    throw new TypeError(
+      `${label}: attribute must be "data-" and lowercase letters, digits and hyphens.`
+    )
+  }
+  if (!isText(storageKey)) throw new TypeError(`${label}: storageKey must be a non-empty string.`)
+}
+
+/**
+ * `body` with the one object `settings` in place of its `$`: JSON, with `<` escaped so that no text can
+ * close the script element, and the two line separators that older parsers take for a line break inside a
+ * string. The object goes in with a replacement function, so a `$` in a name is never a replacement pattern.
+ */
+export function embedScriptSettings(body: string, settings: object): string {
+  const safe = JSON.stringify(settings).replace(
+    /[<\p{Zl}\p{Zp}]/gu,
+    (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')
+  )
+  return body.replace('$', () => safe)
+}
+
+/**
  * The text of an inline script that puts the name of the theme on `<html>` before the first paint: the stored
  * choice when it is one of `names`, else the default, else (for `'system'`) the one that the system's colour
  * scheme picks. The attribute is always set, so a page styles the default theme with `:where(:root)` and each
@@ -59,23 +102,7 @@ export function themeScript(options: ThemeScriptOptions): string {
     storageKey = DEFAULT_THEME_STORAGE_KEY,
   } = options
   const { light, dark } = options.system ?? { light: 'light', dark: 'dark' }
-  if (!Array.isArray(names) || names.length === 0 || !names.every(isThemeName)) {
-    throw new TypeError(
-      'themeScript: names must be a non-empty list of names of letters, digits, underscores and hyphens.'
-    )
-  }
-  if (names.includes(SYSTEM_THEME)) {
-    throw new TypeError(
-      `themeScript: "${SYSTEM_THEME}" is the keyword of defaultTheme, not a theme name.`
-    )
-  }
-  if (!THEME_ATTRIBUTE_PATTERN.test(attribute)) {
-    throw new TypeError(
-      'themeScript: attribute must be "data-" and lowercase letters, digits and hyphens.'
-    )
-  }
-  if (!isText(storageKey))
-    throw new TypeError('themeScript: storageKey must be a non-empty string.')
+  checkScriptOptions('themeScript', { names, attribute, storageKey })
   const isSystem = defaultTheme === SYSTEM_THEME
   if (!isSystem && !names.includes(defaultTheme)) {
     throw new TypeError('themeScript: defaultTheme must be one of names, or "system".')
@@ -85,7 +112,7 @@ export function themeScript(options: ThemeScriptOptions): string {
       'themeScript: system must name two of the names, "light" and "dark" by default.'
     )
   }
-  const settings = JSON.stringify({
+  return embedScriptSettings(BODY, {
     names,
     base: isSystem ? null : defaultTheme,
     light,
@@ -93,11 +120,4 @@ export function themeScript(options: ThemeScriptOptions): string {
     key: storageKey,
     attribute,
   })
-  // `<` is escaped so that no text can close the script element, and the two line separators that older
-  // parsers take for a line break inside a string.
-  const safe = settings.replace(
-    /[<\u2028\u2029]/g,
-    (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')
-  )
-  return BODY.replace('$', () => safe)
 }

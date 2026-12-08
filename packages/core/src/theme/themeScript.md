@@ -51,6 +51,8 @@ flowchart TD
 
 ## Decisions
 
+- **The checks and the escaping are exported** (`checkScriptOptions`, `embedScriptSettings`) for `themeSwitchScript`,
+  the script of a nested provider's own switch, which must embed names and keys the same way.
 - **`'system'` is a `defaultTheme` and maps through `system`**, `{ light, dark }`, default `light` and
   `dark`, both required to be in `names`. Rejected: guessing from `names`, and a third stored value
   `'system'` that follows the system on every load (a choice the provider of #179 can add).

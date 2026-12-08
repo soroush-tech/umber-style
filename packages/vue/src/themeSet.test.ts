@@ -71,9 +71,14 @@ describe('an outermost ThemeProvider with themes', () => {
   it.each([
     ['neither theme nor themes', {}, /pass theme or themes/],
     [
-      'theme with themes',
+      'a theme object with themes',
       { theme: light, themes: { light, dark }, defaultTheme: 'light' },
-      /either theme or themes/,
+      /it is the name to show/,
+    ],
+    [
+      'a theme that is no name',
+      { theme: 'x', themes: { light, dark }, defaultTheme: 'light' },
+      /theme "x" must be/,
     ],
     [
       'colorScheme with themes',
@@ -81,9 +86,9 @@ describe('an outermost ThemeProvider with themes', () => {
       /use colorSchemes/,
     ],
     [
-      'a mode on the outermost',
-      { mode: 'dark', themes: { light, dark }, defaultTheme: 'light' },
-      /mode is for a nested/,
+      'a switchKey on the outermost',
+      { switchKey: 'panel', themes: { light, dark }, defaultTheme: 'light' },
+      /switchKey is for a nested/,
     ],
     [
       'a default that is no name',
@@ -127,13 +132,13 @@ describe('a nested ThemeProvider with themes', () => {
     )
   })
 
-  it('stays on a name: the wrapper has the attribute, also in a ThemeScope, and the class the whole theme', () => {
+  it('has a switch: the wrapper has the attribute of its default, also in a ThemeScope, and a script first', () => {
     const { ThemeProvider, ThemeScope, Box, sheet } = setup()
     const root = mount(() =>
       h(ThemeProvider, { themes: { light, dark }, defaultTheme: 'light' }, () =>
         h(
           ThemeProvider,
-          { themes: { dark: brandDark }, defaultTheme: 'dark', mode: 'dark', as: 'section' },
+          { themes: { dark: brandDark }, defaultTheme: 'dark', switchKey: 'panel', as: 'section' },
           () => h(ThemeScope, null, () => h(Box))
         )
       )
@@ -142,6 +147,8 @@ describe('a nested ThemeProvider with themes', () => {
     expect(wrapper.tagName).toBe('SECTION')
     expect(wrapper.getAttribute('data-theme')).toBe('dark')
     expect(root.querySelectorAll('[data-theme="dark"]')).toHaveLength(2)
+    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
+    expect(wrapper.getAttribute('data-allow-mismatch')).toBe('attribute')
     const id = wrapper.className.split(' ')[0]
     expect(sheet.rules.find((rule) => rule.includes(`.${id}[data-theme="dark"]`))).toBe(
       `@layer vs-theme{.${id}[data-theme="dark"]{--vs-palette-primary:#ff8888;color-scheme:dark;}}`

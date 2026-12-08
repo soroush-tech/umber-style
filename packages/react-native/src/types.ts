@@ -246,16 +246,19 @@ export interface ThemeProviderProps<T> {
 /**
  * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. `N` is the
  * names of `themes`, inferred from the keys. On React Native there is no attribute or script: the
- * outermost provider shows `defaultTheme` (for `'system'`, the name that the platform's color scheme picks,
- * read at each render), a nested one shows `mode`, or the name of the provider above.
+ * outermost provider shows the name chosen with `useSwitchTheme()`, else `defaultTheme` (for `'system'`, the
+ * name that the platform's color scheme picks, read at each render); a nested one with a `switchKey` has a
+ * switch of its own, and one without follows the provider above. The choice is kept in memory.
  */
 export interface ThemeSetProviderProps<T, N extends string = string> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   readonly themes: { readonly [K in N]: K extends 'system' ? never : ThemeInput<T> }
   /** The name shown, or `'system'` to follow the platform's color scheme. */
   readonly defaultTheme: NoInfer<N> | 'system'
-  /** Nested provider only: stays on this name, whatever the provider above shows. */
-  readonly mode?: NoInfer<N>
+  /** The name to show, which controls the provider: it ignores the switch. */
+  readonly theme?: NoInfer<N>
+  /** A nested provider only: a key, unique in the app, that makes it a switch of its own; `useSwitchTheme(switchKey)` finds it. */
+  readonly switchKey?: string
   /** The color scheme of each name, for `whenScheme`. By default `light` and `dark` (and the names `system` picks) have their own. */
   readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
   /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
@@ -264,7 +267,6 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   readonly attribute?: `data-${string}`
   /** Accepted and ignored on React Native. */
   readonly storageKey?: string
-  readonly theme?: never
   readonly colorScheme?: never
   readonly isRoot?: never
   /** Ignored on React Native. */

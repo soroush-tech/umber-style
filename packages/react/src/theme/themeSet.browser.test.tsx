@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { commands } from 'vitest/browser'
+import { resetForTests } from '@umber-style/core/testing'
 import { createStyle } from '../style/createStyle'
 
 declare module 'vitest/browser' {
@@ -24,6 +25,7 @@ afterEach(async () => {
   document.head.innerHTML = ''
   document.body.innerHTML = ''
   document.documentElement.removeAttribute('data-theme')
+  resetForTests()
   await commands.emulateScheme('light')
 })
 
@@ -118,7 +120,7 @@ describe('the outermost provider with themes in a real browser', () => {
 })
 
 describe('nested providers with themes in a real browser', () => {
-  it('follows the page when it has no mode, and stays on its name inside one that does not', () => {
+  it('follows the page when it has no switchKey, and follows the panel inside one that has', () => {
     const { ThemeProvider, render, Text } = setup()
     render(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
@@ -127,7 +129,7 @@ describe('nested providers with themes in a real browser', () => {
             <Text>follow</Text>
           </ThemeProvider>
         </div>
-        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" mode="dark">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" switchKey="panel">
           <ThemeProvider themes={{ light, dark: brandDark }} defaultTheme="light">
             <Text>fixed</Text>
           </ThemeProvider>
@@ -139,20 +141,20 @@ describe('nested providers with themes in a real browser', () => {
     expect(getComputedStyle(fixed).color).toBe(YELLOW)
     document.documentElement.setAttribute('data-theme', 'dark')
     expect(getComputedStyle(follow).color).toBe(YELLOW)
-    // Inside the provider that stays on dark, the follower sees no attribute above it but that one: it keeps dark.
+    // Inside the panel, the follower sees the attribute of the panel (dark, its default) before the page's.
     expect(getComputedStyle(fixed).color).toBe(YELLOW)
     document.documentElement.setAttribute('data-theme', 'light')
     expect(getComputedStyle(follow).color).toBe(RED)
     expect(getComputedStyle(fixed).color).toBe(YELLOW)
   })
 
-  it('has a fixed provider that is the theme of its name whatever the page shows, with its scheme', () => {
+  it('has a panel that is the theme of its own name whatever the page shows, with its scheme', () => {
     const { ThemeProvider, render, Text } = setup()
     document.documentElement.setAttribute('data-theme', 'light')
     render(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
-        <ThemeProvider themes={{ dark: {} }} defaultTheme="dark" mode="dark">
-          <Text>fixed</Text>
+        <ThemeProvider themes={{ light: {}, dark: {} }} defaultTheme="dark" switchKey="panel">
+          <Text>panel</Text>
         </ThemeProvider>
       </ThemeProvider>
     )

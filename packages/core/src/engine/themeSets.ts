@@ -1,4 +1,5 @@
 import type { Cache } from '../cacheTypes'
+import { isDevelopment } from '../dev'
 import { createThemeClassName } from '../style'
 import {
   createNestedSetBlocks,
@@ -27,7 +28,26 @@ export function createThemeSets<T extends object>({
   adoptTheme,
   readTokens,
 }: ThemeSetParts<T>) {
+  const warned = new Set<string>()
+
+  /** Warns once, in development, for each part that keeps its real value (`asIs`) and is not the same in every theme: no variable carries it, so a switch cannot change it in the CSS. */
+  const warnKept = (themes: Readonly<Record<string, T>>): void => {
+    if (!isDevelopment()) return
+    const kept = Object.entries(themes).map(
+      ([name, theme]) => [name, readTokens().readKept(theme as DeepPartial<T>)] as const
+    )
+    const paths = new Set(kept.flatMap(([, parts]) => Object.keys(parts)))
+    const differing = [...paths].filter((path) =>
+      kept.some(([, parts]) => JSON.stringify(parts[path]) !== JSON.stringify(kept[0][1][path]))
+    )
+    const message = `[${cache.prefix}] The themes of one ThemeProvider differ in a part that is not a variable (asIs): ${differing.join(', ')}. A switch of the theme changes variables only, so that part is right after the page renders again, not at the first paint. Give it a variable (the default mode) or a CSS condition instead.`
+    if (differing.length === 0 || warned.has(message)) return
+    warned.add(message)
+    console.warn(message)
+  }
+
   const declareAll = (themes: Readonly<Record<string, T>>): DeclaredByName => {
+    warnKept(themes)
     const declared: Record<string, Readonly<Record<string, string>>> = {}
     for (const [name, theme] of Object.entries(themes))
       declared[name] = readTokens().declare(theme as DeepPartial<T>)
@@ -47,21 +67,23 @@ export function createThemeSets<T extends object>({
   }
 
   /**
-   * Registers the class of a nested provider's set and returns its class string (the class, the boundary
-   * marker and, for a provider that stays on a name, that name's scheme marker). `themes` is what the
-   * provider changes for each name (following), or the whole merged theme of its mode (fixed).
+   * Registers the class of a nested provider's set and returns its class string (the class and the boundary
+   * marker). `themes` is what the provider changes for each name (following), or the whole merged theme of
+   * each name (switch), whose `inherited` are the whole themes that the provider above can show: the
+   * variables that are the same in all of them and in every name are left to it.
    */
   const declareThemeSet = (
     settings: ThemeSetSettings,
     themes: Readonly<Record<string, T>>,
-    kind: NestedKind
+    kind: NestedKind,
+    inherited: readonly T[] = []
   ) => {
-    adoptTheme(themes[kind === 'fixed' ? (settings.mode as string) : readDefaultName(settings)])
+    adoptTheme(themes[readDefaultName(settings)])
     const declared = declareAll(themes)
-    const id = `${cache.prefix}-theme-${hashThemeBlocks(createNestedSetBlocks('', settings, declared, kind))}`
-    cache.insertThemeSet(id, createNestedSetBlocks(id, settings, declared, kind))
-    const scheme = kind === 'fixed' ? settings.colorSchemes[settings.mode as string] : undefined
-    return createThemeClassName(cache.prefix, id, scheme)
+    const above = inherited.map((theme) => readTokens().declare(theme as DeepPartial<T>))
+    const id = `${cache.prefix}-theme-${hashThemeBlocks(createNestedSetBlocks('', settings, declared, kind, above))}`
+    cache.insertThemeSet(id, createNestedSetBlocks(id, settings, declared, kind, above))
+    return createThemeClassName(cache.prefix, id)
   }
 
   return { declareRootSet, declareThemeSet }

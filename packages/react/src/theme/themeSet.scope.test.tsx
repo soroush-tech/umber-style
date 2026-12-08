@@ -98,36 +98,37 @@ describe('the browser part of a provider with themes', () => {
     )
   })
 
-  it('renders a nested provider that stays on a name with the attribute, and the whole theme of that name', () => {
+  it('renders a nested provider with a switch: the attribute of its default, a script first, and a rule for each name', () => {
     const { request } = setup()
     const { ThemeProvider } = request()
     const container = mount(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
-        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" mode="dark">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" switchKey="panel">
           <b />
         </ThemeProvider>
       </ThemeProvider>
     )
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.getAttribute('data-theme')).toBe('dark')
+    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
     const id = wrapper.className.split(' ')[0]
     const own = texts().find((text) => text.includes(`.${id}[data-theme="dark"]`)) as string
     expect(own).toContain(
-      `.${id}[data-theme="dark"]{--${p}-palette-primary:#ff8888;--${p}-palette-text:#111111;--${p}-palette-extra:#222222;color-scheme:dark;}`
+      `.${id}[data-theme="dark"]{--${p}-palette-primary:#ff8888;color-scheme:dark;}`
     )
   })
 
-  it('throws for a mode on the outermost provider', () => {
+  it('throws for a switchKey on the outermost provider', () => {
     const { request } = setup()
     const { ThemeProvider } = request()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(() =>
       mount(
-        <ThemeProvider themes={{ light, dark }} defaultTheme="light" mode="dark">
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light" switchKey="panel">
           <i />
         </ThemeProvider>
       )
-    ).toThrow(/mode is for a nested provider/)
+    ).toThrow(/switchKey is for a nested provider/)
   })
 
   it('gives the set below it, with the whole theme of each name, and passes it on through one theme', () => {

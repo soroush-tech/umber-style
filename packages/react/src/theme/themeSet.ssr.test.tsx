@@ -4,6 +4,8 @@ import { renderToString } from 'react-dom/server'
 import { extractPageStyles } from '@umber-style/core'
 import { createStyle } from '../style/createStyle'
 
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
 const light = { palette: { primary: '#0000ff', text: '#111111' } }
 const dark = { palette: { primary: '#8888ff' } }
 const brand = { palette: { primary: '#ff0000' } }
@@ -100,5 +102,57 @@ describe('a server render of the client build with style elements', () => {
     })
     expect(error).not.toHaveBeenCalled()
     expect(container.querySelector('[data-testid="inner"]')).toBe(inner)
+  })
+})
+
+describe('a server render of a nested provider with a switch', () => {
+  /** An outermost set with a panel that has its own switch, over a cache with a nonce. */
+  function createPanelApp() {
+    const style = createStyle(light, { prefix: 'rp', nonce: 'n0nce' })
+    const Box = style.styled('div', { name: 'Box' })(({ theme: view }) => ({
+      color: view.palette.primary,
+    }))
+    const App = () => (
+      <style.ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <style.ThemeProvider themes={{ light: brand, dark }} defaultTheme="light" switchKey="panel">
+          <Box data-testid="inner">inner</Box>
+        </style.ThemeProvider>
+      </style.ThemeProvider>
+    )
+    return { ...style, App }
+  }
+
+  it('puts the inline script first in the HTML with the nonce, and the default on the element', () => {
+    const { App } = createPanelApp()
+    vi.stubGlobal('document', undefined)
+    const html = renderToString(<App />)
+    vi.unstubAllGlobals()
+    const wrapper = /<div data-theme="light"[^>]*><script nonce="n0nce">([^<]*)<\/script>/.exec(
+      html
+    )
+    expect(wrapper).not.toBeNull()
+    expect(wrapper?.[1]).toContain('"key":"umber-theme:panel"')
+    expect(wrapper?.[1]).toContain('document.currentScript.parentElement')
+  })
+
+  it('hydrates with no warning when the script has already set another name on the element', async () => {
+    const { App } = createPanelApp()
+    vi.stubGlobal('document', undefined)
+    const html = renderToString(<App />)
+    vi.unstubAllGlobals()
+    const container = document.createElement('div')
+    container.innerHTML = html
+    document.body.appendChild(container)
+    // What the script does before the first paint.
+    const wrapper = container.querySelector('[data-theme]') as HTMLElement
+    wrapper.setAttribute('data-theme', 'dark')
+
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await act(async () => {
+      hydrateRoot(container, <App />)
+    })
+    expect(error).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-testid="inner"]')).not.toBeNull()
+    expect(wrapper.getAttribute('data-theme')).toBe('dark')
   })
 })

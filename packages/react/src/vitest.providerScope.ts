@@ -27,10 +27,10 @@ export function playScopes(
     const isNested = above.has(prefix) || (!theme.isWhole && theme.base === undefined)
     const { set } = theme
     const root = set ? undefined : createRootStyle(prefix, given, theme)
-    // The whole theme of a nested set that stays on a name is not known here: what it was given stands for it.
+    // The whole theme of each name of a nested switch is not known here: what it was given stands for it.
     const styles = set
       ? isNested
-        ? createNestedSetStyles(prefix, theme, set, given)
+        ? createNestedSetStyles(prefix, theme, set, set.plains, [])
         : [createRootSetStyle(prefix, theme, set).style]
       : isNested
         ? createNestedStyles(prefix, given, theme)

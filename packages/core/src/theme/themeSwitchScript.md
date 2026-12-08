@@ -1,0 +1,47 @@
+# themeSwitchScript.ts
+
+## What it does
+
+`themeSwitchScript(options)` returns the text of a tiny inline script, with no `<script>` tag around it, for
+the element of a nested provider that has its own switch. Rendered as the first child of that element, it
+reads the stored choice (`localStorage`, the key of the switch) and, when that is one of the names, sets the
+attribute of the element that holds it (`document.currentScript.parentElement`) before the element is painted.
+
+## Why it exists
+
+`themeScript` puts the name on `<html>` for the page. A panel with its own switch has its own stored choice and
+its own element, which the head cannot name: the script has to sit inside the element. This is the same
+text-builder (`checkScriptOptions` and `embedScriptSettings` of `themeScript.ts`), so a name or a key cannot
+break out of the script, and the text depends on the options only, so a policy can allow it by hash.
+
+## The logic
+
+```mermaid
+flowchart TD
+  options["names, attribute, storageKey"] --> checked{"valid?"}
+  checked -->|no| error["TypeError"]
+  checked -->|yes| text["the fixed text with the settings as one escaped JSON object"]
+  text --> run["runs in the page, as the first child of the element"]
+  run --> read["localStorage.getItem(key) in a try"]
+  read --> known{"one of names?"}
+  known -->|yes| set["parentElement.setAttribute(attribute, name)"]
+  known -->|no| none["nothing is set: the server's default stays"]
+```
+
+## What it guarantees
+
+- It sets the attribute only when a known name is stored; the markup of the server (the default) stays
+  otherwise, and for `'system'` there is no attribute until a name is chosen.
+- It never throws in the page: a blocked or missing storage does nothing.
+- The settings are validated at call time with the messages of `themeScript`, labelled `themeSwitchScript`.
+
+## Decisions
+
+- **`document.currentScript.parentElement`**, not an id or a selector: no id has to be unique, and two panels
+  with the same names each find their own element.
+- **The default storage key is `umber-theme`** only because the options share `themeScript`'s; the provider
+  always passes `umber-theme:<switchKey>` or its own `storageKey`.
+
+## Limits
+
+- It needs a parser-run script: inserted by a client-side render it does not run (the store takes the default).

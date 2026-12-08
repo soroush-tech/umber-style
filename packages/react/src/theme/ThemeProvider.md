@@ -99,7 +99,11 @@ flowchart TD
 With `themes` the provider reads its props through `readThemeSet` of the core (a `TypeError` for what cannot be a
 set, in every build) and resolves each name's theme against the theme above. The outermost provider declares
 the whole set (`engine.declareRootSet`, in the insertion effect, or in the render without a document) and the
-nested one gets the class of its set (`engine.declareThemeSet`): following the page, or with `mode` staying on a
-name, whose wrapper renders the attribute (`ThemeScopeValue.attributes`). It gives the contexts the default
-theme (or the mode's), and `SetContext` the set with the whole merged theme of each name, the shape that
-`themeScript` takes. A provider given `theme` takes none of these paths.
+nested one gets the class of its set (`engine.declareThemeSet`): following the page, or with a `switchKey` having a
+switch of its own, whose wrapper renders the attribute of the shown name (`ThemeScopeValue.attributes`), a ref,
+`suppressHydrationWarning` for that attribute and the inline script (`themeSwitchScript`, with the nonce of the cache)
+as its first child. The shown name comes from `useSwitchName` (the `theme` prop, else the store) for the outermost
+provider and one with a switch; the outermost one writes it on `<html>`. `ThemeContext` has the theme of the shown
+name for such a provider, so `useTheme()` readers render again; `ViewContext` has the default's, so no styled
+component does. `SetContext` has the set with the whole merged theme of each name. A provider given `theme` (an
+object) takes none of these paths. A `theme` that is a name takes the paths, and controls the provider.

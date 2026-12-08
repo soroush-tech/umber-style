@@ -28,6 +28,15 @@ export {
   themeScript,
   type ThemeScriptOptions,
 } from './themeScript'
+export { themeSwitchScript, type ThemeSwitchScriptOptions } from './themeSwitchScript'
+export {
+  createThemeSwitchStore,
+  PAGE_SWITCH_KEY,
+  type SwitchElement,
+  type SwitchRegistration,
+  themeSwitch,
+  type ThemeSwitchStore,
+} from './themeSwitch'
 export {
   createNestedSetBlocks,
   createRootSetBlocks,
@@ -36,6 +45,9 @@ export {
   hashThemeBlocks,
   type NestedKind,
   readDefaultName,
+  readKnownName,
+  readShownName,
+  readSwitchAttribute,
   readThemeSet,
   type ThemeSetContext,
   type ThemeSetProps,

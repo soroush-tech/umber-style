@@ -30,7 +30,8 @@ flowchart TD
 
 `ThemeSetProviderProps<T, N>` (and `WebThemeSetProviderProps`) is the second call signature of `ThemeProvider`,
 listed before the one for `theme` so that `createElement(ThemeProvider, { theme })` still infers from the last.
-`N` is inferred from the keys of `themes`; `defaultTheme`, `mode`, `colorSchemes` and `system` take
+`N` is inferred from the keys of `themes`; `defaultTheme`, `theme` (a name), `colorSchemes` and `system` take
 `NoInfer<N>`, so a name that is no key is a type error. A value that is `never` for the key `system` rejects it as a
-name. `theme`, `colorScheme` and `isRoot` are `never` there. `ThemeProviderProps` is unchanged. `ThemeSet<T>` is the
+name. `colorScheme` and `isRoot` are `never` there; `theme` is a name (`NoInfer<N>`), which controls the provider, and a
+theme object is a type error. `switchKey` is a string. `ThemeProviderProps` is unchanged. `ThemeSet<T>` is the
 set that the context holds, with the shape of the options of `themeScript`.

@@ -17,7 +17,7 @@ flowchart TD
   rootBlocks --> insertRoot["cache.insertRootSet"]
   kind -->|nested| probe["blocks with no class name, hashed: the class id"]
   probe --> real["blocks with the id as the class, cache.insertThemeSet"]
-  real --> classes["createThemeClassName: the id, the boundary marker, the scheme marker of a fixed mode"]
+  real --> classes["createThemeClassName: the id and the boundary marker"]
 ```
 
 ## Decisions
@@ -25,4 +25,9 @@ flowchart TD
 - The class of a nested set is named by its blocks written with an empty class name, so that the selector,
   which holds the class, is not part of what the id is made of.
 - A theme given to `declareRootSet` is a whole theme: the provider merges it over the theme above. One given to
-  `declareThemeSet` is what the provider changes (following) or the whole theme of its mode (fixed).
+  `declareThemeSet` is what the provider changes (following) or the whole theme of each name (switch), with the
+  whole themes the provider above can show as `inherited`, declared too: the switch leaves to the page what is the
+  same in every name and every state above.
+- A set whose themes differ in a part that keeps its real value (`asIs`) warns once in development: no variable
+  carries that part, so a switch of the attribute cannot change it at the first paint (`warnKept`, through
+  `Tokens.readKept`).

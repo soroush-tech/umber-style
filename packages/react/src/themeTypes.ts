@@ -69,7 +69,7 @@ export interface ThemeProviderProps<T> {
 
 /**
  * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. `N` is the
- * names of `themes`, inferred from the keys; `defaultTheme`, `mode`, `colorSchemes` and `system` take
+ * names of `themes`, inferred from the keys; `defaultTheme`, `theme`, `colorSchemes` and `system` take
  * those names only. A name cannot be `system`, which `defaultTheme` takes to follow the system's colour scheme.
  */
 export interface ThemeSetProviderProps<T, N extends string = string> {
@@ -77,8 +77,17 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   readonly themes: { readonly [K in N]: K extends 'system' ? never : ProviderThemeInput<T> }
   /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. */
   readonly defaultTheme: NoInfer<N> | 'system'
-  /** Nested provider only: stays on this name, whatever the page shows. The outermost provider follows the page. */
-  readonly mode?: NoInfer<N>
+  /**
+   * The name to show, which controls the provider: it follows this prop, not the switch. Without it the
+   * outermost provider is the switch of the page and a provider with a `switchKey` follows its own switch.
+   */
+  readonly theme?: NoInfer<N>
+  /**
+   * A nested provider only: a key, unique in the app, that makes this provider a switch of its own.
+   * `useSwitchTheme(switchKey)` finds it by the key, which has nothing to do with the names. A nested
+   * provider without one follows the nearest switch above; the outermost one is the page's.
+   */
+  readonly switchKey?: string
   /** Web only: the color scheme of each name. By default `light` and `dark` (and the names `system` picks) have their own. */
   readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
   /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
@@ -87,7 +96,6 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   readonly attribute?: `data-${string}`
   /** The `localStorage` key of the stored choice. Default `umber-theme`. */
   readonly storageKey?: string
-  readonly theme?: never
   readonly colorScheme?: never
   readonly isRoot?: never
   /** Web only: a class of the wrapper of a nested provider. */
@@ -112,6 +120,15 @@ export interface ThemeSet<T> {
   /** The theme of each name, merged over the theme above. */
   readonly themes: Readonly<Record<string, T>>
 }
+
+/** The names of `themes`, the object that a provider was given as `themes`. */
+export type SwitchThemeName<Themes> = keyof Themes & string
+
+/** What `useSwitchTheme` returns: the chosen name, and the function that chooses another. */
+export type SwitchThemeResult<Themes> = readonly [
+  name: SwitchThemeName<Themes> | undefined,
+  setTheme: (name: SwitchThemeName<Themes>) => void,
+]
 
 /** The props of `ThemeScope`. */
 export interface ThemeScopeProps {

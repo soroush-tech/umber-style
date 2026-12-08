@@ -86,6 +86,8 @@ export interface Tokens<T> {
   refs: T
   /** The variable declarations of `theme`, which may be a partial theme: only the variable and reference tokens it has. */
   declare(theme: DeepPartial<T>): Record<string, string>
+  /** The parts of `theme` that keep their real value (`asIs` or `val`) and get no variable, by dotted path. */
+  readKept(theme: DeepPartial<T>): Record<string, unknown>
   /** The shape of `realTheme` like `refs`: the same references (a fallback is the base value), the real values of `realTheme` for the rest. */
   createView(realTheme: T): T
   /** The names of the variables of the base theme under these dotted paths (a top-level key or a deeper path). */
@@ -390,11 +392,17 @@ export function createTokens<T extends object>(
   const collect = (node: unknown, path: string[], found: Declared[], own: ModeTable): void => {
     if (ancestors.has(node)) return
     noteMark(node, path)
-    if (path.length > 0 && isKept(path, own)) return
+    if (path.length > 0 && isKept(path, own)) {
+      keptSink?.set(path.join('.'), node)
+      return
+    }
     if (Array.isArray(node)) collectArray(node, path, found, own)
     else if (isPlainObject(node)) collectObject(node, path, found, own)
     else if (isLeaf(node)) collectLeaf(node, path, found, own)
   }
+
+  // Where the walk of `readKept` puts the parts that keep their value.
+  let keptSink: Map<string, unknown> | undefined
 
   const list = (partial: unknown): Declared[] => {
     const found: Declared[] = []
@@ -404,6 +412,14 @@ export function createTokens<T extends object>(
 
   const declare = (partial: unknown): Record<string, string> =>
     Object.fromEntries(list(partial).map(({ name, value }) => [name, value]))
+
+  const readKept = (partial: unknown): Record<string, unknown> => {
+    keptSink = new Map()
+    list(partial)
+    const found = Object.fromEntries(keptSink)
+    keptSink = undefined
+    return found
+  }
 
   // The fallback of a reference is the value in the base theme.
   const baseTokens = list(theme)
@@ -458,6 +474,7 @@ export function createTokens<T extends object>(
   return {
     refs: toRefs(theme, [], baseTable) as T,
     declare,
+    readKept,
     registrations,
     createView: (realTheme) => toRefs(realTheme, [], readTable(realTheme)) as T,
     findNames: (wanted) =>

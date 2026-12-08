@@ -11,6 +11,7 @@ import {
   createThemeId,
   hashString,
   readDefaultName,
+  readSwitchAttribute,
   readThemeModes,
   readThemeSet,
   resolveThemeInput,
@@ -197,13 +198,15 @@ export function createThemeProvider<T extends object>(
     const others = [engine.scopeClass(), className].filter(Boolean).join(' ')
     const key = JSON.stringify({ settings, plains, isWhole })
     const classId = `${prefix}-theme-${hashString(key)}`
-    const scheme = settings.mode === undefined ? undefined : settings.colorSchemes[settings.mode]
+    // A provider with a switch renders the attribute of its default name; the browser part follows the switch.
+    const attribute =
+      settings.switchKey === undefined ? undefined : readSwitchAttribute(settings, undefined)
     // Each property rule once, whichever names declare the variable.
     const properties = [...new Set(texts.flatMap((text) => text.properties.split(/(?=@property)/)))]
     const set: ScopeSet = { settings, plains }
     return {
       as,
-      className: [createThemeClassName(prefix, classId, scheme), others].join(' '),
+      className: [createThemeClassName(prefix, classId), others].join(' '),
       classId,
       rootId: `${prefix}-root-${hashString(key)}`,
       layerOrder: cache.layerOrder,
@@ -211,7 +214,7 @@ export function createThemeProvider<T extends object>(
       properties: properties.join(''),
       isWhole,
       set,
-      ...(settings.mode !== undefined && { attributes: { [settings.attribute]: settings.mode } }),
+      ...(attribute !== undefined && { attributes: { [settings.attribute]: attribute } }),
       ...(base && { base }),
       styles: collectStyleTexts(cache, others),
       ...(cache.nonce !== undefined && { nonce: cache.nonce }),
@@ -244,14 +247,14 @@ export function createThemeProvider<T extends object>(
   return function ThemeProvider(
     props: WebThemeProviderProps<T> | WebThemeSetProviderProps<T, string>
   ): ReactElement | Promise<ReactElement> {
-    // Every build throws for a set that cannot be one. Whether `mode` is on the outermost provider only
-    // the tree tells: `ProviderScope` checks it.
+    // Every build throws for a set that cannot be one. Whether `switchKey` is on the outermost provider
+    // only the tree tells: `ProviderScope` checks it.
     const settings = readThemeSet(props as ThemeSetProps, { isOutermost: false })
     const { theme, isRoot, children } = props as WebThemeProviderProps<T>
     const resolve = (input: unknown) =>
       resolveThemeInput(input as ThemeInput<T>, readBaseTheme(), engine.guardTheme)
     const givens = settings && mapNames(settings, (props as ThemeSetProps).themes, resolve)
-    const given = givens ? givens[settings.mode ?? readDefaultName(settings)] : resolve(theme)
+    const given = givens ? givens[readDefaultName(settings)] : resolve(theme)
     // The first provider of the request sends the stamp, and its theme gives the shape of the view of
     // function styles where the style has no base theme.
     const slot = readFirstSlot()
@@ -286,7 +289,12 @@ export function createThemeProvider<T extends object>(
           ...stamped,
           createElement(
             ProviderScope,
-            { prefix, given: plain, theme: withThemeNonce(description, nonce) },
+            {
+              prefix,
+              given: plain,
+              theme: withThemeNonce(description, nonce),
+              ...(typeof theme === 'string' && { controlled: theme }),
+            },
             children
           )
         )

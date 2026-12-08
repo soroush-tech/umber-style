@@ -43,10 +43,36 @@ under the outermost provider), and the scope class (`display: contents`).
 
 ## The data
 
-`ThemeKeys<T>` is five injection keys: `theme` and `view` (a `ComputedRef<T>` each), `scope`
+`ThemeKeys<T>` is six injection keys (the sixth, `set`, is the theme set of the nearest provider that has `themes`): `theme` and `view` (a `ComputedRef<T>` each), `scope`
 (`ComputedRef<ThemeScopeValue | null>`, with `{ as, className }`), `nested` (`ComputedRef<T | undefined>`:
 undefined under the outermost provider, read only from a provider of the same engine) and `engine`. `scope` is `null` under the
 outermost provider and absent with no provider at all.
+
+## Theme sets and switches
+
+With `themes` the provider holds a switch when it is the outermost one (the page's, key `PAGE_SWITCH_KEY`) or has a `switchKey`; otherwise it follows the switch above through CSS only.
+
+```mermaid
+flowchart TD
+  sets["themes given"] --> held{"outermost, or switchKey?"}
+  held -->|no| follow["follower: class with :not attribute and scope rules, no store"]
+  held -->|yes| ctl{"theme is a name?"}
+  ctl -->|yes| name["current = that name; the store is ignored"]
+  ctl -->|no| mount["onMounted: register with the store, adopt the attribute of the element or of html, subscribe"]
+  mount --> cur["current = name in the store, undefined until mounted"]
+  name --> shown["shown = readShownName(current)"]
+  cur --> shown
+  shown --> theme["useTheme reads mergedByName of shown; the view stays the default's"]
+  cur --> attr{"nested?"}
+  attr -->|yes| wrap["wrapper attribute = readSwitchAttribute, script first, data-allow-mismatch"]
+  attr -->|no| html["watch: write the name on html once there is one"]
+```
+
+- The server and the first client render use `current` undefined, so the markup is the server's; the script sets the stored
+  name on the wrapper before hydration, and `data-allow-mismatch="attribute"` (Vue 3.5) keeps that out of the warnings.
+- A switch's class has a rule for each name with every variable that is not the same in all names and in every state
+  of the provider above (`inherited`: the themes of the set above, or its theme).
+- There is no `mode`: an area that stays on one name is a follower whose themes give that one theme for every name.
 
 ## What it guarantees
 

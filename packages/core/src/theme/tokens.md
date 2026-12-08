@@ -76,6 +76,10 @@ names of the last three. A theme's modes are `{ $modes: { breakpoints: 'asIs', '
 
 ## What it guarantees
 
+- `readKept(theme)` lists the parts of a theme that keep their real value (`asIs` or `val`) by dotted path: the
+  walk of `declare` records them where it would have skipped them. A set of themes uses it to warn when two
+  names differ in such a part.
+
 - The same theme and options give the same names and the same references.
 - A function, a boolean and anything that is not a string, a number, an array or a plain object stays as
   it is in `refs`.

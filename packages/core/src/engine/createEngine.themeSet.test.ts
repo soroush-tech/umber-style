@@ -77,21 +77,74 @@ describe('declareThemeSet', () => {
     ).toBe(className)
   })
 
-  it('stays on a name: the class has the attribute, the whole theme of the mode and its scheme marker', () => {
-    const { cache, settings, rule } = setup({ mode: 'dark' }, false)
+  it('has a switch: a block for each name with the whole theme, and no scheme marker', () => {
+    const { cache, settings, rule } = setup({ switchKey: 'panel' }, false)
     const engine = createEngine(light, { cache })
-    const className = engine.declareThemeSet(settings, { dark }, 'fixed')
-    const [id, , scheme] = className.split(' ')
-    expect(scheme).toBe('r-scheme-dark')
+    const className = engine.declareThemeSet(
+      settings,
+      { light, dark, contrast } as never,
+      'switch',
+      [light, dark] as never
+    )
+    const [id, ...markers] = className.split(' ')
+    expect(markers).toEqual(['r-boundary'])
     engine.css({ color: engine.refs.palette.text })
-    expect(rule(`.${id}[data-theme="dark"]`)).toBe(
-      `@layer r-theme{.${id}[data-theme="dark"]{--r-palette-text:#eeeeee;color-scheme:dark;}}`
+    const text = rule(`.${id}[data-theme="dark"]`)
+    expect(text).toContain(
+      `.${id}[data-theme="light"]{--r-palette-text:#111111;color-scheme:light;}`
+    )
+    expect(text).toContain(`.${id}[data-theme="dark"]{--r-palette-text:#eeeeee;color-scheme:dark;}`)
+    expect(text).toContain(`.${id}[data-theme="contrast"]{--r-palette-text:#ffffff;}`)
+  })
+
+  it('leaves to the page what no name and no state above changes', () => {
+    const { cache, settings, rule } = setup({ switchKey: 'panel' }, false)
+    const engine = createEngine(light, { cache })
+    const same = { palette: { primary: '#0000ff', text: '#111111' } }
+    const [id] = engine
+      .declareThemeSet(settings, { light, dark: same, contrast: same } as never, 'switch', [
+        same,
+      ] as never)
+      .split(' ')
+    engine.css({ color: engine.refs.palette.primary })
+    expect(rule(`.${id}[data-theme`)).not.toContain('--r-palette-primary')
+  })
+})
+
+describe('the parts that are not variables', () => {
+  const withBreakpoints = (sm: string) => ({ ...light, breakpoints: { sm } })
+
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'development')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
+
+  it('warns once, in development, when two themes of a set differ in an asIs part', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { cache, settings } = setup({ themes: { light: {}, dark: {} } as never })
+    const engine = createEngine(withBreakpoints('1px'), { cache })
+    const themes = { light: withBreakpoints('1px'), dark: withBreakpoints('2px') }
+    engine.declareRootSet(settings, themes as never)
+    engine.declareRootSet(settings, themes as never)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toContain(
+      'differ in a part that is not a variable (asIs): breakpoints'
     )
   })
 
-  it('has no scheme marker for a name with no color scheme', () => {
-    const { cache, settings } = setup({ mode: 'contrast' }, false)
-    const engine = createEngine(light, { cache })
-    expect(engine.declareThemeSet(settings, { contrast }, 'fixed').split(' ')).toHaveLength(2)
+  it('does not warn when the asIs parts are the same', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { cache, settings } = setup()
+    const engine = createEngine(withBreakpoints('1px'), { cache })
+    engine.declareRootSet(settings, {
+      light: withBreakpoints('1px'),
+      dark: { ...dark, breakpoints: { sm: '1px' } },
+      contrast: withBreakpoints('1px'),
+    } as never)
+    expect(warn).not.toHaveBeenCalled()
   })
 })

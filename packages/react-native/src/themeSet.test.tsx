@@ -57,14 +57,14 @@ describe('the provider with themes on React Native', () => {
     expect(colors()).toEqual(['#8888ff', '#0000ff'])
   })
 
-  it('shows the theme of its mode in a nested provider, and the name above in one that follows', () => {
+  it('shows the name above in a provider that follows, its own default where it lacks it', () => {
     const { ThemeProvider, Box, colors } = setup()
     render(
       <ThemeProvider themes={{ light, dark, contrast }} defaultTheme="contrast">
         <ThemeProvider themes={{ light, contrast: dark }} defaultTheme="light">
           <Box />
         </ThemeProvider>
-        <ThemeProvider themes={{ light, dark }} defaultTheme="light" mode="dark">
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light" theme="dark">
           <Box />
         </ThemeProvider>
         <ThemeProvider themes={{ light, dark }} defaultTheme="light">
@@ -72,7 +72,7 @@ describe('the provider with themes on React Native', () => {
         </ThemeProvider>
       </ThemeProvider>
     )
-    // The first follows "contrast", which it has; the second stays on "dark"; the third lacks "contrast", so it shows its own default.
+    // The first follows "contrast", which it has; the second is told "dark"; the third lacks "contrast", so it shows its own default.
     expect(colors()).toEqual(['#8888ff', '#8888ff', '#0000ff'])
   })
 
@@ -88,7 +88,7 @@ describe('the provider with themes on React Native', () => {
         <ThemeProvider
           themes={{ dark: { palette: { text: '#fff' } } }}
           defaultTheme="dark"
-          mode="dark"
+          switchKey="panel"
         >
           <Probe />
         </ThemeProvider>
@@ -108,7 +108,7 @@ describe('the provider with themes on React Native', () => {
     render(
       <ThemeProvider themes={{ light, dark, contrast }} defaultTheme="dark">
         <Tinted />
-        <ThemeProvider themes={{ contrast }} defaultTheme="contrast" mode="contrast">
+        <ThemeProvider themes={{ contrast }} defaultTheme="contrast" switchKey="panel">
           <Tinted />
         </ThemeProvider>
         <ThemeProvider theme={contrast} colorScheme="light">
@@ -150,10 +150,11 @@ describe('the provider with themes on React Native', () => {
   })
 
   it.each([
-    ['theme with themes', { theme: light }, /either theme or themes/],
+    ['a theme object with themes', { theme: light }, /it is the name to show/],
+    ['a theme that is no name', { theme: 'x' }, /theme "x" must be/],
     ['isRoot', { isRoot: true }, /isRoot cannot be used/],
     ['colorScheme', { colorScheme: 'dark' }, /use colorSchemes/],
-    ['mode on the outermost', { mode: 'dark' }, /mode is for a nested/],
+    ['switchKey on the outermost', { switchKey: 'p' }, /switchKey is for a nested/],
     ['a default that is no name', { defaultTheme: 'x' }, /defaultTheme must be/],
   ])('throws a TypeError for %s', (_, change, message) => {
     const { ThemeProvider } = setup()
