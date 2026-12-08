@@ -10,7 +10,7 @@ import {
   useRef,
   type ReactElement,
 } from 'react'
-import { type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
+import { type ColorScheme, type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
 import {
   createScopeClassName,
   mergeTheme,
@@ -86,6 +86,26 @@ function createSetWrapper<T extends object>(
     className: [own, engine.scopeClass(), className].filter(Boolean).join(' '),
     ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
   }
+}
+
+/** What the wrapper of any nested provider is made from: that of a set, and the theme and scheme of one given `theme`. */
+interface WrapperParts<T> extends SetWrapperParts<T> {
+  given: DeepPartial<T>
+  nested: DeepPartial<T>
+  colorScheme: ColorScheme | undefined
+}
+
+/** The wrapper of a nested provider: that of its set, or the scope class of the theme it was given; none for the outermost one or one with `isRoot`. */
+function createWrapper<T extends object>(
+  engine: Engine<T>,
+  isNested: boolean,
+  set: ThemeSetSettings | undefined,
+  parts: WrapperParts<T>
+): ThemeScopeValue | undefined {
+  if (!isNested) return undefined
+  if (set !== undefined) return createSetWrapper(engine, set, parts)
+  const { as, className, given, nested, colorScheme } = parts
+  return { as, className: createScopeClassName(engine, given, nested, colorScheme, className) }
 }
 
 /** What each name was given (or the one theme, under `''`), resolved against the theme above: a function theme reads it. */
@@ -261,42 +281,34 @@ export function createThemeProvider<T extends object>({
       () => (isNested ? mergeTheme(above.nested as T | undefined, given) : above?.nested),
       [isNested, above, given]
     )
-    const wrapper = useMemo((): ThemeScopeValue | undefined => {
-      if (!isNested) return undefined
-      if (set !== undefined) {
-        return createSetWrapper(engine, set, {
+    const wrapper = useMemo(
+      () =>
+        createWrapper(engine, isNested, set, {
           as,
           className,
           givens,
           mergedByName,
           inherited,
           current,
-        })
-      }
-      return {
-        as,
-        className: createScopeClassName(
-          engine,
           given,
-          nested as DeepPartial<T>,
+          nested: nested as DeepPartial<T>,
           colorScheme,
-          className
-        ),
-      }
-    }, [
-      engine,
-      isNested,
-      set,
-      mergedByName,
-      inherited,
-      current,
-      givens,
-      given,
-      nested,
-      colorScheme,
-      className,
-      as,
-    ])
+        }),
+      [
+        engine,
+        isNested,
+        set,
+        mergedByName,
+        inherited,
+        current,
+        givens,
+        given,
+        nested,
+        colorScheme,
+        className,
+        as,
+      ]
+    )
     const below = useMemo(
       () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),
       [marks, key, wrapper, above, nested]
