@@ -216,6 +216,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readStaticTemplate',
   'readStyleArguments',
   'readSwitchAttribute',
+  'readSwitchKey',
   'readThemeModes',
   'readThemeOrEmpty',
   'readThemeSet',

@@ -6,15 +6,12 @@
 import * as React from 'react'
 import { type ColorScheme, type DeepPartial, type TokenOptions } from '@umber-style/core'
 import {
-  createThemeRule,
   mergeTheme,
-  PAGE_SWITCH_KEY,
+  readSwitchKey,
   readShownName,
   readSharedState,
   readSwitchAttribute,
   themeSwitchScript,
-  ROOT_SELECTOR,
-  toDeclarationText,
   type ThemeScopeValue,
   type ThemeSetDraft,
   type ThemeSetSettings,
@@ -23,10 +20,24 @@ import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
 import { keepRootRule } from './keepRootRule'
 import { resolveScopeSet } from './resolveScopeSet'
-import { createNestedSetStyles, createRootSetStyle, declareRecord } from './setStyles'
+import {
+  createNestedSetStyles,
+  createNestedStyles,
+  createRootSetStyle,
+  createRootStyle,
+  createScopeStyles,
+  declareValues,
+} from './setStyles'
 import { useSwitchName } from './useSwitchName'
 
-export { createNestedSetStyles, createRootSetStyle, keepRootRule }
+export {
+  createNestedSetStyles,
+  createNestedStyles,
+  createRootSetStyle,
+  createRootStyle,
+  declareValues,
+  keepRootRule,
+}
 import { NonceStyles, type StyleText } from '../server'
 
 /** What a provider tells the components below it about itself, for its engine. */
@@ -239,46 +250,6 @@ export interface ProviderScopeProps {
   readonly children?: React.ReactNode
 }
 
-/** The declarations of the variables of `values`, `--name:value;` for each: the text that the engine's `readThemeText` gives. */
-export function declareValues(prefix: string, values: object, tokens: SentTokens): string {
-  return toDeclarationText(Object.entries(declareRecord(prefix, values, tokens)))
-}
-
-/** The declarations of the given theme, and its color-scheme. */
-function declareOwn(prefix: string, given: object, theme: ScopeTheme): string {
-  const { colorScheme, tokens } = theme
-  return declareValues(prefix, given, tokens) + (colorScheme ? `color-scheme:${colorScheme};` : '')
-}
-
-/** The style element of the root rule (the base theme, then the given one, on `:root`) and that rule alone; none when it declares nothing. */
-export function createRootStyle(
-  prefix: string,
-  given: object,
-  theme: ScopeTheme
-): { style: StyleText; rule: string } | undefined {
-  const { base, layerOrder, rootId, tokens, properties } = theme
-  const body =
-    (base === undefined ? '' : declareValues(prefix, base.theme, tokens)) +
-    declareOwn(prefix, given, theme)
-  if (body === '') return undefined
-  const rule = createThemeRule(prefix, layerOrder !== '', ROOT_SELECTOR, body)
-  const text = layerOrder + (base?.properties ?? '') + properties + rule
-  return { style: { href: rootId, text }, rule }
-}
-
-/** The style elements of a nested provider: of its theme class (none when it declares nothing), then of its other classes. */
-export function createNestedStyles(
-  prefix: string,
-  given: object,
-  theme: ScopeTheme
-): readonly StyleText[] {
-  const { classId, layerOrder, properties, styles } = theme
-  const own = declareOwn(prefix, given, theme)
-  if (own === '') return styles
-  const rule = createThemeRule(prefix, layerOrder !== '', `.${classId}`, own)
-  return [{ href: classId, text: layerOrder + properties + rule }, ...styles]
-}
-
 /**
  * The browser part of a provider of the server build, which renders it with the theme it was given, as
  * plain data, and the data of its rules. Whether a provider of the same engine is above is decided here,
@@ -334,7 +305,7 @@ export function ProviderScope({
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
   const current = useSwitchName({
-    key: !hasSwitch ? undefined : isNested ? settings.switchKey : PAGE_SWITCH_KEY,
+    key: readSwitchKey(hasSwitch, !isNested, settings?.switchKey),
     set: settings,
     controlled,
     element,
@@ -415,28 +386,16 @@ export function ProviderScope({
       set && mergedByName && { ...set.settings, themes: mergedByName },
     [set, mergedByName]
   )
-  const styles = React.useMemo(() => {
-    if (theme === undefined) return { list: [] as readonly StyleText[], rule: undefined }
-    if (set !== undefined) {
-      if (isNested) {
-        return {
-          list: createNestedSetStyles(
-            prefix,
-            own as ScopeTheme,
-            set,
-            mergedByName as Record<string, object>,
-            inherited
-          ),
-          rule: undefined,
-        }
-      }
-      const root = createRootSetStyle(prefix, theme, set)
-      return { list: [root.style], rule: root.rule }
-    }
-    if (isNested) return { list: createNestedStyles(prefix, given, theme), rule: undefined }
-    const root = createRootStyle(prefix, given, theme)
-    return { list: root === undefined ? [] : [root.style], rule: root?.rule }
-  }, [prefix, given, theme, own, set, isNested, mergedByName, inherited])
+  const styles = React.useMemo(
+    () =>
+      createScopeStyles(prefix, given, theme, set, {
+        isNested,
+        own,
+        mergedByName,
+        inherited,
+      }),
+    [prefix, given, theme, own, set, isNested, mergedByName, inherited]
+  )
   const rootRule = styles.rule
   const rootId = theme?.rootId
   React.useLayoutEffect(() => {

@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type Context, type ReactNode } from
 import { type ColorScheme, type DeepPartial, type ThemeInput } from '@umber-style/core'
 import {
   mergeTheme,
-  PAGE_SWITCH_KEY,
+  readSwitchKey,
   readThemeOrEmpty,
   readThemeSet,
   resolveThemeInput,
@@ -112,7 +112,7 @@ export function createThemeValue<T extends object>(
     // The name shown: a provider that stays on one, else the one above (a nested set), else the default.
     const hasSwitch = set !== undefined && (above === undefined || set.switchKey !== undefined)
     const stored = useSwitchName({
-      key: !hasSwitch ? undefined : above === undefined ? PAGE_SWITCH_KEY : set.switchKey,
+      key: readSwitchKey(hasSwitch, above === undefined, set?.switchKey),
       set,
     })
     const controlled = set !== undefined && typeof theme === 'string' ? theme : undefined

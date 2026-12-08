@@ -21,6 +21,7 @@ export {
   readThemeSetDraft,
   completeThemeSet,
   PAGE_SWITCH_KEY,
+  readSwitchKey,
   ROOT_SELECTOR,
   type SwitchElement,
   themeSwitch,

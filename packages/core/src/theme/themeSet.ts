@@ -119,6 +119,54 @@ function checkDefault(
   }
 }
 
+/** Checks `defaultTheme` when it is given, and throws a `TypeError` for a missing one where `isRequired`: it cannot be inherited. */
+function checkGivenDefault(
+  defaultTheme: string | undefined,
+  names: string[],
+  system: ThemeSetSettings['system'],
+  isRequired: boolean
+): void {
+  if (defaultTheme !== undefined) checkDefault(defaultTheme, names, system)
+  else if (isRequired) {
+    fail(
+      'defaultTheme is required on the outermost provider and on one with a switchKey: only a nested provider that follows the switch above can take its default.'
+    )
+  }
+}
+
+/** The key that a provider stores its choice under when `storageKey` is not given: one for the page, one for each `switchKey`. */
+function readStorageKey(switchKey: string | undefined): string {
+  return switchKey === undefined
+    ? DEFAULT_THEME_STORAGE_KEY
+    : `${DEFAULT_THEME_STORAGE_KEY}:${switchKey}`
+}
+
+/** Throws a `TypeError` for a `switchKey` that is not a non-empty string, or that is on the outermost provider. */
+function checkSwitchKey(switchKey: unknown, isOutermost: boolean): void {
+  if (typeof switchKey !== 'string' || switchKey === '') {
+    fail('switchKey must be a non-empty string.')
+  }
+  if (isOutermost) {
+    fail(
+      'switchKey is for a nested provider: the outermost one is the switch of the page, which useSwitchTheme() reaches with no key.'
+    )
+  }
+}
+
+/** The color scheme of each name that has one: the one given in `colorSchemes`, else the one the name implies. */
+function readSchemes(
+  names: string[],
+  system: ThemeSetSettings['system'],
+  colorSchemes: ThemeSetProps['colorSchemes']
+): Record<string, ColorScheme> {
+  const schemes: Record<string, ColorScheme> = {}
+  for (const name of names) {
+    const scheme = colorSchemes?.[name] ?? readNamedScheme(name, system)
+    if (scheme !== undefined) schemes[name] = scheme
+  }
+  return schemes
+}
+
 /**
  * Reads the props of a provider like `readThemeSet`, but leaves the default open for a follower: undefined for one
  * that has no `themes`, else the draft of its set, whose `defaultTheme` is undefined when a nested provider with no
@@ -139,43 +187,21 @@ export function readThemeSetDraft(
   if (names.length === 0) fail('themes must have at least one theme.')
   for (const name of names) checkName(name, 'the name')
   const system = props.system ?? { light: 'light', dark: 'dark' }
-  if (defaultTheme !== undefined) checkDefault(defaultTheme, names, system)
-  else if (isOutermost || switchKey !== undefined) {
-    fail(
-      'defaultTheme is required on the outermost provider and on one with a switchKey: only a nested provider that follows the switch above can take its default.'
-    )
-  }
+  checkGivenDefault(defaultTheme, names, system, isOutermost || switchKey !== undefined)
   if (typeof props.theme === 'string' && !names.includes(props.theme)) {
     fail(`theme "${props.theme}" must be one of the names of themes.`)
   }
-  if (switchKey !== undefined) {
-    if (typeof switchKey !== 'string' || switchKey === '') {
-      fail('switchKey must be a non-empty string.')
-    }
-    if (isOutermost) {
-      fail(
-        'switchKey is for a nested provider: the outermost one is the switch of the page, which useSwitchTheme() reaches with no key.'
-      )
-    }
-  }
+  if (switchKey !== undefined) checkSwitchKey(switchKey, isOutermost)
   const attribute = props.attribute ?? DEFAULT_THEME_ATTRIBUTE
   if (!THEME_ATTRIBUTE_PATTERN.test(attribute)) {
     fail('attribute must be "data-" and lowercase letters, digits and hyphens.')
   }
-  const schemes: Record<string, ColorScheme> = {}
-  for (const name of names) {
-    const scheme = colorSchemes?.[name] ?? readNamedScheme(name, system)
-    if (scheme !== undefined) schemes[name] = scheme
-  }
+  const schemes = readSchemes(names, system, colorSchemes)
   return {
     names,
     defaultTheme,
     attribute,
-    storageKey:
-      props.storageKey ??
-      (switchKey === undefined
-        ? DEFAULT_THEME_STORAGE_KEY
-        : `${DEFAULT_THEME_STORAGE_KEY}:${switchKey}`),
+    storageKey: props.storageKey ?? readStorageKey(switchKey),
     system,
     colorSchemes: schemes,
     switchKey,
@@ -360,8 +386,8 @@ export function createNestedSetBlocks(
     )
     if (defaultTheme === SYSTEM_THEME) {
       const none = `.${className}:not([${attribute}])`
-      blocks.push(...createBlock(settings, varying, readDefaultName(settings), none, []))
       blocks.push(
+        ...createBlock(settings, varying, readDefaultName(settings), none, []),
         ...createBlock(settings, varying, system.dark, none, [
           '@media (prefers-color-scheme: dark)',
         ])

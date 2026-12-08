@@ -20,6 +20,7 @@ import {
   createScopeClassName,
   mergeTheme,
   PAGE_SWITCH_KEY,
+  readSwitchKey,
   readDefaultName,
   readShownName,
   readSwitchAttribute,
@@ -30,6 +31,7 @@ import {
   themeSwitchScript,
   type ThemeScopeValue,
   type ThemeSetProps,
+  type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
 import type { ThemeProviderProps, ThemeSet, ThemeSetProviderProps } from './types'
@@ -65,6 +67,82 @@ export function createThemeKeys<T>(): ThemeKeys<T> {
     nested: Symbol('nested'),
     engine: Symbol('engine'),
     set: Symbol('set'),
+  }
+}
+
+/** What the wrapper of a nested provider with `themes` is made from. */
+interface SetWrapperParts<T> {
+  as: string
+  /** What each name was given, resolved against the theme above. */
+  givens: Record<string, DeepPartial<T>>
+  /** The whole theme of each name. */
+  mergedByName: Record<string, T>
+  /** Every theme that the provider above can show. */
+  inherited: T[]
+  /** The name that the switch shows. */
+  current: string | undefined
+}
+
+/** The wrapper of a nested provider with `themes`: its set classes and, with a `switchKey`, the attribute of the name shown. */
+function createSetWrapper<T extends object>(
+  engine: Engine<T>,
+  set: ThemeSetSettings,
+  { as, givens, mergedByName, inherited, current }: SetWrapperParts<T>
+): ThemeScopeValue {
+  const own =
+    set.switchKey === undefined
+      ? engine.declareThemeSet(set, givens as Record<string, T>, 'following')
+      : engine.declareThemeSet(set, mergedByName, 'switch', inherited)
+  const attribute = set.switchKey === undefined ? undefined : readSwitchAttribute(set, current)
+  return {
+    as,
+    className: [own, engine.scopeClass()].join(' '),
+    ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
+  }
+}
+
+/** What `startSwitch` reads and writes of a provider. */
+interface SwitchParts {
+  /** The name given by the `theme` prop, which controls the provider. */
+  controlled: string | undefined
+  /** The name that the switch shows. */
+  current: ComputedRef<string | undefined>
+  /** The name in the store. */
+  stored: Ref<string | undefined>
+  /** The wrapper element of a nested provider. */
+  element: Ref<Element | null>
+}
+
+/** Registers the switch `switchKey` of a mounted provider, follows the store; returns what undoes it on unmount. */
+function startSwitch(
+  switchKey: string,
+  set: ThemeSetSettings,
+  { controlled, current, stored, element }: SwitchParts
+): () => void {
+  const off = themeSwitch.register(switchKey, { names: set.names, storageKey: set.storageKey })
+  if (controlled === undefined) {
+    const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
+    themeSwitch.adopt(switchKey, target, set.attribute)
+  }
+  stored.value = themeSwitch.read(switchKey)
+  const unsubscribe = themeSwitch.subscribe(switchKey, () => {
+    stored.value = themeSwitch.read(switchKey)
+  })
+  // The switch of the page writes the name on `<html>`, once there is one; a nested provider renders its own attribute.
+  const stop =
+    switchKey === PAGE_SWITCH_KEY
+      ? watch(
+          current,
+          (name) => {
+            if (name !== undefined) document.documentElement.setAttribute(set.attribute, name)
+          },
+          { immediate: true }
+        )
+      : undefined
+  return () => {
+    stop?.()
+    unsubscribe()
+    off()
   }
 }
 
@@ -144,7 +222,7 @@ export function createThemeProvider<T extends object>(
       const isOutermost = scope === null && !props.isRoot
       // The switch this provider holds: the page's, its own, or none (it follows the switch above).
       const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
-      const switchKey = !hasSwitch ? undefined : isOutermost ? PAGE_SWITCH_KEY : set.switchKey
+      const switchKey = readSwitchKey(hasSwitch, isOutermost, set?.switchKey)
       const controlled =
         set !== undefined && typeof props.theme === 'string' ? props.theme : undefined
       // The name in the store: undefined on a server and until the provider is mounted, so the markup is the server's.
@@ -206,17 +284,13 @@ export function createThemeProvider<T extends object>(
             ),
           }
         }
-        const own =
-          set.switchKey === undefined
-            ? engine.declareThemeSet(set, givens.value as Record<string, T>, 'following')
-            : engine.declareThemeSet(set, mergedByName.value, 'switch', inherited.value)
-        const attribute =
-          set.switchKey === undefined ? undefined : readSwitchAttribute(set, current.value)
-        return {
+        return createSetWrapper(engine, set, {
           as: props.as,
-          className: [own, engine.scopeClass()].join(' '),
-          ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
-        }
+          givens: givens.value,
+          mergedByName: mergedByName.value,
+          inherited: inherited.value,
+          current: current.value,
+        })
       })
       provide(keys.engine, engine)
       provide(keys.theme, readable)
@@ -250,34 +324,7 @@ export function createThemeProvider<T extends object>(
       }
       onMounted(() => {
         if (switchKey === undefined || set === undefined) return
-        const off = themeSwitch.register(switchKey, {
-          names: set.names,
-          storageKey: set.storageKey,
-        })
-        if (controlled === undefined) {
-          const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
-          themeSwitch.adopt(switchKey, target, set.attribute)
-        }
-        stored.value = themeSwitch.read(switchKey)
-        const unsubscribe = themeSwitch.subscribe(switchKey, () => {
-          stored.value = themeSwitch.read(switchKey)
-        })
-        // The switch of the page writes the name on `<html>`, once there is one; a nested provider renders its own attribute.
-        const stop =
-          switchKey === PAGE_SWITCH_KEY
-            ? watch(
-                current,
-                (name) => {
-                  if (name !== undefined) document.documentElement.setAttribute(set.attribute, name)
-                },
-                { immediate: true }
-              )
-            : undefined
-        onBeforeUnmount(() => {
-          stop?.()
-          unsubscribe()
-          off()
-        })
+        onBeforeUnmount(startSwitch(switchKey, set, { controlled, current, stored, element }))
       })
       // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
       // before the first paint; the wrapper may differ from the server's markup in that attribute only.
@@ -289,22 +336,21 @@ export function createThemeProvider<T extends object>(
               'data-allow-mismatch': 'attribute',
               innerHTML: themeSwitchScript(set),
             })
-      return () =>
-        isNested
-          ? h(
-              props.as,
-              mergeProps(
-                {
-                  ...wrapper.value.attributes,
-                  class: wrapper.value.className,
-                  ref: element,
-                  ...(script && { 'data-allow-mismatch': 'attribute' }),
-                },
-                attrs
-              ),
-              script ? [script, ...(slots.default?.() ?? [])] : slots.default?.()
-            )
-          : slots.default?.()
+      return () => {
+        const content = slots.default?.()
+        if (!isNested) return content
+        const attributes = {
+          ...wrapper.value.attributes,
+          class: wrapper.value.className,
+          ref: element,
+          ...(script && { 'data-allow-mismatch': 'attribute' }),
+        }
+        return h(
+          props.as,
+          mergeProps(attributes, attrs),
+          script ? [script, ...(content ?? [])] : content
+        )
+      }
     },
   }) as unknown as Component<ThemeProviderProps<T> | ThemeSetProviderProps<T>>
 }

@@ -173,8 +173,8 @@ export function createRuleWriter(state: CacheState) {
     writeKeyframes(name, written)
   }
 
-  const markUsed = (names: Iterable<string>): void => {
-    if (!hasPruning) return
+  /** Marks `names` used, and every variable that the value of one refers to; returns those not used before. */
+  const collectFresh = (names: Iterable<string>): string[] => {
     const queue = [...names]
     const fresh: string[] = []
     for (const name of queue) {
@@ -188,7 +188,11 @@ export function createRuleWriter(state: CacheState) {
       }
       for (const theme of roots.values()) queue.push(...readRootReferences(theme, name))
     }
-    if (fresh.length === 0) return
+    return fresh
+  }
+
+  /** Writes what the variables `fresh` need: their `@property` rules and the declarations of every theme and root. */
+  const writeFresh = (fresh: readonly string[]): void => {
     fresh.forEach(writeProperty)
     for (const [className, entry] of themes) {
       writeTheme(
@@ -205,6 +209,12 @@ export function createRuleWriter(state: CacheState) {
       for (const name of added) entry.written.add(name)
       writeRoot(entry)
     }
+  }
+
+  const markUsed = (names: Iterable<string>): void => {
+    if (!hasPruning) return
+    const fresh = collectFresh(names)
+    if (fresh.length > 0) writeFresh(fresh)
   }
 
   const toRootTheme = (blocks: readonly ThemeBlock[]): RootTheme => ({

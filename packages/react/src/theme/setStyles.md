@@ -2,10 +2,12 @@
 
 ## What it does
 
-The text of the rules of a theme set for the browser part of a provider of the server components build, which
-has no cache: `declareRecord` (the declarations of a theme, by name), `createRootSetStyle` (the one style
-element of a root set, and the one rule `keepRootRule` leaves alone) and `createNestedSetStyles` (the class
-of a nested set). It makes the same blocks as the engine does (`theme/themeSet.ts` of the core), with every
+The text of the rules of a theme, with or without a set, for the browser part of a provider of the server
+components build, which has no cache: `declareRecord` and `declareValues` (the declarations of a theme, by
+name or as text), `createRootStyle` and `createNestedStyles` (the style elements of a provider with a theme
+alone), `createRootSetStyle` (the one style element of a root set, and the one rule `keepRootRule` leaves
+alone), `createNestedSetStyles` (the class of a nested set) and `createScopeStyles`, which picks among the
+four by what the provider is (no theme, a set or not, nested or not). It makes the same blocks as the engine does (`theme/themeSet.ts` of the core), with every
 variable and no pruning, because a style element is sent before the elements below it render.
 
 ## Logic

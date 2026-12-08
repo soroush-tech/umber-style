@@ -86,6 +86,8 @@ flowchart TD
 - The outermost theme is left out of `nested` (it used to be in the merged class): it reaches every
   element from `:root` or `<html>`, and declared again on a wrapper it hid a switch of the class on
   `<html>` from the tokens a nested provider did not change.
+- The wrapper of a nested provider with `themes` is made by `createSetWrapper` beside the component, and the key
+  of the switch it holds by `readSwitchKey` of the core, which the other bindings use too.
 
 ## Limits
 

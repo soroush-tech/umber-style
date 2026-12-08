@@ -4,6 +4,19 @@ import { readSharedState } from '../state'
 /** The key of the switch of the page: the outermost provider that has `themes`, whose attribute is on `<html>`. */
 export const PAGE_SWITCH_KEY = ''
 
+/**
+ * The key of the switch that a provider holds: the page's when `isPage`, else its own `switchKey`; undefined when
+ * `hasSwitch` is false (it follows the switch above).
+ */
+export function readSwitchKey(
+  hasSwitch: boolean,
+  isPage: boolean,
+  switchKey: string | undefined
+): string | undefined {
+  if (!hasSwitch) return undefined
+  return isPage ? PAGE_SWITCH_KEY : switchKey
+}
+
 /** What a provider tells the store about its switch. */
 export interface SwitchRegistration {
   /** The names that can be chosen. */
@@ -67,8 +80,9 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
     register(key, registration) {
       if (registrations.has(key) && isDevelopment() && !duplicated.has(key)) {
         duplicated.add(key)
+        const holder = key === PAGE_SWITCH_KEY ? 'of the page' : `"${key}" (their switchKey)`
         console.warn(
-          `[umber-style] Two mounted ThemeProviders hold the switch ${key === PAGE_SWITCH_KEY ? 'of the page' : `"${key}" (their switchKey)`}: the last one to mount holds it.`
+          `[umber-style] Two mounted ThemeProviders hold the switch ${holder}: the last one to mount holds it.`
         )
       }
       registrations.set(key, registration)
@@ -90,16 +104,21 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
       const registration = registrations.get(key)
       if (registration === undefined) {
         if (isDevelopment()) {
+          const holder =
+            key === PAGE_SWITCH_KEY
+              ? 'of the page (the outermost provider with themes)'
+              : `"${key}" (its switchKey)`
           console.warn(
-            `[umber-style] useSwitchTheme: no ThemeProvider holds the switch ${key === PAGE_SWITCH_KEY ? 'of the page (the outermost provider with themes)' : `"${key}" (its switchKey)`}, so "${name}" was ignored.`
+            `[umber-style] useSwitchTheme: no ThemeProvider holds the switch ${holder}, so "${name}" was ignored.`
           )
         }
         return
       }
       if (!registration.names.includes(name)) {
         if (isDevelopment()) {
+          const switchName = key === PAGE_SWITCH_KEY ? 'of the page' : `"${key}"`
           console.warn(
-            `[umber-style] useSwitchTheme: "${name}" is not one of the names of the switch ${key === PAGE_SWITCH_KEY ? 'of the page' : `"${key}"`} (${registration.names.join(', ')}), so it was ignored.`
+            `[umber-style] useSwitchTheme: "${name}" is not one of the names of the switch ${switchName} (${registration.names.join(', ')}), so it was ignored.`
           )
         }
         return

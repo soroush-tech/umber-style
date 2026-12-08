@@ -1,4 +1,4 @@
-import { createThemeSwitchStore, PAGE_SWITCH_KEY, themeSwitch } from './themeSwitch'
+import { createThemeSwitchStore, PAGE_SWITCH_KEY, readSwitchKey, themeSwitch } from './themeSwitch'
 
 const registration = { names: ['light', 'dark'], storageKey: 'umber-theme:panel' }
 
@@ -212,5 +212,13 @@ describe('the theme switch store', () => {
       expect(store.read('panel')).toBeUndefined()
       expect(store.read('other')).toBeUndefined()
     })
+  })
+})
+
+describe('readSwitchKey', () => {
+  it('is the page key for the page, the own key for a nested provider, and none without a switch', () => {
+    expect(readSwitchKey(true, true, undefined)).toBe(PAGE_SWITCH_KEY)
+    expect(readSwitchKey(true, false, 'panel')).toBe('panel')
+    expect(readSwitchKey(false, true, 'panel')).toBeUndefined()
   })
 })

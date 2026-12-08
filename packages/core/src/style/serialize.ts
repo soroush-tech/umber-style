@@ -37,6 +37,11 @@ function compileScoped(
   return rules.length > 0 ? [createScopeRule(start, limits, rules)] : []
 }
 
+/** The rules of a name's fallback when no system is known: `guarded` for the default name, none for any other. */
+function readDefaultFallback(guarded: string[], isDefault: boolean): string[] {
+  return isDefault ? guarded : []
+}
+
 /**
  * The rules of "the nearest switch shows the theme `name`": the elements below the nearest element that
  * has the attribute with that name. With no attribute above, the page shows its default: the rule of the
@@ -72,9 +77,7 @@ function compileName(
   ]
   const fallback =
     system === undefined
-      ? name === defaultName
-        ? guarded
-        : []
+      ? readDefaultFallback(guarded, name === defaultName)
       : queries.map((query) => `@media ${query}{${guarded.join('')}}`)
   return guarded.length > 0 ? [...scoped, ...fallback] : scoped
 }

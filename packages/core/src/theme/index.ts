@@ -32,6 +32,7 @@ export { themeSwitchScript, type ThemeSwitchScriptOptions } from './themeSwitchS
 export {
   createThemeSwitchStore,
   PAGE_SWITCH_KEY,
+  readSwitchKey,
   type SwitchElement,
   type SwitchRegistration,
   themeSwitch,

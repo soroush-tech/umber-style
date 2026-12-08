@@ -6,7 +6,8 @@ The client-side store of the chosen theme name of every switch: `createThemeSwit
 `themeSwitch` is the one every copy of the packages shares (under the key `core.theme-switch@1`), and
 `PAGE_SWITCH_KEY` (`''`) is the key of the switch of the page. A switch is one `themes` set that a person
 chooses a name of: the page's (the outermost provider, whose attribute is on `<html>`) or a nested provider's
-that was given a `switchKey`. The bindings read the store with `useSyncExternalStore` (React), a reactive ref
+that was given a `switchKey`. `readSwitchKey(hasSwitch, isPage, switchKey)` names the key a provider holds (the page's, its own, or none),
+so that the bindings do not each spell the same nested choice. The bindings read the store with `useSyncExternalStore` (React), a reactive ref
 (Vue) or the same hook with no attribute (React Native); `useSwitchTheme(key)` is their view of it.
 
 ## Why it exists

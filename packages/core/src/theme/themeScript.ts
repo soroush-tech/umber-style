@@ -81,7 +81,8 @@ export function checkScriptOptions(
 export function embedScriptSettings(body: string, settings: object): string {
   const safe = JSON.stringify(settings).replace(
     /[<\p{Zl}\p{Zp}]/gu,
-    (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')
+    (character) =>
+      String.raw`\u` + (character.codePointAt(0) as number).toString(16).padStart(4, '0')
   )
   return body.replace('$', () => safe)
 }

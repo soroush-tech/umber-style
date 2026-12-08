@@ -14,7 +14,7 @@ export interface NativeCondition {
   /** The color scheme the nearest provider that has one was given; undefined when there is none. */
   readonly colorScheme: SchemeName | undefined
   /** The name that the nearest provider with `themes` shows, which `when(name)` names; undefined when no provider above has `themes`. */
-  readonly name?: string | undefined
+  readonly name?: string
 }
 
 // The theme of each id that `when(theme)` names, shared by every copy of the binding in the program: the

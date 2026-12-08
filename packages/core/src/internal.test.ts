@@ -81,6 +81,7 @@ describe('the internal entry', () => {
       'readStaticTemplate',
       'readStyleArguments',
       'readSwitchAttribute',
+      'readSwitchKey',
       'readThemeModes',
       'readThemeOrEmpty',
       'readThemeSet',

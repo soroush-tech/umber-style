@@ -14,7 +14,7 @@ import { type DeepPartial, type Engine, type ThemeInput } from '@umber-style/cor
 import {
   createScopeClassName,
   mergeTheme,
-  PAGE_SWITCH_KEY,
+  readSwitchKey,
   readThemeOrEmpty,
   readDefaultName,
   readShownName,
@@ -24,6 +24,7 @@ import {
   resolveThemeInput,
   type ThemeScopeValue,
   type ThemeSetProps,
+  type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { addMark, completeTheme, getMarksContext } from './ProviderScope'
@@ -53,6 +54,38 @@ export interface ThemeProviderParts<T> {
   hasServerStyleElements: boolean
   /** Read at each render: the parts of a render that sends style elements, or undefined where the build inserts into its sheet (the browser). */
   getServerStyle(): ServerStyleParts | undefined
+}
+
+/** What the wrapper of a nested provider with `themes` is made from. */
+interface SetWrapperParts<T> {
+  as: string
+  className: string | undefined
+  /** What each name was given, resolved against the theme above. */
+  givens: Record<string, DeepPartial<T>>
+  /** The whole theme of each name. */
+  mergedByName: Record<string, T>
+  /** Every theme that the provider above can show. */
+  inherited: T[]
+  /** The name that the switch shows. */
+  current: string | undefined
+}
+
+/** The wrapper of a nested provider with `themes`: its set classes, the scope class and, with a `switchKey`, the attribute of the name shown. */
+function createSetWrapper<T extends object>(
+  engine: Engine<T>,
+  set: ThemeSetSettings,
+  { as, className, givens, mergedByName, inherited, current }: SetWrapperParts<T>
+): ThemeScopeValue {
+  const own =
+    set.switchKey === undefined
+      ? engine.declareThemeSet(set, givens as Record<string, T>, 'following')
+      : engine.declareThemeSet(set, mergedByName, 'switch', inherited)
+  const attribute = set.switchKey === undefined ? undefined : readSwitchAttribute(set, current)
+  return {
+    as,
+    className: [own, engine.scopeClass(), className].filter(Boolean).join(' '),
+    ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
+  }
 }
 
 /**
@@ -141,7 +174,7 @@ export function createThemeProvider<T extends object>({
     // The switch this provider holds: the page's, its own, or none (it follows the switch above).
     const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
     const current = useSwitchName({
-      key: !hasSwitch ? undefined : isOutermost ? PAGE_SWITCH_KEY : set.switchKey,
+      key: readSwitchKey(hasSwitch, isOutermost, set?.switchKey),
       set,
       controlled: typeof theme === 'string' ? theme : undefined,
       element,
@@ -185,17 +218,14 @@ export function createThemeProvider<T extends object>({
     const wrapper = useMemo((): ThemeScopeValue | undefined => {
       if (!isNested) return undefined
       if (set !== undefined) {
-        const own =
-          set.switchKey === undefined
-            ? engine.declareThemeSet(set, givens as Record<string, T>, 'following')
-            : engine.declareThemeSet(set, mergedByName, 'switch', inherited)
-        const attribute =
-          set.switchKey === undefined ? undefined : readSwitchAttribute(set, current)
-        return {
+        return createSetWrapper(engine, set, {
           as,
-          className: [own, engine.scopeClass(), className].filter(Boolean).join(' '),
-          ...(attribute !== undefined && { attributes: { [set.attribute]: attribute } }),
-        }
+          className,
+          givens,
+          mergedByName,
+          inherited,
+          current,
+        })
       }
       return {
         as,

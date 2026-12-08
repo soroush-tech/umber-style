@@ -97,6 +97,8 @@ flowchart TD
   wrappers above it. It leaves out the theme of the outermost provider, which is on `:root` or on the class
   of `<html>`, so a switch of that class reaches the tokens that no nested provider changes. The real theme
   (`theme`, `view`) is still the whole merged one.
+- `createSetWrapper` makes the wrapper of a nested provider with `themes`, and `startSwitch` registers the
+  switch of a mounted provider and returns what undoes it; the key comes from `readSwitchKey` of the core.
 
 ## Limits
 

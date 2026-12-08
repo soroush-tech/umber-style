@@ -263,9 +263,8 @@ export function createThemeProvider<T extends object>(
     const givens = settings && mapNames(settings, (props as ThemeSetProps).themes, resolve)
     // A draft has no default name yet: the first name stands in, and `ProviderScope` reads the default's theme
     // from what it sends of each name.
-    const given = givens
-      ? givens[resolved === undefined ? settings.names[0] : readDefaultName(resolved)]
-      : resolve(theme)
+    const defaultName = resolved && readDefaultName(resolved)
+    const given = givens ? givens[defaultName ?? settings.names[0]] : resolve(theme)
     // The first provider of the request sends the stamp, and its theme gives the shape of the view of
     // function styles where the style has no base theme.
     const slot = readFirstSlot()
