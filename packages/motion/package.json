@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/motion",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "description": "Typed animation for UmberStyle: easing values, motion tokens, keyframes, animations, transitions, timelines and triggers, compiled to CSS rules, for plain JavaScript, React, Vue and React Native.",
   "keywords": [
     "styling",

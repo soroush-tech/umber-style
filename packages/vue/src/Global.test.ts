@@ -225,3 +225,41 @@ describe('hydrating a page that a server rendered with Global', () => {
     expect(client.cache.extract().ids).toContainEqual(expect.stringMatching(/^hv-global-/))
   })
 })
+
+describe('Global that uses a variable no rule used before, in the browser', () => {
+  it('leaves the rule of a sibling component when it unmounts, though the root rule was written anew', async () => {
+    const rules: string[] = []
+    const sheet: Sheet = {
+      rules,
+      insert: (rule) => void rules.push(rule),
+      remove: (index) => void rules.splice(index, 1),
+    }
+    const style = createStyle(
+      { colors: { page: '#111111', text: '#eeeeee', box: '#2222ff' } },
+      { prefix: 'repro', cache: createCache({ prefix: 'repro', sheet }) }
+    )
+    const Box = style.styled('div')(({ theme: view }) => ({ background: view.colors.box }))
+    const hasGlobal = ref(true)
+    mount(() =>
+      h(style.ThemeProvider, { theme: {} }, () => [
+        hasGlobal.value
+          ? h(style.Global, {
+              styles: [
+                (view) => ({ body: { background: view.colors.page } }),
+                (view) => ({ html: { color: view.colors.text } }),
+              ],
+            })
+          : null,
+        h(Box, null, () => 'box'),
+      ])
+    )
+    const boxRules = () => rules.filter((rule) => rule.includes('var(--repro-colors-box)'))
+    const htmlRules = () => rules.filter((rule) => rule.includes('html{color'))
+    expect(boxRules()).toHaveLength(1)
+    expect(htmlRules()).toHaveLength(1)
+    hasGlobal.value = false
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(boxRules()).toHaveLength(1)
+    expect(htmlRules()).toHaveLength(0)
+  })
+})

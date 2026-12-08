@@ -4,7 +4,7 @@ import { type Sheet } from '../cacheTypes'
 import { createStyleTag, extractPageStyles } from '../server'
 import type { GlobalStyleObject } from '../sheet/globalStyles'
 import { keyframes } from '../sheet/keyframes'
-import { createThemeClass } from '../theme/theme'
+import { createThemeClass, declareRootTheme } from '../theme/theme'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -138,6 +138,28 @@ describe('global rules in a cache', () => {
     const theme = createThemeClass(cache, { '--u-a': 'red', '--u-b': 'blue' })
     insert({ body: { color: 'var(--u-a)' } })
     expect(sheet.rules).toEqual(['body{color:var(--u-a);}', `.${theme}{--u-a:red;}`])
+  })
+})
+
+describe('global rules that use a variable no rule used before', () => {
+  it('keep their places when the root rule is written anew, so a release removes their own rules', () => {
+    const { cache, sheet, insert } = setup({ hasLayers: false })
+    declareRootTheme(cache, { '--u-a': 'red', '--u-b': 'blue' })
+    const first = cache.css({ color: 'var(--u-a)' })
+    const second = cache.css({ margin: 0 })
+    const release = insert({ body: { color: 'var(--u-b)' } })
+    expect(sheet.rules).toEqual([
+      `.${first}{color:var(--u-a);}`,
+      `.${second}{margin:0;}`,
+      'body{color:var(--u-b);}',
+      expect.stringContaining('--u-b:blue;'),
+    ])
+    release()
+    expect(sheet.rules).toEqual([
+      `.${first}{color:var(--u-a);}`,
+      `.${second}{margin:0;}`,
+      expect.stringContaining('--u-b:blue;'),
+    ])
   })
 })
 
