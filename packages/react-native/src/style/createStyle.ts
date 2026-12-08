@@ -18,7 +18,7 @@ import {
   useMediaKey,
   warnAboutIgnoredOptions,
 } from '../window'
-import { createThemeValue, type ThemeHolder } from '../theme'
+import { createThemeValue, type ThemeHolder, type ThemeValueProviderProps } from '../theme'
 import type {
   GlobalProps,
   NativeDirection,
@@ -27,6 +27,7 @@ import type {
   SheetDefinition,
   StyleOptions,
   ThemeProviderProps,
+  ThemeSetProviderProps,
   ThemeScopeProps,
 } from '../types'
 import {
@@ -235,8 +236,10 @@ export function bindHolder<T extends object>(
     context
   )
 
-  function ThemeProvider({ theme, colorScheme, children }: ThemeProviderProps<T>): ReactElement {
-    return createElement(ThemeValueProvider, { theme, colorScheme }, children)
+  function ThemeProvider(
+    props: ThemeProviderProps<T> | ThemeSetProviderProps<T, string>
+  ): ReactElement {
+    return createElement(ThemeValueProvider, props as ThemeValueProviderProps<T>)
   }
 
   function create<K extends string>(

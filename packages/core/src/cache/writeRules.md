@@ -144,3 +144,13 @@ undefined where it cannot be told). `pageGlobals` is the global rules of the pag
 
 - A sheet without `remove`, and rules of the page whose place the browser does not show, keep the rules: they
   stay and count as written.
+
+## The root set and the nested set
+
+`insertRootSet(id, blocks)` is what `insertRoot` is made of: a root theme alone is a set of one block on
+`:where(:root)`. A set has one `RootEntry` (`written`: the variables in use; `indexes`: where each of its
+rules is in the sheet, one with layers, one for each block without). `markUsed` grows every entry: the root
+and each nested set, writing a block only with the variables it declares. A rewrite removes every rule of the
+entry (last first) and writes them again, so the places of the rules after them are moved down. A set of
+another id replaces the root set; `insertThemeSet(id, blocks)` registers the set of a nested provider and
+keeps it for good, like a theme class. The same id again does nothing in both.

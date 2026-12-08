@@ -2,7 +2,80 @@
 
 After this page you can give the whole page its theme, switch light and dark with no render of a styled component, store the choice and apply it before the first paint, add a theme while the page runs, and render a static page with its CSS.
 
-There are two ways to put the theme of the page on the document. The default needs nothing from you: the outermost provider declares its theme on `:root`. The other is yours to drive: a theme class on `<html>`, with `isRoot` on the provider. Both work in every binding, and on one page they meet in a stated way: a class on `<html>` wins over `:root`.
+There are three ways to put the theme of the page on the document. The first gives the provider several named themes and keys them to an attribute on `<html>`: it needs no render to switch. The second needs nothing from you: the outermost provider declares one theme on `:root`. The third is yours to drive: a theme class on `<html>`, with `isRoot` on the provider. All work in every binding, and on one page they meet in a stated way: a class on `<html>` wins over `:root`.
+
+## Several themes: `themes`
+
+Give the provider `themes` instead of `theme`: one theme for each name, and the name to show while nothing else is chosen.
+
+```tsx
+<ThemeProvider themes={{ light, dark, contrast }} defaultTheme="light">
+  <Page />
+</ThemeProvider>
+```
+
+The names are letters, digits, underscores and hyphens, and none is `system`. `defaultTheme` is one of them, or `'system'`, which follows the system's colour scheme. Every theme is merged over the theme above, as `theme` is, and a function theme receives the theme above. The other props are all optional:
+
+| Prop           | What it does                                                                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colorSchemes` | The `color-scheme` of each name. `light` and `dark` (and the names `system` picks) have their own by default; any other name has none, and its rule has no `color-scheme`. |
+| `system`       | The names that `'system'` picks for a light and a dark preference: `{ light, dark }`, both in `themes`. Default `light` and `dark`.                                        |
+| `attribute`    | The attribute that holds the name, `data-` and lowercase letters, digits and hyphens. Default `data-theme`.                                                                |
+| `storageKey`   | The `localStorage` key of the stored choice, which `themeScript` reads. Default `umber-theme`.                                                                             |
+| `mode`         | For a nested provider: stays on one name (below).                                                                                                                          |
+
+`theme`, `isRoot` and `colorScheme` cannot go with `themes`: that is a `TypeError` in every build, with a message that says what to use (`colorSchemes` for `colorScheme`). So is a `defaultTheme` or `mode` that is not a name of `themes`, a name that does not fit, `system` as a name, `'system'` when `themes` lacks a name `system` picks, and a `mode` on the outermost provider. A provider given `theme` alone is as it was: the same ids, the same rules and elements.
+
+### The outermost provider
+
+The outermost provider with `themes` renders no element. It declares the whole set as one rule in the `theme` layer, and one style element on a server render, whatever the number of names:
+
+```text
+@layer umber-theme{
+  :where(:root){--umber-palette-text:#1a1a1a;color-scheme:light;}
+  :root[data-theme="light"],:host([data-theme="light"]){--umber-palette-text:#1a1a1a;color-scheme:light;}
+  :root[data-theme="dark"],:host([data-theme="dark"]){--umber-palette-text:#f2f2f2;color-scheme:dark;}
+  :root[data-theme="contrast"],:host([data-theme="contrast"]){--umber-palette-text:#000000;}
+}
+```
+
+- The first block, `:where(:root)`, is the default theme, with specificity 0: what a page shows before a script has set the attribute, or with no script. For `'system'` it is the light choice.
+- Each name has a block for the document root and for a shadow host (`:host`), so a custom element in a shadow root takes the page's theme: custom properties inherit through the host.
+- Every block declares the whole merged theme of its name, pruned to the variables that rules use, and grows as rules come in, like the `:root` rule below. Its variables are those of the page: the extraction of a page ([Server rendering](server-rendering.md)) holds the set with no option, pruned to the page.
+- For `'system'` a last rule, `@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){...}}`, shows the dark choice while there is no attribute. With the attribute set (by `themeScript`), the attribute decides.
+- The attribute is written by providers on their own element and by `themeScript` on `<html>` before the first paint: [Applying the stored choice](#applying-the-stored-choice-themescript) takes the same names, so the page passes the set to both. A switch changes that one attribute: nothing renders again, and no styled component reads anything.
+
+`useTheme()` reads the default theme: the light choice for `'system'`. On React Native, where there is no attribute, the outermost provider renders the theme of its `defaultTheme` and, for `'system'`, the one that the platform's colour scheme picks, read at each render.
+
+A provider below another gets the set that the one above gave, in a context that the binding keeps for the switch of the theme: its names, default, attribute, storage key, system choice, colour schemes, and the whole theme of each name. It is the shape that `themeScript` takes, so one object can feed both. This release adds no setter and no state: the context only holds the set.
+
+### A nested provider that follows the page
+
+A nested provider given `themes` and no `mode` has a wrapper with no attribute. Its class holds what it changes, for each name, and the attribute above decides which applies:
+
+```text
+.umber-theme-x:not([data-theme]){--umber-palette-text:#ff0000;}
+@scope ([data-theme="dark"]) to ([data-theme]){.umber-theme-x:not([data-theme]){--umber-palette-text:#ff8888;}}
+```
+
+- The first rule is the provider's default theme. The others are one for each other name, inside `@scope` from the nearest element with that attribute down to the next element that has one, so a provider inside a fixed one follows that one, not the page.
+- For `'system'` the dark choice is in `@media (prefers-color-scheme: dark)` inside a scope of the root with no attribute. A nested provider that has `defaultTheme: 'system'` writes that block whether or not the page's own default is `'system'`: it is a rule for a page with no attribute, which the script never leaves.
+- A name that the provider has no theme for shows its default theme. A colour scheme is declared only when `colorSchemes` is given: the page declares its own.
+- The class sits in the `theme` layer and is pruned like a theme class. Its function themes receive the theme of the provider above for the default name. The merged class for portal content (see [Themes](themes.md)) is the provider's own: the themes of nested providers above it are not merged into it.
+
+### A nested provider that stays on one name: `mode`
+
+`mode="dark"` makes the wrapper render `data-theme="dark"` and gives its class every token of that name:
+
+```text
+.umber-theme-x[data-theme="dark"]{--umber-palette-text:#ff8888;--umber-palette-surface:#101114;color-scheme:dark;}
+```
+
+The class declares the whole merged theme of the name: what the provider changes, and what it inherits from the outer theme for that name, so that it never mixes with the page whatever the page shows. Only the block of the mode is written, since the mode is fixed; its colour scheme is always declared. Providers below it that follow the page stay on that name, as their `@scope` stops at its attribute. A `ThemeScope` repeats the attribute.
+
+These were checked in a real browser (`packages/react/src/theme/themeSet.browser.test.tsx`): the attribute switches every element and `color-scheme` with no styled component rendering again, `'system'` follows an emulated scheme until the attribute is set, a theme class on an inner element still wins, a shadow root takes the page's theme, a follower switches with the page, and one inside a fixed provider does not.
+
+The same page in a classic server render and in the server components build is in `packages/react/src/theme/themeSet.ssr.test.tsx` and `themeSet.scope.test.tsx`.
 
 ## The default: the theme on `:root`
 
@@ -248,6 +321,13 @@ The `spa` fixture does exactly this (`fixtures/spa/index.html`), and end-to-end 
 
 ## Limits
 
+- Several themes (`themes`): `@scope` is needed for a nested provider that follows the page (a browser without it shows that provider's default theme; the outermost rule needs nothing but attribute selectors and `@media`). It was observed in Chromium only.
+- The outermost provider with `themes` declares the whole set, so every name's variables that the page uses are in the page, though only one name shows. The blocks of names that no one switches to cannot be left out: the page does not know which names a script will choose.
+- A set is one rule when the cache has layers, which is the default. Without layers it is one rule for each block, and the server components build cannot keep one of them alone: its pass that removes the root rule of an earlier theme works on a rule with a layer.
+- The server components build sends the base theme with a set that does not declare all of it, whether or not the provider is the first of its request, so that the root rule needs no other provider. A set whose every name declares the whole base theme sends none.
+- `mode` on the outermost provider is an error where the provider is rendered, which the server components build only knows in the tree: there the error is thrown by the browser part, on the server render of the first HTML as in the browser.
+- A nested provider that follows the page reads the attribute of the nearest element that has one: an element of the app that sets the same attribute with another meaning changes it. Use `attribute` for another name.
+- Nothing in this release writes the attribute after the first paint: `themeScript` writes it before, and the app writes it to switch (`document.documentElement.setAttribute`). A provider never writes `data-theme` on `<html>`.
 - With the default provider, `when(rootTheme)` does not match at the root and `whenScheme()` follows the system preference there: `:root` carries no marker class. Use `isRoot` and a class on `<html>` for conditions at the root.
 - One engine has one `:root` rule. Two outermost providers of one engine with different themes (two React roots) share it: the last one written wins, for both.
 - `extractPageStyles` takes the root theme that the cache declared last, so render and extract one page before the next one starts. The style elements of the React builds carry their root theme with them and do not depend on this.

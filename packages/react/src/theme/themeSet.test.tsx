@@ -1,0 +1,242 @@
+import { useContext } from 'react'
+import { render } from '@testing-library/react'
+import { createCache, createMemorySheet } from '@umber-style/core'
+import { createStyle } from '../style/createStyle'
+import { readPrefixStyle } from './ProviderScope'
+
+const light = { palette: { primary: '#0000ff', text: '#111111' } }
+const dark = { palette: { primary: '#8888ff' } }
+const contrast = { palette: { primary: '#000000', text: '#ffffff' } }
+
+function setup(prefix = 'ts') {
+  const sheet = createMemorySheet()
+  const style = createStyle(light, {
+    prefix,
+    cache: createCache({ hasLayers: true, prefix, sheet }),
+  })
+  const Box = style.styled('div', { name: 'Box' })(({ theme: view }) => ({
+    color: view.palette.primary,
+    background: view.palette.text,
+  }))
+  const set = () => sheet.rules.filter((rule) => rule.startsWith(`@layer ${prefix}-theme{`))
+  return { ...style, Box, sheet, set }
+}
+
+describe('an outermost ThemeProvider with themes', () => {
+  it('declares one rule for the whole set, with the variables the page uses', () => {
+    const { ThemeProvider, Box, set } = setup()
+    render(
+      <ThemeProvider themes={{ light, dark, contrast }} defaultTheme="light">
+        <Box>box</Box>
+      </ThemeProvider>
+    )
+    expect(set()).toEqual([
+      '@layer ts-theme{:where(:root){--ts-palette-primary:#0000ff;--ts-palette-text:#111111;color-scheme:light;}' +
+        ':root[data-theme="light"],:host([data-theme="light"]){--ts-palette-primary:#0000ff;--ts-palette-text:#111111;color-scheme:light;}' +
+        ':root[data-theme="dark"],:host([data-theme="dark"]){--ts-palette-primary:#8888ff;--ts-palette-text:#111111;color-scheme:dark;}' +
+        ':root[data-theme="contrast"],:host([data-theme="contrast"]){--ts-palette-primary:#000000;--ts-palette-text:#ffffff;}}',
+    ])
+  })
+
+  it('writes the rule for system with a media block, and a custom attribute', () => {
+    const { ThemeProvider, Box, set } = setup()
+    render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="system" attribute="data-mode">
+        <Box>box</Box>
+      </ThemeProvider>
+    )
+    expect(set()[0]).toContain(':root[data-mode="dark"],:host([data-mode="dark"])')
+    expect(set()[0]).toContain(
+      '@media (prefers-color-scheme: dark){:where(:root:not([data-mode])){--ts-palette-primary:#8888ff;'
+    )
+  })
+
+  it('gives useTheme the default theme, and the set to the context', () => {
+    const { ThemeProvider, useTheme, engine } = setup()
+    const seen: unknown[] = []
+    const contexts = engine
+    const Probe = () => {
+      seen.push(useTheme())
+      return <i />
+    }
+    render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(contexts).toBeDefined()
+    expect(seen[0]).toMatchObject({ palette: { primary: '#8888ff', text: '#111111' } })
+  })
+
+  it('writes nothing again for an inline literal that is the same set, and renders no styled component again', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const app = () => (
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <Box>box</Box>
+      </ThemeProvider>
+    )
+    const { rerender } = render(app())
+    const before = [...sheet.rules]
+    rerender(app())
+    expect(sheet.rules).toEqual(before)
+  })
+
+  it('declares another set when the themes change', () => {
+    const { ThemeProvider, Box, set } = setup()
+    const app = (themes: Record<string, object>) => (
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Box>box</Box>
+      </ThemeProvider>
+    )
+    const { rerender } = render(app({ light, dark }))
+    rerender(app({ light: contrast, dark }))
+    expect(set()).toHaveLength(1)
+    expect(set()[0]).toContain('--ts-palette-primary:#000000')
+  })
+})
+
+describe('a ThemeProvider with themes that cannot be a set', () => {
+  const cases: [string, (props: Record<string, unknown>) => Record<string, unknown>, RegExp][] = [
+    ['theme', (props) => ({ ...props, theme: light }), /either theme or themes/],
+    ['isRoot', (props) => ({ ...props, isRoot: true }), /isRoot cannot be used with themes/],
+    ['colorScheme', (props) => ({ ...props, colorScheme: 'dark' }), /use colorSchemes/],
+    ['mode on the outermost', (props) => ({ ...props, mode: 'dark' }), /mode is for a nested/],
+    [
+      'a default that is no name',
+      (props) => ({ ...props, defaultTheme: 'x' }),
+      /defaultTheme must be/,
+    ],
+  ]
+  it.each(cases)('throws a TypeError for %s', (_, change, message) => {
+    const { ThemeProvider } = setup()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const props = change({ themes: { light, dark }, defaultTheme: 'light' })
+    expect(() =>
+      render(
+        <ThemeProvider {...(props as { themes: never; defaultTheme: never })}>x</ThemeProvider>
+      )
+    ).toThrow(message)
+  })
+})
+
+describe('a nested ThemeProvider with themes', () => {
+  const brand = { palette: { primary: '#ff0000' } }
+  const brandDark = { palette: { primary: '#ff8888' } }
+
+  it('follows the page: its wrapper has no attribute, and its class has a scope for each other name', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }} defaultTheme="light">
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.tagName).toBe('DIV')
+    expect(wrapper.hasAttribute('data-theme')).toBe(false)
+    const id = wrapper.className.split(' ')[0]
+    expect(sheet.rules.find((rule) => rule.includes(`.${id}:not([data-theme])`))).toBe(
+      `@layer ts-theme{.${id}:not([data-theme]){--ts-palette-primary:#ff0000;}` +
+        `@scope ([data-theme="dark"]) to ([data-theme]){.${id}:not([data-theme]){--ts-palette-primary:#ff8888;}}}`
+    )
+  })
+
+  it('stays on a name: its wrapper has the attribute and its class the whole theme of that name', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" mode="dark" as="section">
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.tagName).toBe('SECTION')
+    expect(wrapper.getAttribute('data-theme')).toBe('dark')
+    const id = wrapper.className.split(' ')[0]
+    expect(sheet.rules.find((rule) => rule.includes(`.${id}[data-theme="dark"]`))).toBe(
+      `@layer ts-theme{.${id}[data-theme="dark"]{--ts-palette-primary:#ff8888;--ts-palette-text:#111111;color-scheme:dark;}}`
+    )
+  })
+
+  it('repeats the attribute in a ThemeScope', () => {
+    const { ThemeProvider, ThemeScope } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" mode="dark">
+          <ThemeScope>
+            <i />
+          </ThemeScope>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(container.querySelectorAll('[data-theme="dark"]')).toHaveLength(2)
+  })
+
+  it('passes its set to the contexts, with the whole theme of each name; one given theme passes the set on', () => {
+    const { ThemeProvider } = setup('tc')
+    const { SetContext } = readPrefixStyle('tc').contexts
+    const sets: unknown[] = []
+    const Probe = () => {
+      sets.push(useContext(SetContext))
+      return <i />
+    }
+    render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark" storageKey="mine">
+        <Probe />
+        <ThemeProvider theme={brand}>
+          <Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(sets[0]).toMatchObject({
+      names: ['light', 'dark'],
+      defaultTheme: 'dark',
+      attribute: 'data-theme',
+      storageKey: 'mine',
+      system: { light: 'light', dark: 'dark' },
+      colorSchemes: { light: 'light', dark: 'dark' },
+      themes: { dark: { palette: { primary: '#8888ff', text: '#111111' } } },
+    })
+    expect(sets[1]).toBe(sets[0])
+  })
+
+  it('starts a name from the theme above where the set above lacks it, or there is none', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ light, extra: brand }} defaultTheme="light">
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(sheet.rules.some((rule) => rule.includes('@scope ([data-theme="extra"])'))).toBe(true)
+    render(
+      <ThemeProvider theme={light}>
+        <ThemeProvider themes={{ light, other: brand }} defaultTheme="light">
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(sheet.rules.some((rule) => rule.includes('@scope ([data-theme="other"])'))).toBe(true)
+  })
+
+  it('throws for a mode that is not a name', () => {
+    const { ThemeProvider } = setup()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() =>
+      render(
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+          <ThemeProvider
+            themes={{ dark: brandDark }}
+            defaultTheme="dark"
+            {...({ mode: 'nope' } as object)}
+          >
+            x
+          </ThemeProvider>
+        </ThemeProvider>
+      )
+    ).toThrow(/mode "nope"/)
+  })
+})

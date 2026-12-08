@@ -243,6 +243,47 @@ export interface ThemeProviderProps<T> {
   readonly children?: ReactNode
 }
 
+/**
+ * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. `N` is the
+ * names of `themes`, inferred from the keys. On React Native there is no attribute or script: the
+ * outermost provider shows `defaultTheme` (for `'system'`, the name that the platform's color scheme picks,
+ * read at each render), a nested one shows `mode`, or the name of the provider above.
+ */
+export interface ThemeSetProviderProps<T, N extends string = string> {
+  /** One theme for each name, each merged over the theme above as `theme` is. */
+  readonly themes: { readonly [K in N]: K extends 'system' ? never : ThemeInput<T> }
+  /** The name shown, or `'system'` to follow the platform's color scheme. */
+  readonly defaultTheme: NoInfer<N> | 'system'
+  /** Nested provider only: stays on this name, whatever the provider above shows. */
+  readonly mode?: NoInfer<N>
+  /** The color scheme of each name, for `whenScheme`. By default `light` and `dark` (and the names `system` picks) have their own. */
+  readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
+  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
+  readonly system?: { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
+  /** Accepted and ignored: there is no element or storage on React Native, so one source runs on both. */
+  readonly attribute?: `data-${string}`
+  /** Accepted and ignored on React Native. */
+  readonly storageKey?: string
+  readonly theme?: never
+  readonly colorScheme?: never
+  readonly isRoot?: never
+  /** Ignored on React Native. */
+  readonly className?: string
+  /** The subtree that the themes apply to. */
+  readonly children?: ReactNode
+}
+
+/** The theme set of a provider that was given `themes`: the same names, default, attribute, storage key and system choice as the web, and the whole merged theme of each name. */
+export interface ThemeSet<T> {
+  readonly names: readonly string[]
+  readonly defaultTheme: string
+  readonly attribute: string
+  readonly storageKey: string
+  readonly system: { readonly light: string; readonly dark: string }
+  readonly colorSchemes: Readonly<Record<string, ColorScheme>>
+  readonly themes: Readonly<Record<string, T>>
+}
+
 /** The props of `CacheProvider`: the same as on the web, so that one source compiles for both. */
 export interface CacheProviderProps {
   /** A cache of the web engine: React Native writes no CSS, so it is not read. */
@@ -397,6 +438,7 @@ export interface NativeStyle<T> {
    */
   css: NativeCssFunction
   /** Gives the subtree below it its theme, merged over the theme above; it renders no element. */
+  ThemeProvider<N extends string>(props: ThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /** Renders its children: there is no wrapper to repeat, and a modal stays inside the tree, under the providers above it. It exists so that one source runs on both. */
   ThemeScope(props: ThemeScopeProps): ReactElement

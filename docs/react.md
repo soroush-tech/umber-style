@@ -181,6 +181,8 @@ Types: `StyleOptions`, `DefaultStyleOptions`, `WrappedComponent`, `StyleWrapper`
 | `isRoot`      | `boolean`                           | `false` | Renders no element, no class and no rule: see [The root theme and switching](root-theme.md)                                             |
 | `children`    | `ReactNode`                         | none    | The subtree                                                                                                                             |
 
+Give `themes` and `defaultTheme` instead of `theme` for several named themes, switched by an attribute on `<html>` with no render (with `colorSchemes`, `system`, `attribute`, `storageKey`, and `mode` on a nested provider): see [The root theme and switching](root-theme.md#several-themes-themes). `ThemeProvider` has two call signatures, one for `theme` and one for `themes`, which keeps the names of `themes` for `defaultTheme`, `mode` and `colorSchemes`.
+
 The outermost provider (no provider of its engine above it in the page, of either build: a provider that a server component renders counts) renders no element: its theme is declared on `:root`. A nested provider renders a wrapper with `display: contents` and its theme classes. See [Themes](themes.md), which also shows `ThemeScope` and `useThemeClass` for portal content.
 
 `ThemeScope` takes `children` only. `useThemeClass()` returns a `string`, or `undefined` under the outermost provider or none.

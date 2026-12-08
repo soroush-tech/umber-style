@@ -1,5 +1,5 @@
 import type { Cache, ClassValue, HeldClass, GlobalRules } from '../cache'
-import type { DeepPartial, TokenOptions, Tokens } from '../theme'
+import type { DeepPartial, NestedKind, ThemeSetSettings, TokenOptions, Tokens } from '../theme'
 import type {
   GlobalInput,
   KeyframesContent,
@@ -121,6 +121,23 @@ export interface Engine<T> {
    */
   declareRoot(theme: T, colorScheme?: ColorScheme): string
   /**
+   * Declares a theme set as the root theme: `themes` is a whole theme for each name of `settings`. One id
+   * for the whole set, `<prefix>-root-<hash>`, written as one rule in the theme layer: the default theme on
+   * `:where(:root)`, each name under the attribute of `settings`, and for `'system'` the dark choice under
+   * `prefers-color-scheme` (see `createRootSetBlocks`). Replaces the root theme like `declareRoot`.
+   */
+  declareRootSet(settings: ThemeSetSettings, themes: Readonly<Record<string, T>>): string
+  /**
+   * Registers the class of the theme set of a nested provider and returns its class string: `themes` is
+   * what the provider changes for each name when it follows the page, or the whole merged theme of its
+   * `mode` when it stays on one name (see `createNestedSetBlocks`).
+   */
+  declareThemeSet(
+    settings: ThemeSetSettings,
+    themes: Readonly<Record<string, T>>,
+    kind: NestedKind
+  ): string
+  /**
    * The variables of `theme` (a whole theme or a partial one) as text, with the `@property` rules of the
    * registered ones: what a theme class or the root rule of that theme declares, every variable, used or
    * not. Nothing is written, and the engine's base theme stays as it is. Made once for each theme object.
@@ -222,6 +239,8 @@ export interface ThemeScopeValue {
   readonly as: string
   /** The classes of the wrapper: its theme class and markers. */
   readonly className: string
+  /** The attributes of the wrapper besides its class: the name of the theme of a provider that stays on one name. */
+  readonly attributes?: Readonly<Record<string, string>>
 }
 
 /** The options of `useMediaQuery`, the same on every platform. */

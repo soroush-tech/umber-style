@@ -82,3 +82,11 @@ theme classes, are not put in `classes`.
 - CSS comments are not skipped; text with comments is outside what it reads.
 - A class name is read by `readName` of `../text/cssName.ts`, so it is read whole when it has upper-case or non-ASCII
   letters, and an escape in it is decoded: the recorded name is the one the cache keys the class by.
+
+## Theme sets
+
+`isRootRule` knows the first block of a set after the layer: `:where(:root)`, `:root[data-...]`,
+`:host([data-...])`, or the media rule of the system's choice, so a set sent by a server is a root rule that the
+browser's cache removes when it declares its own. The rules of a nested set (`.class:not([data-...])`,
+`.class[data-...]`, in `@scope` or `@media`) are read as the rules of that theme class: they declare variables
+and use none.

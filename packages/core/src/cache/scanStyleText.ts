@@ -88,6 +88,16 @@ function skipString(text: string, index: number): number {
   return position + 1
 }
 
+/** Whether the innermost rule `prelude` is one of a root theme: its selector declares variables, it uses none. */
+function isRootPrelude(prelude: string): boolean {
+  return (
+    prelude === ROOT_SELECTOR ||
+    prelude.startsWith(':root[data-') ||
+    prelude.startsWith(':host([data-') ||
+    prelude.startsWith(':where(:root:not([data-')
+  )
+}
+
 /** Records the innermost rule `prelude{body}` of a style element in `found`. */
 function record(found: StyleFindings, prefix: string, prelude: string, body: string): void {
   if (prelude.startsWith(PROPERTY_AT_RULE)) {
@@ -95,10 +105,16 @@ function record(found: StyleFindings, prefix: string, prelude: string, body: str
     return
   }
   // A root theme declares variables; it uses none.
-  if (prelude.startsWith('@') || prelude === ROOT_SELECTOR) return
+  if (prelude.startsWith('@') || isRootPrelude(prelude)) return
   const themeStart = `${prefix}-theme-`
   const classes = readClasses(prelude, `${prefix}-`)
-  const themeId = classes.length === 1 && prelude === `.${classes[0]}` ? classes[0] : undefined
+  // A theme class, or the rule of a theme set of a nested provider: the class with `:not([data-...])` or `[data-...]`.
+  const isThemeRule =
+    classes.length === 1 &&
+    (prelude === `.${classes[0]}` ||
+      prelude.startsWith(`.${classes[0]}:not([data-`) ||
+      prelude.startsWith(`.${classes[0]}[data-`))
+  const themeId = isThemeRule ? classes[0] : undefined
   if (themeId?.startsWith(themeStart)) {
     const declared = found.themes.get(themeId) ?? new Set<string>()
     for (const name of readDeclared(body)) declared.add(name)
@@ -146,12 +162,19 @@ function isGlobalPrelude(prefix: string, prelude: string): boolean {
   )
 }
 
-/** Whether the top-level rule `text` is the rule of a root theme, in the theme layer or in none. */
+/** What a rule of a theme set of the root starts with, after the layer when there is one: the rule of the default theme, a rule for an attribute, a rule for a shadow host, or the media rule of the system's choice. */
+const ROOT_STARTS = [
+  `${ROOT_SELECTOR}{`,
+  ':root[data-',
+  ':host([data-',
+  '@media (prefers-color-scheme: dark){:where(:root:not([data-',
+]
+
+/** Whether the top-level rule `text` is the rule of a root theme or a root theme set, in the theme layer or in none. */
 function isRootRule(prefix: string, text: string): boolean {
-  return (
-    text.startsWith(`${ROOT_SELECTOR}{`) ||
-    text.startsWith(`${LAYER_AT_RULE} ${prefix}-theme{${ROOT_SELECTOR}{`)
-  )
+  const start = `${LAYER_AT_RULE} ${prefix}-theme{`
+  const rule = text.startsWith(start) ? text.slice(start.length) : text
+  return ROOT_STARTS.some((begin) => rule.startsWith(begin))
 }
 
 /** Closes the innermost block at `index`, a `}`; when it is a top-level rule (which started at `ruleStart`), records its place in `found`, whether it is the rule of a root theme or may be a global rule, and its text when it names a class. */

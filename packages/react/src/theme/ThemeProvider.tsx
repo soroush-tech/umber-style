@@ -14,14 +14,17 @@ import {
   createScopeClassName,
   mergeTheme,
   readThemeOrEmpty,
+  readDefaultName,
+  readThemeSet,
   resolveThemeInput,
   type ThemeScopeValue,
+  type ThemeSetProps,
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { addMark, completeTheme, getMarksContext } from './ProviderScope'
 import { useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
-import type { WebThemeProviderProps } from '../types'
+import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
 
 /** What a provider needs to render the style of its classes, where the build does that (a server render of the client build). */
 export interface ServerStyleParts {
@@ -62,6 +65,10 @@ export interface ThemeProviderParts<T> {
  *   every element), and the scope class, which has `display: contents`.
  * - With `isRoot` it renders no element and makes no rule: the app puts `themeClass(theme)` on an ancestor
  *   of its own, usually `<html>`.
+ * - With `themes` (a set of named themes) the outermost provider declares one root rule for the whole
+ *   set, keyed by an attribute on `<html>` that a script and later a switch write; a nested one follows
+ *   that attribute (no attribute on its wrapper) or, with `mode`, stays on one name (its wrapper has the
+ *   attribute). The set is given to `SetContext`. A provider given `theme` is as it always was.
  *
  * On a server, where the build renders style elements, it sends those of its rules, and the stamp, in
  * one place in front of its content. The browser renders that place empty, so that both render the same
@@ -79,18 +86,22 @@ export interface ThemeProviderParts<T> {
  */
 export function createThemeProvider<T extends object>({
   engine: baseEngine,
-  contexts: { ThemeContext, ViewContext },
+  contexts: { ThemeContext, ViewContext, SetContext },
   hasServerStyleElements,
   getServerStyle,
 }: ThemeProviderParts<T>) {
-  return function ThemeProvider({
-    theme,
-    colorScheme,
-    className,
-    as = 'div',
-    isRoot,
-    children,
-  }: WebThemeProviderProps<T>): ReactElement {
+  return function ThemeProvider(
+    props: WebThemeProviderProps<T> | WebThemeSetProviderProps<T, string>
+  ): ReactElement {
+    const {
+      theme,
+      colorScheme,
+      className,
+      as = 'div',
+      isRoot,
+      children,
+    } = props as Partial<WebThemeProviderProps<T>>
+    const themes = (props as ThemeSetProps).themes
     const cache = useProvidedCache()
     const registry = useStyleRegistry()
     const engine = cache === undefined ? baseEngine : baseEngine.withCache(cache)
@@ -101,17 +112,39 @@ export function createThemeProvider<T extends object>({
     const above = marks.get(key)
     const outer =
       completeTheme(useContext(ThemeContext), engine, engine.cache.prefix) ?? engine.givenTheme
+    const outerSet = useContext(SetContext)
     const isOutermost = above === undefined && !isRoot
     const isNested = above !== undefined && !isRoot
-    const given = useMemo(
-      () =>
-        resolveThemeInput(theme as ThemeInput<T>, readThemeOrEmpty(outer), baseEngine.guardTheme),
-      [theme, outer]
-    )
+    // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined.
+    const read = readThemeSet(props as ThemeSetProps, { isOutermost })
+    // The same settings stay the same object while their text does, so that what depends on it is not made again.
+    const readKey = read && JSON.stringify(read)
+    const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
+    const name = set && (set.mode ?? readDefaultName(set))
+    // What each name was given, resolved against the theme above (a function theme reads it).
+    const givens = useMemo((): Record<string, DeepPartial<T>> => {
+      const resolve = (input: unknown) =>
+        resolveThemeInput(input as ThemeInput<T>, readThemeOrEmpty(outer), baseEngine.guardTheme)
+      if (themes === undefined) return { '': resolve(theme) }
+      return Object.fromEntries(Object.keys(themes).map((each) => [each, resolve(themes[each])]))
+    }, [theme, themes, outer])
+    const given = givens[name ?? '']
     // The first provider gives the engine the shape of its tokens, before its children render. It is not
     // a given base theme: what has no provider above never reads it.
     engine.adoptTheme(given as T)
-    const merged = useMemo(() => mergeTheme(outer, given), [outer, given])
+    // A provider that stays on a name starts from the theme that name has above, so that it never mixes with the page.
+    const base = (set?.mode === undefined ? undefined : outerSet?.themes[set.mode]) ?? outer
+    const merged = useMemo(() => mergeTheme(base, given), [base, given])
+    // The whole theme of each name: what a root rule declares and what a switch of the theme reads.
+    const mergedByName = useMemo((): Record<string, T> => {
+      if (set === undefined) return {}
+      return Object.fromEntries(
+        set.names.map((each) => [
+          each,
+          mergeTheme(isOutermost ? outer : (outerSet?.themes[each] ?? outer), givens[each]),
+        ])
+      ) as Record<string, T>
+    }, [set, isOutermost, outer, outerSet, givens])
     // The themes of the nested providers down to this one, merged; the outermost theme is on `:root`.
     const nested = useMemo(
       () => (isNested ? mergeTheme(above.nested as T | undefined, given) : above?.nested),
@@ -119,6 +152,19 @@ export function createThemeProvider<T extends object>({
     )
     const wrapper = useMemo((): ThemeScopeValue | undefined => {
       if (!isNested) return undefined
+      if (set !== undefined) {
+        const kind = set.mode === undefined ? 'following' : 'fixed'
+        const own = engine.declareThemeSet(
+          set,
+          kind === 'fixed' ? { [set.mode as string]: merged } : (givens as Record<string, T>),
+          kind
+        )
+        return {
+          as,
+          className: [own, engine.scopeClass(), className].filter(Boolean).join(' '),
+          ...(set.mode !== undefined && { attributes: { [set.attribute]: set.mode } }),
+        }
+      }
       return {
         as,
         className: createScopeClassName(
@@ -129,27 +175,48 @@ export function createThemeProvider<T extends object>({
           className
         ),
       }
-    }, [engine, isNested, given, nested, colorScheme, className, as])
+    }, [engine, isNested, set, merged, givens, given, nested, colorScheme, className, as])
     const below = useMemo(
       () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),
       [marks, key, wrapper, above, nested]
     )
+    const setValue = useMemo(
+      (): ThemeSet<T> | undefined =>
+        set && {
+          names: set.names,
+          defaultTheme: set.defaultTheme,
+          attribute: set.attribute,
+          storageKey: set.storageKey,
+          system: set.system,
+          colorSchemes: set.colorSchemes,
+          themes: mergedByName,
+        },
+      [set, mergedByName]
+    )
+    const declareRoot = (): string =>
+      set === undefined
+        ? engine.declareRoot(merged, colorScheme)
+        : engine.declareRootSet(set, mergedByName)
     useInsertionEffect(() => {
-      if (isOutermost) engine.declareRoot(merged, colorScheme)
-    }, [engine, isOutermost, merged, colorScheme])
+      if (isOutermost) declareRoot()
+    }, [engine, isOutermost, set, merged, mergedByName, colorScheme]) // eslint-disable-line react-hooks/exhaustive-deps
     const hasDocument = typeof document !== 'undefined'
-    const rootId = isOutermost && !hasDocument ? engine.declareRoot(merged, colorScheme) : undefined
+    const rootId = isOutermost && !hasDocument ? declareRoot() : undefined
 
     const content = (
       <MarksContext.Provider value={below}>
         <ThemeContext.Provider value={merged}>
-          <ViewContext.Provider value={engine.createThemeView(merged)}>
-            {children}
-          </ViewContext.Provider>
+          <SetContext.Provider value={setValue ?? outerSet}>
+            <ViewContext.Provider value={engine.createThemeView(merged)}>
+              {children}
+            </ViewContext.Provider>
+          </SetContext.Provider>
         </ThemeContext.Provider>
       </MarksContext.Provider>
     )
-    const element = wrapper ? createElement(as, { className: wrapper.className }, content) : content
+    const element = wrapper
+      ? createElement(as, { ...wrapper.attributes, className: wrapper.className }, content)
+      : content
     // Under a cache provider the app sends the rules of its cache itself.
     if (cache !== undefined || !hasServerStyleElements) return element
     const server = getServerStyle()

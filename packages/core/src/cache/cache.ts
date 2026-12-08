@@ -222,6 +222,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     entries: new Map(),
     themes: new Map(),
     roots: new Map(),
+    sets: new Map(),
     themeNames: new Map(),
     fullThemeRules: new Map(),
     animations: new Map(),
@@ -313,6 +314,8 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     },
     insertTheme: writer.insertTheme,
     insertRoot: writer.insertRoot,
+    insertRootSet: writer.insertRootSet,
+    insertThemeSet: writer.insertThemeSet,
     registerProperties: writer.registerProperties,
     registerValues,
     setKeyframesTheme: (read) => {

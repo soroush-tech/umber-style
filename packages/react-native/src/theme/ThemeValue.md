@@ -67,3 +67,10 @@ flowchart TD
 - The base theme of the holder is read at each render, not watched: a holder whose `baseTheme` changed
   after a render would not render anything again. The binding never changes it then (`configure` throws
   once the default style was used, and `createStyle` fills its holder once).
+
+## Themes (a set)
+
+With `themes` the provider shows one name and no attribute exists: the one it stays on (`mode`), else the name
+of the provider above if it has it, else its default (for `'system'` the name that the platform's color scheme
+picks, read at each render). The theme of that name is merged over the theme above (over that name's theme
+above, for a `mode`) and the condition's color scheme is that name's. `SetContext` holds the set and the name shown.

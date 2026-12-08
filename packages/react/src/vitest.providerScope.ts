@@ -6,7 +6,7 @@ import { NonceStyles } from './server/NonceStyles'
 import type * as Scope from './theme/ProviderScope'
 import type { ResolvedElement, ResolvedNode } from './vitest.resolveTree'
 
-const { createNestedStyles, createRootStyle } =
+const { createNestedSetStyles, createNestedStyles, createRootSetStyle, createRootStyle } =
   await vi.importActual<typeof Scope>('./theme/ProviderScope')
 
 /** Whether `node` is the element of the reference to `ProviderScope`. */
@@ -25,8 +25,18 @@ export function playScopes(
     const children = playScopes(node.children, new Set([...above, prefix]))
     if (theme === undefined) return children
     const isNested = above.has(prefix) || (!theme.isWhole && theme.base === undefined)
-    const root = createRootStyle(prefix, given, theme)
-    const styles = isNested ? createNestedStyles(prefix, given, theme) : root ? [root.style] : []
+    const { set } = theme
+    const root = set ? undefined : createRootStyle(prefix, given, theme)
+    // The whole theme of a nested set that stays on a name is not known here: what it was given stands for it.
+    const styles = set
+      ? isNested
+        ? createNestedSetStyles(prefix, theme, set, given)
+        : [createRootSetStyle(prefix, theme, set).style]
+      : isNested
+        ? createNestedStyles(prefix, given, theme)
+        : root
+          ? [root.style]
+          : []
     // In inline mode the real component renders `NonceStyles` with the texts: here its reference, with them.
     const elements: ResolvedNode[] = theme.isInline
       ? [
@@ -42,6 +52,9 @@ export function playScopes(
           children: [text],
         }))
     if (!isNested) return [...elements, ...children]
-    return [...elements, { type: theme.as, props: { className: theme.className }, children }]
+    return [
+      ...elements,
+      { type: theme.as, props: { ...theme.attributes, className: theme.className }, children },
+    ]
   })
 }

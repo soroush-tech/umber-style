@@ -102,3 +102,10 @@ flowchart LR
   theme above (the warning text says so). A hidden member is lost the same way, without a warning: the
   browser takes the hidden members of the base theme of the client build where the raw values are the same
   (`crossedTheme.md`).
+
+## Themes (a set)
+
+A provider with `themes` checks its props (`readThemeSet`, as every build does), resolves each name against the
+base theme, and hands `ProviderScope` the settings and the plain theme of each name (`ScopeSet`), with ids named
+by them. The base theme goes with a set that is not whole whether or not the provider is the first of its
+request: the set is one rule that lands wherever the provider turns out to be outermost.

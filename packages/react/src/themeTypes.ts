@@ -67,6 +67,52 @@ export interface ThemeProviderProps<T> {
   readonly children?: ReactNode
 }
 
+/**
+ * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. `N` is the
+ * names of `themes`, inferred from the keys; `defaultTheme`, `mode`, `colorSchemes` and `system` take
+ * those names only. A name cannot be `system`, which `defaultTheme` takes to follow the system's colour scheme.
+ */
+export interface ThemeSetProviderProps<T, N extends string = string> {
+  /** One theme for each name, each merged over the theme above as `theme` is. */
+  readonly themes: { readonly [K in N]: K extends 'system' ? never : ProviderThemeInput<T> }
+  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. */
+  readonly defaultTheme: NoInfer<N> | 'system'
+  /** Nested provider only: stays on this name, whatever the page shows. The outermost provider follows the page. */
+  readonly mode?: NoInfer<N>
+  /** Web only: the color scheme of each name. By default `light` and `dark` (and the names `system` picks) have their own. */
+  readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
+  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
+  readonly system?: { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
+  /** The attribute of the element that holds the name. Default `data-theme`. */
+  readonly attribute?: `data-${string}`
+  /** The `localStorage` key of the stored choice. Default `umber-theme`. */
+  readonly storageKey?: string
+  readonly theme?: never
+  readonly colorScheme?: never
+  readonly isRoot?: never
+  /** Web only: a class of the wrapper of a nested provider. */
+  readonly className?: string
+  /** The subtree that the themes apply to. */
+  readonly children?: ReactNode
+}
+
+/**
+ * The theme set of a provider that was given `themes`: what `themeScript` needs (the same names, default,
+ * attribute, storage key and system choice, so `<ThemeScript {...set} />` takes it) and the whole merged
+ * theme of each name. Below a nested provider it is that provider's set, for the names the provider has.
+ */
+export interface ThemeSet<T> {
+  readonly names: readonly string[]
+  readonly defaultTheme: string
+  readonly attribute: string
+  readonly storageKey: string
+  readonly system: { readonly light: string; readonly dark: string }
+  /** The color scheme of each name that has one. */
+  readonly colorSchemes: Readonly<Record<string, ColorScheme>>
+  /** The theme of each name, merged over the theme above. */
+  readonly themes: Readonly<Record<string, T>>
+}
+
 /** The props of `ThemeScope`. */
 export interface ThemeScopeProps {
   /** The content to wrap in the wrapper of the nearest nested provider: what a portal renders elsewhere. */
@@ -93,6 +139,15 @@ export interface GlobalProps<T> {
 
 /** The props of `ThemeProvider` on the web: those of every platform, and the element of the wrapper. */
 export interface WebThemeProviderProps<T> extends ThemeProviderProps<T> {
+  /** The element of the wrapper of a nested provider. Default 'div'. */
+  readonly as?: string
+}
+
+/** The props of a `ThemeProvider` of a set on the web: those of every platform, and the element of the wrapper. */
+export interface WebThemeSetProviderProps<
+  T,
+  N extends string = string,
+> extends ThemeSetProviderProps<T, N> {
   /** The element of the wrapper of a nested provider. Default 'div'. */
   readonly as?: string
 }

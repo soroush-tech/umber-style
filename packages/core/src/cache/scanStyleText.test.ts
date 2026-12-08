@@ -131,6 +131,38 @@ describe('scanStyleText', () => {
     expect(found.variables).toEqual(new Set(['--u-c']))
   })
 
+  it('lists the rules of a root theme set, in the theme layer or in none, and counts none of their variables as used', () => {
+    const set =
+      ':where(:root){--u-a:var(--u-b);}:root[data-theme="dark"],:host([data-theme="dark"]){--u-a:2;}' +
+      '@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){--u-a:3;}}'
+    const found = scanStyleText(
+      'u',
+      `@layer u-theme{${set}}@layer u-theme{:root[data-theme="x"]{--u-a:1;}}` +
+        ':host([data-theme="x"]){--u-a:1;}' +
+        '@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){--u-a:3;}}' +
+        ':root{color:var(--u-c);}'
+    )
+    expect(found.roots).toEqual([0, 1, 2, 3])
+    expect(found.globals).toEqual([[4, ':root{color:var(--u-c);}']])
+    expect(found.variables).toEqual(new Set(['--u-c']))
+  })
+
+  it('reads the rules of the theme set of a nested provider as those of its theme class', () => {
+    const text =
+      '@layer u-theme{.u-theme-x:not([data-theme]){--u-a:1;}' +
+      '@scope ([data-theme="dark"]) to ([data-theme]){.u-theme-x:not([data-theme]){--u-b:2;}}}' +
+      '.u-theme-y[data-theme="dark"]{--u-c:3;}'
+    const found = scanStyleText('u', text)
+    expect(found.themes).toEqual(
+      new Map([
+        ['u-theme-x', new Set(['--u-a', '--u-b'])],
+        ['u-theme-y', new Set(['--u-c'])],
+      ])
+    )
+    expect(found.classes.size).toBe(0)
+    expect(found.variables.size).toBe(0)
+  })
+
   it('lists the top-level rules that name a class of the prefix with their places, in a layer or in none, and no root rule', () => {
     const text =
       '@layer u-theme,u-components;@layer u-theme{:where(:root){--u-a:1;}}' +

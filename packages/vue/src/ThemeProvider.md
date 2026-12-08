@@ -77,3 +77,10 @@ outermost provider and absent with no provider at all.
 - `isNested` is fixed in `setup`: a later change of `isRoot` does not turn a nested provider into a rooted one.
 - With `isRoot` and the class of the theme on an ancestor other than `<html>`, a provider in teleported
   content outside that ancestor does not see the root theme: neither `:root` nor its wrapper declares it.
+
+## Themes (a set)
+
+`theme` is no longer a required prop: with `themes` the provider reads the set once in `setup` (`readThemeSet`)
+and does what the React provider does, with the whole theme of each name in a computed value and the set in
+the `set` key. Neither `theme` nor `themes` is a `TypeError`. The wrapper of a provider that stays on a name has
+the attribute, and `ThemeScope` repeats it.

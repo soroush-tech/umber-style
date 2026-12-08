@@ -37,8 +37,10 @@ import type {
 import type {
   GlobalProps,
   ThemeProviderProps,
+  ThemeSetProviderProps,
   ThemeScopeProps,
   WebThemeProviderProps,
+  WebThemeSetProviderProps,
 } from './themeTypes'
 import type { CssFunction, SheetDefinition, Styled } from './styledTypes'
 
@@ -110,6 +112,7 @@ export interface Style<T, E> {
     sheet: SheetDefinition<S, E>
   ): StyleWrapper<{ [K in keyof S]: E }>
   /** Gives the subtree below it its theme, merged over the theme above. */
+  ThemeProvider<N extends string>(props: ThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /**
    * The real theme values, for JavaScript that needs a number or a name. In a client component: of the
@@ -232,6 +235,7 @@ export interface WebStyle<T> extends Omit<Style<T, SheetEntry>, 'ThemeProvider' 
    */
   css: CssFunction
   /** Gives the subtree below it its theme: the outermost one declares it on `:root`, a nested one renders a wrapper with its theme class. */
+  ThemeProvider<N extends string>(props: WebThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: WebThemeProviderProps<T>): ReactElement
   /**
    * Renders the wrapper of the nearest nested provider again (the same element and classes) around its

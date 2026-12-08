@@ -90,3 +90,7 @@ flowchart TD
   `configure`, never an import done for its side effect, which a bundler drops under `"sideEffects": false`.
 - The members of `Motion` are public types, because `AnimatedDriver` names them, and are documented as the
   binding's, not an app's.
+
+## The props of a set
+
+`ThemeSetProviderProps<T, N>` is the second call signature of `ThemeProvider`, as on the web, with `attribute` and `storageKey` accepted and ignored. `ThemeSet<T>` is the set that the context holds.

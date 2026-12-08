@@ -64,3 +64,9 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
 ## Limits
 
 - The root theme of a page is the one in the sheet: render and extract one page before the next.
+
+## Theme sets
+
+The root set is the root theme of the page: all its blocks, each with the variables the page uses, as one
+rule. A nested set is a theme id like a theme class: the page has it when it holds its class, and its rules are
+those of its blocks with the variables the page uses. `getFullRules` of either is every variable of every block.

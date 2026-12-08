@@ -150,3 +150,9 @@ both values and the fix (#81).
 - A marked theme is completed with the base theme of the engine of the reader. Two styles of one prefix
   with different base themes, loaded after the provider rendered, each read their own; a provider of the
   client build whose engine has no base theme, below a marked theme, gives a theme that is not marked.
+
+## Themes (a set)
+
+With `theme.set` the browser part makes the style elements of the set from plain data (`setStyles.ts`), checks
+a `mode` on the outermost provider (the one error only the tree can tell), merges each name over the theme
+above, and gives `SetContext` the set. `keepRootRule` knows the first block of a set in every form.

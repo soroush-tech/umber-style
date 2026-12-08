@@ -36,6 +36,7 @@ import type {
 } from '../types'
 import { createEngineChecks, warnMissingPaths, warnThemeModes } from './engineChecks'
 import { createStylerFactory } from './engineStyler'
+import { createThemeSets } from './themeSets'
 import type { Engine, EngineFamily, ThemeText } from './engineTypes'
 
 /** Whether `sheet` is a sheet made from a function of the theme, which `resolve` turns into entries; an object sheet is its entries, none of which is a function. */
@@ -323,6 +324,7 @@ function createFamilyEngine<T extends object>(
     cache.insertRoot(id, declarations, colorScheme)
     return id
   }
+  const { declareRootSet, declareThemeSet } = createThemeSets<T>({ cache, adoptTheme, readTokens })
   const themeTexts = new WeakMap<object, ThemeText>()
   const readThemeText = (partial: DeepPartial<T>): ThemeText => {
     sync()
@@ -452,6 +454,8 @@ function createFamilyEngine<T extends object>(
     themeId,
     findThemeIds,
     declareRoot,
+    declareRootSet,
+    declareThemeSet,
     readThemeText,
     when,
     whenScheme: createSchemeKey,

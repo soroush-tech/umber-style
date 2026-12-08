@@ -11,6 +11,11 @@ const releasePointer: BrowserCommand<[]> = async ({ page }) => {
   await page.mouse.up()
 }
 
+// The color scheme the page prefers, as a browser's setting gives it: what `prefers-color-scheme` matches.
+const emulateScheme: BrowserCommand<[scheme: 'light' | 'dark']> = async ({ page }, scheme) => {
+  await page.emulateMedia({ colorScheme: scheme })
+}
+
 // Real-browser tier: only *.browser.test.* files, run in headless Chromium. It is a config of its own,
 // so `pnpm test` and `pnpm test:coverage` stay jsdom-only and need no browser download.
 export default defineConfig({
@@ -25,7 +30,7 @@ export default defineConfig({
       headless: true,
       provider: playwright(),
       instances: [{ browser: 'chromium' }],
-      commands: { holdPointer, releasePointer },
+      commands: { holdPointer, releasePointer, emulateScheme },
     },
   },
 })

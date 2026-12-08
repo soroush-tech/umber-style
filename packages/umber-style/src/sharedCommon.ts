@@ -44,6 +44,7 @@ import type {
   StyleWrapper,
   Theme,
   ThemeProviderProps,
+  ThemeSetProviderProps,
   UmberCache,
   UmberCacheOptions,
   WrappedComponent,
@@ -299,7 +300,8 @@ export interface SharedStyleBase<T> {
   apply: SharedApply
   /** One style made once and passed around: a sheet entry on the web, the merged native style on React Native. Pass it on; do not read it. */
   css: SharedCss
-  /** Gives the subtree a theme, merged over the theme above. */
+  /** Gives the subtree a theme, merged over the theme above; or, with `themes`, several named themes that the page switches between with an attribute on the web. */
+  ThemeProvider<N extends string>(props: ThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /** On the web, the class string of a theme (and a color scheme), for an element the app renders itself; on React Native, an empty string. */
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
@@ -325,7 +327,14 @@ export interface MotionOptions {
   animated?: AnimatedDriver
 }
 
-export type { DefaultStyleOptions, DirectionProps, GlobalProps, StyledOptions, ThemeProviderProps }
+export type {
+  DefaultStyleOptions,
+  DirectionProps,
+  GlobalProps,
+  StyledOptions,
+  ThemeProviderProps,
+  ThemeSetProviderProps,
+}
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }

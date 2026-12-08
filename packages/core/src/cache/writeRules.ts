@@ -1,4 +1,10 @@
-import type { ClassLayer, GlobalInsertOptions, GlobalRules, RuleLayer } from '../cacheTypes'
+import type {
+  ClassLayer,
+  GlobalInsertOptions,
+  GlobalRules,
+  RuleLayer,
+  ThemeBlock,
+} from '../cacheTypes'
 import { scanVariables, hashString } from '../text'
 import {
   compileGlobalRules,
@@ -7,16 +13,18 @@ import {
   type GlobalStyleObject,
   isKeyframesName,
 } from '../sheet'
-import { createThemeRule, ROOT_SELECTOR, toDeclarationText } from '../theme'
+import { ROOT_SELECTOR, toDeclarationText } from '../theme'
 import {
   type CacheState,
   type GlobalEntry,
+  type RootBlock,
   type RootEntry,
   type RootTheme,
   type ThemeEntry,
   VARIABLE_START,
   type WrittenAs,
 } from './cacheState'
+import { createRootRuleList, listRootNames, readRootReferences } from './rootBlocks'
 import { deleteCssRule } from './sheets'
 import { reportGlobalValues } from './valueReports'
 
@@ -54,12 +62,9 @@ export function createRuleWriter(state: CacheState) {
     checkLater?.(layered)
   }
 
-  /** The rule of a root theme with the variables `names`, and its color-scheme; none when that is nothing. */
-  const createRootRules = (theme: RootTheme, names: Iterable<string>): readonly string[] => {
-    const declared = [...names].map((name): [string, string] => [name, theme.declarations[name]])
-    const body = toDeclarationText(declared) + theme.schemeText
-    return body === '' ? [] : [createThemeRule(prefix, hasLayers, ROOT_SELECTOR, body)]
-  }
+  /** The rules of a root theme or a theme set with the variables `names`, and its color-schemes; none when that is nothing. */
+  const createRootRules = (theme: RootTheme, names: Iterable<string>): readonly string[] =>
+    createRootRuleList(prefix, hasLayers, theme, names)
 
   /** Removes the rule at `index` of the sheet, and moves down every place the cache keeps that is after it. */
   const removeAt = (remove: (index: number) => void, index: number): void => {
@@ -70,21 +75,20 @@ export function createRuleWriter(state: CacheState) {
     for (const entry of themes.values()) {
       if (entry.index !== undefined && entry.index > index) entry.index--
     }
-    const { root } = state
-    if (root?.index !== undefined && root.index > index) root.index--
+    for (const entry of [state.root, ...state.sets.values()]) {
+      if (entry) entry.indexes = entry.indexes.map((at) => (at > index ? at - 1 : at))
+    }
   }
 
-  /** Writes the rule of the root theme anew with every variable written so far, after removing the one it had where the sheet can; a sheet that cannot keeps it, and the new rule, later, wins. */
+  /** Writes the rules of the root theme or theme set anew with every variable written so far, after removing the ones it had where the sheet can; a sheet that cannot keeps them, and the new rules, later, win. */
   const writeRoot = (entry: RootEntry): void => {
     const rules = createRootRules(roots.get(entry.id) as RootTheme, entry.written)
     insertedRules.set(entry.id, rules)
     const { remove } = sheet
-    if (entry.index !== undefined && remove) removeAt(remove, entry.index)
-    entry.index = undefined
-    const before = sheet.rules.length
+    if (remove) for (const index of [...entry.indexes].reverse()) removeAt(remove, index)
+    entry.indexes = []
     // Each rewrite is reported under a name of its own, so that what collects the reports takes it again.
-    insertLayered(`${entry.id}-${hashString(rules.join(''))}`, rules)
-    if (sheet.rules.length > before) entry.index = sheet.rules.length - 1
+    insertLayered(`${entry.id}-${hashString(rules.join(''))}`, rules, entry.indexes)
   }
 
   /** Writes `names` for a theme class: a rule of its own, or in place of the rule it has when the sheet can replace. */
@@ -178,10 +182,11 @@ export function createRuleWriter(state: CacheState) {
       used.add(name)
       fresh.push(name)
       // The value of a token in some theme may refer to another variable, which is then used too.
-      for (const { declarations } of [...themes.values(), ...roots.values()]) {
+      for (const { declarations } of themes.values()) {
         const value = declarations[name]
         if (value !== undefined) queue.push(...scanVariables(value, VARIABLE_START))
       }
+      for (const theme of roots.values()) queue.push(...readRootReferences(theme, name))
     }
     if (fresh.length === 0) return
     fresh.forEach(writeProperty)
@@ -192,24 +197,46 @@ export function createRuleWriter(state: CacheState) {
         fresh.filter((name) => entry.declarations[name] !== undefined && !entry.written.has(name))
       )
     }
-    const { root } = state
-    if (root === undefined) return
-    const { declarations } = roots.get(root.id) as RootTheme
-    const added = fresh.filter((name) => declarations[name] !== undefined)
-    if (added.length === 0) return
-    for (const name of added) root.written.add(name)
-    writeRoot(root)
+    for (const entry of [state.root, ...state.sets.values()]) {
+      if (entry === undefined) continue
+      const theme = roots.get(entry.id) as RootTheme
+      const added = fresh.filter((name) => theme.blocks.some((block) => name in block.declarations))
+      if (added.length === 0) continue
+      for (const name of added) entry.written.add(name)
+      writeRoot(entry)
+    }
   }
 
-  const insertRoot = (
-    id: string,
-    declarations: Readonly<Record<string, string>>,
-    colorScheme?: string
-  ): void => {
+  const toRootTheme = (blocks: readonly ThemeBlock[]): RootTheme => ({
+    blocks: blocks.map(({ selector, wraps = [], declarations, colorScheme }): RootBlock => ({
+      selector,
+      wraps,
+      declarations,
+      schemeText: colorScheme ? `color-scheme:${colorScheme};` : '',
+    })),
+  })
+
+  /** Registers `blocks` under `id` and returns the entry that starts with every variable in use. */
+  const startSet = (id: string, blocks: readonly ThemeBlock[], index: number[]): RootEntry => {
     if (!roots.has(id)) {
-      roots.set(id, { declarations, schemeText: colorScheme ? `color-scheme:${colorScheme};` : '' })
-      themeNames.set(id, Object.keys(declarations))
+      const theme = toRootTheme(blocks)
+      roots.set(id, theme)
+      themeNames.set(id, listRootNames(theme))
     }
+    const theme = roots.get(id) as RootTheme
+    insertedIds.add(id)
+    const isUsed = (name: string) => !hasPruning || used.has(name)
+    return { id, written: new Set(listRootNames(theme).filter(isUsed)), indexes: index }
+  }
+
+  /** Writes the entry that `startSet` made, then what its values refer to: a variable that no rule uses yet is written by marking it. */
+  const writeStarted = (entry: RootEntry): void => {
+    writeRoot(entry)
+    const theme = roots.get(entry.id) as RootTheme
+    markUsed([...entry.written].flatMap((name) => readRootReferences(theme, name)))
+  }
+
+  const insertRootSet = (id: string, blocks: readonly ThemeBlock[]): void => {
     if (state.root?.id === id) return
     // The rules of the page stand for the root theme of the server; from now on the cache writes it.
     for (const rule of state.pageRoots) if (rule) deleteCssRule(rule)
@@ -218,20 +245,22 @@ export function createRuleWriter(state: CacheState) {
       insertedIds.delete(state.root.id)
       insertedRules.delete(state.root.id)
     }
-    insertedIds.add(id)
-    const names = Object.keys(declarations)
-    const isUsed = (name: string) => !hasPruning || used.has(name)
-    const entry: RootEntry = {
-      id,
-      written: new Set(names.filter(isUsed)),
-      index: state.root?.index,
-    }
+    const entry = startSet(id, blocks, state.root?.indexes ?? [])
     state.root = entry
-    writeRoot(entry)
-    // A value of this theme may refer to a variable that no rule uses yet: marking it writes it.
-    markUsed(
-      [...entry.written].flatMap((name) => scanVariables(declarations[name], VARIABLE_START))
-    )
+    writeStarted(entry)
+  }
+
+  const insertRoot = (
+    id: string,
+    declarations: Readonly<Record<string, string>>,
+    colorScheme?: string
+  ): void => insertRootSet(id, [{ selector: ROOT_SELECTOR, declarations, colorScheme }])
+
+  const insertThemeSet = (id: string, blocks: readonly ThemeBlock[]): void => {
+    if (state.sets.has(id)) return
+    const entry = startSet(id, blocks, [])
+    state.sets.set(id, entry)
+    writeStarted(entry)
   }
 
   const insertTheme = (
@@ -394,6 +423,8 @@ export function createRuleWriter(state: CacheState) {
     insertKeyframes,
     markUsed,
     insertRoot,
+    insertRootSet,
+    insertThemeSet,
     insertTheme,
     insertOnce,
   }

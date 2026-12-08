@@ -10,8 +10,12 @@ import {
   createThemeClassName,
   createThemeId,
   hashString,
+  readDefaultName,
   readThemeModes,
+  readThemeSet,
   resolveThemeInput,
+  type ThemeSetProps,
+  type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import {
   isInlineMode,
@@ -23,8 +27,14 @@ import {
   createStampElement,
 } from '../server/index.server'
 import { toPlainTheme } from './plainTheme'
-import { ProviderScope, type ScopeBase, type ScopeTheme, type SentTokens } from './ProviderScope'
-import type { WebThemeProviderProps } from '../types'
+import {
+  ProviderScope,
+  type ScopeBase,
+  type ScopeSet,
+  type ScopeTheme,
+  type SentTokens,
+} from './ProviderScope'
+import type { WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
 
 /** What the provider of the server build reads of the request and of the style. */
 export interface ServerProviderParts<T> {
@@ -45,6 +55,17 @@ export interface ServerProviderParts<T> {
  */
 function withThemeNonce(theme: ScopeTheme, nonce: string | undefined): ScopeTheme {
   return isInlineMode(nonce) ? { ...theme, nonce, isInline: true } : theme
+}
+
+/** `change` applied to what each name of `settings` was given in `themes`. */
+function mapNames<V, R>(
+  settings: ThemeSetSettings,
+  themes: Readonly<Record<string, V>> | undefined,
+  change: (value: V) => R
+): Record<string, R> {
+  return Object.fromEntries(
+    settings.names.map((name) => [name, change((themes as Record<string, V>)[name])])
+  )
 }
 
 /**
@@ -154,6 +175,49 @@ export function createThemeProvider<T extends object>(
     }
   }
 
+  /**
+   * What `ProviderScope` needs to render either outcome for a provider with `themes`. Its ids are named by
+   * what it was given (the settings and the plain themes), so the server and the browser agree on them.
+   * A set that is not whole sends the base theme whether or not this is the first provider of the request.
+   */
+  const describeSet = (
+    settings: ThemeSetSettings,
+    plains: Record<string, object>,
+    givens: Record<string, DeepPartial<T>>,
+    { className, as = 'div' }: WebThemeSetProviderProps<T>
+  ): ScopeTheme => {
+    const { cache, givenTheme: baseTheme } = engine
+    const texts = settings.names.map((name) => engine.readThemeText(givens[name]))
+    const baseText = baseTheme && engine.readThemeText(baseTheme as DeepPartial<T>)
+    // With no base theme there is nothing to declare under it.
+    const isWhole =
+      baseText === undefined ||
+      texts.every((text) => baseText.names.every((name) => text.names.includes(name)))
+    const base = isWhole ? undefined : readBase(baseTheme as T)
+    const others = [engine.scopeClass(), className].filter(Boolean).join(' ')
+    const key = JSON.stringify({ settings, plains, isWhole })
+    const classId = `${prefix}-theme-${hashString(key)}`
+    const scheme = settings.mode === undefined ? undefined : settings.colorSchemes[settings.mode]
+    // Each property rule once, whichever names declare the variable.
+    const properties = [...new Set(texts.flatMap((text) => text.properties.split(/(?=@property)/)))]
+    const set: ScopeSet = { settings, plains }
+    return {
+      as,
+      className: [createThemeClassName(prefix, classId, scheme), others].join(' '),
+      classId,
+      rootId: `${prefix}-root-${hashString(key)}`,
+      layerOrder: cache.layerOrder,
+      tokens: readSentTokens(),
+      properties: properties.join(''),
+      isWhole,
+      set,
+      ...(settings.mode !== undefined && { attributes: { [settings.attribute]: settings.mode } }),
+      ...(base && { base }),
+      styles: collectStyleTexts(cache, others),
+      ...(cache.nonce !== undefined && { nonce: cache.nonce }),
+    }
+  }
+
   // What `describe` made, for each theme object and the props that change it, while the base theme is the same.
   const described = new WeakMap<
     object,
@@ -178,10 +242,16 @@ export function createThemeProvider<T extends object>(
   }
 
   return function ThemeProvider(
-    props: WebThemeProviderProps<T>
+    props: WebThemeProviderProps<T> | WebThemeSetProviderProps<T, string>
   ): ReactElement | Promise<ReactElement> {
-    const { theme, isRoot, children } = props
-    const given = resolveThemeInput(theme as ThemeInput<T>, readBaseTheme(), engine.guardTheme)
+    // Every build throws for a set that cannot be one. Whether `mode` is on the outermost provider only
+    // the tree tells: `ProviderScope` checks it.
+    const settings = readThemeSet(props as ThemeSetProps, { isOutermost: false })
+    const { theme, isRoot, children } = props as WebThemeProviderProps<T>
+    const resolve = (input: unknown) =>
+      resolveThemeInput(input as ThemeInput<T>, readBaseTheme(), engine.guardTheme)
+    const givens = settings && mapNames(settings, (props as ThemeSetProps).themes, resolve)
+    const given = givens ? givens[settings.mode ?? readDefaultName(settings)] : resolve(theme)
     // The first provider of the request sends the stamp, and its theme gives the shape of the view of
     // function styles where the style has no base theme.
     const slot = readFirstSlot()
@@ -201,7 +271,28 @@ export function createThemeProvider<T extends object>(
         return createElement(Fragment, null, ...stamped, ...made, scope)
       })
     }
-    const description = readDescription(given, props, isFirst)
+    if (settings !== undefined && givens !== undefined) {
+      const plains = mapNames(settings, givens, readPlain) as Record<string, object>
+      const description = describeSet(
+        settings,
+        plains,
+        givens,
+        props as WebThemeSetProviderProps<T, string>
+      )
+      return withNonce(readNonce(), (nonce) =>
+        createElement(
+          Fragment,
+          null,
+          ...stamped,
+          createElement(
+            ProviderScope,
+            { prefix, given: plain, theme: withThemeNonce(description, nonce) },
+            children
+          )
+        )
+      )
+    }
+    const description = readDescription(given, props as WebThemeProviderProps<T>, isFirst)
     return withNonce(readNonce(), (nonce) => {
       const scope = createElement(
         ProviderScope,

@@ -4,22 +4,21 @@
 // loads the server build of this package with no bundler (which would make this module a reference)
 // still loads this module. So nothing here calls React when the module loads.
 import * as React from 'react'
-import {
-  createTokens,
-  type ColorScheme,
-  type DeepPartial,
-  type TokenOptions,
-} from '@umber-style/core'
+import { type ColorScheme, type DeepPartial, type TokenOptions } from '@umber-style/core'
 import {
   createThemeRule,
   mergeTheme,
-  readThemeModes,
   readSharedState,
   ROOT_SELECTOR,
   toDeclarationText,
   type ThemeScopeValue,
+  type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { mergeCrossed } from './crossedTheme'
+import type { ThemeSet } from '../themeTypes'
+import { createNestedSetStyles, createRootSetStyle, declareRecord } from './setStyles'
+
+export { createNestedSetStyles, createRootSetStyle }
 import { NonceStyles, type StyleText } from '../server'
 
 /** What a provider tells the components below it about itself, for its engine. */
@@ -68,6 +67,8 @@ export interface ThemeContexts<T> {
   ThemeContext: React.Context<T | undefined>
   /** The view of the nearest provider (references for tokens), or undefined where a provider of the server build is nearest. */
   ViewContext: React.Context<T | undefined>
+  /** The theme set of the nearest provider that was given `themes`: what a switch of the theme reads. Undefined where none is above. */
+  SetContext: React.Context<ThemeSet<T> | undefined>
 }
 
 /** Makes the contexts of one style. */
@@ -75,6 +76,7 @@ export function createThemeContexts<T>(): ThemeContexts<T> {
   return {
     ThemeContext: React.createContext<T | undefined>(undefined),
     ViewContext: React.createContext<T | undefined>(undefined),
+    SetContext: React.createContext<ThemeSet<T> | undefined>(undefined),
   }
 }
 
@@ -166,12 +168,24 @@ export interface ScopeBase {
   readonly properties: string
 }
 
+/** The theme set of a provider of the server build as plain data: its settings, and what each name was given. */
+export interface ScopeSet {
+  /** The settings that `readThemeSet` read, which the browser reads again for what it does not send. */
+  readonly settings: ThemeSetSettings
+  /** The theme each name was given (after a function theme was called), as plain data. */
+  readonly plains: Readonly<Record<string, object>>
+}
+
 /** What a provider of the server build sends of its rules, besides the theme it was given: the browser makes the rule of the outcome it picks. */
 export interface ScopeTheme {
   /** The element of the wrapper. */
   readonly as: string
   /** The classes of the wrapper: the theme class, the boundary and scheme markers, the scope class, `className`. */
   readonly className: string
+  /** The theme set, when the provider was given `themes`: the browser makes the rules of its blocks. */
+  readonly set?: ScopeSet
+  /** The attributes of the wrapper besides its class: the name of a nested provider that stays on one. */
+  readonly attributes?: Readonly<Record<string, string>>
   /** The theme class of the given theme: the class, and the `href` of its rule when the provider is nested. */
   readonly classId: string
   /** The `href` of the root rule, when it is the outermost provider. */
@@ -215,14 +229,7 @@ export interface ProviderScopeProps {
 
 /** The declarations of the variables of `values`, `--name:value;` for each: the text that the engine's `readThemeText` gives. */
 export function declareValues(prefix: string, values: object, tokens: SentTokens): string {
-  const { themeModes, ...options } = tokens
-  // A theme reads the `$modes` of the base theme with its own: the same ones the server read.
-  const read =
-    themeModes === undefined
-      ? values
-      : { ...values, $modes: { ...themeModes, ...readThemeModes(values) } }
-  const declared = createTokens(read, { ...options, prefix }).declare(read)
-  return toDeclarationText(Object.entries(declared))
+  return toDeclarationText(Object.entries(declareRecord(prefix, values, tokens)))
 }
 
 /** The declarations of the given theme, and its color-scheme. */
@@ -279,7 +286,10 @@ export function keepRootRule(prefix: string, rootId: string, rule: string, page:
     (element.dataset.href ?? element.dataset.umber)?.split(' ').includes(rootId)
   )
   if (own === undefined) return
-  const pattern = new RegExp(String.raw`^(@layer ${prefix}-theme\s*\{\s*)?:where\(:root\)`)
+  // The rule of a root theme, or of a theme set: its first block is on `:where(:root)`, on the root or a host with the attribute, or the media rule of the system's choice.
+  const pattern = new RegExp(
+    String.raw`^(@layer ${prefix}-theme\s*\{\s*)?(:where\(:root\)|:root\[data-|:host\(\[data-|@media \(prefers-color-scheme: dark\)\s*\{\s*:where\(:root:not\(\[data-)`
+  )
   for (const element of elements) {
     const { sheet } = element
     // An element that a content security policy refused has no sheet: it holds no rule to keep or remove.
@@ -330,12 +340,20 @@ export function ProviderScope({
   // for a root rule: where nothing is above it (beside the outermost one), it renders its wrapper too.
   const isNested =
     theme !== undefined && (above !== undefined || (!theme.isWhole && theme.base === undefined))
+  const set = theme?.set
+  // Every build throws for a set that cannot be one: the server checked all but this, which only the tree tells.
+  if (set?.settings.mode !== undefined && !isNested) {
+    throw new TypeError(
+      'ThemeProvider: mode is for a nested provider: the outermost one follows the page.'
+    )
+  }
   // The wrapper stays the same object while its element and classes do, for the marks below.
   const as = theme?.as as string
   const className = theme?.className as string
+  const attributes = theme?.attributes
   const wrapper = React.useMemo(
-    (): ThemeScopeValue | undefined => (isNested ? { as, className } : undefined),
-    [isNested, as, className]
+    (): ThemeScopeValue | undefined => (isNested ? { as, className, attributes } : undefined),
+    [isNested, as, className, attributes]
   )
   // With isRoot the theme is the class on an ancestor, as for a provider of the client build with isRoot:
   // it passes on the wrapper above.
@@ -354,23 +372,54 @@ export function ProviderScope({
   const base = holder?.givenTheme as object | undefined
   const context = React.use(contexts.ThemeContext) as object | undefined
   const outer = completeTheme(context, holder, prefix) ?? base
+  const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
   const tokens = holder?.tokenOptions
-  // With no base theme under it (no style of the client build of the prefix is loaded yet, and none of
-  // the providers above had one), the theme is a copy of its own, marked for the styles that read it.
-  const merged = React.useMemo(() => {
-    if (outer !== undefined && !unbased.has(outer)) {
-      return mergeCrossed(outer, given, { prefix, tokens, isBase: outer === base })
-    }
-    const theme = { ...mergeTheme(outer, given) }
-    unbased.add(theme)
-    return theme
-  }, [outer, given, prefix, tokens, base])
+  // `values` read over `over`: with no base theme under it (no style of the client build of the prefix
+  // is loaded yet, and none of the providers above had one), the theme is a copy of its own, marked for
+  // the styles that read it.
+  const mergeOver = React.useCallback(
+    (over: object | undefined, values: object) => {
+      if (over !== undefined && !unbased.has(over)) {
+        return mergeCrossed(over, values, { prefix, tokens, isBase: over === base })
+      }
+      const copy = { ...mergeTheme(over, values) }
+      unbased.add(copy)
+      return copy
+    },
+    [prefix, tokens, base]
+  )
+  // A provider that stays on a name starts from the theme that name has above, so that it never mixes with the page.
+  const mode = set?.settings.mode
+  const over = (mode === undefined ? undefined : outerSet?.themes[mode]) ?? outer
+  const merged = React.useMemo(() => mergeOver(over, given), [mergeOver, over, given])
+  // The whole theme of each name, for the set that this provider gives below it.
+  const mergedByName = React.useMemo((): Record<string, object> | undefined => {
+    if (set === undefined) return undefined
+    return Object.fromEntries(
+      set.settings.names.map((name) => [
+        name,
+        mergeOver(outerSet?.themes[name] ?? outer, set.plains[name]),
+      ])
+    )
+  }, [set, mergeOver, outerSet, outer])
+  const setValue = React.useMemo(
+    (): ThemeSet<object> | undefined =>
+      set && mergedByName && { ...set.settings, themes: mergedByName },
+    [set, mergedByName]
+  )
   const styles = React.useMemo(() => {
     if (theme === undefined) return { list: [] as readonly StyleText[], rule: undefined }
+    if (set !== undefined) {
+      if (isNested) {
+        return { list: createNestedSetStyles(prefix, theme, set, merged), rule: undefined }
+      }
+      const root = createRootSetStyle(prefix, theme, set)
+      return { list: [root.style], rule: root.rule }
+    }
     if (isNested) return { list: createNestedStyles(prefix, given, theme), rule: undefined }
     const root = createRootStyle(prefix, given, theme)
     return { list: root === undefined ? [] : [root.style], rule: root?.rule }
-  }, [prefix, given, theme, isNested])
+  }, [prefix, given, theme, set, isNested, merged])
   const rootRule = styles.rule
   const rootId = theme?.rootId
   React.useLayoutEffect(() => {
@@ -383,7 +432,11 @@ export function ProviderScope({
     React.createElement(
       contexts.ThemeContext.Provider,
       { value: merged },
-      React.createElement(contexts.ViewContext.Provider, { value: undefined }, children)
+      React.createElement(
+        contexts.SetContext.Provider,
+        { value: setValue ?? outerSet },
+        React.createElement(contexts.ViewContext.Provider, { value: undefined }, children)
+      )
     )
   )
   return React.createElement(
@@ -405,6 +458,10 @@ export function ProviderScope({
         ),
     wrapper === undefined
       ? content
-      : React.createElement(wrapper.as, { className: wrapper.className }, content)
+      : React.createElement(
+          wrapper.as,
+          { ...wrapper.attributes, className: wrapper.className },
+          content
+        )
   )
 }
