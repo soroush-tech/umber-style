@@ -75,7 +75,7 @@ keeps the one above), for `when(name)`; the resolved styles of `../styled/styled
 With `themes` the provider shows one name and no attribute exists. The name is, in order: its `theme` prop (a
 name, which controls it); the name its switch holds (`useSwitchName`: the page's switch for the outermost
 provider, its own for one with a `switchKey`); for a follower (no switch), the name of the provider above if it
-has it; else its default (for `'system'` the name that the platform's color scheme picks, read at each render,
+has it; else its default (a follower given none takes the one of the provider above, `inheritedDefault` of `readThemeSet`; for `'system'` the name that the platform's color scheme picks, read at each render,
 so it follows the platform only while nothing is chosen). The theme of that name is merged over the theme above
 (over that name's theme above, for a provider with a switch, so it never mixes with the page) and the condition's
 color scheme is that name's. `SetContext` holds the set and the name shown; it is internal, and a follower

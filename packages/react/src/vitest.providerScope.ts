@@ -4,6 +4,7 @@
 // of the real module, in a full render (every provider above is in the tree).
 import { NonceStyles } from './server/NonceStyles'
 import type * as Scope from './theme/ProviderScope'
+import { resolveScopeSet } from './theme/resolveScopeSet'
 import type { ResolvedElement, ResolvedNode } from './vitest.resolveTree'
 
 const { createNestedSetStyles, createNestedStyles, createRootSetStyle, createRootStyle } =
@@ -16,16 +17,30 @@ const isScope = (node: ResolvedElement) =>
 /** The style elements, the wrapper and the children that each `ProviderScope` in `nodes` renders, with `above` the prefixes of the providers above. */
 export function playScopes(
   nodes: readonly ResolvedNode[],
-  above: ReadonlySet<string> = new Set()
+  above: ReadonlySet<string> = new Set(),
+  inheritedDefault?: string
 ): ResolvedNode[] {
   return nodes.flatMap((node): ResolvedNode[] => {
     if (typeof node === 'string') return [node]
-    if (!isScope(node)) return [{ ...node, children: playScopes(node.children, above) }]
-    const { prefix, given, theme } = node.props as unknown as Scope.ProviderScopeProps
-    const children = playScopes(node.children, new Set([...above, prefix]))
-    if (theme === undefined) return children
-    const isNested = above.has(prefix) || (!theme.isWhole && theme.base === undefined)
-    const { set } = theme
+    if (!isScope(node)) {
+      return [{ ...node, children: playScopes(node.children, above, inheritedDefault) }]
+    }
+    const props = node.props as unknown as Scope.ProviderScopeProps
+    const { prefix } = props
+    if (props.theme === undefined) {
+      return playScopes(node.children, new Set([...above, prefix]), inheritedDefault)
+    }
+    const isNested = above.has(prefix) || (!props.theme.isWhole && props.theme.base === undefined)
+    // A follower with no default of its own takes the one of the set above.
+    const resolved = resolveScopeSet(props.theme, isNested ? inheritedDefault : undefined)
+    const theme = resolved?.theme ?? props.theme
+    const given = resolved?.given ?? props.given
+    const set = resolved?.set
+    const children = playScopes(
+      node.children,
+      new Set([...above, prefix]),
+      set?.settings.defaultTheme ?? inheritedDefault
+    )
     const root = set ? undefined : createRootStyle(prefix, given, theme)
     // The whole theme of each name of a nested switch is not known here: what it was given stands for it.
     const styles = set

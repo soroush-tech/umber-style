@@ -48,6 +48,20 @@ export interface ThemeSetContext {
   readonly isOutermost: boolean
   /** Whether a provider must have `theme` or `themes`: where the type system does not say. */
   readonly isRequired?: boolean
+  /**
+   * The default of the switch above: the page's, or the nearest provider with a `switchKey`'s. A nested provider
+   * that follows it and was given no `defaultTheme` takes it. Ignored for the outermost provider.
+   */
+  readonly inheritedDefault?: string
+}
+
+/**
+ * The settings of a set before its default is known: a follower given no `defaultTheme` has `undefined`, which
+ * `completeThemeSet` fills from the switch above. What a provider that cannot see the tree (the server
+ * components build) reads.
+ */
+export type ThemeSetDraft = Omit<ThemeSetSettings, 'defaultTheme'> & {
+  readonly defaultTheme: string | undefined
 }
 
 /** The color scheme that a name has when `colorSchemes` says nothing: `light` and `dark`, and the names `system` picks for them. */
@@ -88,18 +102,33 @@ function checkName(value: string, what: string): void {
   if (value === SYSTEM_THEME) fail(`"${SYSTEM_THEME}" is the keyword of defaultTheme, not a name.`)
 }
 
+/** Checks that `defaultTheme` is a name of `names`, or `'system'` with both names of `system` among them. */
+function checkDefault(
+  defaultTheme: string,
+  names: readonly string[],
+  system: ThemeSetSettings['system']
+): void {
+  const isSystem = defaultTheme === SYSTEM_THEME
+  if (!isSystem && !names.includes(defaultTheme)) {
+    fail('defaultTheme must be one of the names of themes, or "system".')
+  }
+  if (isSystem && !(names.includes(system.light) && names.includes(system.dark))) {
+    fail(
+      'defaultTheme "system" needs both names of system ("light" and "dark" by default) in themes.'
+    )
+  }
+}
+
 /**
- * Reads the props of a provider: undefined for one that has no `themes` (it behaves as it always did),
- * else the settings of its set. Throws a `TypeError` in every build for what cannot be a set: a `theme` that
- * is a theme object (a string `theme` is the name to show) or one that is no name of `themes`, `isRoot` or
- * `colorScheme` next to `themes`, a name that is not letters, digits, underscores and hyphens (or is `system`),
- * a `defaultTheme` that is not a name of `themes`, `defaultTheme: 'system'` when `themes` lacks a name `system`
- * picks, a `switchKey` that is not a non-empty string or is on the outermost provider, a bad `attribute`.
+ * Reads the props of a provider like `readThemeSet`, but leaves the default open for a follower: undefined for one
+ * that has no `themes`, else the draft of its set, whose `defaultTheme` is undefined when a nested provider with no
+ * `switchKey` was given none. Throws the same `TypeError`s, and one for a missing `defaultTheme` where it cannot be
+ * inherited: on the outermost provider and on one with a `switchKey`.
  */
-export function readThemeSet(
+export function readThemeSetDraft(
   props: ThemeSetProps,
   { isOutermost, isRequired = false }: ThemeSetContext
-): ThemeSetSettings | undefined {
+): ThemeSetDraft | undefined {
   const { themes, defaultTheme, switchKey, colorSchemes } = props
   if (themes === undefined) {
     if (isRequired && props.theme === undefined) fail('pass theme or themes.')
@@ -110,13 +139,10 @@ export function readThemeSet(
   if (names.length === 0) fail('themes must have at least one theme.')
   for (const name of names) checkName(name, 'the name')
   const system = props.system ?? { light: 'light', dark: 'dark' }
-  const isSystem = defaultTheme === SYSTEM_THEME
-  if (defaultTheme === undefined || (!isSystem && !names.includes(defaultTheme))) {
-    fail('defaultTheme must be one of the names of themes, or "system".')
-  }
-  if (isSystem && !(names.includes(system.light) && names.includes(system.dark))) {
+  if (defaultTheme !== undefined) checkDefault(defaultTheme, names, system)
+  else if (isOutermost || switchKey !== undefined) {
     fail(
-      'defaultTheme "system" needs both names of system ("light" and "dark" by default) in themes.'
+      'defaultTheme is required on the outermost provider and on one with a switchKey: only a nested provider that follows the switch above can take its default.'
     )
   }
   if (typeof props.theme === 'string' && !names.includes(props.theme)) {
@@ -155,6 +181,43 @@ export function readThemeSet(
     switchKey,
     hasColorSchemes: colorSchemes !== undefined,
   }
+}
+
+/**
+ * The settings of `draft`: its own default as given (a follower may have one of its own: it may hold only some
+ * names of the page, so the page's default need not be one of them), else `inheritedDefault`, the default of
+ * the switch above, which must be a name of this set too (or `'system'` with its names). Throws a `TypeError`
+ * where there is none to take.
+ */
+export function completeThemeSet(
+  draft: ThemeSetDraft,
+  inheritedDefault: string | undefined
+): ThemeSetSettings {
+  const { defaultTheme = inheritedDefault } = draft
+  if (defaultTheme === undefined) {
+    fail('defaultTheme is required here: no provider with themes is above to take the default of.')
+  }
+  if (draft.defaultTheme === undefined) checkDefault(defaultTheme, draft.names, draft.system)
+  return { ...draft, defaultTheme }
+}
+
+/**
+ * Reads the props of a provider: undefined for one that has no `themes` (it behaves as it always did),
+ * else the settings of its set. Throws a `TypeError` in every build for what cannot be a set: a `theme` that
+ * is a theme object (a string `theme` is the name to show) or one that is no name of `themes`, `isRoot` or
+ * `colorScheme` next to `themes`, a name that is not letters, digits, underscores and hyphens (or is `system`),
+ * a `defaultTheme` that is not a name of `themes` or is missing on the outermost provider or one with a
+ * `switchKey` (a follower takes `inheritedDefault`, which must be a name too), `defaultTheme: 'system'` when
+ * `themes` lacks a name `system` picks, a `switchKey` that is not a non-empty string or is on the outermost
+ * provider, a bad `attribute`.
+ */
+export function readThemeSet(
+  props: ThemeSetProps,
+  context: ThemeSetContext
+): ThemeSetSettings | undefined {
+  const draft = readThemeSetDraft(props, context)
+  if (draft === undefined) return undefined
+  return completeThemeSet(draft, context.isOutermost ? undefined : context.inheritedDefault)
 }
 
 /** The name that a set shows when the page has no attribute: `defaultTheme`, or for `'system'` the name of the light choice. */

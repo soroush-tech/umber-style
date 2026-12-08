@@ -253,8 +253,8 @@ export interface ThemeProviderProps<T> {
 export interface ThemeSetProviderProps<T, N extends string = string> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   readonly themes: { readonly [K in N]: K extends 'system' ? never : ThemeInput<T> }
-  /** The name shown, or `'system'` to follow the platform's color scheme. */
-  readonly defaultTheme: NoInfer<N> | 'system'
+  /** The name shown, or `'system'` to follow the platform's color scheme. Required on the outermost provider and on one with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
+  readonly defaultTheme?: NoInfer<N> | 'system'
   /** The name to show, which controls the provider: it ignores the switch. */
   readonly theme?: NoInfer<N>
   /** A nested provider only: a key, unique in the app, that makes it a switch of its own; `useSwitchTheme(switchKey)` finds it. */

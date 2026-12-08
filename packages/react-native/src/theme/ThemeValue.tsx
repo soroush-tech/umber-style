@@ -102,7 +102,11 @@ export function createThemeValue<T extends object>(
       above === undefined ? holder.baseTheme : (themeByNative.get(above) ?? (above as T))
     const outerScheme = useContext(ConditionContext)?.colorScheme
     // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined.
-    const read = readThemeSet(props, { isOutermost: above === undefined })
+    // A follower given no `defaultTheme` takes the default of the set above.
+    const read = readThemeSet(props, {
+      isOutermost: above === undefined,
+      inheritedDefault: outerSet?.defaultTheme,
+    })
     const readKey = read && JSON.stringify(read)
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
     // The name shown: a provider that stays on one, else the one above (a nested set), else the default.

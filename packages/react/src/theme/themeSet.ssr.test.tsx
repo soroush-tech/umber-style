@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The app: an outermost provider with a set, and a nested one that follows the page. */
+/** The app: an outermost provider with a set, and a nested one that follows the page and takes its default. */
 function createApp(hasServerStyleElements: boolean) {
   const style = createStyle(light, { prefix: 'rs', hasServerStyleElements })
   const Box = style.styled('div', { name: 'Box' })(({ theme: view }) => ({
@@ -27,7 +27,7 @@ function createApp(hasServerStyleElements: boolean) {
   const App = () => (
     <style.ThemeProvider themes={{ light, dark }} defaultTheme="light">
       <Box data-testid="outer">outer</Box>
-      <style.ThemeProvider themes={{ light: brand, dark: brand }} defaultTheme="light">
+      <style.ThemeProvider themes={{ light: brand, dark: brand }}>
         <Box data-testid="inner">inner</Box>
       </style.ThemeProvider>
     </style.ThemeProvider>

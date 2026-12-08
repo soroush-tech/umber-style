@@ -25,7 +25,11 @@ flowchart TD
   clash -->|yes| fail["TypeError that says what to use"]
   clash -->|no| names{"names fit, none is system, default and theme are names, system has both names, switchKey is a string and nested?"}
   names -->|no| fail
-  names -->|yes| settings["ThemeSetSettings: names, default, attribute, storageKey, system, colorSchemes, switchKey"]
+  names -->|yes| def{"defaultTheme given?"}
+  def -->|no, outermost or switchKey| fail
+  def -->|no, a follower| inherit["completeThemeSet: take the default of the switch above, checked against its own names"]
+  def -->|yes| settings
+  inherit --> settings["ThemeSetSettings: names, default, attribute, storageKey, system, colorSchemes, switchKey"]
   settings --> where{"outermost?"}
   where -->|yes| root["createRootSetBlocks: :where(:root) default, a block per name, a media block for system"]
   where -->|no| kind{"switchKey?"}
@@ -48,6 +52,16 @@ flowchart TD
   set give the same id.
 
 ## Decisions
+
+- `defaultTheme` is optional on a nested provider with no `switchKey`: it follows the nearest switch, so it takes
+  that switch's default (`inheritedDefault`: the page's, or the nearest `switchKey` provider's, `'system'`
+  included) and its blocks are those of a provider given that default. It stays required on the outermost provider
+  and on one with a `switchKey`, which hold a switch of their own. The inherited name is checked against the
+  follower's own names like a given one, so a follower that holds only some names of the page gives its own
+  default. A given default is taken as given and is not compared with the switch's: a follower with a subset of
+  names legitimately differs, so a warning would be noise. `readThemeSetDraft` and `completeThemeSet` are
+  `readThemeSet` in two steps, for the server components build, which cannot see the provider above: it reads the
+  draft (default open) and the browser part completes it in the tree.
 
 - A following nested provider declares a color scheme only when `colorSchemes` was given (`hasColorSchemes`):
   the page declares its own, and a rule for each nested provider would repeat it. One with a switch always does.

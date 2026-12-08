@@ -14,7 +14,7 @@ Give the provider `themes` instead of `theme`: one theme for each name, and the 
 </ThemeProvider>
 ```
 
-The names are letters, digits, underscores and hyphens, and none is `system`. `defaultTheme` is one of them, or `'system'`, which follows the system's colour scheme. Every theme is merged over the theme above, as `theme` is, and a function theme receives the theme above. The other props are all optional:
+The names are letters, digits, underscores and hyphens, and none is `system`. `defaultTheme` is one of them, or `'system'`, which follows the system's colour scheme; it is required on the outermost provider and on a provider with a `switchKey`, and a nested provider that follows the page may leave it out (below). Every theme is merged over the theme above, as `theme` is, and a function theme receives the theme above. The other props are all optional:
 
 | Prop           | What it does                                                                                                                                                               |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,13 +25,15 @@ The names are letters, digits, underscores and hyphens, and none is `system`. `d
 | `theme`        | The name to show: it controls the provider, which then ignores its switch (below). One of the names.                                                                       |
 | `switchKey`    | For a nested provider: a key, unique in the app, that gives the provider a switch of its own (below).                                                                      |
 
-`isRoot` and `colorScheme` cannot go with `themes`, and `theme` can only be the name to show, not a theme object: that is a `TypeError` in every build, with a message that says what to use (`colorSchemes` for `colorScheme`, `themes` for a theme object). So is a `defaultTheme` or `theme` that is not a name of `themes`, a name that does not fit, `system` as a name, `'system'` when `themes` lacks a name `system` picks, a `switchKey` that is empty, and a `switchKey` on the outermost provider. A provider given `theme` (an object) alone is as it was: the same ids, the same rules and elements.
+A nested provider with no `switchKey` follows the nearest switch, so it has no default of its own to give: with no `defaultTheme` it takes that switch's default, which is the page's (the outermost provider's) or, inside an area with a `switchKey`, that area's, `'system'` included. Its CSS for a page with no attribute is then the same as if it had been given that default. The inherited name must be one of its own `themes` too (or `'system'` with both names `system` picks): a follower that holds only some names of the page gives its own `defaultTheme`, which is taken as given and need not be the switch's. With no provider with `themes` above to take it from, the outermost provider and a provider with a `switchKey` have to give `defaultTheme`: leaving it out there is a `TypeError`.
+
+`isRoot` and `colorScheme` cannot go with `themes`, and `theme` can only be the name to show, not a theme object: that is a `TypeError` in every build, with a message that says what to use (`colorSchemes` for `colorScheme`, `themes` for a theme object). So is a `defaultTheme` or `theme` that is not a name of `themes`, a name that does not fit, `system` as a name, `'system'` when `themes` lacks a name `system` picks, a `switchKey` that is empty, a `switchKey` on the outermost provider, and a missing `defaultTheme` where it cannot be inherited. A provider given `theme` (an object) alone is as it was: the same ids, the same rules and elements.
 
 There are four things a person asks of several themes, and one switch is enough for the first three:
 
 1. **Several themes, one switch.** The outermost provider has `themes`; the page switches by the attribute on `<html>`.
-2. **An area in opposite colours.** A nested provider swaps the names: `themes={{ light: dark, dark: light }}`. It follows the switch of the page, so it is the dark theme while the page is light. An area that is always dark is `themes={{ light: dark, dark: dark }}`.
-3. **An area with its own colours for each theme.** A nested provider with its own `themes`, again following the page.
+2. **An area in opposite colours.** A nested provider swaps the names: `themes={{ light: dark, dark: light }}`, with no `defaultTheme`. It follows the switch of the page, so it is the dark theme while the page is light. An area that is always dark is `themes={{ light: dark, dark: dark }}`.
+3. **An area with its own colours for each theme.** A nested provider with its own `themes` and no `defaultTheme`, again following the page.
 4. **An area with its own switch.** A nested provider with a `switchKey`: only this one has a switch of its own.
 
 ### The outermost provider
@@ -98,8 +100,8 @@ A nested provider given `themes` and no `switchKey` has a wrapper with no attrib
 @scope ([data-theme="dark"]) to ([data-theme]){.umber-theme-x:not([data-theme]){--umber-palette-text:#ff8888;}}
 ```
 
-- The first rule is the provider's default theme. The others are one for each other name, inside `@scope` from the nearest element with that attribute down to the next element that has one, so a provider inside a fixed one follows that one, not the page.
-- For `'system'` the dark choice is in `@media (prefers-color-scheme: dark)` inside a scope of the root with no attribute. A nested provider that has `defaultTheme: 'system'` writes that block whether or not the page's own default is `'system'`: it is a rule for a page with no attribute, which the script never leaves.
+- The first rule is the provider's default theme: its `defaultTheme`, or the default of the switch above when it was given none. The others are one for each other name, inside `@scope` from the nearest element with that attribute down to the next element that has one, so a provider inside a fixed one follows that one, not the page.
+- For `'system'` the dark choice is in `@media (prefers-color-scheme: dark)` inside a scope of the root with no attribute. A nested provider that has `defaultTheme: 'system'` (given, or inherited from a page or area whose default is `'system'`) writes that block whether or not the page's own default is `'system'`: it is a rule for a page with no attribute, which the script never leaves.
 - A name that the provider has no theme for shows its default theme. A colour scheme is declared only when `colorSchemes` is given: the page declares its own.
 - The class sits in the `theme` layer and is pruned like a theme class. Its function themes receive the theme of the provider above for the default name. The merged class for portal content (see [Themes](themes.md)) is the provider's own: the themes of nested providers above it are not merged into it.
 

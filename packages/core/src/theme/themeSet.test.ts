@@ -8,7 +8,9 @@ import {
   readKnownName,
   readShownName,
   readSwitchAttribute,
+  completeThemeSet,
   readThemeSet,
+  readThemeSetDraft,
   type ThemeSetProps,
 } from './themeSet'
 
@@ -91,7 +93,7 @@ describe('readThemeSet', () => {
     [{ themes: { 'a b': {} } }, /letters, digits/],
     [{ themes: { system: {}, light: {} } }, /keyword of defaultTheme/],
     [{ defaultTheme: 'nope' }, /defaultTheme must be one of/],
-    [{ defaultTheme: undefined }, /defaultTheme must be one of/],
+    [{ defaultTheme: undefined }, /defaultTheme is required on the outermost provider/],
     [{ defaultTheme: 'system', themes: { light: {} } }, /needs both names of system/],
     [{ attribute: 'theme' }, /attribute must be/],
   ])('throws a TypeError for %j', (props, message) => {
@@ -104,6 +106,50 @@ describe('readThemeSet', () => {
     expect(() => read({ switchKey: '' }, false)).toThrow(/switchKey must be a non-empty string/)
     expect(() => read({ switchKey: 3 as unknown as string }, false)).toThrow(/non-empty string/)
     expect(() => readThemeSet({ themes, defaultTheme: 'system' }, nested)).not.toThrow()
+  })
+})
+
+describe('the default of a follower', () => {
+  const follow = (props: ThemeSetProps, inheritedDefault?: string) =>
+    readThemeSet({ themes, ...props }, { isOutermost: false, inheritedDefault })
+
+  it('takes the default of the switch above when it was given none', () => {
+    expect(follow({}, 'dark')?.defaultTheme).toBe('dark')
+    expect(follow({}, 'system')?.defaultTheme).toBe('system')
+  })
+
+  it('keeps a default it was given (even when it is not the switch above), and ignores the inherited one on the outermost provider', () => {
+    expect(follow({ defaultTheme: 'light' }, 'light')?.defaultTheme).toBe('light')
+    expect(follow({ defaultTheme: 'contrast' }, 'light')?.defaultTheme).toBe('contrast')
+    expect(
+      readThemeSet(
+        { themes, defaultTheme: 'dark' },
+        { isOutermost: true, inheritedDefault: 'light' }
+      )?.defaultTheme
+    ).toBe('dark')
+  })
+
+  it('throws where there is no default to take: the outermost provider, a switchKey, nothing above', () => {
+    expect(() => read({ defaultTheme: undefined })).toThrow(
+      /defaultTheme is required on the outermost/
+    )
+    expect(() =>
+      readThemeSet({ themes }, { isOutermost: true, inheritedDefault: 'light' })
+    ).toThrow(/defaultTheme is required on the outermost/)
+    expect(() => follow({ switchKey: 'panel' }, 'light')).toThrow(/with a switchKey/)
+    expect(() => follow({})).toThrow(/no provider with themes is above/)
+  })
+
+  it('checks the inherited default against its own names', () => {
+    expect(() => follow({}, 'sepia')).toThrow(/defaultTheme must be one of/)
+    expect(() => follow({ themes: { light: {} } }, 'system')).toThrow(/needs both names of system/)
+  })
+
+  it('leaves the default of a follower open in a draft, to complete where the tree is known', () => {
+    const draft = readThemeSetDraft({ themes }, { isOutermost: false })
+    expect(draft?.defaultTheme).toBeUndefined()
+    expect(completeThemeSet(draft as NonNullable<typeof draft>, 'dark').defaultTheme).toBe('dark')
+    expect(readThemeSetDraft({ theme: {} }, nested)).toBeUndefined()
   })
 })
 

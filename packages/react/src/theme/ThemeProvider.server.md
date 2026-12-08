@@ -73,7 +73,10 @@ request and a partial theme, the base theme as plain data (`readBase`, one objec
 A provider with `themes` describes its set (`describeSet`): ids named by the settings and the plain themes, the
 attribute of the default name for a nested provider that has a `switchKey` (the browser part follows the switch),
 and the `theme` prop that is a name, handed to `ProviderScope` as `controlled`. Whether `switchKey` is on the
-outermost provider only the tree tells, so `ProviderScope` throws for it. The first provider of a request is taken
+outermost provider only the tree tells, so `ProviderScope` throws for it. Likewise a follower given no `defaultTheme` takes
+the default of the set above, which only the tree shows: the provider reads a draft (`readThemeSetDraft`, the
+default open), sends every name's plain theme, and registers no set for it; `ProviderScope` completes it. One with a
+`switchKey` or no draft default on the outermost provider is a `TypeError` there. The first provider of a request is taken
 for the page's and registers its set with the engine (`engine.registerThemeSet`), which the conditions that the
 server build compiles read; the cache of a server is shared by the requests, so the set stays as the last
 request left it (the provider of every request registers it again before its subtree).

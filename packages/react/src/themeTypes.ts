@@ -75,8 +75,13 @@ export interface ThemeProviderProps<T> {
 export interface ThemeSetProviderProps<T, N extends string = string> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   readonly themes: { readonly [K in N]: K extends 'system' ? never : ProviderThemeInput<T> }
-  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. */
-  readonly defaultTheme: NoInfer<N> | 'system'
+  /**
+   * The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme.
+   * Required on the outermost provider and on one with a `switchKey` (a `TypeError` at run time without it). A
+   * nested provider that follows the switch above may leave it out: it takes that switch's default, the page's
+   * or the nearest `switchKey` provider's, `'system'` included.
+   */
+  readonly defaultTheme?: NoInfer<N> | 'system'
   /**
    * The name to show, which controls the provider: it follows this prop, not the switch. Without it the
    * outermost provider is the switch of the page and a provider with a `switchKey` follows its own switch.

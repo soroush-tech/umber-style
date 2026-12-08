@@ -24,8 +24,13 @@ describe('the types of a ThemeProvider with themes', () => {
         storageKey="mine"
       />,
       <ThemeProvider theme={light} colorScheme="dark" isRoot />,
+      // A follower takes the default of the switch above: no defaultTheme. It is required on the outermost
+      // provider and on one with a switchKey, where leaving it out is a TypeError at run time.
+      <ThemeProvider themes={{ light, dark }}>
+        <ThemeProvider themes={{ light, dark }} />
+      </ThemeProvider>,
     ]
-    expect(elements).toHaveLength(4)
+    expect(elements).toHaveLength(5)
   })
 
   it('rejects a name that is not in themes, system as a name, and what cannot go with themes', () => {

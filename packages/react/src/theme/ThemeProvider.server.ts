@@ -7,16 +7,17 @@ import {
   type ThemeText,
 } from '@umber-style/core'
 import {
+  completeThemeSet,
   createThemeClassName,
   createThemeId,
   hashString,
   readDefaultName,
   readSwitchAttribute,
   readThemeModes,
-  readThemeSet,
+  readThemeSetDraft,
   resolveThemeInput,
+  type ThemeSetDraft,
   type ThemeSetProps,
-  type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import {
   isInlineMode,
@@ -60,7 +61,7 @@ function withThemeNonce(theme: ScopeTheme, nonce: string | undefined): ScopeThem
 
 /** `change` applied to what each name of `settings` was given in `themes`. */
 function mapNames<V, R>(
-  settings: ThemeSetSettings,
+  settings: ThemeSetDraft,
   themes: Readonly<Record<string, V>> | undefined,
   change: (value: V) => R
 ): Record<string, R> {
@@ -182,7 +183,7 @@ export function createThemeProvider<T extends object>(
    * A set that is not whole sends the base theme whether or not this is the first provider of the request.
    */
   const describeSet = (
-    settings: ThemeSetSettings,
+    settings: ThemeSetDraft,
     plains: Record<string, object>,
     givens: Record<string, DeepPartial<T>>,
     { className, as = 'div' }: WebThemeSetProviderProps<T>
@@ -198,9 +199,12 @@ export function createThemeProvider<T extends object>(
     const others = [engine.scopeClass(), className].filter(Boolean).join(' ')
     const key = JSON.stringify({ settings, plains, isWhole })
     const classId = `${prefix}-theme-${hashString(key)}`
-    // A provider with a switch renders the attribute of its default name; the browser part follows the switch.
+    // A provider with a switch renders the attribute of its default name (it has one: a switch cannot take it
+    // from above); the browser part follows the switch.
     const attribute =
-      settings.switchKey === undefined ? undefined : readSwitchAttribute(settings, undefined)
+      settings.switchKey === undefined
+        ? undefined
+        : readSwitchAttribute(completeThemeSet(settings, undefined), undefined)
     // Each property rule once, whichever names declare the variable.
     const properties = [...new Set(texts.flatMap((text) => text.properties.split(/(?=@property)/)))]
     const set: ScopeSet = { settings, plains }
@@ -248,13 +252,20 @@ export function createThemeProvider<T extends object>(
     props: WebThemeProviderProps<T> | WebThemeSetProviderProps<T, string>
   ): ReactElement | Promise<ReactElement> {
     // Every build throws for a set that cannot be one. Whether `switchKey` is on the outermost provider
-    // only the tree tells: `ProviderScope` checks it.
-    const settings = readThemeSet(props as ThemeSetProps, { isOutermost: false })
+    // only the tree tells: `ProviderScope` checks it. A follower given no `defaultTheme` is a draft here: the
+    // switch above is seen in the tree too, where `ProviderScope` takes its default.
+    const settings = readThemeSetDraft(props as ThemeSetProps, { isOutermost: false })
+    const resolved =
+      settings?.defaultTheme === undefined ? undefined : completeThemeSet(settings, undefined)
     const { theme, isRoot, children } = props as WebThemeProviderProps<T>
     const resolve = (input: unknown) =>
       resolveThemeInput(input as ThemeInput<T>, readBaseTheme(), engine.guardTheme)
     const givens = settings && mapNames(settings, (props as ThemeSetProps).themes, resolve)
-    const given = givens ? givens[readDefaultName(settings)] : resolve(theme)
+    // A draft has no default name yet: the first name stands in, and `ProviderScope` reads the default's theme
+    // from what it sends of each name.
+    const given = givens
+      ? givens[resolved === undefined ? settings.names[0] : readDefaultName(resolved)]
+      : resolve(theme)
     // The first provider of the request sends the stamp, and its theme gives the shape of the view of
     // function styles where the style has no base theme.
     const slot = readFirstSlot()
@@ -264,7 +275,7 @@ export function createThemeProvider<T extends object>(
       slot.current = given
     }
     // The first provider of a request is the page's: the conditions that this build compiles read its set.
-    if (settings !== undefined && isFirst) engine.registerThemeSet(settings)
+    if (resolved !== undefined && isFirst) engine.registerThemeSet(resolved)
     const stamped = isFirst ? [createStampElement(engine.cache)] : []
     const plain = readPlain(given)
     // A root provider renders no element: the app puts the class on an ancestor, and the rules it made are sent.

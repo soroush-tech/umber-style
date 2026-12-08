@@ -335,8 +335,8 @@ export interface ThemeProviderProps<T> {
 export interface ThemeSetProviderProps<T> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   themes: Record<string, ThemeInput<T>>
-  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. */
-  defaultTheme: string
+  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. Required on the outermost provider and on one with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
+  defaultTheme?: string
   /**
    * The name to show, which controls the provider: it follows this prop, not the switch. Without it the
    * outermost provider is the switch of the page and a provider with a `switchKey` follows its own switch.

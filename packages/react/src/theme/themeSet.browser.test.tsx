@@ -148,6 +148,24 @@ describe('nested providers with themes in a real browser', () => {
     expect(getComputedStyle(fixed).color).toBe(YELLOW)
   })
 
+  it('follows the emulated scheme of a system page with no defaultTheme of its own, before any attribute is set', async () => {
+    const { ThemeProvider, render, Text } = setup()
+    render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="system">
+        <ThemeProvider themes={{ light, dark: brandDark }}>
+          <Text>follow</Text>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const follow = document.querySelector('p') as HTMLElement
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+    expect(getComputedStyle(follow).color).toBe(RED)
+    await commands.emulateScheme('dark')
+    expect(getComputedStyle(follow).color).toBe(YELLOW)
+    document.documentElement.setAttribute('data-theme', 'light')
+    expect(getComputedStyle(follow).color).toBe(RED)
+  })
+
   it('has a panel that is the theme of its own name whatever the page shows, with its scheme', () => {
     const { ThemeProvider, render, Text } = setup()
     document.documentElement.setAttribute('data-theme', 'light')

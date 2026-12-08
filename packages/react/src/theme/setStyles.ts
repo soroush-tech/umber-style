@@ -6,7 +6,8 @@ import {
   readThemeModes,
 } from '@umber-style/core/internal'
 import type { StyleText } from '../server'
-import type { ScopeSet, ScopeTheme, SentTokens } from './ProviderScope'
+import type { ScopeTheme, SentTokens } from './ProviderScope'
+import type { ResolvedSet } from './resolveScopeSet'
 
 /** The declarations of the variables of `values`, by name: what the engine's `declare` gives. */
 export function declareRecord(
@@ -27,7 +28,7 @@ export function declareRecord(
 export function createRootSetStyle(
   prefix: string,
   theme: ScopeTheme,
-  set: ScopeSet
+  set: ResolvedSet
 ): { style: StyleText; rule: string | undefined } {
   const { base, layerOrder, rootId, tokens, properties } = theme
   const under = base === undefined ? {} : declareRecord(prefix, base.theme, tokens)
@@ -53,7 +54,7 @@ export function createRootSetStyle(
 export function createNestedSetStyles(
   prefix: string,
   theme: ScopeTheme,
-  set: ScopeSet,
+  set: ResolvedSet,
   whole: Readonly<Record<string, object>>,
   inherited: readonly object[]
 ): readonly StyleText[] {

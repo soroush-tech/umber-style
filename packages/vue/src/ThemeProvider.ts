@@ -138,6 +138,7 @@ export function createThemeProvider<T extends object>(
       const set = readThemeSet(props as unknown as ThemeSetProps, {
         isOutermost: scope === null && !props.isRoot,
         isRequired: true,
+        inheritedDefault: outerSet.value?.defaultTheme,
       })
       const defaultName = set && readDefaultName(set)
       const isOutermost = scope === null && !props.isRoot

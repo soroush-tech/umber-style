@@ -156,6 +156,90 @@ describe('a nested ThemeProvider with themes', () => {
   })
 })
 
+describe('a nested ThemeProvider with themes and no defaultTheme', () => {
+  const brand = { palette: { primary: '#ff0000' } }
+
+  /** The rule of the class of the wrapper that `root` renders first. */
+  const readRule = (root: HTMLElement, rules: readonly string[]) => {
+    const id = (root.firstElementChild as HTMLElement).className.split(' ')[0]
+    return rules.find((rule) => rule.includes(`.${id}:not([data-theme])`)) as string
+  }
+
+  it('takes the default of the page, and `system` with its media block', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const fixed = mount(() =>
+      h(ThemeProvider, { themes: { light, dark }, defaultTheme: 'dark' }, () =>
+        h(ThemeProvider, { themes: { light: brand, dark: brandDark } }, () => h(Box))
+      )
+    )
+    expect(readRule(fixed, sheet.rules)).toContain(
+      ':not([data-theme]){--vs-palette-primary:#ff8888;}'
+    )
+    expect(readRule(fixed, sheet.rules)).toContain(
+      '@scope ([data-theme="light"]) to ([data-theme])'
+    )
+    const system = mount(() =>
+      h(ThemeProvider, { themes: { light, dark }, defaultTheme: 'system' }, () =>
+        h(ThemeProvider, { themes: { light: brand, dark: brandDark } }, () => h(Box))
+      )
+    )
+    expect(readRule(system, sheet.rules)).toContain(
+      ':not([data-theme]){--vs-palette-primary:#ff0000;}'
+    )
+    expect(readRule(system, sheet.rules)).toContain('@media (prefers-color-scheme: dark)')
+  })
+
+  it('takes the default of the switch area it is in', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const root = mount(() =>
+      h(ThemeProvider, { themes: { light, dark }, defaultTheme: 'light' }, () =>
+        h(
+          ThemeProvider,
+          { themes: { light, dark }, defaultTheme: 'dark', switchKey: 'panel' },
+          () => h(ThemeProvider, { themes: { light: brand, dark: brandDark } }, () => h(Box))
+        )
+      )
+    )
+    const follower = root.querySelector('[data-theme] > div') as HTMLElement
+    const id = follower.className.split(' ')[0]
+    expect(sheet.rules.find((rule) => rule.includes(`.${id}:not([data-theme])`))).toContain(
+      ':not([data-theme]){--vs-palette-primary:#ff8888;}'
+    )
+  })
+
+  it('throws a TypeError for the outermost provider and for one with a switchKey', () => {
+    const { ThemeProvider } = setup()
+    const mountTree = (tree: () => unknown) => {
+      const app = createApp(tree as never)
+      app.config.warnHandler = () => undefined
+      return () => app.mount(document.createElement('div'))
+    }
+    expect(
+      mountTree(() => h(ThemeProvider, { themes: { light, dark } } as never, () => h('i')))
+    ).toThrow(/defaultTheme is required on the outermost provider/)
+    expect(
+      mountTree(() =>
+        h(ThemeProvider, { themes: { light, dark }, defaultTheme: 'light' }, () =>
+          h(ThemeProvider, { themes: { light, dark }, switchKey: 'panel' } as never, () => h('i'))
+        )
+      )
+    ).toThrow(/with a switchKey/)
+  })
+
+  it('throws for a follower under a provider with one theme', () => {
+    const { ThemeProvider } = setup()
+    const app = createApp(() =>
+      h(ThemeProvider, { theme: light }, () =>
+        h(ThemeProvider, { themes: { light, dark } } as never, () => h('i'))
+      )
+    )
+    app.config.warnHandler = () => undefined
+    expect(() => app.mount(document.createElement('div'))).toThrow(
+      /no provider with themes is above/
+    )
+  })
+})
+
 describe('a ThemeProvider given one theme', () => {
   it('works with no set above it, and below a set, which it passes on', () => {
     const { ThemeProvider, Box, set } = setup()

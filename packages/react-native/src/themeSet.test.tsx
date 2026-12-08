@@ -178,6 +178,66 @@ describe('the provider with themes on React Native', () => {
     expect(sets[1]).toBe(sets[0])
   })
 
+  it('takes the default of the page in a follower given none: fixed, and the platform choice for system', () => {
+    const { ThemeProvider, Box, colors } = setup()
+    render(
+      <ThemeProvider themes={{ light, dark, contrast }} defaultTheme="contrast">
+        <ThemeProvider themes={{ light, contrast: dark }}>
+          <Box />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    getScheme.mockReturnValue('dark')
+    render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="system">
+        <ThemeProvider themes={{ light: contrast, dark }}>
+          <Box />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(colors()).toEqual(['#8888ff', '#8888ff'])
+  })
+
+  it('takes the default of the switch area it is in, and passes it on', () => {
+    const { ThemeValueProvider, SetContext } = createThemeValue(
+      { baseTheme: light },
+      (theme: typeof light) => theme as never
+    )
+    const sets: { defaultTheme: string }[] = []
+    const Probe = () => {
+      sets.push(useContext(SetContext) as { defaultTheme: string })
+      return null
+    }
+    render(
+      <ThemeValueProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeValueProvider themes={{ light, dark }} defaultTheme="dark" switchKey="panel">
+          <ThemeValueProvider themes={{ light, dark }}>
+            <Probe />
+            <ThemeValueProvider themes={{ light, dark }}>
+              <Probe />
+            </ThemeValueProvider>
+          </ThemeValueProvider>
+        </ThemeValueProvider>
+      </ThemeValueProvider>
+    )
+    expect(sets.map((set) => set.defaultTheme)).toEqual(['dark', 'dark'])
+  })
+
+  it('throws a TypeError for a missing defaultTheme on the outermost provider and on a switchKey', () => {
+    const { ThemeProvider } = setup()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() => render(<ThemeProvider themes={{ light, dark }} />)).toThrow(
+      /defaultTheme is required on the outermost provider/
+    )
+    expect(() =>
+      render(
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+          <ThemeProvider themes={{ light, dark }} switchKey="panel" />
+        </ThemeProvider>
+      )
+    ).toThrow(/with a switchKey/)
+  })
+
   it.each([
     ['a theme object with themes', { theme: light }, /it is the name to show/],
     ['a theme that is no name', { theme: 'x' }, /theme "x" must be/],

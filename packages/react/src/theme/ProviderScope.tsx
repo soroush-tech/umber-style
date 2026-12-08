@@ -16,11 +16,13 @@ import {
   ROOT_SELECTOR,
   toDeclarationText,
   type ThemeScopeValue,
+  type ThemeSetDraft,
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
 import { keepRootRule } from './keepRootRule'
+import { resolveScopeSet } from './resolveScopeSet'
 import { createNestedSetStyles, createRootSetStyle, declareRecord } from './setStyles'
 import { useSwitchName } from './useSwitchName'
 
@@ -178,8 +180,8 @@ export interface ScopeBase {
 
 /** The theme set of a provider of the server build as plain data: its settings, and what each name was given. */
 export interface ScopeSet {
-  /** The settings that `readThemeSet` read, which the browser reads again for what it does not send. */
-  readonly settings: ThemeSetSettings
+  /** The settings that `readThemeSetDraft` read: a follower given no `defaultTheme` has none, the browser takes the set above's. */
+  readonly settings: ThemeSetDraft
   /** The theme each name was given (after a function theme was called), as plain data. */
   readonly plains: Readonly<Record<string, object>>
 }
@@ -227,7 +229,7 @@ export interface ScopeTheme {
 export interface ProviderScopeProps {
   /** The prefix of the engine's cache: the key of its mark, and of its contexts. */
   readonly prefix: string
-  /** The theme the provider was given (after a function theme was called), as plain data. */
+  /** The theme the provider was given (after a function theme was called), as plain data; with the default left open, the first name's. */
   readonly given: object
   /** The name that the `theme` prop of a provider with `themes` gave: it controls the provider, which ignores the switch. */
   readonly controlled?: string
@@ -302,7 +304,7 @@ export function createNestedStyles(
  */
 export function ProviderScope({
   prefix,
-  given,
+  given: sentGiven,
   controlled,
   theme,
   children,
@@ -314,15 +316,21 @@ export function ProviderScope({
   // for a root rule: where nothing is above it (beside the outermost one), it renders its wrapper too.
   const isNested =
     theme !== undefined && (above !== undefined || (!theme.isWhole && theme.base === undefined))
-  const set = theme?.set
-  // Every build throws for a set that cannot be one: the server checked all but this, which only the tree tells.
-  if (set?.settings.switchKey !== undefined && !isNested) {
+  // The server checked every error of a set but this one, which only the tree tells.
+  if (theme?.set?.settings.switchKey !== undefined && !isNested) {
     throw new TypeError(
       'ThemeProvider: switchKey is for a nested provider: the outermost one is the switch of the page, which useSwitchTheme() reaches with no key.'
     )
   }
-  // The switch this provider holds: the page's (the outermost one with themes), its own, or none.
+  const { contexts, holder } = readPrefixStyle(prefix)
+  const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
+  const inherit = isNested ? outerSet?.defaultTheme : undefined // what a follower with no default takes
+  const resolved = React.useMemo(() => theme && resolveScopeSet(theme, inherit), [theme, inherit])
+  const set = resolved?.set
   const settings = set?.settings
+  const own = resolved?.theme ?? theme
+  const given = resolved?.given ?? sentGiven
+  // The switch this provider holds: the page's (the outermost one with themes), its own, or none.
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
   const current = useSwitchName({
@@ -332,8 +340,8 @@ export function ProviderScope({
     element,
   })
   // The wrapper stays the same object while its element and classes do, for the marks below.
-  const as = theme?.as as string
-  const className = theme?.className as string
+  const as = own?.as as string
+  const className = own?.className as string
   // The attribute of a provider with a switch follows the name that the switch shows.
   const attribute =
     settings?.switchKey === undefined ? undefined : readSwitchAttribute(settings, current)
@@ -361,11 +369,9 @@ export function ProviderScope({
     () => addMark(marks, prefix, { scope, nested }),
     [marks, prefix, scope, nested]
   )
-  const { contexts, holder } = readPrefixStyle(prefix)
   const base = holder?.givenTheme as object | undefined
   const context = React.use(contexts.ThemeContext) as object | undefined
   const outer = completeTheme(context, holder, prefix) ?? base
-  const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
   const tokens = holder?.tokenOptions
   // The outermost provider with themes is the page's: the conditions that the styles of this prefix compile read its set.
   if (settings !== undefined && !isNested) holder?.registerThemeSet?.(settings)
@@ -416,7 +422,7 @@ export function ProviderScope({
         return {
           list: createNestedSetStyles(
             prefix,
-            theme,
+            own as ScopeTheme,
             set,
             mergedByName as Record<string, object>,
             inherited
@@ -430,7 +436,7 @@ export function ProviderScope({
     if (isNested) return { list: createNestedStyles(prefix, given, theme), rule: undefined }
     const root = createRootStyle(prefix, given, theme)
     return { list: root === undefined ? [] : [root.style], rule: root?.rule }
-  }, [prefix, given, theme, set, isNested, mergedByName, inherited])
+  }, [prefix, given, theme, own, set, isNested, mergedByName, inherited])
   const rootRule = styles.rule
   const rootId = theme?.rootId
   React.useLayoutEffect(() => {

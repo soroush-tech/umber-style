@@ -132,6 +132,95 @@ describe('the browser part of a provider with themes', () => {
     )
   })
 
+  it('renders a follower with no defaultTheme with the default of the page, in the rules it makes', () => {
+    const { request } = setup()
+    const { ThemeProvider } = request()
+    const container = mount(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+          <b />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    const id = wrapper.className.split(' ')[0]
+    const own = texts().find((text) => text.includes(`.${id}:not([data-theme])`)) as string
+    expect(own).toContain(`.${id}:not([data-theme]){--${p}-palette-primary:#ff8888;}`)
+    expect(own).toContain(`@scope ([data-theme="light"]) to ([data-theme])`)
+  })
+
+  it('writes the media block for a follower that takes system from the page', () => {
+    const { request } = setup()
+    const { ThemeProvider } = request()
+    const container = mount(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="system">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+          <b />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const id = (container.firstElementChild as HTMLElement).className.split(' ')[0]
+    const own = texts().find((text) => text.includes(`.${id}:not([data-theme])`)) as string
+    expect(own).toContain('@media (prefers-color-scheme: dark)')
+  })
+
+  it('names the class of a follower by the default it takes: the same props under another default are other rules', () => {
+    const { request } = setup()
+    const { ThemeProvider } = request()
+    const container = mount(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+          <b />
+        </ThemeProvider>
+        <ThemeProvider themes={{ light, dark }} defaultTheme="dark" switchKey="panel">
+          <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+            <b />
+          </ThemeProvider>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const [page, area] = [...container.querySelectorAll<HTMLElement>('div')].filter(
+      (element) => element.className.includes(`${p}-theme-`) && !element.hasAttribute('data-theme')
+    )
+    const ids = [page, area].map((element) => element.className.split(' ')[0])
+    expect(ids[0]).not.toBe(ids[1])
+    const rule = (id: string) =>
+      texts().find((text) => text.includes(`.${id}:not([data-theme])`)) as string
+    expect(rule(ids[0])).toContain(`:not([data-theme]){--${p}-palette-primary:#ff0000;}`)
+    expect(rule(ids[1])).toContain(`:not([data-theme]){--${p}-palette-primary:#ff8888;}`)
+  })
+
+  it('reads the theme of the default name, which the server did not know, for useTheme below', () => {
+    const { request, client } = setup()
+    const { ThemeProvider } = request()
+    const seen: unknown[] = []
+    const Probe = () => {
+      seen.push(client.useTheme())
+      return <i />
+    }
+    mount(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+          <Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(seen.at(-1)).toMatchObject({ palette: { primary: '#ff8888' } })
+  })
+
+  it('throws for a provider with no defaultTheme where no provider with themes is above', () => {
+    const { request } = setup()
+    const { ThemeProvider } = request()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() =>
+      mount(
+        <ThemeProvider themes={{ light, dark }}>
+          <i />
+        </ThemeProvider>
+      )
+    ).toThrow(/no provider with themes is above/)
+  })
+
   it('throws for a switchKey on the outermost provider', () => {
     const { request } = setup()
     const { ThemeProvider } = request()

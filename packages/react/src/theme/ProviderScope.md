@@ -155,7 +155,7 @@ both values and the fix (#81).
 
 With `theme.set` the browser part makes the style elements of the set from plain data (`setStyles.ts`), checks
 a `switchKey` on the outermost provider (the one error only the tree can tell), merges each name over the theme
-above, and gives `SetContext` the set. For the outermost provider with a set it also calls `holder.registerThemeSet`
+above, and gives `SetContext` the set. A set whose `defaultTheme` the server left open (a follower given none) is completed here with the default of `SetContext` above (`resolveScopeSet.ts`): the settings, the default's plain theme (the server sent the first name's as `given`), and a class id named by the default too, since the same props under another default are other rules and a `<style href>` is told by its id. With nothing above to take it from, it is a `TypeError`. For the outermost provider with a set it also calls `holder.registerThemeSet`
 (the engine of the client build, when there is one) in the render, so the conditions that the styles of the
 prefix compile below it read the attribute, the schemes and the default of the page. `keepRootRule` (in `keepRootRule.ts`) knows the first block of a set in every form.
 

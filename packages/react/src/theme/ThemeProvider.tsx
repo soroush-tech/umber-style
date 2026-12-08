@@ -126,8 +126,12 @@ export function createThemeProvider<T extends object>({
     const element = useRef<Element | null>(null)
     const isOutermost = above === undefined && !isRoot
     const isNested = above !== undefined && !isRoot
-    // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined.
-    const read = readThemeSet(props as ThemeSetProps, { isOutermost })
+    // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined. A
+    // follower given no `defaultTheme` takes the default of the set above (the page's, or a switch area's).
+    const read = readThemeSet(props as ThemeSetProps, {
+      isOutermost,
+      inheritedDefault: outerSet?.defaultTheme,
+    })
     // The same settings stay the same object while their text does, so that what depends on it is not made again.
     const readKey = read && JSON.stringify(read)
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps

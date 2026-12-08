@@ -111,6 +111,36 @@ describe('a server ThemeProvider with themes', () => {
     expect(propsOf(nested).theme?.className).not.toContain('ss-scheme')
   })
 
+  it('hands a follower with no defaultTheme to the browser part with the default open, and registers no set', async () => {
+    const engine = createEngine(theme, { prefix: 'ss' })
+    const { ThemeProvider } = bindEngine(engine, requestCache)
+    const register = vi.spyOn(engine, 'registerThemeSet')
+    const tree = await resolveTree(
+      <ThemeProvider themes={{ light, dark }}>
+        <b />
+      </ThemeProvider>
+    )
+    const { theme: described, given } = propsOf(findScopes(tree)[0])
+    expect(described?.set?.settings.defaultTheme).toBeUndefined()
+    expect(described?.set?.plains).toEqual({ light, dark })
+    // The first name stands in for the default's theme, which the browser reads from the plains.
+    expect(given).toEqual(light)
+    expect(register).not.toHaveBeenCalled()
+  })
+
+  it('throws for a provider with a switchKey and no defaultTheme', async () => {
+    const { ThemeProvider } = setup()
+    await expect(
+      resolveTree(
+        <ThemeProvider themes={{ light, dark }} switchKey="panel">
+          <b />
+        </ThemeProvider>
+      )
+    ).rejects.toThrow(
+      /defaultTheme is required on the outermost provider and on one with a switchKey/
+    )
+  })
+
   it('hands the name of its theme prop to the browser part, which it controls', async () => {
     const { ThemeProvider } = setup()
     const [scope, plain] = [

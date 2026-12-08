@@ -266,3 +266,130 @@ describe('a nested ThemeProvider with themes', () => {
     ).toThrow(/switchKey must be a non-empty string/)
   })
 })
+
+describe('a nested ThemeProvider with themes and no defaultTheme', () => {
+  const brand = { palette: { primary: '#ff0000' } }
+  const brandDark = { palette: { primary: '#ff8888' } }
+
+  /** The rule of the class of the first wrapper that the follower renders. */
+  function readRule(container: HTMLElement, rules: readonly string[]) {
+    const id = (container.firstElementChild as HTMLElement).className.split(' ')[0]
+    return rules.find((rule) => rule.includes(`.${id}:not([data-theme])`)) as string
+  }
+
+  it('takes the default of the page: the same class as with the default given', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const given = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }} defaultTheme="dark">
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const inherited = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const rule = readRule(inherited.container, sheet.rules)
+    expect(rule).toContain(':not([data-theme]){--ts-palette-primary:#ff8888;}')
+    expect(rule).toContain('@scope ([data-theme="light"]) to ([data-theme])')
+    expect((inherited.container.firstElementChild as HTMLElement).className).toBe(
+      (given.container.firstElementChild as HTMLElement).className
+    )
+    expect(inherited.container.querySelector('[data-theme]')).toBeNull()
+  })
+
+  it('takes system from the page: the dark choice is in a media block', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="system">
+        <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const rule = readRule(container, sheet.rules)
+    expect(rule).toContain(':not([data-theme]){--ts-palette-primary:#ff0000;}')
+    expect(rule).toContain(
+      '@media (prefers-color-scheme: dark){@scope (:root:not([data-theme])) to ([data-theme]){'
+    )
+  })
+
+  it('takes the default of the switch area it is in, not the page', () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ light, dark }} defaultTheme="dark" switchKey="panel">
+          <ThemeProvider themes={{ light: brand, dark: brandDark }}>
+            <Box>box</Box>
+          </ThemeProvider>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const follower = container.querySelector('[data-theme] > div') as HTMLElement
+    const id = follower.className.split(' ')[0]
+    expect(sheet.rules.find((rule) => rule.includes(`.${id}:not([data-theme])`))).toContain(
+      ':not([data-theme]){--ts-palette-primary:#ff8888;}'
+    )
+  })
+
+  it("keeps a default it was given, even when it is not the page's", () => {
+    const { ThemeProvider, Box, sheet } = setup()
+    const { container } = render(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark">
+          <Box>box</Box>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(readRule(container, sheet.rules)).toContain(
+      ':not([data-theme]){--ts-palette-primary:#ff8888;}'
+    )
+  })
+
+  it.each([
+    [
+      'the outermost provider',
+      (ThemeProvider: ReturnType<typeof setup>['ThemeProvider']) => (
+        <ThemeProvider themes={{ light, dark }}>x</ThemeProvider>
+      ),
+      /defaultTheme is required on the outermost provider and on one with a switchKey/,
+    ],
+    [
+      'a provider with a switchKey',
+      (ThemeProvider: ReturnType<typeof setup>['ThemeProvider']) => (
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+          <ThemeProvider themes={{ light, dark }} switchKey="panel">
+            x
+          </ThemeProvider>
+        </ThemeProvider>
+      ),
+      /defaultTheme is required on the outermost provider and on one with a switchKey/,
+    ],
+    [
+      'a follower under a provider with no themes',
+      (ThemeProvider: ReturnType<typeof setup>['ThemeProvider']) => (
+        <ThemeProvider theme={light}>
+          <ThemeProvider themes={{ light, dark }}>x</ThemeProvider>
+        </ThemeProvider>
+      ),
+      /no provider with themes is above/,
+    ],
+    [
+      'a follower whose names lack the default above',
+      (ThemeProvider: ReturnType<typeof setup>['ThemeProvider']) => (
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+          <ThemeProvider themes={{ dark: brandDark }}>x</ThemeProvider>
+        </ThemeProvider>
+      ),
+      /defaultTheme must be one of the names of themes/,
+    ],
+  ])('throws a TypeError for %s', (_, makeTree, message) => {
+    const { ThemeProvider } = setup()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() => render(makeTree(ThemeProvider))).toThrow(message)
+  })
+})
