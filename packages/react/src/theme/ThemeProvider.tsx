@@ -88,6 +88,59 @@ function createSetWrapper<T extends object>(
   }
 }
 
+/** What each name was given (or the one theme, under `''`), resolved against the theme above: a function theme reads it. */
+function resolveGivens<T extends object>(
+  themes: Record<string, unknown> | undefined,
+  theme: unknown,
+  outer: T | undefined,
+  guard: Engine<T>['guardTheme']
+): Record<string, DeepPartial<T>> {
+  const resolve = (input: unknown) =>
+    resolveThemeInput(input as ThemeInput<T>, readThemeOrEmpty(outer), guard)
+  if (themes === undefined) return { '': resolve(theme) }
+  return Object.fromEntries(Object.keys(themes).map((each) => [each, resolve(themes[each])]))
+}
+
+/**
+ * The whole theme of each name of `set`: what a root rule declares and what a switch reads. The
+ * outermost provider merges over the theme above; a nested one over the outer set's theme of that name.
+ */
+function mergeByName<T extends object>(
+  set: ThemeSetSettings | undefined,
+  isOutermost: boolean,
+  outer: T | undefined,
+  outerSet: ThemeSet<T> | undefined,
+  givens: Record<string, DeepPartial<T>>
+): Record<string, T> {
+  if (set === undefined) return {}
+  const base = (name: string) => (isOutermost ? outer : (outerSet?.themes[name] ?? outer))
+  return Object.fromEntries(
+    set.names.map((each) => [each, mergeTheme(base(each), givens[each])])
+  ) as Record<string, T>
+}
+
+/** What the set context below holds, or undefined for a provider given `theme` alone. */
+function createSetValue<T>(
+  set: ThemeSetSettings | undefined,
+  themes: Record<string, T>
+): ThemeSet<T> | undefined {
+  if (set === undefined) return undefined
+  const { names, defaultTheme, attribute, storageKey, system, colorSchemes } = set
+  return { names, defaultTheme, attribute, storageKey, system, colorSchemes, themes }
+}
+
+/** The script that sets the stored name on the wrapper of a provider with a switch, before the first paint; none without one. */
+function createSwitchScript(
+  set: ThemeSetSettings | undefined,
+  nonce: string | undefined
+): ReactElement | undefined {
+  if (set?.switchKey === undefined) return undefined
+  return createElement('script', {
+    nonce,
+    dangerouslySetInnerHTML: { __html: themeSwitchScript(set) },
+  })
+}
+
 /**
  * Makes the web `ThemeProvider`. Its theme (or what a function of the theme above returns) is merged over
  * the theme above and given to the contexts: the real values, and the view that function styles read.
@@ -181,12 +234,10 @@ export function createThemeProvider<T extends object>({
     })
     const shown = set && readShownName(set, current)
     // What each name was given, resolved against the theme above (a function theme reads it).
-    const givens = useMemo((): Record<string, DeepPartial<T>> => {
-      const resolve = (input: unknown) =>
-        resolveThemeInput(input as ThemeInput<T>, readThemeOrEmpty(outer), baseEngine.guardTheme)
-      if (themes === undefined) return { '': resolve(theme) }
-      return Object.fromEntries(Object.keys(themes).map((each) => [each, resolve(themes[each])]))
-    }, [theme, themes, outer])
+    const givens = useMemo(
+      () => resolveGivens(themes, theme, outer, baseEngine.guardTheme),
+      [theme, themes, outer]
+    )
     // The default name's theme: what the view, the nested providers and the engine's shape come from.
     const given = givens[defaultName ?? '']
     // The first provider gives the engine the shape of its tokens, before its children render. It is not
@@ -194,15 +245,10 @@ export function createThemeProvider<T extends object>({
     engine.adoptTheme(given as T)
     const merged = useMemo(() => mergeTheme(outer, given), [outer, given])
     // The whole theme of each name: what a root rule declares and what a switch of the theme reads.
-    const mergedByName = useMemo((): Record<string, T> => {
-      if (set === undefined) return {}
-      return Object.fromEntries(
-        set.names.map((each) => [
-          each,
-          mergeTheme(isOutermost ? outer : (outerSet?.themes[each] ?? outer), givens[each]),
-        ])
-      ) as Record<string, T>
-    }, [set, isOutermost, outer, outerSet, givens])
+    const mergedByName = useMemo(
+      () => mergeByName(set, isOutermost, outer, outerSet, givens),
+      [set, isOutermost, outer, outerSet, givens]
+    )
     // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
     const readable = hasSwitch ? mergedByName[shown as string] : merged
     // Every theme that the provider above can show, as the switch of this one never mixes with them.
@@ -255,19 +301,7 @@ export function createThemeProvider<T extends object>({
       () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),
       [marks, key, wrapper, above, nested]
     )
-    const setValue = useMemo(
-      (): ThemeSet<T> | undefined =>
-        set && {
-          names: set.names,
-          defaultTheme: set.defaultTheme,
-          attribute: set.attribute,
-          storageKey: set.storageKey,
-          system: set.system,
-          colorSchemes: set.colorSchemes,
-          themes: mergedByName,
-        },
-      [set, mergedByName]
-    )
+    const setValue = useMemo(() => createSetValue(set, mergedByName), [set, mergedByName])
     const declareRoot = (): string =>
       set === undefined
         ? engine.declareRoot(merged, colorScheme)
@@ -291,13 +325,7 @@ export function createThemeProvider<T extends object>({
     )
     // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
     // before the first paint; the wrapper may differ from the server's markup in that attribute only.
-    const script =
-      set?.switchKey === undefined
-        ? undefined
-        : createElement('script', {
-            nonce: engine.cache.nonce,
-            dangerouslySetInnerHTML: { __html: themeSwitchScript(set) },
-          })
+    const script = createSwitchScript(set, engine.cache.nonce)
     const wrapped =
       wrapper &&
       createElement(

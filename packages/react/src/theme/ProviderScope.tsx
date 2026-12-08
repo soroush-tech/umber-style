@@ -20,14 +20,7 @@ import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
 import { keepRootRule } from './keepRootRule'
 import { resolveScopeSet } from './resolveScopeSet'
-import {
-  createNestedSetStyles,
-  createNestedStyles,
-  createRootSetStyle,
-  createRootStyle,
-  createScopeStyles,
-  declareValues,
-} from './setStyles'
+import { createScopeStyles } from './setStyles'
 import { useSwitchName } from './useSwitchName'
 
 export {
@@ -36,8 +29,8 @@ export {
   createRootSetStyle,
   createRootStyle,
   declareValues,
-  keepRootRule,
-}
+} from './setStyles'
+export { keepRootRule }
 import { NonceStyles, type StyleText } from '../server'
 
 /** What a provider tells the components below it about itself, for its engine. */

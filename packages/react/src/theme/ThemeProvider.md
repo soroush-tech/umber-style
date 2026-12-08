@@ -88,6 +88,10 @@ flowchart TD
   `<html>` from the tokens a nested provider did not change.
 - The wrapper of a nested provider with `themes` is made by `createSetWrapper` beside the component, and the key
   of the switch it holds by `readSwitchKey` of the core, which the other bindings use too.
+- The work of the component's memos is in named functions beside it: `resolveGivens` (what each name was
+  given, resolved against the theme above), `mergeByName` (the whole theme of each name),
+  `createSetValue` (what the set context holds) and `createSwitchScript` (the script of a provider with a
+  switch). The component keeps the hooks and the order they run in.
 
 ## Limits
 
