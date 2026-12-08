@@ -35,7 +35,7 @@ flowchart TD
   doc -->|"no"| plain["getClassName"]
   held --> cls["className, plus the target class"]
   plain --> cls
-  cls --> el["element: as replaces a string tag"]
+  cls --> el["element: as replaces a string tag, or a component when the filter rejects as"]
   el --> fwd["forward attributes, set class, set ref when holding"]
   fwd --> out["h(element, forwarded, slots)"]
 ```
@@ -60,9 +60,13 @@ component's tag and styles are used, not nested.
   the theme is resolved with the theme of the render, alone or merged by Vue into one object, where it is
   found again by its key (`findEntry` is given, so nothing is taken for what a server component passed:
   `packages/core/src/sheet/sheetEntry.md`).
-- `as`, `theme`, `class` and `style` are never forwarded to a tag; other attributes go through
-  `shouldForwardProp` when the element is a string. For a component that is not made by `styled`,
-  `as` is forwarded and every attribute is.
+- The rule is the React binding's. `as` replaces the base when it is a string tag, or when it is a
+  component and a given `shouldForwardProp` rejects `as`; a component with no filter, or a filter that
+  keeps `as`, is always rendered and is given `as`. When replaced, `as` is consumed and the element is
+  `as` or the base, whether a tag or another component.
+- `theme`, `class` and `style` are never forwarded; other attributes go through a given
+  `shouldForwardProp` whatever the element is, a component included (Vue has no default filter, so with
+  none every attribute goes). This used to apply to a string tag only; the two bindings now agree.
 - A `target` class is added after the engine's classes, and the wrapper keeps the wrapped one's.
 - In the browser an element given a plain object in `style` holds that class (`ref` with a release function)
   so the class is removed when no element uses it; a server render keeps every class.

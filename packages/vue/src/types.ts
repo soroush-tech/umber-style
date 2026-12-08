@@ -136,7 +136,7 @@ export type StyleOptions<T = never> = BindingOptions<T>
  * the attributes of the component; where nothing is captured, `mapProps` takes any function of any props.
  */
 export interface StyledOptions<In = never> extends StylerOptions {
-  /** Whether an attribute is forwarded to a string tag. Default: every attribute but `as`, `theme`, `class` and `style`, which the component handles itself; a component that is not made by `styled` is always rendered, and is given `as`. */
+  /** Whether an attribute is forwarded to the element rendered, a string tag or a component. Default: every attribute but `as`, `theme`, `class` and `style`, which the component handles itself; a component target is replaced by `as` only when this filter rejects `as`, and otherwise is given `as`, as in React. */
   shouldForwardProp?: (prop: string) => boolean
   /**
    * A class name of your own that the element always has, after the engine's classes: a stable name
@@ -166,7 +166,7 @@ export interface FilteringStyledOptions<
   Forwarded extends keyof Props & string = keyof Props & string,
   In = never,
 > extends StyledOptions<In> {
-  /** Whether an attribute is forwarded to a string tag, as a type guard over the names it forwards. */
+  /** Whether an attribute is forwarded to the element rendered, as a type guard over the names it forwards. */
   shouldForwardProp?: (prop: string) => prop is Forwarded
 }
 

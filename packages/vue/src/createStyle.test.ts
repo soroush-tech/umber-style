@@ -163,12 +163,14 @@ describe('styled', () => {
     expect(root.firstElementChild?.className).toMatch(/^v-Typography-Link-[a-z0-9]+$/)
   })
 
-  it('uses shouldForwardProp for a tag only', () => {
+  it('uses shouldForwardProp for a tag', () => {
     const { styled } = setup()
     const Box = styled('div', { shouldForwardProp: (prop) => prop === 'id' })({ color: 'red' })
     const div = mount(() => h(Box, { id: 'a', title: 'b' })).querySelector('div') as HTMLElement
     expect(div.getAttributeNames().sort()).toEqual(['class', 'id'])
+  })
 
+  describe('a component target', () => {
     const seen: Record<string, unknown>[] = []
     const Probe = defineComponent({
       inheritAttrs: false,
@@ -179,9 +181,69 @@ describe('styled', () => {
           return h('i')
         },
     })
-    const Wrapped = styled(Probe, { shouldForwardProp: () => false })({ color: 'red' })
-    mount(() => h(Wrapped, { id: 'a', theme: {} }))
-    expect(Object.keys(seen[0]).sort()).toEqual(['class', 'id'])
+    const last = () => Object.keys(seen[seen.length - 1]).sort()
+
+    it('gets every attribute but theme and style when there is no filter, as included', () => {
+      const { styled } = setup()
+      const Wrapped = styled(Probe)({ color: 'red' })
+      mount(() => h(Wrapped, { id: 'a', title: 'b', as: 'p', theme: {}, style: { color: 'blue' } }))
+      expect(last()).toEqual(['as', 'class', 'id', 'title'])
+    })
+
+    it('applies a given shouldForwardProp to its attributes', () => {
+      const { styled } = setup()
+      const Wrapped = styled(Probe, { shouldForwardProp: (prop) => prop !== 'title' })({
+        color: 'red',
+      })
+      mount(() => h(Wrapped, { id: 'a', title: 'b', theme: {} }))
+      expect(last()).toEqual(['class', 'id'])
+    })
+
+    it('is not replaced by as when the filter forwards as', () => {
+      const { styled } = setup()
+      const Wrapped = styled(Probe, { shouldForwardProp: () => true })({ color: 'red' })
+      const root = mount(() => h(Wrapped, { as: 'p', id: 'a' }))
+      expect(root.querySelector('p')).toBeNull()
+      expect(root.querySelector('i')).not.toBeNull()
+      expect(last()).toEqual(['as', 'class', 'id'])
+    })
+
+    it('is replaced by as when the filter rejects as, and as is not forwarded', () => {
+      const { styled } = setup()
+      const Wrapped = styled(Probe, { shouldForwardProp: (prop) => prop !== 'as' })({
+        color: 'red',
+      })
+      const root = mount(() => h(Wrapped, { as: 'p', id: 'a', title: 'b' }))
+      const p = root.querySelector('p') as HTMLElement
+      expect(p.getAttributeNames().sort()).toEqual(['class', 'id', 'title'])
+      expect(root.querySelector('i')).toBeNull()
+    })
+
+    it('is replaced by another component, and the filter applies to it', () => {
+      const { styled } = setup()
+      const Wrapped = styled(Probe, { shouldForwardProp: (prop) => prop === 'id' })({
+        color: 'red',
+      })
+      const Other = defineComponent({
+        inheritAttrs: false,
+        setup:
+          (_props, { attrs }) =>
+          () => {
+            seen.push({ ...attrs })
+            return h('b')
+          },
+      })
+      const root = mount(() => h(Wrapped, { as: Other, id: 'a', title: 'b' }))
+      expect(root.querySelector('b')).not.toBeNull()
+      expect(last()).toEqual(['class', 'id'])
+    })
+
+    it('is rendered when the filter rejects as and none is given', () => {
+      const { styled } = setup()
+      const Wrapped = styled(Probe, { shouldForwardProp: () => false })({ color: 'red' })
+      mount(() => h(Wrapped, { id: 'a' }))
+      expect(last()).toEqual(['class'])
+    })
   })
 
   it('passes its slots on to a component', () => {
