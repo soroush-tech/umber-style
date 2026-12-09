@@ -2,7 +2,7 @@ import { defineConfig } from 'tsdown'
 
 // `umber-style/react` is a re-export of the web binding, and its declarations are those of that
 // re-export. `umber-style/react-hybrid` shares the same code (or, under the `react-native` condition,
-// the React Native binding), but for the compiler it is `shared.ts` (`shared.server.ts` under
+// the React Native binding with a `ThemeScript` that renders nothing, `react-hybrid-native.ts`), but for the compiler it is `shared.ts` (`shared.server.ts` under
 // `react-server`), which holds the types both platforms share. All are entries, so each gets its code
 // and its declarations; the exports map points the code at one and the declarations at the other.
 export default defineConfig({
@@ -12,6 +12,7 @@ export default defineConfig({
     'react.server': 'src/react.server.ts',
     'react-next': 'src/react-next.ts',
     'react-native': 'src/react-native.ts',
+    'react-hybrid-native': 'src/react-hybrid-native.ts',
     'react-native-animated': 'src/react-native-animated.ts',
     vue: 'src/vue.ts',
     testing: 'src/testing.ts',

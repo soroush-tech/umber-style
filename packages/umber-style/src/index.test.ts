@@ -104,7 +104,7 @@ describe('the entries of umber-style', () => {
     expect(manifest.exports['./react-hybrid']).toEqual({
       'react-server': { types: './src/shared.server.ts', default: './src/react.server.ts' },
       types: './src/shared.ts',
-      'react-native': './src/react-native.ts',
+      'react-native': './src/react-hybrid-native.ts',
       default: './src/react.ts',
     })
   })

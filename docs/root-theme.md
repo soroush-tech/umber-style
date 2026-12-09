@@ -409,7 +409,7 @@ The script always sets the attribute: to the stored name, else the default, else
 </head>
 ```
 
-React Native has no document, so it has no `ThemeScript`. A client-side render of the component does not run the script (the browser runs only the scripts of the HTML it parses): a page that only mounts on the client puts the text of `themeScript(...)` in its `index.html`. The script is tested in `packages/core/src/theme/themeScript.test.ts` against stand-ins for `document`, `localStorage` and `matchMedia`, and the markup in `packages/react/src/script/ThemeScript.test.tsx` and `packages/vue/src/ThemeScript.test.ts`; and Chromium ran it in the end-to-end tests of `/themes` (a page with its scripts refused still has the stored choice).
+React Native has no document, so `@umber-style/react-native` has no `ThemeScript`; `ThemeScript` of `umber-style/react-hybrid` is the one above on the web and renders nothing on React Native, so one source can put it in its head for both (`packages/umber-style/src/themeScript.test.tsx`). A client-side render of the component does not run the script (the browser runs only the scripts of the HTML it parses): a page that only mounts on the client puts the text of `themeScript(...)` in its `index.html`. The script is tested in `packages/core/src/theme/themeScript.test.ts` against stand-ins for `document`, `localStorage` and `matchMedia`, and the markup in `packages/react/src/script/ThemeScript.test.tsx` and `packages/vue/src/ThemeScript.test.ts`; and Chromium ran it in the end-to-end tests of `/themes` (a page with its scripts refused still has the stored choice).
 
 ## Client-only apps
 

@@ -26,7 +26,7 @@ flowchart TD
   server --> pkg
   hyb["import from umber-style/react-hybrid, default"] --> web
   hyb2["react-hybrid, react-server"] --> server
-  hyb3["react-hybrid, react-native"] --> native["react-native.ts"]
+  hyb3["react-hybrid, react-native"] --> native["react-hybrid-native.ts"]
   hyb4["react-hybrid, types"] --> types["shared.ts, or shared.server.ts under react-server"]
 ```
 

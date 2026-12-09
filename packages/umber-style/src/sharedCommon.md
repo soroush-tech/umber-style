@@ -6,7 +6,7 @@ Declares the types that every build of `umber-style/react-hybrid` shares: the st
 React Native understand, the shapes of `styled`, `StyleSheet`, `css` and `apply` in shared code,
 `SharedStyleBase<T>` (the styling of one theme shape that the web, React Native and server components
 all have), and the declarations of the default style's functions (`styled`, `StyleSheet`, `useStyle`,
-`withStyle`, `useStyleValue` (the common form: `useStyleValue(10)` or `useStyleValue('10%')`, `[value, set]`), `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
+`withStyle`, `useStyleValue` (the common form: `useStyleValue(10)` or `useStyleValue('10%')`, `[value, set]`), `useTheme`, `withTheme`, `ThemeProvider`, `Direction` (with `DirectionProps`), `ThemeScript` (with `ThemeScriptProps`: the web binding's script, nothing on React Native), `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, `configure`, `alpha`, `at`, `state`, the arithmetic helpers `multiply`, `divide`,
 `add`, `subtract`, `negate`, `defineTheme` (declared as `typeof` the core's, so its result type, with the modes of the marks under `$modes`, is the core's; with the types `DefinedTheme`, `ThemeModes` and `ThemePath`), the four marks of a theme `variable`, `fallback`, `val` and `asIs`, and
 `createCache` with its types `UmberCache` and `UmberCacheOptions`, which the bindings re-export from

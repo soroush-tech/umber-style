@@ -175,7 +175,7 @@ This section is how the server components build works. The files of a Next.js Ap
 "./react": {
   "react-server": { "types": "./src/shared.server.ts", "default": "./src/react.server.ts" },
   "types": "./src/shared.ts",
-  "react-native": "./src/react-native.ts",
+  "react-native": "./src/react-hybrid-native.ts",
   "default": "./src/react.ts"
 }
 ```
