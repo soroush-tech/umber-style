@@ -141,7 +141,7 @@ The name is `undefined` in the server render and in the render of a hydration, s
 
 **Why a swapped follower needs `colorSchemes`.** A nested provider declares a `color-scheme` only when it is given `colorSchemes`; without it the area keeps the one of the page. A modal that shows the dark theme on a light page and gives none would have dark colours and the controls and scrollbars of a light page. Give it the scheme of what it shows, for each name: `{ light: 'dark', dark: 'light' }`.
 
-A theme part that is `asIs` (`breakpoints` and `components` by default, or marked) has no variable, so a switch of the attribute cannot change it in the CSS. When two themes of one provider differ in such a part, development warns once. Put what differs in tokens (variables), or in a CSS condition on the attribute, and keep `asIs` for what is the same in every theme.
+A theme part that is `asIs` (`breakpoints` and `components` by default, or marked) has no variable, so a switch of the attribute cannot change it in the CSS. When two themes of one provider differ in such a part, development and tests warn once (anything but production). Put what differs in tokens (variables), or in a CSS condition on the attribute, and keep `asIs` for what is the same in every theme.
 
 ### A nested provider that follows the page
 

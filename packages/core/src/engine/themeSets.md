@@ -38,6 +38,6 @@ flowchart TD
   `declareThemeSet` is what the provider changes (following) or the whole theme of each name (switch), with the
   whole themes the provider above can show as `inherited`, declared too: the switch leaves to the page what is the
   same in every name and every state above.
-- A set whose themes differ in a part that keeps its real value (`asIs`) warns once in development: no variable
+- A set whose themes differ in a part that keeps its real value (`asIs`) warns once in development and in tests (anywhere but production): no variable
   carries that part, so a switch of the attribute cannot change it at the first paint (`warnKept`, through
   `Tokens.readKept`).

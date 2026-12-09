@@ -1,5 +1,5 @@
 import type { Cache } from '../cacheTypes'
-import { isDevelopment } from '../dev'
+import { isProduction } from '../dev'
 import { createThemeClassName, type SchemeName } from '../style'
 import {
   createNestedSetBlocks,
@@ -31,9 +31,9 @@ export function createThemeSets<T extends object>({
 }: ThemeSetParts<T>) {
   const warned = new Set<string>()
 
-  /** Warns once, in development, for each part that keeps its real value (`asIs`) and is not the same in every theme: no variable carries it, so a switch cannot change it in the CSS. */
+  /** Warns once, in development and in tests (anywhere but production), for each part that keeps its real value (`asIs`) and is not the same in every theme: no variable carries it, so a switch cannot change it in the CSS. */
   const warnKept = (themes: Readonly<Record<string, T>>): void => {
-    if (!isDevelopment()) return
+    if (isProduction()) return
     const kept = Object.entries(themes).map(
       ([name, theme]) => [name, readTokens().readKept(theme as DeepPartial<T>)] as const
     )
