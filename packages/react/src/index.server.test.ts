@@ -38,6 +38,7 @@ describe('the server entry of @umber-style/react', () => {
       'negate',
       'at',
       'ThemeScript',
+      'themeScript',
     ]) {
       expect(entry).toHaveProperty(name)
     }

@@ -94,6 +94,19 @@ describe('the switch of the page', () => {
     expect(element.textContent).toBe('dark #eeeeee')
   })
 
+  it('restores the stored choice of a client-only mount before the browser can paint', async () => {
+    stored.set('umber-theme', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const { element } = mount(() =>
+      h(ThemeProvider, { themes, defaultTheme: 'light' }, () => h(Probe))
+    )
+    // <html> is written in the mounted hook, and the re-render is a microtask: both come before a paint.
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    await nextTick()
+    expect(element.textContent).toBe('dark #eeeeee')
+  })
+
   it('sets the name: stores it, writes <html>, and renders no styled component again', async () => {
     const { ThemeProvider, useTheme, Box, counter } = setup()
     const { Probe, setters } = createProbe(useTheme)

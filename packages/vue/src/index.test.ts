@@ -22,6 +22,7 @@ describe('the entry of @umber-style/vue', () => {
       'Direction',
       'CacheProvider',
       'ThemeScript',
+      'themeScript',
       'useSwitchTheme',
       'getEngine',
       'configure',

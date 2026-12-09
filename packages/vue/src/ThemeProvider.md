@@ -102,6 +102,7 @@ flowchart TD
 
 ## Limits
 
+- A client-only mount restores the stored choice before the first paint without a layout-phase hook: `startSwitch` runs in `onMounted` and takes the stored name into `stored`, and the watcher on `current` writes `<html>` at once; the re-render that `stored` causes is a job of the same microtask checkpoint, so it too is before the paint. `setup` and the first render keep `undefined`, which is what keeps a hydration equal to the server's HTML.
 - `isNested` is fixed in `setup`: a later change of `isRoot` does not turn a nested provider into a rooted one.
 - With `isRoot` and the class of the theme on an ancestor other than `<html>`, a provider in teleported
   content outside that ancestor does not see the root theme: neither `:root` nor its wrapper declares it.

@@ -18,14 +18,16 @@ export interface SwitchName {
 }
 
 const none = () => () => {}
+const tick = (count: number) => count + 1
 
 /**
  * The name that the switch of a provider shows, or undefined while none is chosen (the provider shows its
  * default). It is the `theme` prop of a controlled provider, else the name in the store: undefined in a server
  * render and in the render of a hydration, so the markup is the one the server sent.
  *
- * After the first commit it registers the switch with the store and, unless controlled, takes the name that
- * the script put on the element before the first paint. The switch of the page also writes the name on
+ * In the layout phase of the first commit, before the first paint, it registers the switch with the store
+ * and, unless controlled, takes the stored choice, else the name that the script put on the element. A page
+ * with no script therefore paints the stored choice at once. The switch of the page also writes the name on
  * `<html>`, once there is one; a nested provider renders its own attribute.
  */
 export function useSwitchName({ key, set, controlled, element }: SwitchName): string | undefined {
@@ -38,20 +40,25 @@ export function useSwitchName({ key, set, controlled, element }: SwitchName): st
     () => (key === undefined ? undefined : themeSwitch.read(key)),
     () => undefined
   )
+  const [, rerender] = React.useReducer(tick, 0)
   const attribute = set?.attribute
   const names = set?.names
   const storageKey = set?.storageKey
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (key === undefined || names === undefined) return
     const off = themeSwitch.register(key, { names, storageKey: storageKey as string })
     if (controlled === undefined) {
       const target = key === PAGE_SWITCH_KEY ? document.documentElement : element.current
+      const before = themeSwitch.read(key)
       themeSwitch.adopt(key, target, attribute as string)
+      // `useSyncExternalStore` subscribes in a passive effect, which may run after the paint: this renders
+      // the name that was just taken now, in the same commit.
+      if (themeSwitch.read(key) !== before) rerender()
     }
     return off
-  }, [key, names, storageKey, attribute, controlled, element])
+  }, [key, names, storageKey, attribute, controlled, element, rerender])
   const name = controlled ?? stored
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (key === PAGE_SWITCH_KEY && name !== undefined) {
       document.documentElement.setAttribute(attribute as string, name)
     }
