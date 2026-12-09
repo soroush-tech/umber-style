@@ -44,6 +44,7 @@ import type {
   StyleWrapper,
   Theme,
   ThemeProviderProps,
+  ThemeScriptProps,
   ThemeSetProviderProps,
   UmberCache,
   UmberCacheOptions,
@@ -335,6 +336,7 @@ export type {
   GlobalProps,
   StyledOptions,
   ThemeProviderProps,
+  ThemeScriptProps,
   ThemeSetProviderProps,
 }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
@@ -391,6 +393,12 @@ export declare const ThemeProvider: SharedStyleBase<Theme>['ThemeProvider']
  * the browser or the platform does not mirror is flipped too.
  */
 export declare const Direction: (props: DirectionProps) => ReactElement
+/**
+ * The script that sets the stored theme choice on the document before the first paint: on the web the
+ * one of the React binding, on React Native nothing (there is no document), so one source can render it
+ * on both.
+ */
+export declare function ThemeScript(props: ThemeScriptProps): ReactElement | null
 export declare const apply: SharedApply
 export declare const css: SharedCss
 export declare const themeClass: SharedStyleBase<Theme>['themeClass']

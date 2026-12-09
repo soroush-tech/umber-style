@@ -51,7 +51,12 @@ export {
   type ThemePath,
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
-export { setNonceSource, type NonceSource } from '@umber-style/core'
+export {
+  setNonceSource,
+  themeScript,
+  type NonceSource,
+  type ThemeScriptOptions,
+} from '@umber-style/core'
 export { CacheProvider } from './CacheProvider'
 export * from './createStyle'
 export * from './defaultStyle'

@@ -81,7 +81,10 @@ flowchart TD
 - A nested provider renders its wrapper (`as`, default `div`) with the attributes of the component merged in
   (`inheritAttrs` is false, so the wrapper gets them once).
 - With `isRoot` nothing is rendered or written.
-- Whether a provider is outermost and the `isRoot` flag are read once, in `setup`.
+- Whether a provider is outermost and the `isRoot` flag are read once, in `setup`. The string `theme` of a
+  provider with `themes` is not: it is a computed, and when it changes `startSwitch` takes the old
+  registration back and registers the new name (when the prop goes, the stored choice or the attribute is
+  taken as on mount, as in React).
 - A provider of another engine (under a `CacheProvider` that changes the engine) starts its own scope and is
   outermost for its cache.
 - `ThemeScope` renders the wrapper of the nearest nested provider again around its slot (for a teleport);
@@ -98,10 +101,11 @@ flowchart TD
   of `<html>`, so a switch of that class reaches the tokens that no nested provider changes. The real theme
   (`theme`, `view`) is still the whole merged one.
 - `createSetWrapper` makes the wrapper of a nested provider with `themes`, and `startSwitch` registers the
-  switch of a mounted provider and returns what undoes it; the key comes from `readSwitchKey` of the core.
+  switch of a mounted provider (with its `controlled` name, so `useSwitchTheme` shows what the provider shows; a watcher on that name registers again when it changes) and returns what undoes it; the key comes from `readSwitchKey` of the core.
 
 ## Limits
 
+- A client-only mount restores the stored choice before the first paint without a layout-phase hook: `startSwitch` runs in `onMounted` and takes the stored name into `stored`, and the watcher on `current` writes `<html>` at once; the re-render that `stored` causes is a job of the same microtask checkpoint, so it too is before the paint. `setup` and the first render keep `undefined`, which is what keeps a hydration equal to the server's HTML.
 - `isNested` is fixed in `setup`: a later change of `isRoot` does not turn a nested provider into a rooted one.
 - With `isRoot` and the class of the theme on an ancestor other than `<html>`, a provider in teleported
   content outside that ancestor does not see the root theme: neither `:root` nor its wrapper declares it.

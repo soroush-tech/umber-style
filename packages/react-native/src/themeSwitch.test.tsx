@@ -79,17 +79,23 @@ describe('the switch of the page', () => {
     expect(calls.at(-1)).toBe('#0000ff')
   })
 
-  it('is controlled by a theme prop, which the switch does not change', () => {
+  it('is controlled by a theme prop, which the switch does not change, and which the hook reports', () => {
     const { ThemeProvider, Box, calls } = setup()
-    const { Probe, setters } = createProbe()
-    render(
-      <ThemeProvider themes={themes} defaultTheme="light" theme="dark">
+    const { Probe, setters, names } = createProbe()
+    const app = (name: 'light' | 'dark') => (
+      <ThemeProvider themes={themes} defaultTheme="light" theme={name}>
         <Box />
         <Probe />
       </ThemeProvider>
     )
+    const { rerender } = render(app('dark'))
+    expect(names.at(-1)).toBe('dark')
     act(() => setters[0]('light'))
     expect(calls.at(-1)).toBe('#8888ff')
+    expect(names.at(-1)).toBe('dark')
+    rerender(app('light'))
+    expect(names.at(-1)).toBe('light')
+    expect(calls.at(-1)).toBe('#0000ff')
   })
 
   it('ignores a name that the set does not have, with a warning in development', () => {

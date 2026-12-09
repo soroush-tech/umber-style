@@ -21,7 +21,9 @@ write to `localStorage`, so that the bindings are thin hooks over it and cannot 
 
 ```mermaid
 flowchart TD
-  mount["a provider mounts"] --> register["register(key, names, storageKey)"]
+  mount["a provider mounts"] --> register["register(key, names, storageKey, controlled?)"]
+  register --> shown{"the name read() gives changed?"}
+  shown -->|yes| tell["tell the listeners"]
   register --> adopt["adopt(key, element, attribute): the stored name, else the one the script put there"]
   adopt --> known{"a name of the key?"}
   known -->|no| keep["nothing changes"]
@@ -32,11 +34,17 @@ flowchart TD
   okName -->|no| warnName["warn in development, ignore"]
   okName -->|yes| store["write localStorage in a try"]
   store --> assign
+  tell --> render
   assign --> render["listeners read the name: the provider writes the attribute"]
 ```
 
 ## What it guarantees
 
+- **`read` is what the switch shows.** The controlled name of the provider that holds the key (its `theme` prop,
+  given in the registration), else the chosen one. `register` and the call it returns tell the listeners when
+  that name changes, so a hook that read before the provider registered, or after its prop changed, follows.
+  `set` under a controlled provider still stores the choice and tells the listeners, but `read` keeps
+  returning the controlled name; when the provider stops being controlled, `read` gives the chosen one.
 - **Nothing is chosen until something is.** `read` is undefined at first. A server render, and the render of a
   hydration, read `undefined` (the bindings pass it as the server snapshot), so the markup is the one the server
   sent; the name the pre-hydration script put on the element comes in with `adopt`, after the first commit.

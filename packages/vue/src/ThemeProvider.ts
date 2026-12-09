@@ -103,8 +103,8 @@ function createSetWrapper<T extends object>(
 
 /** What `startSwitch` reads and writes of a provider. */
 interface SwitchParts {
-  /** The name given by the `theme` prop, which controls the provider. */
-  controlled: string | undefined
+  /** The name given by the `theme` prop, which controls the provider; it changes with the prop. */
+  controlled: ComputedRef<string | undefined>
   /** The name that the switch shows. */
   current: ComputedRef<string | undefined>
   /** The name in the store. */
@@ -113,18 +113,35 @@ interface SwitchParts {
   element: Ref<Element | null>
 }
 
-/** Registers the switch `switchKey` of a mounted provider, follows the store; returns what undoes it on unmount. */
+/**
+ * Registers the switch `switchKey` of a mounted provider, follows the store, and registers it again when the
+ * controlling name changes (when there is none any more it takes the stored choice, as on mount); returns
+ * what undoes it on unmount.
+ */
 function startSwitch(
   switchKey: string,
   set: ThemeSetSettings,
   { controlled, current, stored, element }: SwitchParts
 ): () => void {
-  const off = themeSwitch.register(switchKey, { names: set.names, storageKey: set.storageKey })
-  if (controlled === undefined) {
-    const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
-    themeSwitch.adopt(switchKey, target, set.attribute)
+  const register = () => {
+    const name = controlled.value
+    const taken = themeSwitch.register(switchKey, {
+      names: set.names,
+      storageKey: set.storageKey,
+      ...(name !== undefined && { controlled: name }),
+    })
+    if (name === undefined) {
+      const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
+      themeSwitch.adopt(switchKey, target, set.attribute)
+    }
+    stored.value = themeSwitch.read(switchKey)
+    return taken
   }
-  stored.value = themeSwitch.read(switchKey)
+  let off = register()
+  const follow = watch(controlled, () => {
+    off()
+    off = register()
+  })
   const unsubscribe = themeSwitch.subscribe(switchKey, () => {
     stored.value = themeSwitch.read(switchKey)
   })
@@ -141,6 +158,7 @@ function startSwitch(
       : undefined
   return () => {
     stop?.()
+    follow()
     unsubscribe()
     off()
   }
@@ -163,7 +181,7 @@ function startSwitch(
  *   set, keyed by an attribute on `<html>`, and is the switch of the page; a nested one follows that
  *   attribute or, with a `switchKey`, has a switch of its own (its wrapper has the attribute, a script as its
  *   first child sets the stored name before the first paint, and its class has a rule for each name). A
- *   string `theme` is the name to show and controls the provider. The theme below a switch is that of the
+ *   string `theme` is the name to show and controls the provider, and follows it when it changes. The theme below a switch is that of the
  *   name it shows; its view is the default's, so a switch renders no styled component. A provider given
  *   `theme` alone is as it always was.
  *
@@ -223,11 +241,12 @@ export function createThemeProvider<T extends object>(
       // The switch this provider holds: the page's, its own, or none (it follows the switch above).
       const hasSwitch = set !== undefined && (isOutermost || set.switchKey !== undefined)
       const switchKey = readSwitchKey(hasSwitch, isOutermost, set?.switchKey)
-      const controlled =
+      const controlled = computed(() =>
         set !== undefined && typeof props.theme === 'string' ? props.theme : undefined
+      )
       // The name in the store: undefined on a server and until the provider is mounted, so the markup is the server's.
       const stored = ref<string | undefined>(undefined)
-      const current = computed(() => controlled ?? stored.value)
+      const current = computed(() => controlled.value ?? stored.value)
       const element = ref<Element | null>(null)
       const readOuter = () => outer?.value ?? engine.givenTheme
       const givens = computed((): Record<string, DeepPartial<T>> => {

@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { hydrateRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { useSwitchTheme } from '../hooks'
 import { createStyle } from '../style/createStyle'
@@ -85,6 +85,43 @@ describe('the switch of the page', () => {
     )
     expect(container.textContent).toBe('dark #eeeeee')
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('restores the stored choice in the commit of the first render, before the next task', async () => {
+    stored.set('umber-theme', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const log: string[] = []
+    const observer = new MutationObserver(() => {
+      log.push(`attribute ${document.documentElement.getAttribute('data-theme')}`)
+      log.push(`text ${container.textContent}`)
+    })
+    observer.observe(document.documentElement, { attributes: true })
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    environment.IS_REACT_ACT_ENVIRONMENT = false
+    const root = createRoot(container)
+    let isQueued = false
+    function Marker() {
+      // Queued in the render, so it runs after the task of the commit: what the log holds before it was done in that task.
+      if (!isQueued) setImmediate(() => log.push('next task'))
+      isQueued = true
+      return null
+    }
+    root.render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Probe />
+        <Marker />
+      </ThemeProvider>
+    )
+    await vi.waitFor(() => expect(log).toContain('next task'))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    observer.disconnect()
+    environment.IS_REACT_ACT_ENVIRONMENT = true
+    root.unmount()
+    container.remove()
+    expect(log).toEqual(['attribute dark', 'text dark #eeeeee', 'next task'])
   })
 
   it('restores the stored choice of a panel, over the default it rendered', () => {
@@ -188,12 +225,41 @@ describe('the switch of the page', () => {
       </ThemeProvider>
     )
     const { container, rerender } = render(app('dark'))
-    expect(container.textContent).toBe('none #eeeeee')
+    expect(container.textContent).toBe('dark #eeeeee')
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     act(() => setters[0]('light'))
-    expect(container.textContent).toBe('light #eeeeee')
+    expect(container.textContent).toBe('dark #eeeeee')
+    expect(stored.get('umber-theme')).toBe('light')
     rerender(app('light'))
+    expect(container.textContent).toBe('light #111111')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('gives the name of a controlled provider to the hook, undefined in a server render', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const app = (
+      <ThemeProvider themes={themes} defaultTheme="light" theme="dark">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(renderToString(app)).toContain('none')
+    const { container } = render(app)
+    expect(container.textContent).toBe('dark #eeeeee')
+  })
+
+  it('shows the stored choice again when the provider stops being controlled', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, setters } = createProbe(useTheme)
+    const app = (theme?: 'dark') => (
+      <ThemeProvider themes={themes} defaultTheme="light" theme={theme}>
+        <Probe />
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(app('dark'))
+    act(() => setters[0]('light'))
+    rerender(app())
+    expect(container.textContent).toBe('light #111111')
   })
 
   it('does not take what <html> holds for a controlled provider', () => {
@@ -205,7 +271,7 @@ describe('the switch of the page', () => {
         <Probe />
       </ThemeProvider>
     )
-    expect(container.textContent).toBe('none #111111')
+    expect(container.textContent).toBe('light #111111')
   })
 })
 

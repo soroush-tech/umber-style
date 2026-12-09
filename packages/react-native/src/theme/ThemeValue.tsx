@@ -111,11 +111,12 @@ export function createThemeValue<T extends object>(
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
     // The name shown: a provider that stays on one, else the one above (a nested set), else the default.
     const hasSwitch = set !== undefined && (above === undefined || set.switchKey !== undefined)
+    const controlled = set !== undefined && typeof theme === 'string' ? theme : undefined
     const stored = useSwitchName({
       key: readSwitchKey(hasSwitch, above === undefined, set?.switchKey),
       set,
+      controlled,
     })
-    const controlled = set !== undefined && typeof theme === 'string' ? theme : undefined
     const name = set && readName(set, controlled ?? stored, hasSwitch ? undefined : outerSet?.name)
     const givens = useMemo((): Record<string, DeepPartial<T>> => {
       const resolve = (input: ThemeInput<T> | undefined) =>

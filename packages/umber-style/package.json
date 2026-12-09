@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "UmberStyle in one package: the engine at the root, and the React, React Native and Vue bindings as subpaths.",
   "keywords": [
     "styling",
@@ -41,7 +41,7 @@
         "default": "./src/react.server.ts"
       },
       "types": "./src/shared.ts",
-      "react-native": "./src/react-native.ts",
+      "react-native": "./src/react-hybrid-native.ts",
       "default": "./src/react.ts"
     },
     "./react/next": "./src/react-next.ts",
@@ -97,11 +97,11 @@
         "react-native": {
           "import": {
             "types": "./dist/shared.d.mts",
-            "default": "./dist/react-native.mjs"
+            "default": "./dist/react-hybrid-native.mjs"
           },
           "require": {
             "types": "./dist/shared.d.cts",
-            "default": "./dist/react-native.cjs"
+            "default": "./dist/react-hybrid-native.cjs"
           }
         },
         "import": {

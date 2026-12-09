@@ -23,6 +23,8 @@ export interface SwitchRegistration {
   readonly names: readonly string[]
   /** The `localStorage` key that holds the choice. */
   readonly storageKey: string
+  /** The name given by the `theme` prop of a controlled provider, which the switch shows whatever is chosen. */
+  readonly controlled?: string
 }
 
 /** The part of an element that the store reads its attribute from. */
@@ -34,7 +36,7 @@ export interface SwitchElement {
 export interface ThemeSwitchStore {
   /** Tells the store that a provider holds the switch `key`, with these names; returns the call that takes it back. */
   register(key: string, registration: SwitchRegistration): () => void
-  /** The chosen name of `key`, or undefined until one is chosen or adopted. */
+  /** The name the switch of `key` shows: the controlled name of its provider, else the chosen one, or undefined until one is chosen or adopted. */
   read(key: string): string | undefined
   /** Calls `listener` when the name of `key` changes; returns the call that stops it. */
   subscribe(key: string, listener: () => void): () => void
@@ -76,6 +78,13 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
     for (const listener of listeners.get(key) ?? []) listener()
   }
 
+  const notifyIfChanged = (key: string, before: string | undefined): void => {
+    if (read(key) === before) return
+    for (const listener of listeners.get(key) ?? []) listener()
+  }
+  const read = (key: string): string | undefined =>
+    registrations.get(key)?.controlled ?? chosen.get(key)
+
   return {
     register(key, registration) {
       if (registrations.has(key) && isDevelopment() && !duplicated.has(key)) {
@@ -85,13 +94,18 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
           `[umber-style] Two mounted ThemeProviders hold the switch ${holder}: the last one to mount holds it.`
         )
       }
+      const before = read(key)
       registrations.set(key, registration)
+      notifyIfChanged(key, before)
       return () => {
         // A provider that registered the key later has it now.
-        if (registrations.get(key) === registration) registrations.delete(key)
+        if (registrations.get(key) !== registration) return
+        const last = read(key)
+        registrations.delete(key)
+        notifyIfChanged(key, last)
       }
     },
-    read: (key) => chosen.get(key),
+    read,
     subscribe(key, listener) {
       const set = listeners.get(key) ?? new Set()
       listeners.set(key, set)

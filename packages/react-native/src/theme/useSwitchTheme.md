@@ -21,4 +21,5 @@ flowchart TD
 ## Decisions
 
 - The server snapshot is the same as the client one: with no hydration there is nothing to match.
+- Under a controlled provider the name is its `theme` prop; `setTheme` keeps the choice in the store, but the shown name stays the prop's.
 - The choice lives in memory; the app that wants it kept stores it and passes it as `theme`.

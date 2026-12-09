@@ -9,6 +9,8 @@ export interface SwitchName {
   readonly key: string | undefined
   /** The settings of its set. */
   readonly set: ThemeSetSettings | undefined
+  /** The name the `theme` prop gives: the switch shows it whatever is chosen. */
+  readonly controlled: string | undefined
 }
 
 const none = () => () => {}
@@ -18,7 +20,7 @@ const none = () => () => {}
  * is no attribute to read and nothing is stored. It registers the switch with the store after the first
  * commit, and gives the name back once the store holds one that the set has.
  */
-export function useSwitchName({ key, set }: SwitchName): string | undefined {
+export function useSwitchName({ key, set, controlled }: SwitchName): string | undefined {
   const subscribe = useCallback(
     (listener: () => void) => (key === undefined ? none() : themeSwitch.subscribe(key, listener)),
     [key]
@@ -29,8 +31,12 @@ export function useSwitchName({ key, set }: SwitchName): string | undefined {
   const storageKey = set?.storageKey
   useEffect(() => {
     if (key === undefined || names === undefined) return
-    return themeSwitch.register(key, { names, storageKey: storageKey as string })
-  }, [key, names, storageKey])
+    return themeSwitch.register(key, {
+      names,
+      storageKey: storageKey as string,
+      ...(controlled !== undefined && { controlled }),
+    })
+  }, [key, names, storageKey, controlled])
   return set !== undefined && stored !== undefined && set.names.includes(stored)
     ? stored
     : undefined

@@ -34,6 +34,8 @@ flowchart TD
   render agree; after mount it holds the name that the script put on the element before the first paint.
 - `setTheme` changes the store, `localStorage` and the attribute, and no styled component renders again: they read
   the view of the default theme, which does not change with the name.
+- Under a controlled provider the ref is its `theme` prop, and follows it when it changes; `setTheme`
+  stores the choice, but the shown name stays the prop's.
 - `Themes` (`useSwitchTheme<typeof themes>(key)`) is type only: it limits the names `setTheme` takes.
 
 ## Decisions

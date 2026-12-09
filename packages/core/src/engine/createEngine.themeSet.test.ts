@@ -137,6 +137,25 @@ describe('the parts that are not variables', () => {
     )
   })
 
+  it('warns in tests too, where NODE_ENV is test, and not in production', () => {
+    const themes = { light: withBreakpoints('1px'), dark: withBreakpoints('2px') }
+    vi.stubEnv('NODE_ENV', 'test')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const first = setup({ themes: { light: {}, dark: {} } as never })
+    createEngine(withBreakpoints('1px'), { cache: first.cache }).declareRootSet(
+      first.settings,
+      themes as never
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+    vi.stubEnv('NODE_ENV', 'production')
+    const second = setup({ themes: { light: {}, dark: {} } as never })
+    createEngine(withBreakpoints('1px'), { cache: second.cache }).declareRootSet(
+      second.settings,
+      themes as never
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
   it('does not warn when the asIs parts are the same', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { cache, settings } = setup()
