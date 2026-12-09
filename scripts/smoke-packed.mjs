@@ -1751,6 +1751,110 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
     console.error(isInstalled.out)
   }
 
+  // 5d. A React app with no Vue and no Next.js (#201). npm 7+ and pnpm install a required peer of every
+  // package in the tree, and `optional` in `peerDependenciesMeta` applies only to the package that declares
+  // it, so a required `vue` in the Vue binding put Vue in every app that installs `umber-style`. From the
+  // tarballs, with `react` and `react-dom` only: neither `vue` nor `next` is installed, the install prints
+  // no peer warning, the React entries render, and the Vue entry fails naming `vue`. Then the Vue entry
+  // with `vue` installed, under both package managers (pnpm's isolated layout shows that the umbrella's
+  // pass-through peers let the bindings inside it resolve `vue`).
+  const reactApp = {
+    react: readVersion('react', 'devDependencies', 'react'),
+    'react-dom': readVersion('react', 'devDependencies', 'react-dom'),
+  }
+  const reactAppCheck = `import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+for (const specifier of ['umber-style/react', 'umber-style/react-hybrid']) {
+  const { styled, ThemeProvider } = await import(specifier)
+  const Box = styled('div', { name: 'Box' })(({ theme }) => ({ color: theme.palette.primary }))
+  const html = renderToStaticMarkup(React.createElement(ThemeProvider, { theme: { palette: { primary: '#1b5fd1' } } }, React.createElement(Box, null, 'x')))
+  if (!/class="[^"]*-box-root-\\w+/.test(html) || html.includes('style=')) throw new Error(specifier + ' rendered ' + html)
+}
+const failure = await import('umber-style/vue').then(() => undefined, (error) => error)
+if (!failure) throw new Error('umber-style/vue loaded with no vue installed')
+if (!String(failure.message).includes("'vue'")) throw new Error('the error of umber-style/vue does not name vue: ' + failure.message)
+`
+  const vueAppCheck = `import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+const { styled } = await import('umber-style/vue')
+const Box = styled('div', { name: 'Box' })({ padding: 4 })
+const html = await renderToString(createSSRApp({ render: () => h(Box, null, () => 'x') }))
+if (!/class="[^"]*-box-root-\\w+/.test(html)) throw new Error('no class in ' + html)
+`
+  const installers = {
+    npm: (folder) =>
+      run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts'], { cwd: folder }),
+    pnpm: (folder) => run('pnpm', ['install', '--ignore-scripts'], { cwd: folder }),
+  }
+  const hasPackage = (tool, folder, name) =>
+    tool === 'npm'
+      ? existsSync(join(folder, 'node_modules', name))
+      : existsSync(join(folder, 'node_modules', '.pnpm')) &&
+        readdirSync(join(folder, 'node_modules', '.pnpm')).some((entry) =>
+          entry.startsWith(`${name}@`)
+        )
+  const prepareApp = (tool, label, extra, script) => {
+    const folder = join(work, `app-${label}-${tool}`)
+    mkdirSync(folder, { recursive: true })
+    const overrides = Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)]))
+    writeFileSync(
+      join(folder, 'package.json'),
+      JSON.stringify(
+        {
+          name: `umber-smoke-${label}`,
+          private: true,
+          type: 'module',
+          dependencies: { 'umber-style': tarballUrl('umber-style'), ...extra },
+          ...(tool === 'npm' ? { overrides } : { pnpm: { overrides } }),
+        },
+        null,
+        2
+      )
+    )
+    writeFileSync(join(folder, 'check.mjs'), script)
+    return { folder, installed: installers[tool](folder) }
+  }
+  for (const tool of ['npm', 'pnpm']) {
+    const { folder, installed } = prepareApp(tool, 'react', reactApp, reactAppCheck)
+    check(
+      installed.isOk,
+      `a React app with no Vue and no Next.js installs from the tarballs with ${tool}`
+    )
+    if (!installed.isOk) {
+      console.error(installed.out)
+      continue
+    }
+    check(
+      !hasPackage(tool, folder, 'vue') && !hasPackage(tool, folder, 'next'),
+      `${tool}: the React app has no vue and no next installed`
+    )
+    const warned = installed.out.split('\n').filter((line) => /peer|ERESOLVE/i.test(line))
+    check(warned.length === 0, `${tool}: the install of the React app prints no peer warning`)
+    if (warned.length > 0) console.error(warned.join('\n'))
+    const ran = run('node', ['check.mjs'], { cwd: folder })
+    check(
+      ran.isOk,
+      `${tool}: in the React app umber-style/react and umber-style/react-hybrid render, and umber-style/vue fails naming vue`
+    )
+    if (!ran.isOk) console.error(ran.out)
+
+    const vueApp = prepareApp(
+      tool,
+      'vue',
+      { vue: readVersion('vue', 'devDependencies', 'vue') },
+      vueAppCheck
+    )
+    const vueRan = vueApp.installed.isOk
+      ? run('node', ['check.mjs'], { cwd: vueApp.folder })
+      : vueApp.installed
+    check(
+      vueRan.isOk,
+      `${tool}: in a Vue app with vue installed umber-style/vue renders a styled component with its class`
+    )
+    if (!vueRan.isOk) console.error(vueRan.out)
+    check(!hasPackage(tool, vueApp.folder, 'react'), `${tool}: the Vue app has no react installed`)
+  }
+
   // 6. An older patch of the same minor on the newly packed core (#116). From 0.11.3 the siblings are
   // pinned exactly, so a fresh install of an older patch brings its own core; but an app, or a library that
   // pins another patch of the core, can still hold two copies, and the older bindings of 0.11.2 and below

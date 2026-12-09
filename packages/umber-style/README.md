@@ -18,7 +18,7 @@ It re-exports the core at its root and each binding as `umber-style/react`, `umb
 pnpm add umber-style
 ```
 
-Optional peer dependencies, installed for the platforms you use: `react`, `vue`.
+Optional peer dependencies, installed for the platforms you use: `next`, `react`, `react-native`, `react-native-reanimated`, `react-native-worklets`, `vue`.
 
 <!-- gen:readme end -->
 

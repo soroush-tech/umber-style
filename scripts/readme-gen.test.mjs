@@ -152,6 +152,14 @@ describe('renderReadme: the regions', () => {
     assert.ok(!text.includes('Optional'))
   })
 
+  it('puts the peers named in its argument on the install line even when they are optional', () => {
+    const { text } = render(region('install', 'vue'))
+    assert.ok(text.includes('pnpm add @umber-style/demo react vue\n'))
+    assert.ok(
+      text.includes('Optional peer dependencies, installed for the platforms you use: `next`.')
+    )
+  })
+
   it('writes an example region, trimmed, in a fence of the language of the file', () => {
     const { text, problems } = render(region('example', 'demo.test.ts'))
     assert.deepEqual(problems, [])

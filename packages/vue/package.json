@@ -74,6 +74,11 @@
   "peerDependencies": {
     "vue": "^3.5.0"
   },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@soroush.tech/bench": "^2.4.0",
     "@types/node": "^26.6.11",

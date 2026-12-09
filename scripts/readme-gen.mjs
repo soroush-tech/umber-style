@@ -99,10 +99,16 @@ function readBetween(lines, start, end) {
 
 const splitLines = (text) => text.split(/\r?\n/)
 
-function renderInstall(manifest) {
+/**
+ * The install line and the sentence of optional peers. `arg` names, comma-separated, the peers that the package is
+ * installed with (the platform a binding is for): they are on the line even when optional, so that every peer of a
+ * binding can be optional for the package managers and the line still says what an app of that platform installs.
+ */
+function renderInstall(manifest, arg) {
   const peers = manifest.peerDependencies ?? {}
   const meta = manifest.peerDependenciesMeta ?? {}
-  const isOptional = (name) => meta[name]?.optional === true
+  const withPackage = arg === undefined ? [] : arg.split(',')
+  const isOptional = (name) => meta[name]?.optional === true && !withPackage.includes(name)
   const required = Object.keys(peers).filter((name) => !isOptional(name))
   const optional = Object.keys(peers).filter(isOptional)
   const lines = [FENCE + 'sh', `pnpm add ${[manifest.name, ...required].join(' ')}`, FENCE]
@@ -162,7 +168,7 @@ function renderRegion(kind, arg, context, problems) {
     const { description } = context.manifest
     return description ? { lines: [description] } : { problem: 'package.json has no description' }
   }
-  if (kind === 'install') return renderInstall(context.manifest)
+  if (kind === 'install') return renderInstall(context.manifest, arg)
   if (arg === undefined) return { problem: `"${kind}" needs an argument` }
   if (kind === 'example') return renderExample(arg, context)
   if (kind === 'docs') return renderDocs(arg, context, problems)

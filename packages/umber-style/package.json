@@ -183,11 +183,27 @@
     "@umber-style/vue": "workspace:*"
   },
   "peerDependencies": {
+    "next": "^16.3.0",
     "react": "^19.0.0",
+    "react-native": ">=0.76.0",
+    "react-native-reanimated": "~4.7.0 || ~4.8.0",
+    "react-native-worklets": "~0.13.0 || ~0.14.0",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    },
     "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    },
+    "react-native-worklets": {
       "optional": true
     },
     "vue": {

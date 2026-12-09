@@ -27,13 +27,13 @@ A region is a pair of marker comments in the README:
 
 A start marker written without the note is accepted and rewritten with it. The kinds:
 
-| Kind                        | What fills it                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `description`               | The `description` of `package.json`                                                                                                  |
-| `install`                   | `pnpm add <name> <required peers>` in an `sh` fence, and one sentence naming the optional peers                                      |
-| `example <file>[#name]`     | The lines of `packages/umber-style/readme-examples/<file>` between `// readme start` and `// readme end` (or `// readme:<name> ...`) |
-| `docs <page>#<anchor>`      | The body of that section of `docs/<page>`, down to the next heading of its level or above                                            |
-| `docs <page>#region:<name>` | The lines of `docs/<page>` between `<!-- readme:<name> start -->` and `<!-- readme:<name> end -->`                                   |
+| Kind                        | What fills it                                                                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`               | The `description` of `package.json`                                                                                                                                                                 |
+| `install [peer,...]`        | `pnpm add <name> <required peers>` in an `sh` fence, and one sentence naming the optional peers. The peers named in the argument (the platform a binding is for) are on the line even when optional |
+| `example <file>[#name]`     | The lines of `packages/umber-style/readme-examples/<file>` between `// readme start` and `// readme end` (or `// readme:<name> ...`)                                                                |
+| `docs <page>#<anchor>`      | The body of that section of `docs/<page>`, down to the next heading of its level or above                                                                                                           |
+| `docs <page>#region:<name>` | The lines of `docs/<page>` between `<!-- readme:<name> start -->` and `<!-- readme:<name> end -->`                                                                                                  |
 
 ## The logic
 
