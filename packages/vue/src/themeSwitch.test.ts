@@ -1,4 +1,4 @@
-import { createApp, createSSRApp, defineComponent, h, nextTick, type Component } from 'vue'
+import { createApp, createSSRApp, defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createCache, createMemorySheet } from '@umber-style/core'
 import { createStyle } from './createStyle'
@@ -163,6 +163,28 @@ describe('the switch of the page', () => {
     expect(stored.get('umber-theme')).toBe('light')
   })
 
+  it('follows the theme prop when it changes, and takes the stored choice when it goes', async () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const name = ref<string | undefined>('dark')
+    const { element } = mount(() =>
+      h(ThemeProvider, { themes, defaultTheme: 'light', theme: name.value }, () => h(Probe))
+    )
+    await nextTick()
+    expect(element.textContent).toBe('dark #eeeeee')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    name.value = 'light'
+    await nextTick()
+    expect(element.textContent).toBe('light #111111')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    stored.set('umber-theme', 'dark')
+    name.value = undefined
+    await nextTick()
+    await nextTick()
+    expect(element.textContent).toBe('dark #eeeeee')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
   it('gives the hook of a controlled provider no name in a server render', async () => {
     const { ThemeProvider, useTheme } = setup()
     const { Probe } = createProbe(useTheme)
@@ -201,6 +223,29 @@ describe('the switch of a nested provider', () => {
     expect(stored.get('umber-theme:panel')).toBe('dark')
     expect(element.querySelector('output')?.textContent).toBe('dark #00aaaa')
     expect(counter.renders).toBe(before)
+  })
+
+  it('follows the theme prop when it changes, on its wrapper too', async () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme, 'panel')
+    const name = ref<string | undefined>('dark')
+    const { element } = mount(() =>
+      h(ThemeProvider, { themes, defaultTheme: 'light' }, () =>
+        h(
+          ThemeProvider,
+          { themes: panel, defaultTheme: 'light', switchKey: 'panel', theme: name.value },
+          () => h(Probe)
+        )
+      )
+    )
+    const wrapper = element.firstElementChild as HTMLElement
+    await nextTick()
+    expect(wrapper.getAttribute('data-theme')).toBe('dark')
+    expect(element.querySelector('output')?.textContent).toBe('dark #00aaaa')
+    name.value = 'light'
+    await nextTick()
+    expect(wrapper.getAttribute('data-theme')).toBe('light')
+    expect(element.querySelector('output')?.textContent).toBe('light #aa0000')
   })
 
   it('takes the name that the script put on its wrapper before it hydrates', async () => {
