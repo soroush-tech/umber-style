@@ -36,7 +36,9 @@ flowchart TD
 ```
 
 `useTheme` returns the context value, or `toNative` of the base theme (or an empty theme) with no provider.
-`useCondition` returns the context value, or `{ theme: holder.baseTheme, colorScheme: undefined }`.
+`useCondition` returns the context value, or `{ theme: holder.baseTheme, colorScheme: undefined }`. The
+condition also holds `name`, the name of the nearest set (`name ?? outerSet?.name`: a provider with no `themes`
+keeps the one above), for `when(name)`; the resolved styles of `../styled/styled.ts` are cached by it too.
 
 ## The data
 
@@ -67,3 +69,30 @@ flowchart TD
 - The base theme of the holder is read at each render, not watched: a holder whose `baseTheme` changed
   after a render would not render anything again. The binding never changes it then (`configure` throws
   once the default style was used, and `createStyle` fills its holder once).
+
+## Themes (a set)
+
+With `themes` the provider shows one name and no attribute exists. The name is, in order: its `theme` prop (a
+name, which controls it); the name its switch holds (`useSwitchName`: the page's switch for the outermost
+provider, its own for one with a `switchKey`); for a follower (no switch), the name of the provider above if it
+has it; else its default (a follower given none takes the one of the provider above, `inheritedDefault` of `readThemeSet`; for `'system'` the name that the platform's color scheme picks, read at each render,
+so it follows the platform only while nothing is chosen). The theme of that name is merged over the theme above
+(over that name's theme above, for a provider with a switch, so it never mixes with the page) and the condition's
+color scheme is that name's. `SetContext` holds the set and the name shown; it is internal, and a follower
+inside a panel reads the panel's name from it.
+
+Because a style reads the theme through context here, a change of name renders again what reads the theme;
+there is no CSS variable that changes alone, as on the web.
+
+```mermaid
+flowchart TD
+  props["props with themes"] --> ctl{"theme is a name?"}
+  ctl -->|yes| name["that name"]
+  ctl -->|no| sw{"outermost, or has a switchKey?"}
+  sw -->|yes| store{"store holds a name of the set?"}
+  store -->|yes| name
+  store -->|no| dflt["default, or the platform's choice for system"]
+  sw -->|no| above{"name above is one of the names?"}
+  above -->|yes| name
+  above -->|no| dflt
+```

@@ -3,6 +3,7 @@ import { isKeyframesName } from '../sheet'
 import { scanVariables } from '../text'
 import { createThemeRule, toDeclarationText } from '../theme'
 import { type CacheState, type RootTheme, VARIABLE_START } from './cacheState'
+import { listRootNames, readRootReferences } from './rootBlocks'
 import type { createRuleWriter } from './writeRules'
 
 /** Orders distinct strings by UTF-16 code unit, what a sort without a compare function does. */
@@ -14,14 +15,12 @@ function compareCodeUnits(first: string, second: string): number {
 function addThemeReferences(
   names: Set<string>,
   themeIds: readonly string[],
-  readDeclarations: (id: string) => Readonly<Record<string, string>> | undefined
+  readReferences: (id: string, name: string) => readonly string[]
 ): void {
   const queue = [...names]
   for (const queued of queue) {
     for (const id of themeIds) {
-      const value = readDeclarations(id)?.[queued]
-      if (value === undefined) continue
-      for (const name of scanVariables(value, VARIABLE_START)) {
+      for (const name of readReferences(id, queued)) {
         if (!names.has(name)) queue.push(name)
         names.add(name)
       }
@@ -41,7 +40,7 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     const properties = names.flatMap((name) => state.propertyRules[name] ?? [])
     const rootTheme = roots.get(id)
     if (rootTheme) {
-      return [...properties, ...createRootRules(rootTheme, Object.keys(rootTheme.declarations))]
+      return [...properties, ...createRootRules(rootTheme, listRootNames(rootTheme))]
     }
     if (entry === undefined) return [...properties, ...(insertedRules.get(id) ?? [])]
     const body = toDeclarationText(Object.entries(entry.declarations)) + entry.schemeText
@@ -84,17 +83,25 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     }
     for (const id of classIds) readRules(id).forEach(addVariables)
     otherRules.forEach(addVariables)
-    addThemeReferences(
-      names,
-      themeIds,
-      (id) => themes.get(id)?.declarations ?? roots.get(id)?.declarations
-    )
+    addThemeReferences(names, themeIds, (id, name) => {
+      const entry = themes.get(id)
+      if (entry !== undefined) {
+        const value = entry.declarations[name]
+        return value === undefined ? [] : scanVariables(value, VARIABLE_START)
+      }
+      return readRootReferences(roots.get(id) as RootTheme, name)
+    })
     return names
   }
 
   /** The rule of a theme class for a page: with pruning, only the variables in `names`, and its color-scheme. */
   const createPageThemeRules = (id: string, names: ReadonlySet<string>): readonly string[] => {
     const entry = themes.get(id)
+    const set = roots.get(id)
+    if (entry === undefined && set !== undefined) {
+      const all = listRootNames(set)
+      return createRootRules(set, hasPruning ? all.filter((name) => names.has(name)) : all)
+    }
     if (entry === undefined) return readRules(id)
     const wanted = Object.keys(entry.declarations).filter((name) => names.has(name))
     const body =
@@ -156,7 +163,7 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     const newClasses = classIds.filter((id) => !carried.has(id))
     const rootRules = newRoots.flatMap((id) => {
       const theme = roots.get(id) as RootTheme
-      const all = Object.keys(theme.declarations)
+      const all = listRootNames(theme)
       return createRootRules(theme, hasPruning ? all.filter((name) => names.has(name)) : all)
     })
     const themeRules = [...rootRules, ...newThemes.flatMap((id) => createPageThemeRules(id, names))]

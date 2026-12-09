@@ -75,3 +75,7 @@ flowchart TD
 - The style attribute of a styled component is still untyped (`Record<string, unknown>`): typing it as
   `StyleProp` makes three existing tests fail to compile (they pass a value typed `unknown` or `object`, and
   a string to check the error), so that change waits for a decision.
+
+## The props of a set
+
+`ThemeSetProviderProps<T>` is a member of the union that `ThemeProvider` takes. Vue components are not generic, so the names are `string` here and a name that is not one of `themes` is a `TypeError` at run time. `ThemeSet<T>` is the set that a provider gives below it. `theme` is a name there (it controls the provider), and `switchKey` makes a nested provider a switch of its own; there is no `mode`.

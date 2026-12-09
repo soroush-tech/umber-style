@@ -27,6 +27,7 @@ import {
   type CompileContext,
   readLabel,
   readPluginConditions,
+  type Scoping,
   type StyleObject,
   type WebStyleObject,
 } from '../style'
@@ -130,7 +131,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   const sheet = options.sheet ?? createOwnSheet(prefix, page, options, warnValue)
   const checkLater =
     hasDevChecks && page ? createCheckLater(prefix, page, sheet, readClassLabel) : undefined
-  const scoping = { prefix, hasScope }
+  const scoping: Scoping = { prefix, hasScope }
   const tokenValues = new Map<string, string>()
   const pendingValues: (() => Readonly<Record<string, string>>)[] = []
   const repairMemo = new Map<string, string>()
@@ -222,6 +223,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     entries: new Map(),
     themes: new Map(),
     roots: new Map(),
+    sets: new Map(),
     themeNames: new Map(),
     fullThemeRules: new Map(),
     animations: new Map(),
@@ -313,6 +315,11 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     },
     insertTheme: writer.insertTheme,
     insertRoot: writer.insertRoot,
+    insertRootSet: writer.insertRootSet,
+    insertThemeSet: writer.insertThemeSet,
+    registerThemeSet: (scope) => {
+      scoping.themeSet = scope
+    },
     registerProperties: writer.registerProperties,
     registerValues,
     setKeyframesTheme: (read) => {

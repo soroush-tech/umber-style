@@ -143,6 +143,10 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
 
 ## Decisions
 
+- `when(name)` (a string) is `createThemeNameKey(name)`; `when(theme, colorScheme)` is still the key of the
+  theme class. A string can never be a theme object (a theme is an object), so the one function takes both.
+  `registerThemeSet` comes from `themeSets.ts`: it gives the cache the set of the page, which the conditions
+  compiled afterwards read (`../style/serialize.md`).
 - A component's list is split by position into a base class (plain objects and functions that read only the
   theme, made once per view) and a props class (made for each render, written after the base). Reading is
   tracked by a proxy over the props (`callTracked` in `../sheet/styleBase.ts`). With no layers there is no order

@@ -54,8 +54,10 @@ export function createStyled<T>(engine: Engine<T>, useThemeView: (cache?: Cache)
         options,
         styles
       )
-      // `as` replaces a string tag; any other component is always rendered, and is given `as`.
-      const isTag = typeof baseTag === 'string'
+      // `as` replaces a string tag. A component is replaced only by a filter that keeps `as` off;
+      // otherwise it is always rendered, and is given `as`. The same rule as the React binding.
+      const isReplaced =
+        typeof baseTag === 'string' || (shouldForward !== undefined && !shouldForward('as'))
 
       const Styled: StyledComponent = Object.assign(
         (
@@ -93,12 +95,11 @@ export function createStyled<T>(engine: Engine<T>, useThemeView: (cache?: Cache)
             held ? held.className : own.getClassName(attrs, extra, theme),
             target
           )
-          const element = isTag
+          const element = isReplaced
             ? ((attrs.as as string | Component | undefined) ?? baseTag)
             : baseTag
-          const filter = typeof element === 'string' ? shouldForward : undefined
 
-          const forwarded = forwardProps(attrs, filter, isTag, 'class')
+          const forwarded = forwardProps(attrs, shouldForward, isReplaced, 'class')
           forwarded.class = className || undefined
           if (held?.hold) forwarded.ref = createHoldRef(held.hold)
           return h(element, forwarded, slots)

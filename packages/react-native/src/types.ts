@@ -243,6 +243,49 @@ export interface ThemeProviderProps<T> {
   readonly children?: ReactNode
 }
 
+/**
+ * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. `N` is the
+ * names of `themes`, inferred from the keys. On React Native there is no attribute or script: the
+ * outermost provider shows the name chosen with `useSwitchTheme()`, else `defaultTheme` (for `'system'`, the
+ * name that the platform's color scheme picks, read at each render); a nested one with a `switchKey` has a
+ * switch of its own, and one without follows the provider above. The choice is kept in memory.
+ */
+export interface ThemeSetProviderProps<T, N extends string = string> {
+  /** One theme for each name, each merged over the theme above as `theme` is. */
+  readonly themes: { readonly [K in N]: K extends 'system' ? never : ThemeInput<T> }
+  /** The name shown, or `'system'` to follow the platform's color scheme. Required on the outermost provider and on one with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
+  readonly defaultTheme?: NoInfer<N> | 'system'
+  /** The name to show, which controls the provider: it ignores the switch. */
+  readonly theme?: NoInfer<N>
+  /** A nested provider only: a key, unique in the app, that makes it a switch of its own; `useSwitchTheme(switchKey)` finds it. */
+  readonly switchKey?: string
+  /** The color scheme of each name, for `whenScheme`. By default `light` and `dark` (and the names `system` picks) have their own. */
+  readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
+  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
+  readonly system?: { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
+  /** Accepted and ignored: there is no element or storage on React Native, so one source runs on both. */
+  readonly attribute?: `data-${string}`
+  /** Accepted and ignored on React Native. */
+  readonly storageKey?: string
+  readonly colorScheme?: never
+  readonly isRoot?: never
+  /** Ignored on React Native. */
+  readonly className?: string
+  /** The subtree that the themes apply to. */
+  readonly children?: ReactNode
+}
+
+/** The theme set of a provider that was given `themes`: the same names, default, attribute, storage key and system choice as the web, and the whole merged theme of each name. */
+export interface ThemeSet<T> {
+  readonly names: readonly string[]
+  readonly defaultTheme: string
+  readonly attribute: string
+  readonly storageKey: string
+  readonly system: { readonly light: string; readonly dark: string }
+  readonly colorSchemes: Readonly<Record<string, ColorScheme>>
+  readonly themes: Readonly<Record<string, T>>
+}
+
 /** The props of `CacheProvider`: the same as on the web, so that one source compiles for both. */
 export interface CacheProviderProps {
   /** A cache of the web engine: React Native writes no CSS, so it is not read. */
@@ -397,6 +440,7 @@ export interface NativeStyle<T> {
    */
   css: NativeCssFunction
   /** Gives the subtree below it its theme, merged over the theme above; it renders no element. */
+  ThemeProvider<N extends string>(props: ThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /** Renders its children: there is no wrapper to repeat, and a modal stays inside the tree, under the providers above it. It exists so that one source runs on both. */
   ThemeScope(props: ThemeScopeProps): ReactElement
@@ -416,8 +460,8 @@ export interface NativeStyle<T> {
   ): WrappedComponent<C, 'theme'>
   /** Always '': there are no classes on React Native. */
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
-  /** A style key for "the nearest provider has this theme object" (compared by identity; `colorScheme` is not used here). */
-  when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
+  /** A style key for "the nearest provider has this theme object" (compared by identity; `colorScheme` is not used here), or, for a name (letters, digits, underscores and hyphens), "the nearest provider with `themes` shows that name". */
+  when(theme: DeepPartial<T> | string, colorScheme?: ColorScheme): ThemeKey
   /** A style key for "the nearest provider's `colorScheme` is this one"; with none above, the platform's color scheme. */
   whenScheme(scheme: SchemeName): SchemeKey
   /** The name of an animation, as on the web, so one source runs on both. It runs with the `animated` option; without it the `animation*` and `transition*` keys are dropped from a style. */

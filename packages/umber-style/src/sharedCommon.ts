@@ -44,6 +44,7 @@ import type {
   StyleWrapper,
   Theme,
   ThemeProviderProps,
+  ThemeSetProviderProps,
   UmberCache,
   UmberCacheOptions,
   WrappedComponent,
@@ -299,12 +300,15 @@ export interface SharedStyleBase<T> {
   apply: SharedApply
   /** One style made once and passed around: a sheet entry on the web, the merged native style on React Native. Pass it on; do not read it. */
   css: SharedCss
-  /** Gives the subtree a theme, merged over the theme above. */
+  /** Gives the subtree a theme, merged over the theme above; or, with `themes`, several named themes that the page switches between with an attribute on the web. */
+  ThemeProvider<N extends string>(props: ThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /** On the web, the class string of a theme (and a color scheme), for an element the app renders itself; on React Native, an empty string. */
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
   /** A style key for "the nearest theme is this theme", at the top of a style or inside `web` or `native`. On the web it needs `@scope`; on React Native it matches the theme object of the nearest provider. */
   when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
+  /** A style key for "the nearest switch shows the theme named `name`" (a provider with `themes`), at the top of a style or inside `web` or `native`. On React Native it matches the name that the nearest provider shows. */
+  when(name: string): ThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
   whenScheme(scheme: SchemeName): SchemeKey
   /** Registers an animation and returns its name, for `animationName` or `animation` in the `web` part. On React Native the name only: nothing runs it. */
@@ -325,7 +329,14 @@ export interface MotionOptions {
   animated?: AnimatedDriver
 }
 
-export type { DefaultStyleOptions, DirectionProps, GlobalProps, StyledOptions, ThemeProviderProps }
+export type {
+  DefaultStyleOptions,
+  DirectionProps,
+  GlobalProps,
+  StyledOptions,
+  ThemeProviderProps,
+  ThemeSetProviderProps,
+}
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }

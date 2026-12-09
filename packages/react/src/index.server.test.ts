@@ -37,10 +37,11 @@ describe('the server entry of @umber-style/react', () => {
       'defineTheme',
       'negate',
       'at',
+      'ThemeScript',
     ]) {
       expect(entry).toHaveProperty(name)
     }
-    for (const name of ['ThemeScope', 'useThemeClass', 'ThemeContext']) {
+    for (const name of ['ThemeScope', 'useThemeClass', 'ThemeContext', 'useSwitchTheme']) {
       expect(entry).not.toHaveProperty(name)
     }
     expect(entry.readTheme).toBe(entry.useTheme)

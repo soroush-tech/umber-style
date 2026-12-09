@@ -25,3 +25,13 @@ flowchart TD
 
 - `ProviderThemeInput` and `UntypedThemeFunction` stay private to the file: only `ThemeProviderProps` uses them, and the comments say why a `Theme` with no member needs them.
 - Nothing here is new: the types are the ones `types.ts` declared, moved by concern, with the same names and the same text.
+
+## The props of a set
+
+`ThemeSetProviderProps<T, N>` (and `WebThemeSetProviderProps`) is the second call signature of `ThemeProvider`,
+listed before the one for `theme` so that `createElement(ThemeProvider, { theme })` still infers from the last.
+`N` is inferred from the keys of `themes`; `defaultTheme`, `theme` (a name), `colorSchemes` and `system` take
+`NoInfer<N>`, so a name that is no key is a type error. A value that is `never` for the key `system` rejects it as a
+name. `colorScheme` and `isRoot` are `never` there; `theme` is a name (`NoInfer<N>`), which controls the provider, and a
+theme object is a type error. `switchKey` is a string. `ThemeProviderProps` is unchanged. `ThemeSet<T>` is the
+set that the context holds, with the shape of the options of `themeScript`.

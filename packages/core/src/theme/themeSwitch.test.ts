@@ -1,0 +1,224 @@
+import { createThemeSwitchStore, PAGE_SWITCH_KEY, readSwitchKey, themeSwitch } from './themeSwitch'
+
+const registration = { names: ['light', 'dark'], storageKey: 'umber-theme:panel' }
+
+/** A `localStorage` that remembers, or throws, for the test. */
+function stubStorage(isBlocked = false) {
+  const saved = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    setItem(key: string, value: string) {
+      if (isBlocked) throw new Error('blocked')
+      saved.set(key, value)
+    },
+    getItem(key: string) {
+      if (isBlocked) throw new Error('blocked')
+      return saved.get(key) ?? null
+    },
+  })
+  return saved
+}
+
+describe('the theme switch store', () => {
+  let warn: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'development')
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('has nothing chosen at first, and is one store for every copy', () => {
+    expect(createThemeSwitchStore().read('panel')).toBeUndefined()
+    expect(themeSwitch.read('never-chosen')).toBeUndefined()
+    expect(PAGE_SWITCH_KEY).toBe('')
+  })
+
+  it('chooses a name: remembers it, stores it and tells the listeners of that key only', () => {
+    const saved = stubStorage()
+    const store = createThemeSwitchStore()
+    const own = vi.fn()
+    const other = vi.fn()
+    store.register('panel', registration)
+    store.subscribe('panel', own)
+    store.subscribe('other', other)
+    store.set('panel', 'dark')
+    expect(store.read('panel')).toBe('dark')
+    expect(saved.get('umber-theme:panel')).toBe('dark')
+    expect(own).toHaveBeenCalledTimes(1)
+    expect(other).not.toHaveBeenCalled()
+  })
+
+  it('stops telling a listener that unsubscribed', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    const listener = vi.fn()
+    store.register('panel', registration)
+    store.subscribe('panel', listener)()
+    store.set('panel', 'dark')
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('keeps the choice in memory when the storage is blocked or missing', () => {
+    const store = createThemeSwitchStore()
+    store.register('panel', registration)
+    stubStorage(true)
+    store.set('panel', 'dark')
+    expect(store.read('panel')).toBe('dark')
+    vi.stubGlobal('localStorage', undefined)
+    store.set('panel', 'light')
+    expect(store.read('panel')).toBe('light')
+  })
+
+  it('warns in development, and ignores a name that is not one of the names', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', registration)
+    store.set('panel', 'sepia')
+    expect(store.read('panel')).toBeUndefined()
+    expect(warn.mock.calls[0][0]).toContain('"sepia" is not one of the names of the switch "panel"')
+    store.register(PAGE_SWITCH_KEY, registration)
+    store.set(PAGE_SWITCH_KEY, 'sepia')
+    expect(warn.mock.calls[1][0]).toContain('of the page')
+  })
+
+  it('warns in development, and ignores a key that no provider holds', () => {
+    const store = createThemeSwitchStore()
+    store.set('panel', 'dark')
+    store.set(PAGE_SWITCH_KEY, 'dark')
+    expect(store.read('panel')).toBeUndefined()
+    expect(warn.mock.calls[0][0]).toContain('no ThemeProvider holds the switch "panel"')
+    expect(warn.mock.calls[1][0]).toContain('of the page')
+  })
+
+  it('says nothing outside development', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const store = createThemeSwitchStore()
+    store.set('panel', 'dark')
+    store.register('panel', registration)
+    store.set('panel', 'sepia')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('warns once for each key that two providers hold, and the last one wins', () => {
+    const store = createThemeSwitchStore()
+    store.register('panel', registration)
+    store.register('panel', registration)
+    store.register('panel', registration)
+    store.register(PAGE_SWITCH_KEY, registration)
+    store.register(PAGE_SWITCH_KEY, registration)
+    expect(warn).toHaveBeenCalledTimes(2)
+    expect(warn.mock.calls[0][0]).toContain('"panel"')
+    expect(warn.mock.calls[1][0]).toContain('of the page')
+  })
+
+  it('takes a registration back, unless a later provider holds the key now', () => {
+    const store = createThemeSwitchStore()
+    const first = store.register('panel', registration)
+    const second = store.register('panel', { ...registration, names: ['light', 'dark', 'x'] })
+    first()
+    stubStorage()
+    store.set('panel', 'x')
+    expect(store.read('panel')).toBe('x')
+    second()
+    store.set('panel', 'light')
+    expect(store.read('panel')).toBe('x')
+  })
+
+  it('forgets everything on clear', () => {
+    const store = createThemeSwitchStore()
+    const listener = vi.fn()
+    stubStorage()
+    store.register('panel', registration)
+    store.subscribe('panel', listener)
+    store.set('panel', 'dark')
+    store.clear()
+    expect(store.read('panel')).toBeUndefined()
+    store.set('panel', 'light')
+    expect(warn).toHaveBeenCalled()
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  describe('adopt', () => {
+    const element = (value: string | null) => ({ getAttribute: () => value })
+
+    it('takes the name that the attribute holds and tells the listeners, once', () => {
+      const store = createThemeSwitchStore()
+      const listener = vi.fn()
+      store.register('panel', registration)
+      store.subscribe('panel', listener)
+      store.adopt('panel', element('dark'), 'data-theme')
+      store.adopt('panel', element('dark'), 'data-theme')
+      expect(store.read('panel')).toBe('dark')
+      expect(listener).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not store what it took', () => {
+      const saved = stubStorage()
+      const store = createThemeSwitchStore()
+      store.register('panel', registration)
+      store.adopt('panel', element('dark'), 'data-theme')
+      expect(saved.size).toBe(0)
+    })
+
+    it('restores a stored name where no script ran: no attribute, or the default one', () => {
+      const saved = stubStorage()
+      saved.set('umber-theme:panel', 'dark')
+      const store = createThemeSwitchStore()
+      store.register('panel', registration)
+      store.adopt('panel', element(null), 'data-theme')
+      expect(store.read('panel')).toBe('dark')
+      const other = createThemeSwitchStore()
+      other.register('panel', registration)
+      other.adopt('panel', element('light'), 'data-theme')
+      expect(other.read('panel')).toBe('dark')
+    })
+
+    it('does nothing when the script applied the stored name already', () => {
+      const saved = stubStorage()
+      saved.set('umber-theme:panel', 'dark')
+      const store = createThemeSwitchStore()
+      const listener = vi.fn()
+      store.register('panel', registration)
+      store.adopt('panel', element('dark'), 'data-theme')
+      store.subscribe('panel', listener)
+      store.adopt('panel', element('dark'), 'data-theme')
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('ignores a stored name that is unknown, and a storage that throws', () => {
+      const saved = stubStorage()
+      saved.set('umber-theme:panel', 'sepia')
+      const store = createThemeSwitchStore()
+      store.register('panel', registration)
+      store.adopt('panel', element(null), 'data-theme')
+      expect(store.read('panel')).toBeUndefined()
+      stubStorage(true)
+      store.adopt('panel', element('dark'), 'data-theme')
+      expect(store.read('panel')).toBe('dark')
+    })
+
+    it('leaves alone an element with no attribute, no element, an unknown name or no registration', () => {
+      const store = createThemeSwitchStore()
+      store.register('panel', registration)
+      store.adopt('panel', element(null), 'data-theme')
+      store.adopt('panel', null, 'data-theme')
+      store.adopt('panel', element('sepia'), 'data-theme')
+      store.adopt('other', element('dark'), 'data-theme')
+      expect(store.read('panel')).toBeUndefined()
+      expect(store.read('other')).toBeUndefined()
+    })
+  })
+})
+
+describe('readSwitchKey', () => {
+  it('is the page key for the page, the own key for a nested provider, and none without a switch', () => {
+    expect(readSwitchKey(true, true, undefined)).toBe(PAGE_SWITCH_KEY)
+    expect(readSwitchKey(true, false, 'panel')).toBe('panel')
+    expect(readSwitchKey(false, true, 'panel')).toBeUndefined()
+  })
+})

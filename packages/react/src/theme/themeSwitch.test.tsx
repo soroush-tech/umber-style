@@ -1,0 +1,322 @@
+import { act, render } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
+import { hydrateRoot } from 'react-dom/client'
+import { createCache, createMemorySheet } from '@umber-style/core'
+import { useSwitchTheme } from '../hooks'
+import { createStyle } from '../style/createStyle'
+
+const light = { palette: { text: '#111111', surface: '#ffffff' } }
+const dark = { palette: { text: '#eeeeee', surface: '#000000' } }
+const themes = { light, dark }
+
+let count = 0
+
+function setup(options: { nonce?: string } = {}) {
+  const prefix = `sw${++count}`
+  const sheet = createMemorySheet()
+  const style = createStyle(light, {
+    prefix,
+    cache: createCache({ hasLayers: true, prefix, sheet, ...options }),
+  })
+  const counter = { renders: 0 }
+  const Box = style.styled('div', { name: 'Box' })(({ theme }) => {
+    counter.renders++
+    return { color: theme.palette.text }
+  })
+  return { ...style, Box, counter, sheet }
+}
+
+/** Reads the name of a switch and the text color of the theme, and gives `setTheme` to the test. */
+function createProbe(
+  useTheme: () => typeof light,
+  key?: string
+): { Probe: () => React.ReactElement; setters: ((name: string) => void)[]; names: unknown[] } {
+  const setters: ((name: string) => void)[] = []
+  const names: unknown[] = []
+  const Probe = () => {
+    const [name, setTheme] = useSwitchTheme(key as string)
+    setters.push(setTheme)
+    names.push(name)
+    return (
+      <output data-key={key ?? 'page'}>{`${name ?? 'none'} ${useTheme().palette.text}`}</output>
+    )
+  }
+  return { Probe, setters, names }
+}
+
+const stored = new Map<string, string>()
+
+beforeEach(() => {
+  stored.clear()
+  vi.stubGlobal('localStorage', {
+    setItem: (key: string, value: string) => stored.set(key, value),
+    getItem: (key: string) => stored.get(key) ?? null,
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  document.documentElement.removeAttribute('data-theme')
+})
+
+describe('the switch of the page', () => {
+  it('takes the name that a script put on <html>, and shows its theme with the name', () => {
+    document.documentElement.setAttribute('data-theme', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, names } = createProbe(useTheme)
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(names[0]).toBeUndefined()
+    expect(container.textContent).toBe('dark #eeeeee')
+  })
+
+  it('restores the stored choice of a page that no script ran for', () => {
+    stored.set('umber-theme', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(container.textContent).toBe('dark #eeeeee')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('restores the stored choice of a panel, over the default it rendered', () => {
+    stored.set('umber-theme:panel', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme, 'panel')
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light" switchKey="panel">
+          <Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect((container.firstElementChild as HTMLElement).getAttribute('data-theme')).toBe('dark')
+    expect(container.querySelector('output')?.textContent).toBe('dark #eeeeee')
+  })
+
+  it('shows the default while nothing is chosen, and leaves <html> alone', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(container.textContent).toBe('none #111111')
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+  })
+
+  it('sets the name: stores it, writes <html>, and renders no styled component again', () => {
+    const { ThemeProvider, useTheme, Box, counter } = setup()
+    const { Probe, setters } = createProbe(useTheme)
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Box>box</Box>
+        <Probe />
+      </ThemeProvider>
+    )
+    const before = counter.renders
+    act(() => setters[0]('dark'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(stored.get('umber-theme')).toBe('dark')
+    expect(container.querySelector('output')?.textContent).toBe('dark #eeeeee')
+    expect(counter.renders).toBe(before)
+  })
+
+  it('writes the attribute and the storage key that the set names', () => {
+    const { ThemeProvider } = setup()
+    const Switcher = () => {
+      const [, setTheme] = useSwitchTheme()
+      return <button onClick={() => setTheme('dark')}>dark</button>
+    }
+    const { getByText } = render(
+      <ThemeProvider themes={themes} defaultTheme="light" attribute="data-mode" storageKey="mine">
+        <Switcher />
+      </ThemeProvider>
+    )
+    act(() => getByText('dark').click())
+    expect(document.documentElement.getAttribute('data-mode')).toBe('dark')
+    expect(stored.get('mine')).toBe('dark')
+  })
+
+  it('ignores a name that the set does not have, with a warning in development', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, setters } = createProbe(useTheme)
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Probe />
+      </ThemeProvider>
+    )
+    act(() => setters[0]('sepia'))
+    expect(container.textContent).toBe('none #111111')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"sepia" is not one of the names'))
+    vi.unstubAllEnvs()
+  })
+
+  it('stops holding the switch when the provider unmounts', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, setters } = createProbe(useTheme)
+    const { unmount } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Probe />
+      </ThemeProvider>
+    )
+    unmount()
+    setters[0]('dark')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no ThemeProvider holds the switch'))
+    vi.unstubAllEnvs()
+  })
+
+  it('follows the theme prop when it is given, and ignores the switch', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, setters } = createProbe(useTheme)
+    const app = (name: 'light' | 'dark') => (
+      <ThemeProvider themes={themes} defaultTheme="light" theme={name}>
+        <Probe />
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(app('dark'))
+    expect(container.textContent).toBe('none #eeeeee')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    act(() => setters[0]('light'))
+    expect(container.textContent).toBe('light #eeeeee')
+    rerender(app('light'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('does not take what <html> holds for a controlled provider', () => {
+    document.documentElement.setAttribute('data-theme', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light" theme="light">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(container.textContent).toBe('none #111111')
+  })
+})
+
+describe('the switch of a nested provider', () => {
+  const panel = { light: { palette: { text: '#aa0000' } }, dark: { palette: { text: '#00aaaa' } } }
+
+  it('renders its default on its wrapper, with the script first, and sets a name on the wrapper', () => {
+    const { ThemeProvider, useTheme, Box, counter } = setup()
+    const { Probe, setters } = createProbe(useTheme, 'panel')
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <ThemeProvider themes={panel} defaultTheme="light" switchKey="panel">
+          <Box>box</Box>
+          <Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.getAttribute('data-theme')).toBe('light')
+    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
+    expect(container.querySelector('output')?.textContent).toBe('light #aa0000')
+    const before = counter.renders
+    act(() => setters[0]('dark'))
+    expect(wrapper.getAttribute('data-theme')).toBe('dark')
+    expect(stored.get('umber-theme:panel')).toBe('dark')
+    expect(container.querySelector('output')?.textContent).toBe('dark #00aaaa')
+    expect(counter.renders).toBe(before)
+  })
+
+  it('takes the name that the script put on its wrapper', () => {
+    document.documentElement.setAttribute('data-theme', 'dark')
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme, 'panel')
+    const markup = renderToString(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <ThemeProvider themes={panel} defaultTheme="light" switchKey="panel">
+          <Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const host = document.createElement('div')
+    host.innerHTML = markup
+    document.body.appendChild(host)
+    // What the script did before the app ran.
+    host.querySelector('[data-theme]')?.setAttribute('data-theme', 'dark')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    act(() => {
+      hydrateRoot(
+        host,
+        <ThemeProvider themes={themes} defaultTheme="light">
+          <ThemeProvider themes={panel} defaultTheme="light" switchKey="panel">
+            <Probe />
+          </ThemeProvider>
+        </ThemeProvider>
+      )
+    })
+    expect(host.querySelector('output')?.textContent).toBe('dark #00aaaa')
+    host.remove()
+  })
+
+  it('has a switch independent of the page, and a follower inside it', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const page = createProbe(useTheme)
+    const own = createProbe(useTheme, 'panel')
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <page.Probe />
+        <ThemeProvider themes={panel} defaultTheme="light" switchKey="panel">
+          <own.Probe />
+          <ThemeProvider themes={{ light: {}, dark: {} }} defaultTheme="light">
+            <i data-testid="follower" />
+          </ThemeProvider>
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    act(() => page.setters[0]('dark'))
+    const [pageOutput, panelOutput] = [...container.querySelectorAll('output')]
+    expect(pageOutput.textContent).toBe('dark #eeeeee')
+    expect(panelOutput.textContent).toBe('light #aa0000')
+    act(() => own.setters[0]('dark'))
+    expect(pageOutput.textContent).toBe('dark #eeeeee')
+    expect(panelOutput.textContent).toBe('dark #00aaaa')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('has no attribute for system until a name is chosen, and follows the theme prop', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, setters } = createProbe(useTheme, 'panel')
+    const { container } = render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <ThemeProvider themes={panel} defaultTheme="system" switchKey="panel">
+          <Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.hasAttribute('data-theme')).toBe(false)
+    act(() => setters[0]('dark'))
+    expect(wrapper.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('renders the script with the nonce of the cache, and its text for the names of the set', () => {
+    const { ThemeProvider } = setup({ nonce: 'abc' })
+    const markup = renderToString(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <ThemeProvider themes={panel} defaultTheme="light" switchKey="panel">
+          <i />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(markup).toContain('<script nonce="abc">')
+    expect(markup).toContain('"key":"umber-theme:panel"')
+  })
+})

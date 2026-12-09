@@ -7,6 +7,8 @@ The providers of a theme: the `ThemeProvider` of the client build and its server
 | File                      | What it is for                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `ProviderScope.tsx`       | What every provider shares (the marks, the contexts of a prefix), and the browser part of a server provider. |
+| `useSwitchName.ts`        | The name that the switch of a provider shows, and what the provider does to hold the switch.                 |
+| `keepRootRule.ts`         | Leaves one root rule of a prefix in the style elements React keeps.                                          |
 | `ThemeProvider.server.ts` | `ThemeProvider` of the server build: no hook, no context, a theme that crosses to client components as data. |
 | `ThemeProvider.tsx`       | `ThemeProvider` of the client build: merges the theme, declares it in the cache and gives it to the subtree. |
 | `ThemeValue.tsx`          | The readers of the theme of one style: `useTheme`, the view function styles read, `ThemeScope`.              |

@@ -66,8 +66,8 @@ test('motion-live: a spring retargeted in flight keeps its direction, never jump
 }) => {
   await openScripted(page)
   expect(await translateOf(page, 'live-ball')).toBe(0)
-  await page.getByTestId('live-spring-start').click()
-  // From the page, on every frame: click the retarget once the ball is on its way, then record.
+  // From the page, in one task: start the spring, then on every frame click the retarget once the
+  // ball is on its way, and record. Starting it here keeps a slow round trip from losing frames.
   const samples = await page.evaluate(
     () =>
       new Promise<{ positions: number[]; retargetedAt: number }>((resolve) => {
@@ -75,6 +75,7 @@ test('motion-live: a spring retargeted in flight keeps its direction, never jump
         const retarget = document.querySelector<HTMLElement>(
           '[data-testid="live-spring-retarget"]'
         )!
+        document.querySelector<HTMLElement>('[data-testid="live-spring-start"]')!.click()
         const positions: number[] = []
         let retargetedAt = -1
         let still = 0
@@ -96,7 +97,9 @@ test('motion-live: a spring retargeted in flight keeps its direction, never jump
       })
   )
   const { positions, retargetedAt } = samples
-  expect(retargetedAt).toBeGreaterThan(0)
+  // Retargeted in flight: on its way, before it reached the first target (200).
+  expect(retargetedAt).toBeGreaterThanOrEqual(0)
+  expect(positions[retargetedAt]!).toBeLessThan(200)
   // Never goes back, even across the retarget (the spring is overdamped).
   for (let index = 1; index < positions.length; index += 1) {
     expect(positions[index]).toBeGreaterThanOrEqual(positions[index - 1]! - 0.01)

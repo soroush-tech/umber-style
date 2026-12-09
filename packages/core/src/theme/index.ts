@@ -21,6 +21,43 @@ export * from './sameView'
 export * from './theme'
 export * from './themeInput'
 export { type ThemeRefs } from './themeRefs'
+export {
+  DEFAULT_THEME_ATTRIBUTE,
+  DEFAULT_THEME_STORAGE_KEY,
+  SYSTEM_THEME,
+  themeScript,
+  type ThemeScriptOptions,
+} from './themeScript'
+export { themeSwitchScript, type ThemeSwitchScriptOptions } from './themeSwitchScript'
+export {
+  createThemeSwitchStore,
+  PAGE_SWITCH_KEY,
+  readSwitchKey,
+  type SwitchElement,
+  type SwitchRegistration,
+  themeSwitch,
+  type ThemeSwitchStore,
+} from './themeSwitch'
+export {
+  createNestedSetBlocks,
+  createRootSetBlocks,
+  createThemeSetRules,
+  type DeclaredByName,
+  hashThemeBlocks,
+  type NestedKind,
+  readDefaultName,
+  readKnownName,
+  readShownName,
+  readSwitchAttribute,
+  readThemeSet,
+  readThemeSetDraft,
+  completeThemeSet,
+  type ThemeSetContext,
+  type ThemeSetDraft,
+  type ThemeSetProps,
+  type ThemeSetSettings,
+  wrapRule,
+} from './themeSet'
 export * from './tokenMarks'
 export { isModeName, MODES_KEY, readThemeModes } from './tokenMode'
 export * from './tokenOptions'

@@ -26,6 +26,7 @@ flowchart TD
 
 - After it, `configure` is accepted again, and a default style binds again at its first use with the options
   then held. A definition made before it (`styled(...)(...)`) is made again for the new binding.
+- It forgets the names that the theme switches hold (`themeSwitch.clear()`), so a test does not meet the choice of the one before.
 - It throws where `process.env.NODE_ENV` is `production`: it is not an API of an app.
 
 ## Decisions

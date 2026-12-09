@@ -8,7 +8,7 @@ It is the public entry of `@umber-style/react` for server components. It makes t
 and exports its members: `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue`, `useCache`, `useTheme`, `withTheme`,
 `readTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, and `Direction`, made over its `styled` by the same `./styled/Direction.ts` as the client build. It re-exports the core's math helpers, `defineTheme` (with its types) and the four
-marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umber-style/cache`, `createStyle.server` and
+marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umber-style/cache`, `ThemeScript` (the same component as the client build, `./script/`, #180), `createStyle.server` and
 `defaultStyle.server`, and the types.
 
 ## Why it exists
@@ -16,7 +16,7 @@ marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umb
 A server component must not import anything that calls a hook or makes a context. This entry reaches only the
 files of the server build, so the bundle of server components holds none of the client build. Compared with
 `index.ts`, it has `readTheme` and lacks `ThemeScope`, `useThemeClass`, `ThemeContext`, `CacheProvider` and
-`useMediaQuery`.
+`useMediaQuery` and `useSwitchTheme`.
 
 ## The logic
 

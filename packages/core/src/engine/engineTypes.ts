@@ -1,5 +1,5 @@
 import type { Cache, ClassValue, HeldClass, GlobalRules } from '../cache'
-import type { DeepPartial, TokenOptions, Tokens } from '../theme'
+import type { DeepPartial, NestedKind, ThemeSetSettings, TokenOptions, Tokens } from '../theme'
 import type {
   GlobalInput,
   KeyframesContent,
@@ -121,6 +121,25 @@ export interface Engine<T> {
    */
   declareRoot(theme: T, colorScheme?: ColorScheme): string
   /**
+   * Declares a theme set as the root theme: `themes` is a whole theme for each name of `settings`. One id
+   * for the whole set, `<prefix>-root-<hash>`, written as one rule in the theme layer: the default theme on
+   * `:where(:root)`, each name under the attribute of `settings`, and for `'system'` the dark choice under
+   * `prefers-color-scheme` (see `createRootSetBlocks`). Replaces the root theme like `declareRoot`.
+   */
+  declareRootSet(settings: ThemeSetSettings, themes: Readonly<Record<string, T>>): string
+  /**
+   * Registers the class of the theme set of a nested provider and returns its class string: `themes` is
+   * what the provider changes for each name when it follows the page, or the whole merged theme of each
+   * name when it has a switch, with the whole themes that the provider above can show as `inherited` (see
+   * `createNestedSetBlocks`).
+   */
+  declareThemeSet(
+    settings: ThemeSetSettings,
+    themes: Readonly<Record<string, T>>,
+    kind: NestedKind,
+    inherited?: readonly T[]
+  ): string
+  /**
    * The variables of `theme` (a whole theme or a partial one) as text, with the `@property` rules of the
    * registered ones: what a theme class or the root rule of that theme declares, every variable, used or
    * not. Nothing is written, and the engine's base theme stays as it is. Made once for each theme object.
@@ -130,8 +149,24 @@ export interface Engine<T> {
   readThemeText(theme: DeepPartial<T>): ThemeText
   /** A style key for "the nearest theme is this theme": `{ [when(dark)]: { border: ... } }`. Needs `@scope` (see `hasScope`). */
   when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
-  /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
+  /**
+   * A style key for "the nearest switch shows the theme named `name`": the name that the attribute of a
+   * provider with `themes` holds, on `<html>` or on the element of a nested provider that has a switch.
+   * Throws a `TypeError` for a name that is not letters, digits, underscores and hyphens.
+   */
+  when(name: string): ThemeKey
+  /**
+   * A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`,
+   * else, in a page whose provider has `themes`, the nearest attribute that names a theme of that scheme,
+   * else the system preference (or the scheme of the default theme, when the page has no attribute yet).
+   */
   whenScheme(scheme: SchemeName): SchemeKey
+  /**
+   * Tells the cache the theme set of the page (the outermost provider's): the attribute, the color scheme
+   * of each name, what the page shows with no attribute. `declareRootSet` does it; a provider that does not
+   * declare the set through the engine (the server components build) calls it.
+   */
+  registerThemeSet(settings: ThemeSetSettings): void
   /** The class of a wrapper that a provider renders: it only has display: contents. Inserted once. It is not part of a theme class, which is also put on <html>. */
   scopeClass(): string
   /**
@@ -222,6 +257,8 @@ export interface ThemeScopeValue {
   readonly as: string
   /** The classes of the wrapper: its theme class and markers. */
   readonly className: string
+  /** The attributes of the wrapper besides its class: the name of the theme of a provider that stays on one name. */
+  readonly attributes?: Readonly<Record<string, string>>
 }
 
 /** The options of `useMediaQuery`, the same on every platform. */

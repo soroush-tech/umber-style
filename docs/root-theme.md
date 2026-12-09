@@ -1,8 +1,182 @@
 # The root theme and switching
 
-After this page you can give the whole page its theme, switch light and dark with no render of a styled component, store the choice and apply it before the first paint, add a theme while the page runs, and render a static page with its CSS.
+After this page you can give the whole page several themes and switch between them with no render of a styled component, store the choice and apply it before the first paint, give an area its own colours or its own switch, add a theme while the page runs, and render a static page with its CSS.
 
-There are two ways to put the theme of the page on the document. The default needs nothing from you: the outermost provider declares its theme on `:root`. The other is yours to drive: a theme class on `<html>`, with `isRoot` on the provider. Both work in every binding, and on one page they meet in a stated way: a class on `<html>` wins over `:root`.
+There are three ways to put the theme of the page on the document. The first gives the provider several named themes and keys them to an attribute on `<html>`: it needs no render to switch, and it is where this page starts. The second needs nothing from you: the outermost provider declares one theme on `:root`. The third, the lower level, is yours to drive: a theme class on `<html>`, with `isRoot` on the provider. All work in every binding, and on one page they meet in a stated way: a class on `<html>` wins over `:root`.
+
+## The four cases
+
+One provider with `themes` and four ways to nest under it cover what a page asks of several themes. The code below is the page of the fixtures (`fixtures/shared/src/themesPage.tsx`, rendered at `/themes` by the Vike and App Router fixtures and run by `e2e/helpers/themes.ts` in Chromium), with its styles left out. The head of the document holds `<ThemeScript>` ([below](#applying-the-stored-choice-themescript)), which puts the stored name on `<html>` before the first paint.
+
+**1. One switch for the page.** The outermost provider has the themes and the name to show while nothing is chosen. `useSwitchTheme()` switches it from anywhere:
+
+```tsx
+;<ThemeProvider
+  themes={{ light: lightTheme, dark: darkTheme, contrast: contrastTheme }}
+  defaultTheme="system"
+  colorSchemes={{ contrast: 'dark' }}
+>
+  <Page />
+</ThemeProvider>
+
+function PageSwitch() {
+  const [name, setTheme] = useSwitchTheme<typeof pageThemes>()
+  // ...a button for each name calls setTheme(name)
+}
+```
+
+**2. A modal in the opposite colours.** A nested provider that swaps the names, with no `defaultTheme`. It follows the page, so it is the dark theme while the page is light. Its `colorSchemes` follow what it shows, not the names, so its form controls and scrollbars match:
+
+```tsx
+<ThemeProvider
+  themes={{ light: darkTheme, dark: lightTheme, contrast: lightTheme }}
+  colorSchemes={{ light: 'dark', dark: 'light', contrast: 'light' }}
+>
+  <Modal />
+</ThemeProvider>
+```
+
+**3. A section with its own colours for each theme.** A nested provider with its own `themes` and no `defaultTheme`, again following the page:
+
+```tsx
+<ThemeProvider themes={sectionThemes}>
+  <Section />
+</ThemeProvider>
+```
+
+**4. An area with its own switch.** A nested provider with a `switchKey` and a `defaultTheme` of its own. Only this one has a switch; what is inside it that follows a switch follows this one, not the page. `useSwitchTheme('panel')` switches it from inside the panel and from outside it:
+
+```tsx
+;<ThemeProvider themes={panelThemes} defaultTheme="dark" switchKey="panel">
+  <Panel />
+  <ThemeProvider themes={sectionThemes}>{/* follows the panel, not the page */}</ThemeProvider>
+</ThemeProvider>
+
+const [panelName, setPanelTheme] = useSwitchTheme<typeof panelThemes>('panel')
+```
+
+The e2e spec switches the page through its three names and checks the computed colour and `color-scheme` of each box: the page, the modal (the opposite of the page), the section (its own surface for each name) and the panel and the section inside it (unchanged by the page). It switches the panel from outside and from inside and checks that the page stays. A reload keeps both choices, and a page whose scripts of the bundle are refused (only the inline scripts run) already shows the stored choices, so that is not the work of the hydration.
+
+## Several themes: `themes`
+
+Give the provider `themes` instead of `theme`: one theme for each name, and the name to show while nothing else is chosen.
+
+```tsx
+<ThemeProvider themes={{ light, dark, contrast }} defaultTheme="light">
+  <Page />
+</ThemeProvider>
+```
+
+The names are letters, digits, underscores and hyphens, and none is `system`. `defaultTheme` is one of them, or `'system'`, which follows the system's colour scheme; it is required on the outermost provider and on a provider with a `switchKey`, and a nested provider that follows the page may leave it out (below). Every theme is merged over the theme above, as `theme` is, and a function theme receives the theme above. The other props are all optional:
+
+| Prop           | What it does                                                                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colorSchemes` | The `color-scheme` of each name. `light` and `dark` (and the names `system` picks) have their own by default; any other name has none, and its rule has no `color-scheme`. |
+| `system`       | The names that `'system'` picks for a light and a dark preference: `{ light, dark }`, both in `themes`. Default `light` and `dark`.                                        |
+| `attribute`    | The attribute that holds the name, `data-` and lowercase letters, digits and hyphens. Default `data-theme`.                                                                |
+| `storageKey`   | The `localStorage` key of the stored choice, which `themeScript` reads. Default `umber-theme`; `umber-theme:<switchKey>` for a nested provider with a `switchKey`.         |
+| `theme`        | The name to show: it controls the provider, which then ignores its switch (below). One of the names.                                                                       |
+| `switchKey`    | For a nested provider: a key, unique in the app, that gives the provider a switch of its own (below).                                                                      |
+
+A nested provider with no `switchKey` follows the nearest switch, so it has no default of its own to give: with no `defaultTheme` it takes that switch's default, which is the page's (the outermost provider's) or, inside an area with a `switchKey`, that area's, `'system'` included. Its CSS for a page with no attribute is then the same as if it had been given that default. The inherited name must be one of its own `themes` too (or `'system'` with both names `system` picks): a follower that holds only some names of the page gives its own `defaultTheme`, which is taken as given and need not be the switch's. With no provider with `themes` above to take it from, the outermost provider and a provider with a `switchKey` have to give `defaultTheme`: leaving it out there is a `TypeError`.
+
+`isRoot` and `colorScheme` cannot go with `themes`, and `theme` can only be the name to show, not a theme object: that is a `TypeError` in every build, with a message that says what to use (`colorSchemes` for `colorScheme`, `themes` for a theme object). So is a `defaultTheme` or `theme` that is not a name of `themes`, a name that does not fit, `system` as a name, `'system'` when `themes` lacks a name `system` picks, a `switchKey` that is empty, a `switchKey` on the outermost provider, and a missing `defaultTheme` where it cannot be inherited. A provider given `theme` (an object) alone is as it was: the same ids, the same rules and elements.
+
+The four cases above are one outermost provider and, below it, a provider that swaps the names (2), one with its own colours (3) and one with a `switchKey` (4). Cases 1 to 3 need one switch; case 4 adds a second.
+
+### The outermost provider
+
+The outermost provider with `themes` renders no element. It declares the whole set as one rule in the `theme` layer, and one style element on a server render, whatever the number of names:
+
+```text
+@layer umber-theme{
+  :where(:root){--umber-palette-text:#1a1a1a;color-scheme:light;}
+  :root[data-theme="light"],:host([data-theme="light"]){--umber-palette-text:#1a1a1a;color-scheme:light;}
+  :root[data-theme="dark"],:host([data-theme="dark"]){--umber-palette-text:#f2f2f2;color-scheme:dark;}
+  :root[data-theme="contrast"],:host([data-theme="contrast"]){--umber-palette-text:#000000;}
+}
+```
+
+- The first block, `:where(:root)`, is the default theme, with specificity 0: what a page shows before a script has set the attribute, or with no script. For `'system'` it is the light choice.
+- Each name has a block for the document root and for a shadow host (`:host`), so a custom element in a shadow root takes the page's theme: custom properties inherit through the host.
+- Every block declares the whole merged theme of its name, pruned to the variables that rules use, and grows as rules come in, like the `:root` rule below. Its variables are those of the page: the extraction of a page ([Server rendering](server-rendering.md)) holds the set with no option, pruned to the page.
+- For `'system'` a last rule, `@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){...}}`, shows the dark choice while there is no attribute. With the attribute set (by `themeScript`), the attribute decides.
+- The attribute is written by providers on their own element and by `themeScript` on `<html>` before the first paint: [Applying the stored choice](#applying-the-stored-choice-themescript) takes the same names, so the page passes the set to both. A switch changes that one attribute: nothing renders again, and no styled component reads anything.
+
+`useTheme()` reads the theme of the name that the switch shows: the default while no name is known (the light choice for `'system'`), then the chosen one. On React Native, where there is no attribute, the outermost provider renders the theme of the chosen name, else its `defaultTheme` and, for `'system'`, the one that the platform's colour scheme picks, read at each render.
+
+A provider below another gets the set that the one above gave, in a context that the binding keeps for what nests below it: its names, default, attribute, storage key, system choice, colour schemes, and the whole theme of each name. A nested provider starts each of its names from the theme that name has above. The context is not part of the API.
+
+### Switching: `useSwitchTheme`
+
+`useSwitchTheme(switchKey?)` returns `[name, setTheme]` in React, React Native and Vue (in Vue the name is a ref, and the composable is called in `setup`). With no key it is the switch of the page: the outermost provider with `themes`. With a key it is the switch of the nested provider given that `switchKey`.
+
+```tsx
+const themes = { light, dark }
+const [name, setTheme] = useSwitchTheme<typeof themes>() // the page; setTheme takes 'light' | 'dark'
+const [panelName, setPanelTheme] = useSwitchTheme('panel') // the provider with switchKey="panel"; setPanelTheme takes any string
+```
+
+- `switchKey` is an id that finds the provider. It has nothing to do with the theme names, and two panels with the same names have two keys.
+- The generic is for the types only. `useSwitchTheme<typeof themes>(key)` limits `setTheme` to the names of `themes` and types `name` as one of them or `undefined`; without it `setTheme` takes any string, and the provider checks the name at run time: an unknown name (or a key that no provider holds) is a warning in development and is ignored.
+- `setTheme(name)` stores the choice (`localStorage`, key `umber-theme` for the page and `umber-theme:<switchKey>` for a panel, or the provider's `storageKey`; a blocked storage keeps it in memory) and writes the attribute: `<html>` for the page, the provider's element for a panel. Nothing renders again but what reads the name and `useTheme()` under that provider. A styled component reads variables, not the name, so none of them renders again (`packages/react/src/theme/themeSwitch.browser.test.tsx`, with a counter). On React Native there is no attribute, so a component reads the theme through context and renders again.
+- With `theme={name}` on the provider the switch is yours: the provider shows that name, writes it, and ignores the store.
+- A nested provider without a `switchKey` has no switch: it follows the nearest element above that has the attribute, the panel's if it is inside one.
+- A nested provider with a `switchKey` has the attribute on its element (its default name; none for `'system'`, until a name is chosen) and, as its first child, a tiny inline script that reads its stored choice and sets the attribute before the first paint of that element. Both scripts, this one and `ThemeScript`, take the nonce of the page (the cache's, or the request's under `setNonceSource`). Its class has a rule for each name under `[data-theme="<name>"]`, written as below.
+
+### What is right at the first paint, and what is corrected after
+
+The server cannot read `localStorage`, and a script that sets the attribute runs before React does. So at the first paint the page is the stored choice in everything that CSS decides, and a moment later (the hydration, which reads the attribute the script wrote) it is the stored choice in everything that JavaScript decides:
+
+| Right at the first paint (CSS)                                                           | Corrected right after hydration (JavaScript)                                                   |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| every theme token that is a CSS variable, in the page and in nested followers and panels | what `useTheme()` reads, and what a component renders from it                                  |
+| `color-scheme`                                                                           | markup chosen in JavaScript (a logo for the dark theme)                                        |
+| a CSS condition on the attribute                                                         | a part of the theme that is `asIs` and differs between names (no variable carries it)          |
+| nested followers, through `@scope`                                                       | `name` of `useSwitchTheme`, which is `undefined` in the server render and the hydration render |
+
+The name is `undefined` in the server render and in the render of a hydration, so the markup is the one the server sent. After it the store reads the attribute that the script put on the element (the page's `<html>`, or the panel's element), and every `useSwitchTheme(key)` gets it. A `name` that is `undefined` is a page that has not hydrated, not a missing choice.
+
+**Keep the space of what is filled in after hydration.** Anything that a page fills in after it has hydrated (a readout of a computed colour, the name of the current theme, a logo that JavaScript chooses) must keep its space from the first paint, or the text arrives and moves what is below it. The fixture page has a readout under each box that is written in an effect: its element has a line height and a `minHeight` of one line, so the empty readout of the server render already takes the room of the filled one. The e2e spec of the page reads the layout shifts of a reload (a `PerformanceObserver` on `layout-shift`, buffered) and expects a sum of 0.
+
+**Why a swapped follower needs `colorSchemes`.** A nested provider declares a `color-scheme` only when it is given `colorSchemes`; without it the area keeps the one of the page. A modal that shows the dark theme on a light page and gives none would have dark colours and the controls and scrollbars of a light page. Give it the scheme of what it shows, for each name: `{ light: 'dark', dark: 'light' }`.
+
+A theme part that is `asIs` (`breakpoints` and `components` by default, or marked) has no variable, so a switch of the attribute cannot change it in the CSS. When two themes of one provider differ in such a part, development warns once. Put what differs in tokens (variables), or in a CSS condition on the attribute, and keep `asIs` for what is the same in every theme.
+
+### A nested provider that follows the page
+
+A nested provider given `themes` and no `switchKey` has a wrapper with no attribute. Its class holds what it changes, for each name, and the attribute above decides which applies:
+
+```text
+.umber-theme-x:not([data-theme]){--umber-palette-text:#ff0000;}
+@scope ([data-theme="dark"]) to ([data-theme]){.umber-theme-x:not([data-theme]){--umber-palette-text:#ff8888;}}
+```
+
+- The first rule is the provider's default theme: its `defaultTheme`, or the default of the switch above when it was given none. The others are one for each other name, inside `@scope` from the nearest element with that attribute down to the next element that has one, so a provider inside a fixed one follows that one, not the page.
+- For `'system'` the dark choice is in `@media (prefers-color-scheme: dark)` inside a scope of the root with no attribute. A nested provider that has `defaultTheme: 'system'` (given, or inherited from a page or area whose default is `'system'`) writes that block whether or not the page's own default is `'system'`: it is a rule for a page with no attribute, which the script never leaves.
+- A name that the provider has no theme for shows its default theme. A colour scheme is declared only when `colorSchemes` is given: the page declares its own.
+- The class sits in the `theme` layer and is pruned like a theme class. Its function themes receive the theme of the provider above for the default name. The merged class for portal content (see [Themes](themes.md)) is the provider's own: the themes of nested providers above it are not merged into it.
+
+### A nested provider with a switch of its own: `switchKey`
+
+A nested provider given a `switchKey` renders its element with the attribute of its default name, and writes one rule for each name under its class:
+
+```text
+.umber-theme-x[data-theme="light"]{--umber-palette-text:#1a1a1a;color-scheme:light;}
+.umber-theme-x[data-theme="dark"]{--umber-palette-text:#ff8888;color-scheme:dark;}
+```
+
+- Each rule has the whole merged theme of its name: what the provider changes, and what it inherits from the outer provider for that name, so the panel never mixes with the page, whatever the page shows.
+- Only the variables that matter are written: one that is the same in every name and in every state that the provider above can show is left to the page, which gives that value anyway. A variable that the panel sets to one value in every name is still written when the page's value differs between its states.
+- The colour scheme of each name is always declared. For `'system'`, the element has no attribute until a name is chosen: `.class:not([data-theme])` holds the light choice and the dark choice sits in `@media (prefers-color-scheme: dark)`.
+- Providers below it that follow the page follow the panel, since their `@scope` stops at the attribute of the panel. A `ThemeScope` repeats the attribute that is shown now.
+- The element has `suppressHydrationWarning` in React and `data-allow-mismatch="attribute"` in Vue, for the attribute only: the script may set another name than the server rendered, before hydration.
+
+These were checked in a real browser (`packages/react/src/theme/themeSet.browser.test.tsx` and `themeSwitch.browser.test.tsx`): the attribute switches every element and `color-scheme` with no styled component rendering again, `'system'` follows an emulated scheme until the attribute is set, a theme class on an inner element still wins, a shadow root takes the page's theme, a follower switches with the page, one inside a panel follows the panel, the page and a panel switch apart, and the script of a panel has set its stored name before React hydrates it, with no warning.
+
+A style can be written for one theme or one colour scheme of the set, at the root and inside an area with its own switch: `when('dark')` and `whenScheme('dark')` read the attribute ([Theme conditions](theme-conditions.md#conditions-with-several-themes-whenname)). The sun and the moon of that page, `data-theme="light"` on a dark system, and an area that shows another theme than the page were checked in Chromium (`packages/react/src/theme/themeConditions.browser.test.tsx`).
+
+The same page in a classic server render and in the server components build is in `packages/react/src/theme/themeSet.ssr.test.tsx` and `themeSet.scope.test.tsx`.
 
 ## The default: the theme on `:root`
 
@@ -24,11 +198,11 @@ In the server components build the root theme can change from the server: a cook
 
 An engine has one root theme. Two outermost providers that share an engine (two React roots on one page, or two providers side by side with nothing above them) share the rule: the theme of the one that was written last is there, for both. See [Themes](themes.md).
 
-The default gives no marker class at the root. `when(theme)` and `whenScheme()` work with classes (see [Theme conditions](theme-conditions.md)), and `:root` has none, so below the outermost provider and outside any nested one, `when(rootTheme)` does not match and `whenScheme()` follows the system preference, whatever `colorScheme` the provider has. A page that needs either at the root uses the class on `<html>`, below.
+The default gives no marker class at the root. `when(theme)` and `whenScheme()` work with classes (see [Theme conditions](theme-conditions.md)), and `:root` has none, so below the outermost provider and outside any nested one, `when(rootTheme)` does not match and `whenScheme()` follows the system preference, whatever `colorScheme` the provider has. A page that needs either at the root uses the class on `<html>`, below, or a provider given `themes` ([Several themes](#several-themes-themes)), whose conditions read the attribute.
 
 ## The class on `<html>`: `isRoot`
 
-With `isRoot` the provider renders no element, no class and no rule. It does two things: it gives the engine the shape of its theme (when the engine has none yet, and not as a given base theme: see [Themes](themes.md#the-base-theme); a provider of the server components build never does) and it feeds the context for `useTheme` and function styles of client components (in the server components build, through its browser part). You put the class on an ancestor you control, usually `<html>`, and the call that gives you the class, `themeClass`, makes the rule: see below.
+This is the lower level: the class and the script are yours, and nothing here is keyed by an attribute. With `isRoot` the provider renders no element, no class and no rule. It does two things: it gives the engine the shape of its theme (when the engine has none yet, and not as a given base theme: see [Themes](themes.md#the-base-theme); a provider of the server components build never does) and it feeds the context for `useTheme` and function styles of client components (in the server components build, through its browser part). You put the class on an ancestor you control, usually `<html>`, and the call that gives you the class, `themeClass`, makes the rule: see below.
 
 ```tsx
 const App = () => (
@@ -209,6 +383,34 @@ export const darkClass = themeClass(darkTheme, 'dark')
 
 A registered theme class is completed as rules arrive: when a rule first uses a variable, the variable is appended to every registered class that declares it, whether the rule came from a component that rendered in the browser or from a style element that the server or the framework added to the page (the engine reads those too). End-to-end scenario H runs this in every fixture: land on a page, switch to dark, navigate in the browser to a page with a component that uses a token that no earlier page used, and check with `findMissingStyles` and the computed colour that it has its value.
 
+## Applying the stored choice: `themeScript`
+
+`themeScript(options)` of `@umber-style/core` returns the text of an inline script, with no `<script>` tag, that puts the name of the theme on `<html>` as an attribute before the first paint:
+
+```ts
+const text = themeScript({ names: ['light', 'dark'], defaultTheme: 'light' })
+```
+
+| Option         | Default                            | What it is                                                                                                                                                         |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `names`        | required                           | Every theme name the page can show. Letters, digits, underscores and hyphens only. A stored value is accepted only when it is one of them. `system` is not a name. |
+| `defaultTheme` | required                           | One of `names`, or `'system'`: the system's colour scheme picks a name, through `system`.                                                                          |
+| `attribute`    | `data-theme`                       | The attribute of `<html>`. It must be `data-` and lowercase letters, digits and hyphens.                                                                           |
+| `storageKey`   | `umber-theme`                      | The `localStorage` key that holds the stored choice.                                                                                                               |
+| `system`       | `{ light: 'light', dark: 'dark' }` | The names `'system'` picks for a light and a dark preference. Both must be in `names`.                                                                             |
+
+The script always sets the attribute: to the stored name, else the default, else the one the system picks. So the CSS of a page is the default theme on `:where(:root)` (specificity 0, which is what the outermost provider writes) and each other theme on `:root[data-theme="<name>"]`, which wins by specificity; the default theme's own name needs no rule. With no script (scripting off, or before it runs) the attribute is absent and the page shows the default. A blocked storage, or a missing `matchMedia`, leaves the default (the light name, for `'system'`). The text depends only on the options, so a policy can allow it by hash, or by a nonce on the element.
+
+`ThemeScript` of `@umber-style/react` and of `@umber-style/vue` renders it, with a `nonce` prop and the options as props. Put it in the head of a server render; in React, put `suppressHydrationWarning` on `<html>`, since the attribute is set after the server's HTML was made:
+
+```tsx
+<head>
+  <ThemeScript names={['light', 'dark']} defaultTheme="system" nonce={nonce} />
+</head>
+```
+
+React Native has no document, so it has no `ThemeScript`. A client-side render of the component does not run the script (the browser runs only the scripts of the HTML it parses): a page that only mounts on the client puts the text of `themeScript(...)` in its `index.html`. The script is tested in `packages/core/src/theme/themeScript.test.ts` against stand-ins for `document`, `localStorage` and `matchMedia`, and the markup in `packages/react/src/script/ThemeScript.test.tsx` and `packages/vue/src/ThemeScript.test.ts`; and Chromium ran it in the end-to-end tests of `/themes` (a page with its scripts refused still has the stored choice).
+
 ## Client-only apps
 
 A client-only app has no server HTML. Before the engine runs, the page holds only `index.html`, so the file must carry what the first paint needs, as static CSS and a script:
@@ -220,14 +422,26 @@ The `spa` fixture does exactly this (`fixtures/spa/index.html`), and end-to-end 
 
 ## Limits
 
-- With the default provider, `when(rootTheme)` does not match at the root and `whenScheme()` follows the system preference there: `:root` carries no marker class. Use `isRoot` and a class on `<html>` for conditions at the root.
+- Several themes (`themes`): `@scope` is needed for a nested provider that follows the page (a browser without it shows that provider's default theme; the outermost rule needs nothing but attribute selectors and `@media`). It was observed in Chromium only.
+- The outermost provider with `themes` declares the whole set, so every name's variables that the page uses are in the page, though only one name shows. The blocks of names that no one switches to cannot be left out: the page does not know which names a script will choose.
+- A set is one rule when the cache has layers, which is the default. Without layers it is one rule for each block, and the server components build cannot keep one of them alone: its pass that removes the root rule of an earlier theme works on a rule with a layer.
+- The server components build sends the base theme with a set that does not declare all of it, whether or not the provider is the first of its request, so that the root rule needs no other provider. A set whose every name declares the whole base theme sends none.
+- `switchKey` on the outermost provider is an error where the provider is rendered, which the server components build only knows in the tree: there the error is thrown by the browser part, on the server render of the first HTML as in the browser.
+- Two mounted providers with the same `switchKey`: the last one to mount holds the key, and development warns once for the key.
+- After mount the switch also reads `localStorage` under its storage key (a blocked storage is ignored), so a page that is only rendered on the client restores the stored choice, but only after mount: it shows the default until then, a brief flash. The fix is the static script of [Client-only apps](#client-only-apps), which can call `themeScript` in `index.html`.
+- `useTheme()` shows the light choice while nothing is chosen and the default is `'system'`, even when the system is dark: the CSS is right at the first paint, and the page's script sets the resolved name, which the store takes after hydration. A panel with `'system'` has no attribute until a name is chosen, so a follower inside it follows the page's attribute until then.
+- The storage event of another tab is not followed.
+- A nested provider that follows the page reads the attribute of the nearest element that has one: an element of the app that sets the same attribute with another meaning changes it. Use `attribute` for another name.
+- The outermost provider writes the attribute on `<html>` when a name is known (a `setTheme`, a `theme` prop, or the name that the script wrote); with none known it leaves `<html>` as it is.
+- With the default provider given one `theme`, `when(rootTheme)` does not match at the root and `whenScheme()` follows the system preference there: `:root` carries no marker class. Use `isRoot` and a class on `<html>` for conditions at the root, or give the provider `themes`: `when(name)` and `whenScheme()` then read the attribute ([Conditions with several themes](theme-conditions.md#conditions-with-several-themes-whenname)).
 - One engine has one `:root` rule. Two outermost providers of one engine with different themes (two React roots) share it: the last one written wins, for both.
 - `extractPageStyles` takes the root theme that the cache declared last, so render and extract one page before the next one starts. The style elements of the React builds carry their root theme with them and do not depend on this.
 - In the server components build, after the root theme changed from the server, the root rule of the earlier theme is deleted from the element that React keeps once the new provider has committed (a layout effect, before the paint); until then both are in the document and the later one wins by its place. The pass reads the elements that React hoisted for the prefix (`data-precedence`) only. Two outermost providers side by side each leave their own rule alone in turn: the one that committed last wins.
 - The `:root` rule of a server render is removed from the page, where the browser kept it as it was sent, when the browser cache declares its own root theme, at hydration. A rule the browser could not tell apart (its style element lost a rule) stays, and a later rule with the same selector wins over it only by its place in the document.
-- "No flash" is reasoned from the order of events (the script runs before the first paint). It was not observed in a browser.
-- The switch was checked in jsdom, which resolves custom properties from classes on an ancestor. A real browser was not used.
-- The inline script needs a content security policy nonce or hash. The engine has no option to produce one.
+- "No flash" was observed in Chromium on the page of the four cases: with the scripts of the bundles refused, the stored choices are on `<html>` and on the panel and the computed colours are those of the choices (`e2e/helpers/themes.ts`, on the Vike and the App Router fixtures), and a reload shifts nothing. No other browser, and no slow device, was used.
+- The switch was checked in jsdom and in Chromium (`packages/react/src/theme/themeSwitch.browser.test.tsx` and the end-to-end tests above).
+- The inline script needs a content security policy nonce or hash: `ThemeScript` takes a `nonce`, and the text of `themeScript` is stable, so it can be hashed.
 - With `isRoot`, the provider renders no wrapper, no theme class and makes no theme rule, and no `:root` rule. If the class is not on an ancestor, or `themeClass` was not called for it, the variables are not declared and styles that use them have no values.
 - Scenario H was run on Chromium only, on the fixtures' own theme switch (a class on `<html>`).
 - The server components build handles `isRoot` too: it sends the `<style>` of the theme classes that `themeClass` already made for its theme object, and makes none; see [Server rendering](server-rendering.md).
+- The end-to-end checks of the four cases run on the production builds of the Vike and the App Router fixtures, in Chromium. The development servers and the other fixtures do not run them.

@@ -68,6 +68,19 @@ request and a partial theme, the base theme as plain data (`readBase`, one objec
   with no warning (#81), so React's development build has nothing to report about it.
 - It calls no hook and imports nothing of the client build (`../serverGuard.test.ts`).
 
+## Themes (a set)
+
+A provider with `themes` describes its set (`describeSet`): ids named by the settings and the plain themes, the
+attribute of the default name for a nested provider that has a `switchKey` (the browser part follows the switch),
+and the `theme` prop that is a name, handed to `ProviderScope` as `controlled`. Whether `switchKey` is on the
+outermost provider only the tree tells, so `ProviderScope` throws for it. Likewise a follower given no `defaultTheme` takes
+the default of the set above, which only the tree shows: the provider reads a draft (`readThemeSetDraft`, the
+default open), sends every name's plain theme, and registers no set for it; `ProviderScope` completes it. One with a
+`switchKey` or no draft default on the outermost provider is a `TypeError` there. The first provider of a request is taken
+for the page's and registers its set with the engine (`engine.registerThemeSet`), which the conditions that the
+server build compiles read; the cache of a server is shared by the requests, so the set stays as the last
+request left it (the provider of every request registers it again before its subtree).
+
 ## The nonce of a request
 
 The style it sends (that of `isRoot`, and the one `ProviderScope` renders from `ScopeTheme`) carries the
@@ -102,3 +115,10 @@ flowchart LR
   theme above (the warning text says so). A hidden member is lost the same way, without a warning: the
   browser takes the hidden members of the base theme of the client build where the raw values are the same
   (`crossedTheme.md`).
+
+## Themes (a set)
+
+A provider with `themes` checks its props (`readThemeSet`, as every build does), resolves each name against the
+base theme, and hands `ProviderScope` the settings and the plain theme of each name (`ScopeSet`), with ids named
+by them. The base theme goes with a set that is not whole whether or not the provider is the first of its
+request: the set is one rule that lands wherever the provider turns out to be outermost.

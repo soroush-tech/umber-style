@@ -11,7 +11,10 @@
     "./interactive": "./src/interactive.tsx",
     "./pages": "./src/pages.tsx",
     "./shell": "./src/shell.tsx",
-    "./bootScript": "./src/bootScript.ts"
+    "./bootScript": "./src/bootScript.ts",
+    "./themesPage": "./src/themesPage.tsx",
+    "./pageThemes": "./src/pageThemes.ts",
+    "./themesStyle": "./src/themesStyle.ts"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",

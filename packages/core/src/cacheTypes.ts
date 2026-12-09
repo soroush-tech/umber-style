@@ -1,7 +1,7 @@
 import type { PageDocument } from './domTypes'
 import type { GlobalStyleObject, SheetEntry } from './sheet'
 import type { RULE_LAYERS } from './cache'
-import type { StyleObject, WebStyleObject } from './style'
+import type { StyleObject, ThemeSetScope, WebStyleObject } from './style'
 
 /**
  * The options of a cache that describe how the author wrote a style, and so how its declarations are
@@ -237,6 +237,18 @@ export interface HeldClass {
   readonly hold: (() => () => void) | undefined
 }
 
+/** One rule of a theme set: the variables it declares, where they apply, and its color-scheme. */
+export interface ThemeBlock {
+  /** The selector of the rule. */
+  readonly selector: string
+  /** The at-rule preludes the rule sits in, the outermost first: `@media ...`, `@scope ...`. */
+  readonly wraps?: readonly string[]
+  /** Every variable of the block. */
+  readonly declarations: Readonly<Record<string, string>>
+  /** The color-scheme the rule sets. */
+  readonly colorScheme?: string
+}
+
 /** The cache of an engine: it makes class names, writes their rules once, and gives the CSS of a page. */
 export interface Cache {
   /** The first part of every class name and variable it makes (`CacheOptions.prefix`). */
@@ -332,6 +344,25 @@ export interface Cache {
    * removed the first time; the same id again does nothing. Every id given is kept for `getFullRules`.
    */
   insertRoot(id: string, declarations: Readonly<Record<string, string>>, colorScheme?: string): void
+  /**
+   * Makes the theme set `id` the root theme, as `insertRoot` makes one: the rules of `blocks` together, in
+   * the theme layer (one `@layer` rule, or one rule for each block without layers). Each block declares
+   * its own variables, pruned to those in use like a root theme, and grows with them. The same id again
+   * does nothing; another id replaces the rules of the one before.
+   */
+  insertRootSet(id: string, blocks: readonly ThemeBlock[]): void
+  /**
+   * Registers the theme set `id` of a nested provider: its blocks are the rules of one theme class, in the
+   * theme layer, pruned like a theme class. It is kept for good; the same id again does nothing.
+   */
+  insertThemeSet(id: string, blocks: readonly ThemeBlock[]): void
+  /**
+   * Tells the cache which theme set the page has (the outermost provider's), replacing the one it knew: a
+   * `when(name)` or `whenScheme()` style that is compiled afterwards also reads the attribute of the set, the
+   * color scheme of each name, and what the page shows while it has no attribute. A style compiled before
+   * keeps its rules, so a provider declares its set before its subtree renders.
+   */
+  registerThemeSet(scope: ThemeSetScope): void
   /**
    * Gives the cache the `@property` rule of each registered variable, by variable name (`createTokens`
    * makes them), replacing those it had. A rule is written once, outside every layer, when its variable

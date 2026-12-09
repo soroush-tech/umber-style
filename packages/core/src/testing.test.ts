@@ -1,4 +1,5 @@
 import { createConfiguration, type ConfigurationHooks } from './engine'
+import { themeSwitch } from './theme'
 import { resetForTests } from './testing'
 
 afterEach(() => {
@@ -17,6 +18,14 @@ describe('resetForTests', () => {
     expect(configuration.read()).toEqual({})
     expect(hooks.replace).toHaveBeenCalled()
     expect(() => configuration.set({ prefix: 'b' })).not.toThrow()
+  })
+
+  it('forgets the names that theme switches hold', () => {
+    themeSwitch.register('panel', { names: ['dark'], storageKey: 'k' })
+    vi.stubGlobal('localStorage', { setItem: () => undefined })
+    themeSwitch.set('panel', 'dark')
+    resetForTests()
+    expect(themeSwitch.read('panel')).toBeUndefined()
   })
 
   it('throws in production, and changes nothing', () => {

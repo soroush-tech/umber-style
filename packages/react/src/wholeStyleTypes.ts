@@ -37,8 +37,10 @@ import type {
 import type {
   GlobalProps,
   ThemeProviderProps,
+  ThemeSetProviderProps,
   ThemeScopeProps,
   WebThemeProviderProps,
+  WebThemeSetProviderProps,
 } from './themeTypes'
 import type { CssFunction, SheetDefinition, Styled } from './styledTypes'
 
@@ -110,6 +112,7 @@ export interface Style<T, E> {
     sheet: SheetDefinition<S, E>
   ): StyleWrapper<{ [K in keyof S]: E }>
   /** Gives the subtree below it its theme, merged over the theme above. */
+  ThemeProvider<N extends string>(props: ThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: ThemeProviderProps<T>): ReactElement
   /**
    * The real theme values, for JavaScript that needs a number or a name. In a client component: of the
@@ -130,6 +133,8 @@ export interface Style<T, E> {
   themeClass(theme: DeepPartial<T>, colorScheme?: ColorScheme): string
   /** A style key for "the nearest theme is this theme": `{ [when(dark)]: { border: ... } }`. On the web it needs `@scope`; on React Native it matches the theme object of the nearest provider. */
   when(theme: DeepPartial<T>, colorScheme?: ColorScheme): ThemeKey
+  /** A style key for "the nearest switch shows the theme named `name`": the name of a provider with `themes`, in the attribute of `<html>` or of a nested provider with a `switchKey`. On React Native it matches the name that the nearest provider shows. */
+  when(name: string): ThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest provider given that `colorScheme`, else the system preference. */
   whenScheme(scheme: SchemeName): SchemeKey
   /**
@@ -232,6 +237,7 @@ export interface WebStyle<T> extends Omit<Style<T, SheetEntry>, 'ThemeProvider' 
    */
   css: CssFunction
   /** Gives the subtree below it its theme: the outermost one declares it on `:root`, a nested one renders a wrapper with its theme class. */
+  ThemeProvider<N extends string>(props: WebThemeSetProviderProps<T, N>): ReactElement
   ThemeProvider(props: WebThemeProviderProps<T>): ReactElement
   /**
    * Renders the wrapper of the nearest nested provider again (the same element and classes) around its

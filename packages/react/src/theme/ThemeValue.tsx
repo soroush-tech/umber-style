@@ -84,7 +84,7 @@ export function createThemeValue<T extends object>(
   function ThemeScope({ children }: ThemeScopeProps) {
     const scope = useScope()
     if (!scope) return createElement(Fragment, null, children)
-    return createElement(scope.as, { className: scope.className }, children)
+    return createElement(scope.as, { ...scope.attributes, className: scope.className }, children)
   }
 
   return { useTheme, useThemeView, useThemeClass, ThemeScope }

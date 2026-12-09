@@ -24,6 +24,8 @@ import {
   createSchemeKey,
   createThemeClassName,
   createThemeKey,
+  createThemeNameKey,
+  type ThemeKey,
   type WebStyleObject,
 } from '../style'
 import type {
@@ -36,6 +38,7 @@ import type {
 } from '../types'
 import { createEngineChecks, warnMissingPaths, warnThemeModes } from './engineChecks'
 import { createStylerFactory } from './engineStyler'
+import { createThemeSets } from './themeSets'
 import type { Engine, EngineFamily, ThemeText } from './engineTypes'
 
 /** Whether `sheet` is a sheet made from a function of the theme, which `resolve` turns into entries; an object sheet is its entries, none of which is a function. */
@@ -323,6 +326,7 @@ function createFamilyEngine<T extends object>(
     cache.insertRoot(id, declarations, colorScheme)
     return id
   }
+  const themeSets = createThemeSets<T>({ cache, adoptTheme, readTokens })
   const themeTexts = new WeakMap<object, ThemeText>()
   const readThemeText = (partial: DeepPartial<T>): ThemeText => {
     sync()
@@ -345,8 +349,10 @@ function createFamilyEngine<T extends object>(
   const findThemeIds = (partial: DeepPartial<T>) => [...(themeClasses.get(partial)?.values() ?? [])]
   const themeClass = (partial: DeepPartial<T>, colorScheme?: ColorScheme) =>
     createThemeClassName(cache.prefix, themeId(partial, colorScheme), colorScheme)
-  const when = (partial: DeepPartial<T>, colorScheme?: ColorScheme) =>
-    createThemeKey(themeId(partial, colorScheme))
+  const when = (partial: DeepPartial<T> | string, colorScheme?: ColorScheme): ThemeKey =>
+    typeof partial === 'string'
+      ? createThemeNameKey(partial)
+      : createThemeKey(themeId(partial, colorScheme))
 
   const scopeName = `${cache.prefix}-scope`
   const scopeClass = () => {
@@ -452,6 +458,7 @@ function createFamilyEngine<T extends object>(
     themeId,
     findThemeIds,
     declareRoot,
+    ...themeSets,
     readThemeText,
     when,
     whenScheme: createSchemeKey,

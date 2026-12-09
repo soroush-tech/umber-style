@@ -29,19 +29,28 @@ export interface ThemeEntry {
   rules: readonly string[]
 }
 
-/** A root theme that the cache was given: its variables and its color-scheme declaration. */
-export interface RootTheme {
+/** One rule of a root theme or of a theme set: where it applies, the variables it declares and its color-scheme declaration. */
+export interface RootBlock {
+  /** The selector of the rule. */
+  selector: string
+  /** The at-rule preludes the rule sits in, the outermost first: `@media ...`, `@scope ...`. */
+  wraps: readonly string[]
   declarations: Readonly<Record<string, string>>
   /** The color-scheme declaration, or ''. */
   schemeText: string
 }
 
-/** The root theme that is in the sheet: which one, the variables written, and where its rule is. */
+/** A root theme or a theme set that the cache was given: its rules, one block each. A root theme alone is one block, `:where(:root)`. */
+export interface RootTheme {
+  blocks: readonly RootBlock[]
+}
+
+/** The root theme or the theme set that is in the sheet: which one, the variables written, and where its rules are. */
 export interface RootEntry {
   id: string
   written: Set<string>
-  /** Where the rule is in the sheet, while it is there. */
-  index: number | undefined
+  /** Where each rule is in the sheet, while it is there. */
+  indexes: number[]
 }
 
 /**
@@ -136,8 +145,10 @@ export interface CacheState {
   readonly entries: Map<string, SheetEntry>
   // Pruning: each registered theme class, with what it declares and what of that is written.
   readonly themes: Map<string, ThemeEntry>
-  // Every root theme given, by id.
+  // Every root theme and every theme set given, by id.
   readonly roots: Map<string, RootTheme>
+  // The theme sets of nested providers that are in the sheet, by id: kept for good, like theme classes.
+  readonly sets: Map<string, RootEntry>
   /** The variables of each theme class and root theme. */
   readonly themeNames: Map<string, readonly string[]>
   // The full rules of each theme class and root theme asked for (`getFullRules`), by id.

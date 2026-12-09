@@ -2,7 +2,7 @@
 
 ## What it does
 
-Decides whether a condition key in a style (`when(theme)`, `whenScheme('dark')` or `state('pressed')`) holds
+Decides whether a condition key in a style (`when(theme)`, `when('dark')`, `whenScheme('dark')` or `state('pressed')`) holds
 right now. It gives `when` its key (`createNativeThemeKey`), reads the scheme name a provider was given
 (`readSchemeName`), and answers `matchesCondition(key, current, interaction?)` against the nearest
 provider's `NativeCondition` and, for a state key, the `InteractionState` of the component.
@@ -20,6 +20,7 @@ by identity. Importers: `../theme/ThemeValue.tsx` (`readSchemeName`, `NativeCond
 
 ```mermaid
 flowchart TD
+  named["when(name)"] --> nk["createThemeNameKey(name): @theme name:dark"]
   when["when(theme)"] --> known{"theme object has an id?"}
   known -->|"no"| mint["new id n0, n1, ... stored both ways"]
   known -->|"yes"| reuse["same id"]
@@ -32,6 +33,7 @@ flowchart TD
   at -->|"no"| rc{"readCondition: a condition key and a current?"}
   rc -->|"no"| f["false"]
   rc -->|"yes"| kind{"kind"}
+  kind -->|"name"| nm["current.name is the name?"]
   kind -->|"theme"| cmp["themesById(id) is current.theme?"]
   kind -->|"scheme"| sch["current.colorScheme, else the system scheme, equals the scheme?"]
 ```
@@ -45,9 +47,12 @@ web selector that tests for an attribute) holds when its name is in it. It is ho
 `@umber-style/motion` apply here, with no new state name in the core. `../styled/styled.ts` makes it
 (`interaction.ts`), `../styled/toNativeStyle.ts` passes it down.
 
-`NativeCondition` is `{ theme: object | undefined, colorScheme: SchemeName | undefined }`: the object given to
-the nearest provider's `theme` prop (the base theme with no provider) and the scheme of the nearest provider
-that has one. The id table is two maps, `themesById` (a `Map`) and `idsByTheme` (a `WeakMap`), with ids
+`NativeCondition` is `{ theme: object | undefined, colorScheme: SchemeName | undefined, name?: string }`: the
+object given to the nearest provider's `theme` prop (the base theme with no provider), the scheme of the
+nearest provider that has one, and the name that the nearest provider with `themes` shows (undefined when none
+is above). `when(name)` is the key of the core's `createThemeNameKey`, the same text as on the web, and holds
+when `name` is that name: a follower shows the name of the set above it, so a provider given one `theme` inside
+a set does not change it, as on the web, where the attribute above decides. The id table is two maps, `themesById` (a `Map`) and `idsByTheme` (a `WeakMap`), with ids
 `n0`, `n1`, and so on.
 
 ## What it guarantees

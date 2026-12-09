@@ -21,7 +21,8 @@ It knows no framework.
 
 ```mermaid
 flowchart TD
-  html["html string"] --> parts["extractPageStyleParts(cache, html)"]
+  html["html string"] --> parts["extractPageStyleParts(cache, html, options)"]
+  options["options.themes: theme classes no element has"] --> parts
   parts --> global["global: layer order, @property, keyframes, theme and global rules"]
   parts --> classes["classes: the rules of the classes found in the html"]
   global --> chunks["styles: { key-global } then { key }"]
@@ -43,6 +44,17 @@ flowchart TD
 The `data-umber` value is the chunk key followed by its ids, separated by spaces. The cache package reads
 the same attribute on the client (the first word is the key, the rest are names it will not write again).
 
+## The options
+
+`extractCritical`, `extractCriticalToChunks` and `renderStylesToString` take a second argument,
+`CriticalOptions`: `{ themes?: readonly string[] }`, forwarded as it is to `extractPageStyleParts`. `themes`
+takes what `extractPageStyles` takes: whole `themeClass(...)` results or their first class (each value is
+split on white space). A theme class that no element of the HTML has (the one on `<html>`, a theme offered
+for switching) is then written into the global chunk, trimmed to the variables the page uses, and its id is in
+the ids of that chunk. Without the option, or with an empty list, the output is what it was before. The type is
+declared here, with `themes` only, rather than reusing the core's `PageStyleOptions`, which also has
+`animations`: the server functions offer what was asked for and no more.
+
 ## The data
 
 - `StyleChunk`: `{ key, ids, css }`. `key` is `<cacheKey>-global` or `<cacheKey>`.
@@ -53,6 +65,8 @@ the same attribute on the client (the first word is the key, the rest are names 
 
 - The cache is not changed, so one cache can serve pages rendered at once; the same page gets the same
   CSS (test "gives the same output for the same page, and keeps two caches apart").
+- With no `themes`, or an empty list, the chunks are the same as before the option existed (test "adds the
+  theme classes it is given ...").
 - The global chunk comes first, then the classes chunk.
 - A chunk with no CSS gets no element.
 - `html` is returned as given, in `extractCritical` and `extractCriticalToChunks`.

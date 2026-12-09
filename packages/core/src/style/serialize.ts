@@ -1,12 +1,16 @@
 import {
   type Condition,
+  createNoAttributeGuard,
   createNoSchemeGuard,
   createScopeRule,
+  DEFAULT_SCOPE_ATTRIBUTE,
   DEFAULT_SCOPING,
   getBoundaryClass,
   getSchemeClass,
   readCondition,
+  type SchemeName,
   type Scoping,
+  type ThemeSetScope,
 } from './scope'
 import { type CompileContext, toDeclarations } from './declarations'
 import { orderBreakpoints } from './breakpointOrder'
@@ -33,26 +37,101 @@ function compileScoped(
   return rules.length > 0 ? [createScopeRule(start, limits, rules)] : []
 }
 
-/** The rules of a condition key: the style applies where the nearest theme, or the nearest color scheme, is the one named. */
+/** The rules of a name's fallback when no system is known: `guarded` for the default name, none for any other. */
+function readDefaultFallback(guarded: string[], isDefault: boolean): string[] {
+  return isDefault ? guarded : []
+}
+
+/**
+ * The rules of "the nearest switch shows the theme `name`": the elements below the nearest element that
+ * has the attribute with that name. With no attribute above, the page shows its default: the rule of the
+ * name that the default is (or, for `'system'`, that the system's color scheme picks), when the page's
+ * set is known.
+ */
+function compileName(
+  selector: string,
+  name: string,
+  value: StyleObject,
+  context: CompileContext,
+  themeSet: ThemeSetScope | undefined
+): string[] {
+  const attribute = themeSet?.attribute ?? DEFAULT_SCOPE_ATTRIBUTE
+  const scoped = compileScoped(
+    selector,
+    value,
+    context,
+    `[${attribute}="${name}"]`,
+    `[${attribute}]`
+  )
+  if (themeSet === undefined) return scoped
+  const guarded = compileStyle(
+    suffixSelector(selector, createNoAttributeGuard(attribute)),
+    value,
+    context
+  )
+  const { system, defaultName } = themeSet
+  // The theme CSS shows the light choice by default and the dark choice under the dark preference.
+  const queries = [
+    ...(name === system?.dark ? ['(prefers-color-scheme: dark)'] : []),
+    ...(name === system?.light ? ['not (prefers-color-scheme: dark)'] : []),
+  ]
+  const fallback =
+    system === undefined
+      ? readDefaultFallback(guarded, name === defaultName)
+      : queries.map((query) => `@media ${query}{${guarded.join('')}}`)
+  return guarded.length > 0 ? [...scoped, ...fallback] : scoped
+}
+
+/**
+ * The rules of "the nearest color scheme is `scheme`": from the nearest scheme marker, and, in a page with
+ * a theme set, from the nearest element whose attribute names a theme of that scheme. With no marker and
+ * no attribute above, the page shows its default (a name's scheme), or the system preference decides.
+ */
+function compileScheme(
+  selector: string,
+  scheme: SchemeName,
+  value: StyleObject,
+  context: CompileContext,
+  themeSet: ThemeSetScope | undefined
+): string[] {
+  const { prefix } = context.scoping
+  const attribute = themeSet?.attribute
+  const markers = (['light', 'dark'] as const).map((name) => `.${getSchemeClass(prefix, name)}`)
+  const limits = attribute === undefined ? markers : [...markers, `[${attribute}]`]
+  const start = `.${getSchemeClass(prefix, scheme)}`
+  const scoped = compileScoped(selector, value, context, start, limits.join(','))
+  const guard = createNoSchemeGuard(prefix, attribute)
+  const guarded = compileStyle(suffixSelector(selector, guard), value, context)
+  const query = `@media (prefers-color-scheme: ${scheme}){${guarded.join('')}}`
+  if (themeSet === undefined || attribute === undefined) {
+    return guarded.length > 0 ? [...scoped, query] : scoped
+  }
+  const names = Object.keys(themeSet.schemes).filter((name) => themeSet.schemes[name] === scheme)
+  const starts = names.map((name) => `[${attribute}="${name}"]`).join(',')
+  const named =
+    names.length > 0 ? compileScoped(selector, value, context, starts, limits.join(',')) : []
+  if (guarded.length === 0) return [...scoped, ...named]
+  if (themeSet.system !== undefined) return [...scoped, ...named, query]
+  const isDefault =
+    themeSet.defaultName !== undefined && themeSet.schemes[themeSet.defaultName] === scheme
+  return [...scoped, ...named, ...(isDefault ? guarded : [])]
+}
+
+/** The rules of a condition key: the style applies where the nearest theme, theme name or color scheme is the one named. */
 function compileCondition(
   selector: string,
   condition: Condition,
   value: StyleObject,
   context: CompileContext
 ): string[] {
-  const { prefix } = context.scoping
+  const { prefix, themeSet } = context.scoping
   if (condition.kind === 'theme') {
     const limit = `.${getBoundaryClass(prefix)}`
     return compileScoped(selector, value, context, `.${condition.id}`, limit)
   }
-  const limits = (['light', 'dark'] as const).map((name) => `.${getSchemeClass(prefix, name)}`)
-  const start = `.${getSchemeClass(prefix, condition.scheme)}`
-  const scoped = compileScoped(selector, value, context, start, limits.join(','))
-  // With no scheme marker above, the system preference decides.
-  const guard = createNoSchemeGuard(prefix)
-  const guarded = compileStyle(suffixSelector(selector, guard), value, context)
-  const query = `@media (prefers-color-scheme: ${condition.scheme}){${guarded.join('')}}`
-  return guarded.length > 0 ? [...scoped, query] : scoped
+  if (condition.kind === 'name')
+    return compileName(selector, condition.name, value, context, themeSet)
+  return compileScheme(selector, condition.scheme, value, context, themeSet)
 }
 
 /**

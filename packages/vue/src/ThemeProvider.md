@@ -43,10 +43,36 @@ under the outermost provider), and the scope class (`display: contents`).
 
 ## The data
 
-`ThemeKeys<T>` is five injection keys: `theme` and `view` (a `ComputedRef<T>` each), `scope`
+`ThemeKeys<T>` is six injection keys (the sixth, `set`, is the theme set of the nearest provider that has `themes`): `theme` and `view` (a `ComputedRef<T>` each), `scope`
 (`ComputedRef<ThemeScopeValue | null>`, with `{ as, className }`), `nested` (`ComputedRef<T | undefined>`:
 undefined under the outermost provider, read only from a provider of the same engine) and `engine`. `scope` is `null` under the
 outermost provider and absent with no provider at all.
+
+## Theme sets and switches
+
+With `themes` the provider holds a switch when it is the outermost one (the page's, key `PAGE_SWITCH_KEY`) or has a `switchKey`; otherwise it follows the switch above through CSS only.
+
+```mermaid
+flowchart TD
+  sets["themes given"] --> held{"outermost, or switchKey?"}
+  held -->|no| follow["follower: class with :not attribute and scope rules, no store"]
+  held -->|yes| ctl{"theme is a name?"}
+  ctl -->|yes| name["current = that name; the store is ignored"]
+  ctl -->|no| mount["onMounted: register with the store, adopt the attribute of the element or of html, subscribe"]
+  mount --> cur["current = name in the store, undefined until mounted"]
+  name --> shown["shown = readShownName(current)"]
+  cur --> shown
+  shown --> theme["useTheme reads mergedByName of shown; the view stays the default's"]
+  cur --> attr{"nested?"}
+  attr -->|yes| wrap["wrapper attribute = readSwitchAttribute, script first, data-allow-mismatch"]
+  attr -->|no| html["watch: write the name on html once there is one"]
+```
+
+- The server and the first client render use `current` undefined, so the markup is the server's; the script sets the stored
+  name on the wrapper before hydration, and `data-allow-mismatch="attribute"` (Vue 3.5) keeps that out of the warnings.
+- A switch's class has a rule for each name with every variable that is not the same in all names and in every state
+  of the provider above (`inherited`: the themes of the set above, or its theme).
+- There is no `mode`: an area that stays on one name is a follower whose themes give that one theme for every name.
 
 ## What it guarantees
 
@@ -71,9 +97,22 @@ outermost provider and absent with no provider at all.
   wrappers above it. It leaves out the theme of the outermost provider, which is on `:root` or on the class
   of `<html>`, so a switch of that class reaches the tokens that no nested provider changes. The real theme
   (`theme`, `view`) is still the whole merged one.
+- `createSetWrapper` makes the wrapper of a nested provider with `themes`, and `startSwitch` registers the
+  switch of a mounted provider and returns what undoes it; the key comes from `readSwitchKey` of the core.
 
 ## Limits
 
 - `isNested` is fixed in `setup`: a later change of `isRoot` does not turn a nested provider into a rooted one.
 - With `isRoot` and the class of the theme on an ancestor other than `<html>`, a provider in teleported
   content outside that ancestor does not see the root theme: neither `:root` nor its wrapper declares it.
+
+## Themes (a set)
+
+`theme` is no longer a required prop: with `themes` the provider reads the set once in `setup` (`readThemeSet`)
+and does what the React provider does, with the whole theme of each name in a computed value and the set in
+the `set` key. Neither `theme` nor `themes` is a `TypeError`. The wrapper of a provider that stays on a name has
+the attribute, and `ThemeScope` repeats it.
+
+A follower given no `defaultTheme` takes the default of the set above (`inject(keys.set)`), which `readThemeSet` checks; the outermost provider and one with a `switchKey` need their own.
+The outermost provider declares its set in `setup` (`engine.declareRootSet`, which also tells the cache the set for the
+conditions `when(name)` and `whenScheme()`), before its children render, so no other call is needed.

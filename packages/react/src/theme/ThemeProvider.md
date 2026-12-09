@@ -86,6 +86,14 @@ flowchart TD
 - The outermost theme is left out of `nested` (it used to be in the merged class): it reaches every
   element from `:root` or `<html>`, and declared again on a wrapper it hid a switch of the class on
   `<html>` from the tokens a nested provider did not change.
+- The wrapper of a nested provider with `themes` is made by `createSetWrapper` beside the component, and the key
+  of the switch it holds by `readSwitchKey` of the core, which the other bindings use too.
+- The work of the component's memos is in named functions beside it: `resolveGivens` (what each name was
+  given, resolved against the theme above), `mergeByName` (the whole theme of each name),
+  `createSetValue` (what the set context holds) and `createSwitchScript` (the script of a provider with a
+  switch). The component keeps the hooks and the order they run in. Where it sits (`readPlace`: the
+  outermost provider or a nested one) and whether it holds a switch (`holdsSwitch`) are named functions
+  too, so the component stays under the complexity limit of the code analysis.
 
 ## Limits
 
@@ -93,3 +101,24 @@ flowchart TD
 - With `isRoot` and the class of the theme on an ancestor other than `<html>` (a `<div>`), a provider in
   portal content outside that ancestor does not see the root theme: neither `:root` nor its wrapper
   declares it.
+
+## Themes (a set)
+
+With `themes` the provider reads its props through `readThemeSet` of the core (a `TypeError` for what cannot be a
+set, in every build) and resolves each name's theme against the theme above. The outermost provider declares
+the whole set (`engine.declareRootSet`, in the insertion effect, or in the render without a document) and the
+nested one gets the class of its set (`engine.declareThemeSet`): following the page, or with a `switchKey` having a
+switch of its own, whose wrapper renders the attribute of the shown name (`ThemeScopeValue.attributes`), a ref,
+`suppressHydrationWarning` for that attribute and the inline script (`themeSwitchScript`, with the nonce of the cache)
+as its first child. The shown name comes from `useSwitchName` (the `theme` prop, else the store) for the outermost
+provider and one with a switch; the outermost one writes it on `<html>`. `ThemeContext` has the theme of the shown
+name for such a provider, so `useTheme()` readers render again; `ViewContext` has the default's, so no styled
+component does. `SetContext` has the set with the whole merged theme of each name. A follower given no `defaultTheme` takes the
+default of `SetContext` above it (`readThemeSet`'s `inheritedDefault`): the page's, or a switch area's, since a
+provider's own set carries the default it resolved. A provider given `theme` (an
+object) takes none of these paths. A `theme` that is a name takes the paths, and controls the provider.
+
+The outermost provider with a set also tells the engine the set in the render itself (`engine.registerThemeSet`),
+before any child renders: the root rule is written in an insertion effect, which runs after the children, and a
+style with `when(name)` or `whenScheme()` that a child compiles while it renders reads the set (the attribute,
+the scheme of each name, the default) to write its rules. A style compiled before keeps its rules.

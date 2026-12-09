@@ -150,3 +150,19 @@ both values and the fix (#81).
 - A marked theme is completed with the base theme of the engine of the reader. Two styles of one prefix
   with different base themes, loaded after the provider rendered, each read their own; a provider of the
   client build whose engine has no base theme, below a marked theme, gives a theme that is not marked.
+
+## Themes (a set)
+
+With `theme.set` the browser part makes the style elements of the set from plain data (`setStyles.ts`), checks
+a `switchKey` on the outermost provider (the one error only the tree can tell), merges each name over the theme
+above, and gives `SetContext` the set. A set whose `defaultTheme` the server left open (a follower given none) is completed here with the default of `SetContext` above (`resolveScopeSet.ts`): the settings, the default's plain theme (the server sent the first name's as `given`), and a class id named by the default too, since the same props under another default are other rules and a `<style href>` is told by its id. With nothing above to take it from, it is a `TypeError`. For the outermost provider with a set it also calls `holder.registerThemeSet`
+(the engine of the client build, when there is one) in the render, so the conditions that the styles of the
+prefix compile below it read the attribute, the schemes and the default of the page. `keepRootRule` (in `keepRootRule.ts`) knows the first block of a set in every form.
+
+A provider that holds a switch (the page's, or a nested one with a `switchKey`) reads its name with
+`useSwitchName`: the `controlled` prop (the `theme` the server provider was given), else the store. `ThemeContext`
+is then the merged theme of the shown name; `ViewContext` stays undefined. The wrapper of a switch has the
+attribute of the shown name (the default at the first render), `suppressHydrationWarning` for that attribute
+only, a ref for the store to read the attribute the script set, and the inline script as its first child
+(`themeSwitchScript`, with the nonce of the theme). Its class is made from every name's whole merged theme and the
+themes the provider above can show (`createNestedSetStyles`).

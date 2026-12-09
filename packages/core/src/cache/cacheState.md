@@ -85,3 +85,10 @@ flowchart TD
 ## Limits
 
 - The state is shared by a cache and its views (`withStyleOptions`), never by two caches.
+
+## Root sets
+
+`RootTheme` is `{ blocks }`: one `RootBlock` per rule (selector, the at-rules it sits in, its declarations, its
+color-scheme text). A root theme alone is one block, `:where(:root)`. `roots` holds every root theme and every
+theme set given, by id; `root` is the one in the sheet; `sets` holds the theme sets of nested providers that
+are in the sheet. A `RootEntry` keeps the places (`indexes`) of all its rules.

@@ -14,6 +14,16 @@ export interface StyleChunk {
   css: string
 }
 
+/** What the extract functions are told besides the HTML of the page. */
+export interface CriticalOptions {
+  /**
+   * Theme classes to include although no element of the HTML has them (the one on `<html>`, a theme offered
+   * for switching): what `themeClass(...)` returns, whole (`'umber-theme-x umber-boundary umber-scheme-dark'`) or its first class.
+   * They get the variables that the page uses, like the other theme classes, and their ids are in the global chunk.
+   */
+  themes?: readonly string[]
+}
+
 /** What `extractCritical` returns: the HTML it was given, the CSS of the page, and the ids it covers. */
 export interface CriticalStyles {
   /** The HTML of the page, as it was given. */
@@ -35,17 +45,17 @@ export interface CriticalChunks {
 /** The server functions of one cache. */
 export interface ServerInstance {
   /** The CSS that `html` needs, in one piece. */
-  extractCritical(html: string): CriticalStyles
+  extractCritical(html: string, options?: CriticalOptions): CriticalStyles
   /**
    * The CSS that `html` needs in two chunks, in this order: `<key>-global` (the layer order, the
    * `@property`, `@keyframes`, theme and global rules; its ids are the theme classes and the global ids)
    * and `<key>` (the rules of the classes of the page; its ids are the classes).
    */
-  extractCriticalToChunks(html: string): CriticalChunks
+  extractCriticalToChunks(html: string, options?: CriticalOptions): CriticalChunks
   /** One `<style data-umber="<key> <ids>">` element for each chunk that has CSS, in order, as text, with the nonce of the cache when it has one. */
   constructStyleTagsFromChunks(chunks: Pick<CriticalChunks, 'styles'>): string
   /** `html` with the style elements of its chunks put first: right after its `<head>` when it has one, else at its start. */
-  renderStylesToString(html: string): string
+  renderStylesToString(html: string, options?: CriticalOptions): string
 }
 
 const HEAD_PATTERN = /<head(?:\s[^>]*)?>/i
@@ -66,8 +76,8 @@ export default function createInstance(cache: Cache): ServerInstance {
   const key = cache.prefix
   const nonceAttribute = createNonceAttribute(cache.nonce)
 
-  const extractCriticalToChunks = (html: string): CriticalChunks => {
-    const { global, classes } = extractPageStyleParts(cache, html)
+  const extractCriticalToChunks = (html: string, options?: CriticalOptions): CriticalChunks => {
+    const { global, classes } = extractPageStyleParts(cache, html, options)
     return {
       html,
       styles: [
@@ -84,8 +94,8 @@ export default function createInstance(cache: Cache): ServerInstance {
       .join('')
 
   return {
-    extractCritical(html) {
-      const { styles } = extractCriticalToChunks(html)
+    extractCritical(html, options) {
+      const { styles } = extractCriticalToChunks(html, options)
       return {
         html,
         css: styles.map(({ css }) => css).join(''),
@@ -94,8 +104,8 @@ export default function createInstance(cache: Cache): ServerInstance {
     },
     extractCriticalToChunks,
     constructStyleTagsFromChunks,
-    renderStylesToString(html) {
-      const tags = constructStyleTagsFromChunks(extractCriticalToChunks(html))
+    renderStylesToString(html, options) {
+      const tags = constructStyleTagsFromChunks(extractCriticalToChunks(html, options))
       const head = HEAD_PATTERN.exec(html)
       if (head === null) return tags + html
       const headEnd = head.index + head[0].length

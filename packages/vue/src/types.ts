@@ -87,6 +87,7 @@ export type {
   ThemeInput,
   ThemeKey,
   ThemeRefs,
+  ThemeScriptOptions,
   WebNested,
   WebProperties,
   WebStyleObject,
@@ -135,7 +136,7 @@ export type StyleOptions<T = never> = BindingOptions<T>
  * the attributes of the component; where nothing is captured, `mapProps` takes any function of any props.
  */
 export interface StyledOptions<In = never> extends StylerOptions {
-  /** Whether an attribute is forwarded to a string tag. Default: every attribute but `as`, `theme`, `class` and `style`, which the component handles itself; a component that is not made by `styled` is always rendered, and is given `as`. */
+  /** Whether an attribute is forwarded to the element rendered, a string tag or a component. Default: every attribute but `as`, `theme`, `class` and `style`, which the component handles itself; a component target is replaced by `as` only when this filter rejects `as`, and otherwise is given `as`, as in React. */
   shouldForwardProp?: (prop: string) => boolean
   /**
    * A class name of your own that the element always has, after the engine's classes: a stable name
@@ -165,7 +166,7 @@ export interface FilteringStyledOptions<
   Forwarded extends keyof Props & string = keyof Props & string,
   In = never,
 > extends StyledOptions<In> {
-  /** Whether an attribute is forwarded to a string tag, as a type guard over the names it forwards. */
+  /** Whether an attribute is forwarded to the element rendered, as a type guard over the names it forwards. */
   shouldForwardProp?: (prop: string) => prop is Forwarded
 }
 
@@ -326,6 +327,51 @@ export interface ThemeProviderProps<T> {
   isRoot?: boolean
 }
 
+/**
+ * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. Names are
+ * plain strings here: Vue components are not generic, so a name that is not one of `themes` is a `TypeError`
+ * at run time rather than a type error.
+ */
+export interface ThemeSetProviderProps<T> {
+  /** One theme for each name, each merged over the theme above as `theme` is. */
+  themes: Record<string, ThemeInput<T>>
+  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. Required on the outermost provider and on one with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
+  defaultTheme?: string
+  /**
+   * The name to show, which controls the provider: it follows this prop, not the switch. Without it the
+   * outermost provider is the switch of the page and a provider with a `switchKey` follows its own switch.
+   */
+  theme?: string
+  /**
+   * A nested provider only: a key, unique in the app, that makes this provider a switch of its own.
+   * `useSwitchTheme(switchKey)` finds it by the key, which has nothing to do with the names.
+   */
+  switchKey?: string
+  /** The color scheme of each name. By default `light` and `dark` (and the names `system` picks) have their own. */
+  colorSchemes?: Record<string, ColorScheme>
+  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
+  system?: { light: string; dark: string }
+  /** The attribute of the element that holds the name. Default `data-theme`. */
+  attribute?: `data-${string}`
+  /** The `localStorage` key of the stored choice. Default `umber-theme`. */
+  storageKey?: string
+  /** The element of the wrapper of a nested provider. Default 'div'. */
+  as?: string
+  colorScheme?: never
+  isRoot?: never
+}
+
+/** The theme set of a provider that was given `themes`: what `ThemeScript` takes, and the whole merged theme of each name. */
+export interface ThemeSet<T> {
+  names: readonly string[]
+  defaultTheme: string
+  attribute: string
+  storageKey: string
+  system: { light: string; dark: string }
+  colorSchemes: Record<string, ColorScheme>
+  themes: Record<string, T>
+}
+
 /** The props of `Global`. */
 export interface GlobalProps<T> {
   /**
@@ -409,7 +455,7 @@ export interface Style<T> {
    */
   css: CssFunction
   /** Gives its slot a theme, merged over the theme above: the outermost one on `:root`, a nested one on its wrapper. */
-  ThemeProvider: Component<ThemeProviderProps<T>>
+  ThemeProvider: Component<ThemeProviderProps<T> | ThemeSetProviderProps<T>>
   /**
    * Renders the wrapper of the nearest nested provider again (the same element and classes) around its
    * slot, for content that a teleport puts elsewhere in the document; under the outermost provider, or

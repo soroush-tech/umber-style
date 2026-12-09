@@ -56,6 +56,8 @@ describe('the server build', () => {
       'hooks/useStyleValue.server.ts',
       'index.server.ts',
       'optionTypes.ts',
+      'script/ThemeScript.tsx',
+      'script/index.server.ts',
       'server/index.server.ts',
       'server/inlineStyles.server.ts',
       'server/serverContext.ts',
