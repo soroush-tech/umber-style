@@ -17,7 +17,8 @@ export type SwitchThemeResult<Themes> = readonly [
  * it is the switch of the nested provider that was given that key; with none, the switch of the page (the
  * outermost provider that has `themes`). `Themes` is type only: it limits the names; without it any string
  * is taken, and a name that the provider does not have is a warning in development and is ignored. The
- * choice is kept in memory: nothing is stored, and it is undefined until one is chosen.
+ * choice is kept in memory: nothing is stored, and it is undefined until one is chosen. Under a controlled
+ * provider (given `theme`) the name is the `theme` prop, and `setTheme` does not change the shown name.
  */
 export function useSwitchTheme<Themes extends object = Record<string, unknown>>(
   switchKey: string = PAGE_SWITCH_KEY

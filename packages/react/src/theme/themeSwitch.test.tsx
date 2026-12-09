@@ -225,12 +225,41 @@ describe('the switch of the page', () => {
       </ThemeProvider>
     )
     const { container, rerender } = render(app('dark'))
-    expect(container.textContent).toBe('none #eeeeee')
+    expect(container.textContent).toBe('dark #eeeeee')
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     act(() => setters[0]('light'))
-    expect(container.textContent).toBe('light #eeeeee')
+    expect(container.textContent).toBe('dark #eeeeee')
+    expect(stored.get('umber-theme')).toBe('light')
     rerender(app('light'))
+    expect(container.textContent).toBe('light #111111')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('gives the name of a controlled provider to the hook, undefined in a server render', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const app = (
+      <ThemeProvider themes={themes} defaultTheme="light" theme="dark">
+        <Probe />
+      </ThemeProvider>
+    )
+    expect(renderToString(app)).toContain('none')
+    const { container } = render(app)
+    expect(container.textContent).toBe('dark #eeeeee')
+  })
+
+  it('shows the stored choice again when the provider stops being controlled', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe, setters } = createProbe(useTheme)
+    const app = (theme?: 'dark') => (
+      <ThemeProvider themes={themes} defaultTheme="light" theme={theme}>
+        <Probe />
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(app('dark'))
+    act(() => setters[0]('light'))
+    rerender(app())
+    expect(container.textContent).toBe('light #111111')
   })
 
   it('does not take what <html> holds for a controlled provider', () => {
@@ -242,7 +271,7 @@ describe('the switch of the page', () => {
         <Probe />
       </ThemeProvider>
     )
-    expect(container.textContent).toBe('none #111111')
+    expect(container.textContent).toBe('light #111111')
   })
 })
 

@@ -147,7 +147,7 @@ describe('the switch of the page', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('no ThemeProvider holds the switch'))
   })
 
-  it('follows the theme prop when it is given, and ignores the switch', async () => {
+  it('follows the theme prop when it is given, ignores the switch, and gives the hook its name', async () => {
     document.documentElement.setAttribute('data-theme', 'light')
     const { ThemeProvider, useTheme } = setup()
     const { Probe, setters } = createProbe(useTheme)
@@ -155,11 +155,23 @@ describe('the switch of the page', () => {
       h(ThemeProvider, { themes, defaultTheme: 'light', theme: 'dark' }, () => h(Probe))
     )
     await nextTick()
-    expect(element.textContent).toBe('none #eeeeee')
+    expect(element.textContent).toBe('dark #eeeeee')
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     setters[0]('light')
     await nextTick()
-    expect(element.textContent).toBe('light #eeeeee')
+    expect(element.textContent).toBe('dark #eeeeee')
+    expect(stored.get('umber-theme')).toBe('light')
+  })
+
+  it('gives the hook of a controlled provider no name in a server render', async () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const html = await renderToString(
+      createSSRApp(() =>
+        h(ThemeProvider, { themes, defaultTheme: 'light', theme: 'dark' }, () => h(Probe))
+      )
+    )
+    expect(html).toContain('none #eeeeee')
   })
 })
 

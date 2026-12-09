@@ -30,6 +30,8 @@ flowchart TD
 
 - `name` is undefined in a server render and in a hydration render, then the name the script put on the
   element; it is not the default while nothing is known.
+- Under a controlled provider `name` is its `theme` prop (after mount); `setTheme` stores the choice, but the
+  shown name stays the prop's.
 - `setTheme` keeps its identity for a key, and a change renders only what reads the name and `useTheme()`
   under the provider: no styled component, whose view is the default's.
 - Without the generic any string is taken; the provider checks it at run time.

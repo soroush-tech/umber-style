@@ -143,6 +143,46 @@ describe('the theme switch store', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
+  describe('a controlled provider', () => {
+    it('shows its name whatever is chosen, and tells the listeners only when the shown name changes', () => {
+      stubStorage()
+      const store = createThemeSwitchStore()
+      const listener = vi.fn()
+      store.subscribe('panel', listener)
+      const off = store.register('panel', { ...registration, controlled: 'dark' })
+      expect(store.read('panel')).toBe('dark')
+      expect(listener).toHaveBeenCalledTimes(1)
+      store.set('panel', 'light')
+      expect(store.read('panel')).toBe('dark')
+      off()
+      expect(store.read('panel')).toBe('light')
+      expect(listener).toHaveBeenCalledTimes(3)
+    })
+
+    it('does not tell anyone when the name it shows is the one already read', () => {
+      stubStorage()
+      const store = createThemeSwitchStore()
+      store.register('panel', registration)
+      store.set('panel', 'dark')
+      const listener = vi.fn()
+      store.subscribe('panel', listener)
+      const off = store.register('panel', { ...registration, controlled: 'dark' })
+      off()
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('does not tell anyone when an earlier registration is taken back after a later one', () => {
+      const store = createThemeSwitchStore()
+      const first = store.register('panel', { ...registration, controlled: 'dark' })
+      store.register('panel', { ...registration, controlled: 'light' })
+      const listener = vi.fn()
+      store.subscribe('panel', listener)
+      first()
+      expect(store.read('panel')).toBe('light')
+      expect(listener).not.toHaveBeenCalled()
+    })
+  })
+
   describe('adopt', () => {
     const element = (value: string | null) => ({ getAttribute: () => value })
 

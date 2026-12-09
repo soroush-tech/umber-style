@@ -119,7 +119,11 @@ function startSwitch(
   set: ThemeSetSettings,
   { controlled, current, stored, element }: SwitchParts
 ): () => void {
-  const off = themeSwitch.register(switchKey, { names: set.names, storageKey: set.storageKey })
+  const off = themeSwitch.register(switchKey, {
+    names: set.names,
+    storageKey: set.storageKey,
+    ...(controlled !== undefined && { controlled }),
+  })
   if (controlled === undefined) {
     const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
     themeSwitch.adopt(switchKey, target, set.attribute)

@@ -19,7 +19,7 @@ flowchart TD
   read --> controlled{"the theme prop gave a name?"}
   controlled -->|yes| name["that name"]
   controlled -->|no| name2["the stored name"]
-  mount["layout phase of the first commit"] --> register["register(key, names, storageKey)"]
+  mount["layout phase of the first commit"] --> register["register(key, names, storageKey, controlled)"]
   register --> adopt{"controlled?"}
   adopt -->|no| take["adopt the stored choice, else the attribute of the element, or of <html> for the page"]
   take --> changed{"the name changed?"}
@@ -52,6 +52,8 @@ flowchart TD
   `React.useLayoutEffect` as well, and React 19 (the peer range) no longer warns about a layout effect in a server
   render, where it does not run.
 - **A controlled provider ignores the store** and takes nothing from the element. Its `theme` prop is the truth.
+  It gives the name in its registration, so the store's `read` (and `useSwitchTheme`) shows it too; the effect
+  re-runs when the prop changes, and the store tells the listeners.
 - **A namespace import of React**, as `ProviderScope` has: the server build of React has no hooks.
 
 ## Limits

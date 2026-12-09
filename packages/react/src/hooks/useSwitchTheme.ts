@@ -14,7 +14,8 @@ import type { SwitchThemeResult } from '../themeTypes'
  * The name is undefined in a server render and in the render of a hydration; after it the store holds the
  * name that the script put on the element before the first paint, and every reader gets it. `setTheme`
  * stores the choice in `localStorage` (when it can) and writes the attribute: no styled component renders
- * again, only what reads the name (and `useTheme()` under the provider). It uses a hook, so it is not in
+ * again, only what reads the name (and `useTheme()` under the provider). Under a controlled provider (given
+ * `theme`) the name is the `theme` prop, and `setTheme` stores the choice but does not change the shown name. It uses a hook, so it is not in
  * the server-components build.
  */
 export function useSwitchTheme<Themes extends object = Record<string, unknown>>(

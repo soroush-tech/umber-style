@@ -46,7 +46,11 @@ export function useSwitchName({ key, set, controlled, element }: SwitchName): st
   const storageKey = set?.storageKey
   React.useLayoutEffect(() => {
     if (key === undefined || names === undefined) return
-    const off = themeSwitch.register(key, { names, storageKey: storageKey as string })
+    const off = themeSwitch.register(key, {
+      names,
+      storageKey: storageKey as string,
+      ...(controlled !== undefined && { controlled }),
+    })
     if (controlled === undefined) {
       const target = key === PAGE_SWITCH_KEY ? document.documentElement : element.current
       const before = themeSwitch.read(key)
