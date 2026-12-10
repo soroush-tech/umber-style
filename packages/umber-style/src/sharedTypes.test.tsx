@@ -81,6 +81,14 @@ describe('what a style written for web and mobile accepts', () => {
     expect(container.querySelector('#parts')).not.toBeNull()
   })
 
+  it('accepts display: -webkit-box inside the web part', () => {
+    const Box = styled(Host)({
+      web: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+    })
+    const { container } = render(<Box id="clamp" />)
+    expect(container.querySelector('#clamp')).not.toBeNull()
+  })
+
   it('does not accept a key of one platform at the top level', () => {
     const rejected = [
       styled(Host)({
@@ -116,6 +124,10 @@ describe('what a style written for web and mobile accepts', () => {
       styled(Host)({
         // @ts-expect-error a keyword that React Native lacks: it takes 'flex', 'none' and 'contents'
         display: 'inline-block',
+      }),
+      styled(Host)({
+        // @ts-expect-error `-webkit-box` is web only: React Native has no line clamping through display
+        display: '-webkit-box',
       }),
     ]
     expectTypeOf(rejected).items.toBeFunction()

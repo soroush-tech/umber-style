@@ -118,7 +118,7 @@ styled('div')({ color: 'not-a-colour', width: '12 parsecs' })
 What the strict types check:
 
 - In an object literal, a key that is not a property, a selector or an at-rule (`backgroudColor`).
-- A wrong value where the property's typing is a closed set of keywords: `display: 'gird'`, `position: 'abslute'`, `flexDirection: 'rows'` and `textAlign: 'midle'` are errors. `display` is written out by the engine, because `csstype` lets any string through for it; the others come from `csstype`. A property whose typing admits any string is not checked: `cursor: 'ponter'` compiles.
+- A wrong value where the property's typing is a closed set of keywords: `display: 'gird'`, `position: 'abslute'`, `flexDirection: 'rows'` and `textAlign: 'midle'` are errors. `display` is written out by the engine, because `csstype` lets any string through for it (it includes `-webkit-box` and `-webkit-inline-box`, which line clamping needs); the others come from `csstype`. A property whose typing admits any string is not checked: `cursor: 'ponter'` compiles.
 - A nested style under a selector (a key with `&`, or one that starts with `:`) or an at-rule (a key that starts with `@`) is itself checked as a style.
 - A key that starts with `:` (`':hover'`, `'::before'`) is the element itself, written as if it were `'&:hover'`: the rule is `.class:hover`. A key with no `&` that does not start with `:` (`'span'`, `'> li'`) is an error in an object literal, because it would be a descendant selector; the loose `StyleObject` writes it as one.
 

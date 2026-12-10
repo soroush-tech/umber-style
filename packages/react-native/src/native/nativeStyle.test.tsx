@@ -69,6 +69,8 @@ describe('what a native style accepts', () => {
     const rejected = [
       // @ts-expect-error React Native has no grid
       styled(View)({ display: 'grid' }),
+      // @ts-expect-error React Native has no -webkit-box
+      styled(View)({ display: '-webkit-box' }),
       // @ts-expect-error `backgroudColor` is not a property
       styled(View)({ backgroudColor: 'red' }),
       // @ts-expect-error a web-only property
