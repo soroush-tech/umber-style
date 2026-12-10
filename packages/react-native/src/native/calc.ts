@@ -1,4 +1,5 @@
-import { readNumber } from './units'
+import { readConfigurationOptions } from '@umber-style/core/internal'
+import { DEFAULT_REM_BASE, readNumber } from './units'
 
 /** What arithmetic on tokens takes on React Native: a number, a numeric string, or a percentage string. */
 export type Operand = string | number
@@ -26,7 +27,7 @@ function tidy(value: number): number {
 /** The error for a `value` that React Native cannot compute: the helper and the value are in the message. */
 function createUnsupportedError(name: string, value: unknown): TypeError {
   return new TypeError(
-    `@umber-style/react-native: ${name}() cannot compute ${JSON.stringify(value)}; it takes a number, a numeric string ("8", "8px") or a percentage ("50%"), and a percentage cannot be mixed with a number`
+    `@umber-style/react-native: ${name}() cannot compute ${JSON.stringify(value)}; it takes a number, a numeric string ("8", "8px", "1rem") or a percentage ("50%"), and a percentage cannot be mixed with a number`
   )
 }
 
@@ -44,9 +45,16 @@ function assertFinite(name: string, what: string, value: unknown): asserts value
   }
 }
 
+/** The `remBase` of `configure`, else 16; the `remBase` of a `createStyle` is not seen here. */
+function readRemBase(): number {
+  const { remBase } = readConfigurationOptions()
+  return typeof remBase === 'number' ? remBase : DEFAULT_REM_BASE
+}
+
 /**
  * The number of `operand`, and whether it is a percentage; anything else cannot be computed. A string is
- * read as a style value is converted (`readNumber`), but `rem` is refused: a helper has no base for it.
+ * read as a style value is converted (`readNumber`): `rem` is its number times the `remBase` of
+ * `configure`, as `useMediaQuery` reads it.
  */
 function read(name: string, operand: unknown): Reading {
   if (typeof operand !== 'string') {
@@ -54,7 +62,8 @@ function read(name: string, operand: unknown): Reading {
     return { value: operand, isPercent: false }
   }
   const reading = readNumber(operand)
-  if (reading === undefined || reading.unit === 'rem') throw createUnsupportedError(name, operand)
+  if (reading === undefined) throw createUnsupportedError(name, operand)
+  if (reading.unit === 'rem') return { value: reading.value * readRemBase(), isPercent: false }
   return { value: reading.value, isPercent: reading.unit === '%' }
 }
 

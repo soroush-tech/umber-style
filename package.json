@@ -33,7 +33,7 @@
   "devDependencies": {
     "ai-watermark-guard": "^0.2.0",
     "husky": "^9.1.7",
-    "oxfmt": "^0.81.0",
+    "oxfmt": "^0.82.0",
     "oxfmt-quick": "^1.0.1"
   }
 }

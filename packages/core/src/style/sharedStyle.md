@@ -1,0 +1,97 @@
+# sharedStyle.ts
+
+## What it does
+
+Types only. It declares the style that web and mobile share: `SharedKey` (the keys both platforms have),
+`SharedProperties` (each key with the values valid on both), `SharedStyleObject` (those keys, a `web` part and a
+`native` part), `SharedStyleValue` and `SharedPercent` (what `useStyleValue` gives a style), and the types
+built from the style object: `SharedStyleResult`, `SharedStyleFunction`, `SharedStyleInput`,
+`SharedSheetStyles`, `SharedSheetInput` and `SharedObjectSheet`. It also declares `NativeStyleTypes`, the
+interface that a React Native binding fills with its own style. It has no run-time code.
+
+## Why it exists
+
+These types used to live in `umber-style`, derived from React Native's own types (the keys of both styles, the
+intersection of each value). A module that derives from `react-native` cannot be named by a program that does not
+have it, and without it the derived types become `any`: `display: 'grid'` at the top level of a shared style
+stopped being an error in a web app (#197). Declared here, in the core, a web app without `react-native`
+installed has the same checked shared style, and a package that is no binding (a design system's shared style
+helpers) can name the types by depending on the core alone. `umber-style/react-hybrid` re-exports the names, so
+nothing changes for its users.
+
+## The logic
+
+```mermaid
+flowchart TD
+  key["SharedKey: the written-out keys of both platforms"] --> props["SharedProperties"]
+  web["WebProperties[K] (loose or strict)"] --> props
+  len{"length key and isStrict?"} -->|"yes: number, percentage, auto, null"| props
+  fw["fontWeight: plus number"] --> props
+  table["SharedNativeValues: what React Native takes for each key, declared"] --> props
+  live["SharedStyleValue: get() only"] --> props
+  props --> obj["SharedStyleObject"]
+  webpart["web: WebStyleObject"] --> obj
+  nt{"NativeStyleTypes has style?"}
+  nt -->|"yes: a binding merged it"| nstyle["native: the platform's style"]
+  nt -->|"no"| nany["native: an object with any key"]
+  nstyle --> obj
+  nany --> obj
+  obj --> fn["SharedStyleFunction -> SharedStyleInput"]
+  obj --> sheet["SharedSheetStyles, SharedSheetInput, SharedObjectSheet"]
+```
+
+## The data
+
+- `SharedKey`, `SharedAutoLengthKey` and `SharedLengthKey` are declared in `sharedKey.ts` (see `sharedKey.md`).
+  `SharedKey` is the union of the keys that `WebProperties` and React Native's view, text and image styles
+  both have. It is written out: a key added by a newer React Native is not shared until it is added here.
+- `SharedNativeValues` (private) is what React Native takes for each of those keys: a closed set of keywords
+  (`display`, `position`, `overflow`, `flexDirection`, the alignments, ...), `number` only (`opacity`,
+  `zIndex`, `flexGrow`, the border widths, `fontSize`, `lineHeight`, `letterSpacing`, ...), text or a
+  number (`gap`, the radii, `flexBasis`, ...), a length (`number | string | null`: the sizes, the insets, the
+  margins and paddings), a color (`string | number | null`), or text. A value of a shared key is
+  `WebProperties[K] & SharedNativeValues[K]`: what the web takes, narrowed to what the platform takes. It
+  is the formula that the derived type used, with the platform side written out.
+- The platform also takes a list of objects for `backgroundImage`, `backgroundPosition`, `backgroundRepeat`,
+  `backgroundSize`, `boxShadow`, `filter` and `transform`, and its own color object for the color keys.
+  None of them is declared: a web value cannot also be an object of the platform, so the form could not
+  have passed both sides. The text forms are.
+- `NativeStyleTypes` is an interface with no member of its own. `@umber-style/react-native` merges
+  `{ style: NativeStyleObject }` into it (in `nativeStyle.ts`, which its entry loads), as an app merges
+  `Register`. The `native` part reads it: the merged style, else `{ readonly [key: string]: unknown }`.
+
+## What it guarantees
+
+- A shared key's value is assignable to what both the web style and the native style take for it.
+- With no binding loaded, the top level of a shared style is checked (`display: 'grid'` is an error) and the
+  `native` part takes any keys.
+- With `isStrict` in `StyleTypeOptions` the web side is strict, and so is the shared style.
+- `packages/umber-style/src/sharedStyleDrift.test.ts` compares the declaration with the installed React
+  Native, in the default and the strict programs: the keys are equal, no value takes what the platform
+  does not, and the only forms left out are the ones above.
+
+## Decisions
+
+- Declared, not derived. Rejected: a new package (the same table, more packaging), a types-only subpath of
+  `umber-style` (still derived from React Native's types), and detecting `any` (two type paths in one
+  type).
+- The `native` part comes in by declaration merging, so the core knows no React Native type and the binding
+  that has them fills it.
+- With `isStrict` the length keys narrow to a number and a percentage (#193): `SharedAutoLengthKey` (the
+  sizes, the insets, the margins, `flexBasis`) add `'auto'`, `SharedLengthKey` (the paddings, the largest
+  sizes, the gaps, the radii) do not, and `null` stays where `SharedNativeValues` takes it. Without it the
+  value is what both take, so `'10px'` compiles. Narrowed because the platform draws only a number and a
+  percentage by one spelling (the binding converts `px` and `rem`, but the `rem` base can differ between
+  platforms). Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
+  Rejected: narrowing in loose mode too (it would break code that compiled).
+- `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
+  the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).
+- `SharedUseStyleValue`, `SharedEntry`, `SharedStyleProp` and the types of components stay in
+  `umber-style`: they name a sheet entry and a component, which are not style-level.
+
+## Limits
+
+- The list of keys and the table follow the React Native that the repository installs. A newer one that adds
+  a key or widens a value is seen by the drift test, not by the declaration.
+- With `skipLibCheck: false`, a program that loads a binding still checks the binding's own declarations,
+  which import `react-native`.

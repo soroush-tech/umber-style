@@ -34,7 +34,7 @@ flowchart LR
 - One default style for the whole program, however many copies of the package are loaded.
 - Creating it does not touch the platform or read a theme: `createDefaultStyle` makes the style lazily.
 - `export *` of `defaultStyle`, `nativeStyle` and `types` adds only what those files export.
-- `NativeLength`, `NativeTheme`, `MediaQueryOptions`, `StateName` and `StateKey` are exported as types only.
+- `NativeLength`, `NativeTheme`, `MediaQueryOptions`, `StateName` and `StateKey` are exported as types only. `SharedLength` and `SharedTheme`, the core types that `NativeLength` and `NativeTheme` alias, are exported too, so that the declarations name them from this package.
 - `state` is the core's function, the same object as in every other entry, so a style made with any of them
   holds the same key.
 - `setNonceSource` is the core's, exported so that every binding has the name: React Native has no style elements and no server components, and nothing here reads it.

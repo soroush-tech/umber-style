@@ -135,10 +135,19 @@ function toNativeValue(key: string, value: string, remBase: number): string | nu
   return reading?.unit === '' ? reading.value : value
 }
 
-/** Turns, in place, the strings of `style` that are lengths or numbers into numbers (see `LENGTH_KEYS` and `NUMBER_KEYS`). */
+/** The weight `value` as the platform has it: rounded to the nearest hundred and held between 100 and 900. */
+function toFontWeight(value: number): number {
+  return Math.min(900, Math.max(100, Math.round(value / 100) * 100))
+}
+
+/**
+ * Turns, in place, the strings of `style` that are lengths or numbers into numbers (see `LENGTH_KEYS` and
+ * `NUMBER_KEYS`), and rounds a number `fontWeight` to a weight the platform has.
+ */
 export function convertValues(style: Record<string, unknown>, remBase: number): void {
   for (const key in style) {
     const value = style[key]
     if (typeof value === 'string') style[key] = toNativeValue(key, value, remBase)
+    else if (key === 'fontWeight' && typeof value === 'number') style[key] = toFontWeight(value)
   }
 }

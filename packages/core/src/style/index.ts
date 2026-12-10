@@ -23,4 +23,19 @@ export { toSelectorText } from './selectors'
 export { createStandIn, readStandIn } from './standIn'
 export * from './state'
 export * from './vendorPrefixes'
+export type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
+export type {
+  NativeStyleTypes,
+  SharedObjectSheet,
+  SharedPercent,
+  SharedProperties,
+  SharedSheetInput,
+  SharedSheetStyles,
+  SharedStyleFunction,
+  SharedStyleInput,
+  SharedStyleObject,
+  SharedStyleResult,
+  SharedStyleValue,
+} from './sharedStyle'
+export type { SharedLength, SharedTheme } from './sharedTheme'
 export * from './webStyle'

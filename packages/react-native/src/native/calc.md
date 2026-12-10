@@ -21,8 +21,8 @@ flowchart TD
   kind -->|"add, subtract"| t1["read every operand"]
   s1 --> bad{"readable?"}
   t1 --> bad
-  bad -->|"no: not a number, em, rem, calc, var, shorthand"| err["TypeError naming helper and value"]
-  bad -->|"yes"| fac{"scale: factor finite, divisor not 0?"}
+  bad -->|"no: not a number, em, calc, var, shorthand"| err["TypeError naming helper and value"]
+  bad -->|"yes (rem: number times remBase of configure, else 16)"| fac{"scale: factor finite, divisor not 0?"}
   fac -->|"no"| rng["TypeError or RangeError"]
   fac -->|"yes"| scale["value times or over factor"]
   bad -->|"yes, sum"| mix{"percent mixed with a nonzero number?"}
@@ -49,18 +49,22 @@ An `Operand` is `string | number`; a `Percent` is `` `${number}%` ``. Inside, `r
 - A number in gives a number out; a percentage in gives a percentage out; the overloads say so in types.
 - Float noise is rounded off (`0.1 * 3` is `0.3`), and the result is never `-0`.
 - A number `0` mixes with percentages in a sum (it is both); any other mix throws a `TypeError`.
-- `rem` is refused (`calc.test.ts`: "throws for rem, which it has no base for"): a helper has no `remBase`.
+- A `rem` operand is computed: its number times the `remBase` of `configure`, else 16 (`calc.test.ts`: "computes rem ..."). It
+  counts as a number, so it mixes with `px` and plain numbers, and with a percentage it throws like any other mix.
 - A non-finite number throws a `RangeError`, a non-number a `TypeError`, a divisor of 0 a `RangeError`.
 - The error message names the helper and the value.
 
 ## Decisions
 
 - Computing at once instead of building an expression is the platform's constraint (no `calc()`).
-- `rem` is refused here, while a style value in `rem` is converted elsewhere with `remBase`. The comment on
-  `read` gives the reason: a helper has no base for it. A theme already holds numbers.
+- `rem` is computed here as a style value in `rem` is converted elsewhere. A helper has no style to ask, so
+  the base is `remBase` of the program's configuration, read with `readConfigurationOptions` of `core/internal`
+  (a plain, hook-free read), else 16: the rule `useMediaQuery` follows. It used to throw; a theme under a length
+  key already holds numbers, so only `rem` text outside the length keys, the raw theme or a literal reaches here.
 - Strings are read with the same reader as style values, so `'8'` and `'8px'` agree with `units.ts`.
 
 ## Limits
 
 - No `em`, `calc()`, `var()` or multi-value shorthand operand: all throw a `TypeError` (see `calc.test.ts`).
-- No unit other than none, `px` and `%`.
+- No unit other than none, `px`, `rem` and `%`.
+- The `remBase` of `createStyle(theme, { remBase })` is not seen, only `configure`'s.

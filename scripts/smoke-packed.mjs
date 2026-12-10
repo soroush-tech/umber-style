@@ -204,6 +204,7 @@ const CORE_INTERNAL_EXPORTS = [
   'pickServerTheme',
   'prepareStyled',
   'readCondition',
+  'readConfigurationOptions',
   'readDefaultName',
   'readEntrySource',
   'readKeyframesSteps',
@@ -1547,6 +1548,18 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
       '',
     ].join('\n')
   )
+  // The shared style types are declared in the core: a program that imports only the core names them, with
+  // no binding in it, and checks the top level of a shared style (#197).
+  writeFileSync(
+    join(ts, 'sharedCore.ts'),
+    [
+      "import type { SharedStyleObject } from '@umber-style/core'",
+      "export const style: SharedStyleObject = { display: 'flex', padding: 8, web: { display: 'grid' }, native: { elevation: 2 } }",
+      '// @ts-expect-error grid is a value of the web only',
+      "export const grid: SharedStyleObject = { display: 'grid' }",
+      '',
+    ].join('\n')
+  )
   writeFileSync(join(ts, 'library.cts'), library)
   mkdirSync(join(ts, 'bridge'))
   writeFileSync(join(ts, 'bridge', 'lib.d.ts'), bridgeLibrary)
@@ -1621,6 +1634,12 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
       { ...options, module: 'esnext', moduleResolution: 'bundler', lib: ['ES2023'], types: [] },
       ['ts/nodom.ts'],
       'no DOM lib and skipLibCheck off: the declarations of the core name no DOM global',
+    ],
+    [
+      'tsconfig.sharedCore.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler', lib: ['ES2023'], types: [] },
+      ['ts/sharedCore.ts'],
+      'a program that imports only the core names SharedStyleObject and checks the top level of a shared style, with no DOM lib and skipLibCheck off',
     ],
     [
       'tsconfig.strict.json',

@@ -50,6 +50,9 @@ three touchables; plus `testID`, `nativeID`, `style`, `children`, `ref` and `key
 - The list is the union of the props of the built-in components, not one list for each component, so the
   filter does not need to know the component.
 - The named export is kept because a CommonJS build that imports this entry reads it.
+- A prop that a later React Native removes stays in the list while the peer range still takes a version
+  that has it: `blurOnSubmit` and `hasTVPreferredFocus`, gone from the types of 0.89, are still forwarded
+  for 0.76 to 0.88. The keys test mirrors the installed version's types, and a separate test keeps these.
 
 ## Limits
 

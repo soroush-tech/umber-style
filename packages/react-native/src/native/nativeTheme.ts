@@ -1,37 +1,15 @@
-import { mergeDeep, type DeepPartial } from '@umber-style/core'
+import { mergeDeep, type DeepPartial, type SharedLength, type SharedTheme } from '@umber-style/core'
 import { isPlainObject } from '@umber-style/core/internal'
 import { toLength } from './units'
 
 /** The top-level theme keys whose values are lengths when no `lengthKeys` option is given: the default of the web. */
 export const DEFAULT_LENGTH_KEYS = ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths'] as const
 
-/** One of the default length keys of a theme. */
-export type DefaultLengthKey = (typeof DEFAULT_LENGTH_KEYS)[number]
+/** A theme value under a length key as React Native holds it: `SharedLength` of the core, under the name of this binding. */
+export type NativeLength<V> = SharedLength<V>
 
-/**
- * A theme value under a length key as React Native holds it: a string type that is a length (`'8px'`,
- * `'1rem'`, `'8'`) is `number`, a plain `string` may have become one (`string | number`), any other
- * string (`'50%'`, `'auto'`) and a function stay, and objects and arrays are mapped member by member.
- */
-export type NativeLength<V> = V extends `${number}px` | `${number}rem` | `${number}`
-  ? number
-  : V extends string
-    ? string extends V
-      ? string | number
-      : V
-    : V extends (...args: never[]) => unknown
-      ? V
-      : V extends object
-        ? { [K in keyof V]: NativeLength<V[K]> }
-        : V
-
-/**
- * The theme `T` as React Native holds it: the values under the default length keys (`space`, `sizes`,
- * `radii`, `fontSizes`, `borderWidths`) are numbers where they were lengths, the rest is `T` itself.
- */
-export type NativeTheme<T> = {
-  [K in keyof T]: K extends DefaultLengthKey ? NativeLength<T[K]> : T[K]
-}
+/** The theme `T` as React Native holds it: `SharedTheme` of the core, under the name of this binding. */
+export type NativeTheme<T> = SharedTheme<T>
 
 /** `node` with each string that is a length (`px`, `rem` or no unit) a number; `node` itself when nothing changes. */
 function convertLengths(node: unknown, remBase: number): unknown {

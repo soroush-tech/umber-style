@@ -199,6 +199,55 @@ describe('arithmetic on tokens in one component source', () => {
   })
 })
 
+// A token outside the length keys: React Native leaves its `rem` text, and the helper computes it.
+const remTheme = { extras: { gap: '1.25rem' } }
+
+describe('arithmetic on a rem token outside the length keys, in one component source', () => {
+  /** The one source: a `rem` token under a key that is no length key, doubled. */
+  function createRemSpacing(
+    binding: ReturnType<typeof createWebStyle<typeof remTheme>>,
+    Host: string | ((props: Record<string, unknown>) => unknown),
+    { multiply }: Helpers
+  ) {
+    const Spaced = binding.styled(Host as never)(({ theme: refs }: { theme: typeof remTheme }) => ({
+      padding: multiply(refs.extras.gap as never, 2),
+    }))
+    return function RemSpacing() {
+      return <Spaced>rem spacing</Spaced>
+    }
+  }
+
+  it('computes in the browser on the web', () => {
+    const sheet = createMemorySheet()
+    const binding = createWebStyle(remTheme, {
+      prefix: 'u',
+      cache: createCache({ prefix: 'u', sheet }),
+    })
+    const RemSpacing = createRemSpacing(binding, 'div', {
+      multiply: multiplyWeb as unknown as Helpers['multiply'],
+      negate: negateWeb as unknown as Helpers['negate'],
+    })
+    render(<RemSpacing />)
+    const { className } = screen.getByText('rem spacing')
+    expect(sheet.rules.some((rule) => rule.includes('calc(var(--u-extras-gap) * 2)'))).toBe(true)
+    expect(className).not.toBe('')
+  })
+
+  it('gives 40 on React Native, with the base of 16', () => {
+    const { View, calls } = createStandIn()
+    const RemSpacing = createRemSpacing(
+      createNativeStyle(remTheme) as unknown as ReturnType<typeof createWebStyle<typeof remTheme>>,
+      View,
+      {
+        multiply: multiplyNative as unknown as Helpers['multiply'],
+        negate: negateNative as unknown as Helpers['negate'],
+      }
+    )
+    render(<RemSpacing />)
+    expect(calls[0].style).toEqual([{ padding: 40 }])
+  })
+})
+
 const darkTheme = { palette: { primary: '#8888ff', hover: '#ccccff' }, space: [0, 4, 8] }
 
 /** The one source of a component that differs in a dark theme and in a dark color scheme. */

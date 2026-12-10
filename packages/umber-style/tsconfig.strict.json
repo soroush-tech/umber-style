@@ -12,7 +12,9 @@
     "../vue/src/**/*.test.tsx",
     "src/sharedServerTypes.test.tsx",
     "src/platformParts.test.tsx",
-    "src/sharedSource.test.tsx"
+    "src/sharedSource.test.tsx",
+    // Asserts the shared style without the strict switch.
+    "src/sharedTypes.loose.test.tsx"
   ],
   "files": [
     "src/styleTypes.strict.test.tsx",

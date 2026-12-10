@@ -1,5 +1,5 @@
 // The keys that React Native's type definitions give the props of the built-in components that the entry knows, as
-// `react-native` 0.88.1 declares them. The list
+// `react-native` 0.89.0 declares them. The list
 // was written once by a script over the compiler's API; `pnpm typecheck` compares it with the
 // installed definitions both ways: a key the definitions drop fails the `satisfies`, and a key they
 // add makes `missing` an error that names it.
@@ -122,7 +122,6 @@ const NATIVE_KEYS = [
   'barStyle',
   'behavior',
   'blockNativeResponder',
-  'blurOnSubmit',
   'blurRadius',
   'bounces',
   'bouncesZoom',
@@ -175,6 +174,7 @@ const NATIVE_KEYS = [
   'experimental_acceptDragAndDropTypes',
   'experimental_accessibilityOrder',
   'experimental_endDraggingSensitivityMultiplier',
+  'experimental_onSafeAreaInsetsChange',
   'extraData',
   'fadeDuration',
   'fadingEdgeLength',
@@ -184,7 +184,6 @@ const NATIVE_KEYS = [
   'getItemCount',
   'getItemLayout',
   'hardwareAccelerated',
-  'hasTVPreferredFocus',
   'height',
   'hidden',
   'hidesWhenStopped',
@@ -216,6 +215,7 @@ const NATIVE_KEYS = [
   'keyboardShouldPersistTaps',
   'keyboardType',
   'keyboardVerticalOffset',
+  'lineBreak',
   'lineBreakModeIOS',
   'lineBreakStrategyIOS',
   'loadingIndicatorSource',
@@ -442,6 +442,7 @@ const NATIVE_KEYS = [
   'visible',
   'width',
   'windowSize',
+  'wordBreak',
   'zoomScale',
 ] as const satisfies readonly NativeKey[]
 
@@ -455,5 +456,9 @@ describe("the keys of React Native's type definitions", () => {
 
   it('are each a valid prop', () => {
     expect(NATIVE_KEYS.filter((key) => !isPropValid(key))).toEqual([])
+  })
+
+  it('keep the props that 0.89 removed, which the older versions of the peer range still take', () => {
+    expect(['blurOnSubmit', 'hasTVPreferredFocus'].filter((key) => !isPropValid(key))).toEqual([])
   })
 })

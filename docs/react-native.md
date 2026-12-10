@@ -148,7 +148,7 @@ What a string becomes depends on the key it is under. The keys come from the pla
 | `'1em'`, `'100vh'`, `'calc(...)'`, `currentColor` | as it is, with a warning    | as it is, with a warning | as it is, with a warning |
 | a colour, any other text                          | as it is                    | as it is                 | as it is                 |
 
-White space around the value is cut first, as the arithmetic helpers do. A value that is not a string costs one type check. `fontWeight: '700'`, `fontFamily`, `fontVariant`, `transform`, `boxShadow` and the colours are never converted: their text is meaningful.
+White space around the value is cut first, as the arithmetic helpers do. A value that is not a string costs one type check. `fontWeight: '700'`, `fontFamily`, `fontVariant`, `transform`, `boxShadow` and the colours are never converted: their text is meaningful. A number `fontWeight` is: one that is not a multiple of 100 between 100 and 900 is rounded to the nearest hundred and held in that range (`450` becomes `500`, `1000` becomes `900`, `50` becomes `100`), and stays a number; `700` is unchanged.
 
 - **Length keys:** `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `top`, `right`, `bottom`, `left`, `start`, `end`, `inset` and its `Block` and `Inline` forms, `margin` and `padding` with every side and axis (`marginTop`, `paddingHorizontal`, `marginBlockStart`, ...), `gap`, `rowGap`, `columnGap`, `flexBasis`, `borderWidth` and every side of it, `borderRadius` and every corner of it, `outlineOffset`, `outlineWidth`, `shadowRadius`, `textShadowRadius`, `elevation`, `fontSize`, `letterSpacing` and `lineHeight`.
 - **Number keys:** `opacity`, `shadowOpacity`, `zIndex`, `flex`, `flexGrow`, `flexShrink` and `aspectRatio`.
@@ -169,11 +169,11 @@ A function given to the `theme` prop of a provider receives the theme above as i
 
 ### The arithmetic helpers
 
-`add`, `subtract`, `multiply`, `divide` and `negate` read a string the way a style value is read: a number with `px` or no unit, or a percentage. They throw for `rem`, because a helper has no base for it; a token in `rem` is a number by the time a style function reads it, so `multiply(theme.fontSizes.body, 2)` works.
+`add`, `subtract`, `multiply`, `divide` and `negate` read a string the way a style value is read: a number with `px`, `rem` or no unit, or a percentage. A `rem` operand is its number times the `remBase` of `configure` (16 when it is not set), the base `useMediaQuery` reads, so `multiply('1.25rem', 2)` is `40` and `add('1rem', '4px')` is `20`. A token under a length key is a number already; `rem` text reaches a helper from a token outside the length keys, the raw theme or a literal. A percentage cannot be mixed with `rem` or any other number, as before: that throws.
 
 ### Types
 
-What reads the theme (`useTheme()`, the `theme` of a style function, a sheet made from a function, `ThemeContext`) is typed `NativeTheme<T>`: under the default length keys, a length literal type (`` `${number}px` ``, `` `${number}rem` ``, `` `${number}` ``) is `number`, a plain `string` is `string | number` (it may be `'50%'`), and everything else is `T` itself. A key that takes only a number (`borderWidth`, `fontSize`) needs a token typed as a length literal, as `'1px' as const` above, or a number. What takes a theme (`ThemeProvider`, `when`) takes `T`.
+What reads the theme (`useTheme()`, the `theme` of a style function, a sheet made from a function, `ThemeContext`) is typed `NativeTheme<T>`: under the default length keys, a length literal type (`` `${number}px` ``, `` `${number}rem` ``, `` `${number}` ``) is `number`, a plain `string` is `string | number` (it may be `'50%'`), and everything else is `T` itself. A key that takes only a number (`borderWidth`, `fontSize`) needs a token typed as a length literal, as `'1px' as const` above, or a number. `NativeTheme<T>` is the `SharedTheme<T>` of `@umber-style/core` under the name of this binding, which is also the theme of a style function in `umber-style/react-hybrid`. What takes a theme (`ThemeProvider`, `when`) takes `T`.
 
 ## Media queries
 
@@ -680,6 +680,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 
 - The animation library keeps one step for an offset, so two blocks of one offset (the array form of `keyframes`) run as one step: the later wins a property, and the later easing applies to all of its properties, where the web keeps each block's easing for its own. A development warning is given when the easings differ. `composition` is ignored.
 - `useStyleValue` is the library's shared value and needs the animated entry; its own limits are in [A value that changes without a render](#a-value-that-changes-without-a-render).
+- The arithmetic helpers read the `remBase` of `configure`, not the one of a `createStyle(theme, { remBase })`: they are plain functions with no style to ask. With a `remBase` on `createStyle` only, a `rem` operand is computed with 16.
 
 - Only a media block with one width condition is put in order (a lower or an upper bound, in `px`, `em` or `rem`, `em` and `rem` as 16 pixels whatever the `remBase`): a block with two conditions, a range, `height`, `orientation` or another unit keeps the place it was written in.
 

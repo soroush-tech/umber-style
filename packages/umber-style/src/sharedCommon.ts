@@ -22,6 +22,13 @@ import type {
   NestedKey,
   SchemeKey,
   SchemeName,
+  SharedObjectSheet,
+  SharedPercent,
+  SharedSheetStyles,
+  SharedStyleInput,
+  SharedStyleObject,
+  SharedStyleValue,
+  SharedTheme,
   SheetEntry,
   StateKey,
   StateName,
@@ -32,8 +39,6 @@ import type {
   val as coreVal,
   variable as coreVariable,
   WebNested,
-  WebProperties,
-  WebStyleObject,
 } from '@umber-style/core'
 import type {
   DefaultStyleOptions,
@@ -50,29 +55,7 @@ import type {
   UmberCacheOptions,
   WrappedComponent,
 } from '@umber-style/react'
-import type {
-  AnimatedDriver,
-  NativeSheetEntry,
-  NativeStyleObject,
-  StateProps,
-} from '@umber-style/react-native'
-
-/** The keys that the web style and the native style both have. */
-type SharedKeys = keyof WebProperties & keyof NativeStyleObject
-
-/** A percentage: `'50%'`. */
-export type SharedPercent = `${number}%`
-
-/**
- * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
- * (`{ left }`), and `get()` to read what it holds outside a render, the number or the percentage as text
- * that it was made from. It is the one shape that the web binding and the React Native binding both
- * have; what each adds (`.value`, `${left}`, the helpers, animations) is for the entry of that platform.
- */
-export interface SharedStyleValue<V extends number | SharedPercent = number | SharedPercent> {
-  /** What the value holds now: a number, or a percentage as text when the first value was one. */
-  get(): V
-}
+import type { AnimatedDriver, NativeSheetEntry, StateProps } from '@umber-style/react-native'
 
 /** The setter of `useStyleValue` in shared code: a new value of the kind the first one was, or a function of the value before. It renders nothing. */
 export type SharedStyleValueSetter<V extends number | SharedPercent = number | SharedPercent> = (
@@ -89,46 +72,6 @@ export interface SharedUseStyleValue {
   (initial: number): [SharedStyleValue<number>, SharedStyleValueSetter<number>]
   (initial: SharedPercent): [SharedStyleValue<SharedPercent>, SharedStyleValueSetter<SharedPercent>]
 }
-
-/**
- * The part of a style that both platforms understand: the keys that are in both types, each with the
- * values that are valid in both (a number, a percentage and `auto` are; `grid` and `10px` are not), and
- * a value of `useStyleValue`.
- */
-export type SharedProperties = {
-  [K in SharedKeys]?: (WebProperties[K] & NativeStyleObject[K]) | SharedStyleValue
-}
-
-/**
- * A style for web and mobile: the keys valid on both, plus two parts for one platform each. On the web
- * `web` is merged over the rest and `native` is dropped; on React Native it is the other way round.
- */
-export type SharedStyleObject = SharedProperties & {
-  /** Only on the web: nested selectors, at-rules, any CSS property. */
-  web?: WebStyleObject | null | false
-  /** Only on React Native: any key of the platform's styles. */
-  native?: NativeStyleObject | null | false
-}
-
-/** What a shared style function may return. */
-export type SharedStyleResult = SharedStyleObject | null | undefined | false
-
-/** A shared style that is computed from the props and the theme. */
-export type SharedStyleFunction<T, P> = (props: P & { theme: T }) => SharedStyleResult
-
-/** A shared style object, or a function of the props and the theme; the defaults accept any function. */
-export type SharedStyleInput<T = never, P = never> = SharedStyleObject | SharedStyleFunction<T, P>
-
-/** A set of named shared styles. */
-export type SharedSheetStyles = Record<string, SharedStyleObject>
-
-/** What a shared sheet is made from: one style for each name, or a function of the theme that returns them. */
-export type SharedSheetInput<K extends string, T> =
-  | Record<K, SharedStyleObject>
-  | ((theme: T) => Record<K, SharedStyleObject>)
-
-/** A shared sheet given as an object: one style for each name, with a function left out (the compiler tries the object form first). */
-export type SharedObjectSheet<K extends string> = Record<K, SharedStyleObject> & { call?: never }
 
 /** An entry of a sheet: a class name on the web, a registered style object on React Native. Pass it on; do not read it. */
 export type SharedEntry = SheetEntry | NativeSheetEntry
@@ -157,11 +100,21 @@ export type SheetStyleProp =
   | undefined
   | readonly SheetStyleProp[]
 
+/** The props of a shared component: those of its tag and its own, with `as` and a shared `style`. */
+type SharedComponentProps<C extends ElementType, P extends object> = Omit<
+  ComponentProps<C>,
+  keyof P | 'as' | 'style'
+> &
+  P & { as?: ElementType; style?: SharedStyleProp }
+
 /** A component that `styled` made in shared code: the props of its tag and its own, the state props, with `as` and a shared `style`. */
 export type SharedStyledComponent<C extends ElementType, P extends object> = FunctionComponent<
-  Omit<ComponentProps<C>, keyof P | 'as' | 'style'> &
-    P &
-    StateProps & { as?: ElementType; style?: SharedStyleProp }
+  SharedComponentProps<C, P> & StateProps
+>
+
+/** What a library exports of a shared styled component: the same props without the state props. */
+export type SharedPublicComponent<C extends ElementType, P extends object> = FunctionComponent<
+  SharedComponentProps<C, P>
 >
 
 /**
@@ -194,7 +147,7 @@ export type SharedStyled<T> = <C extends ElementType, In = unknown>(
   options?: StyledOptions<unknown, In>
 ) => <P extends object = object>(
   this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
-  ...styles: SharedStyleInput<T, SharedOwnProps<P>>[]
+  ...styles: SharedStyleInput<NoInfer<SharedTheme<T>>, SharedOwnProps<P>>[]
 ) => SharedStyledComponent<C, 'theme' extends keyof P ? Omit<P, 'theme'> : P>
 
 /** A set of named styles; it only carries the types. */
@@ -205,15 +158,15 @@ export interface SharedSheetDefinition<S extends SharedSheetStyles> {
 
 /** `StyleSheet` in shared code: it makes sheets of named styles. */
 export interface SharedStyleSheet<T> {
-  /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
-  create<K extends string>(styles: SharedObjectSheet<K>): { readonly [P in K]: SharedEntry }
   /**
    * A sheet given as a function of the theme: `useStyle` resolves it against the theme, and each name is
    * a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
    */
   create<K extends string>(
-    styles: (theme: T) => Record<K, SharedStyleObject>
+    styles: (theme: NoInfer<SharedTheme<T>>) => Record<K, SharedStyleObject>
   ): SharedSheetDefinition<Record<K, SharedStyleObject>> & ThemedEntries<K, 'resolve' | 'prepare'>
+  /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
+  create<K extends string>(styles: SharedObjectSheet<K>): { readonly [P in K]: SharedEntry }
 }
 
 /** The props that apply entries to a styled component: a class name on the web, a style array on React Native. */
@@ -342,7 +295,22 @@ export type {
 export type { PropsTaking, StyleWrapper, WrappedComponent }
 export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }
-export type { DefinedTheme, ThemeModes } from '@umber-style/core'
+export type {
+  DefinedTheme,
+  SharedKey,
+  SharedObjectSheet,
+  SharedPercent,
+  SharedProperties,
+  SharedSheetInput,
+  SharedSheetStyles,
+  SharedStyleFunction,
+  SharedStyleInput,
+  SharedStyleObject,
+  SharedStyleResult,
+  SharedStyleValue,
+  SharedTheme,
+  ThemeModes,
+} from '@umber-style/core'
 export type { Register, ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,
@@ -374,9 +342,8 @@ export type {
   StateProps,
   ThemeKey,
   WebNested,
-  WebProperties,
-  WebStyleObject,
 }
+export type { WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
 export declare const styled: SharedStyled<Theme>

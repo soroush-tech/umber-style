@@ -101,6 +101,22 @@ describe('the values with CSS units', () => {
     })
   })
 
+  it('rounds a number fontWeight to a weight the platform has, in the native part and a condition too', () => {
+    const condition = { theme: undefined, colorScheme: 'dark' as const }
+    expect(
+      toNativeStyle(
+        {
+          fontWeight: 450,
+          native: { fontWeight: 1000 },
+          '@scheme dark': { fontWeight: 50 },
+        },
+        condition
+      )
+    ).toEqual({ fontWeight: 100 })
+    expect(toNativeStyle({ fontWeight: 700 })).toEqual({ fontWeight: 700 })
+    expect(toNativeStyle({ fontWeight: 450 })).toEqual({ fontWeight: 500 })
+  })
+
   it('takes the base of rem from the settings, and warns about what has no equivalent, passing it as it is', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(
