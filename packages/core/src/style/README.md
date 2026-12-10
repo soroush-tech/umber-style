@@ -16,6 +16,7 @@ The vocabulary of a style and how it is written: the web style type, colour mixi
 | `plugins.ts`         | The hook of plugins: `CachePlugin`, and what their declarations are written into, under conditions too.                                 |
 | `repairValue.ts`     | Rewrites the string forms of token maths that are never valid CSS (`var(--x)1F`, `-var(--x)`, `var(--x)px`).                            |
 | `sharedStyle.ts`     | `SharedStyleObject` and the shared style types: the keys both platforms have, declared, and `NativeStyleTypes` for the binding to fill. |
+| `sharedTheme.ts`     | `SharedTheme<T>`: the theme as a shared style function gets it, with the length tokens as numbers.                                      |
 | `scope.ts`           | The keys `@theme` and `@scheme`, their marker classes, the class string of a theme and the `@scope` rule.                               |
 | `selectors.ts`       | Splits and joins selectors: a list, `&`, a state, a descendant.                                                                         |
 | `serialize.ts`       | Turns a style object into flat CSS rules: nested keys, conditions, states and at-rules.                                                 |

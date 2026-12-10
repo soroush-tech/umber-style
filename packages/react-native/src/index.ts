@@ -41,6 +41,8 @@ export {
   type Register,
   type ThemeModes,
   type ThemePath,
+  type SharedLength,
+  type SharedTheme,
   type StateKey,
   type StateName,
 } from '@umber-style/core'

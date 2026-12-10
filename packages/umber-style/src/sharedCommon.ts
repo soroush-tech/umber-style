@@ -28,6 +28,7 @@ import type {
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleValue,
+  SharedTheme,
   SheetEntry,
   StateKey,
   StateName,
@@ -146,7 +147,7 @@ export type SharedStyled<T> = <C extends ElementType, In = unknown>(
   options?: StyledOptions<unknown, In>
 ) => <P extends object = object>(
   this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
-  ...styles: SharedStyleInput<T, SharedOwnProps<P>>[]
+  ...styles: SharedStyleInput<NoInfer<SharedTheme<T>>, SharedOwnProps<P>>[]
 ) => SharedStyledComponent<C, 'theme' extends keyof P ? Omit<P, 'theme'> : P>
 
 /** A set of named styles; it only carries the types. */
@@ -157,15 +158,15 @@ export interface SharedSheetDefinition<S extends SharedSheetStyles> {
 
 /** `StyleSheet` in shared code: it makes sheets of named styles. */
 export interface SharedStyleSheet<T> {
-  /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
-  create<K extends string>(styles: SharedObjectSheet<K>): { readonly [P in K]: SharedEntry }
   /**
    * A sheet given as a function of the theme: `useStyle` resolves it against the theme, and each name is
    * a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
    */
   create<K extends string>(
-    styles: (theme: T) => Record<K, SharedStyleObject>
+    styles: (theme: NoInfer<SharedTheme<T>>) => Record<K, SharedStyleObject>
   ): SharedSheetDefinition<Record<K, SharedStyleObject>> & ThemedEntries<K, 'resolve' | 'prepare'>
+  /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
+  create<K extends string>(styles: SharedObjectSheet<K>): { readonly [P in K]: SharedEntry }
 }
 
 /** The props that apply entries to a styled component: a class name on the web, a style array on React Native. */
@@ -307,6 +308,7 @@ export type {
   SharedStyleObject,
   SharedStyleResult,
   SharedStyleValue,
+  SharedTheme,
   ThemeModes,
 } from '@umber-style/core'
 export type { Register, ThemePath } from '@umber-style/core'

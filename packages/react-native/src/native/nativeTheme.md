@@ -4,7 +4,7 @@
 
 `toNativeTheme(theme, lengthKeys, remBase)` returns the theme as React Native holds it: under each top-level
 key in `lengthKeys`, every string that is a length becomes a number. The file also exports the default key
-list (`DEFAULT_LENGTH_KEYS`) and the types that describe the result (`NativeTheme<T>`, `NativeLength<V>`).
+list (`DEFAULT_LENGTH_KEYS`) and the names of the types that describe the result (`NativeTheme<T>`, `NativeLength<V>`), which are aliases of `SharedTheme<T>` and `SharedLength<V>` of the core (`packages/core/src/style/sharedTheme.ts`, #195): the style functions of shared code get the same theme, so there is one definition.
 
 ## Why it exists
 
@@ -56,7 +56,7 @@ with `space: ['8px']` gives `native.space` equal to `[8]`, and a `space` array t
 - Conversion is keyed by top-level key (`lengthKeys`, an option of `createStyle` and `configure`), not by
   guessing from the value, so only the places an app names are touched. The default list is the web's
   (the doc comment says "the default of the web").
-- The type `NativeLength` mirrors the run-time rule: a string type that is `` `${number}px` ``,
+- The types are the core's, under the names of this binding: the hybrid entry gives the `theme` of its style functions the same type, and a type test compares the two. The type `NativeLength` (`SharedLength`) mirrors the run-time rule: a string type that is `` `${number}px` ``,
   `` `${number}rem` `` or `` `${number}` `` becomes `number`; a plain `string` becomes `string | number`.
 
 ## Limits
