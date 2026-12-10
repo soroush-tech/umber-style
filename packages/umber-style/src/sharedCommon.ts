@@ -157,11 +157,21 @@ export type SheetStyleProp =
   | undefined
   | readonly SheetStyleProp[]
 
+/** The props of a shared component: those of its tag and its own, with `as` and a shared `style`. */
+type SharedComponentProps<C extends ElementType, P extends object> = Omit<
+  ComponentProps<C>,
+  keyof P | 'as' | 'style'
+> &
+  P & { as?: ElementType; style?: SharedStyleProp }
+
 /** A component that `styled` made in shared code: the props of its tag and its own, the state props, with `as` and a shared `style`. */
 export type SharedStyledComponent<C extends ElementType, P extends object> = FunctionComponent<
-  Omit<ComponentProps<C>, keyof P | 'as' | 'style'> &
-    P &
-    StateProps & { as?: ElementType; style?: SharedStyleProp }
+  SharedComponentProps<C, P> & StateProps
+>
+
+/** What a library exports of a shared styled component: the same props without the state props. */
+export type SharedPublicComponent<C extends ElementType, P extends object> = FunctionComponent<
+  SharedComponentProps<C, P>
 >
 
 /**

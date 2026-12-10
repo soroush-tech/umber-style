@@ -81,6 +81,12 @@ flowchart TD
 - `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the React
   Native binding), so shared code can tell a component its state; React Native reads them, the web does not
   (its selectors decide). `state(name)` is declared with the core's `StateName` and `StateKey`.
+- `SharedPublicComponent<C, P>` is `SharedStyledComponent<C, P>` without the state props (both are built on one private
+  `SharedComponentProps`). A library exports its component with it, `export const Button: SharedPublicComponent<typeof
+  Pressable, Props> = Root`, with no cast: a component that takes the state props is assignable to one that does not,
+  and `Root` keeps them inside the library. Rejected: an option of `styled` (a run-time surface on both bindings that
+  would hide the props inside the library too) and an `Omit` helper over the component (paid per component in type
+  cost). It is not in `@umber-style/react-native`.
 - `SharedStyled` checks `mapProps` as the bindings do: it has a `MapPropsFits` of its own (see `packages/react/src/styledTypes.md`), captures the parameter `In` from `StyledOptions<unknown, In>` and the factory has `this: MapPropsFits<ComponentProps<C> & P & StateProps, In>`.
 - `SharedStyled`: the own props `P` of a component are its type argument or, with none, inferred from the
   annotation of a function style, through a private mapped type (`SharedOwnProps`) that makes `theme`
