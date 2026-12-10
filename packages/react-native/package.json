@@ -101,6 +101,7 @@
     }
   },
   "devDependencies": {
+    "@react-native/metro-config": "0.89.0",
     "@soroush.tech/bench": "^2.4.0",
     "@soroush.tech/styled-system": "^6.1.0",
     "@testing-library/react": "^16.3.3",
@@ -116,7 +117,7 @@
     "oxlint": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-native": "^0.88.1",
+    "react-native": "^0.89.0",
     "react-native-reanimated": "4.8.1",
     "react-native-worklets": "0.14.1",
     "tsdown": "^0.23.9",
