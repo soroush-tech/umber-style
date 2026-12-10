@@ -148,7 +148,7 @@ What a string becomes depends on the key it is under. The keys come from the pla
 | `'1em'`, `'100vh'`, `'calc(...)'`, `currentColor` | as it is, with a warning    | as it is, with a warning | as it is, with a warning |
 | a colour, any other text                          | as it is                    | as it is                 | as it is                 |
 
-White space around the value is cut first, as the arithmetic helpers do. A value that is not a string costs one type check. `fontWeight: '700'`, `fontFamily`, `fontVariant`, `transform`, `boxShadow` and the colours are never converted: their text is meaningful.
+White space around the value is cut first, as the arithmetic helpers do. A value that is not a string costs one type check. `fontWeight: '700'`, `fontFamily`, `fontVariant`, `transform`, `boxShadow` and the colours are never converted: their text is meaningful. A number `fontWeight` is: one that is not a multiple of 100 between 100 and 900 is rounded to the nearest hundred and held in that range (`450` becomes `500`, `1000` becomes `900`, `50` becomes `100`), and stays a number; `700` is unchanged.
 
 - **Length keys:** `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `top`, `right`, `bottom`, `left`, `start`, `end`, `inset` and its `Block` and `Inline` forms, `margin` and `padding` with every side and axis (`marginTop`, `paddingHorizontal`, `marginBlockStart`, ...), `gap`, `rowGap`, `columnGap`, `flexBasis`, `borderWidth` and every side of it, `borderRadius` and every corner of it, `outlineOffset`, `outlineWidth`, `shadowRadius`, `textShadowRadius`, `elevation`, `fontSize`, `letterSpacing` and `lineHeight`.
 - **Number keys:** `opacity`, `shadowOpacity`, `zIndex`, `flex`, `flexGrow`, `flexShrink` and `aspectRatio`.

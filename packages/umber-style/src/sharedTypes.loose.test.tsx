@@ -1,6 +1,6 @@
 // The type tests of the shared style without the strict switch: `pnpm typecheck` compiles this file in the
 // default programs only (the strict ones switch the strict style types on for the whole program, and
-// exclude it). A length keeps taking any text there.
+// exclude it). A length keeps taking any text there, and `fontWeight` a number.
 import type { SharedStyleObject } from '@umber-style/core'
 
 describe('the shared style without isStrict', () => {
@@ -13,5 +13,11 @@ describe('the shared style without isStrict', () => {
       borderRadius: '50%',
     }
     expect(style.padding).toBe('10px')
+  })
+
+  it('takes a number fontWeight besides the weights both platforms have', () => {
+    const style: SharedStyleObject = { fontWeight: 450 }
+    const named: SharedStyleObject = { fontWeight: 'bold' }
+    expect([style.fontWeight, named.fontWeight]).toEqual([450, 'bold'])
   })
 })

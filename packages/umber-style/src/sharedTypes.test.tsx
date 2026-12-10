@@ -173,6 +173,16 @@ describe('what a style written for web and mobile accepts', () => {
     expectTypeOf(rejected).items.toBeFunction()
   })
 
+  it('takes a number weight in fontWeight, as a theme types its weights', () => {
+    const own = createStyle({ fontWeights: { bold: 700 as number } })
+    const Box = own.styled(Host)(({ theme }) => ({ fontWeight: theme.fontWeights.bold }))
+    styled(Host)({ fontWeight: 450 })
+    styled(Host)({ fontWeight: 'bold' })
+    expectTypeOf(Box).toBeFunction()
+    // @ts-expect-error a word that is not a weight
+    styled(Host)({ fontWeight: 'heavier' })
+  })
+
   it('does not accept a key of the other platform inside a part', () => {
     const rejected = [
       styled(Host)({

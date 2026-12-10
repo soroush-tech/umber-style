@@ -26,6 +26,7 @@ flowchart TD
   key["SharedKey: the written-out keys of both platforms"] --> props["SharedProperties"]
   web["WebProperties[K] (loose or strict)"] --> props
   len{"length key and isStrict?"} -->|"yes: number, percentage, auto, null"| props
+  fw["fontWeight: plus number"] --> props
   table["SharedNativeValues: what React Native takes for each key, declared"] --> props
   live["SharedStyleValue: get() only"] --> props
   props --> obj["SharedStyleObject"]
@@ -83,6 +84,8 @@ flowchart TD
   percentage by one spelling (the binding converts `px` and `rem`, but the `rem` base can differ between
   platforms). Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
   Rejected: narrowing in loose mode too (it would break code that compiled).
+- `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
+  the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).
 - `SharedUseStyleValue`, `SharedEntry`, `SharedStyleProp` and the types of components stay in
   `umber-style`: they name a sheet entry and a component, which are not style-level.
 

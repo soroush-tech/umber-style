@@ -302,18 +302,21 @@ type StrictLength<K extends SharedKey> =
   | (K extends SharedAutoLengthKey ? 'auto' : never)
   | Extract<SharedNativeValues[K], null>
 
-/** The value of the key `K`: the strict length for a length key with `isStrict`, else what both take. */
+/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, else what both take. */
 type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLengthKey
   ? StyleTypeOptions extends { isStrict: true }
     ? StrictLength<K>
     : BothValue<K>
-  : BothValue<K>
+  : K extends 'fontWeight'
+    ? BothValue<K> | number
+    : BothValue<K>
 
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the
  * values that are valid in both (a number, a percentage and `auto` are; `grid` and `10px` are not), and
  * a value of `useStyleValue`. With `isStrict` a length key takes only a number, a percentage and, where
- * both platforms have it, `'auto'` (`10px` is an error).
+ * both platforms have it, `'auto'` (`10px` is an error). `fontWeight` takes any number besides what both
+ * take, as a theme types its weights.
  */
 export type SharedProperties = {
   [K in SharedKey]?: SharedValue<K> | SharedStyleValue

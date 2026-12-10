@@ -92,8 +92,9 @@ describe('the declared shared style types', () => {
     expectTypeOf<keyof SharedProperties>().toEqualTypeOf<DerivedKey>()
   })
 
-  it('take, for each key, only values that the web style and the native style both take', () => {
-    expectTypeOf<TooWideKey>().toEqualTypeOf<never>()
+  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight', () => {
+    // A number weight is added on purpose (#202): the binding rounds it to a weight the platform has.
+    expectTypeOf<TooWideKey>().toEqualTypeOf<'fontWeight'>()
   })
 
   it('name as length keys the keys that the platform takes a number and some text for', () => {
