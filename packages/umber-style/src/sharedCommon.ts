@@ -38,8 +38,6 @@ import type {
   val as coreVal,
   variable as coreVariable,
   WebNested,
-  WebProperties,
-  WebStyleObject,
 } from '@umber-style/core'
 import type {
   DefaultStyleOptions,
@@ -342,9 +340,8 @@ export type {
   StateProps,
   ThemeKey,
   WebNested,
-  WebProperties,
-  WebStyleObject,
 }
+export type { WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
 export declare const styled: SharedStyled<Theme>
