@@ -170,7 +170,7 @@ publishable package has:
   ```
 
 - Declare the host framework as a **`peerDependency`** (`react`, `react-native`, `vue`); never bundle
-  the peer. `react-native` is an optional peer of its binding.
+  the peer. Every framework peer of a binding is **optional** (`peerDependenciesMeta`): npm 7+ and pnpm install a required peer of every package in the tree, so a required `vue` would put Vue in a React app that installs the umbrella `umber-style`, and `optional` applies only to the package that declares it. The umbrella lists the same peers (`react`, `vue`, `react-native`, `react-native-reanimated`, `react-native-worklets`, `next`) as optional, with the bindings' ranges, so a strict layout lets the bindings inside it resolve them. A new binding follows the same rule.
 - `@umber-style/core` is a `dependency` of every other publishable package but `styled` and
   `is-prop-valid`, never bundled into them: one engine is shared. `styled` depends on
   `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too, and `react`,
