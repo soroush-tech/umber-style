@@ -225,11 +225,11 @@
     "@umber-style/styled": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-native": "^0.88.1",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.47"
