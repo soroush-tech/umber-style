@@ -1,6 +1,12 @@
 import { expectTypeOf } from 'vitest'
+import { configure } from '../index'
+import { resetForTests } from '../testing'
 import { add, divide, multiply, negate, subtract } from './calc'
 import type { Percent } from './calc'
+
+afterEach(() => {
+  resetForTests()
+})
 
 describe('multiply on React Native', () => {
   it('computes numbers', () => {
@@ -49,9 +55,27 @@ describe('multiply on React Native', () => {
     expect(() => multiply('1px 2px', 2)).toThrow(TypeError)
   })
 
-  it('throws for rem, which it has no base for (a theme gives it numbers already)', () => {
-    expect(() => multiply('1rem', 2)).toThrow(/multiply\(\) cannot compute "1rem"/)
-    expect(() => add('1rem', 2)).toThrow(TypeError)
+  it('computes rem as 16 pixels to the rem when configure gave no remBase', () => {
+    expect(multiply('1.25rem', 2)).toBe(40)
+    expect(divide('1rem', 2)).toBe(8)
+    expect(add('1rem', 2)).toBe(18)
+    expect(subtract('2rem', '1rem')).toBe(16)
+    expect(negate('0.5REM')).toBe(-8)
+  })
+
+  it('computes rem with the remBase of configure', () => {
+    resetForTests()
+    configure({ remBase: 20 })
+    expect(multiply('1.25rem', 2)).toBe(50)
+    expect(add('1rem', '4px')).toBe(24)
+    resetForTests()
+    expect(multiply('1rem', 1)).toBe(16)
+  })
+
+  it('mixes rem with px, both numbers, and refuses it with a percentage', () => {
+    expect(add('1rem', '4px', 2)).toBe(22)
+    expect(() => add('1rem', '50%')).toThrow(TypeError)
+    expect(() => subtract('50%', '1rem')).toThrow(/cannot compute/)
   })
 
   it('throws on a factor that is not finite, and on the wrong types', () => {

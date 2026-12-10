@@ -10,8 +10,9 @@ and an app never does:
   the sheet entries as a binding makes and flattens them (`./sheet/sheetEntry.ts`), the handles of a sheet made
   from a function of the theme (`./sheet/themedEntry.ts`: `createThemedSheet`, `readThemedSource` and
   `rejectThemedEntries`, with the types `ThemedSheetOptions` and `ThemedSource`), and the lazy records of the default style (`./engine/lazyRecord.ts`);
-- the program's configuration: `createConfiguration`, `isSameConfiguration` and `pickServerTheme`
-  (`./engine/configuration.ts`), which the default styles of every binding use; `resetConfiguration` is not here:
+- the program's configuration: `createConfiguration`, `isSameConfiguration`, `pickServerTheme` and
+  `readConfigurationOptions` (`./engine/configuration.ts`), which the default styles of every binding use
+  (the last is a plain read of the options for code with no hook, such as the arithmetic helpers of React Native); `resetConfiguration` is not here:
   it is the `/testing` entry's (`testing.md`);
 - the providers: the theme a provider adds and the theme below it (`./theme/themeInput.ts`, with
   `EMPTY_THEME`), the names and rules of the theme classes a provider writes itself (`./theme/theme.ts`), and the
