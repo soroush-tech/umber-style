@@ -3,10 +3,13 @@
 // one, the one with the `react-native` condition and the strict one): it fails when the platform and the
 // declaration drift apart.
 import type {
+  SharedAutoLengthKey,
   SharedKey,
+  SharedLengthKey,
   SharedProperties,
   SharedStyleObject,
   SharedStyleValue,
+  StyleTypeOptions,
   WebProperties,
 } from '@umber-style/core'
 import type { NativeStyleObject } from '@umber-style/react-native'
@@ -56,6 +59,33 @@ type LeftOutKey =
   | 'textDecorationColor'
   | 'transform'
 
+/** The keys that the platform types as a number or text, and that take a number besides a length. */
+type NotALengthKey =
+  | 'animationDelay'
+  | 'animationDuration'
+  | 'animationIterationCount'
+  | 'aspectRatio'
+  | 'transitionDelay'
+  | 'transitionDuration'
+
+type PlatformValue<K extends DerivedKey> = NonNullable<NativeStyleObject[K]>
+
+/** The shared keys that the platform takes a number and some text for, a color apart. */
+type NumberOrTextKey = {
+  [K in DerivedKey]: number extends PlatformValue<K>
+    ? [Extract<PlatformValue<K>, symbol>] extends [never]
+      ? [Extract<PlatformValue<K>, string>] extends [never]
+        ? never
+        : K
+      : never
+    : never
+}[DerivedKey]
+
+/** Whether the program switched the strict style types on: a length key is narrowed then, on purpose. */
+type NarrowedKey = StyleTypeOptions extends { isStrict: true }
+  ? SharedLengthKey | SharedAutoLengthKey
+  : never
+
 describe('the declared shared style types', () => {
   it('have the keys that the web style and the native style both have', () => {
     expectTypeOf<SharedKey>().toEqualTypeOf<DerivedKey>()
@@ -66,13 +96,20 @@ describe('the declared shared style types', () => {
     expectTypeOf<TooWideKey>().toEqualTypeOf<never>()
   })
 
+  it('name as length keys the keys that the platform takes a number and some text for', () => {
+    expectTypeOf<SharedLengthKey | SharedAutoLengthKey>().toEqualTypeOf<
+      Exclude<NumberOrTextKey, NotALengthKey>
+    >()
+    expectTypeOf<SharedLengthKey & SharedAutoLengthKey>().toEqualTypeOf<never>()
+  })
+
   it('take the native style of the React Native binding in the native part', () => {
     expectTypeOf<
       Exclude<SharedStyleObject['native'], false | null | undefined>
     >().toEqualTypeOf<NativeStyleObject>()
   })
 
-  it('leave out no form of the platform but the listed ones', () => {
-    expectTypeOf<TooNarrowKey>().toEqualTypeOf<LeftOutKey>()
+  it('leave out no form of the platform but the listed ones, and the lengths with isStrict', () => {
+    expectTypeOf<TooNarrowKey>().toEqualTypeOf<LeftOutKey | NarrowedKey>()
   })
 })

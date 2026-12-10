@@ -1,7 +1,7 @@
 // The type tests of `umber-style/react-hybrid`: `pnpm typecheck` compiles this file twice, with and without the
 // `react-native` export condition (tsconfig.json and tsconfig.native.json), and both must pass.
 import { render } from '@testing-library/react'
-import type { WebProperties, WebStyleObject } from '@umber-style/core'
+import type { SharedStyleValue, WebProperties, WebStyleObject } from '@umber-style/core'
 import type { NativeStyleObject } from '@umber-style/react-native'
 import type { ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
@@ -133,11 +133,44 @@ describe('what a style written for web and mobile accepts', () => {
     expectTypeOf(rejected).items.toBeFunction()
   })
 
-  it('cannot tell a length with a unit from a length: the platform types any string there', () => {
-    // The platform types a dimension as number | string | 'auto', so '10px' compiles. React Native warns
-    // about it in development instead.
-    styled(Host)({ padding: '10px' })
-    expectTypeOf<SharedStyleObject['padding']>().toBeNullable()
+  it('takes a length as a number or a percentage, and auto where both platforms take it', () => {
+    const own = createStyle({ space: [0, 4, 8] })
+    const accepted = [
+      styled(Host)({ padding: 8, margin: '50%', width: 'auto', height: 120, gap: '10%' }),
+      styled(Host)({ top: null, maxWidth: null, marginLeft: -4, flexBasis: 'auto' }),
+      own.styled(Host)(({ theme }) => ({ padding: theme.space[1], marginTop: theme.space[2] })),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf<SharedStyleObject['padding']>().toEqualTypeOf<
+      number | `${number}%` | null | SharedStyleValue | undefined
+    >()
+    expectTypeOf<SharedStyleObject['width']>().toEqualTypeOf<
+      number | `${number}%` | 'auto' | null | SharedStyleValue | undefined
+    >()
+  })
+
+  it('does not take a length that React Native cannot draw, or auto on a key that has none', () => {
+    const rejected = [
+      // @ts-expect-error a length with a unit: write the number
+      styled(Host)({ padding: '10px' }),
+      // @ts-expect-error a shorthand of two lengths
+      styled(Host)({ padding: '4px 8px' }),
+      // @ts-expect-error `em` has no equivalent
+      styled(Host)({ margin: '1em' }),
+      // @ts-expect-error a keyword of the web
+      styled(Host)({ width: 'max-content' }),
+      // @ts-expect-error a calculation of the web
+      styled(Host)({ height: `calc(100% - ${8}px)` }),
+      // @ts-expect-error a viewport unit
+      styled(Host)({ width: '10vw' }),
+      // @ts-expect-error a reference to a custom property
+      styled(Host)({ gap: 'var(--x)' }),
+      // @ts-expect-error padding has no `auto`
+      styled(Host)({ padding: 'auto' }),
+      // @ts-expect-error a radius has no `auto`
+      styled(Host)({ borderRadius: 'auto' }),
+    ]
+    expectTypeOf(rejected).items.toBeFunction()
   })
 
   it('does not accept a key of the other platform inside a part', () => {

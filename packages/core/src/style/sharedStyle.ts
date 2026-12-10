@@ -1,4 +1,5 @@
-import type { WebProperties, WebStyleObject } from './webStyle'
+import type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
+import type { StyleTypeOptions, WebProperties, WebStyleObject } from './webStyle'
 
 /**
  * What the `native` part of a shared style takes, and what `@umber-style/react-native` fills: it merges
@@ -36,146 +37,6 @@ export interface SharedStyleValue<V extends number | SharedPercent = number | Sh
   /** What the value holds now: a number, or a percentage as text when the first value was one. */
   get(): V
 }
-
-/**
- * The keys that a web style and a React Native style both have: the keys of a shared style at its top
- * level. Written out, not derived from React Native's types, so that a program without
- * `react-native` knows them; a test in `umber-style` compares the list with the platform's styles.
- */
-export type SharedKey =
-  | 'alignContent'
-  | 'alignItems'
-  | 'alignSelf'
-  | 'animation'
-  | 'animationDelay'
-  | 'animationDirection'
-  | 'animationDuration'
-  | 'animationFillMode'
-  | 'animationIterationCount'
-  | 'animationName'
-  | 'animationPlayState'
-  | 'animationTimingFunction'
-  | 'aspectRatio'
-  | 'backfaceVisibility'
-  | 'backgroundColor'
-  | 'backgroundImage'
-  | 'backgroundPosition'
-  | 'backgroundRepeat'
-  | 'backgroundSize'
-  | 'borderBlockColor'
-  | 'borderBlockEndColor'
-  | 'borderBlockStartColor'
-  | 'borderBottomColor'
-  | 'borderBottomLeftRadius'
-  | 'borderBottomRightRadius'
-  | 'borderBottomWidth'
-  | 'borderColor'
-  | 'borderEndEndRadius'
-  | 'borderEndStartRadius'
-  | 'borderLeftColor'
-  | 'borderLeftWidth'
-  | 'borderRadius'
-  | 'borderRightColor'
-  | 'borderRightWidth'
-  | 'borderStartEndRadius'
-  | 'borderStartStartRadius'
-  | 'borderStyle'
-  | 'borderTopColor'
-  | 'borderTopLeftRadius'
-  | 'borderTopRightRadius'
-  | 'borderTopWidth'
-  | 'borderWidth'
-  | 'bottom'
-  | 'boxShadow'
-  | 'boxSizing'
-  | 'color'
-  | 'columnGap'
-  | 'cursor'
-  | 'direction'
-  | 'display'
-  | 'filter'
-  | 'flex'
-  | 'flexBasis'
-  | 'flexDirection'
-  | 'flexGrow'
-  | 'flexShrink'
-  | 'flexWrap'
-  | 'fontFamily'
-  | 'fontSize'
-  | 'fontStyle'
-  | 'fontVariant'
-  | 'fontVariationSettings'
-  | 'fontWeight'
-  | 'gap'
-  | 'height'
-  | 'inset'
-  | 'insetBlock'
-  | 'insetBlockEnd'
-  | 'insetBlockStart'
-  | 'insetInline'
-  | 'insetInlineEnd'
-  | 'insetInlineStart'
-  | 'isolation'
-  | 'justifyContent'
-  | 'left'
-  | 'letterSpacing'
-  | 'lineHeight'
-  | 'margin'
-  | 'marginBlock'
-  | 'marginBlockEnd'
-  | 'marginBlockStart'
-  | 'marginBottom'
-  | 'marginInline'
-  | 'marginInlineEnd'
-  | 'marginInlineStart'
-  | 'marginLeft'
-  | 'marginRight'
-  | 'marginTop'
-  | 'maxHeight'
-  | 'maxWidth'
-  | 'minHeight'
-  | 'minWidth'
-  | 'mixBlendMode'
-  | 'objectFit'
-  | 'opacity'
-  | 'outlineColor'
-  | 'outlineOffset'
-  | 'outlineStyle'
-  | 'outlineWidth'
-  | 'overflow'
-  | 'padding'
-  | 'paddingBlock'
-  | 'paddingBlockEnd'
-  | 'paddingBlockStart'
-  | 'paddingBottom'
-  | 'paddingInline'
-  | 'paddingInlineEnd'
-  | 'paddingInlineStart'
-  | 'paddingLeft'
-  | 'paddingRight'
-  | 'paddingTop'
-  | 'pointerEvents'
-  | 'position'
-  | 'right'
-  | 'rowGap'
-  | 'textAlign'
-  | 'textDecorationColor'
-  | 'textDecorationLine'
-  | 'textDecorationStyle'
-  | 'textTransform'
-  | 'top'
-  | 'transform'
-  | 'transformOrigin'
-  | 'transition'
-  | 'transitionBehavior'
-  | 'transitionDelay'
-  | 'transitionDuration'
-  | 'transitionProperty'
-  | 'transitionTimingFunction'
-  | 'userSelect'
-  | 'verticalAlign'
-  | 'width'
-  | 'zIndex'
 
 /** A length of the platform: a number, text (a percentage, `auto`) or nothing. */
 type NativeDimension = number | string | null
@@ -431,13 +292,31 @@ type SharedNativeValues = Record<
   Record<'userSelect', 'auto' | 'text' | 'none' | 'contain' | 'all'> &
   Record<'verticalAlign', 'auto' | 'top' | 'bottom' | 'middle'>
 
+/** What both platforms take for the key `K`. */
+type BothValue<K extends SharedKey> = WebProperties[K] & SharedNativeValues[K]
+
+/** The shared length of the key `K` with `isStrict`: a number, a percentage, `'auto'` where both take it, `null` where the platform does. */
+type StrictLength<K extends SharedKey> =
+  | number
+  | SharedPercent
+  | (K extends SharedAutoLengthKey ? 'auto' : never)
+  | Extract<SharedNativeValues[K], null>
+
+/** The value of the key `K`: the strict length for a length key with `isStrict`, else what both take. */
+type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLengthKey
+  ? StyleTypeOptions extends { isStrict: true }
+    ? StrictLength<K>
+    : BothValue<K>
+  : BothValue<K>
+
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the
  * values that are valid in both (a number, a percentage and `auto` are; `grid` and `10px` are not), and
- * a value of `useStyleValue`.
+ * a value of `useStyleValue`. With `isStrict` a length key takes only a number, a percentage and, where
+ * both platforms have it, `'auto'` (`10px` is an error).
  */
 export type SharedProperties = {
-  [K in SharedKey]?: (WebProperties[K] & SharedNativeValues[K]) | SharedStyleValue
+  [K in SharedKey]?: SharedValue<K> | SharedStyleValue
 }
 
 /**

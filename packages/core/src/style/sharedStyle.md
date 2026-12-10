@@ -25,6 +25,7 @@ nothing changes for its users.
 flowchart TD
   key["SharedKey: the written-out keys of both platforms"] --> props["SharedProperties"]
   web["WebProperties[K] (loose or strict)"] --> props
+  len{"length key and isStrict?"} -->|"yes: number, percentage, auto, null"| props
   table["SharedNativeValues: what React Native takes for each key, declared"] --> props
   live["SharedStyleValue: get() only"] --> props
   props --> obj["SharedStyleObject"]
@@ -40,7 +41,8 @@ flowchart TD
 
 ## The data
 
-- `SharedKey` is the union of the keys that `WebProperties` and React Native's view, text and image styles
+- `SharedKey`, `SharedAutoLengthKey` and `SharedLengthKey` are declared in `sharedKey.ts` (see `sharedKey.md`).
+  `SharedKey` is the union of the keys that `WebProperties` and React Native's view, text and image styles
   both have. It is written out: a key added by a newer React Native is not shared until it is added here.
 - `SharedNativeValues` (private) is what React Native takes for each of those keys: a closed set of keywords
   (`display`, `position`, `overflow`, `flexDirection`, the alignments, ...), `number` only (`opacity`,
@@ -74,8 +76,13 @@ flowchart TD
   type).
 - The `native` part comes in by declaration merging, so the core knows no React Native type and the binding
   that has them fills it.
-- The sizes stay `number | string | null`, as React Native types them: narrowing them to numbers and
-  percentages is a later task (#193), and so is the type of `fontWeight` (#202).
+- With `isStrict` the length keys narrow to a number and a percentage (#193): `SharedAutoLengthKey` (the
+  sizes, the insets, the margins, `flexBasis`) add `'auto'`, `SharedLengthKey` (the paddings, the largest
+  sizes, the gaps, the radii) do not, and `null` stays where `SharedNativeValues` takes it. Without it the
+  value is what both take, so `'10px'` compiles. Narrowed because the platform draws only a number and a
+  percentage by one spelling (the binding converts `px` and `rem`, but the `rem` base can differ between
+  platforms). Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
+  Rejected: narrowing in loose mode too (it would break code that compiled).
 - `SharedUseStyleValue`, `SharedEntry`, `SharedStyleProp` and the types of components stay in
   `umber-style`: they name a sheet entry and a component, which are not style-level.
 
