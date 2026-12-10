@@ -1,12 +1,14 @@
-// Fails when the types cost the type checker more than a budget, on one of two fixtures:
+// Fails when the types cost the type checker more than a budget, on one of three fixtures:
 //
-//   node scripts/check-type-cost.mjs <react|register-chain>
+//   node scripts/check-type-cost.mjs <react|register-chain|hybrid>
 //
 // - react: the shapes of a design system that costs the React binding most
 //   (packages/react/type-cost/designSystem.tsx). `pnpm typecheck` of @umber-style/react runs it.
 // - register-chain: the app at the end of the three-layer chain of fixtures/register-bridge, which reads
 //   its registered themes through the built declarations of two libraries. `pnpm typecheck` of that app
 //   runs it, after the two layers are built.
+// - hybrid: the shapes of a design system written once on `umber-style/react-hybrid`
+//   (packages/umber-style/type-cost/designSystem.tsx). `pnpm typecheck` of `umber-style` runs it.
 //
 // Each compiles two programs with the TypeScript of the fixture's package, `--extendedDiagnostics` and
 // `--singleThreaded` (with several checkers, a type that two files need is counted once in each, and
@@ -41,6 +43,15 @@ const FIXTURES = {
     baseline: 'tsconfig.baseline.json',
     // 13,872 counted (13,720 before the props were inferred from an annotated function style, #117).
     budget: 17_100,
+  },
+  hybrid: {
+    what: 'the hybrid design system',
+    packageDir: join(repoRoot, 'packages', 'umber-style'),
+    projectDir: join(repoRoot, 'packages', 'umber-style', 'type-cost'),
+    program: 'tsconfig.json',
+    baseline: 'tsconfig.engine.json',
+    // 11,858 counted: about 7,500 for the components over the three hosts, the rest for the theme and the sheet.
+    budget: 14_300,
   },
 }
 

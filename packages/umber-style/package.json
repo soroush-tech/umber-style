@@ -171,7 +171,7 @@
   "scripts": {
     "build": "tsdown",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && node ../../scripts/check-type-cost.mjs hybrid",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepublishOnly": "pnpm build"
