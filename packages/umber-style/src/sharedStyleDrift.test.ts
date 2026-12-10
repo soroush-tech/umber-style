@@ -1,0 +1,78 @@
+// The shared style types of the core are declared, not derived from React Native's types. This compares them
+// with what the installed React Native gives, in every program that `pnpm typecheck` compiles (the default
+// one, the one with the `react-native` condition and the strict one): it fails when the platform and the
+// declaration drift apart.
+import type {
+  SharedKey,
+  SharedProperties,
+  SharedStyleObject,
+  SharedStyleValue,
+  WebProperties,
+} from '@umber-style/core'
+import type { NativeStyleObject } from '@umber-style/react-native'
+import { expectTypeOf } from 'vitest'
+
+/** The keys that both styles have, as the shared style used to derive them. */
+type DerivedKey = keyof WebProperties & keyof NativeStyleObject
+
+/** The shared style as it was derived from the platform's types. */
+type DerivedProperties = {
+  [K in DerivedKey]?: (WebProperties[K] & NativeStyleObject[K]) | SharedStyleValue
+}
+
+/** The keys whose declared value is not assignable to the derived value: the declaration takes what the platform does not. */
+type TooWideKey = {
+  [K in DerivedKey]: [SharedProperties[K]] extends [DerivedProperties[K]] ? never : K
+}[DerivedKey]
+
+/** The keys whose derived value is not assignable to the declared value: the declaration leaves out a form of the platform. */
+type TooNarrowKey = {
+  [K in DerivedKey]: [DerivedProperties[K]] extends [SharedProperties[K]] ? never : K
+}[DerivedKey]
+
+/**
+ * The keys where the declaration leaves a form of the platform out, on purpose: a color that is the
+ * platform's own object, and a list of objects (a gradient, a shadow, a filter, a transform), neither of
+ * which a web value can also be.
+ */
+type LeftOutKey =
+  | 'backgroundColor'
+  | 'backgroundImage'
+  | 'backgroundPosition'
+  | 'backgroundRepeat'
+  | 'backgroundSize'
+  | 'borderBlockColor'
+  | 'borderBlockEndColor'
+  | 'borderBlockStartColor'
+  | 'borderBottomColor'
+  | 'borderColor'
+  | 'borderLeftColor'
+  | 'borderRightColor'
+  | 'borderTopColor'
+  | 'boxShadow'
+  | 'color'
+  | 'filter'
+  | 'outlineColor'
+  | 'textDecorationColor'
+  | 'transform'
+
+describe('the declared shared style types', () => {
+  it('have the keys that the web style and the native style both have', () => {
+    expectTypeOf<SharedKey>().toEqualTypeOf<DerivedKey>()
+    expectTypeOf<keyof SharedProperties>().toEqualTypeOf<DerivedKey>()
+  })
+
+  it('take, for each key, only values that the web style and the native style both take', () => {
+    expectTypeOf<TooWideKey>().toEqualTypeOf<never>()
+  })
+
+  it('take the native style of the React Native binding in the native part', () => {
+    expectTypeOf<
+      Exclude<SharedStyleObject['native'], false | null | undefined>
+    >().toEqualTypeOf<NativeStyleObject>()
+  })
+
+  it('leave out no form of the platform but the listed ones', () => {
+    expectTypeOf<TooNarrowKey>().toEqualTypeOf<LeftOutKey>()
+  })
+})
