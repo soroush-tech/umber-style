@@ -204,6 +204,7 @@ const CORE_INTERNAL_EXPORTS = [
   'pickServerTheme',
   'prepareStyled',
   'readCondition',
+  'readConfigurationOptions',
   'readDefaultName',
   'readEntrySource',
   'readKeyframesSteps',
