@@ -41,6 +41,10 @@ export {
   type Register,
   type ThemeModes,
   type ThemePath,
+  type SharedLength,
+  type SharedLengthStep,
+  type SharedLengthThemeKey,
+  type SharedTheme,
   type StateKey,
   type StateName,
 } from '@umber-style/core'
@@ -52,6 +56,7 @@ export {
   divide,
   multiply,
   negate,
+  rem,
   subtract,
   type NativeLength,
   type NativeMotionStyle,

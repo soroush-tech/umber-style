@@ -45,6 +45,23 @@ describe('WebStyleObject', () => {
     expect(sheet.rules.join('')).toContain('--accent:#ff0000;')
   })
 
+  it('accepts the -webkit-box display that multi-line clamping needs', () => {
+    const clamp: WebStyleObject = {
+      display: '-webkit-box',
+      WebkitLineClamp: 2,
+      WebkitBoxOrient: 'vertical',
+      overflow: 'hidden',
+    }
+    const inline: WebStyleObject = { display: '-webkit-inline-box' }
+    const { engine, sheet } = setup()
+    engine.css(clamp)
+    engine.css(inline)
+    expect(sheet.rules.join('')).toContain('display:-webkit-box;')
+    // @ts-expect-error a typo of the prefixed keyword is still caught
+    const typo: WebStyleObject = { display: '-webkit-bxo' }
+    expect(typo).toBeDefined()
+  })
+
   it('has no any in it', () => {
     expectTypeOf<WebStyleObject['color']>().not.toBeAny()
     expectTypeOf<WebStyleObject['&:hover']>().not.toBeAny()

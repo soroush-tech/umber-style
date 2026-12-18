@@ -39,3 +39,4 @@ flowchart TD
 ## Limits
 
 - It does not clear a cache of rules: a test that needs an empty cache makes its own (`createCache`).
+- It does not clear the page: a server stamp that a render left in `document` (`<meta name="css-options">`) still makes the next unconfigured engine throw, so remove it first.

@@ -1,6 +1,7 @@
 // What the types of `umber-style/react-hybrid` share under every export condition: the styling that runs on the
 // web and on React Native, `useTheme` with it, and in server components (`shared.server.ts` adds
-// `readTheme`, `shared.ts` the context and the portal helpers). This file holds types and declarations
+// `readTheme`, `shared.ts` the context; `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and
+// `useSwitchTheme` are here too, client references in server components). This file holds types and declarations
 // only: it is never loaded.
 import type {
   ComponentProps,
@@ -15,6 +16,7 @@ import type {
   DeepPartial,
   defineTheme as coreDefineTheme,
   fallback as coreFallback,
+  setNonceSource as coreSetNonceSource,
   GlobalStyles,
   GlobalStylesInput,
   KeyframesInput,
@@ -22,6 +24,15 @@ import type {
   NestedKey,
   SchemeKey,
   SchemeName,
+  SharedObjectSheet,
+  SharedPercent,
+  SharedRem,
+  SharedSheetStyles,
+  SharedStyleInput,
+  SharedStyleObject,
+  SharedStyleValue,
+  SharedLengthThemeKey,
+  SharedTheme,
   SheetEntry,
   StateKey,
   StateName,
@@ -32,8 +43,6 @@ import type {
   val as coreVal,
   variable as coreVariable,
   WebNested,
-  WebProperties,
-  WebStyleObject,
 } from '@umber-style/core'
 import type {
   DefaultStyleOptions,
@@ -44,35 +53,17 @@ import type {
   StyleWrapper,
   Theme,
   ThemeProviderProps,
+  ThemeScopeProps,
+  CacheProviderProps,
+  SwitchThemeResult,
   ThemeScriptProps,
   ThemeSetProviderProps,
   UmberCache,
   UmberCacheOptions,
   WrappedComponent,
 } from '@umber-style/react'
-import type {
-  AnimatedDriver,
-  NativeSheetEntry,
-  NativeStyleObject,
-  StateProps,
-} from '@umber-style/react-native'
-
-/** The keys that the web style and the native style both have. */
-type SharedKeys = keyof WebProperties & keyof NativeStyleObject
-
-/** A percentage: `'50%'`. */
-export type SharedPercent = `${number}%`
-
-/**
- * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
- * (`{ left }`), and `get()` to read what it holds outside a render, the number or the percentage as text
- * that it was made from. It is the one shape that the web binding and the React Native binding both
- * have; what each adds (`.value`, `${left}`, the helpers, animations) is for the entry of that platform.
- */
-export interface SharedStyleValue<V extends number | SharedPercent = number | SharedPercent> {
-  /** What the value holds now: a number, or a percentage as text when the first value was one. */
-  get(): V
-}
+import type { MediaQueryOptions } from '@umber-style/core/internal'
+import type { AnimatedDriver, NativeSheetEntry, StateProps } from '@umber-style/react-native'
 
 /** The setter of `useStyleValue` in shared code: a new value of the kind the first one was, or a function of the value before. It renders nothing. */
 export type SharedStyleValueSetter<V extends number | SharedPercent = number | SharedPercent> = (
@@ -82,53 +73,13 @@ export type SharedStyleValueSetter<V extends number | SharedPercent = number | S
 /**
  * `useStyleValue` in shared code: `useStyleValue(10)` or `useStyleValue('10%')` gives `[value, setValue]`.
  * The value goes straight into a style, `{ left }`; `setValue('40%')` or `setValue((previous) => ...)`
- * changes it with no render, and a number stays a number, a percentage a percentage. On React Native it
- * needs the animated entry (`animated`) and throws without it.
+ * changes it with no render, and a number stays a number, a percentage a percentage. On React Native
+ * without the animated entry (`animated`) it is a plain value that renders the caller per set.
  */
 export interface SharedUseStyleValue {
   (initial: number): [SharedStyleValue<number>, SharedStyleValueSetter<number>]
   (initial: SharedPercent): [SharedStyleValue<SharedPercent>, SharedStyleValueSetter<SharedPercent>]
 }
-
-/**
- * The part of a style that both platforms understand: the keys that are in both types, each with the
- * values that are valid in both (a number, a percentage and `auto` are; `grid` and `10px` are not), and
- * a value of `useStyleValue`.
- */
-export type SharedProperties = {
-  [K in SharedKeys]?: (WebProperties[K] & NativeStyleObject[K]) | SharedStyleValue
-}
-
-/**
- * A style for web and mobile: the keys valid on both, plus two parts for one platform each. On the web
- * `web` is merged over the rest and `native` is dropped; on React Native it is the other way round.
- */
-export type SharedStyleObject = SharedProperties & {
-  /** Only on the web: nested selectors, at-rules, any CSS property. */
-  web?: WebStyleObject | null | false
-  /** Only on React Native: any key of the platform's styles. */
-  native?: NativeStyleObject | null | false
-}
-
-/** What a shared style function may return. */
-export type SharedStyleResult = SharedStyleObject | null | undefined | false
-
-/** A shared style that is computed from the props and the theme. */
-export type SharedStyleFunction<T, P> = (props: P & { theme: T }) => SharedStyleResult
-
-/** A shared style object, or a function of the props and the theme; the defaults accept any function. */
-export type SharedStyleInput<T = never, P = never> = SharedStyleObject | SharedStyleFunction<T, P>
-
-/** A set of named shared styles. */
-export type SharedSheetStyles = Record<string, SharedStyleObject>
-
-/** What a shared sheet is made from: one style for each name, or a function of the theme that returns them. */
-export type SharedSheetInput<K extends string, T> =
-  | Record<K, SharedStyleObject>
-  | ((theme: T) => Record<K, SharedStyleObject>)
-
-/** A shared sheet given as an object: one style for each name, with a function left out (the compiler tries the object form first). */
-export type SharedObjectSheet<K extends string> = Record<K, SharedStyleObject> & { call?: never }
 
 /** An entry of a sheet: a class name on the web, a registered style object on React Native. Pass it on; do not read it. */
 export type SharedEntry = SheetEntry | NativeSheetEntry
@@ -157,11 +108,21 @@ export type SheetStyleProp =
   | undefined
   | readonly SheetStyleProp[]
 
+/** The props of a shared component: those of its tag and its own, with `as` and a shared `style`. */
+type SharedComponentProps<C extends ElementType, P extends object> = Omit<
+  ComponentProps<C>,
+  keyof P | 'as' | 'style'
+> &
+  P & { as?: ElementType; style?: SharedStyleProp }
+
 /** A component that `styled` made in shared code: the props of its tag and its own, the state props, with `as` and a shared `style`. */
 export type SharedStyledComponent<C extends ElementType, P extends object> = FunctionComponent<
-  Omit<ComponentProps<C>, keyof P | 'as' | 'style'> &
-    P &
-    StateProps & { as?: ElementType; style?: SharedStyleProp }
+  SharedComponentProps<C, P> & StateProps
+>
+
+/** What a library exports of a shared styled component: the same props without the state props. */
+export type SharedPublicComponent<C extends ElementType, P extends object> = FunctionComponent<
+  SharedComponentProps<C, P>
 >
 
 /**
@@ -189,12 +150,15 @@ type MapPropsFits<Props, In> = [In] extends [never]
  * props are the type argument, or the props that the annotation of a function style names; `theme` is
  * never one of them.
  */
-export type SharedStyled<T> = <C extends ElementType, In = unknown>(
+export type SharedStyled<T, K extends PropertyKey = SharedLengthThemeKey> = <
+  C extends ElementType,
+  In = unknown,
+>(
   tag: C,
   options?: StyledOptions<unknown, In>
 ) => <P extends object = object>(
   this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
-  ...styles: SharedStyleInput<T, SharedOwnProps<P>>[]
+  ...styles: SharedStyleInput<NoInfer<SharedTheme<T, K>>, SharedOwnProps<P>>[]
 ) => SharedStyledComponent<C, 'theme' extends keyof P ? Omit<P, 'theme'> : P>
 
 /** A set of named styles; it only carries the types. */
@@ -204,16 +168,16 @@ export interface SharedSheetDefinition<S extends SharedSheetStyles> {
 }
 
 /** `StyleSheet` in shared code: it makes sheets of named styles. */
-export interface SharedStyleSheet<T> {
-  /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
-  create<K extends string>(styles: SharedObjectSheet<K>): { readonly [P in K]: SharedEntry }
+export interface SharedStyleSheet<T, K extends PropertyKey = SharedLengthThemeKey> {
   /**
    * A sheet given as a function of the theme: `useStyle` resolves it against the theme, and each name is
    * a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
    */
-  create<K extends string>(
-    styles: (theme: T) => Record<K, SharedStyleObject>
-  ): SharedSheetDefinition<Record<K, SharedStyleObject>> & ThemedEntries<K, 'resolve' | 'prepare'>
+  create<N extends string>(
+    styles: (theme: NoInfer<SharedTheme<T, K>>) => Record<N, SharedStyleObject>
+  ): SharedSheetDefinition<Record<N, SharedStyleObject>> & ThemedEntries<N, 'resolve' | 'prepare'>
+  /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
+  create<N extends string>(styles: SharedObjectSheet<N>): { readonly [P in N]: SharedEntry }
 }
 
 /** The props that apply entries to a styled component: a class name on the web, a style array on React Native. */
@@ -249,7 +213,7 @@ export type SharedApply = (
 ) => SharedApplied
 
 /** The styling of one theme shape: the names that both platforms and server components have. */
-export interface SharedStyleBase<T> {
+export interface SharedStyleBase<T, K extends PropertyKey = SharedLengthThemeKey> {
   /**
    * The real theme values. In a component of the client: of the nearest provider, else the base theme,
    * else an empty object. In a server component: the base theme, the same in every render; mark a
@@ -257,11 +221,11 @@ export interface SharedStyleBase<T> {
    */
   useTheme(): T
   /** Makes a styled component of a tag or a component. */
-  styled: SharedStyled<T>
-  /** A value that a style reads and a setter that changes it with no render: `[left, setLeft] = useStyleValue('10%')`, `{ left }` in a style. On React Native it needs the animated entry and throws without it. */
+  styled: SharedStyled<T, K>
+  /** A value that a style reads and a setter that changes it with no render: `[left, setLeft] = useStyleValue('10%')`, `{ left }` in a style. On React Native without the animated entry it is a plain value that renders the caller per set. */
   useStyleValue: SharedUseStyleValue
   /** Makes sheets of named styles. */
-  StyleSheet: SharedStyleSheet<T>
+  StyleSheet: SharedStyleSheet<T, K>
   /** The entries of a sheet; an object sheet is its own entries and is returned as it is. */
   useStyle<K extends string>(sheet: { readonly [P in K]: SharedEntry }): {
     readonly [P in K]: SharedEntry
@@ -321,13 +285,15 @@ export interface SharedStyleBase<T> {
 }
 
 /**
- * The option of `createStyle` and `configure` that only React Native reads: `animated` of
- * `umber-style/react-native/animated` runs the animation and transition keys there. The web accepts it
- * and ignores it: its CSS runs them.
+ * The options of `createStyle` and `configure` that only React Native reads: `animated` of
+ * `umber-style/react-native/animated` runs the animation and transition keys there, and `remBase` is what
+ * `1rem` is. The web accepts them and ignores them: its CSS runs the animations and the browser knows `rem`.
  */
 export interface MotionOptions {
   /** The animated entry on React Native; `undefined` on the web. */
   animated?: AnimatedDriver
+  /** The font size, in density-independent pixels, that `1rem` is on React Native; default 16. Ignored on the web. */
+  remBase?: number
 }
 
 export type {
@@ -340,9 +306,27 @@ export type {
   ThemeSetProviderProps,
 }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
+export type { CacheProviderProps, MediaQueryOptions, SwitchThemeResult, ThemeScopeProps }
 export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }
-export type { DefinedTheme, ThemeModes } from '@umber-style/core'
+export type {
+  DefinedTheme,
+  SharedKey,
+  SharedLengthThemeKey,
+  SharedObjectSheet,
+  SharedPercent,
+  SharedProperties,
+  SharedRem,
+  SharedSheetInput,
+  SharedSheetStyles,
+  SharedStyleFunction,
+  SharedStyleInput,
+  SharedStyleObject,
+  SharedStyleResult,
+  SharedStyleValue,
+  SharedTheme,
+  ThemeModes,
+} from '@umber-style/core'
 export type { Register, ThemePath } from '@umber-style/core'
 export type {
   AlphaColor,
@@ -374,9 +358,8 @@ export type {
   StateProps,
   ThemeKey,
   WebNested,
-  WebProperties,
-  WebStyleObject,
 }
+export type { WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
 export declare const styled: SharedStyled<Theme>
@@ -399,6 +382,25 @@ export declare const Direction: (props: DirectionProps) => ReactElement
  * on both.
  */
 export declare function ThemeScript(props: ThemeScriptProps): ReactElement | null
+/**
+ * On the web, the wrapper of the nearest nested provider again around its children, for portal content; on
+ * React Native, and under the outermost provider, its children. In server components it is a client
+ * reference: render it, and a client component renders the scope.
+ */
+export declare function ThemeScope(props: ThemeScopeProps): ReactElement
+/**
+ * On the web, the class string of the wrapper of the nearest nested provider; undefined under the
+ * outermost provider, or none, and on React Native. A hook: in server components it is a client reference.
+ */
+export declare function useThemeClass(): string | undefined
+/** On the web, gives the subtree its cache: the rules of its components go there; on React Native, its children. In server components it is a client reference. */
+export declare function CacheProvider(props: CacheProviderProps): ReactElement
+/** Whether the media query matches: the window on React Native, `matchMedia` on the web, where a server render gives `defaultMatches`, false when it is not given. A hook: in server components it is a client reference. */
+export declare function useMediaQuery(query: string, options?: MediaQueryOptions): boolean
+/** The switch of a theme set: the chosen name and the function that chooses another; with a `switchKey` that of the nested provider that has it, with none the switch of the page. On the web it works through an attribute and `localStorage`, on React Native in memory. A hook: in server components it is a client reference. */
+export declare function useSwitchTheme<Themes extends object = Record<string, unknown>>(
+  switchKey?: string
+): SwitchThemeResult<Themes>
 export declare const apply: SharedApply
 export declare const css: SharedCss
 export declare const themeClass: SharedStyleBase<Theme>['themeClass']
@@ -418,6 +420,12 @@ export declare function at<K extends NestedKey>(key: K, style: WebNested): Recor
  * binding follows the state of the component.
  */
 export declare function state(name: StateName): StateKey
+export type { NonceSource } from '@umber-style/react'
+/**
+ * Registers where the nonce of a request comes from, for the style elements of the server-components build of
+ * the web binding. The web, the server build and React Native all export it; on React Native nothing reads it.
+ */
+export declare const setNonceSource: typeof coreSetNonceSource
 export type { UmberCache, UmberCacheOptions }
 /**
  * Makes the cache of a page or a subtree, keyed by `options.key`: the engine's cache with the members a
@@ -447,18 +455,29 @@ export declare const defineTheme: typeof coreDefineTheme
  */
 export declare function multiply(value: number, factor: number): number
 export declare function multiply(value: SharedPercent, factor: number): number | SharedPercent
+export declare function multiply(value: SharedRem, factor: number): number | SharedRem
 /** `value` divided by `divisor`; a `divisor` of 0 throws a `RangeError`. */
 export declare function divide(value: number, divisor: number): number
 export declare function divide(value: SharedPercent, divisor: number): number | SharedPercent
-/** The sum of `values`: all numbers, or all percentages. */
+export declare function divide(value: SharedRem, divisor: number): number | SharedRem
+/** The sum of `values`: all numbers, all percentages or all lengths in `rem`. */
 export declare function add(...values: number[]): number
 export declare function add(...values: SharedPercent[]): number | SharedPercent
-/** `value` minus each of `values`: all numbers, or all percentages. */
+export declare function add(...values: SharedRem[]): number | SharedRem
+/** `value` minus each of `values`: all numbers, all percentages or all lengths in `rem`. */
 export declare function subtract(value: number, ...values: number[]): number
 export declare function subtract(
   value: SharedPercent,
   ...values: SharedPercent[]
 ): number | SharedPercent
+export declare function subtract(value: SharedRem, ...values: SharedRem[]): number | SharedRem
 /** `value` times -1: a negative margin from a token. */
 export declare function negate(value: number): number
 export declare function negate(value: SharedPercent): number | SharedPercent
+export declare function negate(value: SharedRem): number | SharedRem
+/**
+ * `value` as a length in `rem`, for a length key of a strict shared style: `rem(14)` is `'14rem'` on the web
+ * and, on React Native, where the value is a number, 14 times the `remBase` of `configure` (16 by default).
+ * A value that is not a finite number throws.
+ */
+export declare function rem(value: number): SharedRem

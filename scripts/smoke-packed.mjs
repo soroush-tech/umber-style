@@ -10,7 +10,8 @@
 //     it as a bundler's Node interop does (the default is the whole `module.exports`) gets the
 //     function by that name;
 //   - the `react-server` condition gives the server build (`useTheme` and `readTheme`, no
-//     `ThemeContext`), the `react-native` condition gives the React Native binding for
+//     `ThemeContext`, and `useMediaQuery`, `useSwitchTheme`, `CacheProvider`, `ThemeScope` and
+//     `useThemeClass` as client references, loaded here with no bundler), the `react-native` condition gives the React Native binding for
 //     `umber-style/react-hybrid`, and `umber-style/react` is the web binding under it (no `react-native`
 //     condition on that entry);
 //   - the bindings and the umbrella share one copy of the core;
@@ -130,6 +131,7 @@ const CORE_EXPORTS = [
   'negate',
   'readLabel',
   'readState',
+  'rem',
   'setNonceSource',
   'state',
   'subtract',
@@ -204,6 +206,7 @@ const CORE_INTERNAL_EXPORTS = [
   'pickServerTheme',
   'prepareStyled',
   'readCondition',
+  'readConfigurationOptions',
   'readDefaultName',
   'readEntrySource',
   'readKeyframesSteps',
@@ -378,6 +381,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   '@umber-style/styled': ['default', 'styled'],
   '@umber-style/react-native': [
@@ -400,6 +404,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   '@umber-style/vue': [
     'createStyle',
@@ -422,6 +427,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
   'umber-style/react-hybrid': [
@@ -442,6 +448,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style/react': [
     'createStyle',
@@ -461,6 +468,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style/react-native': [
     'createStyle',
@@ -478,6 +486,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style/vue': [
     'createStyle',
@@ -493,6 +502,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   '@umber-style/react-native/animated': ['animated'],
   'umber-style/react-native/animated': ['animated'],
@@ -1122,6 +1132,10 @@ if (styledDefault !== (await import('@umber-style/react')).styled) throw new Err
 if (expected === 'server') {
   for (const keys of [react, web, shared]) {
     if (!keys.includes('readTheme') || !keys.includes('useTheme') || keys.includes('ThemeContext')) throw new Error('not the server build: ' + keys)
+    // The client references: loaded here with no bundler, with the server build of React.
+    for (const name of ['useMediaQuery', 'useSwitchTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
+      if (!keys.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + keys)
+    }
   }
 } else if (expected === 'native') {
   const binding = await import('@umber-style/react')
@@ -1145,6 +1159,9 @@ if (require('@umber-style/styled').default !== require('@umber-style/react').sty
 if (expected === 'server') {
   for (const names of [react, web, shared]) {
     if (!names.includes('readTheme') || !names.includes('useTheme') || names.includes('ThemeContext')) throw new Error('not the server build: ' + names)
+    for (const name of ['useMediaQuery', 'useSwitchTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
+      if (!names.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + names)
+    }
   }
 } else if (expected === 'native') {
   if (require('umber-style/react-hybrid').styled !== require('@umber-style/react-native').styled) throw new Error('not the React Native binding')
@@ -1299,6 +1316,7 @@ export const sharedUnit = useSharedValue(10, '%')
 import * as web from '@umber-style/react'
 import styled from '@umber-style/styled'
 import { createStyle } from 'umber-style/react-hybrid'
+import * as hybrid from 'umber-style/react-hybrid'
 import * as umbrella from 'umber-style/react'
 
 const theme = { palette: { primary: '#1b5fd1' } }
@@ -1313,6 +1331,11 @@ export const umbrellaRead: () => object = umbrella.readTheme
 // @ts-expect-error the server build has no context
 export const umbrellaContext = umbrella.ThemeContext
 export const ServerBox = styled.div({ padding: 4 })
+// The client references: in the declarations of the binding and of the hybrid entry.
+export const references: unknown[] = [
+  web.ThemeScope, web.useThemeClass, web.CacheProvider, web.useMediaQuery, web.useSwitchTheme,
+  umbrella.ThemeScope, hybrid.useThemeClass, hybrid.CacheProvider, hybrid.useMediaQuery, hybrid.useSwitchTheme,
+]
 `
   // Under the react-native condition the compiler still reads the shared types of the hybrid entry, and
   // the web types of umber-style/react: that entry has no react-native condition.
@@ -1547,6 +1570,18 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
       '',
     ].join('\n')
   )
+  // The shared style types are declared in the core: a program that imports only the core names them, with
+  // no binding in it, and checks the top level of a shared style (#197).
+  writeFileSync(
+    join(ts, 'sharedCore.ts'),
+    [
+      "import type { SharedStyleObject } from '@umber-style/core'",
+      "export const style: SharedStyleObject = { display: 'flex', padding: 8, web: { display: 'grid' }, native: { elevation: 2 } }",
+      '// @ts-expect-error grid is a value of the web only',
+      "export const grid: SharedStyleObject = { display: 'grid' }",
+      '',
+    ].join('\n')
+  )
   writeFileSync(join(ts, 'library.cts'), library)
   mkdirSync(join(ts, 'bridge'))
   writeFileSync(join(ts, 'bridge', 'lib.d.ts'), bridgeLibrary)
@@ -1621,6 +1656,12 @@ export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
       { ...options, module: 'esnext', moduleResolution: 'bundler', lib: ['ES2023'], types: [] },
       ['ts/nodom.ts'],
       'no DOM lib and skipLibCheck off: the declarations of the core name no DOM global',
+    ],
+    [
+      'tsconfig.sharedCore.json',
+      { ...options, module: 'esnext', moduleResolution: 'bundler', lib: ['ES2023'], types: [] },
+      ['ts/sharedCore.ts'],
+      'a program that imports only the core names SharedStyleObject and checks the top level of a shared style, with no DOM lib and skipLibCheck off',
     ],
     [
       'tsconfig.strict.json',

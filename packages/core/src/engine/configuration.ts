@@ -128,6 +128,11 @@ function readConfiguration(): SharedConfiguration {
   }))
 }
 
+/** The options of `configure` of the program, `{}` while it was not called: a plain read, for code that has no hook (a helper that is no component). */
+export function readConfigurationOptions(): Record<string, unknown> {
+  return readConfiguration().options as Record<string, unknown>
+}
+
 /**
  * What `configure` of a default style keeps: one configuration for the whole program, in the registry
  * that every copy of the packages shares, so that a call from any binding or copy configures all of them

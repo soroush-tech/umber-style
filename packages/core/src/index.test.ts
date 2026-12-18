@@ -81,6 +81,7 @@ describe('the core', () => {
       'add',
       'subtract',
       'negate',
+      'rem',
       'keyframes',
       'globalStyles',
       'isLiveValue',

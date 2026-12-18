@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/react",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "description": "UmberStyle for React: styled, ThemeProvider, useTheme, StyleSheet, useStyle and apply, with a server build for server components.",
   "keywords": [
     "styling",
@@ -122,12 +122,12 @@
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "next": "16.5.0",
-    "oxlint": "^1.96.0",
+    "next": "16.5.1",
+    "oxlint": "^1.97.0",
     "playwright": "1.65.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

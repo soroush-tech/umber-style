@@ -1,6 +1,6 @@
 # CacheProvider.tsx
 
-Build: client (`'use client'`). The server build does not have it.
+Build: client (`'use client'`). The server build exports it as a client reference (#200): a server component renders it, and the client makes the context. The context is made on first use, through a namespace import of React, so that a Node load of the server build with no bundler, with the server build of React (which has no `createContext`), does not fail.
 
 ## What it does
 
@@ -21,7 +21,8 @@ cache. It is its own file so that all of them import one context without importi
 ```mermaid
 flowchart TD
   start["module loads"] --> shared["readSharedState 'react.cache-provider@1'"]
-  shared --> holder["context + isProvided false"]
+  shared --> holder["no context yet + isProvided false"]
+  holder --> first["first use makes the context"]
   render["CacheProvider renders"] --> flag["isProvided = true"]
   flag --> provide["context.Provider value=cache"]
   read["useProvidedCache()"] --> asked{"isProvided?"}
@@ -35,7 +36,7 @@ flag starts false, so an app with no provider never reads the context. Rendering
 
 ## The data
 
-`{ context: Context<Cache | undefined>, isProvided: boolean }`, stored under the key
+`{ context: Context<Cache | undefined> | undefined, isProvided: boolean }` (the context is made by the first provider or reader), stored under the key
 `react.cache-provider@1`.
 
 ## What it guarantees

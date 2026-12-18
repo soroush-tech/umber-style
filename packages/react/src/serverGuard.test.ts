@@ -50,6 +50,7 @@ describe('the server build', () => {
 
   it('reaches the files of the server build, and no more', () => {
     expect([...files.keys()].map(nameOf).sort()).toEqual([
+      'cache/index.server.ts',
       'global/Global.server.ts',
       'global/index.server.ts',
       'hooks/index.server.ts',
@@ -81,10 +82,14 @@ describe('the server build', () => {
     ])
   })
 
-  it('reaches three client components, by reference: the browser parts of Global, of ThemeProvider and of the styles of a request under a nonce source', () => {
+  it('reaches seven client modules, by reference: the browser parts of Global, of ThemeProvider and of the styles of a request under a nonce source, and the five hooks and components the build exports as client references', () => {
     expect([...references.keys()].map(nameOf).sort()).toEqual([
+      'cache/CacheProvider.tsx',
       'global/GlobalRelease.ts',
+      'hooks/useMediaQuery.ts',
+      'hooks/useSwitchTheme.ts',
       'server/NonceStyles.tsx',
+      'theme/DefaultThemeScope.tsx',
       'theme/ProviderScope.tsx',
     ])
   })

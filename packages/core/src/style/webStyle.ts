@@ -14,6 +14,8 @@ type DisplayInside = CSS.DataType.DisplayInside
 /**
  * `display`: the keywords, and the two- and three-keyword forms (`block flex`, `block flow list-item`).
  * It is the one property whose misspelling is caught, because its grammar is a closed set of keywords.
+ * `-webkit-box` and `-webkit-inline-box` are added: `csstype` lacks them, and multi-line clamping
+ * (`WebkitLineClamp` with `WebkitBoxOrient`) needs them.
  */
 type DisplayValue =
   | Keywords<CSS.Property.Display>
@@ -22,6 +24,8 @@ type DisplayValue =
   | `${DisplayOutside} list-item`
   | `list-item ${DisplayOutside}`
   | `${DisplayOutside} ${DisplayInside} list-item`
+  | '-webkit-box'
+  | '-webkit-inline-box'
 
 type CssProperties = CSS.Properties<string | number>
 

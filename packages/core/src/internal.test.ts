@@ -69,6 +69,7 @@ describe('the internal entry', () => {
       'pickServerTheme',
       'prepareStyled',
       'readCondition',
+      'readConfigurationOptions',
       'readDefaultName',
       'readEntrySource',
       'readKeyframesSteps',

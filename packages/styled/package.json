@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/styled",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "description": "UmberStyle's styled as a default export: the styled of the React binding, with its server build for server components.",
   "keywords": [
     "styling",
@@ -69,10 +69,10 @@
     "@umber-style/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

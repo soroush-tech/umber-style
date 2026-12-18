@@ -5,9 +5,11 @@
 Declares the types of `umber-style/react-hybrid` for the compiler under every condition except `react-server`:
 the styling that runs on the web and on React Native. It re-exports `sharedCommon.ts` and adds what the
 two client platforms have: `SharedStyle<T>` (the common styling plus `ThemeContext`, `ThemeScope` and
-`useThemeClass`), `MediaQueryOptions`, and the declarations `ThemeContext`, `ThemeScope`, `useThemeClass`,
-`CacheProvider`, `useMediaQuery`, `createStyle` and `createDefaultStyle`. Types and declarations only;
-it is never loaded.
+`useThemeClass`), `MediaQueryOptions`, and the declarations `ThemeContext`, `createStyle` and
+`createDefaultStyle`. `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme`
+are in `sharedCommon.ts` since #200: the server build exports them too, as client references. `createStyle<T, const K>`
+infers `K`, the length keys of its style (`SharedStyle<T, K>`), from the `lengthKeys` option, default the default keys
+(#195); `shared.server.ts` does the same. Types and declarations only; it is never loaded.
 
 ## Why it exists
 
@@ -26,7 +28,7 @@ flowchart TD
   shared --> cls["useThemeClass: web, the class of that wrapper, else undefined"]
   shared --> cache["CacheProvider: web, the subtree's cache; native, its children"]
   shared --> mq["useMediaQuery: web matchMedia or defaultMatches; native, the window"]
-  shared --> make["createStyle, createDefaultStyle with configure, both taking MotionOptions"]
+  shared --> make["createStyle, createDefaultStyle with configure, both taking MotionOptions (animated, remBase)"]
 ```
 
 ## The data
@@ -49,4 +51,5 @@ flowchart TD
 ## Limits
 
 - The declarations describe the behaviour of two bindings; nothing in this file checks that either one
-  matches (the tests do).
+  matches (the tests do). `sharedNames.test.ts` checks that every name declared here is exported by the web
+  entry and by the React Native entry.

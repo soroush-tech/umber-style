@@ -11,16 +11,25 @@ import {
   useTheme,
   withTheme,
   type Register,
+  type SharedTheme,
 } from 'umber-style/react-hybrid'
 import { dark, light, type Expected } from '#case'
-import type { IsExpected } from './check'
+import type { IsExpected, IsExpectedShared } from './check'
 
 // The shared entry types the same APIs from one source, for both platforms, from the theme of the case.
 
 expectTypeOf<Register>().not.toBeAny()
 
+// By key: a wide string step under a length key is a number for every theme, and another key keeps its type.
+expectTypeOf<
+  SharedTheme<{ radii: { sm: string }; letterSpacings: { tight: string } }>
+>().toEqualTypeOf<{
+  radii: { sm: number }
+  letterSpacings: { tight: string }
+}>()
+
 export const Box = styled('div')(({ theme }) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedShared<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { color: theme.palette.primary }
@@ -35,7 +44,7 @@ export function Reader() {
 }
 
 export const sheet = StyleSheet.create((theme) => {
-  expectTypeOf<IsExpected<typeof theme>>().toEqualTypeOf<true>()
+  expectTypeOf<IsExpectedShared<typeof theme>>().toEqualTypeOf<true>()
   // @ts-expect-error a key that only one theme has, or none
   expectTypeOf(theme.onlyDark).toBeString()
   return { box: { color: theme.palette.primary } }

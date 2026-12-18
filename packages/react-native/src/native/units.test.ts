@@ -114,6 +114,17 @@ describe('convertValues', () => {
     expect(converted(style)).toEqual(style)
   })
 
+  it('rounds a number fontWeight to the nearest hundred, held between 100 and 900, and keeps a valid one and a string', () => {
+    expect(converted({ fontWeight: 450 }).fontWeight).toBe(500)
+    expect(converted({ fontWeight: 449 }).fontWeight).toBe(400)
+    expect(converted({ fontWeight: 1000 }).fontWeight).toBe(900)
+    expect(converted({ fontWeight: 50 }).fontWeight).toBe(100)
+    expect(converted({ fontWeight: 0 }).fontWeight).toBe(100)
+    expect(converted({ fontWeight: 700 }).fontWeight).toBe(700)
+    expect(converted({ fontWeight: '450' }).fontWeight).toBe('450')
+    expect(converted({ fontWeight: 'bold' }).fontWeight).toBe('bold')
+  })
+
   it('keeps the strings of keys whose text means something, and every value that is not a string', () => {
     const style = {
       fontWeight: '700',

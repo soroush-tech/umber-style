@@ -57,6 +57,7 @@ exists for the compiler and never at run time. `NativeSheetEntry` is `NativeStyl
   intersection keeps the index signature that `Record<string, unknown>` needs.
 - The keys of the platform alone are `Omit<NativeStyleObject, keyof NativeMotionStyle>`: the type test of
   `units.test.ts` reads those.
+- The file also merges `{ style: NativeStyleObject }` into the core's `NativeStyleTypes` (`declare module '@umber-style/core'`), so the `native` part of a shared style is checked against this type in every program that loads the binding (#197). Without the binding the part takes any keys.
 - The `native` and `web` parts of a shared style, and the condition and media keys, are not keys of this
   type, although `toNativeStyle` reads them at run time. The reason is not recorded in the code.
 

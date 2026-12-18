@@ -30,7 +30,16 @@ flowchart TD
   nu -->|"no"| keep
 ```
 
-`convertValues` visits each key of the style in place and only touches string values.
+`convertValues` visits each key of the style in place and touches string values, and a number `fontWeight`:
+
+```mermaid
+flowchart TD
+  w["fontWeight is a number"] --> r["round to the nearest hundred"]
+  r --> c["hold between 100 and 900"]
+  c --> n["a number the platform has"]
+```
+
+A string `fontWeight` (`'700'`, `'bold'`) is never converted: its text is meaningful.
 
 ## The data
 
@@ -40,7 +49,11 @@ and `'3..5'` does not.
 
 ## What it guarantees
 
-- `convertValues` changes values in place and only the strings; numbers and objects are left alone.
+- `convertValues` changes values in place and only the strings, and a number `fontWeight`; other numbers and
+  objects are left alone.
+- A number `fontWeight` that is not a multiple of 100 between 100 and 900 is rounded to the nearest hundred and
+  held in that range (`450` becomes `500`, `1000` becomes `900`, `50` becomes `100`); it stays a number, which
+  React Native's `Text` turns into the string it takes (#202). A valid weight (`700`) is unchanged.
 - A percentage under a length key stays a string (`toLength` returns `undefined` for `%`).
 - A string with no unit under a `NUMBER_KEYS` key becomes a number; one with a unit stays a string.
 - The reader does not backtrack on long digit runs (the pattern has no overlapping groups; `calc.test.ts`

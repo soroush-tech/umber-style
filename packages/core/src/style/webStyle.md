@@ -55,7 +55,9 @@ list (fallbacks tried in order), `null`, `undefined` or `false`.
 - With `isStrict`, a misspelt property, a wrong value of a closed keyword set, and a key that is not a
   property, selector, at-rule or custom property are errors in an object literal.
 - `display` is the one property whose misspelling is caught by default, because its grammar is a closed set
-  of keywords (comment on `DisplayValue`).
+  of keywords (comment on `DisplayValue`). `-webkit-box` and `-webkit-inline-box` are in the set by hand,
+  since `csstype` lacks them and multi-line clamping needs them; the type only widens, and the shared and
+  React Native types still reject them at the top level.
 
 ## Decisions
 

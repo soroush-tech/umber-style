@@ -133,7 +133,9 @@ the fix turns out to move something that was being relied on.
   them into a class.
 - **SSR-safe:** never touch browser-only APIs at module top level - guard with
   `typeof window !== 'undefined'` or move the access into an effect. The server build of the React
-  binding has no hook and no context.
+  binding runs no hook and holds no context; the hooks and components it exports (`useMediaQuery`,
+  `useSwitchTheme`, `CacheProvider`, `ThemeScope`, `useThemeClass`) are client references: `'use client'`
+  modules whose React imports are a namespace import, so a Node load of the server build with no bundler works.
 - **No hex in the engine:** values come from the theme a consumer gives; the packages hold no colors
   of their own.
 - **Test placement:** co-located next to source. Unit and integration tests are `*.test.ts(x)`

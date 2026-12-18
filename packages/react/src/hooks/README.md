@@ -2,7 +2,7 @@
 
 The hooks of the binding that no provider owns: `useMediaQuery`, `useSwitchTheme`, `useStyleValue` and `useCache`. Imports `cache`.
 
-`index.ts` re-exports the names that other folders and the entry use; `index.server.ts` re-exports the `useStyleValue` of the server build. Each file has its sidecar `.md` and its tests beside it.
+`index.ts` re-exports the names that other folders and the entry use; `index.server.ts` re-exports the `useStyleValue` of the server build, and `useMediaQuery` and `useSwitchTheme`, which the server build exports as client references. Each file has its sidecar `.md` and its tests beside it.
 
 | File                      | What it is for                                                                                  |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |

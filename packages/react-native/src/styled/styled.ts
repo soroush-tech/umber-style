@@ -39,7 +39,7 @@ import {
 import { createThemedStyle, hasThemedEntry } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
 import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
-import { hasLiveValue } from './liveStyle'
+import { hasLiveValue, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 
 type StyleResult = Record<string, never> | null | undefined | false
@@ -324,7 +324,7 @@ export function createStyled<T>(
       }
 
       const render = (
-        props: Record<string, unknown>,
+        received: Record<string, unknown>,
         key = '',
         condition?: NativeCondition,
         results?: StyleResult[],
@@ -334,9 +334,12 @@ export function createStyled<T>(
       ): ReactNode => {
         // A handle in `style` is resolved by a component that reads the providers and the window for it,
         // and renders this one again with its entry; after the hooks of this one, which stay the same.
-        if (hasThemedEntry(props.style)) {
-          return createElement(ThemedStyle, { props, component: Component })
+        if (hasThemedEntry(received.style)) {
+          return createElement(ThemedStyle, { props: received, component: Component })
         }
+        // A plain value of `useStyleValue` (a styling with no animated entry) is its number from here on.
+        const style = resolvePlainValues(received.style, motion)
+        const props = style === received.style ? received : { ...received, style }
         // The states of the function styles are known once they ran; they come after the others.
         const used = found === undefined ? states : joinItems([states, found.states])
         const tested = found === undefined ? attributes : joinItems([attributes, found.attributes])

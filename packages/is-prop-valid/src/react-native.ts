@@ -22,7 +22,7 @@ const NATIVE_NAMES =
   'disable:FullscreenUI,IntervalMomentum,KeyboardShortcuts,ScrollViewPanResponder,Virtualization ' +
   'disabled dynamicTypeRamp editable ellipsizeMode enabled enablesReturnKeyAutomatically ' +
   'endFillColor enterKeyHint ' +
-  'experimental:_acceptDragAndDropTypes,_accessibilityOrder,_endDraggingSensitivityMultiplier ' +
+  'experimental:_acceptDragAndDropTypes,_accessibilityOrder,_endDraggingSensitivityMultiplier,_onSafeAreaInsetsChange ' +
   'extraData fadeDuration fadingEdgeLength focusable forwardedRef get:Item,ItemCount,ItemLayout ' +
   'hardwareAccelerated hasTVPreferredFocus height hidden hidesWhenStopped hitSlop horizontal ' +
   'hostRef id image:Ref,Style important:ForAccessibility,ForAutofill indicatorStyle ' +
@@ -30,7 +30,7 @@ const NATIVE_NAMES =
   'input:AccessoryViewButtonLabel,AccessoryViewID,Mode internal_analyticTag invertStickyHeaders ' +
   'inverted ios_backgroundColor key:,Extractor ' +
   'keyboard:Appearance,DismissMode,ShouldPersistTaps,Type,VerticalOffset ' +
-  'line:BreakModeIOS,BreakStrategyIOS loadingIndicatorSource maintainVisibleContentPosition ' +
+  'line:Break,BreakModeIOS,BreakStrategyIOS loadingIndicatorSource maintainVisibleContentPosition ' +
   'max:FontSizeMultiplier,Length,ToRenderPerBatch maximumZoomScale minimum:FontScale,ZoomScale ' +
   'modalRef multiline native:BackgroundAndroid,ForegroundAndroid,ID navigationBarTranslucent ' +
   'needsOffscreenAlphaCompositing nestedScrollEnabled ' +
@@ -51,7 +51,7 @@ const NATIVE_NAMES =
   'test:ID,Only_pressed text:Align,AlignVertical,BreakStrategy,ContentType thumb:Color,TintColor ' +
   'tintColor title:,Color touchSoundDisabled trackColor transparent underlayColor ' +
   'underlineColorAndroid unstable_pressDelay updateCellsBatchingPeriod value ' +
-  'viewability:Config,ConfigCallbackPairs visible width windowSize zoomScale'
+  'viewability:Config,ConfigCallbackPairs visible width windowSize wordBreak zoomScale'
 
 // `aria-`, `accessibility` and an upper-case letter (`accessibilityLabel`), and a handler: `on` and
 // an upper-case letter.

@@ -54,6 +54,7 @@ describe('the entry of @umber-style/react-native', () => {
       'asIs',
       'defineTheme',
       'negate',
+      'rem',
       'at',
     ]) {
       expect(entry).toHaveProperty(name)

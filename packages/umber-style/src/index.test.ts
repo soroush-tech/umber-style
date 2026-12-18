@@ -67,7 +67,16 @@ describe('the entries of umber-style', () => {
     for (const binding of [react, reactNative]) expect(binding).toHaveProperty('ThemeContext')
     for (const binding of [react, reactNative, vue]) expect(binding).toHaveProperty('CacheProvider')
     for (const binding of [react, reactNative, vue]) {
-      for (const name of ['alpha', 'at', 'multiply', 'divide', 'add', 'subtract', 'negate']) {
+      for (const name of [
+        'alpha',
+        'at',
+        'multiply',
+        'divide',
+        'add',
+        'subtract',
+        'negate',
+        'rem',
+      ]) {
         expect(binding).toHaveProperty(name)
       }
     }

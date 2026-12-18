@@ -78,6 +78,8 @@ theme.
   `"production"` for `process.env.NODE_ENV` leaves the comparison, the replacing and the warning text out.
 - `pickServerTheme` gives `serverTheme`, else `theme` (the deprecated alias, now a pure alias); with both,
   `serverTheme` and, in development, one warning for each set of options, however often a style reads them.
+- `readConfigurationOptions` reads the options of the program with no `createConfiguration` and no hook, so
+  that a helper that is no component can read `configure`'s `remBase`; it gives `{}` before `configure`.
 - `resetConfiguration` (the `resetForTests` of `../testing.ts`) forgets the options and unbinds every style, so
   the next `configure` is a first call.
 

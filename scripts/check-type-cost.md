@@ -2,15 +2,16 @@
 
 ## What it does
 
-`node scripts/check-type-cost.mjs <react|register-chain>` compiles two TypeScript programs of one fixture
+`node scripts/check-type-cost.mjs <react|register-chain|hybrid>` compiles two TypeScript programs of one fixture
 with the TypeScript of the fixture's package, reads the number of instantiations and types from
 `--extendedDiagnostics`, and fails when the difference between them is over the fixture's budget. The
 first program is the fixture; the second imports the same modules and does nothing with them.
 
-| Name             | Fixture                                                                                   | Baseline                                                 | Budget  | Run by                                |
-| ---------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------- | ------------------------------------- |
-| `react`          | a design system, `packages/react/type-cost/designSystem.tsx` (`tsconfig.json`)            | `engineOnly.ts` (`tsconfig.engine.json`)                 | 164,000 | the typecheck of `@umber-style/react` |
-| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`) | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 17,100  | the typecheck of that app             |
+| Name             | Fixture                                                                                                            | Baseline                                                 | Budget  | Run by                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ------- | ------------------------------------- |
+| `react`          | a design system, `packages/react/type-cost/designSystem.tsx` (`tsconfig.json`)                                     | `engineOnly.ts` (`tsconfig.engine.json`)                 | 164,000 | the typecheck of `@umber-style/react` |
+| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`)                          | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 17,100  | the typecheck of that app             |
+| `hybrid`         | a design system on `umber-style/react-hybrid`, `packages/umber-style/type-cost/designSystem.tsx` (`tsconfig.json`) | `engineOnly.ts` (`tsconfig.engine.json`)                 | 14,300  | the typecheck of `umber-style`        |
 
 ## Why it exists
 
@@ -25,11 +26,13 @@ through the built declarations of a styling layer and of a design-system layer, 
 to `Register`, `Theme` or the types the layers infer that makes that read costly fails here, where the
 design system of the first fixture would not see it: that fixture has no registry and no layer.
 
+The third fixture is the shared style types of `umber-style/react-hybrid` (the intersection of the web and React Native styles, `SharedStyledComponent`, state blocks), which neither of the others loads. It is the baseline for moving those types into `@umber-style/core` ([#197](https://github.com/soroush-tech/umber-style/issues/197)).
+
 ## The logic
 
 ```mermaid
 flowchart TD
-  name["the fixture named by the argument"] --> known{"react or register-chain?"}
+  name["the fixture named by the argument"] --> known{"react, register-chain or hybrid?"}
   known -->|no| unknown["print the names, exit 1"]
   known -->|yes| find["find tsc through the fixture's package"]
   find --> a["compile the fixture: --extendedDiagnostics --singleThreaded"]
@@ -55,7 +58,7 @@ too.
   its tsconfigs, the program, the baseline and the budget.
 - Each budget is over what TypeScript 7.0.2 with `@types/react` 19.3.0 counts: 164,000 over 145,508 for
   `react` (138,196 before the style functions read the theme as references, #11; the form of the props
-  before it counted 175,941), 17,100 over 13,767 for `register-chain`. The comment says to set them again, the same way, when either is upgraded.
+  before it counted 175,941), 17,100 over 13,767 for `register-chain`, 14,300 over 11,858 for `hybrid` (about 20%). The comment says to set them again, the same way, when either is upgraded.
 
 ## What it guarantees
 
@@ -76,7 +79,7 @@ too.
 
 ## Limits
 
-- It measures two fixtures; a shape neither has is not measured (`docs/typed-styles.md` says so).
+- It measures three fixtures; a shape none has is not measured (`docs/typed-styles.md` says so).
 - The chain is measured in the workspace, where the layers read the engine's source; from the tarballs
   (`pnpm smoke:packed`) it is checked but not measured.
 - A new TypeScript or `@types/react` version changes the counts and needs the budgets set again.

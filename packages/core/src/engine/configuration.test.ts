@@ -2,6 +2,7 @@ import {
   createConfiguration,
   isSameConfiguration,
   pickServerTheme,
+  readConfigurationOptions,
   resetConfiguration,
   type ConfigurationHooks,
 } from './configuration'
@@ -116,6 +117,12 @@ describe('createConfiguration', () => {
     configuration.set({ prefix: 'a' })
     expect(configuration.read()).toEqual({ prefix: 'a' })
     expect(configuration.isConfigured).toBe(true)
+  })
+
+  it('gives the options to a plain read, with no style and no hook', () => {
+    expect(readConfigurationOptions()).toEqual({})
+    setup().configuration.set({ prefix: 'a' })
+    expect(readConfigurationOptions()).toEqual({ prefix: 'a' })
   })
 
   it('throws on the first call once the style is bound', () => {

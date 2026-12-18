@@ -95,3 +95,11 @@ export type NativeObjectSheet<K extends string> = Record<K, NativeStyleObject> &
 export type NativeSheetInput<K extends string, T> =
   | Record<K, NativeStyleObject>
   | ((theme: T) => Record<K, NativeStyleObject>)
+
+// Fills the `native` part of a shared style in every program that loads this binding: the core declares
+// the interface empty, so a program without React Native's types keeps any key there.
+declare module '@umber-style/core' {
+  interface NativeStyleTypes {
+    style: NativeStyleObject
+  }
+}

@@ -103,7 +103,7 @@ Each group is reported once: a second `css` of the same style writes nothing and
 
 ## `CacheProvider`: a cache for a subtree
 
-`<CacheProvider value={cache}>` gives the subtree below it its cache. It is exported by `@umber-style/react` (the client build) and by `@umber-style/vue`; on React Native it renders its children, so that one source compiles for both platforms. The server components build has no context, and so no `CacheProvider`.
+`<CacheProvider value={cache}>` gives the subtree below it its cache. It is exported by `@umber-style/react` (the client build) and by `@umber-style/vue`; on React Native it renders its children, so that one source compiles for both platforms. The server components build holds no context, and exports `CacheProvider` as a client reference (a `'use client'` module): a server component can render it, around children, and the client makes the context.
 
 ```tsx
 import createCache from '@umber-style/cache'

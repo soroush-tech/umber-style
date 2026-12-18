@@ -77,7 +77,7 @@ condition scripts with `--conditions=react-server` and `--conditions=react-nativ
 that imports the default exports by name), `server.ts` (custom condition
 `react-server`), `native.ts` (custom condition `react-native`: the shared types of `umber-style/react-hybrid`
 and the web types of `umber-style/react`, which has no `react-native` condition), `strict.ts` (the strict switch of `StyleTypeOptions`), `nodom.ts` (a program with no DOM lib: the declarations of the core
-name no DOM global, #130) and `next.ts` (bundler: the props
+name no DOM global, #130), `sharedCore.ts` (a program that imports the core alone and names `SharedStyleObject`, with `display: 'grid'` at its top level an error, #197) and `next.ts` (bundler: the props
 of `StyleRegistry` with a cache of `@umber-style/cache`, from the entry and from the umbrella) with
 `skipLibCheck` off. Each program that merges a module declaration has a tsconfig of its own, since a
 declaration is global to its program: `bridge/app.ts` (a library merges its registry into `Register`, the

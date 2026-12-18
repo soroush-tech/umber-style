@@ -1,8 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
-import { createElement, type ReactNode } from 'react'
+import { expectTypeOf } from 'vitest'
+import { createElement, type ComponentProps, type ReactNode } from 'react'
 // The stand-in of the platform, which the binding's own import of `react-native` resolves to here.
 import { Pressable, pressable } from '../vitest.react-native'
 import { at, createCache, createMemorySheet, state } from './index'
+import type { SharedPublicComponent, SharedStyledComponent } from 'umber-style/react-hybrid'
 import { createStyle as createWebStyle, state as stateWeb } from './react'
 import { createStyle as createNativeStyle, state as stateNative } from './react-native'
 
@@ -72,5 +74,21 @@ describe('one style source with state keys', () => {
     render(<Card pressed />)
     expect(calls[0].style).toEqual([{ opacity: 0.7, backgroundColor: '#8a4b2a' }])
     expect(calls[0]).not.toHaveProperty('pressed')
+  })
+})
+
+describe('the public type of a shared styled component', () => {
+  type Props = { tone?: 'a' | 'b' }
+  const Root: SharedStyledComponent<'button', Props> = () => null
+  const Public: SharedPublicComponent<'button', Props> = Root
+
+  it('takes the props of the component without the state props', () => {
+    type StateKey = 'pressed' | 'hovered' | 'focused'
+    expectTypeOf<Extract<keyof ComponentProps<typeof Public>, StateKey>>().toEqualTypeOf<never>()
+    expectTypeOf<Extract<keyof ComponentProps<typeof Root>, StateKey>>().toEqualTypeOf<StateKey>()
+    expect(createElement(Root, { pressed: true })).toBeTruthy()
+    // @ts-expect-error the public type has no state props
+    expect(createElement(Public, { pressed: true })).toBeTruthy()
+    expect(createElement(Public, { tone: 'a' })).toBeTruthy()
   })
 })

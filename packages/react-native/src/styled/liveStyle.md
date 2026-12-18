@@ -2,15 +2,27 @@
 
 ## What it does
 
-Two things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
-styling, and `hasLiveValue(style, motion)`, which says whether the `style` prop of one render holds a shared
-value of the animation library.
+Three things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
+styling, `hasLiveValue(style, motion)`, which says whether the `style` prop of one render holds a shared
+value of the animation library, and `resolvePlainValues(style, motion)`, which swaps the plain values of the
+fallback (below) for their numbers.
 
 `useStyleValue(initial)` returns `[value, setValue]`. `value` is the library's own shared value, made by
 `motion.useValue` (its `useSharedValue`); `setValue` is that value's own `set`, read once with
 `useState(() => value.set)` so that it is the same function in every render. `initial` is a finite number or
 a percentage text (`'50%'`); anything else is a `TypeError`. A set is the library's: a value, a function of the
 previous one, or an animation such as `withTiming(...)`.
+
+Without `motion` (no animated entry) `useStyleValue` is not an error: it gives a **plain value**, so a shared
+component that holds geometry in a value does not need the animation library. `usePlainStyleValue(initial)`
+asserts the initial as above, takes a `useReducer` tick to render again, and makes the pair once with
+`useState`. The value keeps its number in a box: `get()` and a `value` getter read it, `set` is the setter,
+and `addListener`, `removeListener` and `modify`, which only the library has, throw the text that says how to
+turn the entry on. The setter is stable and takes a value or a function of the previous one; it keeps the
+kind (a number stays a finite number, a percentage stays a percentage, anything else is a `TypeError`, as on
+the web), writes the box, then renders the component that called the hook; several sets of one batch render
+it once. The value is a plain object, so it is no use to a native element: the styled component swaps it in
+its `style` prop for the number it holds, in `resolvePlainValues`.
 
 ## Why it exists
 
@@ -25,7 +37,8 @@ must be an animated one, which is what `hasLiveValue` decides, for the render an
 ```mermaid
 flowchart TD
   make["createUseStyleValue(motion)"] --> entry{"motion given? (the animated entry)"}
-  entry -->|"no"| throwHook["a hook that throws an Error that says how to turn the entry on"]
+  entry -->|"no"| plainHook["usePlainStyleValue(initial): assert, tick, pair made once"]
+  plainHook --> plainSet["set: value or function, same kind or TypeError, write the box, render the caller"]
   entry -->|"yes"| hook["useStyleValue(initial)"]
   hook --> valid{"a finite number or a percentage?"}
   valid -->|"no"| typeError["TypeError"]
@@ -40,6 +53,12 @@ flowchart TD
   shape -->|"an object"| keys["each top-level value: motion.isValue?"]
   keys --> tr{"the key transform, a list?"}
   tr -->|"yes"| items["each value of each item: motion.isValue?"]
+  resolve["resolvePlainValues(style, motion)"] --> made{"a plain value was ever made?"}
+  made -->|"no"| same["the style as it is"]
+  made -->|"yes"| walk2["the same places: lists, top-level keys, items of transform"]
+  walk2 --> found{"a plain value found?"}
+  found -->|"yes"| copy["a copy with its number, only along the path to it"]
+  found -->|"no"| same
 ```
 
 ## What it guarantees
@@ -47,9 +66,13 @@ flowchart TD
 - A shared value is found by `motion.isValue`, which reads a flag; the walk never reads `.value`, which the
   library warns about during a render.
 - Nothing is walked deeper than a list, the top-level keys and the items of `transform`.
-- The throwing hook calls no hook before it throws, and which hook a styling has is decided once, when it is
-  made, so the order of hooks of a component never changes.
+- Which hook a styling has is decided once, when it is made, so the order of hooks of a component never
+  changes.
 - Without `motion`, `hasLiveValue` is one `undefined` check.
+- Until the first plain value is made (a module flag), `resolvePlainValues` returns its style at once: an app
+  that never uses the fallback pays nothing. Afterwards it copies only what holds one, and never walks a
+  shared value given as the whole style.
+- A set of a plain value costs one render of the calling component (a driver animates with none).
 
 ## Decisions
 
@@ -61,6 +84,8 @@ flowchart TD
 - Not walked: the result of `useAnimatedStyle` (put such a style in `styled(Animated.View)` or use
   `useDerivedValue`), a function style, a sheet entry. A `Pressable` that names `pressed` and is given a
   value does not track the press (its style is a list).
+- Rejected for the fallback: a bare number as the value (it breaks the shared `get()`), and a subscription in
+  every styled reader (it changes the hooks of every component).
 - A component that is given a value in one render and none in the next is another element in the next: the
   animated form is another component, and React mounts it again.
 

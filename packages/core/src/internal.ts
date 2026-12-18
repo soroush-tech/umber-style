@@ -84,6 +84,7 @@ export {
   pickServerTheme,
   prepareStyled,
   type PropsTaking,
+  readConfigurationOptions,
   readStaticTemplate,
   readStyleArguments,
   rejectFunctions,

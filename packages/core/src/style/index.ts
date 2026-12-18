@@ -1,6 +1,7 @@
 export * from './alpha'
 export * from './at'
 export * from './calc'
+export { rem } from './rem'
 export { orderBreakpoints } from './breakpointOrder'
 export * from './scope'
 export { type CompileContext } from './declarations'
@@ -23,4 +24,25 @@ export { toSelectorText } from './selectors'
 export { createStandIn, readStandIn } from './standIn'
 export * from './state'
 export * from './vendorPrefixes'
+export type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
+export type {
+  NativeStyleTypes,
+  SharedObjectSheet,
+  SharedPercent,
+  SharedRem,
+  SharedProperties,
+  SharedSheetInput,
+  SharedSheetStyles,
+  SharedStyleFunction,
+  SharedStyleInput,
+  SharedStyleObject,
+  SharedStyleResult,
+  SharedStyleValue,
+} from './sharedStyle'
+export type {
+  SharedLength,
+  SharedLengthStep,
+  SharedLengthThemeKey,
+  SharedTheme,
+} from './sharedTheme'
 export * from './webStyle'

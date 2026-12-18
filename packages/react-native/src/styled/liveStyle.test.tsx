@@ -119,18 +119,153 @@ describe('useStyleValue', () => {
     }
   )
 
-  it('throws an Error that says how to turn the entry on, in a style and in the default style, until the entry is given', () => {
-    const { useStyleValue } = createStyle(theme)
-    expect(() => renderHook(() => useStyleValue(0))).toThrow(new Error(NO_ENTRY))
-    const defaults = createDefaultStyle()
-    expect(() => renderHook(() => defaults.useStyleValue(0))).toThrow(new Error(NO_ENTRY))
-  })
-
   it('is on the default style once configure is given the entry', () => {
     const defaults = createDefaultStyle()
     defaults.configure({ animated })
     const { result } = renderHook(() => defaults.useStyleValue(3))
     expect(result.current[0].get()).toBe(3)
+  })
+})
+
+describe('useStyleValue without the animated entry', () => {
+  it('gives a plain value and a setter that are the same in every render, in a style and in the default style', () => {
+    const { useStyleValue } = createStyle(theme)
+    const { result, rerender } = renderHook(() => useStyleValue(10))
+    const [value, set] = result.current
+    expect(library.isSharedValue(value)).toBe(false)
+    expect(value.get()).toBe(10)
+    expect(value.value).toBe(10)
+    expect(value.set).toBe(set)
+    rerender()
+    expect(result.current[0]).toBe(value)
+    expect(result.current[1]).toBe(set)
+    const defaults = createDefaultStyle()
+    const { result: other } = renderHook(() => defaults.useStyleValue('5%'))
+    expect(other.current[0].get()).toBe('5%')
+  })
+
+  it('sets a number, a percentage and a function of the previous one, and renders the caller', () => {
+    const { useStyleValue } = createStyle(theme)
+    const number = renderHook(() => useStyleValue(10))
+    act(() => number.result.current[1](20))
+    expect(number.result.current[0].get()).toBe(20)
+    act(() => number.result.current[1]((previous) => previous + 5))
+    expect(number.result.current[0].get()).toBe(25)
+    const percent = renderHook(() => useStyleValue('50%'))
+    act(() => percent.result.current[1]('75.5%'))
+    expect(percent.result.current[0].get()).toBe('75.5%')
+    act(() => percent.result.current[1]((previous) => `${Number.parseFloat(previous) / 2}%`))
+    expect(percent.result.current[0].get()).toBe('37.75%')
+  })
+
+  it('renders the caller once for 300 sets of one batch, and the stand-in element gets the number', () => {
+    const { styled, useStyleValue } = createStyle(theme)
+    const { View, calls } = createStandIn()
+    const Thumb = styled(View)({ position: 'absolute' })
+    let renders = 0
+    let setLeft: NativeStyleValue<number>['set'] = () => {}
+    function Slider() {
+      renders++
+      const [left, set] = useStyleValue(0)
+      setLeft = set
+      return <Thumb style={{ left }} />
+    }
+    render(<Slider />)
+    expect(calls).toHaveLength(1)
+    expect(calls[0].style).toEqual([{ position: 'absolute' }, { left: 0 }])
+    act(() => {
+      for (let step = 1; step <= 300; step++) setLeft(step)
+    })
+    expect(renders).toBe(2)
+    expect(calls).toHaveLength(2)
+    expect(calls[1].style).toEqual([{ position: 'absolute' }, { left: 300 }])
+    expect(createAnimatedComponent).not.toHaveBeenCalled()
+  })
+
+  it('swaps a plain value in a list, a top-level key and an item of transform, and copies only what holds one', () => {
+    const { styled, useStyleValue } = createStyle(theme)
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({ opacity: 1 })
+    const fixed = { scale: 2 }
+    const moved = { translateX: 0 }
+    const plain = { top: 1 }
+    const list = [{ width: 3 }, [false, { height: 4 }]] as never as [{ width: number }]
+    function Screen() {
+      const [left] = useStyleValue(7)
+      const [width] = useStyleValue('20%')
+      moved.translateX = left as never
+      return (
+        <>
+          <Box style={[{ left }, [false, { width }]]} />
+          <Box style={{ transform: [fixed, 'none' as never, moved] }} />
+          <Box style={plain} />
+          <Box style={list} />
+          <Box style={left as never} />
+        </>
+      )
+    }
+    render(<Screen />)
+    expect(calls[0].style).toEqual([{ opacity: 1 }, { left: 7 }, { width: '20%' }])
+    const items = (calls[1].style as { transform: unknown[] }[])[1].transform
+    expect(items).toEqual([{ scale: 2 }, 'none', { translateX: 7 }])
+    expect(items[0]).toBe(fixed)
+    expect((calls[2].style as unknown[])[1]).toBe(plain)
+    expect((calls[3].style as unknown[])[1]).toBe(list[0])
+    expect(moved.translateX).not.toBe(7)
+  })
+
+  it('throws a TypeError for a first value that is not a number or a percentage', () => {
+    const { useStyleValue } = createStyle(theme)
+    expect(() => renderHook(() => useStyleValue('10px' as never))).toThrow(
+      new TypeError(
+        'useStyleValue(): a value must be a finite number or a percentage such as "50%", got 10px.'
+      )
+    )
+  })
+
+  it('throws a TypeError for a set of the other kind, and keeps the value it had', () => {
+    const { useStyleValue } = createStyle(theme)
+    const number = renderHook(() => useStyleValue(10))
+    const [count, setCount] = number.result.current
+    const message = (got: string) =>
+      new TypeError(
+        `useStyleValue(): a number stays a number and a percentage stays a percentage, got ${got}.`
+      )
+    expect(() => setCount('50%' as never)).toThrow(message('50%'))
+    expect(() => setCount(Number.NaN)).toThrow(message('NaN'))
+    expect(() => setCount((() => '1%') as never)).toThrow(message('1%'))
+    const percent = renderHook(() => useStyleValue('10%'))
+    const [width, setWidth] = percent.result.current
+    expect(() => setWidth(5 as never)).toThrow(message('5'))
+    expect(() => setWidth('10px' as never)).toThrow(message('10px'))
+    expect([count.get(), width.get()]).toEqual([10, '10%'])
+  })
+
+  it('throws what the animated entry says for the members only the library has', () => {
+    const { useStyleValue } = createStyle(theme)
+    const [value] = renderHook(() => useStyleValue(0)).result.current
+    expect(() => value.addListener(1, () => {})).toThrow(new Error(NO_ENTRY))
+    expect(() => value.removeListener(1)).toThrow(new Error(NO_ENTRY))
+    expect(() => value.modify()).toThrow(new Error(NO_ENTRY))
+  })
+
+  it('leaves a styling with the entry as it was: the library value, no render of the caller', () => {
+    const { styled, useStyleValue } = createStyle(theme, { animated })
+    const { View, calls } = createStandIn()
+    const Thumb = styled(View)({ opacity: 1 })
+    let renders = 0
+    let value: NativeStyleValue<number> | undefined
+    function Slider() {
+      renders++
+      const [left, set] = useStyleValue(0)
+      value = left
+      useEffect(() => set(5), [set])
+      return <Thumb style={{ left }} />
+    }
+    render(<Slider />)
+    expect(renders).toBe(1)
+    expect(library.isSharedValue(value)).toBe(true)
+    expect(calls[0].style).toEqual([{ opacity: 1 }, { left: value }])
   })
 })
 

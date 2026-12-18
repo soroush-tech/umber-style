@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/server",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "description": "Server rendering over an UmberStyle cache: the CSS of one page as chunks and as style tags.",
   "keywords": [
     "styling",
@@ -67,10 +67,10 @@
     "@umber-style/react": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

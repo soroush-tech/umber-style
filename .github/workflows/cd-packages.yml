@@ -364,7 +364,7 @@ jobs:
 
       # The result of this job (published or skipped), read by `finish`; a failed job leaves none.
       - name: Keep the result for the summary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: publish-result-${{ matrix.package }}
           path: ${{ runner.temp }}/result/
@@ -415,7 +415,7 @@ jobs:
       # What each publish job did (published or skipped); a failed job left none. None at all when no
       # job ran, so a missing artifact is no error.
       - name: Read the results of the publish jobs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           pattern: publish-result-*

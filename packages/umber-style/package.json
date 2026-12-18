@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "description": "UmberStyle in one package: the engine at the root, and the React, React Native and Vue bindings as subpaths.",
   "keywords": [
     "styling",
@@ -171,7 +171,7 @@
   "scripts": {
     "build": "tsdown",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && node ../../scripts/check-type-cost.mjs hybrid",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepublishOnly": "pnpm build"
@@ -211,6 +211,7 @@
     }
   },
   "devDependencies": {
+    "@react-native/metro-config": "0.89.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -225,11 +226,11 @@
     "@umber-style/styled": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-native": "^0.88.1",
-    "tsdown": "^0.23.8",
+    "react-native": "^0.89.0",
+    "tsdown": "^0.23.9",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.47"

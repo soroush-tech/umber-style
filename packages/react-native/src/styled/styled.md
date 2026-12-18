@@ -11,6 +11,8 @@ translated by `toNativeStyle`.
 
 A render whose `style` prop holds a shared value (`useStyleValue`, `useDerivedValue`) renders the animated form too, for that render (`liveStyle.ts`): the walk is per render, not per component, a `Pressable` of such a render gets a list style and not a function of its press (as one that animates does), and the component of a render without a shared value is the one of today. Without `motion` the check is one `undefined` test.
 
+Without `motion`, a `useStyleValue` value is a plain value (the fallback of `liveStyle.ts`). The render, after the check for a handle of a sheet that needs its theme, swaps each plain value in the `style` prop for its number now (`resolvePlainValues`), in the same places the walk above looks at, so the component under it gets a number. The calling component renders again on each set, which gives the styled component a new `style`; until a plain value is first made the swap is one flag test.
+
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
 (`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
 the `style` prop does not. With none, the component is the one it was, unless an object style of it holds a

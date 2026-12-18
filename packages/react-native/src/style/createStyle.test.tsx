@@ -301,7 +301,7 @@ describe('a theme written for the web on React Native', () => {
     const { View } = createStandIn()
     styled(View)(({ theme }) => {
       expectTypeOf(theme.space).toEqualTypeOf<readonly [number, number]>()
-      expectTypeOf(theme.radii.sm).toEqualTypeOf<string | number>()
+      expectTypeOf(theme.radii.sm).toEqualTypeOf<number>()
       expectTypeOf(theme.palette.primary).toEqualTypeOf<string>()
       return { padding: theme.space[1] }
     })
