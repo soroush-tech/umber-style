@@ -94,16 +94,29 @@ describe('one source with useStyleValue on React Native', () => {
     expect(calls).toHaveLength(1)
   })
 
-  it('throws without the animated entry, which the shared types say', () => {
+  it('renders a plain value without the animated entry, and a set renders the component once', () => {
     const native = createNativeStyle(theme)
-    const View = () => createElement('view')
-    const { Slider } = createSource(
+    const calls: Record<string, unknown>[] = []
+    const View = (props: Record<string, unknown>) => {
+      calls.push(props)
+      return createElement('view')
+    }
+    const { Slider, seen } = createSource(
       native.useStyleValue,
       native.styled(View)({ position: 'absolute' })
     )
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    expect(() => render(<Slider />)).toThrow(/needs the animated entry/)
-    error.mockRestore()
+    render(<Slider />)
+    expect(calls[0].style).toEqual([{ position: 'absolute' }, { left: '10%' }])
+    const set = seen.set as SharedStyleValueSetter<SharedPercent>
+    act(() => {
+      for (let step = 1; step <= 300; step += 1) set(`${step / 10}%`)
+    })
+    expect(seen.renders).toBe(2)
+    expect(calls).toHaveLength(2)
+    expect(calls[1].style).toEqual([{ position: 'absolute' }, { left: '30%' }])
+    act(() => set((previous) => `${Number.parseFloat(previous) + 5}%`))
+    expect((seen.value as SharedStyleValue<SharedPercent>).get()).toBe('35%')
+    expect(calls[2].style).toEqual([{ position: 'absolute' }, { left: '35%' }])
   })
 })
 

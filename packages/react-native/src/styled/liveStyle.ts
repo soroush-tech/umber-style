@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useReducer, useState } from 'react'
 import type { Percent } from '../native'
 import type { Motion, NativeStyleValue, UseStyleValue } from '../types'
 
@@ -49,17 +49,158 @@ function assertInitial(initial: unknown): asserts initial is number | Percent {
   }
 }
 
-/** The hook of a styling without the animated entry: it throws, and it calls no hook before. */
-function useStyleValueWithoutEntry(): never {
+/** The plain values made so far: a style swaps each for its number (`resolvePlainValues`). */
+const plainValues = new WeakSet<object>()
+
+/** The box that holds the number of each plain value. */
+const plainBoxes = new WeakMap<object, { current: number | Percent }>()
+
+/** Whether a plain value was ever made: until then `resolvePlainValues` returns its style at once. */
+let hasPlainValues = false
+
+/** Throws what the library-only members of a plain value throw. */
+function throwNeedsEntry(): never {
   throw new Error(NEEDS_ENTRY)
+}
+
+/** Throws a `TypeError` unless `next` is of the kind of `previous`: a finite number for a number, a percentage for a percentage. */
+function assertSameKind(
+  previous: number | Percent,
+  next: unknown
+): asserts next is number | Percent {
+  const isKept =
+    typeof previous === 'number'
+      ? typeof next === 'number' && Number.isFinite(next)
+      : typeof next === 'string' && PERCENT.test(next)
+  if (!isKept) {
+    throw new TypeError(
+      `useStyleValue(): a number stays a number and a percentage stays a percentage, got ${String(next)}.`
+    )
+  }
+}
+
+/**
+ * The value and the setter of one `usePlainStyleValue`: the number is in a box, `rerender` renders the
+ * component that called the hook, and several sets of one batch render it once.
+ */
+function createPlainPair(
+  initial: number | Percent,
+  rerender: () => void
+): [NativeStyleValue<number | Percent>, NativeStyleValue<number | Percent>['set']] {
+  const box = { current: initial }
+  const set = (next: number | Percent | ((value: number | Percent) => number | Percent)) => {
+    const resolved = typeof next === 'function' ? next(box.current) : next
+    assertSameKind(box.current, resolved)
+    box.current = resolved
+    rerender()
+  }
+  const value = {
+    get value() {
+      return box.current
+    },
+    get: () => box.current,
+    set,
+    addListener: throwNeedsEntry,
+    removeListener: throwNeedsEntry,
+    modify: throwNeedsEntry,
+  }
+  plainValues.add(value)
+  plainBoxes.set(value, box)
+  hasPlainValues = true
+  return [value, set]
+}
+
+/**
+ * The hook of a styling without the animated entry: a plain value that the calling component renders
+ * again for on each set. Its hooks are the same in every render.
+ */
+function usePlainStyleValue(initial: number | Percent) {
+  assertInitial(initial)
+  const [, rerender] = useReducer((tick: number) => tick + 1, 0)
+  const [pair] = useState(() => createPlainPair(initial, rerender))
+  return pair
+}
+
+/** Whether `value` is a plain value of `useStyleValue`. */
+function isPlainValue(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && plainValues.has(value)
+}
+
+/** The number a plain value holds now. */
+function readPlainValue(value: object): number | Percent {
+  return (plainBoxes.get(value) as { current: number | Percent }).current
+}
+
+/** A copy of `style` where a plain value is its number, at the top level or in `transform`; `undefined` when it holds none. */
+function swapInObject(style: Record<string, unknown>): Record<string, unknown> | undefined {
+  let copy: Record<string, unknown> | undefined
+  for (const [key, value] of Object.entries(style)) {
+    let next = value
+    if (isPlainValue(value)) next = readPlainValue(value)
+    else if (key === 'transform' && Array.isArray(value)) next = swapInItems(value)
+    if (next !== value) {
+      copy ??= { ...style }
+      copy[key] = next
+    }
+  }
+  return copy
+}
+
+/** The items of `transform`, or a copy where a value of an item is a plain value's number. */
+function swapInItems(items: unknown[]): unknown[] {
+  let copy: unknown[] | undefined
+  items.forEach((item, index) => {
+    if (typeof item !== 'object' || item === null) return
+    const swapped = swapInObject(item as Record<string, unknown>)
+    if (swapped !== undefined) {
+      copy ??= [...items]
+      copy[index] = swapped
+    }
+  })
+  return copy ?? items
+}
+
+/** `style`, a `style` prop, or a copy of it where a plain value is its number, in the places `holdsValue` looks. */
+function swapPlainValues(style: unknown, motion: Motion | undefined): unknown {
+  if (Array.isArray(style)) {
+    let copy: unknown[] | undefined
+    style.forEach((item, index) => {
+      const swapped = swapPlainValues(item, motion)
+      if (swapped !== item) {
+        copy ??= [...style]
+        copy[index] = swapped
+      }
+    })
+    return copy ?? style
+  }
+  // A value given as the whole style is not walked: its entries would read its number.
+  if (
+    typeof style !== 'object' ||
+    style === null ||
+    isPlainValue(style) ||
+    motion?.isValue(style)
+  ) {
+    return style
+  }
+  return swapInObject(style as Record<string, unknown>) ?? style
+}
+
+/**
+ * The `style` prop with each plain value of `useStyleValue` (the fallback of a styling with no animated
+ * entry) in a list, a top-level key or an item of `transform` swapped for its number now; the same object
+ * when it holds none. Until a plain value is made it is one test.
+ */
+export function resolvePlainValues(style: unknown, motion: Motion | undefined): unknown {
+  return hasPlainValues ? swapPlainValues(style, motion) : style
 }
 
 /**
  * `useStyleValue` of one styling: over the shared value of the library that `motion` gives, or, without
- * `motion`, a hook that throws. Which one is decided here, once, so the hooks of a component never change.
+ * `motion`, a plain value that renders the calling component on each set. Which one is decided here, once,
+ * so the hooks of a component never change.
  */
 export function createUseStyleValue(motion: Motion | undefined): UseStyleValue {
-  if (motion === undefined) return useStyleValueWithoutEntry as UseStyleValue
+  if (motion === undefined) return usePlainStyleValue as UseStyleValue
   const useStyleValue = (initial: number | Percent) => {
     assertInitial(initial)
     const value = motion.useValue(initial)

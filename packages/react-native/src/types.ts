@@ -396,7 +396,7 @@ export interface NativeStyle<T> {
   /**
    * A shared value of Reanimated for the `style` prop, and its setter: `[value, setValue]`, as `useState`
    * gives them. `value` is the library's own shared value and `setValue` its `set` (stable); setting it
-   * renders nothing. It needs the animated entry (`animated`) and throws without it.
+   * renders nothing. Without the animated entry (`animated`) it is a plain value that renders the caller per set.
    */
   useStyleValue: UseStyleValue
   /** The styles of a sheet; an object sheet is its own registered styles and is returned as it is. */

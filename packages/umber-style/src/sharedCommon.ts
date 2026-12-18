@@ -66,8 +66,8 @@ export type SharedStyleValueSetter<V extends number | SharedPercent = number | S
 /**
  * `useStyleValue` in shared code: `useStyleValue(10)` or `useStyleValue('10%')` gives `[value, setValue]`.
  * The value goes straight into a style, `{ left }`; `setValue('40%')` or `setValue((previous) => ...)`
- * changes it with no render, and a number stays a number, a percentage a percentage. On React Native it
- * needs the animated entry (`animated`) and throws without it.
+ * changes it with no render, and a number stays a number, a percentage a percentage. On React Native
+ * without the animated entry (`animated`) it is a plain value that renders the caller per set.
  */
 export interface SharedUseStyleValue {
   (initial: number): [SharedStyleValue<number>, SharedStyleValueSetter<number>]
@@ -212,7 +212,7 @@ export interface SharedStyleBase<T> {
   useTheme(): T
   /** Makes a styled component of a tag or a component. */
   styled: SharedStyled<T>
-  /** A value that a style reads and a setter that changes it with no render: `[left, setLeft] = useStyleValue('10%')`, `{ left }` in a style. On React Native it needs the animated entry and throws without it. */
+  /** A value that a style reads and a setter that changes it with no render: `[left, setLeft] = useStyleValue('10%')`, `{ left }` in a style. On React Native without the animated entry it is a plain value that renders the caller per set. */
   useStyleValue: SharedUseStyleValue
   /** Makes sheets of named styles. */
   StyleSheet: SharedStyleSheet<T>

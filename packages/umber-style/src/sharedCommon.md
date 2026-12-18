@@ -25,7 +25,7 @@ same shape); it is not accepted in `native`, whose values are typed by the React
 two overloads, a number and a percentage as text, as both bindings do: the setter keeps the kind of the
 first value (`SharedStyleValueSetter<V>`: `V` or a function of the previous `V`), so one source reads
 `get()` as the same kind on both. The unit argument, the helpers, `.value` and the animations are left to
-the entries of the platforms: they are not shared. On React Native the hook needs the animated entry.
+the entries of the platforms: they are not shared. On React Native the hook works with no animated entry too: it gives a plain value that renders the calling component on each set, which `get()` and the setter treat as the library's value is treated (a driver animates with no render).
 Rejected: one signature over `number | SharedPercent`, which the bindings' own overloads would not match,
 so a shared source could not take the styling of either binding.
 
