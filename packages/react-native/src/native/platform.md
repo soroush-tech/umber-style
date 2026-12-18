@@ -5,6 +5,12 @@
 Re-exports six objects of the `react-native` package under the names `platformAccessibility`,
 `platformAppearance`, `platformDimensions`, `platformPressable`, `platformStyleSheet` and `platformView`.
 
+It also has `readPlatformElements()`, the list of the built-in components of the platform but the deprecated `SafeAreaView`, whose getter warns (the set that
+`@umber-style/is-prop-valid/react-native` covers: `View`, `Text`, `Pressable`, `Image`, `ScrollView`, ...). It
+imports them from `react-native` and reads them only when called, so that a module that imports this one does
+not load them: `../styled/flatStyled.ts` calls it the first time a component is given `as`, to tell whether the
+component `as` would replace is built in.
+
 ## Why it exists
 
 The binding reads the platform in one place, so a test can stand in for it by resolving `react-native` to a
@@ -33,7 +39,7 @@ flowchart LR
 
 ## What it guarantees
 
-- It holds no logic and no state; it only renames.
+- It holds no logic and no state; it only renames, and lists the built-in components when asked.
 - It is the one value import of `react-native` in `src`, apart from the type imports in `nativeStyle.ts`.
 
 ## Decisions

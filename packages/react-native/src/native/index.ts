@@ -14,5 +14,6 @@ export {
   platformPressable,
   platformStyleSheet,
   platformView,
+  readPlatformElements,
 } from './platform'
 export { convertValues, DEFAULT_REM_BASE } from './units'

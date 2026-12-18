@@ -149,6 +149,7 @@ const CORE_INTERNAL_EXPORTS = [
   'assertAlphaInput',
   'callCheckedStyle',
   'completeThemeSet',
+  'composeMapProps',
   'createComponentSelector',
   'createComponentWrappers',
   'createConfiguration',

@@ -55,6 +55,7 @@ export {
   addTarget,
   applyEntries,
   type ComponentWrapperOptions,
+  composeMapProps,
   type Configuration,
   type ConfigurationHooks,
   type ConfiguredOptions,

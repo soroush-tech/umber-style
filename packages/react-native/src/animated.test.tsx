@@ -569,7 +569,10 @@ describe('a styled component with the entry', () => {
     const { styled } = createStyle(theme, { animated })
     const { View } = createStandIn()
     const { View: Card } = createStandIn('Card')
-    const Skeleton = styled(View)({ animationName: pulse, animationDuration: '1s' })
+    const Skeleton = styled(View, { shouldForwardProp: (prop) => prop !== 'as' })({
+      animationName: pulse,
+      animationDuration: '1s',
+    })
     render(
       <>
         <Skeleton as={Card} />

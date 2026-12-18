@@ -41,6 +41,7 @@ import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } fro
 import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
 import { hasLiveValue, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
+import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 
 type StyleResult = Record<string, never> | null | undefined | false
 type StyleFunction = (props: Record<string, unknown>) => StyleResult
@@ -125,8 +126,10 @@ export function createStyled<T>(
 ): Styled<T> {
   // What a component given a handle of a sheet in `style` renders through.
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
-  const styled = (tag: ElementType, options: StyledOptions = {}) => {
-    assertNativeTag(tag)
+  const styled = (given: ElementType, givenOptions: StyledOptions = {}) => {
+    assertNativeTag(given)
+    // Over a styled component this is one component: its base, its styles first, its options merged.
+    const { base: tag, styles: innerStyles, options } = flattenStyled(given, givenOptions)
     const { shouldForwardProp: shouldForward, mapProps } = options
     const settings: NativeSettings = {
       remBase,
@@ -137,16 +140,22 @@ export function createStyled<T>(
     // In development, what a write into the frozen argument of a style function is thrown again with.
     const owner = readStyleOwner(settings.name)
 
-    /** Whether the prop `name` reaches the element; with `hasStates` the props that tell a state, and the data attributes the styles test, are the binding's unless `shouldForwardProp` asks for them. */
-    const isForwarded = (name: string, hasStates: boolean, tested: readonly string[]): boolean => {
+    /** Whether the prop `name` reaches the element; with `hasStates` the props that tell a state, and the data attributes the styles test, are the binding's unless `shouldForwardProp` asks for them; `as` is the binding's only where it replaces the component. */
+    const isForwarded = (
+      name: string,
+      hasStates: boolean,
+      tested: readonly string[],
+      replaces: boolean
+    ): boolean => {
       if (hasStates && (isStateProp(name) || tested.includes(name))) {
         return shouldForward?.(name) === true
       }
-      const isOwn = name === 'as' || name === 'theme' || name === 'style'
+      const isOwn = (name === 'as' && replaces) || name === 'theme' || name === 'style'
       return !isOwn && (!shouldForward || shouldForward(name))
     }
 
-    return (...styles: NativeStyleInput[]) => {
+    return (...given: NativeStyleInput[]) => {
+      const styles = [...innerStyles, ...given]
       // A handle of a sheet made from a function of the theme has no theme among the styles of a component.
       rejectThemedEntries(styles, 'styled()')
       // Without plugins, the component reads the direction when an object style holds a value that its handler resolves (`dir()`).
@@ -302,7 +311,8 @@ export function createStyled<T>(
         styleOf: (interaction: InteractionState) => NativeStyleObject[],
         held: HeldStates | undefined,
         isMoving: boolean,
-        tested: readonly string[]
+        tested: readonly string[],
+        component: ElementType
       ) => {
         const base = readInteraction(props, held?.states, tested)
         const own = props.style
@@ -312,7 +322,6 @@ export function createStyled<T>(
               .flat(Infinity)
               .filter(Boolean)
           )
-        const component = (props.as as ElementType | undefined) ?? tag
         // The animated component reads a list: an animated Pressable is told its press by `held`.
         const isPressDriven =
           !isMoving &&
@@ -344,11 +353,14 @@ export function createStyled<T>(
         const used = found === undefined ? states : joinItems([states, found.states])
         const tested = found === undefined ? attributes : joinItems([attributes, found.attributes])
         const hasStates = used.length > 0 || tested.length > 0
+        // `as` replaces a built-in component, or a component whose filter rejects it; elsewhere it is a prop.
+        const replaces = !!props.as && isReplaced(tag, shouldForward)
+        if (replaces) assertNativeAs(props.as, settings.name)
         const forwarded: Record<string, unknown> = {}
         for (const [name, value] of Object.entries(props)) {
-          if (isForwarded(name, hasStates, tested)) forwarded[name] = value
+          if (isForwarded(name, hasStates, tested, replaces)) forwarded[name] = value
         }
-        const own = (props.as as ElementType | undefined) ?? tag
+        const own = replaces ? (props.as as ElementType) : tag
         // The animated form too for a render whose `style` holds a shared value: per render, not per component.
         const isMoving = isWrapped || hasLiveValue(props.style, motion)
         const component = isMoving ? (motion as Motion).wrap(own) : own
@@ -364,7 +376,7 @@ export function createStyled<T>(
         }
         const styleOf = (interaction: InteractionState) =>
           resolve(key, condition, results, state, interaction)
-        forwarded.style = createStateStyle(props, used, styleOf, held, isMoving, tested)
+        forwarded.style = createStateStyle(props, used, styleOf, held, isMoving, tested, own)
         if (held) Object.assign(forwarded, createHeldHandlers(heldNames, props, held))
         return createElement(component, forwarded)
       }
@@ -447,12 +459,16 @@ export function createStyled<T>(
         }
         Component = PluginStyled
       }
-      if (mapProps === undefined) return Component
+      const parts = { base: tag, styles, options }
+      if (mapProps === undefined) return registerStyled(Component, parts)
       // The props are mapped before anything else; a handle in `style` renders `Component` again with its
       // entry, which is already mapped, so that one stays the component itself.
       const Mapped = Component
-      return (props: Record<string, unknown>) =>
-        Mapped((mapProps as (props: Record<string, unknown>) => Record<string, unknown>)(props))
+      return registerStyled(
+        (props: Record<string, unknown>) =>
+          Mapped((mapProps as (props: Record<string, unknown>) => Record<string, unknown>)(props)),
+        parts
+      )
     }
   }
   return styled as unknown as Styled<T>

@@ -37,7 +37,8 @@ importer.
 flowchart TD
   def["styled(Component)(...styles)"] --> tag{"tag is a string?"}
   tag -->|"yes"| throw["TypeError: needs a component"]
-  tag -->|"no"| handles{"a handle of a theme sheet among the styles?"}
+  tag -->|"no"| flat["flattenStyled: a styled tag gives its base, its styles first, its filter and mapProps (outer first) merged"]
+  flat --> handles{"a handle of a theme sheet among the styles?"}
   handles -->|"yes"| styledErr["TypeError: styled()"]
   handles -->|"no"| kinds["classify each style"]
   kinds --> k{"kind of style"}
@@ -64,7 +65,13 @@ flowchart TD
   mapQ -->|"yes"| mapped["the component returned is (props) => Component(mapProps(props))"]
   mapQ -->|"no"| asis["the component is returned as it is"]
   handleQ -->|"yes"| themed["ThemedStyle (../theme/themedStyle.ts): resolves the handles, renders this component again"]
-  handleQ -->|"no"| used{"states named: object styles, then this render's function results"}
+  handleQ -->|"no"| asQ{"props.as given, and the base is built in or its filter rejects as?"}
+  asQ -->|"no"| baseEl["element: the base; as is forwarded like any prop"]
+  asQ -->|"yes, a string"| asErr["TypeError: as needs a component, naming the component and the tag"]
+  asQ -->|"yes, a component"| asEl["element: as, which is not forwarded"]
+  baseEl --> used
+  asEl --> used
+  used{"states named: object styles, then this render's function results"}
   used -->|"none"| arr["style: resolved styles, then the style prop, flat"]
   used -->|"some"| pressable{"component is the platform Pressable and names pressed, or its style prop is a function?"}
   pressable -->|"yes"| fnStyle["style: a function of the platform's pressed"]
@@ -141,8 +148,16 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - Where the styles name a state, `pressed`, `hovered` and `focused` are read from the props and not
   forwarded, unless `shouldForwardProp` returns true for the name; `disabled`, `aria-disabled`,
   `accessibilityState` and `editable` are read and still forwarded.
-- `as` replaces the rendered component. `as`, `theme` and `style` are never forwarded; every other prop is,
+- `as` follows the web's rule (`flatStyled.ts`, `flatStyled.md`): it replaces the base when the base is a
+  built-in component of the platform, or when the filter rejects `as`; else it is a prop like any other and is
+  forwarded. Where it replaces, it is not forwarded, and a string in it throws a `TypeError` that names the
+  component and the tag, in every build. `theme` and `style` are never forwarded; every other prop is,
   unless `shouldForwardProp` refuses it.
+- A styled component over a styled one is one component: `flattenStyled` gives the base at the end of the
+  chain, the inner styles first, the outer filter (else the inner one), the `mapProps` composed (outer first)
+  and the `name`. The component is registered with its parts, so the next wrapper flattens over it; the
+  stand-in of the default style is registered the same way, so a wrapper made before `configure` flattens too.
+  Which component is a `Pressable` is decided on the base, so a wrapper's `pressed` parts follow the press.
 - The number and the order of hooks of a component never change between renders: the shape is chosen when
   the component is made, and a state named only by a function style needs no hook (`pressed` comes from the
   platform, `disabled` and the others from the props).
@@ -167,9 +182,11 @@ entry leaves with its theme object, and a component has at most 16 for each them
   renders `Component` again with the resolved entry, and those props are already mapped, so the wrapped one is
   never called twice. Rejected: mapping inside `render` (it would run again for that second render, and the
   hooks of a component read the props before `render` does). A component without the option is the same
-  function as before: no extra call. A styled component over a styled component runs its own `mapProps`
-  first, then the inner one's, because the inner one renders as its own component; the web composes the two
-  to get the same order (`_mapProps`).
+  function as before: no extra call. A styled component over a styled component is one component, and its
+  `mapProps` is composed with the inner one's (outer first, `composeMapProps` of the core), as the web's is
+  (`_mapProps`). Rejected: two elements with `as` passed down (two filters run in sequence, the inner styles
+  are lost under `as`, and the wrapper's pressed parts do not follow the inner `Pressable`), and mapping tag
+  strings to components (a hidden table).
 - No string tags: a native app has no `div`. The error names the tag (`assertNativeTag`, which the default style calls at definition, before it records anything).
 - Four component shapes, and a fifth for kept hover and focus, rather than one with all the hooks, so unused
   features cost nothing.

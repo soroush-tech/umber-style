@@ -12,6 +12,7 @@ describe('the internal entry', () => {
       'assertAlphaInput',
       'callCheckedStyle',
       'completeThemeSet',
+      'composeMapProps',
       'createComponentSelector',
       'createComponentWrappers',
       'createConfiguration',
