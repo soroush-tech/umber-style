@@ -513,6 +513,11 @@ const ENTRIES = {
   '@umber-style/react-native/testing': ['resetForTests'],
   '@umber-style/vue/testing': ['resetForTests'],
   'umber-style/testing': ['resetForTests'],
+  // The subpaths that re-export a package: the names of the package, a default export included.
+  'umber-style/rtl': ['rtl', 'dir'],
+  'umber-style/is-prop-valid/react': ['default', 'isPropValid'],
+  'umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
+  'umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
 }
 // Each entry with a default export, and the name it also exports that function by: a CommonJS build
 // of a library imports it by that name, since its interop takes the whole `module.exports` as the
@@ -525,6 +530,9 @@ const NAMED_DEFAULTS = {
   '@umber-style/is-prop-valid/react': 'isPropValid',
   '@umber-style/is-prop-valid/vue': 'isPropValid',
   '@umber-style/is-prop-valid/react-native': 'isPropValid',
+  'umber-style/is-prop-valid/react': 'isPropValid',
+  'umber-style/is-prop-valid/vue': 'isPropValid',
+  'umber-style/is-prop-valid/react-native': 'isPropValid',
 }
 
 const isWindows = process.platform === 'win32'
@@ -971,6 +979,11 @@ for (const [platform, prop] of [['react', 'tabIndex'], ['vue', 'tabindex'], ['re
   const isPropValid = mods['@umber-style/is-prop-valid/' + platform].default
   if (isPropValid(prop) !== true || isPropValid('variant') !== false) throw new Error('is-prop-valid/' + platform + ' answers wrong')
 }
+// The umbrella's subpaths hand out the very functions of the packages.
+same(mods['umber-style/rtl'].rtl, mods['@umber-style/rtl'].rtl, 'umber-style/rtl and rtl')
+for (const platform of ['react', 'vue', 'react-native']) {
+  same(mods['umber-style/is-prop-valid/' + platform].default, mods['@umber-style/is-prop-valid/' + platform].default, 'umber-style/is-prop-valid/' + platform)
+}
 const hasRoot = await load('@umber-style/is-prop-valid').then(() => true, () => false)
 if (hasRoot) throw new Error('@umber-style/is-prop-valid has a root entry')
 // The plain layer: a class name from a style, its rule in the cache, and a separate instance.
@@ -1106,6 +1119,9 @@ const calls = {
   '@umber-style/is-prop-valid/react': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
   '@umber-style/is-prop-valid/vue': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
   '@umber-style/is-prop-valid/react-native': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
+  'umber-style/is-prop-valid/react': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
+  'umber-style/is-prop-valid/vue': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
+  'umber-style/is-prop-valid/react-native': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
 }
 if (!calls[specifier](value)) throw new Error(specifier + ': ' + name + ' answers wrong')
 `

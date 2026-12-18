@@ -118,7 +118,10 @@ fails the check until the entry is removed, so the list only shrinks.
   `./react-native`, and no `main`, `module` or `types` either, so that its bare name does not resolve).
 - A binding that has a server build adds the `react-server` condition ahead of `default`. The umbrella
   re-exports each binding as a subpath (`umber-style/react`, `umber-style/react-native`,
-  `umber-style/vue`), and `umber-style/react-hybrid` is the one source for the web and React Native.
+  `umber-style/vue`), and `umber-style/react-hybrid` is the one source for the web and React Native. It
+  re-exports `@umber-style/rtl` as `umber-style/rtl` and the three prop filters as
+  `umber-style/is-prop-valid/react`, `/vue` and `/react-native` (the default export too, so they are in
+  `NAMED_DEFAULTS` as well); `umber-style/is-prop-valid` has no root entry, as the package has none.
 - A test entry: the core has `@umber-style/core/testing` (`resetForTests`, which clears the one
   configuration of the program and throws in production), and each binding re-exports it as its own
   `./testing` (`@umber-style/react/testing`, `@umber-style/react-native/testing`,

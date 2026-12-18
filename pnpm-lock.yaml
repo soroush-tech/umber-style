@@ -951,12 +951,18 @@ importers:
       '@umber-style/core':
         specifier: workspace:*
         version: link:../core
+      '@umber-style/is-prop-valid':
+        specifier: workspace:*
+        version: link:../is-prop-valid
       '@umber-style/react':
         specifier: workspace:*
         version: link:../react
       '@umber-style/react-native':
         specifier: workspace:*
         version: link:../react-native
+      '@umber-style/rtl':
+        specifier: workspace:*
+        version: link:../rtl
       '@umber-style/vue':
         specifier: workspace:*
         version: link:../vue
@@ -994,15 +1000,9 @@ importers:
       '@umber-style/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@umber-style/is-prop-valid':
-        specifier: workspace:*
-        version: link:../is-prop-valid
       '@umber-style/motion':
         specifier: workspace:*
         version: link:../motion
-      '@umber-style/rtl':
-        specifier: workspace:*
-        version: link:../rtl
       '@umber-style/server':
         specifier: workspace:*
         version: link:../server
@@ -5498,7 +5498,9 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.89.1': {}
 

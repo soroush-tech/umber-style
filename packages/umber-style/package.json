@@ -48,7 +48,11 @@
     "./react-native": "./src/react-native.ts",
     "./react-native/animated": "./src/react-native-animated.ts",
     "./vue": "./src/vue.ts",
-    "./testing": "./src/testing.ts"
+    "./testing": "./src/testing.ts",
+    "./rtl": "./src/rtl.ts",
+    "./is-prop-valid/react": "./src/is-prop-valid-react.ts",
+    "./is-prop-valid/vue": "./src/is-prop-valid-vue.ts",
+    "./is-prop-valid/react-native": "./src/is-prop-valid-react-native.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -162,6 +166,46 @@
           "types": "./dist/testing.d.cts",
           "default": "./dist/testing.cjs"
         }
+      },
+      "./rtl": {
+        "import": {
+          "types": "./dist/rtl.d.mts",
+          "default": "./dist/rtl.mjs"
+        },
+        "require": {
+          "types": "./dist/rtl.d.cts",
+          "default": "./dist/rtl.cjs"
+        }
+      },
+      "./is-prop-valid/react": {
+        "import": {
+          "types": "./dist/is-prop-valid-react.d.mts",
+          "default": "./dist/is-prop-valid-react.mjs"
+        },
+        "require": {
+          "types": "./dist/is-prop-valid-react.d.cts",
+          "default": "./dist/is-prop-valid-react.cjs"
+        }
+      },
+      "./is-prop-valid/vue": {
+        "import": {
+          "types": "./dist/is-prop-valid-vue.d.mts",
+          "default": "./dist/is-prop-valid-vue.mjs"
+        },
+        "require": {
+          "types": "./dist/is-prop-valid-vue.d.cts",
+          "default": "./dist/is-prop-valid-vue.cjs"
+        }
+      },
+      "./is-prop-valid/react-native": {
+        "import": {
+          "types": "./dist/is-prop-valid-react-native.d.mts",
+          "default": "./dist/is-prop-valid-react-native.mjs"
+        },
+        "require": {
+          "types": "./dist/is-prop-valid-react-native.d.cts",
+          "default": "./dist/is-prop-valid-react-native.cjs"
+        }
       }
     },
     "main": "./dist/index.cjs",
@@ -178,8 +222,10 @@
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",
+    "@umber-style/is-prop-valid": "workspace:*",
     "@umber-style/react": "workspace:*",
     "@umber-style/react-native": "workspace:*",
+    "@umber-style/rtl": "workspace:*",
     "@umber-style/vue": "workspace:*"
   },
   "peerDependencies": {
@@ -219,9 +265,7 @@
     "@umber-style/cache": "workspace:*",
     "@umber-style/css": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
-    "@umber-style/is-prop-valid": "workspace:*",
     "@umber-style/motion": "workspace:*",
-    "@umber-style/rtl": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
