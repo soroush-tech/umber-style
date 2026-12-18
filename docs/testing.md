@@ -61,6 +61,8 @@ The pin is a root `pnpm.overrides` for `next`, in the checkout only (`scripts/us
 
 `configure` is once for the program: its options are shared by every default style of every binding, so a test file (or a test) that configures its own theme starts with `resetForTests()` from the `/testing` entry of the binding it tests (`@umber-style/react/testing`, `@umber-style/react-native/testing`, `@umber-style/vue/testing`, `umber-style/testing`; all are the function of `@umber-style/core/testing`). It clears the options and unbinds every default style, so the next `configure` applies and the next render binds again. It throws in production. The packages of this repository do it before every test, in a set-up file (`vitest.reset.ts`).
 
+`resetForTests()` does not clear the page. Under jsdom (or any test that has a `document`), a server render that wrote its stamp into it (`<meta name="css-options">`, or `<style data-style="css" data-options>`) leaves it there, and the next engine that nothing configured throws "the server rendered this page with other options...", the check that catches a real mismatch in production. Remove what the server render wrote from the document (`document.head.innerHTML = ''` in an `afterEach`) before an unconfigured engine runs. In Node there is no page, so there is no check.
+
 ## Tier 2: real-browser tests
 
 The tests build their CSS with the engine and read `getComputedStyle`. They cover:
