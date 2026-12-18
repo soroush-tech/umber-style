@@ -16,6 +16,7 @@ import {
   readMediaKey,
   readWindowState,
   useMediaKey,
+  warnAboutDeprecatedOptions,
   warnAboutIgnoredOptions,
 } from '../window'
 import { createThemeValue, type ThemeHolder, type ThemeValueProviderProps } from '../theme'
@@ -229,6 +230,7 @@ export function bindHolder<T extends object>(
     entries: Record<string, NativeStyleObject>
   ) => NativeDirection | undefined = natives.length === 0 ? useHandledDirection : useDirection
   warnAboutIgnoredOptions(options)
+  warnAboutDeprecatedOptions(options)
   // Steps that are a function of the theme are resolved against the base theme as it was given.
   const motion = animated?.bind({ remBase, readTheme: () => readThemeOrEmpty(holder.baseTheme) })
   const base: SheetSettings = { remBase, motion, resolvesMarked: natives.length === 0 }

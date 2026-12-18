@@ -2,8 +2,10 @@
 
 ## What it does
 
-`toNativeTheme(theme, lengthKeys, remBase)` returns the theme as React Native holds it: under each top-level
-key in `lengthKeys`, every string that is a length becomes a number. The file also exports the default key
+`toNativeTheme(theme, lengthKeys, remBase)` returns the theme as React Native holds it: every string that is a
+whole `'<number>px'` or `'<number>rem'` becomes a number, whatever its key and at any depth (what `px()` and
+`rem()` of the web write, #222), and under each top-level key in `lengthKeys` (deprecated, removed in 0.19) a
+string with no unit becomes one too. The file also exports the default key
 list (`DEFAULT_LENGTH_KEYS`) and the names of the types that describe the result (`NativeTheme<T>`, `NativeLength<V>`), which are aliases of `SharedTheme<T>` and `SharedLength<V>` of the core (`packages/core/src/style/sharedTheme.ts`, #195): the style functions of shared code get the same theme, so there is one definition.
 
 ## Why it exists
@@ -19,10 +21,10 @@ needs numbers, and JavaScript that reads `theme.space[2]` needs a number too. Co
 
 ```mermaid
 flowchart TD
-  t["theme, lengthKeys, remBase"] --> loop["for each key in lengthKeys"]
-  loop --> conv["convertLengths(theme[key])"]
+  t["theme, lengthKeys, remBase"] --> loop["for each top-level key"]
+  loop --> conv["convertLengths(theme[key], is the key in lengthKeys?)"]
   conv --> str{"node is a string?"}
-  str -->|"yes"| len["toLength, else the string itself"]
+  str -->|"yes"| len["a length key: toLength; any other key: only a whole px or rem string; else the string itself"]
   str -->|"no"| obj{"array or plain object?"}
   obj -->|"no"| same["node as it is"]
   obj -->|"yes"| walk["convert each member"]
@@ -53,9 +55,13 @@ with `space: ['8px']` gives `native.space` equal to `[8]`, and a `space` array t
 
 ## Decisions
 
-- Conversion is keyed by top-level key (`lengthKeys`, an option of `createStyle` and `configure`), not by
-  guessing from the value, so only the places an app names are touched. The default list is the web's
-  (the doc comment says "the default of the web").
+- Conversion was keyed by top-level key only (`lengthKeys`); since #222 a value says its unit where it is
+  written, so a whole `px` or `rem` string is converted anywhere, and the key list adds only the unitless
+  strings of the default keys. A unitless string elsewhere stays: a line height is a factor on the web.
+- `breakpoints` are in the by-value rule: a `['640px', '1024px']` becomes numbers, its non-enumerable helper
+  (`up`) is kept (`copyWith` copies the descriptors), and a media query written from them (`(min-width: 640)`)
+  reads the number as pixels, which a test checks with `readMediaQuery`. Nothing in this binding reads
+  `theme.breakpoints` itself.
 - The types are the core's, under the names of this binding: the hybrid entry gives the `theme` of its style functions the same type, and a type test compares the two. The type `NativeLength` (`SharedLength`) maps by key like the run time: every step of a scale under the default keys that is a `` `${number}px` ``,
   `` `${number}rem` `` or `` `${number}` `` literal, or a plain `string`, becomes `number`; a literal such as `'auto'` and an object step stay.
   `NativeTheme<T>` has the default keys; the hybrid `createStyle` takes the keys of its `lengthKeys` as `SharedTheme<T, K>`, and this binding's `createStyle` does not (reported, #195).
@@ -63,4 +69,5 @@ with `space: ['8px']` gives `native.space` equal to `[8]`, and a `space` array t
 ## Limits
 
 - Percentages and `calc()`-like strings under a length key are not converted.
-- A key outside `lengthKeys` is never converted, even when it holds `'8px'`.
+- A string that is not a whole `'<number>px'` or `'<number>rem'` is not converted outside `lengthKeys`
+  (`'8'`, `'12pt'`, `'1em'`).

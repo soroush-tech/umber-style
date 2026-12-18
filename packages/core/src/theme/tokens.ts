@@ -37,11 +37,15 @@ export interface TokenOptions {
    * @deprecated Give the path the mode `asIs` in `$modes` of the theme (`defineTheme`, or `asIs()` in it), or in `modes`. It works until 1.0.
    */
   rawKeys?: readonly string[]
-  /** Top-level theme keys whose numbers are lengths, declared with px. Default ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']. */
+  /**
+   * Top-level theme keys whose numbers are lengths, declared with px. Default ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths'].
+   * @deprecated Write a length with `px()` or `rem()` where it is. It works until 0.19, which removes it.
+   */
   lengthKeys?: readonly string[]
   /**
    * Theme paths whose numbers are durations, declared in ms (0 is `0ms`): the path itself or anything under it.
    * Default ['motion.duration'], so `var()` of a number token there is a valid duration.
+   * @deprecated Write a duration with `ms()` where it is. It works until 0.19, which removes it.
    */
   timeKeys?: readonly string[]
   /**
@@ -239,6 +243,9 @@ function isKeyword(value: unknown): value is string {
 /** What is told about a mark found in a theme that did not go through `defineTheme`: its dotted path and its mode. */
 export type MarkReport = (path: string, mode: CurrentMode) => void
 
+/** What is told about a bare number that `lengthKeys` or `timeKeys` gives a unit: its dotted path, the number, and which option it is. */
+export type BareNumberReport = (path: string, value: number, option: keyof TokenOptions) => void
+
 /**
  * Turns a theme into variable references and the declarations that give them values. A token takes its
  * mode from the longest path that the `$modes` of the theme (`defineTheme` writes it) or `modes` gives
@@ -255,7 +262,8 @@ export function createTokens<T extends object>(
   theme: T,
   options: TokenOptions = {},
   reportKeyword?: KeywordReport,
-  reportMark?: MarkReport
+  reportMark?: MarkReport,
+  reportBare?: BareNumberReport
 ): Tokens<T> {
   const { prefix = '', lengthKeys = DEFAULT_LENGTH_KEYS, timeKeys = DEFAULT_TIME_KEYS } = options
   const asIsKeys = readAsIsKeys(options) ?? DEFAULT_RAW_KEYS
@@ -363,6 +371,11 @@ export function createTokens<T extends object>(
         reportKeyword(path.join('.'), node.trim().toLowerCase(), name)
       }
       return
+    }
+    if (reportBare !== undefined && typeof node === 'number') {
+      if (isTimeValue(path, node)) reportBare(path.join('.'), node, 'timeKeys')
+      else if (isLengthValue(path, node) && node !== 0)
+        reportBare(path.join('.'), node, 'lengthKeys')
     }
     found.push({
       name,

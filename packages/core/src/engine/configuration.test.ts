@@ -3,6 +3,7 @@ import {
   isSameConfiguration,
   pickServerTheme,
   readConfigurationOptions,
+  readConfigurationUse,
   resetConfiguration,
   type ConfigurationHooks,
 } from './configuration'
@@ -335,6 +336,16 @@ describe('resetConfiguration', () => {
     expect(first.hooks.replace).toHaveBeenCalledTimes(1)
     expect(second.hooks.replace).toHaveBeenCalled()
     expect(() => second.configuration.set({ prefix: 'b' })).not.toThrow()
+  })
+})
+
+describe('readConfigurationUse', () => {
+  it('is one record for the program, and resetConfiguration clears it', () => {
+    expect(readConfigurationUse()).toEqual({})
+    readConfigurationUse().remBase = 16
+    expect(readConfigurationUse()).toEqual({ remBase: 16 })
+    resetConfiguration()
+    expect(readConfigurationUse()).toEqual({})
   })
 })
 

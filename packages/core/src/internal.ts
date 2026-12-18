@@ -86,6 +86,7 @@ export {
   prepareStyled,
   type PropsTaking,
   readConfigurationOptions,
+  readConfigurationUse,
   readStaticTemplate,
   readStyleArguments,
   rejectFunctions,

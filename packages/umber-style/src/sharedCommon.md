@@ -115,8 +115,13 @@ flowchart TD
   strict length key takes.
 - `rem(n)` is declared `(n: number) => SharedRem` (#219): the web binding returns `'14rem'`, React Native the number
   of pixels, which the type does not say, since a strict length key takes either and the author never reads it.
-  Implemented in the core (`rem.ts`, the web) and in `@umber-style/react-native` (`calc.ts`); the umbrella
+  Implemented in the core (`units.ts`, the web) and in `@umber-style/react-native` (`unitValues.ts`); the umbrella
   re-exports both through its runtime entries.
+- `px(n)` and `ms(n)` are declared the same way (#222), with `SharedPx` and `SharedMs`; one value gives one, two
+  or more give a tuple (overloads), and a spread of an array of unknown length gives either. The type is a
+  brand (`SharedPx` is `` `${number}px` `` with a mark only `px()` puts on), so a strict length key takes
+  `px(8)` and still refuses `'10px'`, and `SharedTheme` maps a `px()`, `rem()` or `ms()` value to a `number`
+  wherever it is in a theme. At run time React Native gives the number, which the type does not say.
 
 ## What it guarantees
 

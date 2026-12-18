@@ -1,11 +1,14 @@
 import { render } from '@testing-library/react'
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { createCache, createMemorySheet, px } from '@umber-style/core'
 import { CacheProvider } from '../cache/CacheProvider'
 import { createDefaultStyle } from './defaultStyle'
 
 // "A library that wraps the engine" in docs/react.md: the library configures the default style from a
 // function that the app calls, once, before it renders.
-const lightTheme = { palette: { primary: '#1b5fd1', onPrimary: '#ffffff' }, space: [0, 4, 8] }
+const lightTheme = {
+  palette: { primary: '#1b5fd1', onPrimary: '#ffffff' },
+  space: px(0, 4, 8) as unknown as number[],
+}
 
 describe('a library that configures the default style from a function', () => {
   it('gives the prefix on the first call, does nothing on the next, and warns about nothing', () => {

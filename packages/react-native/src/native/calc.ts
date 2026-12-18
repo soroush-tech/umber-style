@@ -20,7 +20,7 @@ interface Reading {
 }
 
 /** `value` rounded so that float noise (0.1 * 3) does not show; `-0` is `0`. */
-function tidy(value: number): number {
+export function tidy(value: number): number {
   return Math.round(value * 1e6) / 1e6 + 0
 }
 
@@ -32,7 +32,7 @@ function createUnsupportedError(name: string, value: unknown): TypeError {
 }
 
 /** Throws unless `value` is a finite number. */
-function assertFinite(name: string, what: string, value: unknown): asserts value is number {
+export function assertFinite(name: string, what: string, value: unknown): asserts value is number {
   if (typeof value !== 'number') {
     throw new TypeError(
       `@umber-style/react-native: ${name}(): ${what} must be a number, got ${typeof value}`
@@ -46,7 +46,7 @@ function assertFinite(name: string, what: string, value: unknown): asserts value
 }
 
 /** The `remBase` of `configure`, else 16; the `remBase` of a `createStyle` is not seen here. */
-function readRemBase(): number {
+export function readRemBase(): number {
   const { remBase } = readConfigurationOptions()
   return typeof remBase === 'number' ? remBase : DEFAULT_REM_BASE
 }
@@ -144,13 +144,4 @@ export function negate(value: Percent): Percent
 export function negate(value: Operand): number | Percent
 export function negate(value: Operand): number | Percent {
   return scale('negate', value, -1, false)
-}
-
-/**
- * `value` as a length in `rem`: its number times the `remBase` of `configure`, else 16, so `rem(14)` is 224.
- * The web helper of the same name gives `'14rem'`; a shared style takes either.
- */
-export function rem(value: number): number {
-  assertFinite('rem', 'a value', value)
-  return tidy(value * readRemBase())
 }

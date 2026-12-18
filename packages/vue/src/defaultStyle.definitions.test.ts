@@ -1,12 +1,13 @@
 import { createApp, defineComponent, h, type Component } from 'vue'
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { createCache, createMemorySheet, px } from '@umber-style/core'
 import { readThemedSource } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
 import { createStyle } from './createStyle'
 import { resetForTests } from './testing'
 
-const light = { palette: { primary: '#0000ff' }, space: { small: 4 } }
-const other = { palette: { primary: '#ff0000' }, space: { small: 8 } }
+// The size is typed as the number that defaultStyle.test.ts registers for `Theme`, and written with px() so that no bare number is warned about.
+const light = { palette: { primary: '#0000ff' }, space: { small: px(4) as unknown as number } }
+const other = { palette: { primary: '#ff0000' }, space: { small: px(8) as unknown as number } }
 
 type AppTheme = typeof light
 

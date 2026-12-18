@@ -71,6 +71,7 @@ describe('the internal entry', () => {
       'prepareStyled',
       'readCondition',
       'readConfigurationOptions',
+      'readConfigurationUse',
       'readDefaultName',
       'readEntrySource',
       'readKeyframesSteps',

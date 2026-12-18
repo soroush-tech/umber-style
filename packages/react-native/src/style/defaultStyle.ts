@@ -13,6 +13,7 @@ import {
   type NativeTheme,
   platformStyleSheet,
   DEFAULT_REM_BASE,
+  warnAboutLateRemBase,
 } from '../native'
 import { assertNativeTag, flattenStyled, registerStyled } from '../styled'
 import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
@@ -63,6 +64,7 @@ export function createDefaultStyle() {
    * anywhere else the first call wins.
    */
   function configure(options: DefaultStyleOptions): void {
+    warnAboutLateRemBase(options.remBase ?? DEFAULT_REM_BASE)
     set(options)
   }
 

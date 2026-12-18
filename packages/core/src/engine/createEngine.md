@@ -183,6 +183,9 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   each path (the warner keys it `keyword:<path>`), naming the path, the keyword and the variable, and
   saying that it is written as itself. A keyword with no mode asked is written as itself with no warning.
   The tokens of a family are made once for each prefix, so the first engine of that prefix tells.
+- The three reports (`keyword`, `mark`, and `bare`, #222) come from `createTokenReports` of `engineChecks.ts`, and
+  `warnDeprecatedKeys` tells with the checks that `lengthKeys` or `timeKeys` is given (both go in 0.19; both
+  still work). Both are in `engineChecks.ts` so that this file stays under its size.
 - The engine keeps no memory of modes. `createTokens` reads the `$modes` of each theme it walks (`../theme/tokens.md`),
   so a theme that went through JSON, `structuredClone` or a merge of string keys reads the same modes, and what
   a server sends to the browser is the theme, with its `$modes`. The tokens of a base theme are made once for

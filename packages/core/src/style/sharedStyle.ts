@@ -32,6 +32,19 @@ export type SharedPercent = `${number}%`
 /** A length in `rem`: `'14rem'`. A strict shared style takes it; React Native gets the number of pixels (`remBase` of `configure`, else 16). */
 export type SharedRem = `${number}rem`
 
+/** Marks the text that `px()` and `ms()` make, so that a hand-written `'10px'` is not taken for it. */
+declare const unitBrand: unique symbol
+
+/**
+ * A length in `px` as `px()` writes it: `'4px'` on the web, the number 4 on React Native. It is the text
+ * `${number}px` with a mark that only `px()` puts on, so a strict shared style takes it and still
+ * refuses a `'10px'` written by hand.
+ */
+export type SharedPx = `${number}px` & { readonly [unitBrand]: 'px' }
+
+/** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
+export type SharedMs = `${number}ms` & { readonly [unitBrand]: 'ms' }
+
 /**
  * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
  * (`{ left }`), and `get()` to read what it holds outside a render, the number or the percentage as text
@@ -300,10 +313,11 @@ type SharedNativeValues = Record<
 /** What both platforms take for the key `K`. */
 type BothValue<K extends SharedKey> = WebProperties[K] & SharedNativeValues[K]
 
-/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length in `rem`, `'auto'` where both take it, `null` where the platform does. */
+/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length from `px()` or in `rem`, `'auto'` where both take it, `null` where the platform does. */
 type StrictLength<K extends SharedKey> =
   | number
   | SharedPercent
+  | SharedPx
   | SharedRem
   | (K extends SharedAutoLengthKey ? 'auto' : never)
   | Extract<SharedNativeValues[K], null>

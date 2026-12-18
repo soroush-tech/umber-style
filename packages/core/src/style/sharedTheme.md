@@ -20,8 +20,9 @@ the theme a shared function gets is therefore the native one. `@umber-style/reac
 
 ```mermaid
 flowchart TD
-  t["T, K"] --> key{"key is in K?"}
-  key -->|"no"| same["T[key] as it is"]
+  t["T, K"] --> unit["SharedUnitValue: a SharedPx, SharedMs, `${number}px` or `${number}rem` is a number, at any depth"]
+  unit --> key{"key is in K?"}
+  key -->|"no"| same["the value as the unit pass leaves it"]
   key -->|"yes"| shape{"scale: array, function or object?"}
   shape -->|"function"| keep["kept"]
   shape -->|"array or object"| step["each item or member is a step"]
@@ -35,6 +36,11 @@ flowchart TD
 
 ## What it guarantees
 
+- Mapping is by value too (#222): what `px()`, `rem()` and `ms()` write (`SharedPx`, `SharedRem`, `SharedMs`,
+  and a literal `'<number>px'` or `'<number>rem'`, which React Native converts under any key) is a `number`
+  wherever it is, in an array or object at any depth, with no key list. `SharedUnitValue<V>` is that pass. A
+  literal `'<number>ms'` is not mapped: React Native does not convert it (only `ms()` does). `K` still works
+  on top of it, and goes away with `lengthKeys` in 0.19.
 - Mapping is by key (#195, 2026-12-18): a design system's theme is not literal (an interface with steps typed
   `string`), and its length steps are numbers under `K` all the same, as the binding converts them.
 - A literal that is no length (`'auto'`, `'50%'`) stays, so the type stays honest where the binding leaves it.
@@ -58,8 +64,10 @@ flowchart TD
 
 - A keyword step typed as a plain `string` (`auto: string` whose value is `'auto'`) maps to `number` under the keys, while the
   binding keeps the keyword at run time: the type cannot tell it from a length. Type it as its literal.
-- The default entry's `styled` and `StyleSheet` are typed with the default keys; a library with other keys casts them once
-  (#222 reads the keys from the registry).
+- The default entry's `styled` and `StyleSheet` are typed with the default keys; a library with other keys casts them once,
+  or writes its lengths with `px()`, which maps by value and needs no keys (#222; the registry of the first draft was dropped).
+- The by-value pass walks the whole theme type, so a very deep theme costs more instantiations: `pnpm typecheck` reports
+  the type cost of the design system.
 - On the web the value is still a string (or a `var()` reference): `theme.space[1] * 2` compiles and is `NaN`
   there. Use `multiply` and the other helpers, which take a token on both platforms.
 - The type trusts the keys it is given: nothing checks that they are the `lengthKeys` the style was

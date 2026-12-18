@@ -1,11 +1,12 @@
 import { types } from 'node:util'
 import { createCache, createMemorySheet } from '../cache'
 import { createEngine } from '../engine'
+import { px } from '../style'
 import { createReferenceGuard, createThemeGuard } from './referenceKeys'
 
 const theme = {
   layout: { margin: 2 },
-  space: [0, 4, 8],
+  space: px(0, 4, 8),
   typography: { h1: { fontSize: 'lg' } },
   sizes: { lg: '2rem' },
   breakpoints: Object.freeze({ values: Object.freeze({ md: 768 }) }),

@@ -1,5 +1,6 @@
 // The type tests of the converted theme: `pnpm typecheck` compiles this file.
 import { expectTypeOf } from 'vitest'
+import { readMediaQuery } from '../window'
 import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from './nativeTheme'
 
 const convert = <T extends object>(theme: T) => toNativeTheme(theme, DEFAULT_LENGTH_KEYS, 16)
@@ -23,17 +24,48 @@ describe('toNativeTheme', () => {
     })
   })
 
-  it('leaves the other keys alone: colours, line heights and breakpoints with their helpers', () => {
+  it('leaves the other keys alone: colours, line heights, and breakpoints with their helpers', () => {
     const breakpoints = Object.defineProperty(['40em', '64em'], 'up', {
       value: (key: string) => `(min-width: ${key})`,
     })
     const palette = { primary: '#1b5fd1' }
-    const lineHeights = { body: '1.5', tight: '20px' }
+    const lineHeights = { body: '1.5', tight: '1.2' }
     const native = convert({ palette, lineHeights, breakpoints, space: ['8px'] })
     expect(native.breakpoints).toBe(breakpoints)
     expect(native.palette).toBe(palette)
     expect(native.lineHeights).toBe(lineHeights)
     expect(native.space).toEqual([8])
+  })
+
+  it('turns a whole px or rem string into a number under any key, at any depth, and no other string', () => {
+    const theme = {
+      letterSpacings: { tight: '-0.5px', wide: '.1rem' },
+      icon: { size: [' 12PX ', '1rem'], label: '12', unit: '12pt', percent: '50%' },
+      title: '24px',
+      lineHeights: { tight: '20px', body: '1.5' },
+    }
+    expect(convert(theme)).toEqual({
+      letterSpacings: { tight: -0.5, wide: 1.6 },
+      icon: { size: [12, 16], label: '12', unit: '12pt', percent: '50%' },
+      title: 24,
+      lineHeights: { tight: 20, body: '1.5' },
+    })
+  })
+
+  it('keeps the helper of a breakpoints array whose strings are lengths, and what a breakpoint query reads', () => {
+    const breakpoints = Object.defineProperty(['640px', '1024px'], 'up', {
+      value: (key: string) => `(min-width: ${key})`,
+    })
+    const native = convert({ breakpoints }).breakpoints as unknown as number[] & {
+      up(key: number): string
+    }
+    expect(native).toEqual([640, 1024])
+    const query = readMediaQuery(native.up(native[0]))
+    expect(query.problem).toBeUndefined()
+    const window = { width: 700, height: 800, colorScheme: 'light', isReducedMotion: false }
+    expect(query.matches(window, 16)).toBe(true)
+    expect(query.matches({ ...window, width: 600 }, 16)).toBe(false)
+    expect(breakpoints).toEqual(['640px', '1024px'])
   })
 
   it('returns the theme itself, and each part itself, when there is nothing to convert', () => {
@@ -60,9 +92,9 @@ describe('toNativeTheme', () => {
   })
 
   it('takes other length keys and another base for rem', () => {
-    const theme = { space: ['8px'], lineHeights: { body: '1.5rem', tight: '20px' } }
+    const theme = { space: ['8px', '4'], lineHeights: { body: '1.5rem', tight: '20' } }
     expect(toNativeTheme(theme, ['lineHeights'], 10)).toEqual({
-      space: ['8px'],
+      space: [8, '4'],
       lineHeights: { body: 15, tight: 20 },
     })
   })
@@ -78,6 +110,7 @@ describe('the type of a converted theme', () => {
       borderWidths: { thin: 1, scale: (value: number) => value },
       palette: { primary: '#1b5fd1' },
       lineHeights: { tight: '20px' } as const,
+      letterSpacings: { tight: '-0.5px' } as const,
     }
     type Native = NativeTheme<typeof theme>
     expectTypeOf<Native['space']>().toEqualTypeOf<readonly [number, number, number, number]>()
@@ -90,7 +123,8 @@ describe('the type of a converted theme', () => {
     expectTypeOf<Native['fontSizes']>().toEqualTypeOf<number[]>()
     expectTypeOf<Native['borderWidths']['scale']>().toEqualTypeOf<(value: number) => number>()
     expectTypeOf<Native['palette']>().toEqualTypeOf<{ primary: string }>()
-    expectTypeOf<Native['lineHeights']>().toEqualTypeOf<{ readonly tight: '20px' }>()
+    expectTypeOf<Native['lineHeights']>().toEqualTypeOf<{ readonly tight: number }>()
+    expectTypeOf<Native['letterSpacings']>().toEqualTypeOf<{ readonly tight: number }>()
     expectTypeOf(convert(theme).space).toEqualTypeOf<readonly [number, number, number, number]>()
   })
 

@@ -59,6 +59,10 @@ value. A key that holds `undefined` is the same as no key. Symbol keys count (a 
 not read is one), and so does the `$modes` of a theme, an ordinary key: a theme with other modes is another
 theme.
 
+`readConfigurationUse()` (#222) is a record next to the options, cleared with them by `resetConfiguration`,
+that a helper with no style to ask writes what it did into: `rem()` of React Native keeps the base of its first
+call there, so that `configure` can say it came too late. It is shared by every copy, as the options are.
+
 ## What it guarantees
 
 - The first call keeps the options, or throws when any default style of the program is bound already, in

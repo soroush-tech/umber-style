@@ -79,7 +79,7 @@ const pullBack = anticipate // pulls back first, then overshoots in
 
 ## Motion tokens
 
-A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
+A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations; it is deprecated and removed in 0.19, so write a duration with `ms()` (`ms(150)` is `'150ms'`, and `150` on React Native) and a bare number under `motion.duration` warns in development. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
 
 ```ts
 const theme = {

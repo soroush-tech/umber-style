@@ -24,8 +24,10 @@ import type {
   NestedKey,
   SchemeKey,
   SchemeName,
+  SharedMs,
   SharedObjectSheet,
   SharedPercent,
+  SharedPx,
   SharedRem,
   SharedSchemeKey,
   SharedSheetStyles,
@@ -316,9 +318,11 @@ export type {
   DefinedTheme,
   SharedKey,
   SharedLengthThemeKey,
+  SharedMs,
   SharedObjectSheet,
   SharedPercent,
   SharedProperties,
+  SharedPx,
   SharedRem,
   SharedSchemeKey,
   SharedSheetInput,
@@ -497,6 +501,31 @@ export declare function negate(value: SharedRem): number | SharedRem
 /**
  * `value` as a length in `rem`, for a length key of a strict shared style: `rem(14)` is `'14rem'` on the web
  * and, on React Native, where the value is a number, 14 times the `remBase` of `configure` (16 by default).
- * A value that is not a finite number throws.
+ * Several values are an array in order: `rem(1, 2)` is `['1rem', '2rem']`. A value that is not a finite
+ * number throws. `SharedTheme` reads a `rem()` value in a theme as a number, wherever it is.
  */
 export declare function rem(value: number): SharedRem
+export declare function rem<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedRem }
+export declare function rem(...values: number[]): SharedRem | SharedRem[]
+/**
+ * `value` as a length in `px`, for a length key of a strict shared style or a theme: `px(4)` is `'4px'` on the
+ * web and the number 4 on React Native. Several values are an array in order. Only `px()` makes the type
+ * a strict style takes: a `'10px'` written by hand is still an error. `SharedTheme` reads a `px()` value in
+ * a theme as a number, wherever it is. A value that is not a finite number throws.
+ */
+export declare function px(value: number): SharedPx
+export declare function px<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedPx }
+export declare function px(...values: number[]): SharedPx | SharedPx[]
+/**
+ * `value` as a duration in milliseconds: `ms(200)` is `'200ms'` on the web and the number 200 on React Native.
+ * Several values are an array in order. `SharedTheme` reads an `ms()` value in a theme as a number.
+ */
+export declare function ms(value: number): SharedMs
+export declare function ms<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedMs }
+export declare function ms(...values: number[]): SharedMs | SharedMs[]

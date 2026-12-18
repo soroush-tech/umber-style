@@ -96,8 +96,11 @@ flowchart TD
   value is what both take, so `'10px'` compiles. Narrowed because the platform draws only a number and a
   percentage by one spelling (the binding converts `px` and `rem`). `SharedRem` (`` `${number}rem` ``) is the one
   unit that is let in (#219): the web writes it as it is and React Native makes it a number with the `remBase`
-  of `configure`, a base the author sets once and `rem()` of each binding reads. `px` stays out, as one
-  spelling for one value; `em`, `vw` and `calc` have no equivalent. Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
+  of `configure`, a base the author sets once and `rem()` of each binding reads. A `px` written by hand stays
+  out, as one spelling for one value, but `SharedPx` is let in (#222): it is `` `${number}px` `` with a
+  `unique symbol` mark that only `px()` puts on (a cast at run time, the value is the plain text), so
+  `px(8)` compiles and `'10px'` is still an error. `SharedMs` carries the same mark for durations and is
+  no length. `em`, `vw` and `calc` have no equivalent. Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
   Rejected: narrowing in loose mode too (it would break code that compiled).
 - `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
   the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).

@@ -1,8 +1,9 @@
 import { createCache, createMemorySheet } from '../cache'
 import { findEntryCache, readEntrySource } from '../sheet'
+import { px } from '../style'
 import { createEngine, createLazyEngine } from './createEngine'
 
-const theme = { palette: { primary: '#0000ff', accent: '#ff0000' }, space: [0, 4, 8] }
+const theme = { palette: { primary: '#0000ff', accent: '#ff0000' }, space: px(0, 4, 8) }
 type Theme = typeof theme
 
 function createSheetCache(prefix: string) {
@@ -68,7 +69,7 @@ describe('withCache', () => {
     const other = write(createSheetCache('else'))
     expect(other.derived.refs).not.toBe(first.derived.refs)
     expect(other.derived.refs.palette.primary).toBe('var(--else-palette-primary)')
-    const next = { palette: { primary: '#00ff00', accent: '#ff0000' }, space: [0, 2, 4] }
+    const next = { palette: { primary: '#00ff00', accent: '#ff0000' }, space: px(0, 2, 4) }
     engine.setTheme(next)
     const after = engine.withCache(createSheetCache('fresh').cache)
     expect(after.refs).not.toBe(firstRefs)
