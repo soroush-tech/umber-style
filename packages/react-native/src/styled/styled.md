@@ -19,6 +19,15 @@ the `style` prop does not. With none, the component is the one it was, unless an
 value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
 style that returns one makes that render read it (`use`).
 
+With the text scope (`textScope.md`), a component is a provider when it is made if its base is a reader (`readsText`: the platform's `Text`, or a component with the static property
+`readsTextScope === true`, checked on the base after flattening), one of its styles is a function, or an object style names a text key
+(`providesText`, `hasTextKey`); a reader is a provider too. A provider reads
+`TextScopeContext` in `render` (`use`, in every render of that component, so its hooks stay the same), puts the
+scope first in the list when it is a reader (`[scope, ...own, style]`: its own styles win), and renders its children
+inside the provider whose value is the scope with its own resolved text keys over it (the `style` prop included). A `Pressable`
+that follows its press (`createStateStyle`) gives the provider a function of the press, so function children get the scope of the press
+they report. A component that is not a provider renders as it did, with no context read and the children as given.
+
 With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
 component does reads what `mapProps` returned. Without it the component is returned as it is.
@@ -238,6 +247,9 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - A sheet entry or an object with animation keys given through the `style` prop does not make a component
   animated: the component is wrapped only for its own styles.
 
+- A provider with children costs one context element and one `JSON.stringify` of its text keys in each render (`../../bench/styles-elements.bench.ts`, "48 texts": written, not run here, it needs Docker); one with
+  no text key and no function style costs nothing.
+- Whether a component is a reader is its base being `Text`, or a component marked `readsTextScope: true`, when it is made: `as` and a `Text` wrapped in an unmarked component do not read the scope.
 - A style that is a function is always run on each render; the result is not cached.
 - A function `style` prop on a component whose styles name no state is put in the list as it is, as before
   the state keys; the platform does not call it there.

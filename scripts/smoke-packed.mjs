@@ -790,6 +790,7 @@ try {
       'exports.AccessibilityInfo = { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove() {} }) }',
       'exports.Pressable = function Pressable() { return null }',
       'exports.View = function View() { return null }',
+      'exports.Text = function Text() { return null }',
       'exports.useWindowDimensions = () => ({ width: 400, height: 800, scale: 1, fontScale: 1 })',
       '',
     ].join('\n')
@@ -806,6 +807,7 @@ try {
       'export const AccessibilityInfo: { isReduceMotionEnabled(): Promise<boolean>; addEventListener(eventName: "reduceMotionChanged", handler: (isEnabled: boolean) => void): { remove(): void } }',
       'export function Pressable(props: { style?: unknown; children?: unknown }): null',
       'export function View(props: { style?: unknown; children?: unknown }): null',
+      'export function Text(props: { style?: unknown; children?: unknown }): null',
       'export function useWindowDimensions(): { width: number; height: number; scale: number; fontScale: number }',
       '',
     ].join('\n')

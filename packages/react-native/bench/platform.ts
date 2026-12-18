@@ -53,3 +53,8 @@ function PressableStandIn({
 }
 
 export const Pressable = memo(PressableStandIn)
+
+/** A stand-in for the platform `Text`: it renders an empty element around its children and drops the rest. */
+export function Text({ children }: { children?: React.ReactNode }) {
+  return createElement('text', null, children)
+}

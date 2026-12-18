@@ -11,6 +11,12 @@ export {
 } from 'react-native'
 
 /**
+ * The platform's `Text`, the one component whose styled form reads the text scope. Read from the
+ * namespace, so that a stand-in of the platform that has no `Text` gives `undefined`, which no component is.
+ */
+export const platformText: unknown = platform.Text
+
+/**
  * The built-in components of the platform, the ones whose props `@umber-style/is-prop-valid/react-native`
  * covers, but `SafeAreaView`, whose getter React Native deprecates with a warning; read on call, so that
  * importing this module loads none of them early. A namespace import, so that

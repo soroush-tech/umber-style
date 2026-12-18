@@ -134,6 +134,23 @@ export function View({ style, children }: { style?: unknown; children?: ReactNod
   return createElement('view', { 'data-style': JSON.stringify(style) }, children)
 }
 
+/** The stand-in of `Text`: a `text` element with its style written as JSON in `data-style`, for a test to read. */
+export function Text({
+  style,
+  testID,
+  children,
+}: {
+  style?: unknown
+  testID?: string
+  children?: ReactNode
+}) {
+  return createElement(
+    'text',
+    { 'data-style': JSON.stringify(style), 'data-testid': testID },
+    children
+  )
+}
+
 /** What the tests do to the stand-ins: what a user or the system would do on a device. */
 export const platform = {
   /** Resizes (or rotates) the window and tells the listeners, as the platform does. */

@@ -114,6 +114,42 @@ A styled component made from a styled component is one component, as on the web:
 
 `<Direction dir="rtl">` renders its children in a `View` whose style is `{ direction: 'rtl' }` (or `'ltr'`): the platform lays that subtree out in that direction at once, with no `I18nManager` and no reload. `dir` is `'ltr'` or `'rtl'`. A `Direction` inside another sets its own subtree. It also gives the direction to the styled components and `useStyle` below it: they read it when a plugin of `configure` has `native` (`rtl()` of `@umber-style/rtl` does) or when their styles hold a `dir()` or `keep()` value of `@umber-style/rtl`, and a component whose styles hold none reads no context. The context that carries it is the binding's own and is not exported (`packages/react-native/src/styled/Direction.test.tsx`). Without the plugin the layout follows the direction and `dir()` takes the side of it; with it, transforms, shadow offsets and `textAlign` flip as well: see [Right to left](right-to-left.md#react-native), with the example and the table of what `Direction` does with and without the plugin.
 
+## Text inheritance
+
+On the web a text takes its colour and font from the element around it. On React Native a `Text` takes them only from a `Text` around it, never from a `View`. So that one source gives one result, a styled `Text` takes them from the styled components around it: a styled component that names a text key (`color`, `fontFamily`, `fontSize`, `fontStyle`, `fontWeight`, `fontVariant`, `letterSpacing`, `lineHeight`, `textAlign`, `textTransform`), or has a function style, gives them to what it holds, and a styled `Text` shows them first, so its own styles and its `style` prop win. A nearer component overrides one key and keeps the others. It needs nothing from you: there is no component to write and no name to import.
+
+```tsx
+const Card = styled(View)({ color: '#1b5fd1', fontSize: 18, padding: 8 })
+const Words = styled(Text)({ fontWeight: 'bold' })
+
+// The Text shows the blue, the 18 and the bold.
+const App = () => (
+  <Card>
+    <Words>Hello</Words>
+  </Card>
+)
+```
+
+`color: 'inherit'` under a text key means the same on both platforms: on the web it is the CSS value, and here it is dropped, so that what the scope gives shows. A `TextInput` does not read the scope, as a form control on the web does not take the font of its parent. A component that names no text key and has no function style renders what it did.
+
+Only a styled component made over React Native's own `Text` reads the scope. A design system usually wraps `Text` in a component of its own, and `styled` cannot see inside it. Say that the component renders a `Text` with the static property `readsTextScope: true`, and a styled component made over it reads the scope as a styled `Text` does and gives it to what it holds, in the same order (the scope first, then its own styles, then `style`). It is decided once, when the styled component is made, and it holds through a styled component made from another. There is no new name to import, and the web ignores the property.
+
+```tsx
+const PhoneText = Object.assign((props: TextProps) => <Text {...props} />, {
+  readsTextScope: true,
+})
+const Title = styled(PhoneText)({ fontWeight: 'bold' })
+
+// Title shows the blue and the 18 of the Card above it, and the bold.
+const App = () => (
+  <Card>
+    <Title>Hello</Title>
+  </Card>
+)
+```
+
+What it changes from before: a styled `Text` inside a styled container shows the container's colour and font, where it showed the platform's; a component with a function style renders one element more (the provider of the scope); and `'inherit'` is no longer passed to the platform.
+
 ## Style objects
 
 A style is a `NativeStyleObject`. When the binding turns a style into a native style it:
@@ -729,6 +765,8 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - The color scheme of the platform is read when a component renders. A change of the system setting renders again the components that read it through `prefers-color-scheme` or a `whenScheme()` key that no provider decides; a style function that reads `Appearance` itself is not rendered again.
 
 <!-- readme:react-native-limits end -->
+
+- The text scope is read by a component whose base is the platform's `Text` when it is made: a `Text` wrapped in another component, or put in with `as`, does not read it. A component is a provider by what its own styles are when it is made: a text key that only its `style` prop names does not reach what it holds. The children of a `Pressable` follow the press only when they are a function; a `'inherit'` in a `when()`, state or media part does not undo a value the plain keys gave. A measurement of what the scope costs is written in `packages/react-native/bench` and was not run here (it needs Docker).
 
 - That `withStyle` follows a rotation and the color scheme was checked with the stand-ins of `Dimensions` and `Appearance`, not on a device.
 - A styled component whose `style` switches between holding a handle and not mounts its element again: the inner component that resolves handles comes and goes. A handle inside a function `style` (a `Pressable`) is not seen. That a handle follows a rotation was checked with the stand-in of `Dimensions`, not on a device.

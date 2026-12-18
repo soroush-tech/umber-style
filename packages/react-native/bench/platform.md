@@ -4,7 +4,7 @@
 
 A stand-in for the `react-native` module with the members the binding reads: `Appearance.getColorScheme`
 (always `'light'`), a `StyleSheet` with `create`, `flatten`, `compose`, `hairlineWidth`, `absoluteFill` and
-`absoluteFillObject`, and a `Pressable`. `StyleSheet.create` returns its input. `Pressable` calls a function
+`absoluteFillObject`, a `Text` (an empty `text` element around its children, which a styled component of it reads the text scope as) and a `Pressable`. `StyleSheet.create` returns its input. `Pressable` calls a function
 `style` with `{ pressed }` (false) on each render, as the platform's does, and records in `lastPressable`
 the `style` it was given and what it gave its view.
 

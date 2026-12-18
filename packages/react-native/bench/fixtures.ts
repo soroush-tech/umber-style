@@ -31,6 +31,10 @@ prepareBuiltPackages({
 })
 const load = createRequire(import.meta.url)
 const { createElement: h } = load('react') as typeof React
+// The stand-in `Text` of `platform.ts`, which a styled component of it reads the text scope as.
+const { Text } = load('react-native') as {
+  Text: React.ComponentType<{ children?: React.ReactNode }>
+}
 const { renderToString } = load('react-dom/server') as typeof ReactDomServer
 const { createStyle } = load('../dist/index.cjs') as typeof Binding
 
@@ -64,7 +68,11 @@ export function createSetup() {
   const sheet = StyleSheet.create({ root: { margin: 4 }, other: { margin: 8 } })
   // Longhands of the styles, which the `style` prop of `createSpaced` covers or leaves alone.
   const Spaced = styled(View)({ display: 'flex', paddingLeft: 8, marginLeft: 4, rowGap: 2 })
-  return { style, Fixed, Themed, Flex, Cell, Spaced, sheet }
+  // Containers that name text keys (they provide the scope) and ones that name none, and a `Text` that reads it.
+  const Scoped = styled(View)({ color: 'red', fontSize: 14, padding: 4 })
+  const Unscoped = styled(View)({ opacity: 1, padding: 4 })
+  const Words = styled(Text)({ margin: 1 })
+  return { style, Fixed, Themed, Flex, Cell, Spaced, Scoped, Unscoped, Words, sheet }
 }
 type Setup = ReturnType<typeof createSetup>
 
@@ -95,6 +103,25 @@ export function createFortyEight(setup: Setup, kind: Kind): React.ReactNode[] {
 export function createSpaced({ Spaced }: Setup, hasConflicts: boolean): React.ReactNode[] {
   const style = hasConflicts ? { padding: 0, margin: 0, gap: 0 } : { opacity: 1, width: 4 }
   return combinations.map((props) => h(Spaced, { key: createLayoutKey(props), style }))
+}
+
+/**
+ * 48 styled `Text`s in 12 styled containers, four each; with `hasTextKeys` each container names a colour
+ * and a size (it provides the text scope and each `Text` reads it), else it names none (no provider, and
+ * a `Text` that finds no scope).
+ */
+export function createTexts(
+  { Scoped, Unscoped, Words }: Setup,
+  hasTextKeys: boolean
+): React.ReactNode[] {
+  const Container = hasTextKeys ? Scoped : Unscoped
+  return Array.from({ length: 12 }, (_, row) =>
+    h(
+      Container,
+      { key: row },
+      Array.from({ length: 4 }, (_, cell) => h(Words, { key: cell }, row))
+    )
+  )
 }
 
 /** The tree of 500 styled elements: 100 rows, each a `Flex` with four `Cell`s. */

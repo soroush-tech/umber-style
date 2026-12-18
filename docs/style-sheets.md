@@ -402,6 +402,8 @@ const App = () => (
 )
 ```
 
+`color: 'inherit'` works on both platforms: on the web it is the CSS value, and on React Native it is dropped and the text scope shows the colour and font of the styled components around the `Text` (see [Text inheritance](react-native.md#text-inheritance)).
+
 ### The `web` and `native` parts
 
 A shared style has the keys that both platforms understand (`padding`, `opacity`, `flexDirection`, `backgroundColor` and so on). Anything for one platform goes in a part, so that it stays visible in the shared code:

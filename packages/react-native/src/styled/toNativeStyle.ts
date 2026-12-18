@@ -28,6 +28,7 @@ import {
 } from '../native'
 import type { Motion } from '../types'
 import { readHandler } from './nativePlugins'
+import { TEXT_KEYS } from './textScope'
 
 /** What turning a style into a native style needs besides the style. */
 export interface NativeSettings {
@@ -114,6 +115,21 @@ export function hasMotion(style: Record<string, unknown>): boolean {
     if (!isNested(value)) continue
     const isPart = key === 'native' || readPartKey(key) !== undefined
     if (isPart && hasMotion(value)) return true
+  }
+  return false
+}
+
+/**
+ * Whether `style` names a text key (`color`, `fontSize`, ...), at any depth of its `native` part and of
+ * its condition, state and media parts (its `web` part is not read): the component it belongs to provides the text scope.
+ */
+export function hasTextKey(style: Record<string, unknown>): boolean {
+  for (const key in style) {
+    if ((TEXT_KEYS as readonly string[]).includes(key)) return true
+    const value = style[key]
+    if (!isNested(value)) continue
+    const isPart = key === 'native' || readPartKey(key) !== undefined
+    if (isPart && hasTextKey(value)) return true
   }
   return false
 }
@@ -229,6 +245,8 @@ export function toNativeStyle(
       toNativeStyle(merged[key] as Record<string, unknown>, condition, settings, state, interaction)
     )
   if (settings.resolvesMarked) removeMarked(resolved, name)
+  // `'inherit'` is the web's word for taking the value from above; here the text scope does that, so the key goes.
+  for (const key of TEXT_KEYS) if (resolved[key] === 'inherit') delete resolved[key]
   convertValues(resolved, remBase)
   warnAboutValues(resolved, name)
   return resolved as NativeStyleObject

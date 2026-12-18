@@ -13,6 +13,7 @@ export {
   platformDimensions,
   platformPressable,
   platformStyleSheet,
+  platformText,
   platformView,
   readPlatformElements,
 } from './platform'
