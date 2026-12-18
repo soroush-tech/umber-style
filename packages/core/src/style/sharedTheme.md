@@ -56,6 +56,10 @@ flowchart TD
 
 ## Limits
 
+- A keyword step typed as a plain `string` (`auto: string` whose value is `'auto'`) maps to `number` under the keys, while the
+  binding keeps the keyword at run time: the type cannot tell it from a length. Type it as its literal.
+- The default entry's `styled` and `StyleSheet` are typed with the default keys; a library with other keys casts them once
+  (#222 reads the keys from the registry).
 - On the web the value is still a string (or a `var()` reference): `theme.space[1] * 2` compiles and is `NaN`
   there. Use `multiply` and the other helpers, which take a token on both platforms.
 - The type trusts the keys it is given: nothing checks that they are the `lengthKeys` the style was
