@@ -1,6 +1,6 @@
 # useMediaQuery.ts
 
-Build: client (`'use client'`). Not in the server build: it uses a hook.
+Build: client (`'use client'`). The server build exports it as a client reference (#200): a server component cannot call it, because it uses a hook. Its React imports are a namespace import, so a Node load of the server build with no bundler, with the server build of React, does not fail on a hook that build lacks.
 
 ## What it does
 

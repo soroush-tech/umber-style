@@ -14,8 +14,15 @@ import {
   type SharedUseStyleValue,
   type WebStyleObject,
 } from 'umber-style/react-hybrid'
-// @ts-expect-error the server build has no ThemeScope: there is no portal in server components
-import { ThemeScope } from 'umber-style/react-hybrid'
+import {
+  CacheProvider,
+  ThemeScope,
+  useMediaQuery,
+  useSwitchTheme,
+  useThemeClass,
+  // @ts-expect-error the server build has no ThemeContext: a context object is not a client reference
+  ThemeContext,
+} from 'umber-style/react-hybrid'
 
 describe('the types of the server build', () => {
   it('has useTheme, and readTheme with it', () => {
@@ -32,7 +39,18 @@ describe('the types of the server build', () => {
     expectTypeOf(style).not.toHaveProperty('ThemeContext')
     expectTypeOf(style).not.toHaveProperty('ThemeScope')
     expectTypeOf(style).not.toHaveProperty('useThemeClass')
-    expectTypeOf(ThemeScope).toBeAny()
+    expectTypeOf(ThemeContext).toBeAny()
+  })
+
+  it('has the five client references: ThemeScope, useThemeClass, CacheProvider, useMediaQuery and useSwitchTheme', () => {
+    expectTypeOf(ThemeScope).toBeFunction()
+    expectTypeOf(useThemeClass).returns.toEqualTypeOf<string | undefined>()
+    expectTypeOf(CacheProvider).toBeFunction()
+    expectTypeOf(useMediaQuery).returns.toEqualTypeOf<boolean>()
+    expectTypeOf(useSwitchTheme).toBeFunction()
+  })
+
+  it('has styled and the style object types', () => {
     expectTypeOf(styled).toBeFunction()
     expectTypeOf<WebStyleObject>().not.toBeAny()
   })

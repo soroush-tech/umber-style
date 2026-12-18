@@ -51,17 +51,16 @@ const commonNames = [
   'withTheme',
   'createDefaultStyle',
   'createStyle',
-] as const
-
-/** The names that shared.ts adds: the client entries (the web and React Native). */
-const clientNames = [
+  // Client references in server components: the server build exports them, and a client component runs them.
   'CacheProvider',
-  'ThemeContext',
   'ThemeScope',
   'useMediaQuery',
   'useSwitchTheme',
   'useThemeClass',
 ] as const
+
+/** The name that shared.ts adds: the context, which only a client build has. */
+const clientNames = ['ThemeContext'] as const
 
 /** The name that shared.server.ts adds. */
 const serverNames = ['readTheme'] as const
@@ -71,7 +70,7 @@ type ClientName = (typeof clientNames)[number]
 type ServerName = (typeof serverNames)[number]
 
 describe('the lists of names are the declarations', () => {
-  it('shared.ts is the common names and the client ones', () => {
+  it('shared.ts is the common names and the context', () => {
     expectTypeOf<keyof Shared>().toEqualTypeOf<CommonName | ClientName>()
   })
 
@@ -93,6 +92,7 @@ describe('every name the declarations promise resolves', () => {
 
   it('in server components: shared.server.ts has nothing the server build lacks', () => {
     for (const name of [...commonNames, ...serverNames]) expect(reactServer).toHaveProperty(name)
+    expect(reactServer).not.toHaveProperty('ThemeContext')
   })
 })
 

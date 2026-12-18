@@ -38,6 +38,8 @@ flowchart TD
 
 ## Decisions
 
-- **Not in the server build.** A hook, as `useMediaQuery`: a server component has no state to read. A server
-  component imports a name that does not exist, which the types say.
+- **A client reference in the server build.** A hook, as `useMediaQuery`: a server component has no state to
+  read and cannot call it, but the server build exports it from this `'use client'` module so that the name
+  resolves (#200). Its React imports are a namespace import, so a Node load of the server build with no
+  bundler does not fail on a hook that the server build of React lacks.
 - **A key, not a context.** See `useSwitchName.md` and the core's `themeSwitch.md`.

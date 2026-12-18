@@ -5,8 +5,9 @@
 Declares the types of `umber-style/react-hybrid` for the compiler under every condition except `react-server`:
 the styling that runs on the web and on React Native. It re-exports `sharedCommon.ts` and adds what the
 two client platforms have: `SharedStyle<T>` (the common styling plus `ThemeContext`, `ThemeScope` and
-`useThemeClass`), `MediaQueryOptions`, and the declarations `ThemeContext`, `ThemeScope`, `useThemeClass`,
-`CacheProvider`, `useMediaQuery`, `createStyle` and `createDefaultStyle`. Types and declarations only;
+`useThemeClass`), `MediaQueryOptions`, and the declarations `ThemeContext`, `createStyle` and
+`createDefaultStyle`. `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme`
+are in `sharedCommon.ts` since #200: the server build exports them too, as client references. Types and declarations only;
 it is never loaded.
 
 ## Why it exists

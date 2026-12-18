@@ -1,6 +1,7 @@
 // What the types of `umber-style/react-hybrid` share under every export condition: the styling that runs on the
 // web and on React Native, `useTheme` with it, and in server components (`shared.server.ts` adds
-// `readTheme`, `shared.ts` the context and the portal helpers). This file holds types and declarations
+// `readTheme`, `shared.ts` the context; `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and
+// `useSwitchTheme` are here too, client references in server components). This file holds types and declarations
 // only: it is never loaded.
 import type {
   ComponentProps,
@@ -51,12 +52,16 @@ import type {
   StyleWrapper,
   Theme,
   ThemeProviderProps,
+  ThemeScopeProps,
+  CacheProviderProps,
+  SwitchThemeResult,
   ThemeScriptProps,
   ThemeSetProviderProps,
   UmberCache,
   UmberCacheOptions,
   WrappedComponent,
 } from '@umber-style/react'
+import type { MediaQueryOptions } from '@umber-style/core/internal'
 import type { AnimatedDriver, NativeSheetEntry, StateProps } from '@umber-style/react-native'
 
 /** The setter of `useStyleValue` in shared code: a new value of the kind the first one was, or a function of the value before. It renders nothing. */
@@ -297,6 +302,7 @@ export type {
   ThemeSetProviderProps,
 }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
+export type { CacheProviderProps, MediaQueryOptions, SwitchThemeResult, ThemeScopeProps }
 export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }
 export type {
@@ -371,6 +377,25 @@ export declare const Direction: (props: DirectionProps) => ReactElement
  * on both.
  */
 export declare function ThemeScript(props: ThemeScriptProps): ReactElement | null
+/**
+ * On the web, the wrapper of the nearest nested provider again around its children, for portal content; on
+ * React Native, and under the outermost provider, its children. In server components it is a client
+ * reference: render it, and a client component renders the scope.
+ */
+export declare function ThemeScope(props: ThemeScopeProps): ReactElement
+/**
+ * On the web, the class string of the wrapper of the nearest nested provider; undefined under the
+ * outermost provider, or none, and on React Native. A hook: in server components it is a client reference.
+ */
+export declare function useThemeClass(): string | undefined
+/** On the web, gives the subtree its cache: the rules of its components go there; on React Native, its children. In server components it is a client reference. */
+export declare function CacheProvider(props: CacheProviderProps): ReactElement
+/** Whether the media query matches: the window on React Native, `matchMedia` on the web, where a server render gives `defaultMatches`, false when it is not given. A hook: in server components it is a client reference. */
+export declare function useMediaQuery(query: string, options?: MediaQueryOptions): boolean
+/** The switch of a theme set: the chosen name and the function that chooses another; with a `switchKey` that of the nested provider that has it, with none the switch of the page. On the web it works through an attribute and `localStorage`, on React Native in memory. A hook: in server components it is a client reference. */
+export declare function useSwitchTheme<Themes extends object = Record<string, unknown>>(
+  switchKey?: string
+): SwitchThemeResult<Themes>
 export declare const apply: SharedApply
 export declare const css: SharedCss
 export declare const themeClass: SharedStyleBase<Theme>['themeClass']

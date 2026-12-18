@@ -43,10 +43,20 @@ describe('the server entry of @umber-style/react', () => {
     ]) {
       expect(entry).toHaveProperty(name)
     }
-    for (const name of ['ThemeScope', 'useThemeClass', 'ThemeContext', 'useSwitchTheme']) {
-      expect(entry).not.toHaveProperty(name)
-    }
+    expect(entry).not.toHaveProperty('ThemeContext')
     expect(entry.readTheme).toBe(entry.useTheme)
+  })
+
+  it('exports the five hooks and components that need the client as client modules, loaded here with the server build of React', () => {
+    for (const name of [
+      'useMediaQuery',
+      'useSwitchTheme',
+      'CacheProvider',
+      'ThemeScope',
+      'useThemeClass',
+    ] as const) {
+      expect(entry[name], name).toBeTypeOf('function')
+    }
   })
 
   it('configures the default engine once, before it is used', () => {

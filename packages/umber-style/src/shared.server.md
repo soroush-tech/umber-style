@@ -9,10 +9,11 @@ declarations only; it is never loaded.
 
 ## Why it exists
 
-In a server component there is no context and no hook. At run time the entry is the server build of the
-web binding, whose `useTheme` returns the base theme and which has `readTheme`, the same function. The
-types must say so: no `ThemeContext`, no `ThemeScope`, no `useThemeClass`, no `CacheProvider`,
-`useMediaQuery`. The `exports` map of `package.json` points the `types` condition at this file under
+A server component runs no hook and holds no context. At run time the entry is the server build of the
+web binding, whose `useTheme` returns the base theme and which has `readTheme`, the same function, and
+`ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme` as client references
+(#200; declared in `sharedCommon.ts`, so both declarations carry them). The types must say that there is
+no `ThemeContext`: a context object is not a component or a hook. The `exports` map of `package.json` points the `types` condition at this file under
 `react-server` and at `shared.ts` otherwise. `sharedServerTypes.test.tsx` checks it, and `sharedNames.test.ts` that every name declared here is exported by the server build.
 
 ## The logic
@@ -23,7 +24,7 @@ flowchart TD
   server --> readTheme["adds readTheme(): the base theme, else an empty object"]
   server --> create["createStyle, createDefaultStyle typed as SharedServerStyle, taking MotionOptions as shared.ts does"]
   cond["export condition: react-server"] --> server
-  cond2["any other condition"] --> shared["shared.ts: adds the context, the portal helpers, CacheProvider, useMediaQuery"]
+  cond2["any other condition"] --> shared["shared.ts: adds the context"]
 ```
 
 ## What it guarantees

@@ -299,7 +299,7 @@ Until the first `CacheProvider` renders, no component reads it. From then on eac
 
 ## Server components
 
-The package has a second build for server components, picked by the `react-server` condition. It has `useTheme` too, a plain function there that returns the base theme, and `readTheme`, another name of it, and `withTheme` and `withStyle` over those plain functions; it has no `ThemeContext`, `ThemeScope` or `useThemeClass`. In a client component `useTheme()` gives the theme of the nearest provider, also of one that a server component rendered; in a server component it gives the base theme, the same in every render. A component that needs the nearest theme's values in a server tree is marked `'use client'`, its code unchanged. See [Server rendering](server-rendering.md#usetheme-one-name-one-rule).
+The package has a second build for server components, picked by the `react-server` condition. It has `useTheme` too, a plain function there that returns the base theme, and `readTheme`, another name of it, and `withTheme` and `withStyle` over those plain functions; it has no `ThemeContext`, and it exports `useMediaQuery`, `useSwitchTheme`, `CacheProvider`, `ThemeScope` and `useThemeClass` as client references (`'use client'` modules, so a server component gets a reference, not their code). In a client component `useTheme()` gives the theme of the nearest provider, also of one that a server component rendered; in a server component it gives the base theme, the same in every render. A component that needs the nearest theme's values in a server tree is marked `'use client'`, its code unchanged. See [Server rendering](server-rendering.md#usetheme-one-name-one-rule).
 
 ## What `@umber-style/styled` exports
 

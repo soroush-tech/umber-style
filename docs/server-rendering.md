@@ -187,7 +187,7 @@ The second map is that of `umber-style`: under the `react-server` condition, the
 | Client (the default)    | The theme of the nearest provider, of either build | In the browser none: the cache inserts rules. On a server, yes (see below) | `useTheme`, `useStyle`                        |
 | Server (`react-server`) | The base theme, the same in every render           | `<style href precedence>` per element                                      | None: `useTheme` and `useStyle` are functions |
 
-Both builds export `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`, `useTheme`, `ThemeProvider`, `apply`, `themeClass`, `when`, `whenScheme`, `createStyle`, `at`, the arithmetic helpers and `alpha`, and the style types. A component that calls `useTheme()` is written once and runs unchanged as a server component and as a client component. The server build also has `readTheme`, another name of its `useTheme`, and has no `ThemeContext`, `ThemeScope` or `useThemeClass`: it has no context and no portal. The client build has no `readTheme`: a hook under a name that does not start with `use` would hide from the rules of hooks that it is one.
+Both builds export `configure`, `getEngine`, `styled`, `StyleSheet`, `useStyle`, `useTheme`, `ThemeProvider`, `apply`, `themeClass`, `when`, `whenScheme`, `createStyle`, `at`, the arithmetic helpers and `alpha`, and the style types. A component that calls `useTheme()` is written once and runs unchanged as a server component and as a client component. The server build also has `readTheme`, another name of its `useTheme`, and has no `ThemeContext`: it holds no context. It also exports `useMediaQuery`, `useSwitchTheme`, `CacheProvider`, `ThemeScope` and `useThemeClass` as client references: each is a `'use client'` module, so a server component that imports one gets a reference to it, not its code, and renders it or has a client component call it (a server component cannot call a hook). `ThemeScope` and `useThemeClass` read the default style of the client build when they render, so the client build of `@umber-style/react` must be in the bundle of the client components, as it is when they use `styled` or `ThemeProvider`; one that renders without it throws a message that says so (`packages/react/src/theme/DefaultThemeScope.test.tsx`). The client build has no `readTheme`: a hook under a name that does not start with `use` would hide from the rules of hooks that it is one.
 
 ### `useTheme()`: one name, one rule
 
@@ -366,7 +366,7 @@ The HTML of a server render is the same, byte for byte, as before these places w
 
 ### Types
 
-`useTheme` is typed in both builds. A server component file needs the `react-server` custom condition in its TypeScript configuration to see `readTheme`, and to have `ThemeContext`, `ThemeScope` and `useThemeClass` reported as missing:
+`useTheme` is typed in both builds. A server component file needs the `react-server` custom condition in its TypeScript configuration to see `readTheme`, and to have `ThemeContext` reported as missing:
 
 ```json
 {
@@ -547,6 +547,7 @@ The end-to-end suite loads a page of the Vue fixture under that policy (`e2e/tes
 - A payload in which the first provider that renders has a theme that does not declare every variable of the base theme (the page provider of a client-side navigation) holds the values of the base theme once: about 0.3 kB with the fixture's theme of 22 variables, about 10 kB with a theme of 500 variables, before compression. A full render whose outermost provider has the whole theme sends none.
 - The first HTML holds the theme of each provider of the server build twice: as values in the payload of server components that the framework puts in the page, and as declarations in the style element of the outcome chosen.
 - The server components build runs in the Next.js App Router fixture (Turbopack, production build) and the end-to-end suite checks it. Other frameworks with server components were not run.
+- The five client references (`useMediaQuery`, `useSwitchTheme`, `CacheProvider`, `ThemeScope`, `useThemeClass`) are checked to be `'use client'` modules that the server build reaches and that load under the `react-server` condition in Node (`packages/react/src/serverGuard.test.ts`, `index.server.test.ts`, `smoke:packed`). No bundler of server components renders them in a fixture: that a bundler turns them into references is what its `'use client'` handling does, not something this repository observes.
 - `React.cache` keeps nothing outside a render: called elsewhere it makes a new slot each time, so each provider called there is the first of its request and sends the stamp.
 - The rules are read from the text of the style elements. A class name that a hand-written rule of yours puts after the first class of a selector marks that class as present; an engine class used only as a descendant of another is the one case that could make the cache skip a rule it needs. The engine writes no such rule.
 - A style element that is added to the body, or whose text is added after the element is, is not read by the observer; React's elements are complete when they are inserted into the head.
