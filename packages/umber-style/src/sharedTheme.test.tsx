@@ -58,9 +58,10 @@ describe('the theme of a style function written for web and mobile', () => {
   })
 
   it('takes an annotation of the shared theme, and not one of the raw theme', () => {
-    own.styled(Host)(({ theme: current }: { theme: SharedTheme<AppTheme> }) => ({
+    const Shared = own.styled(Host)(({ theme: current }: { theme: SharedTheme<AppTheme> }) => ({
       borderWidth: current.borderWidths.thin,
     }))
+    expectTypeOf(Shared).toBeFunction()
     // @ts-expect-error the theme of the style has numbers where the raw one has '1px'
     own.styled(Host)(({ theme: current }: { theme: AppTheme }) => ({ margin: current.space[0] }))
   })
