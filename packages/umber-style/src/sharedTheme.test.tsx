@@ -4,7 +4,13 @@
 import type { SharedTheme } from '@umber-style/core'
 import type { NativeTheme } from '@umber-style/react-native'
 import { expectTypeOf } from 'vitest'
-import { createStyle, type SharedStyleObject } from 'umber-style/react-hybrid'
+import {
+  createStyle,
+  multiply,
+  styled,
+  type SharedStyled,
+  type SharedStyleObject,
+} from 'umber-style/react-hybrid'
 
 const theme = {
   space: ['0px' as const, '4px' as const, '8px' as const],
@@ -21,8 +27,70 @@ describe('the theme of a style function written for web and mobile', () => {
   it('is the theme as React Native holds it, with the length tokens as numbers', () => {
     expectTypeOf<SharedTheme<AppTheme>>().toEqualTypeOf<NativeTheme<AppTheme>>()
     expectTypeOf<SharedTheme<AppTheme>['borderWidths']['thin']>().toEqualTypeOf<number>()
-    expectTypeOf<SharedTheme<AppTheme>['fontSizes']['wide']>().toEqualTypeOf<string | number>()
+    expectTypeOf<SharedTheme<AppTheme>['fontSizes']['wide']>().toEqualTypeOf<number>()
     expectTypeOf<SharedTheme<AppTheme>['palette']>().toEqualTypeOf<{ text: string }>()
+  })
+
+  it('maps by key: a wide string step is a number under the keys, a literal that is no length stays', () => {
+    interface DesignTheme {
+      space: string[]
+      radii: { sm: string; round: '50%'; none: 'auto' }
+      letterSpacings: { tight: string }
+      sizes: Record<string, { paddingTop: number; fontSize: number }>
+      palette: { text: string }
+    }
+    type Mapped = SharedTheme<DesignTheme>
+    expectTypeOf<Mapped['space'][number]>().toEqualTypeOf<number>()
+    expectTypeOf<Mapped['radii']['sm']>().toEqualTypeOf<number>()
+    expectTypeOf<Mapped['radii']['none']>().toEqualTypeOf<'auto'>()
+    expectTypeOf<Mapped['letterSpacings']['tight']>().toEqualTypeOf<string>()
+    expectTypeOf<Mapped['sizes']['md']>().toEqualTypeOf<{ paddingTop: number; fontSize: number }>()
+    expectTypeOf<Mapped['palette']>().toEqualTypeOf<{ text: string }>()
+    type Keyed = SharedTheme<DesignTheme, 'space' | 'radii' | 'letterSpacings'>
+    expectTypeOf<Keyed['letterSpacings']['tight']>().toEqualTypeOf<number>()
+    expectTypeOf<SharedTheme<DesignTheme, 'space'>['radii']['sm']>().toEqualTypeOf<string>()
+    expectTypeOf<SharedTheme<{ space: ['1px' | '2px'] }>['space']>().toEqualTypeOf<[number]>()
+  })
+
+  it('takes the keys of lengthKeys in a style function and a function sheet', () => {
+    const design = createStyle(
+      {
+        space: ['0px', '4px'] as string[],
+        letterSpacings: { tight: '-0.5px' as string },
+        palette: { text: '#000' },
+      },
+      { lengthKeys: ['space', 'letterSpacings'] }
+    )
+    const Box = design.styled(Host)(({ theme: current }) => ({
+      padding: current.space[1],
+      letterSpacing: current.letterSpacings.tight,
+      margin: multiply(current.space[1], 2),
+    }))
+    expectTypeOf(Box).toBeFunction()
+    const sheet = design.StyleSheet.create((current) => ({
+      box: { letterSpacing: current.letterSpacings.tight },
+    }))
+    expectTypeOf(sheet.box).not.toBeAny()
+    // The default keys: letterSpacings is not one, so the step stays a string.
+    const plain = createStyle({ letterSpacings: { tight: '-0.5px' as string } })
+    // @ts-expect-error a string, as the default keys leave it
+    plain.styled(Host)(({ theme: current }) => ({ letterSpacing: current.letterSpacings.tight }))
+  })
+
+  it('types a configured default styled with the keys it was configured with', () => {
+    interface Library {
+      space: string[]
+      letterSpacings: { tight: string }
+    }
+    const configured = styled as unknown as SharedStyled<Library, 'space' | 'letterSpacings'>
+    const Box = configured(Host)(({ theme: current }) => ({
+      letterSpacing: current.letterSpacings.tight,
+      padding: current.space[1],
+    }))
+    expectTypeOf(Box).toBeFunction()
+    expectTypeOf<SharedStyled<Library>>().not.toEqualTypeOf<
+      SharedStyled<Library, 'space' | 'letterSpacings'>
+    >()
   })
 
   it('takes a length token in a key that takes only a number, in a style function', () => {
@@ -33,7 +101,7 @@ describe('the theme of a style function written for web and mobile', () => {
       color: current.palette.text,
     }))
     expectTypeOf(Box).toBeFunction()
-    // @ts-expect-error a token typed as a wide string may be '50%': the number-only key rejects it
+    // A token typed as a wide string under a length key is a number too, by key.
     own.styled(Host)(({ theme: current }) => ({ fontSize: current.fontSizes.wide }))
   })
 

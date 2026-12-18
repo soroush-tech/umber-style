@@ -42,6 +42,8 @@ export {
   type ThemeModes,
   type ThemePath,
   type SharedLength,
+  type SharedLengthStep,
+  type SharedLengthThemeKey,
   type SharedTheme,
   type StateKey,
   type StateName,

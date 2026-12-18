@@ -69,7 +69,7 @@ describe('toNativeTheme', () => {
 })
 
 describe('the type of a converted theme', () => {
-  it('is a number for a length literal, string | number for a string, and the rest as it was', () => {
+  it('is a number for a length literal and for a wide string under a length key, and the rest as it was', () => {
     const theme = {
       space: ['0px', '4px', '1rem', '8'] as const,
       sizes: { full: '100%', fit: 'auto', icon: '16px' } as const,
@@ -86,7 +86,7 @@ describe('the type of a converted theme', () => {
       readonly fit: 'auto'
       readonly icon: number
     }>()
-    expectTypeOf<Native['radii']>().toEqualTypeOf<{ sm: string | number }>()
+    expectTypeOf<Native['radii']>().toEqualTypeOf<{ sm: number }>()
     expectTypeOf<Native['fontSizes']>().toEqualTypeOf<number[]>()
     expectTypeOf<Native['borderWidths']['scale']>().toEqualTypeOf<(value: number) => number>()
     expectTypeOf<Native['palette']>().toEqualTypeOf<{ primary: string }>()
@@ -96,7 +96,7 @@ describe('the type of a converted theme', () => {
 
   it('keeps an optional key optional', () => {
     expectTypeOf<NativeTheme<{ space?: string[] }>>().toEqualTypeOf<{
-      space?: (string | number)[]
+      space?: number[]
     }>()
   })
 })

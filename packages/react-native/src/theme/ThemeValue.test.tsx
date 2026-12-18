@@ -62,7 +62,11 @@ describe('createThemeValue', () => {
 
 describe('the converted theme', () => {
   type Spaced = { space: (string | number)[] }
-  const double = (theme: Spaced) => ({ ...theme, space: theme.space.map((value) => `${value}!`) })
+  // A stand-in converter: its marked strings are not numbers, so the result is cast to the native type.
+  const double = (theme: Spaced) => ({
+    ...theme,
+    space: theme.space.map((value) => `${value}!`) as unknown as number[],
+  })
 
   it('converts each theme object once, not on each render, and remembers it for that object', () => {
     const convert = vi.fn(double)

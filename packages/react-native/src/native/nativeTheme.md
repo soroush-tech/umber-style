@@ -56,8 +56,9 @@ with `space: ['8px']` gives `native.space` equal to `[8]`, and a `space` array t
 - Conversion is keyed by top-level key (`lengthKeys`, an option of `createStyle` and `configure`), not by
   guessing from the value, so only the places an app names are touched. The default list is the web's
   (the doc comment says "the default of the web").
-- The types are the core's, under the names of this binding: the hybrid entry gives the `theme` of its style functions the same type, and a type test compares the two. The type `NativeLength` (`SharedLength`) mirrors the run-time rule: a string type that is `` `${number}px` ``,
-  `` `${number}rem` `` or `` `${number}` `` becomes `number`; a plain `string` becomes `string | number`.
+- The types are the core's, under the names of this binding: the hybrid entry gives the `theme` of its style functions the same type, and a type test compares the two. The type `NativeLength` (`SharedLength`) maps by key like the run time: every step of a scale under the default keys that is a `` `${number}px` ``,
+  `` `${number}rem` `` or `` `${number}` `` literal, or a plain `string`, becomes `number`; a literal such as `'auto'` and an object step stay.
+  `NativeTheme<T>` has the default keys; the hybrid `createStyle` takes the keys of its `lengthKeys` as `SharedTheme<T, K>`, and this binding's `createStyle` does not (reported, #195).
 
 ## Limits
 

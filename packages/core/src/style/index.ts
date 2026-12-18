@@ -39,5 +39,10 @@ export type {
   SharedStyleResult,
   SharedStyleValue,
 } from './sharedStyle'
-export type { SharedLength, SharedTheme } from './sharedTheme'
+export type {
+  SharedLength,
+  SharedLengthStep,
+  SharedLengthThemeKey,
+  SharedTheme,
+} from './sharedTheme'
 export * from './webStyle'

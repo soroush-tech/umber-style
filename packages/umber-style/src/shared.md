@@ -7,8 +7,9 @@ the styling that runs on the web and on React Native. It re-exports `sharedCommo
 two client platforms have: `SharedStyle<T>` (the common styling plus `ThemeContext`, `ThemeScope` and
 `useThemeClass`), `MediaQueryOptions`, and the declarations `ThemeContext`, `createStyle` and
 `createDefaultStyle`. `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme`
-are in `sharedCommon.ts` since #200: the server build exports them too, as client references. Types and declarations only;
-it is never loaded.
+are in `sharedCommon.ts` since #200: the server build exports them too, as client references. `createStyle<T, const K>`
+infers `K`, the length keys of its style (`SharedStyle<T, K>`), from the `lengthKeys` option, default the default keys
+(#195); `shared.server.ts` does the same. Types and declarations only; it is never loaded.
 
 ## Why it exists
 

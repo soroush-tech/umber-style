@@ -31,6 +31,7 @@ import type {
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleValue,
+  SharedLengthThemeKey,
   SharedTheme,
   SheetEntry,
   StateKey,
@@ -149,12 +150,15 @@ type MapPropsFits<Props, In> = [In] extends [never]
  * props are the type argument, or the props that the annotation of a function style names; `theme` is
  * never one of them.
  */
-export type SharedStyled<T> = <C extends ElementType, In = unknown>(
+export type SharedStyled<T, K extends PropertyKey = SharedLengthThemeKey> = <
+  C extends ElementType,
+  In = unknown,
+>(
   tag: C,
   options?: StyledOptions<unknown, In>
 ) => <P extends object = object>(
   this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
-  ...styles: SharedStyleInput<NoInfer<SharedTheme<T>>, SharedOwnProps<P>>[]
+  ...styles: SharedStyleInput<NoInfer<SharedTheme<T, K>>, SharedOwnProps<P>>[]
 ) => SharedStyledComponent<C, 'theme' extends keyof P ? Omit<P, 'theme'> : P>
 
 /** A set of named styles; it only carries the types. */
@@ -164,16 +168,16 @@ export interface SharedSheetDefinition<S extends SharedSheetStyles> {
 }
 
 /** `StyleSheet` in shared code: it makes sheets of named styles. */
-export interface SharedStyleSheet<T> {
+export interface SharedStyleSheet<T, K extends PropertyKey = SharedLengthThemeKey> {
   /**
    * A sheet given as a function of the theme: `useStyle` resolves it against the theme, and each name is
    * a handle (`sheet.card`) that the `style` of a styled component resolves with its own theme.
    */
-  create<K extends string>(
-    styles: (theme: NoInfer<SharedTheme<T>>) => Record<K, SharedStyleObject>
-  ): SharedSheetDefinition<Record<K, SharedStyleObject>> & ThemedEntries<K, 'resolve' | 'prepare'>
+  create<N extends string>(
+    styles: (theme: NoInfer<SharedTheme<T, K>>) => Record<N, SharedStyleObject>
+  ): SharedSheetDefinition<Record<N, SharedStyleObject>> & ThemedEntries<N, 'resolve' | 'prepare'>
   /** A sheet given as an object is its entries, usable at once, with no hook and no theme. */
-  create<K extends string>(styles: SharedObjectSheet<K>): { readonly [P in K]: SharedEntry }
+  create<N extends string>(styles: SharedObjectSheet<N>): { readonly [P in N]: SharedEntry }
 }
 
 /** The props that apply entries to a styled component: a class name on the web, a style array on React Native. */
@@ -209,7 +213,7 @@ export type SharedApply = (
 ) => SharedApplied
 
 /** The styling of one theme shape: the names that both platforms and server components have. */
-export interface SharedStyleBase<T> {
+export interface SharedStyleBase<T, K extends PropertyKey = SharedLengthThemeKey> {
   /**
    * The real theme values. In a component of the client: of the nearest provider, else the base theme,
    * else an empty object. In a server component: the base theme, the same in every render; mark a
@@ -217,11 +221,11 @@ export interface SharedStyleBase<T> {
    */
   useTheme(): T
   /** Makes a styled component of a tag or a component. */
-  styled: SharedStyled<T>
+  styled: SharedStyled<T, K>
   /** A value that a style reads and a setter that changes it with no render: `[left, setLeft] = useStyleValue('10%')`, `{ left }` in a style. On React Native without the animated entry it is a plain value that renders the caller per set. */
   useStyleValue: SharedUseStyleValue
   /** Makes sheets of named styles. */
-  StyleSheet: SharedStyleSheet<T>
+  StyleSheet: SharedStyleSheet<T, K>
   /** The entries of a sheet; an object sheet is its own entries and is returned as it is. */
   useStyle<K extends string>(sheet: { readonly [P in K]: SharedEntry }): {
     readonly [P in K]: SharedEntry
@@ -308,6 +312,7 @@ export type { SheetEntry, Theme, ThemedEntry }
 export type {
   DefinedTheme,
   SharedKey,
+  SharedLengthThemeKey,
   SharedObjectSheet,
   SharedPercent,
   SharedProperties,

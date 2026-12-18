@@ -118,6 +118,8 @@ export {
   type SharedAutoLengthKey,
   type SharedKey,
   type SharedLength,
+  type SharedLengthStep,
+  type SharedLengthThemeKey,
   type SharedLengthKey,
   type SharedObjectSheet,
   type SharedPercent,

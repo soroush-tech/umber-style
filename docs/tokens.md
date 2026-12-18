@@ -76,7 +76,7 @@ The same names compute real numbers, because a token there is the number itself.
 
 On React Native a percentage stays a percentage for `multiply`, `divide` and `negate`, and for `add` and `subtract` when every operand is one. Anything that cannot be computed (a `var(...)` string, mixed units) throws, because a silently wrong value would be worse. The shared types take numbers and percentages only, so a reference string or a length with a unit is a type error in shared code: write those in the `web` part.
 
-In shared code (`umber-style/react-hybrid`) a token is typed as the number it is on React Native, so the result is typed `number` there too: the `theme` of a style function is `SharedTheme<T>`, with the length tokens (a literal type such as `'8px'`) as numbers ([Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)). Plain arithmetic on a token (`theme.space[1] * 2`) compiles there and is `NaN` on the web, where the token is a `var()` reference: use these helpers.
+In shared code (`umber-style/react-hybrid`) a token is typed as the number it is on React Native, so the result is typed `number` there too: the `theme` of a style function is `SharedTheme<T>`, with the steps of the length keys (typed `'8px'` or a plain `string`) as numbers ([Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)). Plain arithmetic on a token (`theme.space[1] * 2`) compiles there and is `NaN` on the web, where the token is a `var()` reference: use these helpers.
 
 Every binding exports them, Vue's included, and so does `@umber-style/core`.
 
