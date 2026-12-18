@@ -15,6 +15,7 @@ import type {
   DeepPartial,
   defineTheme as coreDefineTheme,
   fallback as coreFallback,
+  setNonceSource as coreSetNonceSource,
   GlobalStyles,
   GlobalStylesInput,
   KeyframesInput,
@@ -275,13 +276,15 @@ export interface SharedStyleBase<T> {
 }
 
 /**
- * The option of `createStyle` and `configure` that only React Native reads: `animated` of
- * `umber-style/react-native/animated` runs the animation and transition keys there. The web accepts it
- * and ignores it: its CSS runs them.
+ * The options of `createStyle` and `configure` that only React Native reads: `animated` of
+ * `umber-style/react-native/animated` runs the animation and transition keys there, and `remBase` is what
+ * `1rem` is. The web accepts them and ignores them: its CSS runs the animations and the browser knows `rem`.
  */
 export interface MotionOptions {
   /** The animated entry on React Native; `undefined` on the web. */
   animated?: AnimatedDriver
+  /** The font size, in density-independent pixels, that `1rem` is on React Native; default 16. Ignored on the web. */
+  remBase?: number
 }
 
 export type {
@@ -387,6 +390,12 @@ export declare function at<K extends NestedKey>(key: K, style: WebNested): Recor
  * binding follows the state of the component.
  */
 export declare function state(name: StateName): StateKey
+export type { NonceSource } from '@umber-style/react'
+/**
+ * Registers where the nonce of a request comes from, for the style elements of the server-components build of
+ * the web binding. The web, the server build and React Native all export it; on React Native nothing reads it.
+ */
+export declare const setNonceSource: typeof coreSetNonceSource
 export type { UmberCache, UmberCacheOptions }
 /**
  * Makes the cache of a page or a subtree, keyed by `options.key`: the engine's cache with the members a

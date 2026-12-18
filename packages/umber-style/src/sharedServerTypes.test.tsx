@@ -37,6 +37,12 @@ describe('the types of the server build', () => {
     expectTypeOf<WebStyleObject>().not.toBeAny()
   })
 
+  it('declares no name that the server build lacks', () => {
+    expectTypeOf<
+      Exclude<keyof typeof import('./shared.server'), keyof typeof import('./react.server')>
+    >().toEqualTypeOf<never>()
+  })
+
   it('has useStyleValue in the common form: a fixed value whose setter warns, typed as on the client', () => {
     expectTypeOf(useStyleValue).toEqualTypeOf<SharedUseStyleValue>()
     expectTypeOf(createStyle({}).useStyleValue).toEqualTypeOf<SharedUseStyleValue>()

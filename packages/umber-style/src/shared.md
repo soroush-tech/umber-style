@@ -26,7 +26,7 @@ flowchart TD
   shared --> cls["useThemeClass: web, the class of that wrapper, else undefined"]
   shared --> cache["CacheProvider: web, the subtree's cache; native, its children"]
   shared --> mq["useMediaQuery: web matchMedia or defaultMatches; native, the window"]
-  shared --> make["createStyle, createDefaultStyle with configure, both taking MotionOptions"]
+  shared --> make["createStyle, createDefaultStyle with configure, both taking MotionOptions (animated, remBase)"]
 ```
 
 ## The data
@@ -49,4 +49,5 @@ flowchart TD
 ## Limits
 
 - The declarations describe the behaviour of two bindings; nothing in this file checks that either one
-  matches (the tests do).
+  matches (the tests do). `sharedNames.test.ts` checks that every name declared here is exported by the web
+  entry and by the React Native entry.

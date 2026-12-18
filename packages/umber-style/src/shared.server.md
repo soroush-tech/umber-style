@@ -13,7 +13,7 @@ In a server component there is no context and no hook. At run time the entry is 
 web binding, whose `useTheme` returns the base theme and which has `readTheme`, the same function. The
 types must say so: no `ThemeContext`, no `ThemeScope`, no `useThemeClass`, no `CacheProvider`,
 `useMediaQuery`. The `exports` map of `package.json` points the `types` condition at this file under
-`react-server` and at `shared.ts` otherwise. `sharedServerTypes.test.tsx` checks it.
+`react-server` and at `shared.ts` otherwise. `sharedServerTypes.test.tsx` checks it, and `sharedNames.test.ts` that every name declared here is exported by the server build.
 
 ## The logic
 

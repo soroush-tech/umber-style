@@ -75,8 +75,12 @@ flowchart TD
   `StyleWrapper`, `WrappedComponent`, re-exported here) over `SharedEntry`: `withStyle` has the three
   overloads of `useStyle`, so the `styles` of a wrapped component are typed as `useStyle(sheet)` returns them
   in shared code. At run time each platform's own wrappers come from its binding (`export *`).
-- `MotionOptions`: `{ animated? }`, the option of `createStyle` and `configure` that React Native reads
-  (the `animated` of `umber-style/react-native/animated`) and the web accepts and ignores. The animation and
+- `MotionOptions`: `{ animated?, remBase? }`, the options of `createStyle` and `configure` that React Native
+  reads (the `animated` of `umber-style/react-native/animated`, and the `remBase` that `1rem` is, 16 by
+  default) and the web accepts and ignores (its CSS runs the animations, the browser knows `rem`). `lengthKeys`
+  is not here: it comes with `DefaultStyleOptions` and `StyleOptions` of the web binding (`TokenOptions`).
+  `setNonceSource` and its type `NonceSource` are declared here too: every build exports them (the web, the
+  server build and React Native), and nothing reads them on React Native. The animation and
   transition keys are in both platform types (`NativeMotionStyle` of the React Native binding), so a shared
   style writes them in its shared part.
 - `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the React
@@ -129,5 +133,6 @@ flowchart TD
 ## Limits
 
 - The file declares; the implementations are in the bindings. Whether a declaration matches them is shown
-  by `sharedSource.test.tsx`, `sharedStates.test.tsx`, `sharedTypes.test.tsx`, `sharedConditions.test.tsx` and
+  by `sharedSource.test.tsx`, `sharedNames.test.ts` (every declared name exists in the web, React Native and
+  server builds), `sharedStates.test.tsx`, `sharedTypes.test.tsx`, `sharedConditions.test.tsx` and
   `styleTypes.strict.test.tsx`.

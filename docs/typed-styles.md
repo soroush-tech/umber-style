@@ -152,7 +152,7 @@ keyframes({ middle: { opacity: 0 } })
 globalStyles({ body: { backgroudColor: 'red' } })
 ```
 
-In the shared types of `umber-style/react-hybrid` the `animation*` and `transition*` keys are in the shared part of a style: React Native runs them with its animated entry, and drops them, with a development warning, without it (see [Animations](react-native.md#animations)).
+In the shared types of `umber-style/react-hybrid` the `animation*` and `transition*` keys are in the shared part of a style: React Native runs them with its animated entry, and drops them, with a development warning, without it (see [Animations](react-native.md#animations)). The shared `configure` and `createStyle` take `animated` and `remBase` (what `1rem` is on React Native, 16 by default) for that reason: the web accepts them and ignores them. `lengthKeys` is an option of both bindings. `setNonceSource` is declared in the shared types too: every build of the entry exports it.
 
 ### Keys built at run time
 
