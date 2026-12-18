@@ -24,7 +24,7 @@ files of the server build, so the bundle of server components holds none of the 
 flowchart LR
   shared["readSharedState 'react.server-default-style@1'"] --> make["createDefaultStyle of defaultStyle.server"]
   make --> names["destructured named exports"]
-  core["core: add, alpha, at, divide, multiply, negate, state, subtract, setNonceSource"] --> out["public API"]
+  core["core: add, alpha, at, divide, multiply, negate, rem, state, subtract, setNonceSource"] --> out["public API"]
   names --> out
   cs["./style/createStyle.server.ts, ./style/defaultStyle.server.ts, types.ts"] --> out
 ```

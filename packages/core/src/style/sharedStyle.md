@@ -25,7 +25,7 @@ nothing changes for its users.
 flowchart TD
   key["SharedKey: the written-out keys of both platforms"] --> props["SharedProperties"]
   web["WebProperties[K] (loose or strict)"] --> props
-  len{"length key and isStrict?"} -->|"yes: number, percentage, auto, null"| props
+  len{"length key and isStrict?"} -->|"yes: number, percentage, rem, auto, null"| props
   fw["fontWeight: plus number"] --> props
   table["SharedNativeValues: what React Native takes for each key, declared"] --> props
   live["SharedStyleValue: get() only"] --> props
@@ -77,12 +77,14 @@ flowchart TD
   type).
 - The `native` part comes in by declaration merging, so the core knows no React Native type and the binding
   that has them fills it.
-- With `isStrict` the length keys narrow to a number and a percentage (#193): `SharedAutoLengthKey` (the
+- With `isStrict` the length keys narrow to a number, a percentage and a length in `rem` (#193, #219): `SharedAutoLengthKey` (the
   sizes, the insets, the margins, `flexBasis`) add `'auto'`, `SharedLengthKey` (the paddings, the largest
   sizes, the gaps, the radii) do not, and `null` stays where `SharedNativeValues` takes it. Without it the
   value is what both take, so `'10px'` compiles. Narrowed because the platform draws only a number and a
-  percentage by one spelling (the binding converts `px` and `rem`, but the `rem` base can differ between
-  platforms). Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
+  percentage by one spelling (the binding converts `px` and `rem`). `SharedRem` (`` `${number}rem` ``) is the one
+  unit that is let in (#219): the web writes it as it is and React Native makes it a number with the `remBase`
+  of `configure`, a base the author sets once and `rem()` of each binding reads. `px` stays out, as one
+  spelling for one value; `em`, `vw` and `calc` have no equivalent. Keys the platform types as numbers only (`borderWidth`, `fontSize`, ...) are in neither list.
   Rejected: narrowing in loose mode too (it would break code that compiled).
 - `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
   the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).

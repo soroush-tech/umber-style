@@ -24,6 +24,7 @@ import type {
   SchemeName,
   SharedObjectSheet,
   SharedPercent,
+  SharedRem,
   SharedSheetStyles,
   SharedStyleInput,
   SharedStyleObject,
@@ -301,6 +302,7 @@ export type {
   SharedObjectSheet,
   SharedPercent,
   SharedProperties,
+  SharedRem,
   SharedSheetInput,
   SharedSheetStyles,
   SharedStyleFunction,
@@ -414,18 +416,29 @@ export declare const defineTheme: typeof coreDefineTheme
  */
 export declare function multiply(value: number, factor: number): number
 export declare function multiply(value: SharedPercent, factor: number): number | SharedPercent
+export declare function multiply(value: SharedRem, factor: number): number | SharedRem
 /** `value` divided by `divisor`; a `divisor` of 0 throws a `RangeError`. */
 export declare function divide(value: number, divisor: number): number
 export declare function divide(value: SharedPercent, divisor: number): number | SharedPercent
-/** The sum of `values`: all numbers, or all percentages. */
+export declare function divide(value: SharedRem, divisor: number): number | SharedRem
+/** The sum of `values`: all numbers, all percentages or all lengths in `rem`. */
 export declare function add(...values: number[]): number
 export declare function add(...values: SharedPercent[]): number | SharedPercent
-/** `value` minus each of `values`: all numbers, or all percentages. */
+export declare function add(...values: SharedRem[]): number | SharedRem
+/** `value` minus each of `values`: all numbers, all percentages or all lengths in `rem`. */
 export declare function subtract(value: number, ...values: number[]): number
 export declare function subtract(
   value: SharedPercent,
   ...values: SharedPercent[]
 ): number | SharedPercent
+export declare function subtract(value: SharedRem, ...values: SharedRem[]): number | SharedRem
 /** `value` times -1: a negative margin from a token. */
 export declare function negate(value: number): number
 export declare function negate(value: SharedPercent): number | SharedPercent
+export declare function negate(value: SharedRem): number | SharedRem
+/**
+ * `value` as a length in `rem`, for a length key of a strict shared style: `rem(14)` is `'14rem'` on the web
+ * and, on React Native, where the value is a number, 14 times the `remBase` of `configure` (16 by default).
+ * A value that is not a finite number throws.
+ */
+export declare function rem(value: number): SharedRem

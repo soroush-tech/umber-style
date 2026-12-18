@@ -5,11 +5,13 @@ import { createCache, createMemorySheet } from './index'
 import {
   multiply as multiplyWeb,
   negate as negateWeb,
+  rem as remWeb,
   createStyle as createWebStyle,
 } from './react'
 import {
   multiply as multiplyNative,
   negate as negateNative,
+  rem as remNative,
   createStyle as createNativeStyle,
 } from './react-native'
 import type * as Shared from './shared'
@@ -245,6 +247,50 @@ describe('arithmetic on a rem token outside the length keys, in one component so
     )
     render(<RemSpacing />)
     expect(calls[0].style).toEqual([{ padding: 40 }])
+  })
+})
+
+type RemHelper = Pick<typeof Shared, 'rem'>['rem']
+
+/** The one source of a component with a length in rem, written with the helper of the platform or as text. */
+function createRemWidths(
+  binding: ReturnType<typeof createWebStyle<typeof theme>>,
+  Host: string | ((props: Record<string, unknown>) => unknown),
+  rem: RemHelper
+) {
+  const Helped = binding.styled(Host as never)(() => ({ width: rem(14), padding: rem(1.5) }))
+  const Written = binding.styled(Host as never)(() => ({ width: '14rem' as const }))
+  return function RemWidths() {
+    return (
+      <>
+        <Helped>helped</Helped>
+        <Written>written</Written>
+      </>
+    )
+  }
+}
+
+describe('a length in rem in one component source', () => {
+  it('is rem in the rule on the web', () => {
+    const { binding, ruleOf } = setupWeb()
+    const RemWidths = createRemWidths(binding, 'div', remWeb as unknown as RemHelper)
+    render(<RemWidths />)
+    const helped = screen.getByText('helped').className
+    const written = screen.getByText('written').className
+    expect(ruleOf(helped)).toEqual([`@layer u-components{.${helped}{width:14rem;padding:1.5rem;}}`])
+    expect(ruleOf(written)).toEqual([`@layer u-components{.${written}{width:14rem;}}`])
+  })
+
+  it('is a number of pixels on React Native, with the base of 16', () => {
+    const { View, calls } = createStandIn()
+    const RemWidths = createRemWidths(
+      createNativeStyle(theme) as unknown as ReturnType<typeof createWebStyle<typeof theme>>,
+      View,
+      remNative as unknown as RemHelper
+    )
+    render(<RemWidths />)
+    expect(calls[0].style).toEqual([{ width: 224, padding: 24 }])
+    expect(calls[1].style).toEqual([{ width: 224 }])
   })
 })
 

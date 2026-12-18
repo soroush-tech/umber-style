@@ -15,6 +15,11 @@ describe('the shared style without isStrict', () => {
     expect(style.padding).toBe('10px')
   })
 
+  it('takes a length in rem, as any text', () => {
+    const style: SharedStyleObject = { width: '14rem', padding: '1.5rem' }
+    expect(style.width).toBe('14rem')
+  })
+
   it('takes a number fontWeight besides the weights both platforms have', () => {
     const style: SharedStyleObject = { fontWeight: 450 }
     const named: SharedStyleObject = { fontWeight: 'bold' }

@@ -93,9 +93,15 @@ flowchart TD
   annotation of a function style, through a private mapped type (`SharedOwnProps`) that makes `theme`
   `unknown` there, so the annotation's `theme` is checked against the theme `T` of the style; the component
   takes `P` without `theme` (#117).
-- `SharedPercent` (the core's): `` `${number}%` ``. The arithmetic helpers take numbers or percentages; `divide` by 0
-  throws a `RangeError`; a token is a number on React Native and a `var(--x)` reference on the web, so the
-  result there is a CSS `calc()`.
+- `SharedPercent` (the core's): `` `${number}%` ``. The arithmetic helpers take numbers, percentages or lengths in
+  `rem` (`SharedRem`, the core's, `` `${number}rem` ``); `divide` by 0 throws a `RangeError`; a token is a number
+  on React Native and a `var(--x)` reference on the web, so the result there is a CSS `calc()`. A `SharedRem`
+  operand gives `number | SharedRem` (the web gives a length in `rem`, React Native a number), both of which a
+  strict length key takes.
+- `rem(n)` is declared `(n: number) => SharedRem` (#219): the web binding returns `'14rem'`, React Native the number
+  of pixels, which the type does not say, since a strict length key takes either and the author never reads it.
+  Implemented in the core (`rem.ts`, the web) and in `@umber-style/react-native` (`calc.ts`); the umbrella
+  re-exports both through its runtime entries.
 
 ## What it guarantees
 

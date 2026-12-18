@@ -145,3 +145,12 @@ export function negate(value: Operand): number | Percent
 export function negate(value: Operand): number | Percent {
   return scale('negate', value, -1, false)
 }
+
+/**
+ * `value` as a length in `rem`: its number times the `remBase` of `configure`, else 16, so `rem(14)` is 224.
+ * The web helper of the same name gives `'14rem'`; a shared style takes either.
+ */
+export function rem(value: number): number {
+  assertFinite('rem', 'a value', value)
+  return tidy(value * readRemBase())
+}

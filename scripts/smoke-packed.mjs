@@ -130,6 +130,7 @@ const CORE_EXPORTS = [
   'negate',
   'readLabel',
   'readState',
+  'rem',
   'setNonceSource',
   'state',
   'subtract',
@@ -379,6 +380,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   '@umber-style/styled': ['default', 'styled'],
   '@umber-style/react-native': [
@@ -401,6 +403,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   '@umber-style/vue': [
     'createStyle',
@@ -423,6 +426,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
   'umber-style/react-hybrid': [
@@ -443,6 +447,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style/react': [
     'createStyle',
@@ -462,6 +467,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style/react-native': [
     'createStyle',
@@ -479,6 +485,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   'umber-style/vue': [
     'createStyle',
@@ -494,6 +501,7 @@ const ENTRIES = {
     'val',
     'asIs',
     'defineTheme',
+    'rem',
   ],
   '@umber-style/react-native/animated': ['animated'],
   'umber-style/react-native/animated': ['animated'],

@@ -21,6 +21,7 @@ import {
   keyframes,
   multiply,
   negate,
+  rem,
   StyleSheet,
   styled,
   subtract,
@@ -142,11 +143,25 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf<SharedStyleObject['padding']>().toEqualTypeOf<
-      number | `${number}%` | null | SharedStyleValue | undefined
+      number | `${number}%` | `${number}rem` | null | SharedStyleValue | undefined
     >()
     expectTypeOf<SharedStyleObject['width']>().toEqualTypeOf<
-      number | `${number}%` | 'auto' | null | SharedStyleValue | undefined
+      number | `${number}%` | `${number}rem` | 'auto' | null | SharedStyleValue | undefined
     >()
+  })
+
+  it('takes a length in rem as text, from rem() and from the arithmetic helpers', () => {
+    const accepted = [
+      styled(Host)({ width: '14rem', padding: rem(1.5), marginLeft: negate('1rem') }),
+      styled(Host)({
+        width: multiply('14rem', 2),
+        height: divide('8rem', 2),
+        gap: add('1rem', '2rem'),
+      }),
+      styled(Host)({ top: subtract('3rem', '1rem'), flexBasis: rem(10) }),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf(rem(2)).toEqualTypeOf<`${number}rem`>()
   })
 
   it('does not take a length that React Native cannot draw, or auto on a key that has none', () => {
@@ -165,6 +180,12 @@ describe('what a style written for web and mobile accepts', () => {
       styled(Host)({ width: '10vw' }),
       // @ts-expect-error a reference to a custom property
       styled(Host)({ gap: 'var(--x)' }),
+      // @ts-expect-error a length in px is not a rem: write the number
+      styled(Host)({ width: '10px' }),
+      // @ts-expect-error a length in em is not a rem
+      styled(Host)({ width: '1em' }),
+      // @ts-expect-error a calculation in rem is not a rem
+      styled(Host)({ width: 'calc(1rem + 2px)' }),
       // @ts-expect-error padding has no `auto`
       styled(Host)({ padding: 'auto' }),
       // @ts-expect-error a radius has no `auto`

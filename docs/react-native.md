@@ -169,7 +169,7 @@ A function given to the `theme` prop of a provider receives the theme above as i
 
 ### The arithmetic helpers
 
-`add`, `subtract`, `multiply`, `divide` and `negate` read a string the way a style value is read: a number with `px`, `rem` or no unit, or a percentage. A `rem` operand is its number times the `remBase` of `configure` (16 when it is not set), the base `useMediaQuery` reads, so `multiply('1.25rem', 2)` is `40` and `add('1rem', '4px')` is `20`. A token under a length key is a number already; `rem` text reaches a helper from a token outside the length keys, the raw theme or a literal. A percentage cannot be mixed with `rem` or any other number, as before: that throws.
+`rem(n)` is `n` times the `remBase` of `configure` (16 when it is not set), as a number: `rem(14)` is `224`, and `280` with `remBase: 20`. The web binding has a `rem` of the same name that gives the text `'14rem'`, so `width: rem(14)` in a shared style means the same length on both platforms; it throws for a value that is not a finite number. `add`, `subtract`, `multiply`, `divide` and `negate` read a string the way a style value is read: a number with `px`, `rem` or no unit, or a percentage. A `rem` operand is its number times the `remBase` of `configure` (16 when it is not set), the base `useMediaQuery` reads, so `multiply('1.25rem', 2)` is `40` and `add('1rem', '4px')` is `20`. A token under a length key is a number already; `rem` text reaches a helper from a token outside the length keys, the raw theme or a literal. A percentage cannot be mixed with `rem` or any other number, as before: that throws.
 
 ### Types
 
@@ -647,7 +647,7 @@ In development, once for each distinct message, the binding warns with `console.
 
 ## Arithmetic and `alpha`
 
-The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha`. Arithmetic returns real numbers, and a percentage stays a percentage; anything that cannot be computed throws. `alpha(color, opacity)` checks its arguments as the web `alpha` does, returns the colour for `1` and `'transparent'` for `0`, and between them `rgba(r, g, b, a)` for a colour it can read (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()` and `rgba()` with numbers); any other colour is returned as it is. The package also exports `at`, for the `web` part of a shared style. See [Tokens](tokens.md).
+The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `rem` and `alpha`. Arithmetic returns real numbers, and a percentage stays a percentage; anything that cannot be computed throws. `alpha(color, opacity)` checks its arguments as the web `alpha` does, returns the colour for `1` and `'transparent'` for `0`, and between them `rgba(r, g, b, a)` for a colour it can read (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()` and `rgba()` with numbers); any other colour is returned as it is. The package also exports `at`, for the `web` part of a shared style. See [Tokens](tokens.md).
 
 ## One source for both platforms
 
@@ -659,20 +659,20 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate` and `alpha
 
 <!-- readme:react-native-api start -->
 
-| Name                                                       | What it is                                                                                                |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `createStyle(theme, options?)`                             | A new style for one theme, with its own engine: returns everything below                                  |
-| `configure(options)`, `createDefaultStyle()`               | The options, plugins and `serverTheme` of the default style, once for the program                         |
-| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`         | Styling a component, sheets and putting entries on a component                                            |
-| `useStyleValue`, `NativeStyleValue`                        | A shared value for `style` and its setter, with no render; needs the animated entry                       |
-| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass` | The theme, with the real values                                                                           |
-| `withTheme`, `withStyle`, `useMediaQuery`                  | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean         |
-| `Direction`, `CacheProvider`                               | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms |
-| `when`, `whenScheme`, `state`                              | Keys for theme conditions and for interaction states                                                      |
-| `keyframes`, `globalStyles`, `Global`                      | Compile and do nothing on React Native                                                                    |
-| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | Arithmetic that returns numbers, and `alpha`                                                              |
-| `@umber-style/react-native/animated`                       | The `animated` option, which turns on animations over react-native-reanimated                             |
-| `@umber-style/react-native/testing`                        | `resetForTests`                                                                                           |
+| Name                                                              | What it is                                                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `createStyle(theme, options?)`                                    | A new style for one theme, with its own engine: returns everything below                                  |
+| `configure(options)`, `createDefaultStyle()`                      | The options, plugins and `serverTheme` of the default style, once for the program                         |
+| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`                | Styling a component, sheets and putting entries on a component                                            |
+| `useStyleValue`, `NativeStyleValue`                               | A shared value for `style` and its setter, with no render; needs the animated entry                       |
+| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass`        | The theme, with the real values                                                                           |
+| `withTheme`, `withStyle`, `useMediaQuery`                         | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean         |
+| `Direction`, `CacheProvider`                                      | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms |
+| `when`, `whenScheme`, `state`                                     | Keys for theme conditions and for interaction states                                                      |
+| `keyframes`, `globalStyles`, `Global`                             | Compile and do nothing on React Native                                                                    |
+| `add`, `alpha`, `divide`, `multiply`, `negate`, `rem`, `subtract` | Arithmetic that returns numbers, `rem` (a length in `rem` as a number), and `alpha`                       |
+| `@umber-style/react-native/animated`                              | The `animated` option, which turns on animations over react-native-reanimated                             |
+| `@umber-style/react-native/testing`                               | `resetForTests`                                                                                           |
 
 <!-- readme:react-native-api end -->
 

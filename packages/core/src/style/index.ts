@@ -1,6 +1,7 @@
 export * from './alpha'
 export * from './at'
 export * from './calc'
+export { rem } from './rem'
 export { orderBreakpoints } from './breakpointOrder'
 export * from './scope'
 export { type CompileContext } from './declarations'
@@ -28,6 +29,7 @@ export type {
   NativeStyleTypes,
   SharedObjectSheet,
   SharedPercent,
+  SharedRem,
   SharedProperties,
   SharedSheetInput,
   SharedSheetStyles,

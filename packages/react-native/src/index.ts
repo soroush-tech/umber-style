@@ -54,6 +54,7 @@ export {
   divide,
   multiply,
   negate,
+  rem,
   subtract,
   type NativeLength,
   type NativeMotionStyle,

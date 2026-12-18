@@ -42,6 +42,7 @@ describe('the entry of @umber-style/react', () => {
       'asIs',
       'defineTheme',
       'negate',
+      'rem',
       'at',
     ]) {
       expect(entry).toHaveProperty(name)

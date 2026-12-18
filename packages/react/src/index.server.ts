@@ -42,6 +42,7 @@ export {
   fallback,
   multiply,
   negate,
+  rem,
   state,
   subtract,
   val,

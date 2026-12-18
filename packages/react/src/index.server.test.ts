@@ -36,6 +36,7 @@ describe('the server entry of @umber-style/react', () => {
       'asIs',
       'defineTheme',
       'negate',
+      'rem',
       'at',
       'ThemeScript',
       'themeScript',
