@@ -23,6 +23,7 @@ import {
   type HeldStates,
 } from '../state'
 import {
+  dropCovered,
   type NativeStyleInput,
   type NativeStyleObject,
   platformPressable,
@@ -294,10 +295,13 @@ export function createStyled<T>(
         })
 
       /** `list` as the component is given it: for reduced motion when it animates and the system asks for less. */
-      const finishList = (list: unknown[]) =>
-        isWrapped && readReducedMotion()
+      const finishList = (given: unknown[]) => {
+        // An entry that has a key that a later one covers (`marginLeft` before `margin`) is copied without it.
+        const list = dropCovered(given)
+        return isWrapped && readReducedMotion()
           ? list.map((entry) => (motion as Motion).reduce(entry as NativeStyleObject))
-          : list
+          : (list as unknown[])
+      }
 
       /**
        * The `style` of a component whose styles name `used`: for a `Pressable` that names `pressed` (or

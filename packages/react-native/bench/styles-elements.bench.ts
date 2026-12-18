@@ -10,7 +10,7 @@
 // creation, style registration across the bridge) is not here.
 import type { BenchConfig } from '@soroush.tech/bench'
 import { KINDS, LABELS } from '../../../bench/src/components'
-import { createFortyEight, createTree, prepare } from './fixtures'
+import { createFortyEight, createSpaced, createTree, prepare } from './fixtures'
 
 export default {
   name: 'react native: resolve the styles of 48 elements and of the tree',
@@ -20,6 +20,12 @@ export default {
         `48 elements, ${LABELS[kind]}`,
         prepare((setup) => createFortyEight(setup, kind)),
       ])
+    ),
+    '48 elements, a style prop that covers no longhand': prepare((setup) =>
+      createSpaced(setup, false)
+    ),
+    '48 elements, a style prop whose shorthands cover longhands': prepare((setup) =>
+      createSpaced(setup, true)
     ),
     'tree of 500 elements, render to a string': prepare(createTree),
   },

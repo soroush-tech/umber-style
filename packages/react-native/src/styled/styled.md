@@ -128,7 +128,10 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - A function style runs on each render with the props and `theme`, and may return nothing or `false`. Its
   media keys and its states are known only after it ran, so they are appended to the key and to the states.
 - A component whose styles name no state (this render) gets `style` as one flat list: the resolved styles,
-  then the `style` prop last, falsy values removed. The `style` prop wins by order. Its props are forwarded
+  then the `style` prop last, falsy values removed. The `style` prop wins by order, and so does any later
+  entry for a shorthand: `finishList` runs `dropCovered` (`../native/shorthands.md`) over the list, so an
+  earlier entry that holds a key a later one covers (`marginLeft` before `margin`) is copied without it, as
+  on the web; with no conflict the list is not copied. This covers the state path too. The props are forwarded
   as before, `pressed`, `hovered` and `focused` included, and no handler is added.
 - A `Pressable` (the platform's object itself, or given as `as`) whose styles name `pressed`, or that gets a
   function `style` prop while its styles name a state, gets `style` as a function of `{ pressed }`: the

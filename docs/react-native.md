@@ -126,6 +126,16 @@ A style is a `NativeStyleObject`. When the binding turns a style into a native s
 
 In development it warns about what it drops by mistake and about values it cannot convert: see [Development warnings](#development-warnings) and [Typed styles](typed-styles.md).
 
+### Precedence
+
+React Native follows the web: the later key wins, and a shorthand covers its longhands. React Native itself lets `marginLeft` beat a `margin` whatever the order they are written in; the binding does not leave that to the platform. A key that is covered by a key written after it is not passed on, so `{ marginLeft: 8 }` followed by `{ margin: 0 }` gives a left margin of `0`, and `{ margin: 0 }` followed by `{ marginLeft: 8 }` gives `8`, on both platforms.
+
+The shorthands are `margin`, `padding`, `inset`, `borderWidth`, `borderColor`, `borderRadius` and `gap`, with their axes and logical forms: `marginHorizontal` covers `marginLeft`, `marginRight`, `marginStart` and `marginEnd`; `margin` covers the axes and every side; `borderRadius` covers the corners, physical and logical; `gap` covers `rowGap` and `columnGap`. `flex` is not one: React Native's `flex` is not the CSS one.
+
+It holds wherever styles meet: the keys of one object, the parts of one style (`native`, `when()`, `state()` and `@media` blocks, which are written after the plain keys), the styles of a component (base, function styles, then the `style` prop last), and `css()`. In the list that `styled` passes, an earlier entry that holds a covered key is copied without it; when nothing conflicts nothing is copied. `apply()` does the same for its entries. `useStyle` gives the entries as they are, so a plain `View` given `[styles.a, styles.b]` is left to the platform: put the entries in `style` of a styled component, or in `apply()` or `css()`.
+
+`marginLeft` against `marginStart` (and the other physical and logical pairs) is left to the platform: which of them wins needs the direction. See [Style sheets](style-sheets.md#precedence).
+
 ## Values with CSS units
 
 A theme written for the web holds its lengths as text (`'8px'`, `'1rem'`, `'0'`), and so do styles. React Native takes numbers, so the binding converts them: in the theme, once, and in a style, when it is resolved.
@@ -702,6 +712,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `rem` and
 
 ## Limits
 
+- [Precedence](#precedence) is applied where the binding builds a style: `styled`, `css()` and `apply()`. A list that you give to a plain `View` yourself is left to the platform, which lets a longhand win over a shorthand written after it. A physical key against its logical one (`marginLeft` and `marginStart`) is left to the platform in every case. A list entry that is not a plain object (a number, an array, a shared value) is not read for its keys.
 - The animation library keeps one step for an offset, so two blocks of one offset (the array form of `keyframes`) run as one step: the later wins a property, and the later easing applies to all of its properties, where the web keeps each block's easing for its own. A development warning is given when the easings differ. `composition` is ignored.
 - `useStyleValue` is the library's shared value with the animated entry, and a plain value that renders the calling component once per set without it; its own limits are in [A value that changes without a render](#a-value-that-changes-without-a-render).
 - The arithmetic helpers read the `remBase` of `configure`, not the one of a `createStyle(theme, { remBase })`: they are plain functions with no style to ask. With a `remBase` on `createStyle` only, a `rem` operand is computed with 16.

@@ -19,7 +19,13 @@ import {
   warnAboutMarked,
   warnAboutValues,
 } from '../window'
-import { type NativeStyleObject, convertValues, DEFAULT_REM_BASE } from '../native'
+import {
+  type NativeStyleObject,
+  assignInOrder,
+  convertValues,
+  DEFAULT_REM_BASE,
+  dropCoveredKeys,
+} from '../native'
 import type { Motion } from '../types'
 import { readHandler } from './nativePlugins'
 
@@ -198,7 +204,8 @@ export function toNativeStyle(
 ): NativeStyleObject {
   const { web: _web, native, ...rest } = style
   const { name, remBase, motion } = settings
-  const merged = isNested(native) ? { ...rest, ...native } : rest
+  // A key written after a shorthand that covers it stays; one written before is dropped, as on the web.
+  const merged = dropCoveredKeys(isNested(native) ? assignInOrder(rest, native) : rest)
   const resolved = Object.fromEntries(
     Object.entries(merged).filter(([key]) => {
       if (!isWebOnlyKey(key) || (motion !== undefined && isMotionKey(key))) return true
@@ -217,7 +224,7 @@ export function toNativeStyle(
       (matchesCondition(key, condition, interaction) || matchesMedia(key, state, remBase))
   )
   for (const key of matching)
-    Object.assign(
+    assignInOrder(
       resolved,
       toNativeStyle(merged[key] as Record<string, unknown>, condition, settings, state, interaction)
     )

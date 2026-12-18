@@ -16,4 +16,5 @@ export {
   platformView,
   readPlatformElements,
 } from './platform'
+export { assignInOrder, dropCovered, dropCoveredKeys } from './shorthands'
 export { convertValues, DEFAULT_REM_BASE } from './units'

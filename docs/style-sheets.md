@@ -292,6 +292,14 @@ A value of the props is written in a style function of a styled component; a val
 
 On React Native `css()` returns the merged native style: each style is turned into a native style as a sheet entry is (lengths in `px` and `rem` become numbers, web-only keys are dropped), then merged, the last key winning. It goes in `style`, and the template form is read the same way: see [React Native](react-native.md).
 
+## Precedence
+
+The same two rules hold on every platform: the later key wins, and a shorthand covers its longhands. `{ marginLeft: 8 }` and then `{ margin: 0 }` gives a left margin of `0`; `{ margin: 0 }` and then `{ marginLeft: 8 }` gives `8`. The `style` prop of a styled component comes after the styles of the component, so what it holds wins over them.
+
+On the web this is the cascade: a later declaration of the same class wins, and the class of the `style` prop is in a later layer than the component. On React Native the platform would let `marginLeft` win over a `margin` written after it, so the binding drops a key that a later one covers before it passes the list on (see [React Native](react-native.md#precedence)). The shorthands are `margin`, `padding`, `inset`, `borderWidth`, `borderColor`, `borderRadius` and `gap`; `flex` is not one. The test `packages/umber-style/src/sharedPrecedence.test.tsx` runs the same cases on both bindings.
+
+`marginLeft` against `marginStart` is not decided here on React Native: it needs the direction, which the platform knows.
+
 ## Overriding a component
 
 A component's own styles are in the `components` layer. What you give it through `style` or an engine class in `className` is in the `overrides` layer, which comes later, so it wins over the component's styles whatever their specificity, nested rules such as `:hover` included. It only wins for what it sets:

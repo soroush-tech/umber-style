@@ -62,7 +62,9 @@ export function createSetup() {
     ({ tone }) => ({ opacity: (TONES.indexOf(tone) + 1) / 4 })
   )
   const sheet = StyleSheet.create({ root: { margin: 4 }, other: { margin: 8 } })
-  return { style, Fixed, Themed, Flex, Cell, sheet }
+  // Longhands of the styles, which the `style` prop of `createSpaced` covers or leaves alone.
+  const Spaced = styled(View)({ display: 'flex', paddingLeft: 8, marginLeft: 4, rowGap: 2 })
+  return { style, Fixed, Themed, Flex, Cell, Spaced, sheet }
 }
 type Setup = ReturnType<typeof createSetup>
 
@@ -84,6 +86,15 @@ export function createFortyEight(setup: Setup, kind: Kind): React.ReactNode[] {
         return h(Fixed, { key, style: sheet.root })
     }
   })
+}
+
+/**
+ * 48 elements of one component with longhands in its styles; with `hasConflicts` each has a `style` prop
+ * whose shorthands cover them (so each list is copied without them), else a `style` prop that covers nothing.
+ */
+export function createSpaced({ Spaced }: Setup, hasConflicts: boolean): React.ReactNode[] {
+  const style = hasConflicts ? { padding: 0, margin: 0, gap: 0 } : { opacity: 1, width: 4 }
+  return combinations.map((props) => h(Spaced, { key: createLayoutKey(props), style }))
 }
 
 /** The tree of 500 styled elements: 100 rows, each a `Flex` with four `Cell`s. */

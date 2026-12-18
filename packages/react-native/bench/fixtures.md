@@ -6,7 +6,9 @@ Makes the process run built code with `react-native` sent to `platform.ts` and `
 sent to `reanimated.ts` (for the animated entry, `animations.bench.ts`), then loads React,
 `react-dom/server` and the built binding (`dist/index.cjs`). It exports the small `theme`, `createSetup()`
 (a fresh style object and the components `Fixed`, `Themed`, `Flex`, `Cell` and a sheet over it),
-`createFortyEight(setup, kind)`, `createTree(setup)` and `prepare(children)`.
+`createFortyEight(setup, kind)`, `createSpaced(setup, hasConflicts)` (48 elements whose `style` prop covers
+longhands of the component or does not, for `dropCovered`; the bench for issue 211 is written and was not run
+here: it needs Docker), `createTree(setup)` and `prepare(children)`.
 
 ## Why it exists
 

@@ -37,7 +37,8 @@ describe('the parsers of @soroush.tech/styled-system on React Native', () => {
     const { View, calls } = createStandIn()
     const Box = styled(View)<SpaceProps>(space)
     render(<Box p={2} mx={3} m={-2} />)
-    expect(calls[0].style).toEqual([{ margin: -8, marginLeft: 16, marginRight: 16, padding: 8 }])
+    // `m` is written after `mx`, so it covers it, as on the web.
+    expect(calls[0].style).toEqual([{ padding: 8, margin: -8 }])
   })
 
   it('space: a responsive array is a media block in the range form, evaluated against the window', () => {

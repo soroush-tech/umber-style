@@ -35,6 +35,8 @@ import {
   type NativeSheetEntry,
   type NativeSheetStyles,
   type NativeStyleObject,
+  assignInOrder,
+  dropCovered,
   DEFAULT_LENGTH_KEYS,
   toNativeTheme,
   type NativeTheme,
@@ -187,7 +189,7 @@ function mergeNativeStyles(args: readonly unknown[], base: SheetSettings): Nativ
     if (typeof style !== 'object') {
       throw new TypeError(`css(): ${JSON.stringify(style)} is not a style: give style objects.`)
     }
-    Object.assign(merged, toNativeStyle(style as Record<string, unknown>, undefined, settings))
+    assignInOrder(merged, toNativeStyle(style as Record<string, unknown>, undefined, settings))
   }
   return merged
 }
@@ -317,7 +319,7 @@ export function bindHolder<T extends object>(
     withStyle: withStyle as NativeStyle<T>['withStyle'],
     apply: (...entries) => {
       rejectThemedEntries(entries, 'apply()')
-      return { style: entries.filter((entry) => !!entry) as NativeStyleObject[] }
+      return { style: dropCovered(entries.filter((entry) => !!entry)) as NativeStyleObject[] }
     },
     css: ((...args: unknown[]) => mergeNativeStyles(args, base)) as NativeStyle<T>['css'],
     ThemeProvider,
