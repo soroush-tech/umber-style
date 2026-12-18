@@ -14,6 +14,17 @@ the types built from it) are not declared here: they are declared in `packages/c
 and re-exported by name, so a program without `react-native` has them checked too. Types and declarations only; it
 is never loaded.
 
+State and scheme keys are literal here (#194). `state<N>(name: N)` returns `` `@state ${N}` `` and `whenScheme<S>(scheme: S)`
+returns `` `@scheme ${S}` ``, so a key is a real property of the object it computes, and the core's
+`SharedStyleObject` has an optional block for each of them, each checked as `SharedStateStyle` (no `web` or `native`
+part). `at` has three declarations, in this order: `SharedStateKey`, then `SharedSchemeKey` (both with a
+`SharedStateStyle` body), then `NestedKey` with a `WebNested` body. A body with a web-only key fails the first two,
+falls to the third, and its `Record<K, WebNested>` is rejected by the block at the top of a shared style; inside
+`web` the third result is valid, so web-only keys stay valid there. No index signature is used: it would make the
+string index of `[when(x)]` next to `[whenScheme(y)]` fail against the sibling keys, which the literal keys avoid
+(a string index is not checked against optional properties). `when()` keeps its open `ThemeKey`, so its block is
+not checked. The `at` and `state` of the web and React Native entries are the core's and are unchanged.
+
 The four marks are `typeof` the core's marks, so they carry its brand (the symbol index signature that the type of `defineTheme` reads), and `defineTheme` is `typeof` the core's, so the two cannot drift apart, without a new export. The theme of a shared style function is `SharedTheme<T>` (declared in the core, `packages/core/src/style/sharedTheme.ts`, and re-exported here), the theme as React Native holds it with the length tokens as numbers, because the shared code runs on React Native, where the binding converts them before a style function sees the theme (#11, changed by #195). `SharedStyled<T, K>`, `SharedStyleSheet<T, K>` and `SharedStyleBase<T, K>` take the length keys `K` (default the default keys; `createStyle` infers it from its `lengthKeys` option, #195, 2026-12-18), and `SharedStyled` and `StyleSheet.create` take the theme as `NoInfer<SharedTheme<T, K>>`, so the type arguments are inferred from the style and not from the theme. `useTheme`, `withTheme`, `ThemeContext`, `keyframes`, `globalStyles` and `Global` keep the raw `T`. On the web the value is still a string, so arithmetic on a token compiles and is `NaN` there; that is a documented caveat. In `SharedStyleSheet` the overload for a function of the theme comes before the one for an object: a function with no parameter is not context-sensitive, so its result is typed once, by the first overload that is tried, and an object sheet tried first left its keyword values widened to `string` (`flexDirection: 'row'` did not compile).
 
 ## useStyleValue in the shared types

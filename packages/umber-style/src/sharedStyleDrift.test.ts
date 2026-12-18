@@ -105,9 +105,10 @@ describe('the declared shared style types', () => {
   })
 
   it('take the native style of the React Native binding in the native part', () => {
-    expectTypeOf<
-      Exclude<SharedStyleObject['native'], false | null | undefined>
-    >().toEqualTypeOf<NativeStyleObject>()
+    // The native part is the platform's style with the state and scheme blocks added, so it is checked both ways.
+    type NativePart = Exclude<SharedStyleObject['native'], false | null | undefined>
+    expectTypeOf<NativePart>().toExtend<NativeStyleObject>()
+    expectTypeOf<NativeStyleObject>().toExtend<NativePart>()
   })
 
   it('leave out no form of the platform but the listed ones, and the lengths with isStrict', () => {

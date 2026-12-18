@@ -1,5 +1,7 @@
 import type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
-import type { StyleTypeOptions, WebProperties, WebStyleObject } from './webStyle'
+import type { SchemeName } from './scope'
+import type { StateName } from './state'
+import type { StyleTypeOptions, WebNested, WebProperties, WebStyleObject } from './webStyle'
 
 /**
  * What the `native` part of a shared style takes, and what `@umber-style/react-native` fills: it merges
@@ -326,16 +328,46 @@ export type SharedProperties = {
   [K in SharedKey]?: SharedValue<K> | SharedStyleValue
 }
 
+/** The key of a state block in a shared style, as `state()` of the hybrid entry gives it: `@state pressed`. */
+export type SharedStateKey = `@state ${StateName}`
+
+/** The key of a color scheme block in a shared style, as `whenScheme()` of the hybrid entry gives it: `@scheme dark`. */
+export type SharedSchemeKey = `@scheme ${SchemeName}`
+
+/** A block of a shared style: its body, or nothing. */
+type Block<S> = S | null | undefined | false
+
+type SharedStateBlocks = { [N in StateName as `@state ${N}`]?: Block<SharedStateStyle> }
+
+type SharedSchemeBlocks = { [S in SchemeName as `@scheme ${S}`]?: Block<SharedStateStyle> }
+
 /**
- * A style for web and mobile: the keys valid on both, plus two parts for one platform each. On the web
- * `web` is merged over the rest and `native` is dropped; on React Native it is the other way round.
+ * The body of a state or a color scheme block in a shared style (`at(state('pressed'), body)`,
+ * `[state('pressed')]: body`): the keys valid on both platforms and state blocks, with no `web` or
+ * `native` part.
  */
-export type SharedStyleObject = SharedProperties & {
-  /** Only on the web: nested selectors, at-rules, any CSS property. */
-  web?: WebStyleObject | null | false
-  /** Only on React Native: any key of the platform's styles. Any key at all until a binding fills `NativeStyleTypes`. */
-  native?: NativeStyle | null | false
+export type SharedStateStyle = SharedProperties & SharedStateBlocks
+
+/** What a state or a scheme block of the `native` part takes: the platform's style, a shared style or a web style. */
+type NativeBlock = NativeStyle | SharedStateStyle | WebNested
+
+type NativeBlocks = { [N in StateName as `@state ${N}`]?: NativeBlock } & {
+  [S in SchemeName as `@scheme ${S}`]?: NativeBlock
 }
+
+/**
+ * A style for web and mobile: the keys valid on both, the state and color scheme blocks (each a shared
+ * style of its own), plus two parts for one platform each. On the web `web` is merged over the rest and
+ * `native` is dropped; on React Native it is the other way round.
+ */
+export type SharedStyleObject = SharedProperties &
+  SharedStateBlocks &
+  SharedSchemeBlocks & {
+    /** Only on the web: nested selectors, at-rules, any CSS property. */
+    web?: WebStyleObject | null | false
+    /** Only on React Native: any key of the platform's styles. Any key at all until a binding fills `NativeStyleTypes`. */
+    native?: (NativeStyle & NativeBlocks) | null | false
+  }
 
 /** What a shared style function may return. */
 export type SharedStyleResult = SharedStyleObject | null | undefined | false

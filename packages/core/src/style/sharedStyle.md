@@ -3,8 +3,8 @@
 ## What it does
 
 Types only. It declares the style that web and mobile share: `SharedKey` (the keys both platforms have),
-`SharedProperties` (each key with the values valid on both), `SharedStyleObject` (those keys, a `web` part and a
-`native` part), `SharedStyleValue` and `SharedPercent` (what `useStyleValue` gives a style), and the types
+`SharedProperties` (each key with the values valid on both), `SharedStyleObject` (those keys, the state and scheme
+blocks, a `web` part and a `native` part), `SharedStateStyle` (the body of a block), `SharedStateKey` and `SharedSchemeKey`, `SharedStyleValue` and `SharedPercent` (what `useStyleValue` gives a style), and the types
 built from the style object: `SharedStyleResult`, `SharedStyleFunction`, `SharedStyleInput`,
 `SharedSheetStyles`, `SharedSheetInput` and `SharedObjectSheet`. It also declares `NativeStyleTypes`, the
 interface that a React Native binding fills with its own style. It has no run-time code.
@@ -30,6 +30,8 @@ flowchart TD
   table["SharedNativeValues: what React Native takes for each key, declared"] --> props
   live["SharedStyleValue: get() only"] --> props
   props --> obj["SharedStyleObject"]
+  props --> blocks["state and scheme blocks: SharedStateStyle"]
+  blocks --> obj
   webpart["web: WebStyleObject"] --> obj
   nt{"NativeStyleTypes has style?"}
   nt -->|"yes: a binding merged it"| nstyle["native: the platform's style"]
@@ -71,6 +73,17 @@ flowchart TD
   does not, and the only forms left out are the ones above.
 
 ## Decisions
+
+- State and scheme blocks (#194). `SharedStyleObject` has an optional property for each of `@state hovered | pressed |
+  focused | disabled` and `@scheme light | dark`, each a `SharedStateStyle` (`SharedProperties` plus state blocks, no
+  `web` or `native` part). The keys are literals (`SharedStateKey`, `SharedSchemeKey`): the hybrid `state()` and
+  `whenScheme()` return them, and the hybrid `at` has an overload for each, so a web-only key in a block at the top
+  is an error. The `native` part adds the same blocks, each taking the platform's style, a shared style or a web
+  style, so `native: { [whenScheme('light')]: { elevation: 2 } }` still compiles and state blocks inside `native`
+  stay unchecked. Rejected: an index signature on `StateKey` (TypeScript merges `[when(x)]` and `[whenScheme(y)]`
+  into one `string` index and checks it against `padding: number`, which broke code that compiled), and a
+  generic `at` (the extra keys of an inferred type are not checked). `when()` cannot follow: its keys are open
+  strings. A cost: `let k = state('pressed'); k = state('hovered')` no longer compiles in the hybrid entry.
 
 - Declared, not derived. Rejected: a new package (the same table, more packaging), a types-only subpath of
   `umber-style` (still derived from React Native's types), and detecting `any` (two type paths in one

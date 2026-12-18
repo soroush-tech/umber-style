@@ -27,7 +27,10 @@ import type {
   SharedObjectSheet,
   SharedPercent,
   SharedRem,
+  SharedSchemeKey,
   SharedSheetStyles,
+  SharedStateKey,
+  SharedStateStyle,
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleValue,
@@ -275,7 +278,7 @@ export interface SharedStyleBase<T, K extends PropertyKey = SharedLengthThemeKey
   /** A style key for "the nearest switch shows the theme named `name`" (a provider with `themes`), at the top of a style or inside `web` or `native`. On React Native it matches the name that the nearest provider shows. */
   when(name: string): ThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
-  whenScheme(scheme: SchemeName): SchemeKey
+  whenScheme<S extends SchemeName>(scheme: S): `@scheme ${S}`
   /** Registers an animation and returns its name, for `animationName` or `animation` in the `web` part. On React Native the name only: nothing runs it. */
   keyframes(steps: KeyframesInput<T>, options?: KeyframesOptions): string
   /** Makes global styles and returns their handle, for `Global`. */
@@ -317,8 +320,11 @@ export type {
   SharedPercent,
   SharedProperties,
   SharedRem,
+  SharedSchemeKey,
   SharedSheetInput,
   SharedSheetStyles,
+  SharedStateKey,
+  SharedStateStyle,
   SharedStyleFunction,
   SharedStyleInput,
   SharedStyleObject,
@@ -411,7 +417,20 @@ export declare const globalStyles: SharedStyleBase<Theme>['globalStyles']
 export declare const Global: SharedStyleBase<Theme>['Global']
 /** `color` at `opacity` (0 to 1): a CSS mix on the web, rgba() on React Native. */
 export declare const alpha: (color: string, opacity: number) => string
-/** `{ [key]: style }` typed so that it spreads into a web style, for a key that is computed: `web: { ...at(`@media (width >= ${bp})`, { gap: 16 }) }`. */
+/**
+ * `{ [key]: style }` typed so that it spreads into a style, for a key that is computed. With a state or a
+ * color scheme key the body is a shared style (no web-only key, no `web` or `native` part), so
+ * `...at(state('pressed'), { opacity: 0.7 })` is valid at the top of a style; any other key takes a web
+ * style, in `web`: `web: { ...at(`@media (width >= ${bp})`, { gap: 16 }) }`.
+ */
+export declare function at<K extends SharedStateKey>(
+  key: K,
+  style: SharedStateStyle | null | undefined | false
+): Record<K, SharedStateStyle | null | undefined | false>
+export declare function at<K extends SharedSchemeKey>(
+  key: K,
+  style: SharedStateStyle | null | undefined | false
+): Record<K, SharedStateStyle | null | undefined | false>
 export declare function at<K extends NestedKey>(key: K, style: WebNested): Record<K, WebNested>
 /**
  * The key of a style for "while the element is in the state `name`", for `at`:
@@ -419,7 +438,7 @@ export declare function at<K extends NestedKey>(key: K, style: WebNested): Recor
  * (`&:hover`, `&:active`, `&:focus-visible`, `&:disabled, &[aria-disabled="true"]`); on React Native the
  * binding follows the state of the component.
  */
-export declare function state(name: StateName): StateKey
+export declare function state<N extends StateName>(name: N): `@state ${N}`
 export type { NonceSource } from '@umber-style/react'
 /**
  * Registers where the nonce of a request comes from, for the style elements of the server-components build of
