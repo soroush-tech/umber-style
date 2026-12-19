@@ -21,6 +21,8 @@ for (const scenario of PROVIDER_SCENARIOS) {
     await scenario.run(page, {
       browser,
       fixture: { ...fixture, port: fixture.devPort as number },
+      isDevelopment: true,
+      readProblems: () => [...messages.readProblems(), ...watcher.problems],
       markProblems: () => {
         const marks = [messages.all.length, watcher.problems.length]
         return () => {
