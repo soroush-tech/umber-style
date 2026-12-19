@@ -154,3 +154,9 @@ and each nested set, writing a block only with the variables it declares. A rewr
 entry (last first) and writes them again, so the places of the rules after them are moved down. A set of
 another id replaces the root set; `insertThemeSet(id, blocks)` registers the set of a nested provider and
 keeps it for good, like a theme class. The same id again does nothing in both.
+
+## Live values
+
+`compileGlobal` and `writeKeyframes` give the text of their rules to `rootLiveRules` (`../theme/liveClass.ts`):
+a global rule or a keyframes step is read by any element, so a live value in it keeps its rule on `:root` in step
+(`../theme/liveValue.md`).

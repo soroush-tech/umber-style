@@ -4,12 +4,19 @@ import { expect, test } from '../helpers/test'
 
 // The live motion of @umber-style/motion on the Vike fixture (`/motion-live`), prerendered: a pointer
 // that scrubs an animation, a spring retargeted in flight, `scrollTo`, `attrEffect` and a colour from
-// `mapValue`. Every value is a CSS variable, so no element ever has a `style` attribute.
+// `mapValue`. Every value is a CSS variable: the markup never has a `style` attribute, and the one thing
+// written on an element from script, through the CSSOM, is the variable of a value that the element reads.
 
 const ROUTE = '/motion-live'
 
+/** The elements whose style attribute holds more than the variable of a live value, which the engine sets from script. */
 const styleAttributes = (page: Page) =>
-  page.evaluate(() => document.querySelectorAll('[style]').length)
+  page.evaluate(
+    () =>
+      [...document.querySelectorAll<HTMLElement>('[style]')].filter((element) =>
+        [...element.style].some((name) => !name.startsWith('--'))
+      ).length
+  )
 
 /** The horizontal translation, in pixels, that the browser computes for the element. */
 const translateOf = (page: Page, testId: string) =>
@@ -37,7 +44,7 @@ async function openPlain(browser: Browser, port: number) {
   return { page, close: () => context.close() }
 }
 
-test('motion-live: the first HTML has no style attribute and the page has none after hydration', async ({
+test('motion-live: the first HTML has no style attribute and the page has none but a variable after hydration', async ({
   page,
   request,
 }) => {

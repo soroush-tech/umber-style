@@ -14,5 +14,7 @@ describe('useStyleValue in the client build, rendered on a server', () => {
     const html = renderToString(<Slider />)
     expect(html).toMatch(/\{left:var\(--ss-value-\w+, 25%\);\}/)
     expect(html).not.toMatch(/--ss-value-\w+:/)
+    // No style attribute either: the variable is written on the element in the browser, after mount.
+    expect(html).not.toContain(' style=')
   })
 })

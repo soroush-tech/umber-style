@@ -127,10 +127,13 @@ the fix turns out to move something that was being relied on.
   `@soroush.tech/styled-system` may be named. A dependency name in a `package.json` is one exception.
   Before naming a third-party library anywhere else, for example to compare with it, ask the owner
   first, and name it only where the owner says.
-- **No inline styles:** the engine never renders a `style` attribute on the web, and nothing in this
-  repository puts one on a plain element (`<div style="...">`, `<div style={{...}}>`). The `style`
-  prop of a styled component is the engine's own API: it takes sheet entries and objects and merges
-  them into a class.
+- **No inline styles:** the engine never renders a `style` attribute on the web, except the CSS variable
+  of a live value (`useStyleValue`, motion's `styleValue`) on the elements that read it, which it sets from
+  script after mount through the CSSOM (2026-12-19, #230: about 0.005 ms a write against 6.6 ms for a rule
+  on `:root` on a page of 12,000 elements). Nothing in this repository puts a style attribute on a plain
+  element (`<div style="...">`, `<div style={{...}}>`): hand-written code, demos, docs and fixtures still
+  never use one. The `style` prop of a styled component is the engine's own API: it takes sheet entries and
+  objects and merges them into a class.
 - **SSR-safe:** never touch browser-only APIs at module top level - guard with
   `typeof window !== 'undefined'` or move the access into an effect. The server build of the React
   binding runs no hook and holds no context; the hooks and components it exports (`useMediaQuery`,

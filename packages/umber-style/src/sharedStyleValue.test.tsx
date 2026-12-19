@@ -35,7 +35,7 @@ function createSource(useValue: SharedUseStyleValue, Thumb: ElementType) {
 }
 
 describe('one source with useStyleValue on the web', () => {
-  it('writes the class once, reads the variable, and changes the declared value with no render and no new rule', () => {
+  it('writes the class once, reads the variable, and writes the value on the element with no render and no new rule', () => {
     const sheet = createMemorySheet()
     const cache = createCache({ prefix: 'w', sheet, hasLayers: false })
     const web = createWebStyle(theme, { prefix: 'w', cache })
@@ -61,7 +61,10 @@ describe('one source with useStyleValue on the web', () => {
     expect(seen.renders).toBe(1)
     expect([...sheet.rules]).toEqual(rules)
     expect(container.firstElementChild?.className).toBe(className)
-    expect(declaredValue('w-values')).toBe('35%')
+    // The styled element reads the value, so it is written on the element; the rule on :root keeps its first value.
+    const element = container.firstElementChild as HTMLElement
+    expect(element.style.getPropertyValue(readVariable(seen.value))).toBe('35%')
+    expect(declaredValue('w-values')).toBe('10%')
   })
 })
 

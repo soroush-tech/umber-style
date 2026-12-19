@@ -87,7 +87,7 @@ const NUMBER = { syntax: '<number>', initialValue: '1' }
 
 const variants: Variant[] = [
   {
-    name: 'engine live value: useStyleValue, :root rule, unregistered',
+    name: 'engine live value: useStyleValue read by a styled element (written on the element)',
     set: (bar) => {
       const style = createStyle({}, { prefix: 'p' })
       const Bar = style.styled('div', { name: 'Bar' })({ width: 100, height: 8 })
@@ -96,6 +96,24 @@ const variants: Variant[] = [
         const [opacity, setOpacity] = style.useStyleValue(1)
         set = setOpacity as (value: number) => void
         return <Bar data-probe style={{ opacity }} />
+      }
+      const host = document.createElement('div')
+      bar.replaceWith(host)
+      flushSync(() => createRoot(host).render(<Thumb />))
+      return (index) => set(number(index))
+    },
+  },
+  {
+    name: 'engine live value: useStyleValue read by css() on a plain element (:root rule)',
+    set: (bar) => {
+      const style = createStyle({}, { prefix: 'q' })
+      let set: (value: number) => void = () => undefined
+      function Thumb() {
+        const [opacity, setOpacity] = style.useStyleValue(1)
+        set = setOpacity as (value: number) => void
+        return (
+          <div data-probe className={style.css({ width: 100, height: 8, opacity }).className} />
+        )
       }
       const host = document.createElement('div')
       bar.replaceWith(host)

@@ -10,9 +10,18 @@ export {
   type LivePercent,
   type LiveRule,
   type LiveValue,
+  readAsAttached,
   readLiveReference,
   writeLiveValue,
 } from './liveValue'
+export {
+  attachLiveNames,
+  readLiveNames,
+  rootLiveNames,
+  rootLiveRules,
+  rootLiveStyle,
+} from './liveClass'
+export { type LiveElement } from './liveRules'
 export { isPlainObject } from './isPlainObject'
 export * from './mergeDeep'
 export { type RegisteredSyntax } from './registered'

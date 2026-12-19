@@ -16,7 +16,7 @@ const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'f
 
 ## The rule: values, never a `style` attribute
 
-The builders return style objects (`animation()`, `transition()`, `on()`, `viewTimeline()`) or strings (an easing, a timeline). Spread them into a style, as you would any other object. What the engine writes from them is rules, CSS variables and `data-*` attributes: no `style` attribute, on any platform (see [No inline styles](no-inline-styles.md)). A number for a duration or a delay is milliseconds; a string is written as given, so a token (`var(--x)`) or `'0.4s'` works.
+The builders return style objects (`animation()`, `transition()`, `on()`, `viewTimeline()`) or strings (an easing, a timeline). Spread them into a style, as you would any other object. What the engine writes from them is rules, CSS variables and `data-*` attributes: no `style` attribute in markup, on any platform (see [No inline styles](no-inline-styles.md)). A number for a duration or a delay is milliseconds; a string is written as given, so a token (`var(--x)`) or `'0.4s'` works.
 
 ## Easing values
 
@@ -258,7 +258,7 @@ frame.render(() => {
 cancelFrame(tick)
 ```
 
-`styleValue(initial, { unit, cache })` is the same value as `useStyleValue`, for plain JavaScript: a number that a style reads through a CSS variable and that you change in place. It goes into a style as it is (`{ left: x }`, or inside a template string), the class never changes, and `x.set(120)` changes one declaration in a rule. It writes no `style` attribute. The cache is `options.cache`, else the one of the engine's prefix (`css`) in the document; a browser with neither gets a `TypeError` that says to pass one, and a server declares nothing, so the reference shows the first number.
+`styleValue(initial, { unit, cache })` is the same value as `useStyleValue`, for plain JavaScript: a number that a style reads through a CSS variable and that you change in place. It goes into a style as it is (`{ left: x }`, or inside a template string), the class never changes, and `x.set(120)` writes the variable on the elements that read it: on each styled element of a binding whose class reads the value, through the CSSOM (`element.style.setProperty`, about 0.005 ms a write), and in its rule on `:root` only when something the engine cannot see reads it (a `css()` class on a plain element, `apply()`, a global style). It never renders a `style` attribute in markup; see [No inline styles](no-inline-styles.md). The cache is `options.cache`, else the one of the engine's prefix (`css`) in the document; a browser with neither gets a `TypeError` that says to pass one, and a server declares nothing, so the reference shows the first number.
 
 ```ts
 const x = styleValue(0, { unit: 'px', cache })
@@ -774,6 +774,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 
 <!-- readme:motion-limits start -->
 
+- A value that a plain element, `apply()`, a global style or keyframes read keeps its rule on `:root` in step on each `set`, which is the slower write (6.6 ms on a page of 12,000 elements, against 0.005 ms when only styled components read it): see [Writing styles](writing-styles.md#on-the-web).
 - The fallback of `on('enter')` restarts the animation each time the element enters again (with `repeat`), where the native trigger plays it backwards when the element leaves. A transition on the same element is left alone. Nested under a selector (`&:hover`), the fallback's rule names that selector too, so the observer finds the element only while it matches: use `enter` on the element's own rule.
 - The fallback finds its elements in the page's stylesheets, and a stylesheet of another origin cannot be read: an `enter` rule served from another origin's stylesheet is not found, and its element stays at its start in a browser without `timeline-trigger`.
 - On React Native, `on('enter')` plays again at each entry with `repeat` but does not play backwards when the element leaves; it needs `useInView` on the element, and it is told wrong where an element moves with no layout (a transform, a scroll view inside another). Timelines in a style, ranges in a style and named timelines are web only: `useTimelineProgress` gives a `scroll()` or `view()` timeline as a value, without the axis or inset of its text, the source of `scroll()`, or the difference between the crossing ranges and `entry` and `exit`. `useSpringValue` has no `restDelta` or `restSpeed`, and follows the library's spring, not `stepSpring`. None of this has run on a device.
