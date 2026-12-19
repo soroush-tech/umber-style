@@ -1,4 +1,5 @@
 // The type tests of the converted theme: `pnpm typecheck` compiles this file.
+import type { SharedLengthNumber } from '@umber-style/core'
 import { expectTypeOf } from 'vitest'
 import { readMediaQuery } from '../window'
 import { DEFAULT_LENGTH_KEYS, toNativeTheme, type NativeTheme } from './nativeTheme'
@@ -123,8 +124,11 @@ describe('the type of a converted theme', () => {
     expectTypeOf<Native['fontSizes']>().toEqualTypeOf<number[]>()
     expectTypeOf<Native['borderWidths']['scale']>().toEqualTypeOf<(value: number) => number>()
     expectTypeOf<Native['palette']>().toEqualTypeOf<{ primary: string }>()
-    expectTypeOf<Native['lineHeights']>().toEqualTypeOf<{ readonly tight: number }>()
-    expectTypeOf<Native['letterSpacings']>().toEqualTypeOf<{ readonly tight: number }>()
+    // Outside the length keys a value with a unit is a number marked as a length (#215).
+    expectTypeOf<Native['lineHeights']>().toEqualTypeOf<{ readonly tight: SharedLengthNumber }>()
+    expectTypeOf<Native['letterSpacings']>().toEqualTypeOf<{
+      readonly tight: SharedLengthNumber
+    }>()
     expectTypeOf(convert(theme).space).toEqualTypeOf<readonly [number, number, number, number]>()
   })
 

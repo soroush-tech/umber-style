@@ -27,6 +27,8 @@ flowchart TD
   web["WebProperties[K] (loose or strict)"] --> props
   len{"length key and isStrict?"} -->|"yes: number, percentage, rem, auto, null"| props
   fw["fontWeight: plus number"] --> props
+  lh{"lineHeight and isStrict?"} -->|"yes: px(), rem(), a px or rem theme value"| props
+  lh -->|"no: a number besides"| props
   table["SharedNativeValues: what React Native takes for each key, declared"] --> props
   live["SharedStyleValue: get() only"] --> props
   props --> obj["SharedStyleObject"]
@@ -104,6 +106,18 @@ flowchart TD
   Rejected: narrowing in loose mode too (it would break code that compiled).
 - `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
   the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).
+- `lineHeight` takes a unit (#215). A bare number means two things: a factor of the font size on the web,
+  points on React Native, and one source cannot say which. So a shared `lineHeight` is `SharedPx | SharedRem
+  | SharedLengthNumber` with `isStrict` (a bare number is an error; `web: { lineHeight: 1.5 }` stays the way to
+  write a factor), and `number | SharedPx | SharedRem` without it (code that compiled still compiles).
+  `SharedLengthNumber` is the number that a style function reads from a theme value written with `px()` or
+  `rem()` (`SharedTheme` marks it, see `sharedTheme.md`): without a mark `theme.lineHeights.body` would be a
+  `number`, and the type could not tell it from `20`. The mark does not cost anything where a number is taken: the
+  type is `number & { mark }`. Rejected: a development warning for a bare number in loose mode. The hybrid entry
+  is the code of `@umber-style/react` on the web and of `@umber-style/react-native` on a phone, and
+  `lineHeight: 20` is a legal factor or points value in each, so a run-time check cannot see the shared
+  source; a `@deprecated` tag marks a declaration (the key), not a value of its type, so it cannot mark the
+  number alone.
 - `SharedUseStyleValue`, `SharedEntry`, `SharedStyleProp` and the types of components stay in
   `umber-style`: they name a sheet entry and a component, which are not style-level.
 

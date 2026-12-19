@@ -125,6 +125,7 @@ export {
   type SharedLengthKey,
   type SharedObjectSheet,
   type SharedPercent,
+  type SharedLengthNumber,
   type SharedMs,
   type SharedPx,
   type SharedRem,

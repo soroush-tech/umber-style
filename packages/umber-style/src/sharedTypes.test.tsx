@@ -2,6 +2,7 @@
 // `react-native` export condition (tsconfig.json and tsconfig.native.json), and both must pass.
 import { render } from '@testing-library/react'
 import type {
+  SharedLengthNumber,
   SharedMs,
   SharedPx,
   SharedStyleValue,
@@ -226,6 +227,25 @@ describe('what a style written for web and mobile accepts', () => {
       styled(Host)({ borderRadius: 'auto' }),
     ]
     expectTypeOf(rejected).items.toBeFunction()
+  })
+
+  it('takes a lineHeight from px() or in rem, a bare number only inside web, as a factor', () => {
+    const own = createStyle({ lineHeights: { body: px(20) } })
+    const accepted = [
+      styled(Host)({ lineHeight: px(20) }),
+      styled(Host)({ lineHeight: rem(1.25) }),
+      styled(Host)({ lineHeight: '1.25rem' }),
+      own.styled(Host)(({ theme }) => ({ lineHeight: theme.lineHeights.body })),
+      styled(Host)({ web: { lineHeight: 1.5 } }),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf<SharedStyleObject['lineHeight']>().toEqualTypeOf<
+      SharedPx | `${number}rem` | SharedLengthNumber | SharedStyleValue | undefined
+    >()
+    // @ts-expect-error a number is a factor on the web and points on React Native: write px(20) or rem(1.25)
+    styled(Host)({ lineHeight: 20 })
+    // @ts-expect-error a text with a unit that px() did not write
+    styled(Host)({ lineHeight: '20px' })
   })
 
   it('takes a number weight in fontWeight, as a theme types its weights', () => {

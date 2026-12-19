@@ -19,6 +19,7 @@
     "../vue/src/**/*.test.tsx",
     "src/platformParts.test.tsx",
     "src/sharedSource.test.tsx",
+    "src/sharedLineHeight.test.tsx",
     "src/sharedProviders.test.tsx",
     // Compares shared.ts with the client builds; the server build has no ThemeScope.
     "src/sharedNames.test.ts",

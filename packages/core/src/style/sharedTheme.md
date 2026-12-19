@@ -20,7 +20,7 @@ the theme a shared function gets is therefore the native one. `@umber-style/reac
 
 ```mermaid
 flowchart TD
-  t["T, K"] --> unit["SharedUnitValue: a SharedPx, SharedMs, `${number}px` or `${number}rem` is a number, at any depth"]
+  t["T, K"] --> unit["SharedUnitValue: a SharedMs is a number; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber, at any depth"]
   unit --> key{"key is in K?"}
   key -->|"no"| same["the value as the unit pass leaves it"]
   key -->|"yes"| shape{"scale: array, function or object?"}
@@ -41,6 +41,10 @@ flowchart TD
   wherever it is, in an array or object at any depth, with no key list. `SharedUnitValue<V>` is that pass. A
   literal `'<number>ms'` is not mapped: React Native does not convert it (only `ms()` does). `K` still works
   on top of it, and goes away with `lengthKeys` in 0.19.
+- A px or rem value outside the length keys is a `SharedLengthNumber` (#215), `number & { mark }`: a number
+  wherever a number is taken, and what a strict shared `lineHeight` accepts from a theme (`lineHeights: { body:
+  px(20) }`), where a plain `number` is an error. Under `K` a step is a plain `number` as before, and a
+  duration from `ms()` is one too. So `SharedTheme<T>` equals `NativeTheme<T>` but for this mark.
 - Mapping is by key (#195, 2026-12-18): a design system's theme is not literal (an interface with steps typed
   `string`), and its length steps are numbers under `K` all the same, as the binding converts them.
 - A literal that is no length (`'auto'`, `'50%'`) stays, so the type stays honest where the binding leaves it.

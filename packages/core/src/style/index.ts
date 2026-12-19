@@ -29,6 +29,7 @@ export type {
   NativeStyleTypes,
   SharedObjectSheet,
   SharedPercent,
+  SharedLengthNumber,
   SharedMs,
   SharedPx,
   SharedRem,

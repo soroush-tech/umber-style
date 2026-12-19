@@ -42,6 +42,13 @@ declare const unitBrand: unique symbol
  */
 export type SharedPx = `${number}px` & { readonly [unitBrand]: 'px' }
 
+/**
+ * A length in `px` or `rem` as a shared style function reads it from the theme: the number of points that
+ * `px()` and `rem()` give on React Native, marked so that `lineHeight` can tell it from a bare number. It
+ * is assignable to `number` wherever a number is taken (#215).
+ */
+export type SharedLengthNumber = number & { readonly [unitBrand]: 'length' }
+
 /** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
 export type SharedMs = `${number}ms` & { readonly [unitBrand]: 'ms' }
 
@@ -322,14 +329,25 @@ type StrictLength<K extends SharedKey> =
   | (K extends SharedAutoLengthKey ? 'auto' : never)
   | Extract<SharedNativeValues[K], null>
 
-/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, else what both take. */
+/**
+ * The shared `lineHeight`: a length from `px()` or in `rem`, which both platforms read the same. A bare
+ * number is a factor on the web and points on React Native, so it is an error with `isStrict`; without it
+ * the number stays, as the platform types it (#215).
+ */
+type SharedLineHeight = StyleTypeOptions extends { isStrict: true }
+  ? SharedPx | SharedRem | SharedLengthNumber
+  : BothValue<'lineHeight'> | SharedPx | SharedRem
+
+/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, a unit written for `lineHeight`, else what both take. */
 type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLengthKey
   ? StyleTypeOptions extends { isStrict: true }
     ? StrictLength<K>
     : BothValue<K>
   : K extends 'fontWeight'
     ? BothValue<K> | number
-    : BothValue<K>
+    : K extends 'lineHeight'
+      ? SharedLineHeight
+      : BothValue<K>
 
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the

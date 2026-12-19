@@ -62,6 +62,7 @@ with `space: ['8px']` gives `native.space` equal to `[8]`, and a `space` array t
   (`up`) is kept (`copyWith` copies the descriptors), and a media query written from them (`(min-width: 640)`)
   reads the number as pixels, which a test checks with `readMediaQuery`. Nothing in this binding reads
   `theme.breakpoints` itself.
+- A value written with a unit outside the length keys is typed `SharedLengthNumber` (#215), a number marked as a length: it is a number wherever one is taken, and the mark lets a strict shared `lineHeight` tell it from a bare number.
 - The types are the core's, under the names of this binding: the hybrid entry gives the `theme` of its style functions the same type, and a type test compares the two. The type `NativeLength` (`SharedLength`) maps by key like the run time: every step of a scale under the default keys that is a `` `${number}px` ``,
   `` `${number}rem` `` or `` `${number}` `` literal, or a plain `string`, becomes `number`; a literal such as `'auto'` and an object step stay.
   `NativeTheme<T>` has the default keys; the hybrid `createStyle` takes the keys of its `lengthKeys` as `SharedTheme<T, K>`, and this binding's `createStyle` does not (reported, #195).

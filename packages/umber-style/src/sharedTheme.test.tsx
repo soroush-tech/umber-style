@@ -1,7 +1,7 @@
 // The type tests of the theme that a style function of `umber-style/react-hybrid` gets, `SharedTheme<T>`.
 // `pnpm typecheck` compiles this file in the default program, the strict one and the native one, and all
 // must pass.
-import type { SharedTheme } from '@umber-style/core'
+import type { SharedLengthNumber, SharedTheme } from '@umber-style/core'
 import type { NativeTheme } from '@umber-style/react-native'
 import { expectTypeOf } from 'vitest'
 import {
@@ -67,13 +67,19 @@ describe('the theme of a style function written for web and mobile', () => {
     }
     type Mapped = SharedTheme<typeof written>
     expectTypeOf<Mapped['space']>().toEqualTypeOf<[number, number, number]>()
-    expectTypeOf<Mapped['letterSpacings']>().toEqualTypeOf<{ tight: number; wide: number }>()
+    expectTypeOf<Mapped['letterSpacings']>().toEqualTypeOf<{
+      tight: SharedLengthNumber
+      wide: SharedLengthNumber
+    }>()
     expectTypeOf<Mapped['motion']>().toEqualTypeOf<{
       duration: { fast: number }
       list: [number, number]
     }>()
-    expectTypeOf<Mapped['icon']['sizes']>().toEqualTypeOf<number[]>()
-    expectTypeOf<Mapped['title']>().toEqualTypeOf<number>()
+    // A px() or rem() value is a number marked as a length (#215): it is a number wherever one is taken, and
+    // it is what a strict lineHeight accepts besides a bare number.
+    expectTypeOf<Mapped['icon']['sizes']>().toEqualTypeOf<SharedLengthNumber[]>()
+    expectTypeOf<Mapped['title']>().toEqualTypeOf<SharedLengthNumber>()
+    expectTypeOf<Mapped['title']>().toExtend<number>()
     expectTypeOf<Mapped['palette']>().toEqualTypeOf<{ text: string }>()
     expectTypeOf<Mapped['scale']>().toEqualTypeOf<(value: number) => number>()
     // A key list still maps by key, and a px value under it is a number once.
