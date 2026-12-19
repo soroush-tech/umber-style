@@ -412,7 +412,7 @@ jobs:
           exit 1
 
       - name: Save cache - Playwright binaries
-        if: always() && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.playwright-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/ms-playwright
@@ -481,7 +481,7 @@ jobs:
           exit 1
 
       - name: Save cache - Playwright binaries
-        if: always() && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.playwright-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/ms-playwright
@@ -552,7 +552,7 @@ jobs:
           exit 1
 
       - name: Save cache - Playwright binaries
-        if: always() && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.playwright-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/ms-playwright
@@ -634,7 +634,7 @@ jobs:
 
   ci-ok:
     name: ci-ok
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [prepare, lint, packages, build, browser, e2e, e2e-dev, bench]
     runs-on: ubuntu-latest
     permissions: {}

@@ -91,8 +91,10 @@ Pin every `uses:` by the action's origin, as the files do:
 - **Checkouts use `persist-credentials: false`**. A dispatch input or an action input reaches a
   `run:` script through `env:`, never spliced into it (`cd-packages.yml`, the setup action).
 - **`ci-ok`** is the one required check (the matrix jobs' names carry their row, so none of them is
-  required by name): `if: always()`, it fails when a needed job failed or was
-  cancelled. **Add every new job to its `needs`.**
+  required by name): `if: ${{ !cancelled() }}`, it fails when a needed job failed or was
+  cancelled (a job that timed out), and is skipped only when a newer commit cancelled the whole run.
+  A step that must run after a failure uses `!cancelled()` too, never `always()`, which runs on a
+  cancelled run as well. **Add every new job to its `needs`.**
 - Every job sets `timeout-minutes` and its `permissions`; matrices use `fail-fast: false`. CI
   cancels a superseded run; CD never does (`cancel-in-progress: false`).
 
