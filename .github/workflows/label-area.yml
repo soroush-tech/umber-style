@@ -26,6 +26,7 @@ jobs:
             eslint-config
             is-prop-valid
             motion
+            next
             react
             react-native
             rtl

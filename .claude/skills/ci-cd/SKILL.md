@@ -54,7 +54,7 @@ Pin every `uses:` by the action's origin, as the files do:
   `--no-frozen-lockfile`, and checks the installed copies; an empty `react` installs the lockfile's React, as
   `lint`, `build` and `bench` do.
 - **The Next.js axis**: `NEXT_MINORS` in the `env` of `prepare` lists the Next.js 16 minors that the `e2e` and
-  `e2e-dev` rows of `next-app` run on: the lowest of the peer range of `@umber-style/react/next` first, the
+  `e2e-dev` rows of `next-app` run on: the lowest of the peer range of `@umber-style/next` first, the
   newest last (`16.3`, `16.4`). A `pull_request` runs the newest only, a `push` to `main` both (the `next` step's
   `minors` output). Only the fixtures in `nextFixtures` of the discovery script (`next-app`) get the axis, one row
   for each minor (`, next 16.4, runs the React of Next.js`); any other App Router fixture (`next-ppr`) runs once.

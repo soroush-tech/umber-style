@@ -45,7 +45,7 @@ The pin is a root `pnpm.overrides` for `react` and `react-dom`, in the checkout 
 
 ### On the Next.js 16 minors
 
-`@umber-style/react/next` declares `next` `^16.3.0`, and CI runs the App Router fixture (`next-app`, both tiers) on the lowest minor of that range and on the newest: a pull request runs 16.5, a push to `main` runs 16.3, 16.4 and 16.5, one row each, named with it (`e2e (next-app, next 16.5, runs the React of Next.js)`). The list is `NEXT_MINORS` in `.github/workflows/ci.yml`. Each row pins the newest patch of its minor across the workspace before its install, and checks the installed copies after it, as the React rows do:
+`@umber-style/next` declares `next` `^16.3.0`, and CI runs the App Router fixture (`next-app`, both tiers) on the lowest minor of that range and on the newest: a pull request runs 16.5, a push to `main` runs 16.3, 16.4 and 16.5, one row each, named with it (`e2e (next-app, next 16.5, runs the React of Next.js)`). The list is `NEXT_MINORS` in `.github/workflows/ci.yml`. Each row pins the newest patch of its minor across the workspace before its install, and checks the installed copies after it, as the React rows do:
 
 ```sh
 node scripts/use-next.mjs 16.3      # or an exact version: 16.3.8

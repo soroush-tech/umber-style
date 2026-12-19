@@ -302,3 +302,54 @@ describe('the server build under a nonce source, rendered by the client build of
     expect(after.at(-1)?.text).toContain('padding-left:32px')
   })
 })
+
+describe('NonceStyles under a registry', () => {
+  it('registers its texts with the request in the server render and renders nothing', async () => {
+    const { NonceStyles } = await load()
+    const { createRegistryStore, getRegistryContext, markRegistryRendered } =
+      await import('./styleRegistry')
+    markRegistryRendered()
+    const store = createRegistryStore()
+    const Registry = getRegistryContext().Provider
+    vi.stubGlobal('document', undefined)
+    let html: string
+    try {
+      html = renderToString(
+        <Registry value={store}>
+          <NonceStyles prefix={PREFIX} texts={[a]} nonce="n1" />
+        </Registry>
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(html).toBe('')
+    expect(store.pending).toEqual([{ prefix: PREFIX, href: a.href, text: a.text, nonce: 'n1' }])
+  })
+
+  it('takes an element the registry wrote as the one that holds a text, and writes none of its own', async () => {
+    const { NonceStyles } = await load()
+    const written = document.createElement('style')
+    written.setAttribute('data-umber-registry', '')
+    written.setAttribute('data-umber', `${PREFIX} nst-a`)
+    written.textContent = a.text
+    document.body.prepend(written)
+    mount(<NonceStyles prefix={PREFIX} texts={[a]} nonce="n1" />)
+    expect(readHead()).toEqual([])
+    expect(document.querySelectorAll('style[data-umber-registry]')).toHaveLength(1)
+  })
+
+  it('writes its own element when the policy refused the one the registry wrote', async () => {
+    const { NonceStyles } = await load()
+    const written = document.createElement('style')
+    written.setAttribute('data-umber-registry', '')
+    written.setAttribute('data-umber', `${PREFIX} nst-a`)
+    written.textContent = a.text
+    document.body.prepend(written)
+    Object.defineProperty(written, 'sheet', { value: null })
+    addHeadStyle({ nonce: 'applied' }, 'p{}')
+    mount(<NonceStyles prefix={PREFIX} texts={[a]} nonce="n1" />)
+    const own = document.querySelector<HTMLStyleElement>('style[data-precedence]')
+    expect(own?.dataset.href).toBe('nst-a')
+    expect(written.nextElementSibling).toBe(own)
+  })
+})

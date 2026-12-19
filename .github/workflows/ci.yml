@@ -27,7 +27,7 @@ jobs:
       # runs the oldest and the newest only; a push to main runs every minor.
       REACT_MINORS: '["19.0", "19.1", "19.2", "19.3"]'
       # The Next.js axis: the Next.js 16 minors that the e2e and e2e-dev rows of the App Router fixture
-      # (next-app) run on, the lowest of the peer range of @umber-style/react/next first and the newest
+      # (next-app) run on, the lowest of the peer range of @umber-style/next first and the newest
       # last. Each row pins the newest patch of its minor when it runs (scripts/use-next.mjs through the
       # setup action). A pull request runs the newest only; a push to main runs both. When Next.js
       # releases a new minor, replace the last; when the range is raised, replace the first.

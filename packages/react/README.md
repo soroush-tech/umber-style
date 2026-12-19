@@ -18,11 +18,9 @@ Most of what you use is on other pages of the documentation: writing styles, she
 pnpm add @umber-style/react react
 ```
 
-Optional peer dependencies, installed for the platforms you use: `next`.
-
 <!-- gen:readme end -->
 
-On the Next.js App Router, add `StyleRegistry` of `@umber-style/react/next` once, in the root layout.
+On the Next.js App Router, add `StyleRegistry` of [`@umber-style/next`](https://github.com/soroush-tech/umber-style/blob/main/docs/nextjs.md) once, in the root layout.
 
 ## Web
 

@@ -38,6 +38,7 @@ on:
           - css
           - is-prop-valid
           - motion
+          - next
           - react
           - react-native
           - rtl

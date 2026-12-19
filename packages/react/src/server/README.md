@@ -1,6 +1,6 @@
 # server/
 
-What a request sends and what the page keeps of it: the slot that holds the state of one request, the elements and the texts that carry what a cache wrote, the sender that writes the style texts of a component, the client component that holds those texts under a nonce, and the registry that the Next.js entry reads. Imports no other folder.
+What a request sends and what the page keeps of it: the slot that holds the state of one request, the elements and the texts that carry what a cache wrote, the sender that writes the style texts of a component, the client component that holds those texts under a nonce, and the registry that `@umber-style/next` reads. Imports no other folder.
 
 `index.ts` re-exports, for the files of the client build, the browser parts: `NonceStyles`, the style elements and the registry. `index.server.ts` re-exports, for the files of the server build, the slot, the sender and the style elements; it names no file that calls a hook or makes a context. A file of the server build never imports `index.ts`: `NonceStyles.tsx` and the registry make a context, and a server that loads the server build with no bundler would load them. Each file has its sidecar `.md` and its tests beside it.
 

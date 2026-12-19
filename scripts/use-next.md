@@ -16,7 +16,7 @@ Exit code 0 on success; 1 with an `::error::` line otherwise.
 
 ## Why it exists
 
-`@umber-style/react/next` declares `next` as an optional peer over a range of Next.js 16 releases, and the
+`@umber-style/next` declares `next` as a peer over a range of Next.js 16 releases, and the
 range is what CI runs: the App Router fixture on the lowest minor of the range and on the newest
 (`docs/testing.md`). `.github/actions/setup` runs this script when a job gives a `next` input (the Next.js
 axis of `.github/workflows/ci.yml`): the pin, the install, then the check. A machine runs the same three

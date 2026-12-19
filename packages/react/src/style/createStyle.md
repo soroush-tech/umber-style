@@ -87,7 +87,7 @@ flowchart TD
   on `ServerStyleOptions` in `../types.ts`).
 - `Global` chooses between style elements and the marker of its sets: elements outside a cache provider,
   the marker (with the prefix of that cache) otherwise.
-- Under a `StyleRegistry` (`@umber-style/react/next`), outside a cache provider, a server render sends no
+- Under a `StyleRegistry` (`@umber-style/next`), outside a cache provider, a server render sends no
   style element: `styled`, `ThemeProvider` and `Global` give their texts (`collectStyleTexts`,
   `collectGlobalTexts`) to the registry, with the nonce of the engine's cache, and render the place the
   browser renders (an empty list), so the tree and the ids of `useId` are the same on both sides. The

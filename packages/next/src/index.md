@@ -1,24 +1,25 @@
-# next.tsx
+# index.tsx
 
-Build: client (`'use client'`). The entry `@umber-style/react/next`, and the one file of the package that
-imports `next` (an optional peer dependency).
+Build: client (`'use client'`). The one file of `@umber-style/next`, the one package of the family that
+imports `next` (a peer dependency). It reaches the binding through `@umber-style/react/internal`, which
+is for sibling packages.
 
 ## What it does
 
 `StyleRegistry` is the style registry of the Next.js App Router. An app adds it once, around the page,
 in its root layout (a server component may render it: it is a client component). For each request it
-makes a store (`./server/styleRegistry.ts`), gives it to the components below through a context, and writes what
+makes a store (`packages/react/src/server/styleRegistry.ts`), gives it to the components below through a context, and writes what
 they registered with `useServerInsertedHTML`, which Next.js calls on every flush of the stream.
 
 - The components of the server build hand it their texts through `NonceStyles` (in a request with a
   nonce: without one React hoists their elements as before).
 - The client components of each style hand it the texts of their classes, of the theme and of the global
-  rules (`./style/createStyle.ts`); under `cache` they write into that cache, which the registry watches.
+  rules (`packages/react/src/style/createStyle.ts`); under `cache` they write into that cache, which the registry watches.
 
 ## Why it exists
 
 So that an app on the App Router writes no registry of its own, and so that the styles of server
-components under a nonce are never in place among the elements of the page (see `./server/styleRegistry.md`).
+components under a nonce are never in place among the elements of the page (see `packages/react/src/server/styleRegistry.md`).
 
 ## The logic
 
@@ -50,13 +51,19 @@ flowchart TD
 
 ## Decisions
 
-- `UmberCache`, the type of `cache`, is re-exported here (#108): a library that hands `StyleRegistry` on names it through this entry. The entry is checked on its own declarations, not on the types it shares with the main entry (`scripts/public-types.md`).
+- `UmberCache`, the type of `cache`, is re-exported here (#108): a library that hands `StyleRegistry` on names it through this package. The package is checked on its own declarations (`scripts/public-types.md`).
 - `cache` is optional. With it the client components below use that cache, as under the registry an app
   writes by hand, and the output is the same as that registry's, with `data-umber-registry` on the element
-  (`next.test.tsx`). Without it they keep the engine's own cache, which lives as long as the server, so its
+  (`index.test.tsx`). Without it they keep the engine's own cache, which lives as long as the server, so its
   new rules cannot be what a request sends: the registry takes the texts of each class they render.
-- The hook is imported from `next/navigation`, its public module; no other file imports `next`, so an app
-  that does not use this entry never loads it.
+- The hook is imported from `next/navigation`, its public module; no other file of the repository's
+  packages imports `next` (#248: it was `@umber-style/react/next`, a peer of the binding), so an app that
+  does not use this package never loads it.
+- The package depends on `@umber-style/react` at the exact version and never bundles it: the registry is a
+  context made in the binding's module, and a second copy would hand the components a registry they never
+  write to (`pnpm smoke:packed` checks one core and that a component's styles reach the registry).
+- `next` and `react` are optional peers, as every peer of a binding is, because the umbrella depends on this
+  package and a required peer would put both in an app that installs the umbrella for Vue.
 
 ## Limits
 

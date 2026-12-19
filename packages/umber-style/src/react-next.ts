@@ -1,1 +1,1 @@
-export * from '@umber-style/react/next'
+export * from '@umber-style/next'

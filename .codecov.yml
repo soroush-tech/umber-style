@@ -20,6 +20,7 @@ coverage:
           - eslint-config
           - is-prop-valid
           - motion
+          - next
           - react
           - react-native
           - rtl
@@ -55,6 +56,9 @@ flag_management:
     - name: motion
       paths:
         - packages/motion/
+    - name: next
+      paths:
+        - packages/next/
     - name: react
       paths:
         - packages/react/
@@ -111,6 +115,10 @@ component_management:
       name: motion
       paths:
         - packages/motion/**
+    - component_id: next
+      name: next
+      paths:
+        - packages/next/**
     - component_id: react
       name: react
       paths:

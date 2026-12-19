@@ -204,7 +204,7 @@ In headless Chromium the framed text has the class `frame-text-root-<hash>` and 
 
 ## A registry for the Next.js App Router
 
-In the App Router the styles of a request are written into the stream with `useServerInsertedHTML`, which the framework calls each time it sends a piece of the page. `@umber-style/react/next` has a registry that does it: add `StyleRegistry` once, around the page, in the root layout. The root layout of the server components routes of the App Router fixture, `fixtures/next-app/app/(csp-server)/layout.tsx`, is copied in [The root layout](nextjs.md#the-root-layout) of the Next.js page, with the style module, the server and client components and the nonce source it goes with; the end-to-end suite runs it on Next.js 16.3.8 and 16.4.6, production build and development server.
+In the App Router the styles of a request are written into the stream with `useServerInsertedHTML`, which the framework calls each time it sends a piece of the page. `@umber-style/next` has a registry that does it: add `StyleRegistry` once, around the page, in the root layout. The root layout of the server components routes of the App Router fixture, `fixtures/next-app/app/(csp-server)/layout.tsx`, is copied in [The root layout](nextjs.md#the-root-layout) of the Next.js page, with the style module, the server and client components and the nonce source it goes with; the end-to-end suite runs it on Next.js 16.3.8 and 16.4.6, production build and development server.
 
 `StyleRegistry` is a client component; a server layout renders it as any other. It makes a registry for each request, and in the server render of the first HTML it collects:
 
@@ -221,7 +221,7 @@ With a cache of the request, the providers file of the fixture's routes under `/
 'use client'
 
 import createCache from '@umber-style/cache'
-import { StyleRegistry } from '@umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import { Global, ThemeProvider } from '@umber-fixtures/shared/style'
 import { darkTheme, lightTheme } from '@umber-fixtures/shared/themes'
 import { useState, type ReactNode } from 'react'
@@ -265,9 +265,9 @@ export default function Providers({
 }
 ```
 
-With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/react/src/next.test.tsx` renders the page of the unit test below with both and compares them.
+With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/index.test.tsx` renders the page of the unit test below with both and compares them.
 
-`next` is an optional peer dependency of `@umber-style/react` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); only this entry imports it. The umbrella has the same entry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
+`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); only that package imports it, and `@umber-style/react` has no peer on it. The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
 
 ### Or write your own
 

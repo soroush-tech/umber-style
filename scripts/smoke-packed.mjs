@@ -33,9 +33,9 @@
 // part), so a stand-in package with the four functions the entry calls takes its place too, at the
 // newest version inside the entry's peer range (4.8.0): the entry is loaded, its subpath of the
 // umbrella is the same value, and it translates an animation.
-// `next`, the optional peer of `@umber-style/react/next`, is a stand-in too, at the newest version inside
+// `next`, the peer of `@umber-style/next`, is a stand-in too, at the newest version inside
 // the peer range (16.4.6), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
-// hook the entry imports. Node loads that entry and its subpath of the umbrella, `umber-style/react/next`,
+// hook the package imports. Node loads that package and its subpath of the umbrella, `umber-style/react/next`,
 // with `require` only: an ES module cannot import `next/navigation` in Node, as the package has no exports
 // map; inside Next.js its bundler resolves it.
 // The temporary folder is removed at the end, unless `--keep` is given. Needs the network (npm).
@@ -67,10 +67,11 @@ const shouldKeep = process.argv.includes('--keep')
 // (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
 const REACT_CLIENT_LIMIT = 55_000
 
-// The entries of a package that add one component to the API of another (the registry of Next.js, the
-// animated driver): each names the core's types of its own declarations only (public-types.md).
+// The entries of a package that add one component to the API of another (the subpath of the umbrella for
+// the registry of Next.js, the animated driver) or are for sibling packages only (the internal entry of the
+// React binding): each names the core's types of its own declarations only (public-types.md).
 const SECONDARY_ENTRIES = [
-  './next',
+  './internal',
   './react/next',
   './animated',
   './react-native/animated',
@@ -86,6 +87,7 @@ const PACKAGES = [
   { dir: 'motion', name: '@umber-style/motion' },
   { dir: 'is-prop-valid', name: '@umber-style/is-prop-valid' },
   { dir: 'react', name: '@umber-style/react' },
+  { dir: 'next', name: '@umber-style/next' },
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
@@ -243,6 +245,15 @@ const CORE_INTERNAL_EXPORTS = [
   'withTagShorthands',
   'writeLiveValue',
 ]
+// Every value of the internal entry of the React binding: what the sibling packages share.
+const REACT_INTERNAL_EXPORTS = [
+  'bindServerEngine',
+  'createRegistryStore',
+  'getRegistryContext',
+  'markRegistryRendered',
+  'renderRegistered',
+  'watchCache',
+]
 // The names every entry of the package must export, and that the ESM and CJS builds must agree on.
 const ENTRIES = {
   '@umber-style/core': CORE_EXPORTS,
@@ -365,6 +376,7 @@ const ENTRIES = {
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
+  '@umber-style/react/internal': REACT_INTERNAL_EXPORTS,
   '@umber-style/react': [
     'createStyle',
     'styled',
@@ -816,7 +828,8 @@ try {
       '',
     ].join('\n')
   )
-  // The stand-in for `next`: its package as it is, with the one hook the entry imports.
+  // The stand-in for `next`: its package as it is, with the one hook the package imports. The hook keeps the
+  // callback it is given, which the check of the registry calls as the framework does on a flush.
   const nextStub = join(consumer, 'next-stub')
   mkdirSync(nextStub)
   writeFileSync(
@@ -826,7 +839,7 @@ try {
   writeFileSync(join(nextStub, 'index.js'), '')
   writeFileSync(
     join(nextStub, 'navigation.js'),
-    'exports.useServerInsertedHTML = function useServerInsertedHTML() {}\n'
+    'exports.useServerInsertedHTML = function useServerInsertedHTML(callback) { (globalThis.insertedHtml ??= []).push(callback) }\n'
   )
   writeFileSync(
     join(nextStub, 'navigation.d.ts'),
@@ -969,7 +982,7 @@ const entries = ${JSON.stringify(ENTRIES)}
 const mods = {}
 for (const [specifier, names] of Object.entries(entries)) mods[specifier] = await need(specifier, names)
 // The three entries of the core export exactly their lists, and the root of the umbrella is the main one.
-for (const specifier of ['@umber-style/core', '@umber-style/core/internal', '@umber-style/core/testing']) {
+for (const specifier of ['@umber-style/core', '@umber-style/core/internal', '@umber-style/core/testing', '@umber-style/react/internal']) {
   const extra = results[specifier].filter((name) => !entries[specifier].includes(name))
   if (extra.length) throw new Error(specifier + ' also exports ' + extra.join(', '))
 }
@@ -1082,25 +1095,36 @@ writeFileSync('keys-${format}.json', JSON.stringify(results, null, 2))
     )
   }
 
-  // 3a. The entry of the Next.js registry, from CommonJS: the component, which renders its children, and
-  // the same component from the subpath of the umbrella.
+  // 3a. The package of the Next.js registry, from CommonJS: the component, which renders its children, the
+  // same component from the subpath of the umbrella, and one copy of the core: the package and the binding
+  // resolve the same core, and a component of the binding writes its styles into the registry of the package.
   writeFileSync(
     join(consumer, 'next.cjs'),
     `
+const path = require('node:path')
 const React = require('react')
-const { renderToStaticMarkup } = require('react-dom/server')
-const { StyleRegistry } = require('@umber-style/react/next')
+const { renderToStaticMarkup, renderToString } = require('react-dom/server')
+const { StyleRegistry } = require('@umber-style/next')
 if (typeof StyleRegistry !== 'function') throw new Error('no StyleRegistry')
 const html = renderToStaticMarkup(React.createElement(StyleRegistry, null, React.createElement('p', null, 'x')))
 if (html !== '<p>x</p>') throw new Error('StyleRegistry rendered ' + html)
 const umbrella = require('umber-style/react/next')
 if (umbrella.StyleRegistry !== StyleRegistry) throw new Error('umber-style/react/next is another StyleRegistry')
+const resolveCore = (from) => require.resolve('@umber-style/core', { paths: [path.dirname(require.resolve(from))] })
+if (resolveCore('@umber-style/next') !== resolveCore('@umber-style/react')) throw new Error('@umber-style/next and @umber-style/react load two copies of the core')
+const { styled } = require('@umber-style/react')
+const Box = styled('div', { name: 'Smoke' })({ color: 'teal' })
+globalThis.insertedHtml = []
+renderToString(React.createElement(StyleRegistry, null, React.createElement(Box, null, 'x')))
+const written = globalThis.insertedHtml.flatMap((callback) => callback() ?? [])
+const css = renderToStaticMarkup(React.createElement(React.Fragment, null, ...written))
+if (!css.includes('color:teal')) throw new Error('the registry of @umber-style/next did not receive the styles of a component of @umber-style/react: ' + css)
 `
   )
   const nextEntry = run('node', ['next.cjs'], { cwd: consumer })
   check(
     nextEntry.isOk,
-    '@umber-style/react/next: require gives StyleRegistry, which renders its children; umber-style/react/next gives the same'
+    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same'
   )
   if (!nextEntry.isOk) console.error(nextEntry.out)
 
@@ -1637,12 +1661,13 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
     `
 import { createElement } from 'react'
 import createCache from '@umber-style/cache'
-import { StyleRegistry } from '@umber-style/react/next'
-import type { StyleRegistryProps } from '@umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
+import type { StyleRegistryProps, UmberCache } from '@umber-style/next'
 import { StyleRegistry as UmbrellaRegistry } from 'umber-style/react/next'
 import type { StyleRegistryProps as UmbrellaProps } from 'umber-style/react/next'
 
-const props: StyleRegistryProps = { cache: createCache({ key: 'smoke' }), children: 'x' }
+const cache: UmberCache = createCache({ key: 'smoke' })
+const props: StyleRegistryProps = { cache, children: 'x' }
 export const registry = createElement(StyleRegistry, props)
 const umbrellaProps: UmbrellaProps = props
 export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)

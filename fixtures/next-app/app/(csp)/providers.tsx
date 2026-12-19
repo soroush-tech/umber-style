@@ -1,7 +1,7 @@
 'use client'
 
 import createCache from '@umber-style/cache'
-import { StyleRegistry } from '@umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import { Global, ThemeProvider } from '@umber-fixtures/shared/style'
 import { darkTheme, lightTheme } from '@umber-fixtures/shared/themes'
 import { useState, type ReactNode } from 'react'

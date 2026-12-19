@@ -223,6 +223,7 @@
   "dependencies": {
     "@umber-style/core": "workspace:*",
     "@umber-style/is-prop-valid": "workspace:*",
+    "@umber-style/next": "workspace:*",
     "@umber-style/react": "workspace:*",
     "@umber-style/react-native": "workspace:*",
     "@umber-style/rtl": "workspace:*",

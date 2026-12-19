@@ -1,8 +1,8 @@
 # styleRegistry.ts
 
-Build: client. Imported by `../next.tsx` (the `@umber-style/react/next` entry), by `NonceStyles.tsx` and by
+Build: client. Imported by `@umber-style/next` (through `../internal.ts`), by `NonceStyles.tsx` and by
 the client build (`../styled/styled.ts`, `../theme/ThemeProvider.tsx`, `../global/Global.ts`, `../style/createStyle.ts`). It does not import
-`next`: only `../next.tsx` does.
+`next`: only `@umber-style/next` does.
 
 ## What it does
 
