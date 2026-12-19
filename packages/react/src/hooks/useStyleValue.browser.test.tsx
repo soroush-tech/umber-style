@@ -61,6 +61,83 @@ function createThumb(prefix: string, transition?: string, isDirect = false) {
 const readLeft = (element: Element) => getComputedStyle(element).left
 
 describe('useStyleValue in a browser', () => {
+  it('writes the variable on the styled element that reads it, with the rule on :root left as it was', () => {
+    const { Thumb, seen } = createThumb('vb', undefined, true)
+    renderInPage(<Thumb />)
+    const element = document.querySelector('[data-testid="vb-thumb"]') as HTMLElement
+    const name = /var\((--[^,]+),/.exec(String(seen.value))?.[1] as string
+    const readRoot = () => {
+      const sheet = document.head.querySelector('style[data-style="vb-values"]') as HTMLStyleElement
+      const outer = sheet.sheet?.cssRules[0] as CSSGroupingRule
+      return (outer.cssRules[0] as CSSStyleRule).style.getPropertyValue(name)
+    }
+    expect(element.style.getPropertyValue(name)).toBe('0px')
+    seen.set(42)
+    expect(readLeft(element)).toBe('42px')
+    expect(element.style.getPropertyValue(name)).toBe('42px')
+    expect(readRoot()).toBe('0px')
+  })
+
+  it('changes the computed value of a sibling that a nested selector of a styled element reaches', () => {
+    const style = createStyle({}, { prefix: 'vd' })
+    let set: StyleValueSetter | undefined
+    function Siblings() {
+      const [left, setLeft] = style.useStyleValue(0, 'px')
+      set = setLeft
+      const Item = style.styled('div')({ position: 'absolute', '& + &': { left } })
+      return (
+        <>
+          <Item data-testid="first" />
+          <Item data-testid="second" />
+        </>
+      )
+    }
+    renderInPage(<Siblings />)
+    const second = document.querySelector('[data-testid="second"]') as HTMLElement
+    expect(readLeft(second)).toBe('0px')
+    set?.(23)
+    expect(readLeft(second)).toBe('23px')
+  })
+
+  it('changes the computed value of a plain sibling that a sibling combinator inside :is() reaches', () => {
+    const style = createStyle({}, { prefix: 'vi' })
+    let set: StyleValueSetter | undefined
+    function Siblings() {
+      const [left, setLeft] = style.useStyleValue(0, 'px')
+      set = setLeft
+      const Item = style.styled('div')({ position: 'absolute', ':is(& + div)': { left } })
+      return (
+        <>
+          <Item data-testid="first" />
+          <div data-testid="plain" />
+        </>
+      )
+    }
+    renderInPage(<Siblings />)
+    const plain = document.querySelector('[data-testid="plain"]') as HTMLElement
+    expect(readLeft(plain)).toBe('0px')
+    set?.(31)
+    expect(readLeft(plain)).toBe('31px')
+  })
+
+  it('changes the computed value of a plain element that has the class of css() as well', () => {
+    const style = createStyle({}, { prefix: 'vc' })
+    let set: StyleValueSetter | undefined
+    function Plain() {
+      const [left, setLeft] = style.useStyleValue(0, 'px')
+      set = setLeft
+      return (
+        <div data-testid="plain" className={style.css({ position: 'absolute', left }).className} />
+      )
+    }
+    renderInPage(<Plain />)
+    const element = document.querySelector('[data-testid="plain"]') as HTMLElement
+    expect(readLeft(element)).toBe('0px')
+    set?.(17)
+    expect(readLeft(element)).toBe('17px')
+    expect(element.hasAttribute('style')).toBe(false)
+  })
+
   it('changes the computed value at each of 300 calls of the setter, with no rule written or removed and one render', () => {
     const { Thumb, seen } = createThumb('va')
     renderInPage(<Thumb />)

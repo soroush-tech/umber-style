@@ -16,6 +16,7 @@ import {
   type WebStyleObject,
 } from '../style'
 import { hashString, toLabelPart } from '../text'
+import { rootLiveStyle } from '../theme'
 import type { CacheState, HeldEntry, MergeMemo, WrittenAs } from './cacheState'
 import { sortClassValues, splitClassNames } from './classValues'
 import { type ContentMemo, readStableStyle } from './contentMemo'
@@ -125,6 +126,7 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     // A held class that is made here for good is held no more.
     if (held.size > 0) held.delete(className)
     registered.set(className, merged)
+    rootLiveStyle(merged)
     if (after !== '') afters.set(className, after)
     // A class that is written already gets no rules: they are compiled only to be written, and
     // `insertClass` writes nothing for it. With the development checks they still are, for the check.
@@ -324,6 +326,7 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     const prepared = prepareClass(layer, label, '', styles, written)
     if (prepared === undefined) return { className: rawClasses.join(' '), hold: undefined }
     const { merged, className: name } = prepared
+    rootLiveStyle(merged)
     const className = [...rawClasses, name].join(' ')
     let entry = held.get(name)
     if (entry === undefined) {
@@ -349,6 +352,8 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
         const name = getRoleName(role)
         // The class of an entry is permanent, also when the same style was held.
         if (held.size > 0) held.delete(name)
+        // Used on its own, the entry is a class on an element that the engine cannot see.
+        rootLiveStyle(merged)
         if (name !== '' && !registered.has(name)) {
           registered.set(name, merged)
           insertClass(name, compileClass(name, merged, written), role, written)

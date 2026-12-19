@@ -9,7 +9,7 @@ type LegacyUnitKeys = {
   readonly timeKeys?: readonly string[]
 }
 
-/** The `lengthKeys` and `timeKeys` the options give: the one place they are read, until 0.19 removes them. */
+/** The `lengthKeys` and `timeKeys` the options give: the one place they are read, until 1.0 removes them. */
 export function readUnitKeys(options: object): LegacyUnitKeys {
   const { lengthKeys, timeKeys } = options as LegacyUnitKeys
   return { lengthKeys, timeKeys }

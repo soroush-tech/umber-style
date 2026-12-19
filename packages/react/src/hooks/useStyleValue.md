@@ -8,7 +8,7 @@ Build: client (the server components build has `useStyleValue.server.ts`).
 is a number or a percentage as text (`'10%'`, the unit then read from it; see the core's `liveValue.md`): it returns
 `[value, setValue]`, as `useState` does. `value` is a value of `packages/core/src/theme/liveValue.ts` of the core (in a style, the
 reference to a CSS variable of the component's own); `setValue(next)` and `setValue((previous) => next)`
-change the declaration of that variable in place and render nothing; for a value made from a percentage they
+write that variable (on each styled element that reads it, see below) and render nothing; for a value made from a percentage they
 also take `'40%'`, and a number keeps the unit. The value goes straight into a style (`{ left }`), which the
 serializer writes as the reference, as `${left}` is. `../style/createStyle.ts` gives each style one,
 over the engine's cache.
@@ -35,7 +35,7 @@ flowchart TD
   declare --> cleanup["on unmount: remove the rule, forget it"]
   setter["setValue(next or function)"] --> number["writeLiveValue: the new number"]
   number --> mounted{"a rule declared?"}
-  mounted -->|yes| inPlace["rule.set(text): one declaration, no render"]
+  mounted -->|yes| inPlace["rule.set(text): the variable on each attached element, and the rule on :root only if the value is rooted; no render"]
   mounted -->|no| later["nothing more: the next mount declares this number"]
 ```
 
@@ -55,6 +55,15 @@ life of the component. The variable is `--<prefix>-value-<hash of the useId>`.
 - A server render and the browser give the variable the same name (`useId`), so hydration keeps the class.
 - Under a `CacheProvider` the variable is named after its cache's prefix and declared in its cache's
   document.
+
+## Where the variable is written
+
+`rule.set(text)` writes the variable on the elements that the value is attached to, through the CSSOM
+(`element.style.setProperty`): a styled component whose class reads the value attaches its element to it with a ref
+(`../styled/liveRef.ts`), after the commit that declared the rule (an insertion effect, so the rule is declared
+before any ref is set). The rule on `:root` keeps the number it was declared with unless the value is read by
+something the engine cannot see (a `css()` class on a plain element, `apply`, a global style); see the core's
+`liveValue.md`. The hook itself does not know which: it declares the rule and sets.
 
 ## Decisions
 

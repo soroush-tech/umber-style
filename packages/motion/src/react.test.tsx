@@ -87,7 +87,8 @@ describe('useMotionValue', () => {
     const name = (/--mr\d+-value-\w+/.exec(String(value)) as RegExpExecArray)[0]
     expect(readDeclared(cache.prefix)).toEqual({ [name]: '10px' })
     act(() => value.set(25))
-    expect(readDeclared(cache.prefix)).toEqual({ [name]: '25px' })
+    // No element reads it: the rule keeps the first value.
+    expect(readDeclared(cache.prefix)).toEqual({ [name]: '10px' })
     expect(seen.renders).toBe(1)
     expect(document.querySelectorAll('[style]')).toHaveLength(0)
     unmount()
@@ -143,6 +144,7 @@ describe('useMotionValue', () => {
       </StrictMode>
     )
     await settle()
+    cache.css({ left: value! })
     act(() => value!.set(4))
     expect(Object.values(readDeclared(cache.prefix))).toEqual(['4'])
     unmount()

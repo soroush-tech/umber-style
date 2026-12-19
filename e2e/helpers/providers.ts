@@ -44,6 +44,10 @@ export const PROBE = {
 export interface ScenarioTools {
   /** Marks the console problems seen so far, and returns what forgets those seen since: the ones that the scenario causes on purpose. */
   markProblems(): () => void
+  /** The console problems seen so far that would fail the test, as `type: text`. */
+  readProblems(): string[]
+  /** Whether the tier runs the development server, where the engine's development check reports the page. */
+  isDevelopment: boolean
   /** The browser of the test, for a scenario that opens a context of its own. */
   browser: Browser
   /** The fixture app the scenario runs on. */
@@ -58,6 +62,29 @@ export interface ProviderScenario {
   knownKey?: string
   /** Drives `page` through the scenario and makes its assertions. */
   run(page: Page, tools: ScenarioTools): Promise<void>
+}
+
+/** The warning of the development check for a variable that no rule declares for an element. */
+const NO_VALUE = /^warning: \[umber\] .+ has no value for --umber-/
+
+/**
+ * Waits until the development check has reported the page (its first run is 250 ms after the first rule
+ * the cache writes) and the reports have stopped coming for a moment, and returns those seen since `from`.
+ */
+async function readSettledProblems(tools: ScenarioTools, from: number): Promise<string[]> {
+  let seen = -1
+  await expect
+    .poll(
+      () => {
+        const count = tools.readProblems().length - from
+        const isSettled = count > 0 && count === seen
+        seen = count
+        return isSettled
+      },
+      { message: 'the development check reports the page', intervals: [500] }
+    )
+    .toBe(true)
+  return tools.readProblems().slice(from)
 }
 
 /** Loads `path` as a document, waits for the page `testId` and for hydration. */
@@ -470,7 +497,9 @@ export const PROVIDER_SCENARIOS: readonly ProviderScenario[] = [
   },
   {
     title: 'C20: server components and no provider anywhere',
-    async run(page) {
+    async run(page, tools) {
+      const forget = tools.markProblems()
+      const from = tools.readProblems().length
       await load(page, '/bare/none', 'page-bare-none')
       const className = await page
         .getByTestId('none-card')
@@ -481,6 +510,13 @@ export const PROVIDER_SCENARIOS: readonly ProviderScenario[] = [
       expect(className).not.toBe('')
       expect(await countClassRules(page, className)).toBeGreaterThan(0)
       expect(await readRootRules(page)).toEqual([])
+      if (tools.isDevelopment) {
+        // The page has no theme on purpose, and its components read theme tokens: the development
+        // check reports each variable they use, and nothing else.
+        const problems = await readSettledProblems(tools, from)
+        expect(problems.filter((line) => !NO_VALUE.test(line))).toEqual([])
+      }
+      forget()
     },
   },
   {

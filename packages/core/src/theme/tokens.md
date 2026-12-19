@@ -10,7 +10,7 @@ give them values. It returns `refs` (the theme's shape with `var(--name)` in pla
 paths that a theme does not have. `createTokens(theme, options, reportKeyword, reportMark, reportBare)` tells `reportKeyword` (the
 development check of an engine) about each variable or fallback token whose mode was asked for and whose value is a CSS-wide keyword,
 `reportMark` about a mark found in a theme (`tokenMarks.ts`), which is ignored, and `reportBare` (#222) about a bare
-number that `lengthKeys` (not 0) or `timeKeys` gives its unit: `px()` and `ms()` write the unit where the value is, and both options go in 0.19. It reads the modes from the `$modes` of each
+number that `lengthKeys` (not 0) or `timeKeys` gives its unit: `px()` and `ms()` write the unit where the value is, and both options go in 1.0. It reads the modes from the `$modes` of each
 theme it walks (`tokenMode.ts`, written by `defineTheme.ts`) and from `options.modes`. It also defines `TokenMode` (the
 new names `variable`, `fallback`, `val`, `asIs` and the deprecated `reference`, `inline`, `raw`), `TokenOptions`, `DeepPartial` (with `DeepPartialObject`, what it is of an object) and `Tokens`.
 

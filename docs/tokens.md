@@ -85,7 +85,7 @@ Every binding exports them, Vue's included, and so does `@umber-style/core`.
 A token on React Native is a number, so a theme written for the web, with its lengths as text, is converted where the provider merges it, once for each theme object (the whole rule is in [Values with CSS units](react-native.md#values-with-css-units)):
 
 - A string that is a whole `'<number>px'` or `'<number>rem'` is a number under any key and at any depth, and one in `rem` is the number times `remBase` (16 unless `createStyle(theme, { remBase })` or `configure({ remBase })` says otherwise). It is what `px()` and `rem()` write on the web ([Units in a theme](#units-in-a-theme-px-rem-and-ms)).
-- Under the length keys of the theme, `space`, `sizes`, `radii`, `fontSizes` and `borderWidths`, or the `lengthKeys` option (deprecated, removed in 0.19; a list replaces the default), a string with no unit is that number too.
+- Under the length keys of the theme, `space`, `sizes`, `radii`, `fontSizes` and `borderWidths`, or the `lengthKeys` option (deprecated, removed in 1.0; a list replaces the default), a string with no unit is that number too.
 - A percentage, `auto`, a function and a value that is not a string stay as they are, and so does every other string: the palette, a unitless `lineHeights`. `breakpoints` with its helpers are kept, and a breakpoint written `'640px'` becomes `640`, which a media query reads as pixels.
 - Converting the theme warns about nothing. A value that stays a string is checked when a style uses it, in development: `em`, the viewport units, `calc()` and `currentColor` warn under any key, and a length in `px` or `rem` under a key that takes a plain number (`opacity`, `zIndex`, `flex`) warns too.
 
@@ -164,12 +164,12 @@ A value says its unit where it is written, so no list of keys has to say it. `px
 
 They work under any key of a theme (`letterSpacings: { tight: px(-0.5) }`, `icon: { size: px(16) }`), at any depth, and in a style: `padding: px(8)`. In shared code the type of what `px()` returns (`SharedPx`) is the one a strict shared style takes for a length, and a `'10px'` written by hand stays an error there. `SharedTheme` types a `px()`, `rem()` or `ms()` value as a `number` wherever it is, with no key list ([Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)).
 
-`lengthKeys` and `timeKeys` are deprecated and are removed in 0.19. They work as before, with development warnings:
+`lengthKeys` and `timeKeys` are deprecated and are removed in 1.0. They work as before, with development warnings:
 
-- `lengthKeys` or `timeKeys` is given to `createStyle` or `configure`: "lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()" (for `timeKeys`, "write durations with ms()"). React Native takes `lengthKeys` only.
-- A bare number sits under a default length key or under a time key: "the number 4 at space[1] gets px from lengthKeys, which will be removed in 0.19; write px(4)". A `0` under a length key gets no warning, as it is the same with or without a unit. A string such as `'4px'` gets none either.
+- `lengthKeys` or `timeKeys` is given to `createStyle` or `configure`: "lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()" (for `timeKeys`, "write durations with ms()"). React Native takes `lengthKeys` only, and its `configure` warns when it is given, before any styled component renders, once in total.
+- A bare number sits under a default length key or under a time key: "the number 4 at space[1] gets px from lengthKeys, which will be removed in 1.0; write px(4)". A `0` under a length key gets no warning, as it is the same with or without a unit. A string such as `'4px'` gets none either.
 
-In 0.19 a bare number gets `px` on the web where it is used, by the property it is written to (unitless for `lineHeight`, `fontWeight` and the like), and is points on React Native. A CSS file that reads a theme variable needs the value written with `px()`.
+In 1.0 a bare number gets `px` on the web where it is used, by the property it is written to (unitless for `lineHeight`, `fontWeight` and the like), and is points on React Native. A CSS file that reads a theme variable needs the value written with `px()`.
 
 ## Colours at an opacity: `alpha`
 
@@ -322,11 +322,11 @@ With the development checks the engine warns, once each, about a path of `modes`
 
 Two more options decide which tokens are lengths and which are real values by default:
 
-| Option       | Type       | Default                                                    | Effect                                                                                                                                                      |
-| ------------ | ---------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Deprecated, give the path the mode `asIs` in `$modes`. Top-level keys that stay real values. A list you give replaces the default list                      |
-| `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Deprecated, removed in 0.19: write lengths with `px()`. Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default  |
-| `timeKeys`   | `string[]` | `['motion.duration']`                                      | Deprecated, removed in 0.19: write durations with `ms()`. Theme paths whose numbers are durations, declared with `ms`. A list you give replaces the default |
+| Option       | Type       | Default                                                    | Effect                                                                                                                                                     |
+| ------------ | ---------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rawKeys`    | `string[]` | `['breakpoints', 'components']`                            | Deprecated, give the path the mode `asIs` in `$modes`. Top-level keys that stay real values. A list you give replaces the default list                     |
+| `lengthKeys` | `string[]` | `['space', 'sizes', 'radii', 'fontSizes', 'borderWidths']` | Deprecated, removed in 1.0: write lengths with `px()`. Top-level keys whose numbers are lengths, declared with `px`. A list you give replaces the default  |
+| `timeKeys`   | `string[]` | `['motion.duration']`                                      | Deprecated, removed in 1.0: write durations with `ms()`. Theme paths whose numbers are durations, declared with `ms`. A list you give replaces the default |
 
 ### A token used as a key
 

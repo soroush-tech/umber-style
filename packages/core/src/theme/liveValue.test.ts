@@ -6,11 +6,13 @@ import {
   declareLiveValue,
   isLivePercent,
   isLiveValue,
+  readAsAttached,
   readLiveName,
   readLiveReference,
   readLiveText,
   writeLiveValue,
 } from './liveValue'
+import { isAttachedRead, rootLiveName } from './liveRules'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -29,7 +31,14 @@ describe('a live value', () => {
     const second = createLiveValue('--a-value-2', 4, 'px')
     expect(first.get).toBe(second.get)
     expect(first.toString).toBe(second.toString)
-    expect(Object.keys(first)).toEqual(['name', 'reference', 'unit', 'isText', 'current'])
+    expect(Object.keys(first)).toEqual([
+      'name',
+      'reference',
+      'unit',
+      'isText',
+      'current',
+      'isRooted',
+    ])
     expect(Object.values(first).some((member) => typeof member === 'function')).toBe(false)
     expect([first.get(), second.get()]).toEqual([0, 4])
   })
@@ -116,7 +125,14 @@ describe('a live value of text', () => {
     expect(String(colour)).toBe('var(--a-value-1, #000)')
     expect(colour.get()).toBe('#000')
     expect(readLiveText(colour)).toBe('#000')
-    expect(Object.keys(colour)).toEqual(['name', 'reference', 'unit', 'isText', 'current'])
+    expect(Object.keys(colour)).toEqual([
+      'name',
+      'reference',
+      'unit',
+      'isText',
+      'current',
+      'isRooted',
+    ])
     expect(writeLiveValue(colour, 'oklab(0.5 0.1 -0.1 / 50%)')).toBe('oklab(0.5 0.1 -0.1 / 50%)')
     expect(colour.get()).toBe('oklab(0.5 0.1 -0.1 / 50%)')
     expect(String(colour)).toBe('var(--a-value-1, #000)')
@@ -172,6 +188,8 @@ describe('a live value of text', () => {
     const rule = declareLiveValue(cache, colour)
     const [declared] = readValueRules('lt') as CSSStyleRule[]
     expect(declared.style.getPropertyValue('--lt-value-1')).toBe('rgb(0, 0, 0)')
+    // Read where the engine cannot see the element, the value keeps its rule in step.
+    rootLiveName('--lt-value-1')
     rule.set(writeLiveValue(colour, '#fff'))
     expect(readValueRules('lt')).toHaveLength(1)
     expect(declared.style.getPropertyValue('--lt-value-1')).toBe('#fff')
@@ -195,6 +213,7 @@ describe('the rule of a live value', () => {
     expect(element?.getAttribute('nonce')).toBe('n0nce')
     const [outer] = readValueRules('lv') as CSSGroupingRule[]
     expect(outer.cssText.replaceAll(/\s+/g, '')).toBe('@layerlv-theme{:root{--lv-value-1:4px;}}')
+    rootLiveName('--lv-value-1')
     rule.set(writeLiveValue(left, 9))
     expect(readValueRules('lv')).toEqual([outer])
     expect((outer.cssRules[0] as CSSStyleRule).style.getPropertyValue('--lv-value-1')).toBe('9px')
@@ -221,6 +240,7 @@ describe('the rule of a live value', () => {
   it('puts each value in a rule of its own, in one element, outside every layer without layers', () => {
     const cache = createCache({ prefix: 'lw', hasLayers: false })
     const first = declareLiveValue(cache, createLiveValue('--lw-value-1', 1))
+    rootLiveName('--lw-value-1')
     declareLiveValue(cache, createLiveValue('--lw-value-2', 2))
     expect(document.head.querySelectorAll('style[data-style="lw-values"]')).toHaveLength(1)
     const rules = readValueRules('lw') as CSSStyleRule[]
@@ -257,5 +277,98 @@ describe('the rule of a live value', () => {
     rule.set('2')
     rule.remove()
     expect(document.head.querySelector('style')).toBeNull()
+  })
+})
+
+describe('the elements of a live value', () => {
+  const makeElement = () => document.createElement('div')
+  const readProperty = (element: HTMLElement, name: string) => element.style.getPropertyValue(name)
+
+  it('writes the variable on an attached element at once, then on each set, and leaves the rule on :root as it is', () => {
+    const cache = createCache({ prefix: 'ea', hasLayers: false })
+    const left = createLiveValue('--ea-value-1', 4, 'px')
+    const rule = declareLiveValue(cache, left)
+    const element = makeElement()
+    rule.attach(element)
+    expect(readProperty(element, '--ea-value-1')).toBe('4px')
+    rule.set(writeLiveValue(left, 9))
+    expect(readProperty(element, '--ea-value-1')).toBe('9px')
+    const [declared] = readValueRules('ea') as CSSStyleRule[]
+    expect(declared.style.getPropertyValue('--ea-value-1')).toBe('4px')
+  })
+
+  it('takes the variable off a detached element, and leaves an element that was never attached', () => {
+    const cache = createCache({ prefix: 'eb', hasLayers: false })
+    const left = createLiveValue('--eb-value-1', 1)
+    const rule = declareLiveValue(cache, left)
+    const attached = makeElement()
+    const other = makeElement()
+    other.style.setProperty('--eb-value-1', 'mine')
+    rule.attach(attached)
+    rule.detach(attached)
+    rule.detach(other)
+    expect(readProperty(attached, '--eb-value-1')).toBe('')
+    expect(readProperty(other, '--eb-value-1')).toBe('mine')
+    rule.set('7')
+    expect(readProperty(attached, '--eb-value-1')).toBe('')
+  })
+
+  it('takes the variable off every attached element when its rule is removed', () => {
+    const cache = createCache({ prefix: 'ec', hasLayers: false })
+    const rule = declareLiveValue(cache, createLiveValue('--ec-value-1', 1))
+    const element = makeElement()
+    rule.attach(element)
+    rule.remove()
+    expect(readProperty(element, '--ec-value-1')).toBe('')
+    rule.detach(element)
+    expect(readProperty(element, '--ec-value-1')).toBe('')
+  })
+
+  it('keeps the rule on :root in step once the value is read where the engine cannot see the element, and brings it up to date at that moment', () => {
+    const cache = createCache({ prefix: 'ed', hasLayers: false })
+    const left = createLiveValue('--ed-value-1', 1)
+    const rule = declareLiveValue(cache, left)
+    const [declared] = readValueRules('ed') as CSSStyleRule[]
+    rule.set(writeLiveValue(left, 5))
+    expect(declared.style.getPropertyValue('--ed-value-1')).toBe('1')
+    // Text of the reference, in a template or a calc, roots nothing by itself.
+    expect(`${left}`).toBe('var(--ed-value-1, 1)')
+    expect(declared.style.getPropertyValue('--ed-value-1')).toBe('1')
+    rootLiveName('--ed-value-1')
+    expect(declared.style.getPropertyValue('--ed-value-1')).toBe('5')
+    rule.set(writeLiveValue(left, 6))
+    expect(declared.style.getPropertyValue('--ed-value-1')).toBe('6')
+  })
+
+  it('keeps the rule in step from the start for a value read so before it was declared', () => {
+    const cache = createCache({ prefix: 'ee', hasLayers: false })
+    rootLiveName('--ee-value-1')
+    const value = createLiveValue('--ee-value-1', 1)
+    const rule = declareLiveValue(cache, value)
+    rule.set(writeLiveValue(value, 8))
+    const [declared] = readValueRules('ee') as CSSStyleRule[]
+    expect(declared.style.getPropertyValue('--ee-value-1')).toBe('8')
+  })
+
+  it('runs a read as a styled component reads, and ends the stretch when it throws', () => {
+    expect(readAsAttached(() => isAttachedRead())).toBe(true)
+    expect(() =>
+      readAsAttached(() => {
+        throw new Error('x')
+      })
+    ).toThrow('x')
+    expect(isAttachedRead()).toBe(false)
+  })
+
+  it('does nothing for an element where the cache has no document', () => {
+    const cache = {
+      ...createCache({ prefix: 'eg', sheet: createMemorySheet() }),
+      document: undefined,
+    }
+    const rule = declareLiveValue(cache, createLiveValue('--eg-value-1', 1))
+    const element = makeElement()
+    rule.attach(element)
+    rule.detach(element)
+    expect(readProperty(element, '--eg-value-1')).toBe('')
   })
 })

@@ -13,9 +13,14 @@ rendering anything. It is the target that the animation of later tasks writes to
   (`{ left: x }` and `` `${x}` `` alike). The class a style compiles to never depends on the number.
   The members are added to the same object, not to a copy: the core's `writeLiveValue` and `get` act on
   the object they are given, and a copy would have two places that hold the number.
-- **The number lives in a rule, never in an attribute.** `declareLiveValue` writes one rule on `:root`
-  in the theme layer, in the `<prefix>-values` style element; `set` changes that one declaration with
-  `setProperty` and parses nothing. No `style` attribute is ever written, on any path.
+- **The number is written on the elements that read it, by the core's `LiveRule`.** `declareLiveValue` writes
+  one rule on `:root` in the theme layer, in the `<prefix>-values` style element, with the number it holds
+  then; `set` calls `rule.set(text)`, which writes the variable (`element.style.setProperty`, through the
+  CSSOM, never a `style` attribute in markup) on each element that a styled component of a binding attached
+  to it, and changes the rule on `:root` only when the value is read where the engine cannot see the element
+  (a `css()` class on a plain element, `apply`, a global style): see the core's `liveValue.md`. A
+  hosted value (`react.ts`, `vue.ts`) and a value made by `styleValue` alike get this: both are the one
+  `LiveRule`, and this file only calls `set`. A value no one reads keeps the first number in its rule.
 - **The variable is `--<prefix>-value-m<n>`**, the name the bindings give with an id of their own. `n` is
   a counter in base 36, so two values of one module never share a name (a hash of the counter could).
   The `m` keeps it apart from the ids of the bindings, which are hashes. A server and a browser name a

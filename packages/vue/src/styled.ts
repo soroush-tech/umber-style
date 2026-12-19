@@ -2,35 +2,56 @@ import { h, normalizeClass, type Component } from 'vue'
 import { type Cache, type Engine } from '@umber-style/core'
 import {
   addTarget,
+  attachLiveNames,
   flattenStyle,
   forwardProps,
+  type LiveElement,
   prepareStyled,
+  readLiveNames,
   readStyleArguments,
+  rootLiveNames,
   withTagShorthands,
 } from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
 import type { Styled, StyledComponent, StyledOptions, StyledStatics } from './types'
 
-/** The function that lets go of the class that each element (or component instance) holds. */
-const releases = new WeakMap<object, () => void>()
+/** No names: the live values that an element reads, when it reads none. */
+const NO_NAMES: readonly string[] = []
+
+/** What an element holds: the function that lets go of its class, and the one that detaches it from its live values. */
+interface Holds {
+  release: (() => void) | undefined
+  detach: () => void
+}
+
+/** What each element (or component instance) holds. */
+const holds = new WeakMap<object, Holds>()
 
 /**
- * The function ref that makes the element hold the class of `hold`. Vue calls the ref of each render
- * with the element when it patches it, and the last one with null when the element is unmounted or no
- * longer has a ref: the element then holds the new class first and lets the old one go, or lets its
- * class go. A functional component has no lifecycle of its own; the ref is the element's.
+ * The function ref that makes the element hold the class of `hold`, and attaches it to the live values
+ * of `names` (the variables it reads). Vue calls the ref of each render with the element when it patches
+ * it, and the last one with null when the element is unmounted or no longer has a ref: the element then
+ * holds the new class first and lets the old one go, or lets its class go; it is detached from the old
+ * values before it is attached to the new, so that a value in both keeps its variable. A functional
+ * component has no lifecycle of its own; the ref is the element's.
  */
-function createHoldRef(hold: () => () => void) {
+function createElementRef(hold: (() => () => void) | undefined, names: readonly string[]) {
   let element: object | undefined
   return (value: unknown) => {
     if (value) {
       element = value as object
-      const previous = releases.get(element)
-      releases.set(element, hold())
-      previous?.()
+      const previous = holds.get(element)
+      previous?.detach()
+      holds.set(element, {
+        release: hold?.(),
+        detach: attachLiveNames(names, element as LiveElement),
+      })
+      previous?.release?.()
     } else {
-      releases.get(element as object)?.()
-      releases.delete(element as object)
+      const current = holds.get(element as object) as Holds
+      current.detach()
+      current.release?.()
+      holds.delete(element as object)
     }
   }
 }
@@ -101,7 +122,13 @@ export function createStyled<T>(engine: Engine<T>, useThemeView: (cache?: Cache)
 
           const forwarded = forwardProps(attrs, shouldForward, isReplaced, 'class')
           forwarded.class = className || undefined
-          if (held?.hold) forwarded.ref = createHoldRef(held.hold)
+          // In the browser, an element that reads live values is written the variable of each, on itself.
+          const read =
+            typeof document === 'undefined' ? NO_NAMES : readLiveNames(local.cache, className)
+          // A component may not hand its element on: its values keep their rule on :root in step.
+          if (typeof element !== 'string') rootLiveNames(read)
+          const names = typeof element === 'string' ? read : NO_NAMES
+          if (held?.hold || names.length > 0) forwarded.ref = createElementRef(held?.hold, names)
           return h(element, forwarded, slots)
         },
         statics satisfies StyledStatics

@@ -1,5 +1,13 @@
 import type { Cache } from '../cacheTypes'
 import { readPageNonce } from './documentNonce'
+import {
+  beginAttached,
+  countLiveValue,
+  endAttached,
+  holdLiveHandle,
+  takeUnseen,
+  type LiveElement,
+} from './liveRules'
 import { createThemeRule } from './theme'
 
 const BRAND = Symbol.for('umber-style.live-value')
@@ -35,6 +43,8 @@ interface LiveData {
   readonly isText: boolean
   /** The number, or, for a text value (`createLiveText`), the text. */
   current: number | string
+  /** Whether a style that holds it was given to something other than a styled component, whose element the engine cannot see: its rule on `:root` then stays in step. */
+  isRooted: boolean
 }
 
 /** A live value of any kind: a number, a percentage as text or CSS text. */
@@ -155,7 +165,9 @@ export function createLiveValue(
     unit: own,
     isText,
     current: number,
+    isRooted: false,
   })
+  countLiveValue()
   return data as unknown as LiveValue
 }
 
@@ -173,7 +185,9 @@ export function createLiveText(name: string, initial: string): LiveValue<string>
     unit: '',
     isText: true,
     current: initial,
+    isRooted: false,
   })
+  countLiveValue()
   return data as unknown as LiveValue<string>
 }
 
@@ -212,15 +226,44 @@ export function writeLiveValue(value: AnyLiveValue, next: number | string): stri
   return readLiveText(value)
 }
 
-/** The rule of a value in a document: what changes its declaration in place, and what takes it away. */
+/**
+ * The rule of a value in a document, and the elements it is written on: what changes its declaration in
+ * place, what puts an element in and out of its writes, and what takes it away.
+ */
 export interface LiveRule {
-  /** Declares `text` as the value of the variable, in the rule that is there. */
+  /**
+   * Gives the variable `text` on every attached element. The declaration in the rule on `:root` changes
+   * only for a value that something read where the engine cannot see the element (`isRooted`): its rule
+   * is the fallback of a reader that is no attached element.
+   */
   set(text: string): void
-  /** Removes the rule from its sheet; a second call does nothing. */
+  /** Writes the variable on `element`, with the text the value holds now, and on each `set` after it, until `detach` or `remove`. */
+  attach(element: LiveElement): void
+  /** Takes the variable off `element` and forgets it; an element that is not attached is left as it is. */
+  detach(element: LiveElement): void
+  /** Takes the variable off every attached element and removes the rule from its sheet; a second call does nothing. */
   remove(): void
 }
 
-const NO_RULE: LiveRule = { set: () => undefined, remove: () => undefined }
+const NO_RULE: LiveRule = {
+  set: () => undefined,
+  attach: () => undefined,
+  detach: () => undefined,
+  remove: () => undefined,
+}
+
+/**
+ * Runs `read` as the read of a styled component: the references of values written while it runs do not
+ * make a value a reader that the engine cannot see, because the component attaches its element to them.
+ */
+export function readAsAttached<T>(read: () => T): T {
+  beginAttached()
+  try {
+    return read()
+  } finally {
+    endAttached()
+  }
+}
 
 /**
  * The style element of the values of `prefix` in `page`: the one there, else one made in its head with
@@ -261,15 +304,42 @@ export function declareLiveValue(cache: Cache, value: AnyLiveValue): LiveRule {
   const declared = (
     cache.hasLayers ? (outer as CSSGroupingRule).cssRules[0] : outer
   ) as CSSStyleRule
+  const data = value as unknown as LiveData
+  // Read before this was declared where the engine cannot see the element: the rule is kept in step from the start.
+  if (takeUnseen(name)) data.isRooted = true
   declared.style.setProperty(name, readLiveText(value))
-  let isRemoved = false
-  return {
-    set: (next) => declared.style.setProperty(name, next),
+  const elements = new Set<LiveElement>()
+  let forget: (() => void) | undefined
+  const rule: LiveRule = {
+    set: (next) => {
+      if (data.isRooted) declared.style.setProperty(name, next)
+      for (const element of elements) element.style.setProperty(name, next)
+    },
+    attach: (element) => {
+      elements.add(element)
+      element.style.setProperty(name, readLiveText(value))
+    },
+    detach: (element) => {
+      if (elements.delete(element)) element.style.removeProperty(name)
+    },
     remove: () => {
-      if (isRemoved) return
-      isRemoved = true
+      if (forget === undefined) return
+      forget()
+      forget = undefined
+      for (const element of elements) element.style.removeProperty(name)
+      elements.clear()
       const parent = outer.parentStyleSheet
       if (parent) parent.deleteRule(Array.prototype.indexOf.call(parent.cssRules, outer))
     },
   }
+  forget = holdLiveHandle(name, {
+    attach: rule.attach,
+    detach: rule.detach,
+    root: () => {
+      if (data.isRooted) return
+      data.isRooted = true
+      declared.style.setProperty(name, readLiveText(value))
+    },
+  })
+  return rule
 }

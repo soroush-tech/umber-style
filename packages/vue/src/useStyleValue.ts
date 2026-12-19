@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, useId } from 'vue'
+import { onBeforeMount, onBeforeUnmount, useId } from 'vue'
 import { type Cache, type LivePercent } from '@umber-style/core'
 import {
   createLiveValue,
@@ -13,7 +13,7 @@ import type { StyleValueRef } from './types'
 /**
  * Makes `useStyleValue` for the cache `readCache` gives (the engine's), or the one of a `CacheProvider`
  * above. It is called in `setup`: the value is made with a variable named from Vue's `useId`, so the
- * server and the browser name it alike, its rule is declared when the component is mounted, with the
+ * server and the browser name it alike, its rule is declared just before the component is mounted, with the
  * number it holds then, and removed before it unmounts. Setting `value` changes the declaration in
  * place, and renders nothing: the value is not reactive.
  */
@@ -28,7 +28,8 @@ export function createUseStyleValue(readCache: () => Cache) {
       unit
     )
     let rule: LiveRule | undefined
-    onMounted(() => {
+    // Before the component is mounted, so that the elements it renders find the value when their refs are set.
+    onBeforeMount(() => {
       rule = declareLiveValue(cache, value)
     })
     onBeforeUnmount(() => {

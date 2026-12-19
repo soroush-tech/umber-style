@@ -13,7 +13,7 @@ import {
   type GlobalStyleObject,
   isKeyframesName,
 } from '../sheet'
-import { ROOT_SELECTOR, toDeclarationText } from '../theme'
+import { ROOT_SELECTOR, rootLiveRules, toDeclarationText } from '../theme'
 import {
   type CacheState,
   type GlobalEntry,
@@ -143,6 +143,8 @@ export function createRuleWriter(state: CacheState) {
     const id = `@keyframes:${name}`
     if (insertedIds.has(id)) return
     const rules = readKeyframesRules(name, written)
+    // Read by the element that animates, which may be any: a value in a step keeps its rule on :root in step.
+    rootLiveRules(rules)
     insertOnce(id, rules)
     insertedRules.set(name, rules)
   }
@@ -335,6 +337,8 @@ export function createRuleWriter(state: CacheState) {
   const compileGlobal = (styles: GlobalStyleObject, written: WrittenAs): GlobalRules => {
     const flat = compileGlobalRules(styles, written.reported)
     if (warnValue) reportGlobalValues(warnValue, styles)
+    // A global rule is read by any element: a value in it keeps its rule on :root in step.
+    rootLiveRules(flat)
     const rules = wrapInLayer(flat, 'global')
     const id = `${prefix}-global-${hashString(rules.join(''))}`
     return { id, rules, animations: findAnimationNames(flat) }

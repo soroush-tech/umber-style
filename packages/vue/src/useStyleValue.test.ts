@@ -60,7 +60,9 @@ describe('useStyleValue in Vue', () => {
     expect(readDeclared('wa')).toEqual({ [name]: '10%' })
     const className = (container.firstElementChild as HTMLElement).className
     for (let step = 1; step <= 300; step += 1) left.value = step / 10
-    expect(readDeclared('wa')).toEqual({ [name]: '30%' })
+    // The styled element reads the value: it is written on the element, and the rule on :root stays.
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue(name)).toBe('30%')
+    expect(readDeclared('wa')).toEqual({ [name]: '10%' })
     expect([left.value, left.get()]).toEqual([30, 30])
     expect(seen.renders).toBe(1)
     expect((container.firstElementChild as HTMLElement).className).toBe(className)
@@ -89,6 +91,7 @@ describe('useStyleValue in Vue', () => {
     const { Slider, seen } = createSlider('wd')
     const html = await renderToString(createSSRApp(Slider))
     const serverValue = String(seen.left)
+    expect(html).not.toContain(' style=')
     const container = document.createElement('div')
     container.innerHTML = html
     document.body.appendChild(container)
@@ -120,10 +123,12 @@ describe('useStyleValue in Vue, straight in a style and with a percentage', () =
     const css = [...document.head.querySelectorAll('style')].map((tag) => tag.textContent).join('')
     expect(css).toMatch(/left:var\(--wp-value-\w+, 10%\)/)
     const className = (container.firstElementChild as HTMLElement).className
+    const element = container.firstElementChild as HTMLElement
     left.value = '40%'
-    expect(Object.values(readDeclared('wp'))).toEqual(['40%'])
+    expect(element.style.getPropertyValue(String(left).slice(4).split(',')[0])).toBe('40%')
     left.value = 25
-    expect(Object.values(readDeclared('wp'))).toEqual(['25%'])
+    expect(element.style.getPropertyValue(String(left).slice(4).split(',')[0])).toBe('25%')
+    expect(Object.values(readDeclared('wp'))).toEqual(['10%'])
     expect(left.get()).toBe('25%')
     expect((container.firstElementChild as HTMLElement).className).toBe(className)
     expect(() => {

@@ -13,8 +13,8 @@ function setup<T extends object>(theme: T, options: EngineOptions = {}, hasDevCh
 }
 
 const LENGTH =
-  'lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()'
-const TIME = 'timeKeys is deprecated and will be removed in 0.19; write durations with ms()'
+  'lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()'
+const TIME = 'timeKeys is deprecated and will be removed in 1.0; write durations with ms()'
 
 describe('lengthKeys and timeKeys', () => {
   it('are told about once for an options object, each by its name', () => {
@@ -53,11 +53,11 @@ describe('a bare number under a length key or a time key', () => {
     const engine = setup(theme)
     engine.readThemeText(theme)
     expect(warn.mock.calls.map(([text]) => text)).toEqual([
-      '[d] the number 4 at space[1] gets px from lengthKeys, which will be removed in 0.19; write px(4)',
-      '[d] the number 8 at space[2] gets px from lengthKeys, which will be removed in 0.19; write px(8)',
-      '[d] the number 2 at radii.sm gets px from lengthKeys, which will be removed in 0.19; write px(2)',
-      '[d] the number 150 at motion.duration.fast gets ms from timeKeys, which will be removed in 0.19; write ms(150)',
-      '[d] the number 0 at motion.duration.none gets ms from timeKeys, which will be removed in 0.19; write ms(0)',
+      '[d] the number 4 at space[1] gets px from lengthKeys, which will be removed in 1.0; write px(4)',
+      '[d] the number 8 at space[2] gets px from lengthKeys, which will be removed in 1.0; write px(8)',
+      '[d] the number 2 at radii.sm gets px from lengthKeys, which will be removed in 1.0; write px(2)',
+      '[d] the number 150 at motion.duration.fast gets ms from timeKeys, which will be removed in 1.0; write ms(150)',
+      '[d] the number 0 at motion.duration.none gets ms from timeKeys, which will be removed in 1.0; write ms(0)',
     ])
   })
 
@@ -68,7 +68,7 @@ describe('a bare number under a length key or a time key', () => {
     expect(engine.readThemeText(theme).declarations).toContain('--d-gaps-sm:4px')
     expect(warn.mock.calls.map(([text]) => text)).toEqual([
       `[d] ${LENGTH}`,
-      '[d] the number 4 at gaps.sm gets px from lengthKeys, which will be removed in 0.19; write px(4)',
+      '[d] the number 4 at gaps.sm gets px from lengthKeys, which will be removed in 1.0; write px(4)',
     ])
   })
 

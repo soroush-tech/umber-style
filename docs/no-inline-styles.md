@@ -4,7 +4,7 @@ After this page you can say what the engine guarantees about the `style` attribu
 
 ## The guarantee
 
-On the web the engine never renders a `style` attribute. Not on a provider's wrapper, and not on a styled component.
+On the web the engine never renders a `style` attribute. Not on a provider's wrapper, and not on a styled component. One thing is written on an element from script after it is mounted, and it is not markup: the CSS variable of a live value (`useStyleValue`, motion's `styleValue`) on the elements that read it, set through the CSSOM (`element.style.setProperty`). A write there costs about 0.005 ms, where the same change in a rule on `:root` made the browser recheck the whole page (6.6 ms on 12,000 elements, GitHub #230 and #233). It is never in the HTML a server sends, and your own code, demos and pages still do not use a style attribute.
 
 - The wrapper of a nested `ThemeProvider` has classes only: the theme class, `<prefix>-boundary`, the scheme marker for `light` and `dark`, below another nested provider the theme class of the nested themes merged, `<prefix>-scope` and your `className`. The outermost provider renders no element: its theme is a rule on `:root`. The `<prefix>-scope` class holds `display: contents`. The theme class itself has no `display`, because the same class goes on `<html>`.
 - Everything given in the `style` prop of a styled component, sheet entries and plain objects, in order, is merged into one class of the element: into the override class, after the component's own styles and before a `className` you pass. A string is an error, because it cannot be merged.
@@ -67,7 +67,7 @@ An object you give to the `style` of a plain element yourself is React's own, an
 
 ## Content security policy
 
-With no style attributes, a policy with `style-src` that forbids inline style attributes is satisfied by what the engine renders. The engine still inserts CSS in `<style>` elements:
+With no style attributes in the markup, a policy with `style-src` that forbids inline style attributes is satisfied by what the engine renders. The variable of a live value that the engine writes on an element from script goes through the CSSOM, which a `style-src` without `'unsafe-inline'` allows. The engine still inserts CSS in `<style>` elements:
 
 - the elements that the cache makes in the browser, with `data-style="<prefix>"`: outside production one for each rule, which holds it as text, and in production one, into which rules are added with `insertRule`;
 - the element that `createStyleTag` writes for a static page or a classic server render, which has its CSS as text;
@@ -79,6 +79,8 @@ The head script that applies a stored theme (see [The root theme and switching](
 
 ## Limits
 
+- A live value written on the element is set from script after mount, so an element that reads it shows the first value (the fallback of the reference) until the page is hydrated. A value that is read where the engine cannot see the element (a `css()` class on a plain element, `apply()`, a global style) keeps its rule on `:root` in step instead, which is the slower write.
+- No end-to-end test loads a page with a live value under a strict `style-src`, so a write through the CSSOM under a policy is not observed in a browser; the page with a live value (`/motion-live` of the Vike fixture) is tested with no policy only.
 - The guarantee is about what the engine renders. Your own components, third-party components and a plain style object given to the `style` of a plain element are not covered. A sheet entry given there adds nothing to the attribute.
 - Vue's server renderer writes `style=""` for every `style` prop of a plain element, even `null`, so a plain element that is given a sheet entry has an empty `style` attribute in Vue's server output. Nothing is declared in it. React writes no attribute.
 - The nonce of the engine's own cache is one for the life of the engine: see the Limits of [Server rendering](server-rendering.md#limits) for a nonce for each request.
