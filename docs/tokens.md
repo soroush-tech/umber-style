@@ -166,7 +166,7 @@ They work under any key of a theme (`letterSpacings: { tight: px(-0.5) }`, `icon
 
 `lengthKeys` and `timeKeys` are deprecated and are removed in 1.0. They work as before, with development warnings:
 
-- `lengthKeys` or `timeKeys` is given to `createStyle` or `configure`: "lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()" (for `timeKeys`, "write durations with ms()"). React Native takes `lengthKeys` only.
+- `lengthKeys` or `timeKeys` is given to `createStyle` or `configure`: "lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()" (for `timeKeys`, "write durations with ms()"). React Native takes `lengthKeys` only, and its `configure` warns when it is given, before any styled component renders, once in total.
 - A bare number sits under a default length key or under a time key: "the number 4 at space[1] gets px from lengthKeys, which will be removed in 1.0; write px(4)". A `0` under a length key gets no warning, as it is the same with or without a unit. A string such as `'4px'` gets none either.
 
 In 1.0 a bare number gets `px` on the web where it is used, by the property it is written to (unitless for `lineHeight`, `fontWeight` and the like), and is points on React Native. A CSS file that reads a theme variable needs the value written with `px()`.
