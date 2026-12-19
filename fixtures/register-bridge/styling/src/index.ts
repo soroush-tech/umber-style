@@ -1,6 +1,10 @@
 // The first library of the chain, a styling layer over the React binding: a prop helper typed from the
 // theme of the app, and the APIs of the binding handed on with no annotation, so each type is what the
 // declaration emit infers. It knows nothing of the registry of the layer above it.
+// TypeScript 7.1 writes import('react') in the emitted declarations only when the library itself resolves
+// react, as every library of React components does; reaching React's types through @umber-style/react alone
+// gives TS2883 (not portable), though it is the same package.
+import type {} from 'react'
 import * as umber from '@umber-style/react'
 import type { Theme } from '@umber-style/react'
 

@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/css",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "UmberStyle's plain layer: a style goes to a cache and comes back as a class name. No framework, no theme.",
   "keywords": [
     "styling",
@@ -70,13 +70,13 @@
   },
   "devDependencies": {
     "@soroush.tech/bench": "^2.4.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@umber-style/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^31.0.1",
-    "oxlint": "^1.97.0",
-    "tsdown": "^0.23.9",
-    "typescript": "~7.0.2",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.98.0",
+    "tsdown": "^0.23.10",
+    "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }
 }

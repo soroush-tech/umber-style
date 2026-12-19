@@ -63,7 +63,8 @@ describe('the development check of a page, shared by the caches of a prefix', ()
     expect(warn).toHaveBeenCalledTimes(1)
     page.body.innerHTML = '<p class="u-first u-second"></p>'
     createPageCache('u', page).css({ color: 'blue' })
-    vi.advanceTimersByTime(1000)
+    // The runs are at least 2 s apart.
+    vi.advanceTimersByTime(3000)
     expect(warn.mock.calls).toEqual([
       [
         '[u] p[] has the class u-first, which no rule names: if it is the class of a sheet entry passed as text (String(entry), entry.className), use the entry itself where the style is used, importing its sheet there: a class name carries no rule',

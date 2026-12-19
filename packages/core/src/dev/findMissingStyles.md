@@ -31,14 +31,28 @@ flowchart TD
   prefix -->|none| empty
   prefix -->|found| rules["collectRules: style rules of the engine's style elements, groups included"]
   rules --> named["classes the rules name; markers: boundary, scheme-light, scheme-dark, theme-0"]
-  named --> elements["root itself, then every element under it"]
+  named --> elements["options.elements if given (the first run of the page check is the whole page, the next ones the changed elements), else root itself and every element under it"]
   elements --> cls{"element has an engine class that is not a marker?"}
   cls -->|no| isRoot{"element is html or body?"}
   isRoot -->|yes| rootCheck["findRootProblems"]
   isRoot -->|no| nextEl["next element"]
   cls -->|yes| classCheck["findClassProblems: class not in the named set"]
   classCheck --> varCheck["findVariableProblems: matching rule, not a state, variable has no computed value"]
+  varCheck --> yield["yield the problems of this element, then the next one"]
+  rootCheck --> yield
 ```
+
+### One element at a time, and only some elements
+
+`scanMissingStyles` is the whole check as a generator: it reads the rules once, then yields the problems
+of each element in turn. `findMissingStyles` drains it. The page check of `devChecks.ts` pulls from it
+a few elements at a time, in idle time, so a large page is never held for long. `options.elements`
+replaces "root and everything under it" with a list; each element in it gets the full check (classes,
+variables, and the root rules for `<html>` and `<body>`), and nothing under it is added: the caller says
+what to look at. The page check passes the elements that changed since its last run, so the cost of a run
+follows what changed, not the size of the page (#224). The rules are still read in full for each run (one
+pass over the style elements), which is small next to matching them against every element of a large
+page.
 
 The rules are read from `style[data-style]`, `style[data-precedence]` (the ones React hoists) and
 `style[data-umber]` elements of the prefix and of its `-global` set. For each rule the file keeps the
@@ -91,10 +105,16 @@ Each unit is tested with comparisons of its code, never with a regular expressio
   by `instanceof`.
 - A selector the browser cannot parse matches nothing and does not throw.
 - A variable with a value from an ancestor is not a problem; only the computed value counts.
+- An element that has left the page by the time its slice is scanned is skipped, when its scope is still in the
+  page: a detached element has an empty computed style, so every variable it uses would look missing (an app
+  that replaces its page between the collection and the scan, as a client-side navigation does). A scope that
+  is itself detached (an element a test built) is checked as before.
 - A class with upper-case letters, letters past ASCII, or escapes in the text of its rule is read whole,
   so it is found when a rule names it and reported when none does (`findMissingStyles.test.ts`, and
   `page.browser.test.ts` for the escapes that Chromium keeps in `selectorText`; jsdom reads them itself).
 - It reads, and never writes, the page.
+- With `options.elements`, an element gets every check that the whole-page form gives it; only the choice
+  of elements differs. An element of the list that is not in the page is checked as it is.
 
 ## Decisions
 
@@ -111,6 +131,8 @@ Each unit is tested with comparisons of its code, never with a regular expressio
 
 ## Limits
 
+- The generator reads the rules when the first element is asked for, so a rule written during the slices
+  of a run is not seen by that run; the next one reads it.
 - It reads the stylesheet through `element.sheet`; a style element with no sheet is ignored.
 - It cannot see a rule that the page never inserted for an element it does not hold in the DOM yet.
 - A name is found by looking for `.<prefix>-` in the text of a selector: a prefix that the browser writes

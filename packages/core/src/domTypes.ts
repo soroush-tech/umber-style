@@ -19,3 +19,6 @@ export type PageStyleElement = Globals extends { HTMLStyleElement: { prototype: 
 export type PageParent = Globals extends { Element: { prototype: infer E } }
   ? E | PageDocument
   : Opaque
+
+/** The page's `Element`, or an opaque object where the project has no DOM types. */
+export type PageElement = Globals extends { Element: { prototype: infer E } } ? E : Opaque

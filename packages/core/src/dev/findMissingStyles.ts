@@ -1,4 +1,4 @@
-import type { PageParent } from '../domTypes'
+import type { PageElement, PageParent } from '../domTypes'
 import { readName } from '../text'
 
 /** What `findMissingStyles` can find. */
@@ -25,6 +25,12 @@ export interface StyleProblem {
 export interface FindMissingStylesOptions {
   /** The prefix of the engine. Default: the one the style elements of the page say. */
   prefix?: string
+  /**
+   * The elements to look at, instead of `root` and everything under it: the ones that changed since the
+   * last look. Each is checked as a whole element (its classes and its variables); what is under it is
+   * not added. Default: `root` and every element under it.
+   */
+  elements?: Iterable<PageElement>
 }
 
 const STATE_PATTERN = /:(hover|focus|active|focus-visible|focus-within)\b/
@@ -51,7 +57,7 @@ function collectStyleRules(list: CSSRuleList, found: CSSStyleRule[]): CSSStyleRu
 }
 
 /** The classes that start with `start` in `selector`. */
-function readClassNames(selector: string, start: string): string[] {
+export function readClassNames(selector: string, start: string): string[] {
   const names: string[] = []
   let from = selector.indexOf(`.${start}`)
   while (from !== -1) {
@@ -201,12 +207,26 @@ export function findMissingStyles(
   root?: PageParent,
   options: FindMissingStylesOptions = {}
 ): StyleProblem[] {
-  if (typeof document === 'undefined') return []
+  const problems: StyleProblem[] = []
+  for (const found of scanMissingStyles(root, options)) problems.push(...found)
+  return problems
+}
+
+/**
+ * `findMissingStyles` one element at a time: the generator yields the problems of each element, so a
+ * caller can stop between two elements and go on later (the page check does, in slices of idle time).
+ * The rules are read once, when the first element is asked for.
+ */
+export function* scanMissingStyles(
+  root?: PageParent,
+  options: FindMissingStylesOptions = {}
+): Generator<StyleProblem[], void, undefined> {
+  if (typeof document === 'undefined') return
   const scope = root ?? document
   // A document has no owner document: it is its own.
   const page = (scope as Node).ownerDocument ?? (scope as Document)
   const prefix = options.prefix ?? findPrefix(page)
-  if (prefix === undefined) return []
+  if (prefix === undefined) return
   const rules = collectRules(page, prefix)
   const named = new Set(
     rules.flatMap(({ rule }) => readClassNames(rule.selectorText, `${prefix}-`))
@@ -217,24 +237,29 @@ export function findMissingStyles(
     `${prefix}-scheme-dark`,
     `${prefix}-theme-0`,
   ])
-  const problems: StyleProblem[] = []
-  const elements = [
+  const elements = options.elements ?? [
     ...((scope as Node).nodeType === 1 ? [scope as Element] : []),
     ...scope.querySelectorAll('*'),
   ]
+  // A run in slices can reach an element after the page dropped it: a detached element has no computed
+  // style, so every variable would look missing. It is skipped, when the scope itself is in the page.
+  const isScopeAttached = (scope as Node).isConnected
   for (const element of elements) {
+    if (isScopeAttached && !element.isConnected) {
+      yield []
+      continue
+    }
+    const problems: StyleProblem[] = []
     const classes = [...element.classList].filter(
       (name) => name.startsWith(`${prefix}-`) && !markers.has(name)
     )
-    if (classes.length === 0) {
-      if (element === page.documentElement || element === page.body) {
-        findRootProblems(element, describe(element), rules, `${prefix}-`, problems)
-      }
-      continue
+    if (classes.length > 0) {
+      const label = describe(element)
+      findClassProblems(label, classes, named, problems)
+      findVariableProblems(element, label, rules, problems)
+    } else if (element === page.documentElement || element === page.body) {
+      findRootProblems(element, describe(element), rules, `${prefix}-`, problems)
     }
-    const label = describe(element)
-    findClassProblems(label, classes, named, problems)
-    findVariableProblems(element, label, rules, problems)
+    yield problems
   }
-  return problems
 }

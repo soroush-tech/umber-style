@@ -14,8 +14,8 @@
     "@umber-style/react": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "typescript": "~7.0.2"
+    "@types/react": "^19.3.4",
+    "typescript": "~7.1.2"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

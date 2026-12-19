@@ -16,6 +16,9 @@ const untyped = (style: object) => style as WebStyleObject
 /** Longer than the wait of the development checker after the last insertion. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 400))
 
+/** Longer than the least time between two runs of the checker (2 seconds) and its wait after the last insertion. */
+const settleAgain = () => new Promise((resolve) => setTimeout(resolve, 2400))
+
 function startCache() {
   const prefix = nextPrefix()
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
@@ -75,7 +78,7 @@ describe('the development checker asks the browser about each declaration, in a 
     await settle()
     expect(warn).not.toHaveBeenCalled()
     const name = cache.css(untyped({ display: ['-moz-box', 'flex', 'not-a-display'] }))
-    await settle()
+    await settleAgain()
     expect(warn.mock.calls).toEqual([
       [
         `[${prefix}] the class ${name} declares display:not-a-display, which this browser does not support`,

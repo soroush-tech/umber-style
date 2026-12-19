@@ -3,9 +3,9 @@ import { findMissingStyles } from '../helpers/rules'
 import { expect, test } from '../helpers/dev'
 
 // The development checker of the engine (`hasDevChecks`, on in development) warns after the rules
-// have stopped arriving for a short while. A fake clock that keeps running lets the test move past
-// that wait at once instead of sleeping.
-const PAST_THE_WAIT = 1000
+// have stopped arriving for a short while, and never sooner than 2 seconds after its last run began.
+// A fake clock that keeps running lets the test move past that wait at once instead of sleeping.
+const PAST_THE_WAIT = 3000
 
 for (const name of PAGE_NAMES) {
   test(`dev checks: ${name} is healthy, by the page's own checker and by findMissingStyles`, async ({
