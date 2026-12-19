@@ -5,7 +5,7 @@
 //   A, B, E  one write, then a forced read of the computed style of the element, 200 times: ms per write
 //   D        a progress-like component re-rendered with a new value, 10 and 60 times a second
 // Run (from packages/react): VITE_PROBE_230=1 pnpm exec vitest run --config vitest.browser.config.ts liveValueCost --silent=false
-import { useLayoutEffect, type ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { createStyle } from '../style/createStyle'
@@ -96,6 +96,26 @@ const variants: Variant[] = [
         const [opacity, setOpacity] = style.useStyleValue(1)
         set = setOpacity as (value: number) => void
         return <Bar data-probe style={{ opacity }} />
+      }
+      const host = document.createElement('div')
+      bar.replaceWith(host)
+      flushSync(() => createRoot(host).render(<Thumb />))
+      return (index) => set(number(index))
+    },
+  },
+  {
+    name: 'engine live value: useStyleValue read by a styled component over a component that forwards its ref (written on the element)',
+    set: (bar) => {
+      const style = createStyle({}, { prefix: 'r' })
+      const Base = ({ className, ref }: { className?: string; ref?: Ref<HTMLDivElement> }) => (
+        <div data-probe className={className} ref={ref} />
+      )
+      const Bar = style.styled(Base)({ width: 100, height: 8 })
+      let set: (value: number) => void = () => undefined
+      function Thumb() {
+        const [opacity, setOpacity] = style.useStyleValue(1)
+        set = setOpacity as (value: number) => void
+        return <Bar style={{ opacity }} />
       }
       const host = document.createElement('div')
       bar.replaceWith(host)

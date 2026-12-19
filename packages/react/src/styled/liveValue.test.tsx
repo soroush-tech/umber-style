@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react'
-import { createRef, useState, type Ref } from 'react'
+import { Component, createRef, useImperativeHandle, useState, type Ref } from 'react'
 import { add, createCache, createDomSheet, type LiveValue } from '@umber-style/core'
 import { CacheProvider } from '../cache/CacheProvider'
 import { createStyle } from '../style/createStyle'
@@ -214,5 +214,120 @@ describe('a styled component that reads a live value', () => {
       </CacheProvider>
     )
     expect(getByTestId('box').getAttribute('style')).toMatch(/^--lj-value-[\w-]+: 2;$/)
+  })
+})
+
+describe('a styled component that renders a component', () => {
+  /** A component that gives its ref to the element with the class. */
+  const Forwarding = ({ className, ref }: { className?: string; ref?: Ref<HTMLDivElement> }) => (
+    <div data-testid="inner" className={className} ref={ref} />
+  )
+
+  function mount(prefix: string, Base: (props: never) => React.ReactNode, ref?: Ref<unknown>) {
+    const style = createStyle({}, { prefix })
+    const Wrapped = style.styled(Base as never)({
+      position: 'absolute',
+    }) as unknown as React.ComponentType<{
+      ref?: Ref<unknown>
+      style: object
+    }>
+    const seen = {
+      value: undefined as unknown as LiveValue,
+      set: undefined as unknown as StyleValueSetter,
+    }
+    function Probe() {
+      const [left, setLeft] = style.useStyleValue(10)
+      seen.value = left
+      seen.set = setLeft
+      return <Wrapped ref={ref} style={{ left }} />
+    }
+    return { ...render(<Probe />), seen, name: () => readName(seen.value) }
+  }
+
+  it('writes the variable on the element that gets its ref, and leaves the rule on :root as it is', () => {
+    const { getByTestId, seen, name } = mount('ma', Forwarding as never)
+    const inner = getByTestId('inner')
+    expect(inner.style.getPropertyValue(name())).toBe('10')
+    act(() => seen.set(40))
+    expect(inner.style.getPropertyValue(name())).toBe('40')
+    expect(readRoot('ma', name())).toBe('10')
+  })
+
+  it('roots the values of a component that drops the ref, so that its rule follows', () => {
+    const Dropping = ({ className }: { className?: string }) => (
+      <div data-testid="inner" className={className} />
+    )
+    const { getByTestId, seen, name } = mount('mb', Dropping as never)
+    expect(getByTestId('inner').style.getPropertyValue(name())).toBe('')
+    act(() => seen.set(40))
+    expect(readRoot('mb', name())).toBe('40')
+  })
+
+  it('roots the values of a component that gives the ref to an element without the class', () => {
+    const Inside = ({ className, ref }: { className?: string; ref?: Ref<HTMLElement> }) => (
+      <div data-testid="inner" className={className}>
+        <span data-testid="deep" ref={ref} />
+      </div>
+    )
+    const { getByTestId, seen, name } = mount('mc', Inside as never)
+    expect(getByTestId('deep').style.getPropertyValue(name())).toBe('')
+    act(() => seen.set(40))
+    expect(readRoot('mc', name())).toBe('40')
+  })
+
+  it('roots the values when the ref is a class component instance', () => {
+    class Instance extends Component<{ className?: string }> {
+      render() {
+        return <div data-testid="inner" className={this.props.className} />
+      }
+    }
+    const { getByTestId, seen, name } = mount('md', Instance as never)
+    expect(getByTestId('inner').style.getPropertyValue(name())).toBe('')
+    act(() => seen.set(40))
+    expect(readRoot('md', name())).toBe('40')
+  })
+
+  it('roots the values when the ref is not an element that takes a style', () => {
+    const Handle = ({ ref }: { className?: string; ref?: Ref<object> }) => {
+      useImperativeHandle(ref, () => ({ nodeType: 1 }))
+      return null
+    }
+    const { seen, name } = mount('me', Handle as never)
+    act(() => seen.set(40))
+    expect(readRoot('me', name())).toBe('40')
+  })
+
+  it('gives the ref of the user what the component gives, an object or a function, once across renders', () => {
+    const object = createRef<HTMLDivElement>()
+    const first = mount('mf', Forwarding as never, object)
+    expect(object.current).toBe(first.getByTestId('inner'))
+    first.unmount()
+    expect(object.current).toBeNull()
+    document.body.innerHTML = ''
+    const calls: unknown[] = []
+    const callback = (element: unknown) => {
+      calls.push(element)
+    }
+    const second = mount('mg', Forwarding as never, callback)
+    act(() => second.seen.set(2))
+    second.rerender(<></>)
+    expect(calls).toEqual([expect.any(HTMLElement), null])
+  })
+
+  it('keeps the same ref across a render that changes nothing', () => {
+    const style = createStyle({}, { prefix: 'mh' })
+    const Wrapped = style.styled(Forwarding)({ position: 'absolute' })
+    const calls: unknown[] = []
+    const callback = (element: unknown) => {
+      calls.push(element)
+    }
+    function Probe({ tick }: { tick: number }) {
+      const [left] = style.useStyleValue(3)
+      return <Wrapped ref={callback} data-tick={tick} style={{ left }} />
+    }
+    const { rerender } = render(<Probe tick={0} />)
+    rerender(<Probe tick={1} />)
+    rerender(<Probe tick={2} />)
+    expect(calls).toHaveLength(1)
   })
 })

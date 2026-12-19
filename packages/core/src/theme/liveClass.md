@@ -28,7 +28,8 @@ flowchart TD
   walk --> names["names, without repeats"]
   names --> tag{"the element is a tag?"}
   tag -->|yes| attach["on mount: attachLiveNames: each declared handle attaches the element; an undeclared name is rooted"]
-  tag -->|no| root["rootLiveNames: a component may not hand its ref on"]
+  tag -->|no| comp["a component is given the same ref (binding): a DOM element with a class of the component gets attachLiveNames"]
+  comp -->|"any other value, or no ref after mount"| root["rootLiveNames"]
   cache["the cache registers a style (css, held class, entry in use)"] --> read{"inside a styled component's read?"}
   read -->|yes| nothing["nothing: its element attaches"]
   read -->|no| rootstyle["rootLiveStyle: every name of the style is rooted"]

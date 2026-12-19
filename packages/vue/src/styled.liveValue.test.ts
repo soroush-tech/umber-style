@@ -96,15 +96,10 @@ describe('a styled component of Vue that reads a live value', () => {
     expect(element.style.getPropertyValue(readName(left))).toBe('3')
   })
 
-  it('keeps the rule on :root in step when the element is a component, and for a plain element that reads the value', () => {
-    const style = createStyle({}, { prefix: 'yd' })
-    const Inner = defineComponent({
-      setup:
-        (_props, { attrs }) =>
-        () =>
-          h('span', attrs),
-    })
-    const Wrapped = style.styled(Inner)({ position: 'absolute' })
+  /** Mounts `Wrapped`, a styled component of `inner`, with a live value in its style: the element it renders and the value. */
+  function mountOver(prefix: string, inner: Parameters<typeof h>[0]) {
+    const style = createStyle({}, { prefix })
+    const Wrapped = style.styled(inner as never)({ position: 'absolute' })
     let left: StyleValueRef | undefined
     const Probe = defineComponent({
       setup() {
@@ -112,9 +107,78 @@ describe('a styled component of Vue that reads a live value', () => {
         return () => h(Wrapped, { style: { left } })
       },
     })
+    const { app, container } = mount(Probe)
+    const name = readName(left)
+    return {
+      app,
+      element: container.firstElementChild as HTMLElement,
+      name,
+      set: (next: number) => ((left as StyleValueRef).value = next),
+    }
+  }
+
+  it('writes the variable on the root element of a component that carries the class, and leaves the rule on :root', () => {
+    const Inner = defineComponent({
+      setup:
+        (_props, { attrs }) =>
+        () =>
+          h('span', attrs),
+    })
+    const { element, name, set } = mountOver('yd', Inner)
+    set(6)
+    expect(element.style.getPropertyValue(name)).toBe('6')
+    expect(readRoot('yd', name)).toBe('1')
+  })
+
+  it('writes the variable on the element of a functional component that carries the class', () => {
+    const Inner = (_props: object, { attrs }: { attrs: Record<string, unknown> }) =>
+      h('span', attrs)
+    const { element, name, set } = mountOver('yf', Inner)
+    set(6)
+    expect(element.style.getPropertyValue(name)).toBe('6')
+    expect(readRoot('yf', name)).toBe('1')
+  })
+
+  it('roots the values of a component whose root element does not carry the class, or that has none', () => {
+    const Dropping = defineComponent({
+      inheritAttrs: false,
+      setup: () => () => h('span'),
+    })
+    const first = mountOver('yg', Dropping)
+    first.set(6)
+    expect(first.element.style.getPropertyValue(first.name)).toBe('')
+    expect(readRoot('yg', first.name)).toBe('6')
+    first.app.unmount()
+    const Empty = defineComponent({ inheritAttrs: false, setup: () => () => null })
+    const second = mountOver('yh', Empty)
+    second.set(7)
+    expect(readRoot('yh', second.name)).toBe('7')
+  })
+
+  it('roots the values when what the component exposes is not an element that takes a style', () => {
+    const Fake = defineComponent({
+      setup(_props, { expose }) {
+        expose({ nodeType: 1 })
+        return () => h('span')
+      },
+    })
+    const { name, set } = mountOver('yi', Fake)
+    set(8)
+    expect(readRoot('yi', name)).toBe('8')
+  })
+
+  it('keeps the rule on :root in step for a plain element that reads the value too', () => {
+    const style = createStyle({}, { prefix: 'yj' })
+    let left: StyleValueRef | undefined
+    const Probe = defineComponent({
+      setup() {
+        left = style.useStyleValue(1)
+        return () => h('p', { class: style.css({ top: left as StyleValueRef }).className })
+      },
+    })
     mount(Probe)
     ;(left as StyleValueRef).value = 6
-    expect(readRoot('yd', readName(left))).toBe('6')
+    expect(readRoot('yj', readName(left))).toBe('6')
   })
 
   it('renders no ref for an element that reads nothing', () => {

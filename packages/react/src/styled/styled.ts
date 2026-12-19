@@ -12,7 +12,6 @@ import {
   isStyledTag,
   readLiveNames,
   readStyleArguments,
-  rootLiveNames,
   withTagShorthands,
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
@@ -117,14 +116,19 @@ export function createStyled<T>(
   /**
    * The ref of the element: in the browser, an element that reads live values is written the variable of
    * each, on itself, through a ref that stays the same while the values and the user's ref do (`liveRef.ts`).
-   * A component that is rendered may not hand its ref on: its values keep their rule on :root in step.
+   * A component that is rendered gets the ref too: it is kept only if it reaches an element with a class of
+   * this one, else (or if it never comes) the values keep their rule on :root in step.
    * Called in every render, so the hooks never change.
    */
   const useElementRef = ({ element, forwarded, className }: Resolved, cache: Cache | undefined) => {
-    const names = canHold() ? readLiveNames(cache ?? engine.cache, className) : NO_NAMES
-    const isTag = typeof element === 'string'
-    if (!isTag) rootLiveNames(names)
-    return useLiveRef(isTag ? names : NO_NAMES, forwarded.ref as Ref<unknown> | undefined)
+    const live = cache ?? engine.cache
+    const names = canHold() ? readLiveNames(live, className) : NO_NAMES
+    // A component gets the ref too, and keeps it only if it gives it to an element with one of these classes.
+    const tokens =
+      names.length === 0 || typeof element === 'string'
+        ? NO_NAMES
+        : className.split(' ').filter((token) => readLiveNames(live, token).length > 0)
+    return useLiveRef(names, forwarded.ref as Ref<unknown> | undefined, tokens)
   }
   // Only the browser has a lifecycle that can let a class go; a server render keeps every class.
   const canHold = () => typeof document !== 'undefined'

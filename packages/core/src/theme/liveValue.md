@@ -30,8 +30,8 @@ on `:root` stays as the fallback:
 - The rule on `:root` is written when the value is declared, with the number it holds then, and **changes only
   for a value that is rooted**. A value is rooted when something reads it that is not an element an engine
   binding attaches: a class from `css()`/`apply`/`useStyle` on a plain element, a sheet entry in use, a global
-  style or keyframes (`liveClass.ts`: `rootLiveStyle`, `rootLiveRules`), a styled component that renders a component (it
-  may not hand its ref on), a name read before it was declared. A value is rooted for good, and rooting
+  style or keyframes (`liveClass.ts`: `rootLiveStyle`, `rootLiveRules`), a styled component that renders a component whose
+  ref does not reach an element with its class, a name read before it was declared. A value is rooted for good, and rooting
   brings the rule up to date at that moment, so a reader that comes after a set reads the current number.
 - A value no one has read keeps the first number in its rule and nothing is written: nobody can see a
   stale number where nothing reads it.

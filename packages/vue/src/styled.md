@@ -45,8 +45,9 @@ flowchart TD
 In the browser, `readLiveNames(cache, className)` (the core's `liveClass.ts`) gives the live values that the
 classes of the element read. For a tag the element is given a function ref (`createElementRef`, the one that
 holds the class as well) that attaches it to them, and detaches it before the next render attaches it to the
-values of that render, and on unmount; for a component being rendered the values are rooted (their rule on
-`:root` is kept in step). The variable is written from script after mount, never as a `style` attribute of the
+values of that render, and on unmount; for a component being rendered the same ref gets its instance (the root element of a functional component),
+and the ref attaches its `$el` only if that is a DOM element that takes a style and carries a class of the
+element (the ones that read a name); otherwise the values are rooted (their rule on `:root` is kept in step). The variable is written from script after mount, never as a `style` attribute of the
 markup, and the server does nothing of this. The value is declared in `onBeforeMount` (`useStyleValue.ts`),
 so that it is declared before the refs of the elements below are set.
 

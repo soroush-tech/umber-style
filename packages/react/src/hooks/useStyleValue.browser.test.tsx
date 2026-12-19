@@ -1,6 +1,6 @@
 import { createPortal, flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { createCache, createDomSheet, type LiveValue } from '@umber-style/core'
 import { CacheProvider } from '../cache/CacheProvider'
 import { createStyle } from '../style/createStyle'
@@ -76,6 +76,35 @@ describe('useStyleValue in a browser', () => {
     expect(readLeft(element)).toBe('42px')
     expect(element.style.getPropertyValue(name)).toBe('42px')
     expect(readRoot()).toBe('0px')
+  })
+
+  it('changes the computed value of a styled component over a component, written on the element its ref reaches or kept on :root when it never does', () => {
+    const style = createStyle({}, { prefix: 've' })
+    const Forwarding = ({ className, ref }: { className?: string; ref?: Ref<HTMLDivElement> }) => (
+      <div data-testid="forwarded" className={className} ref={ref} />
+    )
+    const Dropping = ({ className }: { className?: string }) => (
+      <div data-testid="dropped" className={className} />
+    )
+    const Forwarded = style.styled(Forwarding)({ position: 'absolute' })
+    const Dropped = style.styled(Dropping)({ position: 'absolute' })
+    let set: StyleValueSetter | undefined
+    function Both() {
+      const [left, setLeft] = style.useStyleValue(0, 'px')
+      set = setLeft
+      return (
+        <>
+          <Forwarded style={{ left }} />
+          <Dropped style={{ left }} />
+        </>
+      )
+    }
+    renderInPage(<Both />)
+    const forwarded = document.querySelector('[data-testid="forwarded"]') as HTMLElement
+    const dropped = document.querySelector('[data-testid="dropped"]') as HTMLElement
+    set?.(19)
+    expect(readLeft(forwarded)).toBe('19px')
+    expect(readLeft(dropped)).toBe('19px')
   })
 
   it('changes the computed value of a sibling that a nested selector of a styled element reaches', () => {

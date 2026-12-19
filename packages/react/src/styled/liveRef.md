@@ -20,7 +20,9 @@ hands the element on, so the app's `ref` keeps working.
 
 ```mermaid
 flowchart TD
-  gets["React gives the element"] --> attach["attachLiveNames(names, element): each declared value writes its variable on it"]
+  gets["React gives the element"] --> own{"a component's ref (tokens): a DOM element with one of the classes?"}
+  own -->|no| rootit["rootLiveNames(names); reached"]
+  own -->|"yes, or a tag"| attach["attachLiveNames(names, element): each declared value writes its variable on it"]
   attach --> user{"the user's ref"}
   user -->|function| invoke["call it with the element; keep what it returns"]
   user -->|object| set["current = element"]
@@ -46,5 +48,15 @@ flowchart TD
 
 ## Limits
 
-- A tag only: a component that a styled component renders is not given this ref, since it may not hand
-  it on; its values are rooted instead (`styled.md`).
+- A component that a styled component renders is given this ref too, with `tokens`, the classes of the
+  styled component that read the names (the classes of `className` that read a name). The ref attaches only
+  a DOM element (`nodeType` 1, with `style.setProperty`) whose `classList` has one of them: the variable of
+  an element reaches only it and what it holds, so an element without the class, a class component
+  instance, `null` or anything else gets the names rooted instead. The class is checked when React gives the
+  element, not again if the class later goes.
+- A component that never gives the ref to anything is found after the commit: `reached` is set by the ref
+  and cleared by its cleanup, and a layout effect that every render calls (the order of the hooks never
+  changes, and with no names it is one comparison) roots the names when it is still false. React gives the
+  refs of the elements below before it runs the layout effect of the component above. Rooting is for good
+  and keeps the rule on `:root` in step, so a value is never stale, only slower.
+- A tag keeps the plain attach: the engine put the class on it itself, so it is not checked.
