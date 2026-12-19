@@ -16,7 +16,7 @@ pnpm add umber-style               # all of them, as subpaths
 
 Every package has a stable release on the `latest` tag of npm, which the lines above install. Prereleases go to the `alpha` and `rc` tags, for trying a change before it reaches `latest`: `pnpm add umber-style@alpha`. See [Releasing](releasing.md).
 
-`umber-style` re-exports the core at its root and each binding as `umber-style/react`, `umber-style/react-native` and `umber-style/vue`. The pages use the scoped packages for web code. `umber-style/react-hybrid` is special: it is the entry for one source that runs on the web and on React Native, and its types are the intersection of both platforms. `umber-style/react` is the web binding with its own full types, like every other entry. See [Typed styles](typed-styles.md) and [Style sheets and the style prop](style-sheets.md).
+`umber-style` re-exports the core at its root and each binding as `umber-style/react`, `umber-style/react-native` and `umber-style/vue`, with `@umber-style/rtl` as `umber-style/rtl` and the prop filters as `umber-style/is-prop-valid/react`, `/vue` and `/react-native`. The pages use the scoped packages for web code. `umber-style/react-hybrid` is special: it is the entry for one source that runs on the web and on React Native, and its types are the intersection of both platforms. `umber-style/react` is the web binding with its own full types, like every other entry. See [Typed styles](typed-styles.md) and [Style sheets and the style prop](style-sheets.md).
 
 The bindings declare these peer dependencies: `react` `^19.0.0`, `vue` `^3.5.0`, and `react-native` `>=0.76.0`. Every one is optional, in the bindings and in `umber-style`: npm 7 and later and pnpm install the required peers of every package in the tree, so a required `vue` would put Vue in a React app that installs `umber-style`. Install the framework your app uses (`react`, `vue`, or `react` with `react-native`) yourself, as every app does; the others are not installed, and no peer warning appears. `umber-style` also lists `next`, `react-native-reanimated` and `react-native-worklets` as optional peers, with the ranges of the bindings, so a strict layout (pnpm without hoisting, Yarn Plug'n'Play) lets the bindings inside it find what the app installs. The tests run on each React 19 minor, 19.0 to 19.3. A strict nonce policy on a page rendered on a server needs React 19.2 or later (see [Content security policy](server-rendering.md#content-security-policy)). An app on the Next.js App Router runs the React that Next.js bundles, not the one it installs.
 
@@ -149,16 +149,20 @@ const night = engine.themeClass(dark, 'dark')
 
 <!-- readme:umber-style-api start -->
 
-| Entry                               | What it is                                                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `umber-style`                       | The engine of `@umber-style/core`: `createEngine`, the cache, theme classes, the helpers of tokens                   |
-| `umber-style/react`                 | The React binding, on the web, with its full types                                                                   |
-| `umber-style/react-hybrid`          | The React binding on the web, and the React Native binding under the `react-native` condition, with one set of types |
-| `umber-style/react/next`            | The registry of the Next.js App Router                                                                               |
-| `umber-style/react-native`          | The React Native binding                                                                                             |
-| `umber-style/react-native/animated` | The animated entry of the React Native binding                                                                       |
-| `umber-style/vue`                   | The Vue binding                                                                                                      |
-| `umber-style/testing`               | `resetForTests`                                                                                                      |
+| Entry                                    | What it is                                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `umber-style`                            | The engine of `@umber-style/core`: `createEngine`, the cache, theme classes, the helpers of tokens                   |
+| `umber-style/react`                      | The React binding, on the web, with its full types                                                                   |
+| `umber-style/react-hybrid`               | The React binding on the web, and the React Native binding under the `react-native` condition, with one set of types |
+| `umber-style/react/next`                 | The registry of the Next.js App Router                                                                               |
+| `umber-style/react-native`               | The React Native binding                                                                                             |
+| `umber-style/react-native/animated`      | The animated entry of the React Native binding                                                                       |
+| `umber-style/vue`                        | The Vue binding                                                                                                      |
+| `umber-style/testing`                    | `resetForTests`                                                                                                      |
+| `umber-style/rtl`                        | `rtl()` and `dir()` of `@umber-style/rtl`: the plugin of `configure` that writes both directions of a class          |
+| `umber-style/is-prop-valid/react`        | `isPropValid` (also the default export) for React, from `@umber-style/is-prop-valid`                                 |
+| `umber-style/is-prop-valid/vue`          | The same filter under Vue's names                                                                                    |
+| `umber-style/is-prop-valid/react-native` | The same filter for the props of React Native's components                                                           |
 
 <!-- readme:umber-style-api end -->
 

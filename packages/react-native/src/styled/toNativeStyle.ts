@@ -19,9 +19,16 @@ import {
   warnAboutMarked,
   warnAboutValues,
 } from '../window'
-import { type NativeStyleObject, convertValues, DEFAULT_REM_BASE } from '../native'
+import {
+  type NativeStyleObject,
+  assignInOrder,
+  convertValues,
+  DEFAULT_REM_BASE,
+  dropCoveredKeys,
+} from '../native'
 import type { Motion } from '../types'
 import { readHandler } from './nativePlugins'
+import { TEXT_KEYS } from './textScope'
 
 /** What turning a style into a native style needs besides the style. */
 export interface NativeSettings {
@@ -113,6 +120,21 @@ export function hasMotion(style: Record<string, unknown>): boolean {
 }
 
 /**
+ * Whether `style` names a text key (`color`, `fontSize`, ...), at any depth of its `native` part and of
+ * its condition, state and media parts (its `web` part is not read): the component it belongs to provides the text scope.
+ */
+export function hasTextKey(style: Record<string, unknown>): boolean {
+  for (const key in style) {
+    if ((TEXT_KEYS as readonly string[]).includes(key)) return true
+    const value = style[key]
+    if (!isNested(value)) continue
+    const isPart = key === 'native' || readPartKey(key) !== undefined
+    if (isPart && hasTextKey(value)) return true
+  }
+  return false
+}
+
+/**
  * The condition and media keys of `style`, added to `into` (see `StyleKeys`); undefined when there are
  * none and no `into`, so that a style without them costs no object.
  */
@@ -198,7 +220,8 @@ export function toNativeStyle(
 ): NativeStyleObject {
   const { web: _web, native, ...rest } = style
   const { name, remBase, motion } = settings
-  const merged = isNested(native) ? { ...rest, ...native } : rest
+  // A key written after a shorthand that covers it stays; one written before is dropped, as on the web.
+  const merged = dropCoveredKeys(isNested(native) ? assignInOrder(rest, native) : rest)
   const resolved = Object.fromEntries(
     Object.entries(merged).filter(([key]) => {
       if (!isWebOnlyKey(key) || (motion !== undefined && isMotionKey(key))) return true
@@ -217,11 +240,13 @@ export function toNativeStyle(
       (matchesCondition(key, condition, interaction) || matchesMedia(key, state, remBase))
   )
   for (const key of matching)
-    Object.assign(
+    assignInOrder(
       resolved,
       toNativeStyle(merged[key] as Record<string, unknown>, condition, settings, state, interaction)
     )
   if (settings.resolvesMarked) removeMarked(resolved, name)
+  // `'inherit'` is the web's word for taking the value from above; here the text scope does that, so the key goes.
+  for (const key of TEXT_KEYS) if (resolved[key] === 'inherit') delete resolved[key]
   convertValues(resolved, remBase)
   warnAboutValues(resolved, name)
   return resolved as NativeStyleObject

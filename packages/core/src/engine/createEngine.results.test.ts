@@ -1,8 +1,9 @@
 import { createCache, createMemorySheet, type CacheOptions } from '../cache'
 import { createEngine } from './createEngine'
+import { px } from '../style'
 import type { StyleInput } from '../types'
 
-const theme = { palette: { primary: '#0000ff' }, space: [0, 4, 8] }
+const theme = { palette: { primary: '#0000ff' }, space: px(0, 4, 8) }
 
 function setup(options: CacheOptions = {}) {
   const sheet = createMemorySheet()

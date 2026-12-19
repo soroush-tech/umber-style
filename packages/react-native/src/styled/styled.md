@@ -19,6 +19,15 @@ the `style` prop does not. With none, the component is the one it was, unless an
 value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
 style that returns one makes that render read it (`use`).
 
+With the text scope (`textScope.md`), a component is a provider when it is made if its base is a reader (`readsText`: the platform's `Text`, or a component with the static property
+`readsTextScope === true`, checked on the base after flattening), one of its styles is a function, or an object style names a text key
+(`providesText`, `hasTextKey`); a reader is a provider too. A provider reads
+`TextScopeContext` in `render` (`use`, in every render of that component, so its hooks stay the same), puts the
+scope first in the list when it is a reader (`[scope, ...own, style]`: its own styles win), and returns the element it renders
+inside the provider whose value is the scope with its own resolved text keys over it (the `style` prop included); the `children` it
+hands on are never changed. A `Pressable` that follows its press (`createStateStyle`) wraps its function children instead (`followPress`), so
+their result gets the scope of the press they report. A component that is not a provider renders as it did, with no context read and the children as given.
+
 With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
 component does reads what `mapProps` returned. Without it the component is returned as it is.
@@ -37,7 +46,8 @@ importer.
 flowchart TD
   def["styled(Component)(...styles)"] --> tag{"tag is a string?"}
   tag -->|"yes"| throw["TypeError: needs a component"]
-  tag -->|"no"| handles{"a handle of a theme sheet among the styles?"}
+  tag -->|"no"| flat["flattenStyled: a styled tag gives its base, its styles first, its filter and mapProps (outer first) merged"]
+  flat --> handles{"a handle of a theme sheet among the styles?"}
   handles -->|"yes"| styledErr["TypeError: styled()"]
   handles -->|"no"| kinds["classify each style"]
   kinds --> k{"kind of style"}
@@ -64,7 +74,13 @@ flowchart TD
   mapQ -->|"yes"| mapped["the component returned is (props) => Component(mapProps(props))"]
   mapQ -->|"no"| asis["the component is returned as it is"]
   handleQ -->|"yes"| themed["ThemedStyle (../theme/themedStyle.ts): resolves the handles, renders this component again"]
-  handleQ -->|"no"| used{"states named: object styles, then this render's function results"}
+  handleQ -->|"no"| asQ{"props.as given, and the base is built in or its filter rejects as?"}
+  asQ -->|"no"| baseEl["element: the base; as is forwarded like any prop"]
+  asQ -->|"yes, a string"| asErr["TypeError: as needs a component, naming the component and the tag"]
+  asQ -->|"yes, a component"| asEl["element: as, which is not forwarded"]
+  baseEl --> used
+  asEl --> used
+  used{"states named: object styles, then this render's function results"}
   used -->|"none"| arr["style: resolved styles, then the style prop, flat"]
   used -->|"some"| pressable{"component is the platform Pressable and names pressed, or its style prop is a function?"}
   pressable -->|"yes"| fnStyle["style: a function of the platform's pressed"]
@@ -121,7 +137,10 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - A function style runs on each render with the props and `theme`, and may return nothing or `false`. Its
   media keys and its states are known only after it ran, so they are appended to the key and to the states.
 - A component whose styles name no state (this render) gets `style` as one flat list: the resolved styles,
-  then the `style` prop last, falsy values removed. The `style` prop wins by order. Its props are forwarded
+  then the `style` prop last, falsy values removed. The `style` prop wins by order, and so does any later
+  entry for a shorthand: `finishList` runs `dropCovered` (`../native/shorthands.md`) over the list, so an
+  earlier entry that holds a key a later one covers (`marginLeft` before `margin`) is copied without it, as
+  on the web; with no conflict the list is not copied. This covers the state path too. The props are forwarded
   as before, `pressed`, `hovered` and `focused` included, and no handler is added.
 - A `Pressable` (the platform's object itself, or given as `as`) whose styles name `pressed`, or that gets a
   function `style` prop while its styles name a state, gets `style` as a function of `{ pressed }`: the
@@ -141,8 +160,16 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - Where the styles name a state, `pressed`, `hovered` and `focused` are read from the props and not
   forwarded, unless `shouldForwardProp` returns true for the name; `disabled`, `aria-disabled`,
   `accessibilityState` and `editable` are read and still forwarded.
-- `as` replaces the rendered component. `as`, `theme` and `style` are never forwarded; every other prop is,
+- `as` follows the web's rule (`flatStyled.ts`, `flatStyled.md`): it replaces the base when the base is a
+  built-in component of the platform, or when the filter rejects `as`; else it is a prop like any other and is
+  forwarded. Where it replaces, it is not forwarded, and a string in it throws a `TypeError` that names the
+  component and the tag, in every build. `theme` and `style` are never forwarded; every other prop is,
   unless `shouldForwardProp` refuses it.
+- A styled component over a styled one is one component: `flattenStyled` gives the base at the end of the
+  chain, the inner styles first, the outer filter (else the inner one), the `mapProps` composed (outer first)
+  and the `name`. The component is registered with its parts, so the next wrapper flattens over it; the
+  stand-in of the default style is registered the same way, so a wrapper made before `configure` flattens too.
+  Which component is a `Pressable` is decided on the base, so a wrapper's `pressed` parts follow the press.
 - The number and the order of hooks of a component never change between renders: the shape is chosen when
   the component is made, and a state named only by a function style needs no hook (`pressed` comes from the
   platform, `disabled` and the others from the props).
@@ -167,9 +194,11 @@ entry leaves with its theme object, and a component has at most 16 for each them
   renders `Component` again with the resolved entry, and those props are already mapped, so the wrapped one is
   never called twice. Rejected: mapping inside `render` (it would run again for that second render, and the
   hooks of a component read the props before `render` does). A component without the option is the same
-  function as before: no extra call. A styled component over a styled component runs its own `mapProps`
-  first, then the inner one's, because the inner one renders as its own component; the web composes the two
-  to get the same order (`_mapProps`).
+  function as before: no extra call. A styled component over a styled component is one component, and its
+  `mapProps` is composed with the inner one's (outer first, `composeMapProps` of the core), as the web's is
+  (`_mapProps`). Rejected: two elements with `as` passed down (two filters run in sequence, the inner styles
+  are lost under `as`, and the wrapper's pressed parts do not follow the inner `Pressable`), and mapping tag
+  strings to components (a hidden table).
 - No string tags: a native app has no `div`. The error names the tag (`assertNativeTag`, which the default style calls at definition, before it records anything).
 - Four component shapes, and a fifth for kept hover and focus, rather than one with all the hooks, so unused
   features cost nothing.
@@ -218,6 +247,9 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - A sheet entry or an object with animation keys given through the `style` prop does not make a component
   animated: the component is wrapped only for its own styles.
 
+- A provider with children costs one context element and one `JSON.stringify` of its text keys in each render (`../../bench/styles-elements.bench.ts`, "48 texts": written, not run here, it needs Docker); one with
+  no text key and no function style costs nothing.
+- Whether a component is a reader is its base being `Text`, or a component marked `readsTextScope: true`, when it is made: `as` and a `Text` wrapped in an unmarked component do not read the scope.
 - A style that is a function is always run on each render; the result is not cached.
 - A function `style` prop on a component whose styles name no state is put in the list as it is, as before
   the state keys; the platform does not call it there.

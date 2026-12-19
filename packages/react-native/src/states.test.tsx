@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { createElement, useState } from 'react'
-import { Pressable } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { at, state } from '@umber-style/core'
 import { platform } from '../vitest.react-native'
 import { matchesCondition, readAttributeKey, readInteraction } from './state'
@@ -199,11 +199,33 @@ describe('pressed on a Pressable', () => {
 
   it('gives the function when Pressable is the component of `as`', () => {
     const { styled } = createStyle(theme)
-    const { View } = createStandIn()
     const Button = styled(View)({ opacity: 1, ...at(state('pressed'), { opacity: 0.7 }) })
     render(<Button as={Pressable} testID="as" />)
     press('as')
     expect(platform.pressable('as').style).toEqual([{ opacity: 0.7 }])
+  })
+
+  it('follows the press for the pressed part of a wrapper over a styled Pressable, and of the inner one', () => {
+    const { styled } = createStyle(theme)
+    const Inner = styled(Pressable)({ opacity: 1, ...at(state('pressed'), { margin: 1 }) })
+    const Outer = styled(Inner)({ ...at(state('pressed'), { padding: 2 }) })
+    render(<Outer testID="wrapped" />)
+    const record = platform.pressable('wrapped')
+    expect(typeof record.props.style).toBe('function')
+    expect(record.style).toEqual([{ opacity: 1 }, {}])
+    press('wrapped')
+    expect(record.style).toEqual([{ opacity: 1, margin: 1 }, { padding: 2 }])
+    press('wrapped', false)
+    expect(record.style).toEqual([{ opacity: 1 }, {}])
+  })
+
+  it('follows the press for a wrapper whose own styles name pressed over an inner one that does not', () => {
+    const { styled } = createStyle(theme)
+    const Inner = styled(Pressable)({ opacity: 1 })
+    const Outer = styled(Inner)({ ...at(state('pressed'), { opacity: 0.5 }) })
+    render(<Outer testID="outer-only" />)
+    press('outer-only')
+    expect(platform.pressable('outer-only').style).toEqual([{ opacity: 1 }, { opacity: 0.5 }])
   })
 
   it('applies the pressed prop too, pressed or not by the platform', () => {

@@ -2,8 +2,10 @@
 
 ## What it does
 
-Reads the deprecated `rawKeys` option of the engine in one place, and puts it back into options that are
-passed on. `readAsIsKeys(options)` returns the top-level keys that stay real values; `toLegacyKeys(keys)` is
+Reads the deprecated `rawKeys`, `lengthKeys` and `timeKeys` options of the engine in one place each, and puts
+`rawKeys` back into options that are passed on. `readUnitKeys(options)` returns `{ lengthKeys, timeKeys }`
+through `LegacyUnitKeys`, a type without the `@deprecated` tag (the public `TokenOptions` and `EngineOptions`
+keep it, so users still see it). `readAsIsKeys(options)` returns the top-level keys that stay real values; `toLegacyKeys(keys)` is
 the object to spread into options that go on to another engine. `isSameTokenOptions(first, second)` tells whether
 two sets of token options are the same objects (compared member by member with `===`, `timeKeys` included), which
 lets the engines of one family share the tokens of a theme.

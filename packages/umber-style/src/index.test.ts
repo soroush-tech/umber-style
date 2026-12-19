@@ -76,6 +76,8 @@ describe('the entries of umber-style', () => {
         'subtract',
         'negate',
         'rem',
+        'px',
+        'ms',
       ]) {
         expect(binding).toHaveProperty(name)
       }
@@ -99,7 +101,7 @@ describe('the entries of umber-style', () => {
 
   it('the exports map points at files that exist, with the platform switch on /react-hybrid', () => {
     const targets = Object.values(manifest.exports).flatMap(collectTargets)
-    expect(targets).toHaveLength(13)
+    expect(targets).toHaveLength(17)
     for (const target of targets) {
       expect(existsSync(fileURLToPath(new URL(`../${target}`, import.meta.url)))).toBe(true)
     }

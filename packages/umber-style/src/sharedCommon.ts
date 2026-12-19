@@ -22,19 +22,22 @@ import type {
   KeyframesInput,
   KeyframesOptions,
   NestedKey,
-  SchemeKey,
   SchemeName,
+  SharedMs,
   SharedObjectSheet,
   SharedPercent,
+  SharedPx,
   SharedRem,
+  SharedSchemeKey,
   SharedSheetStyles,
+  SharedStateKey,
+  SharedStateStyle,
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleValue,
   SharedLengthThemeKey,
   SharedTheme,
   SheetEntry,
-  StateKey,
   StateName,
   StaticTemplateValue,
   ThemedEntries,
@@ -275,7 +278,7 @@ export interface SharedStyleBase<T, K extends PropertyKey = SharedLengthThemeKey
   /** A style key for "the nearest switch shows the theme named `name`" (a provider with `themes`), at the top of a style or inside `web` or `native`. On React Native it matches the name that the nearest provider shows. */
   when(name: string): ThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
-  whenScheme(scheme: SchemeName): SchemeKey
+  whenScheme<S extends SchemeName>(scheme: S): `@scheme ${S}`
   /** Registers an animation and returns its name, for `animationName` or `animation` in the `web` part. On React Native the name only: nothing runs it. */
   keyframes(steps: KeyframesInput<T>, options?: KeyframesOptions): string
   /** Makes global styles and returns their handle, for `Global`. */
@@ -313,12 +316,17 @@ export type {
   DefinedTheme,
   SharedKey,
   SharedLengthThemeKey,
+  SharedMs,
   SharedObjectSheet,
   SharedPercent,
   SharedProperties,
+  SharedPx,
   SharedRem,
+  SharedSchemeKey,
   SharedSheetInput,
   SharedSheetStyles,
+  SharedStateKey,
+  SharedStateStyle,
   SharedStyleFunction,
   SharedStyleInput,
   SharedStyleObject,
@@ -349,17 +357,8 @@ export type {
   StyleTypeOptions,
   ThemedEntries,
 } from '@umber-style/core'
-export type {
-  NestedKey,
-  SchemeKey,
-  SchemeName,
-  StateKey,
-  StateName,
-  StateProps,
-  ThemeKey,
-  WebNested,
-}
-export type { WebProperties, WebStyleObject } from '@umber-style/core'
+export type { NestedKey, SchemeName, StateName, StateProps, ThemeKey, WebNested }
+export type { SchemeKey, StateKey, WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
 export declare const styled: SharedStyled<Theme>
@@ -411,7 +410,22 @@ export declare const globalStyles: SharedStyleBase<Theme>['globalStyles']
 export declare const Global: SharedStyleBase<Theme>['Global']
 /** `color` at `opacity` (0 to 1): a CSS mix on the web, rgba() on React Native. */
 export declare const alpha: (color: string, opacity: number) => string
-/** `{ [key]: style }` typed so that it spreads into a web style, for a key that is computed: `web: { ...at(`@media (width >= ${bp})`, { gap: 16 }) }`. */
+/** The body of a state or color scheme key given to `at`, or nothing. */
+type MaybeStateStyle = SharedStateStyle | null | undefined | false
+/**
+ * `{ [key]: style }` typed so that it spreads into a style, for a key that is computed. With a state or a
+ * color scheme key the body is a shared style (no web-only key, no `web` or `native` part), so
+ * `...at(state('pressed'), { opacity: 0.7 })` is valid at the top of a style; any other key takes a web
+ * style, in `web`: `web: { ...at(`@media (width >= ${bp})`, { gap: 16 }) }`.
+ */
+export declare function at<K extends SharedStateKey>(
+  key: K,
+  style: MaybeStateStyle
+): Record<K, MaybeStateStyle>
+export declare function at<K extends SharedSchemeKey>(
+  key: K,
+  style: MaybeStateStyle
+): Record<K, MaybeStateStyle>
 export declare function at<K extends NestedKey>(key: K, style: WebNested): Record<K, WebNested>
 /**
  * The key of a style for "while the element is in the state `name`", for `at`:
@@ -419,7 +433,7 @@ export declare function at<K extends NestedKey>(key: K, style: WebNested): Recor
  * (`&:hover`, `&:active`, `&:focus-visible`, `&:disabled, &[aria-disabled="true"]`); on React Native the
  * binding follows the state of the component.
  */
-export declare function state(name: StateName): StateKey
+export declare function state<N extends StateName>(name: N): `@state ${N}`
 export type { NonceSource } from '@umber-style/react'
 /**
  * Registers where the nonce of a request comes from, for the style elements of the server-components build of
@@ -478,6 +492,31 @@ export declare function negate(value: SharedRem): number | SharedRem
 /**
  * `value` as a length in `rem`, for a length key of a strict shared style: `rem(14)` is `'14rem'` on the web
  * and, on React Native, where the value is a number, 14 times the `remBase` of `configure` (16 by default).
- * A value that is not a finite number throws.
+ * Several values are an array in order: `rem(1, 2)` is `['1rem', '2rem']`. A value that is not a finite
+ * number throws. `SharedTheme` reads a `rem()` value in a theme as a number, wherever it is.
  */
 export declare function rem(value: number): SharedRem
+export declare function rem<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedRem }
+export declare function rem(...values: number[]): SharedRem | SharedRem[]
+/**
+ * `value` as a length in `px`, for a length key of a strict shared style or a theme: `px(4)` is `'4px'` on the
+ * web and the number 4 on React Native. Several values are an array in order. Only `px()` makes the type
+ * a strict style takes: a `'10px'` written by hand is still an error. `SharedTheme` reads a `px()` value in
+ * a theme as a number, wherever it is. A value that is not a finite number throws.
+ */
+export declare function px(value: number): SharedPx
+export declare function px<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedPx }
+export declare function px(...values: number[]): SharedPx | SharedPx[]
+/**
+ * `value` as a duration in milliseconds: `ms(200)` is `'200ms'` on the web and the number 200 on React Native.
+ * Several values are an array in order. `SharedTheme` reads an `ms()` value in a theme as a number.
+ */
+export declare function ms(value: number): SharedMs
+export declare function ms<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedMs }
+export declare function ms(...values: number[]): SharedMs | SharedMs[]

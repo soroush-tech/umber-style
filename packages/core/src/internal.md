@@ -12,7 +12,8 @@ and an app never does:
   `rejectThemedEntries`, with the types `ThemedSheetOptions` and `ThemedSource`), and the lazy records of the default style (`./engine/lazyRecord.ts`);
 - the program's configuration: `createConfiguration`, `isSameConfiguration`, `pickServerTheme` and
   `readConfigurationOptions` (`./engine/configuration.ts`), which the default styles of every binding use
-  (the last is a plain read of the options for code with no hook, such as the arithmetic helpers of React Native); `resetConfiguration` is not here:
+  (the last is a plain read of the options for code with no hook, such as the arithmetic helpers of React Native), and
+  `readConfigurationUse`, the record that `rem()` of React Native keeps its first base in; `resetConfiguration` is not here:
   it is the `/testing` entry's (`testing.md`);
 - the providers: the theme a provider adds and the theme below it (`./theme/themeInput.ts`, with
   `EMPTY_THEME`), the names and rules of the theme classes a provider writes itself (`./theme/theme.ts`), and the

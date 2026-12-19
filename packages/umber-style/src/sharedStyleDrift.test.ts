@@ -83,7 +83,7 @@ type NumberOrTextKey = {
 
 /** Whether the program switched the strict style types on: a length key is narrowed then, on purpose. */
 type NarrowedKey = StyleTypeOptions extends { isStrict: true }
-  ? SharedLengthKey | SharedAutoLengthKey
+  ? SharedLengthKey | SharedAutoLengthKey | 'lineHeight'
   : never
 
 describe('the declared shared style types', () => {
@@ -92,9 +92,10 @@ describe('the declared shared style types', () => {
     expectTypeOf<keyof SharedProperties>().toEqualTypeOf<DerivedKey>()
   })
 
-  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight', () => {
+  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight and a lineHeight with a unit', () => {
     // A number weight is added on purpose (#202): the binding rounds it to a weight the platform has.
-    expectTypeOf<TooWideKey>().toEqualTypeOf<'fontWeight'>()
+    // A lineHeight from px() or rem() is added on purpose (#215): both platforms draw it the same.
+    expectTypeOf<TooWideKey>().toEqualTypeOf<'fontWeight' | 'lineHeight'>()
   })
 
   it('name as length keys the keys that the platform takes a number and some text for', () => {
@@ -105,12 +106,13 @@ describe('the declared shared style types', () => {
   })
 
   it('take the native style of the React Native binding in the native part', () => {
-    expectTypeOf<
-      Exclude<SharedStyleObject['native'], false | null | undefined>
-    >().toEqualTypeOf<NativeStyleObject>()
+    // The native part is the platform's style with the state and scheme blocks added, so it is checked both ways.
+    type NativePart = Exclude<SharedStyleObject['native'], false | null | undefined>
+    expectTypeOf<NativePart>().toExtend<NativeStyleObject>()
+    expectTypeOf<NativeStyleObject>().toExtend<NativePart>()
   })
 
-  it('leave out no form of the platform but the listed ones, and the lengths with isStrict', () => {
+  it('leave out no form of the platform but the listed ones, and the lengths and lineHeight with isStrict', () => {
     expectTypeOf<TooNarrowKey>().toEqualTypeOf<LeftOutKey | NarrowedKey>()
   })
 })

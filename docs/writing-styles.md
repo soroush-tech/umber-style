@@ -252,6 +252,8 @@ rendered = (!shouldForwardProp('as') && props.as) || base
 | A styled component: `styled(Button)`                                                            | The two are one element (see [Wrapping a styled component](#wrapping-a-styled-component)): the rule is applied to the base at the end of the chain, with the filter it inherits | The same, with the filter you give                                                                                                   |
 | Any other component (a function or class component, `forwardRef`, `memo`): `styled(Typography)` | The default forwards every prop, `as` included: the component is rendered, and `as` is one of its props                                                                         | It returns `false` for `as`: `as` replaces the component. It returns `true`: the component is rendered, and `as` is one of its props |
 
+On React Native the same rule holds, with the built-in components of the platform (`View`, `Text`, `Pressable`, ...) where the web has a string tag: they are always replaced by `as`; any other component gets `as` as a prop unless its filter rejects it; and a tag name in `as` where it replaces the component is a `TypeError`, as React Native has no tags (see [`as` on React Native](react-native.md#as)).
+
 Where `as` replaces the base, `as` itself is not forwarded, and the props of what is rendered go through the filter in effect when there is one (for a string and for a component alike), else through the default of what is rendered: the attributes of HTML and SVG for a string, every prop for a component.
 
 A styled component made from a styled component made from `Typography` is still made from `Typography`, so the rule is applied to `Typography`. A component that takes `as` itself decides what to render:
@@ -488,6 +490,8 @@ const Button = styled(Pressable)({
 | `state('pressed')`  | `&:active`                                | a `Pressable` reports `{ pressed }`; another component gets the `pressed` prop                                                                                            |
 | `state('focused')`  | `&:focus-visible` (keyboard focus)        | the component has any focus (`onFocus` / `onBlur`): React Native cannot tell keyboard focus from touch focus                                                              |
 | `state('disabled')` | `&:disabled, &[aria-disabled="true"]`     | `disabled`, `aria-disabled` or `accessibilityState.disabled` is true, or `editable` is false (a `TextInput`)                                                              |
+
+In a shared style (`umber-style/react-hybrid`) the block of a state key, and of a `whenScheme()` key, takes the keys both platforms have and state blocks, not a web-only key and not a `web` or `native` part: `at(state('pressed'), { display: 'grid' })` is a type error. Put a web-only key in `web: { ...at(state('pressed'), { display: 'grid' }) }` instead.
 
 **On the web** a state key is the selector key written by hand. The rules, the class name and their order are the same, byte for byte, as with `'&:active': { ... }` (`packages/core/src/style/state.test.ts`, and the tests of the React client and server builds and of Vue compare the two forms):
 

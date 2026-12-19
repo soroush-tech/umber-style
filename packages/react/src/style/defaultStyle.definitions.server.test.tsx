@@ -1,11 +1,17 @@
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { createCache, createMemorySheet, px } from '@umber-style/core'
 import { readThemedSource } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle.server'
 import { findAll, resolveTree } from '../vitest.resolveTree'
 import { playScopes } from '../vitest.providerScope'
 
-const light = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4, 8] }
-const other = { palette: { primary: '#ff0000', onPrimary: '#000000' }, space: [0, 2, 4] }
+const light = {
+  palette: { primary: '#0000ff', onPrimary: '#ffffff' },
+  space: px(0, 4, 8) as unknown as number[],
+}
+const other = {
+  palette: { primary: '#ff0000', onPrimary: '#000000' },
+  space: px(0, 2, 4) as unknown as number[],
+}
 
 /** The options of a default style over a memory sheet. */
 function options(prefix: string) {

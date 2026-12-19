@@ -1,5 +1,6 @@
 import { afterEach, vi } from 'vitest'
 import {
+  warnAboutDeprecatedOptions,
   warnAboutDroppedKey,
   warnAboutIgnoredOptions,
   warnAboutLateMotion,
@@ -211,6 +212,24 @@ describe('warnAboutIgnoredOptions', () => {
     ])
     process.env.NODE_ENV = 'production'
     warnAboutIgnoredOptions({ suffix: '-x' })
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('warnAboutDeprecatedOptions', () => {
+  it('warns once that lengthKeys is deprecated, and not for other options or in production', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    warnAboutDeprecatedOptions({ remBase: 10, lengthKeys: undefined })
+    expect(warn).not.toHaveBeenCalled()
+    warnAboutDeprecatedOptions({ lengthKeys: ['space'] })
+    warnAboutDeprecatedOptions({ lengthKeys: [] })
+    expect(warn.mock.calls).toEqual([
+      [
+        '@umber-style/react-native: lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()',
+      ],
+    ])
+    process.env.NODE_ENV = 'production'
+    warnAboutDeprecatedOptions({ lengthKeys: ['sizes'] })
     expect(warn).toHaveBeenCalledTimes(1)
   })
 })

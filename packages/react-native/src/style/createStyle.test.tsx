@@ -280,7 +280,7 @@ describe('a theme written for the web on React Native', () => {
 
   it('converts the keys of the lengthKeys option instead of the default ones', () => {
     const { useTheme } = createStyle(
-      { space: ['8px'], lineHeights: { tight: '20px' } },
+      { space: ['8', '4px'], lineHeights: { tight: '20', body: '1.5' } },
       { lengthKeys: ['lineHeights'] }
     )
     let seen: unknown
@@ -289,7 +289,8 @@ describe('a theme written for the web on React Native', () => {
       return null
     }
     render(<Probe />)
-    expect(seen).toEqual({ space: ['8px'], lineHeights: { tight: 20 } })
+    // A px string is a number under any key; a string with no unit only under the keys.
+    expect(seen).toEqual({ space: ['8', 4], lineHeights: { tight: 20, body: 1.5 } })
   })
 
   it('types the theme that is read with lengths as numbers', () => {

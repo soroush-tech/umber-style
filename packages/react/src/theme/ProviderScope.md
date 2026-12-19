@@ -1,7 +1,9 @@
 # ProviderScope.tsx
 
-Build: client (`'use client'`), used by both builds. The server build reaches `ProviderScope` by reference,
-from `ThemeProvider.server.ts`; the client build imports the marks, the contexts and the rule makers from it.
+Build: client (`'use client'`). The server build reaches `ProviderScope` by reference, from
+`ThemeProvider.server.ts`. The marks, the contexts, the registry of prefixes and `completeTheme` are in
+`providerState.ts` (`providerState.md`), which the client build imports, so the client entry does not carry
+this component (#187); this file re-exports them.
 
 ## What it does
 

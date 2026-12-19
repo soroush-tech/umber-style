@@ -7,6 +7,8 @@ The `styled` factory and the step that turns a style into the one the platform t
 | File                  | What it is for                                                                                   |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `styled.ts`           | `createStyled`: the component factory, its states, media keys and pressable handling.            |
+| `textScope.ts`        | The private text scope: the colour and font of a styled container, read by a styled `Text`.      |
+| `flatStyled.ts`       | The parts a styled component is made of, so a wrapper is one component, and the rule of `as`.    |
 | `liveStyle.ts`        | `useStyleValue` over a shared value, and the walk that finds one in a `style` prop.              |
 | `nativePlugins.ts`    | Runs the native plugins (`native(style, { dir })`) over resolved styles, keeping what they made. |
 | `Direction.ts`        | `Direction`: a `View` with the style of a direction, which provides the context below.           |

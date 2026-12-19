@@ -1,7 +1,14 @@
 // The type tests of `umber-style/react-hybrid`: `pnpm typecheck` compiles this file twice, with and without the
 // `react-native` export condition (tsconfig.json and tsconfig.native.json), and both must pass.
 import { render } from '@testing-library/react'
-import type { SharedStyleValue, WebProperties, WebStyleObject } from '@umber-style/core'
+import type {
+  SharedLengthNumber,
+  SharedMs,
+  SharedPx,
+  SharedStyleValue,
+  WebProperties,
+  WebStyleObject,
+} from '@umber-style/core'
 import type { NativeStyleObject } from '@umber-style/react-native'
 import type { ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
@@ -20,7 +27,9 @@ import {
   globalStyles,
   keyframes,
   multiply,
+  ms,
   negate,
+  px,
   rem,
   StyleSheet,
   styled,
@@ -143,10 +152,17 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf<SharedStyleObject['padding']>().toEqualTypeOf<
-      number | `${number}%` | `${number}rem` | null | SharedStyleValue | undefined
+      number | `${number}%` | SharedPx | `${number}rem` | null | SharedStyleValue | undefined
     >()
     expectTypeOf<SharedStyleObject['width']>().toEqualTypeOf<
-      number | `${number}%` | `${number}rem` | 'auto' | null | SharedStyleValue | undefined
+      | number
+      | `${number}%`
+      | SharedPx
+      | `${number}rem`
+      | 'auto'
+      | null
+      | SharedStyleValue
+      | undefined
     >()
   })
 
@@ -162,6 +178,25 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf(rem(2)).toEqualTypeOf<`${number}rem`>()
+  })
+
+  it('takes a length from px(), as text on the web and a number on React Native, and one value or several', () => {
+    const own = createStyle({ space: px(0, 4, 8) })
+    const accepted = [
+      styled(Host)({ padding: px(8), margin: px(-4), width: rem(1), gap: px(0.5) }),
+      own.styled(Host)(({ theme: current }) => ({ padding: current.space[1], gap: px(2) })),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf(px(4)).toEqualTypeOf<SharedPx>()
+    expectTypeOf(px(0, 4)).toEqualTypeOf<[SharedPx, SharedPx]>()
+    expectTypeOf(rem(1, 2, 3)).toEqualTypeOf<[`${number}rem`, `${number}rem`, `${number}rem`]>()
+    expectTypeOf(ms(200)).toEqualTypeOf<SharedMs>()
+    expectTypeOf(ms(100, 200)).toEqualTypeOf<[SharedMs, SharedMs]>()
+    expectTypeOf(px(...([] as number[]))).toEqualTypeOf<SharedPx | SharedPx[]>()
+    // @ts-expect-error a px written by hand is not what px() makes
+    styled(Host)({ padding: '10px' })
+    // @ts-expect-error a duration is not a length
+    styled(Host)({ padding: ms(200) })
   })
 
   it('does not take a length that React Native cannot draw, or auto on a key that has none', () => {
@@ -192,6 +227,25 @@ describe('what a style written for web and mobile accepts', () => {
       styled(Host)({ borderRadius: 'auto' }),
     ]
     expectTypeOf(rejected).items.toBeFunction()
+  })
+
+  it('takes a lineHeight from px() or in rem, a bare number only inside web, as a factor', () => {
+    const own = createStyle({ lineHeights: { body: px(20) } })
+    const accepted = [
+      styled(Host)({ lineHeight: px(20) }),
+      styled(Host)({ lineHeight: rem(1.25) }),
+      styled(Host)({ lineHeight: '1.25rem' }),
+      own.styled(Host)(({ theme }) => ({ lineHeight: theme.lineHeights.body })),
+      styled(Host)({ web: { lineHeight: 1.5 } }),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf<SharedStyleObject['lineHeight']>().toEqualTypeOf<
+      SharedPx | `${number}rem` | SharedLengthNumber | SharedStyleValue | undefined
+    >()
+    // @ts-expect-error a number is a factor on the web and points on React Native: write px(20) or rem(1.25)
+    styled(Host)({ lineHeight: 20 })
+    // @ts-expect-error a text with a unit that px() did not write
+    styled(Host)({ lineHeight: '20px' })
   })
 
   it('takes a number weight in fontWeight, as a theme types its weights', () => {

@@ -8,8 +8,14 @@ import {
 import { bindHolder } from './createStyle'
 import { createWrappers } from './createWrappers'
 import type { ThemeHolder } from '../theme'
-import { type NativeTheme, platformStyleSheet, DEFAULT_REM_BASE } from '../native'
-import { assertNativeTag } from '../styled'
+import {
+  type NativeStyleInput,
+  type NativeTheme,
+  platformStyleSheet,
+  DEFAULT_REM_BASE,
+  warnAboutLateRemBase,
+} from '../native'
+import { assertNativeTag, flattenStyled, registerStyled } from '../styled'
 import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
 import { useMediaMatch, type MediaQueryOptions } from '../window'
 
@@ -58,21 +64,28 @@ export function createDefaultStyle() {
    * anywhere else the first call wins.
    */
   function configure(options: DefaultStyleOptions): void {
+    warnAboutLateRemBase(options.remBase ?? DEFAULT_REM_BASE)
     set(options)
   }
 
   // `styled(tag)(...)` makes a stand-in, so a module can define components before `configure` is called:
   // the real component is made through the style's own `styled` when it first renders.
-  const styled = ((tag: ElementType, options?: StyledOptions) => {
+  // Over another stand-in (or a styled component) it is flattened as `createStyled` does, from the parts the
+  // stand-in is registered with: the real component is made over the base, with the merged options.
+  const styled = ((tag: ElementType, options: StyledOptions = {}) => {
     assertNativeTag(tag)
-    return (...styles: unknown[]) =>
-      createLazyFunction(
+    const { base, styles: innerStyles, options: flat } = flattenStyled(tag, options)
+    return (...given: unknown[]) => {
+      const styles = [...innerStyles, ...given]
+      const { standIn } = createLazyFunction(
         () =>
-          (getStyle().styled(tag, options) as (...all: unknown[]) => (props: object) => unknown)(
+          (getStyle().styled(base, flat) as (...all: unknown[]) => (props: object) => unknown)(
             ...styles
           ),
         readVersion
-      ).standIn
+      )
+      return registerStyled(standIn, { base, styles: styles as NativeStyleInput[], options: flat })
+    }
   }) as unknown as Styled<NativeTheme<Theme>>
 
   const useStyle = forward('useStyle')

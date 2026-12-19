@@ -73,3 +73,20 @@ Pressable.displayName = 'Pressable'
 export function View({ style, children }: { style?: unknown; children?: ReactNode }) {
   return createElement('view', { 'data-style': JSON.stringify(style) }, children)
 }
+
+/** The stand-in of `Text`: a `text` element with its style written as JSON in `data-style`, for a test to read. */
+export function Text({
+  style,
+  testID,
+  children,
+}: {
+  style?: unknown
+  testID?: string
+  children?: ReactNode
+}) {
+  return createElement(
+    'text',
+    { 'data-style': JSON.stringify(style), 'data-testid': testID },
+    children
+  )
+}

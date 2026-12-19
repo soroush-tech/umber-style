@@ -2,10 +2,7 @@
 
 ## What it does
 
-`rem(n)` is a length in `rem` as a number: `n` times the `remBase` of `configure`, else 16 (#219). It is the
-native half of the helper of that name; the web one, in the core, gives `'14rem'`, so `width: rem(14)` in a
-shared style is the same length on both platforms. A value that is not a finite number throws, as the other
-helpers do (a `TypeError` for a non-number, a `RangeError` for a non-finite one).
+`rem`, `px` and `ms` are in `unitValues.ts` now (#222); this file exports the checks they share (`assertFinite`, `tidy`, `readRemBase`).
 
 `multiply`, `divide`, `add`, `subtract` and `negate` do arithmetic on style values and return a number, or a
 percentage string (`'50%'`). An operand is a number, a numeric string (`'8'`, `'8px'`) or a percentage string.

@@ -1,7 +1,7 @@
 export * from './alpha'
 export * from './at'
 export * from './calc'
-export { rem } from './rem'
+export { ms, px, rem } from './units'
 export { orderBreakpoints } from './breakpointOrder'
 export * from './scope'
 export { type CompileContext } from './declarations'
@@ -29,10 +29,16 @@ export type {
   NativeStyleTypes,
   SharedObjectSheet,
   SharedPercent,
+  SharedLengthNumber,
+  SharedMs,
+  SharedPx,
   SharedRem,
   SharedProperties,
   SharedSheetInput,
   SharedSheetStyles,
+  SharedSchemeKey,
+  SharedStateKey,
+  SharedStateStyle,
   SharedStyleFunction,
   SharedStyleInput,
   SharedStyleObject,
@@ -44,5 +50,6 @@ export type {
   SharedLengthStep,
   SharedLengthThemeKey,
   SharedTheme,
+  SharedUnitValue,
 } from './sharedTheme'
 export * from './webStyle'

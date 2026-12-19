@@ -75,6 +75,11 @@ no object.
   them after the base rule. The media blocks with one lower or upper bound of the width are first put in the
   order the web writes them (`orderBreakpoints` of the core, issue 161), so the widest matching lower-bound
   block wins whatever order the styles named them in.
+- The later key wins and a shorthand covers its longhands, as on the web (`../native/shorthands.md`): `native`
+  is merged over the plain keys with `assignInOrder`, so a longhand it writes moves after, and a shorthand
+  it writes removes, the keys it covers; the keys of one level are settled with `dropCoveredKeys`
+  (`{ marginLeft: 8, margin: 0 }` is `{ margin: 0 }`); each part that applies is merged with `assignInOrder`
+  too. `flex` is not a shorthand here.
 - `collectKeys` looks inside `native` and inside every condition or media part, at any depth.
 - A `label` key is dropped without a warning; the other web-only keys warn in development.
 - Without `motion` the animation and transition keys are dropped with the warning they always had. With it
@@ -91,6 +96,10 @@ no object.
   `animation` or `transition`; the last two are kept when `settings.motion` is given (the `animated`
   option). Without it they are dropped, and the warning says that the animated entry is not on and how to
   turn it on (`../window/warnStyle.ts`).
+- `'inherit'` under a text key (`TEXT_KEYS` of `textScope.ts`) is dropped from the result, so that the text scope shows;
+  `hasTextKey(style)` says whether a style names a text key at any depth of its `native`, condition, state and
+  media parts (the `web` part is not read), for `styled.ts` to know which components provide the scope. A part that
+  says `'inherit'` over a base value does not undo it (each part is resolved and merged on its own), and `'inherit'` under another key is passed on.
 - The style is resolved on each call. Callers choose when to call (once for fixed styles, per render for
   conditional ones); the file does no caching.
 

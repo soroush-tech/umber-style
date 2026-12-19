@@ -1,4 +1,6 @@
-// The themes every fixture renders. Fixtures may hold hex values: they are test data, not the engine.
+// The themes every fixture renders. Fixtures may hold hex values: they are test data, not the engine. Lengths are
+// written with px(), as lengthKeys is deprecated (a bare number under a length key warns in development).
+import { px } from '@umber-style/core'
 
 export const lightTheme = {
   palette: {
@@ -11,9 +13,9 @@ export const lightTheme = {
     border: '#d8cfc8',
     accent: '#b3261e',
   },
-  space: [0, 4, 8, 16, 24, 32],
-  radii: [0, 4, 8],
-  fontSizes: [12, 14, 16, 20, 28],
+  space: px(0, 4, 8, 16, 24, 32),
+  radii: px(0, 4, 8),
+  fontSizes: px(12, 14, 16, 20, 28),
   breakpoints: ['600px'],
 }
 

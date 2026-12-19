@@ -1,11 +1,17 @@
 import { render, screen } from '@testing-library/react'
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { createCache, createMemorySheet, px } from '@umber-style/core'
 import { createDefaultStyle } from './defaultStyle'
 import { createStyle } from './createStyle'
 import { readPrefixStyle } from '../theme/ProviderScope'
 
-const light = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4, 8] }
-const other = { palette: { primary: '#ff0000', onPrimary: '#000000' }, space: [0, 2, 4] }
+const light = {
+  palette: { primary: '#0000ff', onPrimary: '#ffffff' },
+  space: px(0, 4, 8) as unknown as number[],
+}
+const other = {
+  palette: { primary: '#ff0000', onPrimary: '#000000' },
+  space: px(0, 2, 4) as unknown as number[],
+}
 
 /** The options of a default style over a memory sheet. */
 function options(prefix: string) {

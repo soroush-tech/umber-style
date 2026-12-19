@@ -1,11 +1,14 @@
 import { render } from '@testing-library/react'
-import { createCache, createMemorySheet } from '@umber-style/core'
+import { createCache, createMemorySheet, px } from '@umber-style/core'
 import { CacheProvider } from './CacheProvider'
 import { createDefaultStyle } from '../style/defaultStyle'
 import { resetForTests } from '../testing'
 import { createUnconfiguredMessage } from './watchProvidedCaches'
 
-const light = { palette: { primary: '#0000ff', onPrimary: '#ffffff' }, space: [0, 4, 8] }
+const light = {
+  palette: { primary: '#0000ff', onPrimary: '#ffffff' },
+  space: px(0, 4, 8) as unknown as number[],
+}
 
 /** A cache of the key `key` over an in-memory sheet. */
 const createKeyed = (key: string) => createCache({ prefix: key, sheet: createMemorySheet() })

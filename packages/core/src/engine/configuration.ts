@@ -117,6 +117,8 @@ interface SharedConfiguration {
   options: object
   isConfigured: boolean
   styles: Set<ConfigurationHooks>
+  /** What helpers noted about their use before `configure` could be called (see `readConfigurationUse`). */
+  use: Record<string, unknown>
 }
 
 /** The configuration of the program, made by the first copy that asks and read by every default style of every binding. */
@@ -125,7 +127,17 @@ function readConfiguration(): SharedConfiguration {
     options: {},
     isConfigured: false,
     styles: new Set(),
+    use: {},
   }))
+}
+
+/**
+ * A record that a helper with no style to ask writes what it did into, so that `configure` can tell it
+ * came too late (`rem()` of React Native notes its base): it is shared by every copy of the packages and
+ * cleared with the options by `resetConfiguration`.
+ */
+export function readConfigurationUse(): Record<string, unknown> {
+  return readConfiguration().use
 }
 
 /** The options of `configure` of the program, `{}` while it was not called: a plain read, for code that has no hook (a helper that is no component). */
@@ -181,6 +193,7 @@ export function resetConfiguration(): void {
   const shared = readConfiguration()
   shared.options = {}
   shared.isConfigured = false
+  shared.use = {}
   for (const style of shared.styles) style.replace()
 }
 

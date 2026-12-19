@@ -155,7 +155,8 @@ describe('the arithmetic helpers in a native style', () => {
     }))
     render(<Box id="calc" />)
     expect(calls[0].style).toEqual([
-      { marginLeft: -8, padding: 8, width: '60%', height: 6, top: '-5%', margin: 4 },
+      // `margin` is written after `marginLeft`, so it covers it, as on the web.
+      { padding: 8, width: '60%', height: 6, top: '-5%', margin: 4 },
     ])
   })
 })

@@ -2,6 +2,7 @@ export { guardTheme, readStyleOwner } from './devGuard'
 export { isMediaKey, readMediaQuery, type WindowState } from './mediaQuery'
 export {
   warnAboutDroppedKey,
+  warnAboutDeprecatedOptions,
   warnAboutIgnoredOptions,
   warnAboutLateMotion,
   warnAboutMarked,

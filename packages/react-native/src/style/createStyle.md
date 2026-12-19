@@ -62,11 +62,15 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
 - Entries that depend only on the window are registered once for each set of matching queries; entries with
   a `when()` or `whenScheme()` key are resolved on each render and never registered.
 - `css()` merges its styles in order, last key wins, drops falsy values and flattens lists; a function or a
-  non-object throws a `TypeError`.
+  non-object throws a `TypeError`. It merges with `assignInOrder` (`../native/shorthands.md`): a later
+  shorthand removes the longhands it covers from the earlier styles, and a later longhand stays after an
+  earlier shorthand.
 - `Global`, `ThemeScope`, `useThemeClass`, `themeClass` do nothing (`Global` renders `null`, `ThemeScope` its
   children, `themeClass` returns `''`, `useThemeClass` `undefined`); `keyframes` and `globalStyles` come from
   the core so one source runs on both.
-- `apply(...entries)` returns `{ style: [...] }` with falsy entries removed. A handle is a `TypeError`
+- `apply(...entries)` returns `{ style: [...] }` with falsy entries removed and `dropCovered` run over it: an
+  entry that holds a key a later one covers is copied without it, and the list is the same one when nothing
+  conflicts. A handle is a `TypeError`
   there and in `css()`: no theme is known.
 - A sheet made from a function is wrapped by `createThemedSheet` (`packages/core/src/sheet/themedEntry.md` of the core): each name
   is a handle that a styled component resolves through `ThemedStyle` (`../theme/themedStyle.md`), with this sheet's

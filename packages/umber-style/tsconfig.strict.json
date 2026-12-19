@@ -13,6 +13,7 @@
     "src/sharedServerTypes.test.tsx",
     "src/platformParts.test.tsx",
     "src/sharedSource.test.tsx",
+    "src/sharedLineHeight.test.tsx",
     // Asserts the shared style without the strict switch.
     "src/sharedTypes.loose.test.tsx"
   ],

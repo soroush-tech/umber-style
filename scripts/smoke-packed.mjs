@@ -65,7 +65,7 @@ const shouldKeep = process.argv.includes('--keep')
 // Where each package lives, in the order they are published.
 // The most bytes the React binding's client entry and its imports may take before minification
 // (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
-const REACT_CLIENT_LIMIT = 57_000
+const REACT_CLIENT_LIMIT = 55_000
 
 // The entries of a package that add one component to the API of another (the registry of Next.js, the
 // animated driver): each names the core's types of its own declarations only (public-types.md).
@@ -127,8 +127,10 @@ const CORE_EXPORTS = [
   'markValue',
   'mergeDeep',
   'mergeStyles',
+  'ms',
   'multiply',
   'negate',
+  'px',
   'readLabel',
   'readState',
   'rem',
@@ -149,6 +151,7 @@ const CORE_INTERNAL_EXPORTS = [
   'assertAlphaInput',
   'callCheckedStyle',
   'completeThemeSet',
+  'composeMapProps',
   'createComponentSelector',
   'createComponentWrappers',
   'createConfiguration',
@@ -207,6 +210,7 @@ const CORE_INTERNAL_EXPORTS = [
   'prepareStyled',
   'readCondition',
   'readConfigurationOptions',
+  'readConfigurationUse',
   'readDefaultName',
   'readEntrySource',
   'readKeyframesSteps',
@@ -382,6 +386,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   '@umber-style/styled': ['default', 'styled'],
   '@umber-style/react-native': [
@@ -405,6 +411,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   '@umber-style/vue': [
     'createStyle',
@@ -428,6 +436,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
   'umber-style/react-hybrid': [
@@ -449,6 +459,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   'umber-style/react': [
     'createStyle',
@@ -469,6 +481,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   'umber-style/react-native': [
     'createStyle',
@@ -487,6 +501,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   'umber-style/vue': [
     'createStyle',
@@ -503,6 +519,8 @@ const ENTRIES = {
     'asIs',
     'defineTheme',
     'rem',
+    'px',
+    'ms',
   ],
   '@umber-style/react-native/animated': ['animated'],
   'umber-style/react-native/animated': ['animated'],
@@ -512,6 +530,11 @@ const ENTRIES = {
   '@umber-style/react-native/testing': ['resetForTests'],
   '@umber-style/vue/testing': ['resetForTests'],
   'umber-style/testing': ['resetForTests'],
+  // The subpaths that re-export a package: the names of the package, a default export included.
+  'umber-style/rtl': ['rtl', 'dir'],
+  'umber-style/is-prop-valid/react': ['default', 'isPropValid'],
+  'umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
+  'umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
 }
 // Each entry with a default export, and the name it also exports that function by: a CommonJS build
 // of a library imports it by that name, since its interop takes the whole `module.exports` as the
@@ -524,6 +547,9 @@ const NAMED_DEFAULTS = {
   '@umber-style/is-prop-valid/react': 'isPropValid',
   '@umber-style/is-prop-valid/vue': 'isPropValid',
   '@umber-style/is-prop-valid/react-native': 'isPropValid',
+  'umber-style/is-prop-valid/react': 'isPropValid',
+  'umber-style/is-prop-valid/vue': 'isPropValid',
+  'umber-style/is-prop-valid/react-native': 'isPropValid',
 }
 
 const isWindows = process.platform === 'win32'
@@ -721,7 +747,7 @@ try {
       )
     }
     // The client entry of the React binding and the files it imports, before minification: past
-    // about 57,000 bytes the code a root layout and its client components share gets a chunk of its
+    // about 55,000 bytes the code a root layout and its client components share gets a chunk of its
     // own on Next.js, one more script on every page (#102).
     if (name === '@umber-style/react') {
       const { bytes } = measureReachable(join(root, 'dist', 'index.mjs'), (file) =>
@@ -764,6 +790,7 @@ try {
       'exports.AccessibilityInfo = { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove() {} }) }',
       'exports.Pressable = function Pressable() { return null }',
       'exports.View = function View() { return null }',
+      'exports.Text = function Text() { return null }',
       'exports.useWindowDimensions = () => ({ width: 400, height: 800, scale: 1, fontScale: 1 })',
       '',
     ].join('\n')
@@ -780,6 +807,7 @@ try {
       'export const AccessibilityInfo: { isReduceMotionEnabled(): Promise<boolean>; addEventListener(eventName: "reduceMotionChanged", handler: (isEnabled: boolean) => void): { remove(): void } }',
       'export function Pressable(props: { style?: unknown; children?: unknown }): null',
       'export function View(props: { style?: unknown; children?: unknown }): null',
+      'export function Text(props: { style?: unknown; children?: unknown }): null',
       'export function useWindowDimensions(): { width: number; height: number; scale: number; fontScale: number }',
       '',
     ].join('\n')
@@ -970,6 +998,11 @@ for (const [platform, prop] of [['react', 'tabIndex'], ['vue', 'tabindex'], ['re
   const isPropValid = mods['@umber-style/is-prop-valid/' + platform].default
   if (isPropValid(prop) !== true || isPropValid('variant') !== false) throw new Error('is-prop-valid/' + platform + ' answers wrong')
 }
+// The umbrella's subpaths hand out the very functions of the packages.
+same(mods['umber-style/rtl'].rtl, mods['@umber-style/rtl'].rtl, 'umber-style/rtl and rtl')
+for (const platform of ['react', 'vue', 'react-native']) {
+  same(mods['umber-style/is-prop-valid/' + platform].default, mods['@umber-style/is-prop-valid/' + platform].default, 'umber-style/is-prop-valid/' + platform)
+}
 const hasRoot = await load('@umber-style/is-prop-valid').then(() => true, () => false)
 if (hasRoot) throw new Error('@umber-style/is-prop-valid has a root entry')
 // The plain layer: a class name from a style, its rule in the cache, and a separate instance.
@@ -1105,6 +1138,9 @@ const calls = {
   '@umber-style/is-prop-valid/react': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
   '@umber-style/is-prop-valid/vue': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
   '@umber-style/is-prop-valid/react-native': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
+  'umber-style/is-prop-valid/react': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
+  'umber-style/is-prop-valid/vue': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
+  'umber-style/is-prop-valid/react-native': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
 }
 if (!calls[specifier](value)) throw new Error(specifier + ': ' + name + ' answers wrong')
 `

@@ -3,7 +3,14 @@
 ## What it does
 
 Re-exports six objects of the `react-native` package under the names `platformAccessibility`,
-`platformAppearance`, `platformDimensions`, `platformPressable`, `platformStyleSheet` and `platformView`.
+`platformAppearance`, `platformDimensions`, `platformPressable`, `platformStyleSheet` and `platformView`, and
+`platformText` (`Text`, read from the namespace).
+
+It also has `readPlatformElements()`, the list of the built-in components of the platform but the deprecated `SafeAreaView`, whose getter warns (the set that
+`@umber-style/is-prop-valid/react-native` covers: `View`, `Text`, `Pressable`, `Image`, `ScrollView`, ...). It
+imports them from `react-native` and reads them only when called, so that a module that imports this one does
+not load them: `../styled/flatStyled.ts` calls it the first time a component is given `as`, to tell whether the
+component `as` would replace is built in.
 
 ## Why it exists
 
@@ -33,11 +40,12 @@ flowchart LR
 
 ## What it guarantees
 
-- It holds no logic and no state; it only renames.
+- It holds no logic and no state; it only renames, and lists the built-in components when asked.
 - It is the one value import of `react-native` in `src`, apart from the type imports in `nativeStyle.ts`.
 
 ## Decisions
 
+- `platformText` is read only to compare, from the namespace so that a stand-in with no `Text` gives `undefined`: `../styled/styled.ts` makes a component whose base is this object read the text scope (`../styled/textScope.md`).
 - `platformPressable` is read only to compare: `../styled/styled.ts` gives a function `style` to a component that is
   this object (the platform's memoized `Pressable`), and to no other.
 - The `platform` prefix keeps these names apart from the engine's own `StyleSheet`, which spreads

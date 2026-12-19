@@ -16,10 +16,17 @@ export default defineConfig({
     'react-native-animated': 'src/react-native-animated.ts',
     vue: 'src/vue.ts',
     testing: 'src/testing.ts',
+    rtl: 'src/rtl.ts',
+    'is-prop-valid-react': 'src/is-prop-valid-react.ts',
+    'is-prop-valid-vue': 'src/is-prop-valid-vue.ts',
+    'is-prop-valid-react-native': 'src/is-prop-valid-react-native.ts',
     shared: 'src/shared.ts',
     'shared.server': 'src/shared.server.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,
+  // The default export of `umber-style/is-prop-valid/*` stays `exports.default` in CommonJS, as in the
+  // package and as its declarations say.
+  cjsDefault: false,
   clean: true,
 })

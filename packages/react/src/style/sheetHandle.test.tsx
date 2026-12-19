@@ -1,11 +1,11 @@
 import { act, render, screen } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
-import { at, createCache, createMemorySheet, isSheetEntry } from '@umber-style/core'
+import { at, createCache, createMemorySheet, isSheetEntry, px } from '@umber-style/core'
 import { CacheProvider } from '../cache/CacheProvider'
 import { createStyle } from './createStyle'
 import type { SheetStyleProp } from '../types'
 
-const theme = { palette: { primary: '#0000ff' }, space: [0, 4, 8], breakpoints: ['900px'] }
+const theme = { palette: { primary: '#0000ff' }, space: px(0, 4, 8), breakpoints: ['900px'] }
 
 function setup() {
   const sheet = createMemorySheet()

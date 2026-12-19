@@ -27,7 +27,7 @@ import {
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import { addMark, completeTheme, getMarksContext } from './ProviderScope'
+import { addMark, completeTheme, getMarksContext } from './providerState'
 import { useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import { useSwitchName } from './useSwitchName'

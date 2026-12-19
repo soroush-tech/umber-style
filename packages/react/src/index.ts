@@ -44,6 +44,8 @@ export {
   fallback,
   multiply,
   negate,
+  ms,
+  px,
   rem,
   state,
   subtract,

@@ -7,9 +7,10 @@ give them values. It returns `refs` (the theme's shape with `var(--name)` in pla
 `declare(partialTheme)` (the custom property declarations of a theme or a part of one), `createView(real)`
 (the shape of another theme like `refs`), `findNames(paths)` (variable names under dotted paths) and
 `registrations` (the `@property` rule of each registered variable). `findMissingPaths` reports option
-paths that a theme does not have. `createTokens(theme, options, reportKeyword, reportMark)` tells `reportKeyword` (the
+paths that a theme does not have. `createTokens(theme, options, reportKeyword, reportMark, reportBare)` tells `reportKeyword` (the
 development check of an engine) about each variable or fallback token whose mode was asked for and whose value is a CSS-wide keyword,
-and `reportMark` about a mark found in a theme (`tokenMarks.ts`), which is ignored. It reads the modes from the `$modes` of each
+`reportMark` about a mark found in a theme (`tokenMarks.ts`), which is ignored, and `reportBare` (#222) about a bare
+number that `lengthKeys` (not 0) or `timeKeys` gives its unit: `px()` and `ms()` write the unit where the value is, and both options go in 0.19. It reads the modes from the `$modes` of each
 theme it walks (`tokenMode.ts`, written by `defineTheme.ts`) and from `options.modes`. It also defines `TokenMode` (the
 new names `variable`, `fallback`, `val`, `asIs` and the deprecated `reference`, `inline`, `raw`), `TokenOptions`, `DeepPartial` (with `DeepPartialObject`, what it is of an object) and `Tokens`.
 

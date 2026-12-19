@@ -1,5 +1,7 @@
 import type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
-import type { StyleTypeOptions, WebProperties, WebStyleObject } from './webStyle'
+import type { SchemeName } from './scope'
+import type { StateName } from './state'
+import type { StyleTypeOptions, WebNested, WebProperties, WebStyleObject } from './webStyle'
 
 /**
  * What the `native` part of a shared style takes, and what `@umber-style/react-native` fills: it merges
@@ -29,6 +31,26 @@ export type SharedPercent = `${number}%`
 
 /** A length in `rem`: `'14rem'`. A strict shared style takes it; React Native gets the number of pixels (`remBase` of `configure`, else 16). */
 export type SharedRem = `${number}rem`
+
+/** Marks the text that `px()` and `ms()` make, so that a hand-written `'10px'` is not taken for it. */
+declare const unitBrand: unique symbol
+
+/**
+ * A length in `px` as `px()` writes it: `'4px'` on the web, the number 4 on React Native. It is the text
+ * `${number}px` with a mark that only `px()` puts on, so a strict shared style takes it and still
+ * refuses a `'10px'` written by hand.
+ */
+export type SharedPx = `${number}px` & { readonly [unitBrand]: 'px' }
+
+/**
+ * A length in `px` or `rem` as a shared style function reads it from the theme: the number of points that
+ * `px()` and `rem()` give on React Native, marked so that `lineHeight` can tell it from a bare number. It
+ * is assignable to `number` wherever a number is taken (#215).
+ */
+export type SharedLengthNumber = number & { readonly [unitBrand]: 'length' }
+
+/** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
+export type SharedMs = `${number}ms` & { readonly [unitBrand]: 'ms' }
 
 /**
  * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
@@ -298,22 +320,34 @@ type SharedNativeValues = Record<
 /** What both platforms take for the key `K`. */
 type BothValue<K extends SharedKey> = WebProperties[K] & SharedNativeValues[K]
 
-/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length in `rem`, `'auto'` where both take it, `null` where the platform does. */
+/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length from `px()` or in `rem`, `'auto'` where both take it, `null` where the platform does. */
 type StrictLength<K extends SharedKey> =
   | number
   | SharedPercent
+  | SharedPx
   | SharedRem
   | (K extends SharedAutoLengthKey ? 'auto' : never)
   | Extract<SharedNativeValues[K], null>
 
-/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, else what both take. */
+/**
+ * The shared `lineHeight`: a length from `px()` or in `rem`, which both platforms read the same. A bare
+ * number is a factor on the web and points on React Native, so it is an error with `isStrict`; without it
+ * the number stays, as the platform types it (#215).
+ */
+type SharedLineHeight = StyleTypeOptions extends { isStrict: true }
+  ? SharedPx | SharedRem | SharedLengthNumber
+  : BothValue<'lineHeight'> | SharedPx | SharedRem
+
+/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, a unit written for `lineHeight`, else what both take. */
 type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLengthKey
   ? StyleTypeOptions extends { isStrict: true }
     ? StrictLength<K>
     : BothValue<K>
   : K extends 'fontWeight'
     ? BothValue<K> | number
-    : BothValue<K>
+    : K extends 'lineHeight'
+      ? SharedLineHeight
+      : BothValue<K>
 
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the
@@ -326,16 +360,46 @@ export type SharedProperties = {
   [K in SharedKey]?: SharedValue<K> | SharedStyleValue
 }
 
+/** The key of a state block in a shared style, as `state()` of the hybrid entry gives it: `@state pressed`. */
+export type SharedStateKey = `@state ${StateName}`
+
+/** The key of a color scheme block in a shared style, as `whenScheme()` of the hybrid entry gives it: `@scheme dark`. */
+export type SharedSchemeKey = `@scheme ${SchemeName}`
+
+/** A block of a shared style: its body, or nothing. */
+type Block<S> = S | null | undefined | false
+
+type SharedStateBlocks = { [N in StateName as `@state ${N}`]?: Block<SharedStateStyle> }
+
+type SharedSchemeBlocks = { [S in SchemeName as `@scheme ${S}`]?: Block<SharedStateStyle> }
+
 /**
- * A style for web and mobile: the keys valid on both, plus two parts for one platform each. On the web
- * `web` is merged over the rest and `native` is dropped; on React Native it is the other way round.
+ * The body of a state or a color scheme block in a shared style (`at(state('pressed'), body)`,
+ * `[state('pressed')]: body`): the keys valid on both platforms and state blocks, with no `web` or
+ * `native` part.
  */
-export type SharedStyleObject = SharedProperties & {
-  /** Only on the web: nested selectors, at-rules, any CSS property. */
-  web?: WebStyleObject | null | false
-  /** Only on React Native: any key of the platform's styles. Any key at all until a binding fills `NativeStyleTypes`. */
-  native?: NativeStyle | null | false
+export type SharedStateStyle = SharedProperties & SharedStateBlocks
+
+/** What a state or a scheme block of the `native` part takes: the platform's style, a shared style or a web style. */
+type NativeBlock = NativeStyle | SharedStateStyle | WebNested
+
+type NativeBlocks = { [N in StateName as `@state ${N}`]?: NativeBlock } & {
+  [S in SchemeName as `@scheme ${S}`]?: NativeBlock
 }
+
+/**
+ * A style for web and mobile: the keys valid on both, the state and color scheme blocks (each a shared
+ * style of its own), plus two parts for one platform each. On the web `web` is merged over the rest and
+ * `native` is dropped; on React Native it is the other way round.
+ */
+export type SharedStyleObject = SharedProperties &
+  SharedStateBlocks &
+  SharedSchemeBlocks & {
+    /** Only on the web: nested selectors, at-rules, any CSS property. */
+    web?: WebStyleObject | null | false
+    /** Only on React Native: any key of the platform's styles. Any key at all until a binding fills `NativeStyleTypes`. */
+    native?: (NativeStyle & NativeBlocks) | null | false
+  }
 
 /** What a shared style function may return. */
 export type SharedStyleResult = SharedStyleObject | null | undefined | false

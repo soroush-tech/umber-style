@@ -1,7 +1,7 @@
 import { expectTypeOf } from 'vitest'
 import { configure } from '../index'
 import { resetForTests } from '../testing'
-import { add, divide, multiply, negate, rem, subtract } from './calc'
+import { add, divide, multiply, negate, subtract } from './calc'
 import type { Percent } from './calc'
 
 afterEach(() => {
@@ -181,24 +181,5 @@ describe('the types', () => {
     expectTypeOf(divide('50%', 2)).toEqualTypeOf<Percent>()
     expectTypeOf(multiply('8px', 2)).toEqualTypeOf<number | Percent>()
     expectTypeOf(add('8px', 2)).toEqualTypeOf<number | Percent>()
-  })
-})
-
-describe('rem on React Native', () => {
-  it('is the number of pixels, with the base of 16', () => {
-    expect(rem(14)).toBe(224)
-    expect(rem(1.5)).toBe(24)
-    expect(rem(0)).toBe(0)
-  })
-
-  it('reads the remBase of configure', () => {
-    configure({ remBase: 20 })
-    expect(rem(14)).toBe(280)
-  })
-
-  it('throws for a value that is not a finite number', () => {
-    expect(() => rem('1' as never)).toThrow(TypeError)
-    expect(() => rem(Number.NaN)).toThrow(RangeError)
-    expect(() => rem(Infinity)).toThrow(RangeError)
   })
 })

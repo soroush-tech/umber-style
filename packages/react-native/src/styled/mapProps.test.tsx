@@ -42,6 +42,7 @@ describe('the mapProps option of styled', () => {
     const second = createStandIn()
     const { styled } = createStyle(theme)
     const Box = styled(first.View, {
+      shouldForwardProp: (prop) => prop !== 'as',
       mapProps: (props: Props) => ({ ...props, as: second.View }),
     })()
     render(<Box />)
