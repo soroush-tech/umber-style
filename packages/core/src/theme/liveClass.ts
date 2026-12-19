@@ -44,7 +44,7 @@ function reachesOutside(key: string): boolean {
     else if (inAttribute) continue
     else if (char === '(') groups.push(/:(?:is|where|has)$/.test(key.slice(0, index)))
     else if (char === ')') groups.pop()
-    else if ((char === '+' || char === '~') && (groups.length === 0 || groups[groups.length - 1])) {
+    else if ((char === '+' || char === '~') && (groups.length === 0 || groups.at(-1))) {
       return true
     }
   }
@@ -97,16 +97,16 @@ function readStyleNames(style: object): StyleNames {
  */
 export function readLiveNames(cache: Cache, className: string): readonly string[] {
   if (!hasLiveValues() || typeof document === 'undefined' || className === '') return NO_NAMES
-  let found: Set<string> | undefined
+  const found = new Set<string>()
   for (const token of className.split(' ')) {
     const style = cache.registered.get(token)
     if (style === undefined) continue
     const { all, outside } = readStyleNames(style)
-    for (const name of all) (found ??= new Set()).add(name)
+    for (const name of all) found.add(name)
     // Read by an element the variable of this one does not reach: the rule on :root keeps it in step too.
     for (const name of outside) rootLiveName(name)
   }
-  return found === undefined ? NO_NAMES : [...found]
+  return found.size === 0 ? NO_NAMES : [...found]
 }
 
 /**
