@@ -3,10 +3,13 @@
 // React when the module loads.
 import * as React from 'react'
 import { type DeepPartial, type TokenOptions } from '@umber-style/core'
-import { readSharedState, type ThemeSetSettings } from '@umber-style/core/internal'
+import {
+  readSharedState,
+  type ThemeScopeValue,
+  type ThemeSetSettings,
+} from '@umber-style/core/internal'
 import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
-import type { ThemeScopeValue } from '@umber-style/core/internal'
 
 /** What a provider tells the components below it about itself, for its engine. */
 export interface ProviderMark {
