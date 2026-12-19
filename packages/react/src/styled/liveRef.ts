@@ -74,11 +74,9 @@ export function useLiveRef(
   useLayoutEffect(() => {
     if (key !== '' && !reached.done) rootLiveNames(key.split(' '))
   })
-  return useMemo(
-    () =>
-      key === ''
-        ? user
-        : createLiveRef(key.split(' '), user, reached, own === '' ? undefined : own.split(' ')),
-    [key, own, user, reached]
-  )
+  return useMemo(() => {
+    if (key === '') return user
+    const ownTokens = own === '' ? undefined : own.split(' ')
+    return createLiveRef(key.split(' '), user, reached, ownTokens)
+  }, [key, own, user, reached])
 }
