@@ -27,11 +27,13 @@ export function toLegacyKeys(keys: readonly string[] | undefined): LegacyTokenOp
 
 /** Whether two sets of token options are the same objects, as the engines of one family pass them on. */
 export function isSameTokenOptions(first: TokenOptions, second: TokenOptions): boolean {
+  const firstUnits = readUnitKeys(first)
+  const secondUnits = readUnitKeys(second)
   return (
     first.prefix === second.prefix &&
     readAsIsKeys(first) === readAsIsKeys(second) &&
-    first.lengthKeys === second.lengthKeys &&
-    first.timeKeys === second.timeKeys &&
+    firstUnits.lengthKeys === secondUnits.lengthKeys &&
+    firstUnits.timeKeys === secondUnits.timeKeys &&
     first.modes === second.modes &&
     first.registered === second.registered
   )
