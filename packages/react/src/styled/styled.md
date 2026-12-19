@@ -44,6 +44,21 @@ flowchart TD
   n --> three
 ```
 
+## Live values
+
+In the browser (`canHold`), after `resolve`, `readLiveNames(cache, className)` (the core's `liveClass.ts`) gives the
+names of the live values that the classes of the element read, from the styles the cache registered for them.
+For a tag, the component gives the element a ref made by `liveRef.ts` (`useLiveRef`, a hook every render calls, stable
+while the values and the user's ref are): it attaches the element to those values when React gives it, and
+detaches it on unmount or when the values change. The user's `ref` is passed through it. A
+component that is rendered (a styled component of a component, or `as` a component) is given the same ref,
+with the classes of the element (the ones that read a name) to check against: the ref attaches the element
+it reaches only if that is a DOM element with one of them. A component that hands the ref to
+something else, or to nothing, has its values rooted (their rule on `:root` is kept in step), the second
+case by a layout effect after the commit (`liveRef.md`). With no live value made, or none read, there is no ref of its own and the code costs
+one comparison. React never gets a `style` prop from this: the variable is written from script after mount, and
+the server build does nothing of this (`styled.server.ts`).
+
 ## The data
 
 `resolve` returns `{ element, forwarded, className, isHeld, hold }`. `isHeld` is whether `style` holds a plain

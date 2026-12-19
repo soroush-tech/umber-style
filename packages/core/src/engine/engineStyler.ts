@@ -12,6 +12,7 @@ import {
 } from '../sheet'
 import { joinLabels, type WebStyleObject } from '../style'
 import type { StyleFunction, StyleInput, StylerOptions, StyleResult } from '../types'
+import { readAsAttached } from '../theme'
 import { checkStyleResult } from './engineChecks'
 import type { Styler } from './engineTypes'
 
@@ -176,7 +177,7 @@ export function createStylerFactory(context: StylerContext) {
       extras: readonly ClassValue[]
     ) => cache.css(...resolveAll(list, props, theme), ...extras)
 
-    const getClassName: Styler['getClassName'] = (props, extra, theme) => {
+    const readClassName: Styler['getClassName'] = (props, extra, theme) => {
       const extras = Array.isArray(extra) ? extra : [extra]
       const hasExtras = extras.some(Boolean)
       if (hasExtras && !cache.hasLayers) return getMerged(props, theme, extras)
@@ -191,27 +192,31 @@ export function createStylerFactory(context: StylerContext) {
       )
       return [own, overrides].filter(Boolean).join(' ')
     }
-
+    const readHeldClass: Styler['getHeldClass'] = (props, extra, theme) => {
+      const extras: readonly ClassValue[] = Array.isArray(extra) ? extra : [extra]
+      if (!extras.some(isPlainStyle)) {
+        return { className: readClassName(props, extras, theme), hold: undefined }
+      }
+      if (!cache.hasLayers) return cache.cssHeld({}, ...resolveAll(list, props, theme), ...extras)
+      const own = getOwn(getPlan(props, theme), props, theme)
+      const overrides = cache.cssHeld(
+        { layer: 'overrides', label: fullLabel || undefined },
+        ...extras
+      )
+      return {
+        className: [own, overrides.className].filter(Boolean).join(' '),
+        hold: overrides.hold,
+      }
+    }
+    // A styled component attaches its element to the live values it reads: a value in its styles is not a
+    // reader that the engine cannot see (`../theme/liveValue.md`).
     return {
       styles: list,
       isDynamic: hasFunction,
-      getClassName,
-      getHeldClass(props, extra, theme) {
-        const extras: readonly ClassValue[] = Array.isArray(extra) ? extra : [extra]
-        if (!extras.some(isPlainStyle)) {
-          return { className: getClassName(props, extras, theme), hold: undefined }
-        }
-        if (!cache.hasLayers) return cache.cssHeld({}, ...resolveAll(list, props, theme), ...extras)
-        const own = getOwn(getPlan(props, theme), props, theme)
-        const overrides = cache.cssHeld(
-          { layer: 'overrides', label: fullLabel || undefined },
-          ...extras
-        )
-        return {
-          className: [own, overrides.className].filter(Boolean).join(' '),
-          hold: overrides.hold,
-        }
-      },
+      getClassName: (props, extra, theme) =>
+        readAsAttached(() => readClassName(props, extra, theme)),
+      getHeldClass: (props, extra, theme) =>
+        readAsAttached(() => readHeldClass(props, extra, theme)),
     }
   }
 }

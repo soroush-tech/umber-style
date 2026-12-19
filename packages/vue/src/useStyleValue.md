@@ -22,7 +22,7 @@ flowchart TD
   pick -->|no| own["the engine's cache"]
   provided --> made
   own --> made["createLiveValue with the name from Vue's useId"]
-  made --> hooks["onMounted: declareLiveValue; onBeforeUnmount: remove"]
+  made --> hooks["onBeforeMount: declareLiveValue; onBeforeUnmount: remove"]
   hooks --> shape["define value: get reads the number, set writes it"]
   assign["left.value = next"] --> number["writeLiveValue"]
   number --> mounted{"mounted?"}

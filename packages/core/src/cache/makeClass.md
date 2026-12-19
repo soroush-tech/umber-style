@@ -213,3 +213,12 @@ source holds the style, the cache that made it, `use(role)` and `readStyles()`.
 ### Limits
 
 - An entry that no cache made (`createSheetEntry` with no source) has no style and cannot be adopted or merged.
+
+## Live values
+
+`registerClass` (every call, also a hit of the memos), `cssHeld` and the `use` of an entry give the style they
+register to `rootLiveStyle` (`../theme/liveClass.ts`): every live value in it is recorded as read where the
+engine cannot see the element, unless the call runs inside a styled component's read (`readAsAttached`, which
+`engineStyler.ts` puts around its calls), whose element attaches to its values. It is one comparison until a
+live value is made. The style is registered for every call, written or not, because a class first made by a
+styled component and later used by a plain element has to root its values on that later call.

@@ -31,6 +31,13 @@ function readDeclared(prefix: string, page: Document = document): Record<string,
   return declared
 }
 
+/** The variables that `element` has in its own declaration, by name: what a styled element is written for the values it reads. */
+function readThumb(element: HTMLElement): Record<string, string> {
+  const written: Record<string, string> = {}
+  for (const name of Array.from(element.style)) written[name] = element.style.getPropertyValue(name)
+  return written
+}
+
 /** A slider thumb whose left side reads a value; it records each render and hands out what it has. */
 function createSlider(prefix: string) {
   const style = createStyle({}, { prefix })
@@ -73,20 +80,41 @@ describe('useStyleValue', () => {
     act(() => {
       for (let step = 1; step <= 300; step += 1) seen.sets[0](step / 10)
     })
-    expect(readDeclared('sb')).toEqual({ [name]: '30%' })
+    // The styled element reads the value, so each set is written on it; the rule on :root stays as it was.
+    expect(getByTestId('thumb').style.getPropertyValue(name)).toBe('30%')
+    expect(readDeclared('sb')).toEqual({ [name]: '10%' })
     expect(seen.value.get()).toBe(30)
     expect(seen.renders).toBe(1)
     expect(getByTestId('thumb').className).toBe(className)
   })
 
+  it('changes the rule on :root while nothing is attached, for a plain element that reads the value in its own style', () => {
+    const style = createStyle({}, { prefix: 'sx' })
+    const seen = {
+      value: undefined as unknown as LiveValue,
+      set: undefined as unknown as StyleValueSetter,
+    }
+    function Plain() {
+      const [width, setWidth] = style.useStyleValue(10, 'px')
+      seen.value = width
+      seen.set = setWidth
+      return <div data-testid="plain" style={{ width: `${width}` }} />
+    }
+    const { getByTestId } = render(<Plain />)
+    const name = String(seen.value).slice(4).split(',')[0]
+    act(() => seen.set(40))
+    expect(readDeclared('sx')).toEqual({ [name]: '40px' })
+    expect(getByTestId('plain').style.width).toBe(`var(${name}, 10px)`)
+  })
+
   it('takes a function of the number before, and keeps one setter for the life of the component', () => {
     const { Slider, seen } = createSlider('sc')
-    const { rerender } = render(<Slider />)
+    const { rerender, getByTestId } = render(<Slider />)
     act(() => seen.sets[0]((previous) => previous + 5))
     act(() => seen.sets[0]((previous) => previous * 2))
     rerender(<Slider />)
     expect(seen.value.get()).toBe(30)
-    expect(Object.values(readDeclared('sc'))).toEqual(['30%'])
+    expect(Object.values(readThumb(getByTestId('thumb')))).toEqual(['30%'])
     expect(seen.sets[1]).toBe(seen.sets[0])
   })
 
@@ -122,17 +150,20 @@ describe('useStyleValue', () => {
 
   it('declares one rule under strict mode, with the number set before the second mount', () => {
     const style = createStyle({}, { prefix: 'sf' })
+    const Thumb = style.styled('div')({ position: 'absolute' })
     function Probe() {
-      const [, setValue] = style.useStyleValue(0, 'px')
+      const [value, setValue] = style.useStyleValue(0, 'px')
       useEffect(() => setValue(7), [setValue])
-      return null
+      return <Thumb data-testid="thumb" style={{ left: value }} />
     }
-    render(
+    const { getByTestId } = render(
       <StrictMode>
         <Probe />
       </StrictMode>
     )
+    // Strict mode detaches the element once, and the last one gone brings the rule to the number held.
     expect(Object.values(readDeclared('sf'))).toEqual(['7px'])
+    expect(Object.values(readThumb(getByTestId('thumb')))).toEqual(['7px'])
   })
 
   it('hydrates a server page with the same reference, and declares its rule once', () => {
@@ -151,8 +182,11 @@ describe('useStyleValue', () => {
     expect(String(seen.value)).toBe(serverValue)
     expect((container.firstElementChild as HTMLElement).className).toBe(serverClass)
     expect(Object.values(readDeclared('sh'))).toEqual(['10%'])
+    const thumb = container.firstElementChild as HTMLElement
+    expect(Object.values(readThumb(thumb))).toEqual(['10%'])
     act(() => seen.sets[1](50))
-    expect(Object.values(readDeclared('sh'))).toEqual(['50%'])
+    expect(Object.values(readThumb(thumb))).toEqual(['50%'])
+    expect(Object.values(readDeclared('sh'))).toEqual(['10%'])
     act(() => root?.unmount())
     error.mockRestore()
   })
@@ -206,7 +240,10 @@ describe('useStyleValue given straight into a style, and with a percentage', () 
     expect(css).not.toContain('[object Object]')
     const className = getByTestId('object').className
     act(() => set?.(30))
-    expect(Object.values(readDeclared('sk'))).toEqual(['30%'])
+    for (const id of ['object', 'text', 'nested']) {
+      expect(Object.values(readThumb(getByTestId(id)))).toEqual(['30%'])
+    }
+    expect(Object.values(readDeclared('sk'))).toEqual(['10%'])
     expect(getByTestId('object').className).toBe(className)
   })
 
@@ -219,14 +256,16 @@ describe('useStyleValue given straight into a style, and with a percentage', () 
     } = {
       renders: 0,
     }
+    const Thumb = style.styled('div')({ position: 'absolute' })
     function Slider() {
       const [left, setLeft] = style.useStyleValue('10%')
       seen.renders += 1
       seen.value = left
       seen.set = setLeft
-      return null
+      return <Thumb data-testid="thumb" style={{ left }} />
     }
-    render(<Slider />)
+    const { getByTestId } = render(<Slider />)
+    const read = () => Object.values(readThumb(getByTestId('thumb')))
     const [value, set] = [
       seen.value as LiveValue<LivePercent>,
       seen.set as StyleValueSetter<LivePercent>,
@@ -235,16 +274,16 @@ describe('useStyleValue given straight into a style, and with a percentage', () 
     expectTypeOf(set).toEqualTypeOf<StyleValueSetter<LivePercent>>()
     expect(String(value)).toMatch(/^var\(--sl-value-\w+, 10%\)$/)
     expect(value.get()).toBe('10%')
-    expect(Object.values(readDeclared('sl'))).toEqual(['10%'])
+    expect(read()).toEqual(['10%'])
     act(() => set('40%'))
-    expect(Object.values(readDeclared('sl'))).toEqual(['40%'])
+    expect(read()).toEqual(['40%'])
     expect(value.get()).toBe('40%')
     act(() => set(12.5))
-    expect(Object.values(readDeclared('sl'))).toEqual(['12.5%'])
+    expect(read()).toEqual(['12.5%'])
     act(() => set((previous) => `${Number.parseFloat(previous) + 7.5}%`))
     expect(value.get()).toBe('20%')
     act(() => set((previous) => Number.parseFloat(previous) * 2))
-    expect(Object.values(readDeclared('sl'))).toEqual(['40%'])
+    expect(read()).toEqual(['40%'])
     expect(seen.renders).toBe(1)
   })
 

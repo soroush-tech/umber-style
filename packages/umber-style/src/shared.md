@@ -9,7 +9,8 @@ two client platforms have: `SharedStyle<T>` (the common styling plus `ThemeConte
 `createDefaultStyle`. `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme`
 are in `sharedCommon.ts` since #200: the server build exports them too, as client references. `createStyle<T, const K>`
 infers `K`, the length keys of its style (`SharedStyle<T, K>`), from the `lengthKeys` option, default the default keys
-(#195); `shared.server.ts` does the same. Types and declarations only; it is never loaded.
+(#195); `shared.server.ts` does the same. `K` can also be given explicitly with no `lengthKeys`
+(`createStyle<T, 'space' | 'sizes'>(theme)`): that form stays after the option goes in 1.0 (#234). Types and declarations only; it is never loaded.
 
 ## Why it exists
 

@@ -17,7 +17,7 @@ import {
 } from '../native'
 import { assertNativeTag, flattenStyled, registerStyled } from '../styled'
 import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
-import { useMediaMatch, type MediaQueryOptions } from '../window'
+import { useMediaMatch, warnAboutDeprecatedOptions, type MediaQueryOptions } from '../window'
 
 /** The options of `configure()`: those of `createStyle` for the default style, and its base theme. */
 export interface DefaultStyleOptions extends StyleOptions<Theme> {
@@ -65,6 +65,7 @@ export function createDefaultStyle() {
    */
   function configure(options: DefaultStyleOptions): void {
     warnAboutLateRemBase(options.remBase ?? DEFAULT_REM_BASE)
+    warnAboutDeprecatedOptions(options)
     set(options)
   }
 

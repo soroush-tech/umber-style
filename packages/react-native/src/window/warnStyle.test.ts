@@ -225,7 +225,7 @@ describe('warnAboutDeprecatedOptions', () => {
     warnAboutDeprecatedOptions({ lengthKeys: [] })
     expect(warn.mock.calls).toEqual([
       [
-        '@umber-style/react-native: lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()',
+        '@umber-style/react-native: lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()',
       ],
     ])
     process.env.NODE_ENV = 'production'

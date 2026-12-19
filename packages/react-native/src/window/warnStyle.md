@@ -8,7 +8,7 @@ converted and is wrong on React Native), `warnAboutDroppedKey` (a web-only key t
 of `createStyle` or `configure` that are only for the web), `warnAboutUnheldState` (a function style that
 names `hovered` or `focused` in a component that keeps no such state), `warnAboutMotion` (a message of the
 animated entry about a value it cannot read or the library would reject), `warnAboutMarked` (a marked value that no plugin reads and no handler resolves, with `console.error`) and `warnAboutLateMotion` (a
-function style that starts an animation in a component whose object styles name none), and `warnAboutDeprecatedOptions` (#222: `lengthKeys` given to `createStyle` or `configure`, which works and goes in 0.19; `timeKeys` is not read here, so `warnAboutIgnoredOptions` already names it).
+function style that starts an animation in a component whose object styles name none), and `warnAboutDeprecatedOptions` (#222: `lengthKeys` given to `createStyle` or `configure`, which works and goes in 1.0; `bindHolder` (so `createStyle`) calls it, and `configure` of the default style too, so it warns at `configure` and the shared `warned` set keeps it to one message, #235; `timeKeys` is not read here, so `warnAboutIgnoredOptions` already names it).
 
 ## Why it exists
 

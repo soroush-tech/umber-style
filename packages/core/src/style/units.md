@@ -14,7 +14,7 @@ A theme has any shape, so a list of keys (`lengthKeys`, `timeKeys`) used to deci
 number under those keys got `px` on the web, and a string got converted on React Native. A list given at
 run time is invisible to the types. A value that says its unit where it is written needs no list:
 `space: px(0, 4, 8)` is a scale on both platforms, and `SharedTheme` maps it to numbers by the value (#222).
-`rem(n)` came first (#219); the key lists are deprecated and go in 0.19.
+`rem(n)` came first (#219); the key lists are deprecated and go in 1.0.
 
 ## The logic
 

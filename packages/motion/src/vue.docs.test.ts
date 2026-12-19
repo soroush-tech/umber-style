@@ -31,7 +31,7 @@ class FakeObserver {
 }
 
 describe('the example of motion/vue', () => {
-  it('moves a bar with a spring, flips a toggle and reads whether it is in view, with no style attribute', async () => {
+  it('moves a bar with a spring, flips a toggle and reads whether it is in view, with the variable on the element that reads it', async () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver)
     // region: vue
     const Card = styled('section', { name: 'Card' })({
@@ -77,14 +77,10 @@ describe('the example of motion/vue', () => {
     expect(section.getAttribute('data-on')).toBe('')
     move.click()
     for (let frames = 0; frames < 80; frames++) clock.advance(16)
-    const declared = [
-      ...(document.head.querySelector<HTMLStyleElement>('style[data-style="vd1-values"]')?.sheet
-        ?.cssRules ?? []),
-    ]
-      .map((rule) => rule.cssText.replaceAll(/\s+/g, ''))
-      .join('')
-    expect(declared).toMatch(/--vd1-value-\w+:1;/)
-    expect(container.querySelectorAll('[style]')).toHaveLength(0)
+    // The bar reads the value, so the engine writes its variable on the element, not in a rule.
+    const written = [...container.querySelectorAll<HTMLElement>('[style]')]
+    expect(written).toHaveLength(1)
+    expect(written[0].style.getPropertyValue(written[0].style[0])).toBe('1')
     vi.unstubAllGlobals()
   })
 })

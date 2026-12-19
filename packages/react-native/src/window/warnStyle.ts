@@ -218,12 +218,12 @@ export function warnAboutIgnoredOptions(options: object): void {
   )
 }
 
-/** In development, warns (once) that `lengthKeys` is given to `createStyle` or `configure`: it works, and 0.19 removes it. */
+/** In development, warns (once) that `lengthKeys` is given to `createStyle` or `configure`: it works, and 1.0 removes it. */
 export function warnAboutDeprecatedOptions(options: object): void {
   if (!isDevelopment()) return
   if ((options as { lengthKeys?: unknown }).lengthKeys === undefined) return
   warnOnce(
-    'lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()',
+    'lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()',
     undefined
   )
 }

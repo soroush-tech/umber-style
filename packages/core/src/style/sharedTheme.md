@@ -40,7 +40,8 @@ flowchart TD
   and a literal `'<number>px'` or `'<number>rem'`, which React Native converts under any key) is a `number`
   wherever it is, in an array or object at any depth, with no key list. `SharedUnitValue<V>` is that pass. A
   literal `'<number>ms'` is not mapped: React Native does not convert it (only `ms()` does). `K` still works
-  on top of it, and goes away with `lengthKeys` in 0.19.
+  on top of it. The runtime `lengthKeys` option goes in 1.0; the type parameter `K` stays, given explicitly
+  (`SharedTheme<T, 'space' | 'sizes'>`, `createStyle<T, 'space' | 'sizes'>(theme)`), with its default (#234).
 - A px or rem value outside the length keys is a `SharedLengthNumber` (#215), `number & { mark }`: a number
   wherever a number is taken, and what a strict shared `lineHeight` accepts from a theme (`lineHeights: { body:
   px(20) }`), where a plain `number` is an error. Under `K` a step is a plain `number` as before, and a

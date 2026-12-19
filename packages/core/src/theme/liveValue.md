@@ -7,13 +7,41 @@ CSS variable, and the rule that declares the variable in a document. `createLive
 makes a value of a number (or a percentage as text), `createLiveText(name, initial)` one of CSS text (a
 colour, `2rem`, `10px 20px`),
 `writeLiveValue(value, next)` gives it a new number or text and returns the text to declare, `declareLiveValue(cache,
-value)` writes the rule and returns what changes it in place (`set`) and takes it away (`remove`), and
-`isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand, and the serializer
+value)` writes the rule and returns the `LiveRule`: `set` (the new text), `attach` and `detach` (an element
+the variable is written on) and `remove`, and `isLiveValue` tells a value apart. `../style/calc.ts` reads a value as an operand, and the serializer
 (`../style/declarations.ts`) writes a value given as a property value, `{ left }`, as its reference, exactly
 as `${left}` is: `mergeStyles`, the content memo, `findInvalidValues` and global styles all treat it as a
 value, never as a nested style. `readLiveReference(value)` gives that reference as typed text, for code
 that builds a value around it (motion's `scrub` writes `calc(<reference> * -<duration>)`) without
 stringifying the object.
+
+## Where the variable is written
+
+The value is read by elements, and a write that the browser has to match against every element costs
+with the size of the page: a declaration changed in a rule on `:root` made the browser recheck every
+element, 6.6 ms on a page of 12,000 elements, while `element.style.setProperty` on the element
+that reads it costs about 0.005 ms whatever the page (GitHub #230, #233). So the variable is written on the
+elements that read it, through the CSSOM (never a `style` attribute in markup, never from a server), and the rule
+on `:root` stays as the fallback:
+
+- `attach(element)` writes the variable on the element at once with the text the value holds, and `set(text)`
+  writes every attached element; `detach(element)` and `remove()` take the variable off. An element
+  inherits the variable to what is inside it, as the rule on `:root` did to the page.
+- The rule on `:root` is written when the value is declared, with the number it holds then, and **changes only
+  for a value that is rooted**. A value is rooted when something reads it that is not an element an engine
+  binding attaches: a class from `css()`/`apply`/`useStyle` on a plain element, a sheet entry in use, a global
+  style or keyframes (`liveClass.ts`: `rootLiveStyle`, `rootLiveRules`), a styled component that renders a component whose
+  ref does not reach an element with its class, a name read before it was declared. A value is rooted for good, and rooting
+  brings the rule up to date at that moment, so a reader that comes after a set reads the current number.
+- While no element is attached to a value, `set` also changes the rule on `:root`, as 0.18 did: a
+  reader the engine never saw (a reference written by hand into a plain element's `style`) reads the rule.
+  Once an element is attached and the value is not rooted, `set` writes the attached elements only and never
+  touches the rule (the fast path). When the last attached element detaches, the rule is brought to the
+  number held then, so that reader shows the current number from there on (GitHub #245).
+
+The reading side is `liveClass.ts`; the registry that joins the two by the name of the variable is
+`liveRules.ts`. `readAsAttached(read)` runs a read as a styled component's: the styler of the engine
+(`../engine/engineStyler.ts`) runs the class of a render in it, so the styles it registers root nothing.
 
 ## Why it exists
 
@@ -43,7 +71,7 @@ flowchart TD
   element -->|no| create["make it, with the nonce of the cache, else of the page (readPageNonce), before it is in the document"]
   element -->|yes| insert
   create --> insert["insertRule ':root{}' (empty) in the theme layer, or in none, then setProperty(name, text) on it"]
-  insert --> handle["set: setProperty on the rule; remove: deleteRule, once"]
+  insert --> handle["handle in the registry by name; set: on each attached element, and on the rule when rooted or none is attached; detach of the last: the rule takes the number now; attach, detach; remove: elements, then deleteRule, once"]
   write["writeLiveValue(value, next)"] --> istext{"a text value?"}
   istext -->|yes| valid
   istext -->|no| same{"text next: the value isText and next a percentage?"}
@@ -89,7 +117,10 @@ value of the property it is used for: the browser drops an invalid one, as it do
 
 ## What it guarantees
 
-- A change (`set`) is one `setProperty` on one rule: no rule is inserted or removed, nothing is parsed.
+- A change (`set`) is one `setProperty` on each attached element, and on one rule when the value is rooted
+  or no element is attached: no rule is inserted or removed, nothing is parsed.
+- A value is never read stale where the engine can see the reader: an attached element is written on each
+  set, and an unattached reader (rooted) has the rule in step, brought up to date when it was rooted.
 - The rule goes into a style element of its own, `data-style="<prefix>-values"`, written only with
   `insertRule`: the cache's own element may be written with text nodes, and the two ways of writing never
   share an element (`../cache/sheets.ts`). The cache does not read this element as a page element (its selector names
@@ -122,11 +153,21 @@ value of the property it is used for: the browser drops an invalid one, as it do
   `useStyleValue` of the bindings still makes numbers and percentages only.
 - `isLivePercent` is exported so that motion's `styleValue` and the core agree on what a percentage is.
 - The rule is in the theme layer, where the other declarations of variables are.
+- A rooted value is rooted for good, and a value that is read by both an attached element and a plain one
+  writes both: the rule on `:root` and the elements. Rejected: a count of the readers, which would have to
+  see a plain element go away.
+- The engine writes the variable on an element from script (the CSSOM, `element.style.setProperty`), after
+  mount: the markup never has a `style` attribute, and a strict `style-src` allows a write through the CSSOM
+  (2026-12-19, #233: the cost is the point, 0.005 ms against 6.6 ms for a rule on `:root`).
 - Rejected: changing the text of a text node of the cache's element (it parses the whole element again),
-  and a `style` attribute (the engine renders none on the web).
+  and a `style` attribute in rendered markup.
 
 ## Limits
 
-- Without a document (a server) there is no rule: `set` and `remove` do nothing.
+- Without a document (a server) there is no rule: `set`, `attach`, `detach` and `remove` do nothing.
+- A reference written outside the engine (in a `style` attribute by hand, or in a style sheet of your own) is
+  not seen by it: it reads the rule on `:root`, which follows `set` while no element is attached. A value that
+  a styled component holds and that is also written by hand into a plain element's `style` shows that reader
+  the number from when an element attached, until the last element detaches.
 - A name is unique only as far as the binding makes it so (a hash of a `useId`).
 - A value is not reactive in any framework: what rendered from `get()` does not render again.

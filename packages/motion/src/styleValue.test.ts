@@ -31,7 +31,13 @@ describe('the rule of a value', () => {
     expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:10px;}}`])
     left.set(25)
     expect(left.get()).toBe(25)
+    // No element is attached to it: the rule follows each set, for a reader the engine never saw.
     expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:25px;}}`])
+    // Read by a class on an element the engine cannot see, the rule is kept in step.
+    cache.css({ left })
+    expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:25px;}}`])
+    left.set(30)
+    expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:30px;}}`])
     expect(document.querySelectorAll('[style]')).toHaveLength(0)
     expect(String(left)).toBe(`var(${name}, 10px)`)
   })
@@ -61,6 +67,7 @@ describe('the rule of a value', () => {
   it('takes a percentage as text, reads it back as text and keeps the unit for a number', () => {
     const cache = createCache({ prefix: 'sv4' })
     const left = styleValue('10%', { cache })
+    cache.css({ left })
     expect(left.get()).toBe('10%')
     left.set('40%')
     expect(left.get()).toBe('40%')
@@ -92,6 +99,7 @@ describe('a value of text', () => {
   it('holds a colour, a length or a list, declared in its rule and changed in place', () => {
     const cache = createCache({ prefix: 'sv30' })
     const colour = styleValue('#000', { cache })
+    cache.css({ color: colour })
     const [name] = /--sv30-value-m[0-9a-z]+/.exec(String(colour)) ?? []
     expect(String(colour)).toBe(`var(${name}, #000)`)
     expect(colour.get()).toBe('#000')

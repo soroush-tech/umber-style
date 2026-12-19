@@ -5,10 +5,17 @@ import {
   type ElementType,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react'
 import { type Cache, type Engine, type ThemeRefs } from '@umber-style/core'
-import { isStyledTag, readStyleArguments, withTagShorthands } from '@umber-style/core/internal'
+import {
+  isStyledTag,
+  readLiveNames,
+  readStyleArguments,
+  withTagShorthands,
+} from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
+import { useLiveRef } from './liveRef'
 import { prepareStyled } from './styledParts'
 import { useStyleRegistry, type StyleRegistryStore } from '../server'
 import type { Styled, StyledOptions } from '../types'
@@ -44,6 +51,9 @@ function hasComponent(node: unknown): boolean {
     return true
   return hasComponent(props.children)
 }
+
+/** No names: the live values that an element reads, when it reads none. */
+const NO_NAMES: readonly string[] = []
 
 /** What `resolve` of `styledParts.ts` gives for one render. */
 interface Resolved {
@@ -85,11 +95,13 @@ export function createStyled<T>(
   const render = (
     { element, forwarded, className, isHeld, hold }: Resolved,
     cache: Cache | undefined,
-    registry: StyleRegistryStore | undefined
+    registry: StyleRegistryStore | undefined,
+    ref: Ref<unknown> | undefined
   ): ReactNode => {
     // React asks for a key in a list it is given. The same one with no list around the element, so that
     // React keeps the element when the list comes and goes (its `Hold`, or its place).
     forwarded.key = 'element'
+    if (ref !== undefined) forwarded.ref = ref
     const rendered = createElement(element, forwarded)
     let styles = createStyleElements(className, cache, registry)
     // An empty place matters only to a component below the element: a tag with none below it goes alone.
@@ -100,6 +112,23 @@ export function createStyled<T>(
     // A place for the `Hold`, empty where there is nothing to hold: on a server, or for a class that stays.
     const after = hold === undefined ? null : createElement(Hold, { key: 'hold', hold })
     return styles === undefined ? [rendered, after] : [styles, rendered, after]
+  }
+  /**
+   * The ref of the element: in the browser, an element that reads live values is written the variable of
+   * each, on itself, through a ref that stays the same while the values and the user's ref do (`liveRef.ts`).
+   * A component that is rendered gets the ref too: it is kept only if it reaches an element with a class of
+   * this one, else (or if it never comes) the values keep their rule on :root in step.
+   * Called in every render, so the hooks never change.
+   */
+  const useElementRef = ({ element, forwarded, className }: Resolved, cache: Cache | undefined) => {
+    const live = cache ?? engine.cache
+    const names = canHold() ? readLiveNames(live, className) : NO_NAMES
+    // A component gets the ref too, and keeps it only if it gives it to an element with one of these classes.
+    const tokens =
+      names.length === 0 || typeof element === 'string'
+        ? NO_NAMES
+        : className.split(' ').filter((token) => readLiveNames(live, token).length > 0)
+    return useLiveRef(names, forwarded.ref as Ref<unknown> | undefined, tokens)
   }
   // Only the browser has a lifecycle that can let a class go; a server render keeps every class.
   const canHold = () => typeof document !== 'undefined'
@@ -114,14 +143,16 @@ export function createStyled<T>(
       const StaticStyled = (props: Record<string, unknown>) => {
         const cache = useProvidedCache()
         const registry = useStyleRegistry()
-        return render(resolve(props, undefined, canHold(), cache), cache, registry)
+        const resolved = resolve(props, undefined, canHold(), cache)
+        return render(resolved, cache, registry, useElementRef(resolved, cache))
       }
 
       const DynamicStyled = (props: Record<string, unknown>) => {
         const cache = useProvidedCache()
         const registry = useStyleRegistry()
         const view = useThemeView(cache)
-        return render(resolve(props, view, canHold(), cache), cache, registry)
+        const resolved = resolve(props, view, canHold(), cache)
+        return render(resolved, cache, registry, useElementRef(resolved, cache))
       }
 
       return Object.assign(styler.isDynamic ? DynamicStyled : StaticStyled, statics)

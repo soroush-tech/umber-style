@@ -87,3 +87,12 @@ plain style object (`isPlainStyle`), the override class (without layers, the one
 ## Limits
 
 - A wrapped component with function styles has no single class, so it cannot be a selector (`css.ts`).
+
+## Live values
+
+A render's `getClassName` and `getHeldClass` run inside `readAsAttached` (`../theme/liveValue.ts`). The
+classes they make hold the styles of a styled component, and the binding attaches the component's element to the
+live values those styles read (`../theme/liveClass.ts`): so the styles the cache registers during the call do
+not make a value rooted (the rule on `:root` stays as it was, and the variable is written on the element). A
+style given to the cache outside a styler (`css()`, `apply`, a sheet entry used on its own) is registered
+outside that stretch and roots every value it reads. The stretch ends when the call returns or throws.

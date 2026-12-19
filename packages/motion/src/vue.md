@@ -21,7 +21,7 @@ leak (`hosted.md` has the model).
 ```mermaid
 flowchart TD
   setup["a composable in setup"] --> made["useId and the cache: createHostedValue"]
-  made --> mounted["onMounted: mount, the rule is declared"]
+  made --> mounted["onBeforeMount: mount, the rule is declared before the refs of the elements below are set"]
   mounted --> unmounted["onBeforeUnmount: unmount, value destroyed in a microtask"]
   view["useInView(target, options)"] --> watchv["watch(target, post flush, immediate)"]
   watchv --> listen["inView(element), cleaned when the element changes or the component unmounts"]

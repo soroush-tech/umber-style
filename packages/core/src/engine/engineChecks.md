@@ -66,12 +66,12 @@ engine.
 - `createTokenReports(isChecked, warn)` makes the three reports the tokens are made with (`keyword`, `mark`
   and `bare`; all `undefined` without the checks), so that `createEngine.ts` holds none of their text.
   `bare` (#222) is told about a bare number under a length key (not `0`, which is the same with or without
-  `px`) or under a time key, and says that `lengthKeys` or `timeKeys`, which is going away in 0.19, gives it
+  `px`) or under a time key, and says that `lengthKeys` or `timeKeys`, which is going away in 1.0, gives it
   its unit, and what to write instead (`px(4)`, `ms(150)`). A path is written as code does (`space[1]`). The
   warner keys it `bare:<path>`.
 - `warnDeprecatedKeys(options, warn)` says once for each options object (a `WeakSet`: the engines that a
   cache provider makes for each render share their options) that `lengthKeys` or `timeKeys` is given and
-  that both go in 0.19. Both options keep working. A string such as `'4px'` and the helpers never warn.
+  that both go in 1.0. Both options keep working. A string such as `'4px'` and the helpers never warn.
 
 ## Limits
 

@@ -1,7 +1,7 @@
 import {
   computed,
+  onBeforeMount,
   onBeforeUnmount,
-  onMounted,
   ref,
   useId,
   watch,
@@ -46,7 +46,8 @@ function useHostedValue<V extends StyleValue<number | string>>(
     make
   )
   let unmount: (() => void) | undefined
-  onMounted(() => {
+  // Before the component is mounted, so that the elements it renders find the value when their refs are set.
+  onBeforeMount(() => {
     unmount = hosted.mount()
   })
   onBeforeUnmount(() => unmount?.())

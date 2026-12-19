@@ -10,6 +10,8 @@ for (const scenario of PROVIDER_SCENARIOS) {
     await scenario.run(page, {
       browser,
       fixture,
+      isDevelopment: false,
+      readProblems: () => [...watcher.problems],
       markProblems: () => {
         const mark = watcher.problems.length
         return () => {
