@@ -49,7 +49,10 @@ flowchart TD
   the element, its pseudo-elements and what is inside it, never a sibling or an ancestor. A nested key is
   joined as `joinSelector` of `../style/selectors.ts` says (`&` is the element, a key without `&` is a
   descendant), so a key reaches outside when it has a `+` or `~` outside brackets and parentheses
-  (`& + &`, `& ~ span`; not `&:nth-child(2n+1)` or `[a~=b]`), or a `&` inside `:has(...)` (`:has(&)`).
+  (`& + &`, `& ~ span`), or directly inside the parentheses of `:is(...)`, `:where(...)` or `:has(...)`
+  (`:is(& + div)`, `:is(:where(& + p))`; the innermost parentheses decide), or a `&` inside `:has(...)`
+  (`:has(&)`). A `+` in an `:nth-*(...)` formula, a `+` or `~` in `[...]`, and one only inside
+  `:not(...)` (which filters the element itself: `&:not(.a + &)`) do not count.
   A value found under such a key is returned (attached) and also rooted, by `readLiveNames`; at-rules,
   descendants, children and pseudo selectors (`& span`, `& > *`, `&:hover`, `&::before`, `.parent &`) stay
   attached only. The memo of a style holds both lists.
@@ -60,8 +63,8 @@ flowchart TD
 
 ## Limits
 
-- `reachesOutside` reads the key as text: a `+` or `~` written in a form it does not see (inside `:is(...)`
-  or `:not(...)`, whose contents are skipped) is not taken as reaching outside.
+- `reachesOutside` reads the key as text, and is conservative: it may root a value that a key does not
+  reach (`:is(.a + b, &)` is one that does not), and never skips one that it does.
 - A reference written outside the engine (a `style` attribute written by hand, a style sheet of its own)
   is not recorded: it keeps what the rule on `:root` held, the first number.
 - Nothing is found on a server: it declares no rule and writes no element.

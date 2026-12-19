@@ -25,25 +25,30 @@ const NO_STYLE_NAMES: StyleNames = { all: NO_NAMES, outside: NO_NAMES }
 /** The names found in each merged style, by the style itself: a class is read once for as long as its style lives. */
 const namesOfStyle = new WeakMap<object, StyleNames>()
 
-/** `key` without what is inside `(...)` and `[...]`. */
-function stripGroups(key: string): string {
-  let depth = 0
-  let flat = ''
-  for (const char of key) {
-    if (char === '(' || char === '[') depth++
-    else if (char === ')' || char === ']') depth--
-    else if (depth === 0) flat += char
-  }
-  return flat
-}
-
 /**
  * Whether the nested key `key` can match an element that is not the element and not inside it: a sibling
- * combinator (`+`, `~`) outside brackets and parentheses, or a `&` inside `:has(...)`. A variable set on
- * an element reaches it, its pseudo-elements and what it holds, and nothing else.
+ * combinator (`+`, `~`) outside brackets and parentheses, or directly inside `:is(...)`, `:where(...)` or
+ * `:has(...)` (the innermost parentheses decide, so `:is(:where(& + p))` counts and `:not(.a + &)` and
+ * `:nth-child(2n+1)` do not), or a `&` inside `:has(...)`. A variable set on an element reaches it, its
+ * pseudo-elements and what it holds, and nothing else.
  */
 function reachesOutside(key: string): boolean {
-  return /:has\(.*&/.test(key) || /[+~]/.test(stripGroups(key))
+  if (/:has\(.*&/.test(key)) return true
+  // One entry for each open parenthesis: whether its pseudo-class takes a list of selectors that can reach a sibling.
+  const groups: boolean[] = []
+  let inAttribute = false
+  for (let index = 0; index < key.length; index++) {
+    const char = key[index]
+    if (char === '[') inAttribute = true
+    else if (char === ']') inAttribute = false
+    else if (inAttribute) continue
+    else if (char === '(') groups.push(/:(?:is|where|has)$/.test(key.slice(0, index)))
+    else if (char === ')') groups.pop()
+    else if ((char === '+' || char === '~') && (groups.length === 0 || groups[groups.length - 1])) {
+      return true
+    }
+  }
+  return false
 }
 
 /** Adds to `all` the variable of every live value in `value` (and to `outside` those under a key that reaches outside): a value, the text of a reference, and what a list or a nested style holds. */

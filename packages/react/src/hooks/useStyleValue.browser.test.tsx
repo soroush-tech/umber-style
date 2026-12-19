@@ -99,6 +99,27 @@ describe('useStyleValue in a browser', () => {
     expect(readLeft(second)).toBe('23px')
   })
 
+  it('changes the computed value of a plain sibling that a sibling combinator inside :is() reaches', () => {
+    const style = createStyle({}, { prefix: 'vi' })
+    let set: StyleValueSetter | undefined
+    function Siblings() {
+      const [left, setLeft] = style.useStyleValue(0, 'px')
+      set = setLeft
+      const Item = style.styled('div')({ position: 'absolute', ':is(& + div)': { left } })
+      return (
+        <>
+          <Item data-testid="first" />
+          <div data-testid="plain" />
+        </>
+      )
+    }
+    renderInPage(<Siblings />)
+    const plain = document.querySelector('[data-testid="plain"]') as HTMLElement
+    expect(readLeft(plain)).toBe('0px')
+    set?.(31)
+    expect(readLeft(plain)).toBe('31px')
+  })
+
   it('changes the computed value of a plain element that has the class of css() as well', () => {
     const style = createStyle({}, { prefix: 'vc' })
     let set: StyleValueSetter | undefined

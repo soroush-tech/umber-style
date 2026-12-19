@@ -182,18 +182,27 @@ describe('the values under a selector that reaches outside the element', () => {
     return (sheet.cssRules[0] as CSSStyleRule).style.getPropertyValue(name)
   }
 
-  it.each(['& + &', '& ~ span', '& + div', ':has(&)', '*:has(> &)', '& + &, & span'])(
-    'roots a value under %j as well as attaching it',
-    (key) => {
-      const { cache, name } = setup('cl')
-      const value = createLiveValue(name(1), 1)
-      const rule = declareLiveValue(cache, value)
-      const className = readAsAttached(() => cache.css({ [key]: { left: value } } as never))
-      expect(readLiveNames(cache, className)).toEqual([name(1)])
-      rule.set(writeLiveValue(value, 7))
-      expect(readRoot('cl', name(1))).toBe('7')
-    }
-  )
+  it.each([
+    '& + &',
+    '& ~ span',
+    '& + div',
+    ':has(&)',
+    '*:has(> &)',
+    '& + &, & span',
+    ':is(& + div)',
+    ':where(& ~ span)',
+    ':is(:where(& + p))',
+    ':has(+ .a)',
+    ':is(:not(.a), & + p)',
+  ])('roots a value under %j as well as attaching it', (key) => {
+    const { cache, name } = setup('cl')
+    const value = createLiveValue(name(1), 1)
+    const rule = declareLiveValue(cache, value)
+    const className = readAsAttached(() => cache.css({ [key]: { left: value } } as never))
+    expect(readLiveNames(cache, className)).toEqual([name(1)])
+    rule.set(writeLiveValue(value, 7))
+    expect(readRoot('cl', name(1))).toBe('7')
+  })
 
   it.each([
     '@media (min-width: 1px)',
@@ -207,6 +216,10 @@ describe('the values under a selector that reaches outside the element', () => {
     '&:nth-child(2n+1)',
     '&[data-a~=b]',
     ':hover',
+    '&:not(.a + &)',
+    '&:is(:hover, :focus)',
+    '&:is(:nth-child(2n+1))',
+    '&:is([data-a~="("])',
   ])('leaves a value under %j attached only', (key) => {
     const { cache, name } = setup('cm')
     const value = createLiveValue(name(1), 1)
