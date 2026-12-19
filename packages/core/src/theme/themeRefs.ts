@@ -62,28 +62,19 @@ type ChildPath<Path extends string, Key, Modes> = [Modes] extends [never]
       : `${Path}.${Key}`
     : ''
 
-/** How deep the search below a node that keeps its real value goes. */
-type SearchDepth = [unknown, unknown, unknown, unknown, unknown, unknown]
+/** Whether a literal path of `$modes` lies below `Path`: it stops the node at `Path` being kept as it is. Read from `Modes`, with no walk over the theme. */
+type HasModeBelow<Path extends string, Modes> = [Modes] extends [never]
+  ? false
+  : true extends ModesBelow<Modes, Path>
+    ? true
+    : false
 
-/** Whether a literal path of `$modes` lies below `Node`, at `Path`: it stops `Node` being kept as it is. */
-type HasModeBelow<
-  Node,
-  Path extends string,
-  Modes,
-  Depth extends unknown[] = SearchDepth,
-> = Depth extends [unknown, ...infer Rest]
-  ? Node extends (...args: never[]) => unknown
-    ? false
-    : Node extends object
-      ? true extends {
-          [Key in keyof Node]: [ModeAt<Modes, ChildPath<Path, Key, Modes>>] extends [never]
-            ? HasModeBelow<Node[Key], ChildPath<Path, Key, Modes>, Modes, Rest>
-            : true
-        }[keyof Node]
-        ? true
-        : false
-      : false
-  : false
+/** Whether some member of `Modes` names a path strictly below `Path` (one that is not any mode). */
+type ModesBelow<Modes, Path extends string> = Modes extends unknown
+  ? {
+      [Key in keyof Modes & `${Path}.${string}`]: IsWideMode<Modes[Key]> extends true ? false : true
+    }[keyof Modes & `${Path}.${string}`]
+  : never
 
 /** `Node` with its leaves as `Mode` says; an object that keeps its real value is `Node` itself. */
 type Refs<Node, Inherited extends CurrentMode, Path extends string, Modes> = Node extends unknown
@@ -106,7 +97,7 @@ type Apply<Node, Mode extends CurrentMode, Path extends string, Modes> = Node ex
       : TokenRef
     : Node extends object
       ? Mode extends KeptMode
-        ? HasModeBelow<Node, Path, Modes> extends true
+        ? HasModeBelow<Path, Modes> extends true
           ? ObjectRefs<Node, Mode, Path, Modes>
           : Node
         : ObjectRefs<Node, Mode, Path, Modes>

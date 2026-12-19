@@ -25,6 +25,7 @@ import {
   type Interpolation,
   type PropsOf,
   type StyledOptions,
+  type ThemeRefs,
 } from '../src/index'
 
 interface AppTheme {
@@ -307,3 +308,28 @@ export const fadeIn = themed.keyframes((theme) => ({
   from: { opacity: 0, color: theme.palette.muted },
   to: { opacity: 1, color: theme.palette.text },
 }))
+
+/**
+ * Two different themes related (#140): a style function annotated with the references of a plain theme
+ * type, given to a `createStyle` over the theme of `defineTheme`, which has `$modes`. The checker
+ * relates the two instantiations of `ThemeRefs`; it cost about 2,200,000 instantiations when the search
+ * for a mode below a node walked the theme.
+ */
+interface PlainTheme {
+  palette: { primary: string; text: string }
+  space: number[]
+  sizes: { icon: number }
+  typography: { body: { fontSize: number } }
+  components: { Button: { height: number } }
+}
+type PlainRefs = ThemeRefs<PlainTheme>
+
+export const Related = themed.styled('div', { name: 'Related' })(
+  ({ theme }: { theme: PlainRefs }) => ({
+    color: theme.palette.text,
+    padding: theme.space[2],
+    width: theme.sizes.icon,
+    fontSize: theme.typography.body.fontSize,
+    height: theme.components.Button.height,
+  })
+)
