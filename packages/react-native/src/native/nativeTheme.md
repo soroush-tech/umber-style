@@ -4,7 +4,7 @@
 
 `toNativeTheme(theme, lengthKeys, remBase)` returns the theme as React Native holds it: every string that is a
 whole `'<number>px'` or `'<number>rem'` becomes a number, whatever its key and at any depth (what `px()` and
-`rem()` of the web write, #222), and under each top-level key in `lengthKeys` (deprecated, removed in 0.19) a
+`rem()` of the web write, #222), and under each top-level key in `lengthKeys` (deprecated, removed in 1.0) a
 string with no unit becomes one too. The file also exports the default key
 list (`DEFAULT_LENGTH_KEYS`) and the names of the types that describe the result (`NativeTheme<T>`, `NativeLength<V>`), which are aliases of `SharedTheme<T>` and `SharedLength<V>` of the core (`packages/core/src/style/sharedTheme.ts`, #195): the style functions of shared code get the same theme, so there is one definition.
 

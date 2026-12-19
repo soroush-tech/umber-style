@@ -116,7 +116,7 @@ function toCodePath(path: string): string {
  * What the checks tell about the tokens of a theme, once for each path (the warner keeps the keys):
  * a CSS-wide keyword that a mode was asked for (a variable takes it as itself), a mark of a theme that
  * did not go through `defineTheme` (it is ignored), and a bare number under a length or a time key,
- * which gets `px` or `ms` until 0.19 removes both options.
+ * which gets `px` or `ms` until 1.0 removes both options.
  */
 export function createTokenReports(
   isChecked: boolean,
@@ -135,7 +135,7 @@ export function createTokenReports(
     },
     bare: (path, value, option) => {
       const unit = option === 'lengthKeys' ? 'px' : 'ms'
-      const message = `the number ${value} at ${toCodePath(path)} gets ${unit} from ${option}, which will be removed in 0.19; write ${unit}(${value})`
+      const message = `the number ${value} at ${toCodePath(path)} gets ${unit} from ${option}, which will be removed in 1.0; write ${unit}(${value})`
       warn(`bare:${path}`, message)
     },
   }
@@ -144,7 +144,7 @@ export function createTokenReports(
 /** The options objects already warned about by `warnDeprecatedKeys`: the engines that a cache provider makes for each render share them. */
 const deprecatedWarned = new WeakSet<object>()
 
-/** Warns, once for each options object, that `lengthKeys` or `timeKeys` is given: both are removed in 0.19. */
+/** Warns, once for each options object, that `lengthKeys` or `timeKeys` is given: both are removed in 1.0. */
 export function warnDeprecatedKeys(
   options: object,
   warn: (key: string, message: string) => void
@@ -154,11 +154,11 @@ export function warnDeprecatedKeys(
   const { lengthKeys, timeKeys } = readUnitKeys(options)
   if (lengthKeys !== undefined) {
     const message =
-      'lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()'
+      'lengthKeys is deprecated and will be removed in 1.0; write lengths with px() and rem()'
     warn(message, message)
   }
   if (timeKeys !== undefined) {
-    const message = 'timeKeys is deprecated and will be removed in 0.19; write durations with ms()'
+    const message = 'timeKeys is deprecated and will be removed in 1.0; write durations with ms()'
     warn(message, message)
   }
 }

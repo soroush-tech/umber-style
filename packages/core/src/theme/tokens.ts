@@ -39,13 +39,13 @@ export interface TokenOptions {
   rawKeys?: readonly string[]
   /**
    * Top-level theme keys whose numbers are lengths, declared with px. Default ['space', 'sizes', 'radii', 'fontSizes', 'borderWidths'].
-   * @deprecated Write a length with `px()` or `rem()` where it is. It works until 0.19, which removes it.
+   * @deprecated Write a length with `px()` or `rem()` where it is. It works until 1.0, which removes it.
    */
   lengthKeys?: readonly string[]
   /**
    * Theme paths whose numbers are durations, declared in ms (0 is `0ms`): the path itself or anything under it.
    * Default ['motion.duration'], so `var()` of a number token there is a valid duration.
-   * @deprecated Write a duration with `ms()` where it is. It works until 0.19, which removes it.
+   * @deprecated Write a duration with `ms()` where it is. It works until 1.0, which removes it.
    */
   timeKeys?: readonly string[]
   /**

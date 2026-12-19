@@ -53,7 +53,7 @@ export type SharedUnitValue<V> = V extends SharedMs
  * The theme `T` as a shared style function gets it, and as React Native holds it. A value that `px()`,
  * `rem()` or `ms()` wrote is a number wherever it is (`SharedUnitValue`), whatever its key. The scales
  * under the length keys `K` (default `space`, `sizes`, `radii`, `fontSizes`, `borderWidths`, the web's
- * default `lengthKeys`, deprecated and removed in 0.19) have numbers for their steps too, as before, the
+ * default `lengthKeys`, deprecated and removed in 1.0) have numbers for their steps too, as before, the
  * rest is `T` itself. `K` is any key, so the default works for every `T`; a key that `T` lacks maps
  * nothing. On the web the values are still strings (or `var()` references): the type is the one both
  * platforms can write against, so arithmetic on a token compiles and is `NaN` there.
