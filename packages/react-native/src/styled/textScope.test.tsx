@@ -1,10 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
-import { createElement, type ReactNode } from 'react'
+import { Children, createElement, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { at, state } from '@umber-style/core'
 import { platform } from '../../vitest.react-native'
 import { createStyle } from '../style'
-import { extendScope, NO_SCOPE, provideScope, withScope } from './textScope'
+import { extendScope, followPress, NO_SCOPE, provideScope, withScope } from './textScope'
 import { hasTextKey, toNativeStyle } from './toNativeStyle'
 
 const theme = { palette: { text: '#111111', accent: '#0000ff' } }
@@ -274,15 +274,15 @@ describe('what a component renders when it names no text key', () => {
     expect(calls[0].children).toBe(child)
   })
 
-  it('wraps the children of one that names a text key, or has a function style', () => {
+  it('hands on the children of one that names a text key, or has a function style, as they were given', () => {
     const { Host, calls } = createStandIn()
     const Colored = styled(Host as never)({ color: 'red' }) as never as Component
     const Computed = styled(Host as never)(() => ({ padding: 1 })) as never as Component
     const child = createElement('view')
     render(createElement(Colored, null, child))
     render(createElement(Computed, null, child))
-    expect(calls[0].children).not.toBe(child)
-    expect(calls[1].children).not.toBe(child)
+    expect(calls[0].children).toBe(child)
+    expect(calls[1].children).toBe(child)
   })
 
   it('does not read the context of a component that is not a provider', () => {
@@ -377,14 +377,67 @@ describe('extendScope', () => {
     expect(withScope({ color: 'red' }, [{ a: 1 }])).toEqual([{ color: 'red' }, { a: 1 }])
   })
 
-  it('provides content, and the result of a function of the press', () => {
+  it('provides around an element, and around the result of a function of the press', () => {
     const scope = { color: 'red' }
-    const plain = provideScope('x', () => scope) as { props: { value: unknown } }
-    expect(plain.props.value).toBe(scope)
-    const wrapped = provideScope(
+    const element = createElement('view')
+    const plain = provideScope(element, scope)
+    expect(plain.props).toEqual({ value: scope, children: element })
+    const wrapped = followPress(
       (state: { pressed: boolean }) => String(state.pressed),
       (pressed) => ({ color: pressed ? 'blue' : 'red' })
     ) as (state: { pressed: boolean }) => { props: { value: unknown; children: unknown } }
     expect(wrapped({ pressed: true }).props).toEqual({ value: { color: 'blue' }, children: 'true' })
+  })
+})
+
+describe('what a composite component below a provider is given', () => {
+  const Counter = ({ children }: { children?: ReactNode }) =>
+    createElement(View, null, String(Children.count(children)))
+  const two = [createElement(View, { key: 'a' }), createElement(View, { key: 'b' })]
+
+  it('counts two children through a fixed style, a function style and a text key', () => {
+    const Fixed = styled(Counter as never)({ padding: 1 }) as never as Component
+    const FromProps = styled(Counter as never)(({ tone }: { tone?: number }) => ({
+      opacity: tone,
+    })) as never as Component
+    const WithText = styled(Counter as never)({ color: 'red' }) as never as Component
+    for (const Box of [Fixed, FromProps, WithText]) {
+      const { container, unmount } = render(createElement(Box, { tone: 1 }, ...two))
+      expect(container.textContent).toBe('2')
+      unmount()
+    }
+  })
+
+  it('gives the same elements to Children.toArray, and keeps string children a string', () => {
+    const seen: unknown[] = []
+    const Spy = ({ children }: { children?: ReactNode }) => {
+      seen.push(children)
+      return createElement(View)
+    }
+    const Box = styled(Spy as never)({ color: 'red' }) as never as Component
+    render(createElement(Box, null, ...two))
+    expect(
+      Children.toArray(seen[0] as ReactNode).map((child) => (child as { key: string }).key)
+    ).toEqual(['.$a', '.$b'])
+    render(createElement(Box, null, 'hello'))
+    expect(typeof seen[1]).toBe('string')
+  })
+
+  it('still reaches a styled Text below a composite', () => {
+    const Words = styled(Text as never)() as never as Component
+    const Wrap = ({ children }: { children?: ReactNode }) => createElement(View, null, children)
+    const Outer = styled(Wrap as never)({ color: 'blue' }) as never as Component
+    render(createElement(Outer, null, createElement(Words, { testID: 'deep' })))
+    expect(readStyle('deep')).toEqual({ color: 'blue' })
+  })
+
+  it('does not give a reader its own provided value: its own styles come first', () => {
+    const Own = styled(Text as never)({ color: 'green' }) as never as Component
+    const Box = styled(View as never)({ color: 'red', fontSize: 18 }) as never as Component
+    render(createElement(Box, null, createElement(Own, { testID: 'own' }, 'x')))
+    expect(readStyle('own')).toEqual({ color: 'green', fontSize: 18 })
+    const Alone = styled(Text as never)({ fontSize: 9 }) as never as Component
+    render(createElement(Alone, { testID: 'alone' }, 'x'))
+    expect(readStyle('alone')).toEqual({ fontSize: 9 })
   })
 })

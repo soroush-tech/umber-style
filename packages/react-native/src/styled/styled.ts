@@ -41,7 +41,14 @@ import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
 import { hasLiveValue, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
-import { extendScope, NO_SCOPE, provideScope, TextScopeContext, withScope } from './textScope'
+import {
+  extendScope,
+  followPress,
+  NO_SCOPE,
+  provideScope,
+  TextScopeContext,
+  withScope,
+} from './textScope'
 
 import {
   addFound,
@@ -324,10 +331,8 @@ export function createStyled<T>(
       /** The element of a component with no states: its entries are the same for every press, and its children get the scope they make. */
       const renderPlain = ({ component, forwarded, entries, parent, hasChildren }: PlainRender) => {
         forwarded.style = finishList(isReader ? withScope(parent, entries) : entries)
-        if (hasChildren) {
-          forwarded.children = provideScope(forwarded.children, () => extendScope(parent, entries))
-        }
-        return createElement(component, forwarded)
+        const element = createElement(component, forwarded)
+        return hasChildren ? provideScope(element, extendScope(parent, entries)) : element
       }
 
       // Reads the text scope (`use`), so it is a hook: called in the render of a component of this file.
@@ -382,9 +387,17 @@ export function createStyled<T>(
           parent,
         })
         forwarded.style = stateStyle
-        if (hasChildren) forwarded.children = provideScope(forwarded.children, scopeFor)
+        // Function children follow the press, so their result is wrapped; any other children stay as given.
+        const followsPress = hasChildren && typeof forwarded.children === 'function'
+        if (followsPress) {
+          forwarded.children = followPress(
+            forwarded.children as (state: { pressed: boolean }) => ReactNode,
+            scopeFor
+          )
+        }
         if (held) Object.assign(forwarded, createHeldHandlers(heldNames, props, held))
-        return createElement(component, forwarded)
+        const element = createElement(component, forwarded)
+        return hasChildren && !followsPress ? provideScope(element, scopeFor(false)) : element
       }
 
       const StaticStyled = (props: Record<string, unknown>) => useRender(props)

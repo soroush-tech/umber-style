@@ -1,4 +1,4 @@
-import { createContext, createElement, type ReactNode } from 'react'
+import { createContext, createElement, type ReactElement, type ReactNode } from 'react'
 
 /** The keys of a style that a `Text` inherits on the web: the ones the text scope carries. */
 export const TEXT_KEYS = [
@@ -73,21 +73,19 @@ export function withScope(scope: TextScope, entries: unknown[]): unknown[] {
   return scope === NO_SCOPE ? entries : [scope, ...entries]
 }
 
+/** `element` inside the provider of `scope`: the component keeps the `children` it was given, and what it renders gets the scope. */
+export function provideScope(element: ReactElement, scope: TextScope): ReactElement {
+  return createElement(TextScopeContext, { value: scope }, element)
+}
+
 /**
- * `content` inside the provider of the scope that `scopeFor` gives. A function (the children of a
- * `Pressable`) is wrapped, so that what it returns is inside it too, for the `pressed` it is called with.
+ * The function children of a `Pressable`, wrapped so that what it returns is inside the provider of the
+ * scope that `scopeFor` gives for the `pressed` it is called with.
  */
-export function provideScope(
-  content: unknown,
+export function followPress(
+  content: (state: { pressed: boolean }) => ReactNode,
   scopeFor: (pressed: boolean) => TextScope
-): ReactNode | ((state: { pressed: boolean }) => ReactNode) {
-  if (typeof content === 'function') {
-    return (state: { pressed: boolean }) =>
-      createElement(
-        TextScopeContext,
-        { value: scopeFor(state.pressed) },
-        (content as (state: { pressed: boolean }) => ReactNode)(state)
-      )
-  }
-  return createElement(TextScopeContext, { value: scopeFor(false) }, content as ReactNode)
+): (state: { pressed: boolean }) => ReactNode {
+  return (state) =>
+    createElement(TextScopeContext, { value: scopeFor(state.pressed) }, content(state))
 }

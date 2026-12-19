@@ -23,10 +23,10 @@ With the text scope (`textScope.md`), a component is a provider when it is made 
 `readsTextScope === true`, checked on the base after flattening), one of its styles is a function, or an object style names a text key
 (`providesText`, `hasTextKey`); a reader is a provider too. A provider reads
 `TextScopeContext` in `render` (`use`, in every render of that component, so its hooks stay the same), puts the
-scope first in the list when it is a reader (`[scope, ...own, style]`: its own styles win), and renders its children
-inside the provider whose value is the scope with its own resolved text keys over it (the `style` prop included). A `Pressable`
-that follows its press (`createStateStyle`) gives the provider a function of the press, so function children get the scope of the press
-they report. A component that is not a provider renders as it did, with no context read and the children as given.
+scope first in the list when it is a reader (`[scope, ...own, style]`: its own styles win), and returns the element it renders
+inside the provider whose value is the scope with its own resolved text keys over it (the `style` prop included); the `children` it
+hands on are never changed. A `Pressable` that follows its press (`createStateStyle`) wraps its function children instead (`followPress`), so
+their result gets the scope of the press they report. A component that is not a provider renders as it did, with no context read and the children as given.
 
 With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the

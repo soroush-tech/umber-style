@@ -5,8 +5,9 @@
 The text scope: how a styled `Text` on React Native gets the colour and font a styled container names, as
 the web's cascade does. It holds the keys of the scope (`TEXT_KEYS`: `color`, `fontFamily`, `fontSize`,
 `fontStyle`, `fontWeight`, `fontVariant`, `letterSpacing`, `lineHeight`, `textAlign`, `textTransform`), the
-private `TextScopeContext`, and three functions `styled.ts` calls: `extendScope` (the scope below a
-component), `withScope` (a reader's list, scope first) and `provideScope` (the children inside the provider).
+private `TextScopeContext`, and four functions `styled.ts` calls: `extendScope` (the scope below a
+component), `withScope` (a reader's list, scope first), `provideScope` (the rendered element inside the
+provider) and `followPress` (the function children of a `Pressable`, their result inside the provider).
 Nothing here is exported by the package: the scope has no public name.
 
 ## Why it exists
@@ -32,8 +33,10 @@ flowchart TD
   ext --> same{"any key carried?"}
   same -->|"no"| parent2["the parent itself"]
   same -->|"yes"| cache["WeakMap by parent, then Map by the values: the same object for the same values"]
-  cache --> wrap["provideScope: children (or the result of function children, with its pressed) inside TextScopeContext"]
-  parent2 --> wrap
+  cache --> fn{"function children of a Pressable that follows the press?"}
+  parent2 --> fn
+  fn -->|"yes"| follow["followPress: the result of the function, with its pressed, inside TextScopeContext"]
+  fn -->|"no"| wrap["provideScope: the rendered element inside TextScopeContext; children untouched"]
 ```
 
 ## The data
@@ -47,6 +50,11 @@ a tree with no provider reads. A value is carried when it is a string (but `'inh
 - Whether a component provides or reads is decided when it is made, so its tree never changes between renders.
 - A component whose object styles name no text key and has no function style renders the same element tree as
   before: no provider, no context read.
+- A component never changes the `children` it hands on: a composite below a provider counts, maps and type-checks
+  its children as they were written. The provider wraps the element the component renders, so every descendant
+  reads the same scope as if the children were inside it, and the component itself reads the scope above (it
+  reads before it renders its own provider). The one exception is a function of the press (see below), whose
+  result is wrapped, as the scope depends on the `pressed` known only inside it.
 - A reader's own styles and `style` prop come after the scope, so they win. `TextInput` and every base but
   `Text` and a marked one read nothing, as form controls do not inherit font on the web.
 - A component that wraps `Text` in its own and has the static property `readsTextScope: true` counts as
