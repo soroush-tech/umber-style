@@ -120,6 +120,40 @@ describe('the theme of a style function written for web and mobile', () => {
     plain.styled(Host)(({ theme: current }) => ({ letterSpacing: current.letterSpacings.tight }))
   })
 
+  it('takes the keys as an explicit type argument, with no lengthKeys option', () => {
+    interface Library {
+      space: string[]
+      sizes: Record<string, string>
+      letterSpacings: { tight: string }
+    }
+    const library: Library = {
+      space: ['0px', '4px'],
+      sizes: { md: '8px' },
+      letterSpacings: { tight: '-0.5px' },
+    }
+    const explicit = createStyle<Library, 'space' | 'sizes'>(library)
+    const Box = explicit.styled(Host)(({ theme: current }) => ({
+      padding: multiply(current.space[1], 2),
+      margin: current.sizes.md,
+    }))
+    expectTypeOf(Box).toBeFunction()
+    // The scales of the keys are numbers, the rest is as it is.
+    expectTypeOf<SharedTheme<Library, 'space' | 'sizes'>['space'][number]>().toEqualTypeOf<number>()
+    expectTypeOf<SharedTheme<Library, 'space' | 'sizes'>['sizes']['md']>().toEqualTypeOf<number>()
+    expectTypeOf<
+      SharedTheme<Library, 'space' | 'sizes'>['letterSpacings']['tight']
+    >().toEqualTypeOf<string>()
+    // With no argument, K is its default: space and sizes are in it, letterSpacings is not.
+    expectTypeOf<SharedTheme<Library>['space'][number]>().toEqualTypeOf<number>()
+    expectTypeOf<SharedTheme<Library>['sizes']['md']>().toEqualTypeOf<number>()
+    expectTypeOf<SharedTheme<Library>['letterSpacings']['tight']>().toEqualTypeOf<string>()
+    const byDefault = createStyle<Library>(library)
+    // @ts-expect-error a string, as the default keys leave it
+    byDefault.styled(Host)(({ theme: current }) => ({
+      letterSpacing: current.letterSpacings.tight,
+    }))
+  })
+
   it('types a configured default styled with the keys it was configured with', () => {
     interface Library {
       space: string[]
