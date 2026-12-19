@@ -75,7 +75,8 @@ describe('the development checker', () => {
     expect(warn).toHaveBeenCalledTimes(1)
     document.body.innerHTML = '<p data-testid="q" class="u-other"></p>'
     check()
-    vi.advanceTimersByTime(100)
+    // The runs are at least 2 s apart.
+    vi.advanceTimersByTime(2000)
     expect(warn).toHaveBeenCalledTimes(2)
   })
 
@@ -119,7 +120,7 @@ describe('the development checker, for declarations the browser does not support
       ['[u] the class u-a declares elevation:2px, which this browser does not support'],
     ])
     check(['.u-a{elevation:2px}', '.u-c{elevation:2px}'])
-    vi.advanceTimersByTime(100)
+    vi.advanceTimersByTime(2000)
     expect(warn).toHaveBeenCalledTimes(2)
     expect(warn).toHaveBeenLastCalledWith(
       '[u] the class u-c declares elevation:2px, which this browser does not support'
@@ -180,7 +181,7 @@ describe('a cache with development checks', () => {
     // A rule is inserted: the page is looked at again, and the same problem is not told twice.
     document.body.innerHTML = '<p class="u-orphan u-second"></p>'
     cache.css({ color: 'blue' })
-    vi.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(3000)
     expect(warn).toHaveBeenCalledTimes(2)
     expect(warn).toHaveBeenLastCalledWith(expect.stringContaining('u-second'))
   })

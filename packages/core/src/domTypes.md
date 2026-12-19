@@ -2,8 +2,8 @@
 
 ## What it does
 
-Four types for the places where the engine's public declarations name the DOM: `PageDocument`, `PageNode`,
-`PageStyleElement` and `PageParent`. Each is the DOM type itself where the project has the DOM lib, and an opaque
+Five types for the places where the engine's public declarations name the DOM: `PageDocument`, `PageNode`,
+`PageStyleElement`, `PageParent` and `PageElement`. Each is the DOM type itself where the project has the DOM lib, and an opaque
 `object` where it has none.
 
 ## Why it exists

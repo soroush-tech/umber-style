@@ -1,4 +1,4 @@
-import { findMissingStyles } from './findMissingStyles'
+import { findMissingStyles, scanMissingStyles } from './findMissingStyles'
 
 /** What an escape stands for when its code point is not a character. */
 const REPLACEMENT = String.fromCodePoint(0xfffd)
@@ -62,6 +62,19 @@ describe('findMissingStyles', () => {
     expect(findMissingStyles()).toEqual([])
   })
 
+  it('looks only at the elements it is given, each one as a whole, and one at a time', () => {
+    addStyle('.u-a{color:var(--u-x);}')
+    document.body.innerHTML =
+      '<p id="one" class="u-b"></p><p id="two" class="u-c"><i class="u-d"></i></p>'
+    const two = document.getElementById('two') as Element
+    expect(findMissingStyles(document, { elements: [two] }).map((problem) => problem.name)).toEqual(
+      ['u-c']
+    )
+    const found = [...scanMissingStyles(document, { elements: [two, document.body] })]
+    expect(found.map((problems) => problems.length)).toEqual([1, 0])
+    expect(findMissingStyles(document, { elements: [] })).toEqual([])
+  })
+
   it('finds a class that no rule names, and describes the element', () => {
     addStyle('.u-a{color:red;}')
     document.body.innerHTML =
@@ -107,6 +120,20 @@ describe('findMissingStyles', () => {
     })
     expect(findMissingStyles()).toEqual([])
     vi.restoreAllMocks()
+  })
+
+  it('judges an element it is given with the variables of its ancestors, and skips one that left the page', () => {
+    addStyle('.u-theme-1{--u-x:red;}.u-a{color:var(--u-x);}')
+    document.body.innerHTML = '<div class="u-theme-1"><p id="in" class="u-a"></p></div>'
+    const inside = document.getElementById('in') as Element
+    expect(findMissingStyles(document, { elements: [inside] })).toEqual([])
+    const gone = document.createElement('p')
+    gone.className = 'u-a'
+    expect(findMissingStyles(document, { elements: [gone] })).toEqual([])
+    // A scope that is not in the page keeps its elements: they are checked as they are.
+    const detached = document.createElement('div')
+    detached.innerHTML = '<p class="u-a"></p>'
+    expect(findMissingStyles(detached)).toHaveLength(1)
   })
 
   it('looks only at the elements under the root it is given', () => {
