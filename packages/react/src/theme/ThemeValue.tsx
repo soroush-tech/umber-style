@@ -4,13 +4,13 @@ import { createElement, Fragment, use, useContext } from 'react'
 import { type Cache, type Engine } from '@umber-style/core'
 import { readThemeOrEmpty, type ThemeScopeValue } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import { completeTheme, getMarksContext, type ThemeContexts } from './ProviderScope'
+import { completeTheme, getMarksContext, type ThemeContexts } from './providerState'
 import type { ThemeScopeProps } from '../types'
 
 // The contexts of a style are shared by every style of its prefix, and by the browser part of a provider
 // of the server build (`ProviderScope`). Which provider is above, and its wrapper, are in the marks that
 // both builds share.
-export { createThemeContexts, type ThemeContexts } from './ProviderScope'
+export { createThemeContexts, type ThemeContexts } from './providerState'
 
 /**
  * The key of the marks for `engine` under the cache that a `CacheProvider` gives (`cache`): the prefix of

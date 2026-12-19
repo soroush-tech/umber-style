@@ -23,7 +23,7 @@ JavaScript without its JSDoc (`outputOptions: { comments: { jsdoc: false } }` in
 A commit that grows the binding past the line again would not fail any test: #84's fix was undone
 that way by a later commit of 0.9.0 and found weeks later in the app. So `pnpm smoke:packed` measures
 the client entry of the packed `@umber-style/react` with this module and fails above
-`REACT_CLIENT_LIMIT` (57,000 bytes). `client-size.test.mjs` tests it at 100% (`pnpm test:scripts`).
+`REACT_CLIENT_LIMIT` (55,000 bytes). `client-size.test.mjs` tests it at 100% (`pnpm test:scripts`).
 
 ## The logic
 
@@ -49,14 +49,19 @@ flowchart TD
 
 ## Decisions
 
-- **The limit, 57,000 bytes** (55,000 until 0.16.0). Measured with the design system's app and the binding of 0.9.1 padded
+- **The limit, 55,000 bytes** (56,500 and then 57,000 in 0.16.0, back to 55,000 by #187). Measured with the design system's app and the binding of 0.9.1 padded
   with code: 45,691 bytes (0.9.1) and 57,149 bytes gave 10 and 9 scripts, 61,149 bytes gave 11 and 10.
   55,000 left about 9,000 bytes of growth and stayed under the largest size seen to be safe. 0.16.0
   raised it to 56,500 (decided 2026-12-08): the theme sets (#179, #181, #186) brought the entry to
   55,787 bytes, still under 57,149, the largest size measured to keep the scripts of a page as they
   are; slimming that code is #187. The same day it was raised again, to 57,000: splitting the
   provider into named helpers, for the complexity rule of the code analysis, brought the entry to
-  56,636 bytes, still under 57,149.
+  56,636 bytes, still under 57,149. #187 took it back: the marks, contexts and `completeTheme` that the
+  client `ThemeProvider` needs moved from `ProviderScope.tsx` to `providerState.ts`, so the client entry no
+  longer reaches `ProviderScope` (the component of a server-build provider, which loads as a client module
+  of its own by reference), its rule makers, `NonceStyles` and the set code. The entry went from 56,975 to
+  43,325 bytes with no change of behaviour; `ProviderScope` is still shipped and loaded when a page has a
+  provider of the server build, only no longer counted in the shared client entry.
 - **Raising it is a decision, not a fix.** When a feature needs more, either the page's extra script
   is accepted (and the docs of Next.js say so) or code moves out of the client entry.
 - Only the client entry (`index.mjs`) is measured: the server entry and the Next.js registry do not

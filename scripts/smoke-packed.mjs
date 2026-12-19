@@ -65,7 +65,7 @@ const shouldKeep = process.argv.includes('--keep')
 // Where each package lives, in the order they are published.
 // The most bytes the React binding's client entry and its imports may take before minification
 // (client-size.md): 12,000 bytes more than 0.9.1 still loaded no extra script, 16,000 did.
-const REACT_CLIENT_LIMIT = 57_000
+const REACT_CLIENT_LIMIT = 55_000
 
 // The entries of a package that add one component to the API of another (the registry of Next.js, the
 // animated driver): each names the core's types of its own declarations only (public-types.md).
@@ -747,7 +747,7 @@ try {
       )
     }
     // The client entry of the React binding and the files it imports, before minification: past
-    // about 57,000 bytes the code a root layout and its client components share gets a chunk of its
+    // about 55,000 bytes the code a root layout and its client components share gets a chunk of its
     // own on Next.js, one more script on every page (#102).
     if (name === '@umber-style/react') {
       const { bytes } = measureReachable(join(root, 'dist', 'index.mjs'), (file) =>
