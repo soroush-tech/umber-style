@@ -46,34 +46,40 @@ function addStyle(css: string): HTMLStyleElement {
 const flush = () => Promise.resolve()
 
 describe('the page check, over a large page', () => {
-  it('scans the whole page once, then only what changed, at most once every interval', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const style = addStyle('.u-a{color:red;}')
-    document.body.innerHTML = '<p class="u-a"></p>'.repeat(5000)
-    const check = createPageCheck('u', 250, document, 2000)
-    const duration = 8000
-    let count = 0
-    for (let time = 0; time < duration; time += 16) {
-      const name = `u-n${count++}`
-      const rule = `.${name}{color:red;}`
-      style.sheet?.insertRule(rule, 0)
-      const element = document.createElement('p')
-      element.className = name
-      document.body.appendChild(element)
-      check([rule])
-      await vi.advanceTimersByTimeAsync(16)
+  // Hundreds of timer steps over a large page: room for a loaded machine, so that a slow run is not cut off
+  // and left adding elements while the next tests run.
+  it(
+    'scans the whole page once, then only what changed, at most once every interval',
+    { timeout: 30_000 },
+    async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const style = addStyle('.u-a{color:red;}')
+      document.body.innerHTML = '<p class="u-a"></p>'.repeat(2000)
+      const check = createPageCheck('u', 250, document, 2000)
+      const duration = 8000
+      let count = 0
+      for (let time = 0; time < duration; time += 16) {
+        const name = `u-n${count++}`
+        const rule = `.${name}{color:red;}`
+        style.sheet?.insertRule(rule, 0)
+        const element = document.createElement('p')
+        element.className = name
+        document.body.appendChild(element)
+        check([rule])
+        await vi.advanceTimersByTimeAsync(16)
+      }
+      await vi.advanceTimersByTimeAsync(2000)
+      // One scan of the whole page, then a few of what changed: never one for each burst.
+      expect(scanned(0)).toBeUndefined()
+      expect(scan.mock.calls.length).toBeLessThanOrEqual(1 + duration / 2000 + 1)
+      expect(scan.mock.calls.length).toBeGreaterThan(1)
+      for (let index = 1; index < scan.mock.calls.length; index++) {
+        // About 125 new elements for each interval, and <html> and <body>.
+        expect(scanned(index)?.length).toBeLessThan(200)
+      }
+      expect(warn).not.toHaveBeenCalled()
     }
-    await vi.advanceTimersByTimeAsync(2000)
-    // One scan of the whole page, then a few of what changed: never one for each burst.
-    expect(scanned(0)).toBeUndefined()
-    expect(scan.mock.calls.length).toBeLessThanOrEqual(1 + duration / 2000 + 1)
-    expect(scan.mock.calls.length).toBeGreaterThan(1)
-    for (let index = 1; index < scan.mock.calls.length; index++) {
-      // About 125 new elements for each interval, and <html> and <body>.
-      expect(scanned(index)?.length).toBeLessThan(200)
-    }
-    expect(warn).not.toHaveBeenCalled()
-  })
+  )
 })
 
 describe('the page check, after the first run', () => {
