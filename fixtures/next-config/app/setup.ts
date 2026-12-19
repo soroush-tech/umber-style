@@ -1,4 +1,4 @@
-import { asIs, configure, defineTheme } from '@umber-style/react'
+import { asIs, configure, defineTheme, px } from '@umber-style/react'
 
 // The theme of the app, marked and defined once. The breakpoints have the mode asIs: the engine writes no
 // variable for them, on the server and in the browser, and the `$modes` of the theme say so wherever the
@@ -6,7 +6,7 @@ import { asIs, configure, defineTheme } from '@umber-style/react'
 // variant of a component.
 export const configTheme = defineTheme({
   palette: { primary: '#1b5fd1', onPrimary: '#ffffff' },
-  space: [0, 4, 8, 16],
+  space: px(0, 4, 8, 16),
   breakpoints: asIs({ md: '840px' }),
   components: {
     button: {

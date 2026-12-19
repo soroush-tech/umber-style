@@ -1,10 +1,10 @@
-import { asIs, configure, defineTheme } from '@umber-style/react'
+import { asIs, configure, defineTheme, px } from '@umber-style/react'
 
 // The theme of the page that uses the default style, marked and defined once. The breakpoints have the
 // mode asIs: the engine writes no variable for them, on the server and in the browser.
 export const configTheme = defineTheme({
   palette: { primary: '#1b5fd1', onPrimary: '#ffffff' },
-  space: [0, 4, 8, 16],
+  space: px(0, 4, 8, 16),
   breakpoints: asIs({ md: '840px' }),
 })
 
