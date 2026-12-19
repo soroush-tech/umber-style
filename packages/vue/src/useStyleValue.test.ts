@@ -68,6 +68,21 @@ describe('useStyleValue in Vue', () => {
     expect((container.firstElementChild as HTMLElement).className).toBe(className)
   })
 
+  it('changes the rule on :root while nothing is attached, for a plain element that reads the value in its own style', () => {
+    const style = createStyle({}, { prefix: 'wx' })
+    let width: StyleValueRef | undefined
+    const Plain = defineComponent({
+      setup() {
+        width = style.useStyleValue(10, 'px')
+        return () => h('div', { style: { width: `${width}` } })
+      },
+    })
+    mount(Plain)
+    const name = String(width).slice(4).split(',')[0]
+    ;(width as StyleValueRef).value = 40
+    expect(readDeclared('wx')).toEqual({ [name]: '40px' })
+  })
+
   it('declares the number set in setup when it mounts, and removes its rule when it unmounts', () => {
     const { Slider } = createSlider('wb', 25)
     const { app } = mount(Slider)

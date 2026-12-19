@@ -233,8 +233,9 @@ export function writeLiveValue(value: AnyLiveValue, next: number | string): stri
 export interface LiveRule {
   /**
    * Gives the variable `text` on every attached element. The declaration in the rule on `:root` changes
-   * only for a value that something read where the engine cannot see the element (`isRooted`): its rule
-   * is the fallback of a reader that is no attached element.
+   * while no element is attached (a reader the engine never saw, such as a hand-written `style`, reads it)
+   * and for a value that something read where the engine cannot see the element (`isRooted`); with an
+   * element attached and the value not rooted, it stays as it was.
    */
   set(text: string): void
   /** Writes the variable on `element`, with the text the value holds now, and on each `set` after it, until `detach` or `remove`. */
@@ -312,7 +313,7 @@ export function declareLiveValue(cache: Cache, value: AnyLiveValue): LiveRule {
   let forget: (() => void) | undefined
   const rule: LiveRule = {
     set: (next) => {
-      if (data.isRooted) declared.style.setProperty(name, next)
+      if (data.isRooted || elements.size === 0) declared.style.setProperty(name, next)
       for (const element of elements) element.style.setProperty(name, next)
     },
     attach: (element) => {
@@ -320,7 +321,10 @@ export function declareLiveValue(cache: Cache, value: AnyLiveValue): LiveRule {
       element.style.setProperty(name, readLiveText(value))
     },
     detach: (element) => {
-      if (elements.delete(element)) element.style.removeProperty(name)
+      if (!elements.delete(element)) return
+      element.style.removeProperty(name)
+      // The last one gone: a reader the engine never saw reads the rule, so it holds the number now.
+      if (elements.size === 0) declared.style.setProperty(name, readLiveText(value))
     },
     remove: () => {
       if (forget === undefined) return

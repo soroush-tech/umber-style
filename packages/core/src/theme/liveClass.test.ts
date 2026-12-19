@@ -127,6 +127,7 @@ describe('the values that a cache roots', () => {
     const { cache, name } = setup('ci')
     const value = createLiveValue(name(1), 1)
     const rule = declareLiveValue(cache, value)
+    rule.attach(document.createElement('div'))
     vi.stubGlobal('document', undefined)
     try {
       rootLiveStyle({ left: value })
@@ -143,6 +144,7 @@ describe('the values that a cache roots', () => {
     const { cache, name } = setup('cj')
     const value = createLiveValue(name(1), 1)
     const rule = declareLiveValue(cache, value)
+    rule.attach(document.createElement('div'))
     vi.stubGlobal('document', undefined)
     try {
       rootLiveRules([`:root{left:var(${name(1)}, 1)}`])
@@ -224,6 +226,7 @@ describe('the values under a selector that reaches outside the element', () => {
     const { cache, name } = setup('cm')
     const value = createLiveValue(name(1), 1)
     const rule = declareLiveValue(cache, value)
+    rule.attach(document.createElement('div'))
     const className = readAsAttached(() => cache.css({ [key]: { left: value } } as never))
     expect(readLiveNames(cache, className)).toEqual([name(1)])
     rule.set(writeLiveValue(value, 7))

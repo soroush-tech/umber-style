@@ -25,6 +25,7 @@ function setup(prefix: string) {
 describe('a live value in the styles of a styler', () => {
   it('is read by the styler as a value that its element attaches to: the rule on :root stays as it was', () => {
     const { engine, value, rule, name } = setup('sa')
+    rule.attach(document.createElement('div'))
     const styler = engine.createStyler({}, [{ left: value }])
     const className = styler.getClassName({}, undefined)
     expect(className).not.toBe('')
@@ -34,6 +35,7 @@ describe('a live value in the styles of a styler', () => {
 
   it('is read so by the held class of a style prop, and by a function of props', () => {
     const { engine, value, rule, name } = setup('sb')
+    rule.attach(document.createElement('div'))
     const styler = engine.createStyler({}, [
       (props: { size: number }) => ({ left: value, top: props.size }),
     ])
@@ -54,6 +56,7 @@ describe('a live value in the styles of a styler', () => {
 describe('a live value in what is not a styled component', () => {
   it('is read by a sheet entry that is used on its own, and not by one only given to a styled component', () => {
     const { cache, engine, value, rule, name } = setup('sd')
+    rule.attach(document.createElement('div'))
     const entry = cache.createEntry({ left: value })
     engine.createStyler({}, []).getClassName({}, [entry])
     rule.set(writeLiveValue(value, 4))

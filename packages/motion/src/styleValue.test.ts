@@ -31,9 +31,9 @@ describe('the rule of a value', () => {
     expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:10px;}}`])
     left.set(25)
     expect(left.get()).toBe(25)
-    // Nothing reads it yet: the rule keeps its first value, and nothing is written on an element.
-    expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:10px;}}`])
-    // Read by a class on an element the engine cannot see, the rule is brought up to date and kept so.
+    // No element is attached to it: the rule follows each set, for a reader the engine never saw.
+    expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:25px;}}`])
+    // Read by a class on an element the engine cannot see, the rule is kept in step.
     cache.css({ left })
     expect(readValueRules('sv1')).toEqual([`@layersv1-theme{:root{${name}:25px;}}`])
     left.set(30)

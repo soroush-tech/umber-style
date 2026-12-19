@@ -329,6 +329,7 @@ describe('the elements of a live value', () => {
     const left = createLiveValue('--ed-value-1', 1)
     const rule = declareLiveValue(cache, left)
     const [declared] = readValueRules('ed') as CSSStyleRule[]
+    rule.attach(makeElement())
     rule.set(writeLiveValue(left, 5))
     expect(declared.style.getPropertyValue('--ed-value-1')).toBe('1')
     // Text of the reference, in a template or a calc, roots nothing by itself.
@@ -338,6 +339,43 @@ describe('the elements of a live value', () => {
     expect(declared.style.getPropertyValue('--ed-value-1')).toBe('5')
     rule.set(writeLiveValue(left, 6))
     expect(declared.style.getPropertyValue('--ed-value-1')).toBe('6')
+  })
+
+  it('changes the rule on :root on each set while no element is attached, and holds the current value when the last one detaches', () => {
+    const cache = createCache({ prefix: 'ef', hasLayers: false })
+    const left = createLiveValue('--ef-value-1', 1, 'px')
+    const rule = declareLiveValue(cache, left)
+    const [declared] = readValueRules('ef') as CSSStyleRule[]
+    rule.set(writeLiveValue(left, 5))
+    expect(declared.style.getPropertyValue('--ef-value-1')).toBe('5px')
+    const first = makeElement()
+    const second = makeElement()
+    rule.attach(first)
+    rule.attach(second)
+    rule.set(writeLiveValue(left, 6))
+    expect(declared.style.getPropertyValue('--ef-value-1')).toBe('5px')
+    rule.detach(first)
+    expect(declared.style.getPropertyValue('--ef-value-1')).toBe('5px')
+    rule.set(writeLiveValue(left, 7))
+    rule.detach(second)
+    expect(declared.style.getPropertyValue('--ef-value-1')).toBe('7px')
+    rule.set(writeLiveValue(left, 8))
+    expect(declared.style.getPropertyValue('--ef-value-1')).toBe('8px')
+  })
+
+  it('keeps the rule in step on every set for a rooted value, with elements attached or not', () => {
+    const cache = createCache({ prefix: 'eg', hasLayers: false })
+    const left = createLiveValue('--eg-value-1', 1)
+    const rule = declareLiveValue(cache, left)
+    const [declared] = readValueRules('eg') as CSSStyleRule[]
+    rootLiveName('--eg-value-1')
+    const element = makeElement()
+    rule.attach(element)
+    rule.set(writeLiveValue(left, 2))
+    expect(declared.style.getPropertyValue('--eg-value-1')).toBe('2')
+    rule.detach(element)
+    rule.set(writeLiveValue(left, 3))
+    expect(declared.style.getPropertyValue('--eg-value-1')).toBe('3')
   })
 
   it('keeps the rule in step from the start for a value read so before it was declared', () => {

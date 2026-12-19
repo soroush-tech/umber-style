@@ -87,8 +87,8 @@ describe('useMotionValue', () => {
     const name = (/--mr\d+-value-\w+/.exec(String(value)) as RegExpExecArray)[0]
     expect(readDeclared(cache.prefix)).toEqual({ [name]: '10px' })
     act(() => value.set(25))
-    // No element reads it: the rule keeps the first value.
-    expect(readDeclared(cache.prefix)).toEqual({ [name]: '10px' })
+    // No element is attached to it: the rule follows the set.
+    expect(readDeclared(cache.prefix)).toEqual({ [name]: '25px' })
     expect(seen.renders).toBe(1)
     expect(document.querySelectorAll('[style]')).toHaveLength(0)
     unmount()

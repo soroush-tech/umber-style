@@ -88,6 +88,25 @@ describe('useStyleValue', () => {
     expect(getByTestId('thumb').className).toBe(className)
   })
 
+  it('changes the rule on :root while nothing is attached, for a plain element that reads the value in its own style', () => {
+    const style = createStyle({}, { prefix: 'sx' })
+    const seen = {
+      value: undefined as unknown as LiveValue,
+      set: undefined as unknown as StyleValueSetter,
+    }
+    function Plain() {
+      const [width, setWidth] = style.useStyleValue(10, 'px')
+      seen.value = width
+      seen.set = setWidth
+      return <div data-testid="plain" style={{ width: `${width}` }} />
+    }
+    const { getByTestId } = render(<Plain />)
+    const name = String(seen.value).slice(4).split(',')[0]
+    act(() => seen.set(40))
+    expect(readDeclared('sx')).toEqual({ [name]: '40px' })
+    expect(getByTestId('plain').style.width).toBe(`var(${name}, 10px)`)
+  })
+
   it('takes a function of the number before, and keeps one setter for the life of the component', () => {
     const { Slider, seen } = createSlider('sc')
     const { rerender, getByTestId } = render(<Slider />)
@@ -142,7 +161,8 @@ describe('useStyleValue', () => {
         <Probe />
       </StrictMode>
     )
-    expect(Object.values(readDeclared('sf'))).toEqual(['0px'])
+    // Strict mode detaches the element once, and the last one gone brings the rule to the number held.
+    expect(Object.values(readDeclared('sf'))).toEqual(['7px'])
     expect(Object.values(readThumb(getByTestId('thumb')))).toEqual(['7px'])
   })
 

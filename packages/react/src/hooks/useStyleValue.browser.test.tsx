@@ -167,6 +167,21 @@ describe('useStyleValue in a browser', () => {
     expect(element.hasAttribute('style')).toBe(false)
   })
 
+  it('changes the computed width of a plain element that writes the value in its own style', () => {
+    const style = createStyle({}, { prefix: 'vh' })
+    let set: StyleValueSetter | undefined
+    function Plain() {
+      const [width, setWidth] = style.useStyleValue(10, 'px')
+      set = setWidth
+      return <div data-testid="plain" style={{ width: `${width}` }} />
+    }
+    renderInPage(<Plain />)
+    const element = document.querySelector('[data-testid="plain"]') as HTMLElement
+    expect(getComputedStyle(element).width).toBe('10px')
+    set?.(40)
+    expect(getComputedStyle(element).width).toBe('40px')
+  })
+
   it('changes the computed value at each of 300 calls of the setter, with no rule written or removed and one render', () => {
     const { Thumb, seen } = createThumb('va')
     renderInPage(<Thumb />)

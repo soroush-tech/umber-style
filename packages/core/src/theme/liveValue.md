@@ -33,8 +33,11 @@ on `:root` stays as the fallback:
   style or keyframes (`liveClass.ts`: `rootLiveStyle`, `rootLiveRules`), a styled component that renders a component whose
   ref does not reach an element with its class, a name read before it was declared. A value is rooted for good, and rooting
   brings the rule up to date at that moment, so a reader that comes after a set reads the current number.
-- A value no one has read keeps the first number in its rule and nothing is written: nobody can see a
-  stale number where nothing reads it.
+- While no element is attached to a value, `set` also changes the rule on `:root`, as 0.18 did: a
+  reader the engine never saw (a reference written by hand into a plain element's `style`) reads the rule.
+  Once an element is attached and the value is not rooted, `set` writes the attached elements only and never
+  touches the rule (the fast path). When the last attached element detaches, the rule is brought to the
+  number held then, so that reader shows the current number from there on (GitHub #245).
 
 The reading side is `liveClass.ts`; the registry that joins the two by the name of the variable is
 `liveRules.ts`. `readAsAttached(read)` runs a read as a styled component's: the styler of the engine
@@ -68,7 +71,7 @@ flowchart TD
   element -->|no| create["make it, with the nonce of the cache, else of the page (readPageNonce), before it is in the document"]
   element -->|yes| insert
   create --> insert["insertRule ':root{}' (empty) in the theme layer, or in none, then setProperty(name, text) on it"]
-  insert --> handle["handle in the registry by name; set: on each attached element, and on the rule when rooted; attach, detach; remove: elements, then deleteRule, once"]
+  insert --> handle["handle in the registry by name; set: on each attached element, and on the rule when rooted or none is attached; detach of the last: the rule takes the number now; attach, detach; remove: elements, then deleteRule, once"]
   write["writeLiveValue(value, next)"] --> istext{"a text value?"}
   istext -->|yes| valid
   istext -->|no| same{"text next: the value isText and next a percentage?"}
@@ -114,8 +117,8 @@ value of the property it is used for: the browser drops an invalid one, as it do
 
 ## What it guarantees
 
-- A change (`set`) is one `setProperty` on each attached element, and on one rule when the value is rooted:
-  no rule is inserted or removed, nothing is parsed.
+- A change (`set`) is one `setProperty` on each attached element, and on one rule when the value is rooted
+  or no element is attached: no rule is inserted or removed, nothing is parsed.
 - A value is never read stale where the engine can see the reader: an attached element is written on each
   set, and an unattached reader (rooted) has the rule in step, brought up to date when it was rooted.
 - The rule goes into a style element of its own, `data-style="<prefix>-values"`, written only with
@@ -163,6 +166,8 @@ value of the property it is used for: the browser drops an invalid one, as it do
 
 - Without a document (a server) there is no rule: `set`, `attach`, `detach` and `remove` do nothing.
 - A reference written outside the engine (in a `style` attribute by hand, or in a style sheet of your own) is
-  not seen by it: that reader keeps the first number.
+  not seen by it: it reads the rule on `:root`, which follows `set` while no element is attached. A value that
+  a styled component holds and that is also written by hand into a plain element's `style` shows that reader
+  the number from when an element attached, until the last element detaches.
 - A name is unique only as far as the binding makes it so (a hash of a `useId`).
 - A value is not reactive in any framework: what rendered from `get()` does not render again.
