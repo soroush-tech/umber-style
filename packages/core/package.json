@@ -79,7 +79,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "csstype": "^3.2.3"
+    "csstype": "^3.2.4"
   },
   "devDependencies": {
     "@soroush.tech/bench": "^2.4.0",
