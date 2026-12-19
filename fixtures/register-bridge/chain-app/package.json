@@ -8,8 +8,8 @@
     "@umber-fixtures/register-bridge-design": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "typescript": "~7.0.2"
+    "@types/react": "^19.3.4",
+    "typescript": "~7.1.2"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.default.json && node ../../../scripts/check-type-cost.mjs register-chain"

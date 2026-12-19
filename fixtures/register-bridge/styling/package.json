@@ -14,8 +14,8 @@
     "@umber-style/react": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "typescript": "~7.0.2"
+    "@types/react": "^19.3.4",
+    "typescript": "~7.1.2"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && node -e \"const fs=require('fs');for(const f of fs.readdirSync('dist'))if(fs.readFileSync('dist/'+f,'utf8').includes('@umber-style/core'))throw new Error(f+' names @umber-style/core')\""
