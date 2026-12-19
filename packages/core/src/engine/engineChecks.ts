@@ -7,6 +7,7 @@ import {
   type MarkReport,
   MODES_KEY,
   readThemeModes,
+  readUnitKeys,
 } from '../theme'
 import type { Cache } from '../cache'
 import type { EngineOptions, StyleResult } from '../types'
@@ -145,17 +146,18 @@ const deprecatedWarned = new WeakSet<object>()
 
 /** Warns, once for each options object, that `lengthKeys` or `timeKeys` is given: both are removed in 0.19. */
 export function warnDeprecatedKeys(
-  options: Pick<EngineOptions, 'lengthKeys' | 'timeKeys'>,
+  options: object,
   warn: (key: string, message: string) => void
 ): void {
   if (deprecatedWarned.has(options)) return
   deprecatedWarned.add(options)
-  if (options.lengthKeys !== undefined) {
+  const { lengthKeys, timeKeys } = readUnitKeys(options)
+  if (lengthKeys !== undefined) {
     const message =
       'lengthKeys is deprecated and will be removed in 0.19; write lengths with px() and rem()'
     warn(message, message)
   }
-  if (options.timeKeys !== undefined) {
+  if (timeKeys !== undefined) {
     const message = 'timeKeys is deprecated and will be removed in 0.19; write durations with ms()'
     warn(message, message)
   }

@@ -22,7 +22,6 @@ import type {
   KeyframesInput,
   KeyframesOptions,
   NestedKey,
-  SchemeKey,
   SchemeName,
   SharedMs,
   SharedObjectSheet,
@@ -39,7 +38,6 @@ import type {
   SharedLengthThemeKey,
   SharedTheme,
   SheetEntry,
-  StateKey,
   StateName,
   StaticTemplateValue,
   ThemedEntries,
@@ -359,17 +357,8 @@ export type {
   StyleTypeOptions,
   ThemedEntries,
 } from '@umber-style/core'
-export type {
-  NestedKey,
-  SchemeKey,
-  SchemeName,
-  StateKey,
-  StateName,
-  StateProps,
-  ThemeKey,
-  WebNested,
-}
-export type { WebProperties, WebStyleObject } from '@umber-style/core'
+export type { NestedKey, SchemeName, StateName, StateProps, ThemeKey, WebNested }
+export type { SchemeKey, StateKey, WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
 export declare const styled: SharedStyled<Theme>
@@ -421,6 +410,8 @@ export declare const globalStyles: SharedStyleBase<Theme>['globalStyles']
 export declare const Global: SharedStyleBase<Theme>['Global']
 /** `color` at `opacity` (0 to 1): a CSS mix on the web, rgba() on React Native. */
 export declare const alpha: (color: string, opacity: number) => string
+/** The body of a state or color scheme key given to `at`, or nothing. */
+type MaybeStateStyle = SharedStateStyle | null | undefined | false
 /**
  * `{ [key]: style }` typed so that it spreads into a style, for a key that is computed. With a state or a
  * color scheme key the body is a shared style (no web-only key, no `web` or `native` part), so
@@ -429,12 +420,12 @@ export declare const alpha: (color: string, opacity: number) => string
  */
 export declare function at<K extends SharedStateKey>(
   key: K,
-  style: SharedStateStyle | null | undefined | false
-): Record<K, SharedStateStyle | null | undefined | false>
+  style: MaybeStateStyle
+): Record<K, MaybeStateStyle>
 export declare function at<K extends SharedSchemeKey>(
   key: K,
-  style: SharedStateStyle | null | undefined | false
-): Record<K, SharedStateStyle | null | undefined | false>
+  style: MaybeStateStyle
+): Record<K, MaybeStateStyle>
 export declare function at<K extends NestedKey>(key: K, style: WebNested): Record<K, WebNested>
 /**
  * The key of a style for "while the element is in the state `name`", for `at`:

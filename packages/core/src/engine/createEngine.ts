@@ -8,6 +8,7 @@ import {
   isSameTokenOptions,
   isSameView,
   readAsIsKeys,
+  readUnitKeys,
   type TokenOptions,
   type Tokens,
   toDeclarationText,
@@ -109,7 +110,8 @@ function selectCache(
       ? withPlugins(given, styleOptions, plugins)
       : given.withStyleOptions(styleOptions)
   }
-  const { lengthKeys, timeKeys, modes, registered, alwaysDeclare = [] } = options
+  const { modes, registered, alwaysDeclare = [] } = options
+  const { lengthKeys, timeKeys } = readUnitKeys(options)
   const asIsKeys = readAsIsKeys(options)
   return createPluginCache(
     {
@@ -171,7 +173,8 @@ function createFamilyEngine<T extends object>(
   const { cache: given, hasColorFallbacks, hasBaseClass, hasDevChecks, hasValueRepair } = options
   const { hasVendorPrefixes } = options
   const { alwaysDeclare = [] } = options
-  const { lengthKeys, timeKeys, modes, registered, prefix: optionPrefix } = options
+  const { modes, registered, prefix: optionPrefix } = options
+  const { lengthKeys, timeKeys } = readUnitKeys(options)
   const asIsKeys = readAsIsKeys(options)
   if (given && optionPrefix !== undefined && optionPrefix !== given.prefix) {
     throw new TypeError(

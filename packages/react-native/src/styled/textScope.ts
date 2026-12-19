@@ -47,7 +47,9 @@ export function extendScope(parent: TextScope, entries: readonly unknown[]): Tex
   for (const entry of entries) {
     for (const key of TEXT_KEYS) {
       const value = (entry as Record<string, unknown>)[key]
-      if (isCarried(value)) (own ??= {})[key] = value
+      if (!isCarried(value)) continue
+      own ??= {}
+      own[key] = value
     }
   }
   if (own === undefined) return parent

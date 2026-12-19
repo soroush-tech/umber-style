@@ -1,6 +1,6 @@
 import { isPlainObject } from './isPlainObject'
 import { createPropertyRule, type RegisteredSyntax } from './registered'
-import { readAsIsKeys } from './tokenOptions'
+import { readAsIsKeys, readUnitKeys } from './tokenOptions'
 import {
   MODES_KEY,
   readMark,
@@ -265,7 +265,8 @@ export function createTokens<T extends object>(
   reportMark?: MarkReport,
   reportBare?: BareNumberReport
 ): Tokens<T> {
-  const { prefix = '', lengthKeys = DEFAULT_LENGTH_KEYS, timeKeys = DEFAULT_TIME_KEYS } = options
+  const { prefix = '' } = options
+  const { lengthKeys = DEFAULT_LENGTH_KEYS, timeKeys = DEFAULT_TIME_KEYS } = readUnitKeys(options)
   const asIsKeys = readAsIsKeys(options) ?? DEFAULT_RAW_KEYS
   const configured = createModeTable(
     new Map(

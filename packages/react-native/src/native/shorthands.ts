@@ -116,25 +116,36 @@ export function dropCovered<T>(list: readonly T[]): readonly T[] {
     const entry = list[index]
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue
     let own: object = entry
-    if (covered) {
-      let copy: Record<string, unknown> | undefined
-      for (const key of Object.keys(entry)) {
-        if (!covered.has(key)) continue
-        copy ??= { ...entry } as Record<string, unknown>
-        delete copy[key]
-      }
-      if (copy) {
-        result ??= [...list]
-        result[index] = copy as T
-        own = copy
-      }
+    const copy = covered && copyWithout(entry, covered)
+    if (copy) {
+      result ??= [...list]
+      result[index] = copy as T
+      own = copy
     }
-    for (const key of Object.keys(own)) {
-      const names = COVERS.get(key)
-      if (!names) continue
-      covered ??= new Set()
-      for (const name of names) covered.add(name)
-    }
+    covered = addCovered(own, covered)
   }
   return result ?? list
+}
+
+/** A copy of `entry` without the keys in `covered`; `undefined` when it has none of them. */
+function copyWithout(entry: object, covered: ReadonlySet<string>): object | undefined {
+  let copy: Record<string, unknown> | undefined
+  for (const key of Object.keys(entry)) {
+    if (!covered.has(key)) continue
+    copy ??= { ...entry } as Record<string, unknown>
+    delete copy[key]
+  }
+  return copy
+}
+
+/** `covered` with the keys that the shorthands of `entry` cover; made when the first one is found. */
+function addCovered(entry: object, covered: Set<string> | undefined): Set<string> | undefined {
+  let into = covered
+  for (const key of Object.keys(entry)) {
+    const names = COVERS.get(key)
+    if (!names) continue
+    into ??= new Set()
+    for (const name of names) into.add(name)
+  }
+  return into
 }
