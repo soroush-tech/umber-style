@@ -1,7 +1,8 @@
-import { act } from 'react'
+import { act, useId } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { extractPageStyles } from '@umber-style/core'
+import { createCache, extractPageStyles } from '@umber-style/core'
+import { CacheProvider } from '../cache/CacheProvider'
 import { createStyle } from '../style/createStyle'
 
 const theme = { palette: { primary: '#0000ff', text: '#111111' } }
@@ -74,7 +75,7 @@ describe('a classic server render of the outermost provider', () => {
       hydrateRoot(container, <App />)
     })
     expect(error).not.toHaveBeenCalled()
-    expect(container.innerHTML).toBe(html)
+    expect(container.innerHTML).toBe(html.replace('"/>', '">'))
     expect(container.children[1]).toBe(wrapper)
     // The browser cache writes the root rule itself, in place of the one of the page: the same declarations.
     expect(pageRoots()).toEqual([
@@ -103,5 +104,64 @@ describe('a server render of the client build with style elements', () => {
     expect(error).not.toHaveBeenCalled()
     expect(container.querySelector('[data-testid="inner"]')).toBe(inner)
     expect(pageRoots()).toHaveLength(1)
+  })
+})
+
+describe('a server render of the outermost provider under a CacheProvider', () => {
+  /** The app under a cache of its own, with a component that writes its `useId`: one for each side. */
+  function createCachedApp() {
+    const style = createStyle(theme, { prefix: 'rm' })
+    const cache = createCache({ prefix: 'rm' })
+    const Box = style.styled('div', { name: 'Box' })(({ theme: view }) => ({
+      color: view.palette.primary,
+    }))
+    const Labelled = () => {
+      const id = useId()
+      made.push(id)
+      return <span data-testid="probe" id={id} />
+    }
+    const App = () => (
+      <CacheProvider value={cache}>
+        <style.ThemeProvider theme={theme}>
+          <Box data-testid="outer">outer</Box>
+          <Labelled />
+        </style.ThemeProvider>
+      </CacheProvider>
+    )
+    return { App, cache }
+  }
+  const made: string[] = []
+
+  it('renders its root marker for a server only: the browser hydrates it with no warning, the same ids and the same elements', async () => {
+    vi.stubGlobal('document', undefined)
+    let html: string
+    let css: string
+    try {
+      const server = createCachedApp()
+      html = renderToString(<server.App />)
+      css = extractPageStyles(server.cache, html).css
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(html).toMatch(/^<meta name="rm-root" content="rm-root-\w+"\/><div data-testid="outer"/)
+    expect(css).toContain(':where(:root){--rm-palette-primary:#0000ff;}')
+    const container = document.createElement('div')
+    container.innerHTML = html
+    document.body.appendChild(container)
+    const outer = container.querySelector('[data-testid="outer"]')
+    const probe = container.querySelector('[data-testid="probe"]') as HTMLElement
+
+    made.length = 0
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { App, cache } = createCachedApp()
+    await act(async () => {
+      hydrateRoot(container, <App />)
+    })
+    expect(error).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-testid="outer"]')).toBe(outer)
+    expect(container.querySelector('[data-testid="probe"]')).toBe(probe)
+    expect(made.at(-1)).toBe(probe.id)
+    expect(container.innerHTML).toBe(html.replace('"/>', '">'))
+    expect(cache.extract().ids.some((id) => id.startsWith('rm-root-'))).toBe(true)
   })
 })

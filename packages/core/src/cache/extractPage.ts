@@ -147,13 +147,16 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     const allGlobalRules = pageSets.flatMap(([, entry]) => entry.rules)
     // The root theme of the page is the one in the sheet, when the app declared it, or when a render
     // declared it and this page's markup carries its style element: a page that rendered none has none.
-    // A page that has its roots recorded (a render context) holds exactly those, found by id.
+    // The markup of a page under a cache provider names its root by a marker (`rendered`), found by id
+    // whichever root the cache holds now. A page that has its roots recorded (a render context) holds
+    // exactly those, found by id.
     const { root } = state
     const inSheet =
       root !== undefined && (!root.isRendered || carried.has(root.id)) ? [root.id] : []
+    const marked = [...rendered].filter((id) => roots.has(id)).sort(compareCodeUnits)
     const rootIds =
       recordedRoots === undefined
-        ? inSheet
+        ? [...new Set([...inSheet, ...marked])]
         : [...recordedRoots].filter((id) => roots.has(id)).sort(compareCodeUnits)
     const allThemeIds = [...rootIds, ...themeIds]
     const names = hasPruning

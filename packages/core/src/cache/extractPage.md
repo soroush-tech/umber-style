@@ -6,7 +6,7 @@
 and `extractPage`. `extractPageParts(classNames, options)` decides the CSS of one page from the class names
 it holds: the layer order, the `@property` rules of the variables in use, the `@keyframes` rules that the
 page's classes and the global rules use (and `options.animations`), the rule of the root theme that is in the
-sheet (when the app declared it, or when a render declared it and the page's markup carries its style element),
+sheet (when the app declared it, or when a render declared it and the page's markup carries its style element), and the root that the page's marker names,
 each theme class of the page with only the variables the page uses and its color-scheme, the global
 rules of the page in the order they were inserted, and the rules of the classes in an order that depends on
 the classes only. `extractPage` joins the two parts.
@@ -41,7 +41,8 @@ list made the first time it is asked for and kept in `fullThemeRules` until `reg
 ## The data
 
 `carried` is the set of keys of the `<style href precedence>` elements that the document carries already:
-their rules are left out. `rendered` is the ids of the global sets the page rendered without a style element.
+their rules are left out. `rendered` is the ids that the page names in markers, with no style element: the global
+sets it rendered, and its root theme (the marker of the outermost provider under a cache provider, whose rules are not left out as an element's are).
 The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, made once for each class.
 
 ## What it guarantees
@@ -52,6 +53,9 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
   `isRoot`, one with a single theme, one with none) rendered one after the other on one engine each hold
   their own root rules and none of another page's. A root that the app declared (`engine.declareRoot` called
   by the app, not by a provider's render) is part of every page.
+- A root theme that the markup names in `rendered` is part of that page, found by id in `CacheState.roots`, whichever root
+  is in the sheet: pages that share one cache under a `CacheProvider`, rendered one after the other or interleaved,
+  each hold their own root. It is added to the root of the sheet when that is the app's or carried.
 - With `options.roots` (the ids that a render context recorded, `../server/renderContext.md`) a page holds
   exactly those root themes, found by id in `CacheState.roots` (which keeps every root given, so a root that
   a later render replaced is found), whatever the root in the sheet is and whether it is `isRendered`;
@@ -72,9 +76,10 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
 
 ## Limits
 
-- A root theme is told to be a page's by the style element in its markup (`carried`), or by `options.roots` (Vue's render context), which only the React
-  build that sends style elements into the page puts there (not under a cache provider or a style registry, nor
-  with `hasServerStyleElements: false`). Where a render declares its root and no element names it (those
+- A root theme is told to be a page's by the style element in its markup (`carried`), by the marker in its markup
+  (`rendered`; under a cache provider), or by `options.roots` (Vue's render context). The React build puts the
+  element there where it sends style elements, and the marker under a cache provider; neither is there under a
+  style registry, nor with `hasServerStyleElements: false` outside a cache provider. Where a render declares its root and no element names it (those
   builds, and Vue with no context), the root is the app's: the one declared last is in every page, so render and extract one
   page before the next.
 

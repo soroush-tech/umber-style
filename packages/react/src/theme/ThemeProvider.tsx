@@ -28,7 +28,7 @@ import {
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { addMark, completeTheme, getMarksContext } from './providerState'
-import { useStyleRegistry, type StyleRegistryStore } from '../server'
+import { createRootMarkerElement, useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import { useSwitchName } from './useSwitchName'
 import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
@@ -311,9 +311,10 @@ export function createThemeProvider<T extends object>({
       [marks, key, wrapper, above, nested]
     )
     const setValue = useMemo(() => createSetValue(set, mergedByName), [set, mergedByName])
-    // A server render that sends its style elements in the page declares the root for that page: the
-    // element is in the page's markup, and the page's CSS holds the root only when its markup has it.
-    const hasRootElement = hasServerStyleElements && cache === undefined && registry === undefined
+    // A server render that names its root in the page declares it for that page: the style element, or
+    // under a cache provider the marker, is in the page's markup, and the page's CSS holds the root only
+    // when its markup has it.
+    const hasRootElement = cache !== undefined || (hasServerStyleElements && registry === undefined)
     const declareRoot = (isRendered = false): string =>
       set === undefined
         ? engine.declareRoot(merged, colorScheme, { isRendered })
@@ -352,8 +353,15 @@ export function createThemeProvider<T extends object>({
         content
       )
     const rendered = wrapped ?? content
-    // Under a cache provider the app sends the rules of its cache itself.
-    if (cache !== undefined || !hasServerStyleElements) return rendered
+    // Under a cache provider the app sends the rules of its cache itself: the outermost provider names
+    // its root in a marker, which React moves to the head, and the browser renders an empty place for it,
+    // so that both render the same tree.
+    if (cache !== undefined) {
+      if (!isOutermost) return rendered
+      const marker = rootId === undefined ? null : createRootMarkerElement(cache, rootId)
+      return createElement(Fragment, null, marker, rendered)
+    }
+    if (!hasServerStyleElements) return rendered
     const server = getServerStyle()
     if (server === undefined) return createElement(Fragment, null, null, rendered)
     // The rules that this provider stands for: its wrapper's classes, its root theme, or for `isRoot` the

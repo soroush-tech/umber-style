@@ -7,15 +7,22 @@ export interface HtmlTokens {
   /** The tokens of every `data-href` attribute: the keys of the `<style href precedence>` elements the document already carries. */
   carried: Set<string>
   /**
-   * The ids of the sets of global rules that the markers of `Global` name: the `content` of a
-   * `<meta name="<prefix>-global">` (React) and the text after the first word of a comment
-   * `<!--<prefix>-global ...-->` (Vue).
+   * The ids that the markers of a render name: the sets of global rules that the markers of `Global`
+   * name (the `content` of a `<meta name="<prefix>-global">` of React, the text after the first word of a
+   * comment `<!--<prefix>-global ...-->` of Vue), and the root theme that the marker of the outermost
+   * provider under a `CacheProvider` names (`<meta name="<prefix>-root">`).
    */
   rendered: Set<string>
 }
 
 /** The end of the name of a marker of global rules: `<prefix>-global`. */
 const MARKER_END = '-global'
+
+/**
+ * The end of the name of the marker of a root theme: `<prefix>-root`. The outermost provider of the React
+ * binding renders it under a `CacheProvider` (`createRootMarkerElement`), as `<meta name="<prefix>-root" content="<id>">`.
+ */
+const ROOT_MARKER_END = '-root'
 
 /** What a marker of global rules says: its name, `<prefix>-global`, and the ids of the sets, separated by spaces. */
 export interface GlobalMarker {
@@ -126,9 +133,11 @@ function readValue(html: string, index: number): { value: string; end: number } 
   return { value: html.slice(index, end), end }
 }
 
-/** Adds the ids that a marker names to `found`: the tokens of `content` when `name` is that of a marker. */
+/** Adds the ids that a marker names to `found`: the tokens of `content` when `name` is that of a marker of global rules or of a root theme. */
 function addMarked(found: HtmlTokens, name: string, content: string): void {
-  if (name.endsWith(MARKER_END)) addTokens(found.rendered, content)
+  if (name.endsWith(MARKER_END) || name.endsWith(ROOT_MARKER_END)) {
+    addTokens(found.rendered, content)
+  }
 }
 
 /** The `name` and the `content` attributes of a tag, kept for the marker of global rules that a `<meta>` is. */

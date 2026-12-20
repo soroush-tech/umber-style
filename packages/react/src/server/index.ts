@@ -4,6 +4,7 @@ export {
   collectStyleTexts,
   createGlobalElements,
   createGlobalMarkerElements,
+  createRootMarkerElement,
   createStampElement,
   createStyleElements,
   readGlobalSets,

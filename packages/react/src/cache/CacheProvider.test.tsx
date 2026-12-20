@@ -223,7 +223,7 @@ describe('the default cache of an app', () => {
 })
 
 describe('a server render under a CacheProvider', () => {
-  it('sends no style element: the app sends the rules of its cache, and a Global names its sets in a marker of that cache', () => {
+  it('sends no style element: the app sends the rules of its cache, and the root and a Global name theirs in markers of that cache', () => {
     const { styled, ThemeProvider, Global } = setup()
     const sub = createSheetCache('sub')
     const Box = styled('p')(({ theme: view }) => ({ color: view.palette.primary }))
@@ -238,7 +238,9 @@ describe('a server render under a CacheProvider', () => {
     const { id } = sub.cache.compileGlobal({ body: { margin: 0 } })
     expect(inside).not.toContain('<style')
     expect(inside).toMatch(
-      new RegExp(`^<meta name="sub-global" content="${id}"/><p class="sub-\\w+">`)
+      new RegExp(
+        `^<meta name="sub-root" content="sub-root-\\w+"/><meta name="sub-global" content="${id}"/><p class="sub-\\w+">`
+      )
     )
     expect(sub.css()).toContain('{body{margin:0;}}')
     const outside = renderOnServer(
@@ -270,7 +272,8 @@ describe('a server render under a CacheProvider', () => {
     const error = vi.spyOn(console, 'error')
     render(tree(browser.cache), { container, hydrate: true })
     expect(error).not.toHaveBeenCalled()
-    expect(container.innerHTML).toBe(html)
+    // The marker of the root is serialised as the browser does it; React keeps it and renders none.
+    expect(container.innerHTML).toBe(html.replace('"/>', '">'))
     // The root rule is written anew in the browser, as it is outside a cache provider; nothing else is.
     expect(browser.sheet.rules).toEqual([
       '@layer sub-theme{:where(:root){--sub-palette-primary:#0000ff;}}',

@@ -141,9 +141,11 @@ export interface PageExtractOptions {
   /** Keys of the `<style href precedence>` elements that the document carries already (classes, theme classes, animation names, ids of global rules): their rules are left out. */
   carried?: ReadonlySet<string>
   /**
-   * The ids of the sets of global rules that the page rendered without a style element (the markers of
-   * `Global`). A set that a component inserted (`isRendered`) is part of a page only when the page
-   * carries it or names it here; a set inserted for the app is part of every page.
+   * The ids that the page names in markers, with no style element: the sets of global rules (the markers
+   * of `Global`) and the root theme (the marker of the outermost provider under a cache provider). A set
+   * that a component inserted (`isRendered`) is part of a page only when the page carries it or names it
+   * here; a set inserted for the app is part of every page. A root theme named here is the page's, found
+   * by id, whichever root the cache holds now.
    */
   rendered?: ReadonlySet<string>
   /**

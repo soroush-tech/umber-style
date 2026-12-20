@@ -239,6 +239,18 @@ export function createGlobalMarkerElements(
 }
 
 /**
+ * The marker of the root theme that the outermost provider of a server render declares under a cache
+ * provider (which sends no style element): a `<meta name="<prefix>-root" content="<id>">`, which React
+ * moves to the head and `extractPageStyles` reads, so that the CSS of this page holds the root and the CSS
+ * of another page, on the same cache, does not. Like the marker of `Global`, it is rendered where there
+ * is no document only; a hydration skips it.
+ */
+export function createRootMarkerElement(cache: Cache, id: string): ReactElement {
+  const name = `${cache.prefix}-root`
+  return createElement('meta', { key: name, name, content: id })
+}
+
+/**
  * The element that carries the options of the cache, for the browser to compare with its own: a `<meta>`
  * named `<prefix>-options`, which React moves to the head. It is not a style element, because a server
  * render merges the style elements of one precedence into one and keeps the attributes of none of them.

@@ -16,7 +16,7 @@ and depends on render order. `extractPageStyles` reads the class names out of th
 only those rules, so the result depends on the page alone. The element carries the stamp of the cache's
 options (`data-options`) for the browser to compare (see `../cache/fingerprint.ts`). It is used by `index.ts` (the
 public export; `createNonceAttribute` is exported by `../internal.ts`), `packages/server/src/createInstance.ts`, `packages/react/src/server/styleElements.ts` and
-`packages/vue/src/Global.ts`.
+`packages/vue/src/Global.ts`. The page holds the root theme that its markup names in a marker, `<meta name="<prefix>-root">`, which the outermost React provider renders under a `CacheProvider` (read like the marker of a `Global`, by `scanHtml`; `../cache/extractPage.md`).
 
 ## The logic
 
