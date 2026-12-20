@@ -4,8 +4,10 @@
 
 `createCallFix(context, api, node, helper, value)` makes the fix that replaces `node` with `helper(value)`
 (`px(4)`, `rem(1.5)`, `ms(150)`) and makes the call work: it adds the import of the helper, or finds it
-already there. It gives `null` where a fix would be wrong. Both `prefer-unit-helpers` (as a fix) and
-`no-bare-theme-length` (as a suggestion) use it.
+already there. It gives `null` where a fix would be wrong. `prefer-unit-helpers` (as a fix),
+`no-bare-theme-length` and `no-token-arithmetic` (as suggestions) use it. The helper is a unit helper
+(`px`, `rem`, `ms`) or one of the arithmetic of the engine (`add`, `subtract`, `multiply`, `divide`,
+`negate`); every binding exports all of them.
 
 ## Why it exists
 

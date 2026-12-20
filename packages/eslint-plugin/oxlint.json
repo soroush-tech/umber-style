@@ -11,6 +11,7 @@
     "umber-style/no-deprecated-options": "error",
     "umber-style/no-styled-in-render": "error",
     "umber-style/no-live-value-on-plain-element": "error",
-    "umber-style/no-layout-animation": "error"
+    "umber-style/no-layout-animation": "error",
+    "umber-style/no-token-arithmetic": "error"
   }
 }

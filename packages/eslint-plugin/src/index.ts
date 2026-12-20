@@ -2,9 +2,11 @@ import type { ESLint, Linter, Rule } from 'eslint'
 import { version } from '../package.json'
 import { noBareThemeLength } from './rules/noBareThemeLength'
 import { noDeprecatedOptions } from './rules/noDeprecatedOptions'
+import { noInlineStyle } from './rules/noInlineStyle'
 import { noLayoutAnimation } from './rules/noLayoutAnimation'
 import { noLiveValueOnPlainElement } from './rules/noLiveValueOnPlainElement'
 import { noStyledInRender } from './rules/noStyledInRender'
+import { noTokenArithmetic } from './rules/noTokenArithmetic'
 import { preferStyleValue } from './rules/preferStyleValue'
 import { preferUnitHelpers } from './rules/preferUnitHelpers'
 
@@ -12,9 +14,11 @@ import { preferUnitHelpers } from './rules/preferUnitHelpers'
 const rules: Record<string, Rule.RuleModule> = {
   'no-bare-theme-length': noBareThemeLength,
   'no-deprecated-options': noDeprecatedOptions,
+  'no-inline-style': noInlineStyle,
   'no-layout-animation': noLayoutAnimation,
   'no-live-value-on-plain-element': noLiveValueOnPlainElement,
   'no-styled-in-render': noStyledInRender,
+  'no-token-arithmetic': noTokenArithmetic,
   'prefer-style-value': preferStyleValue,
   'prefer-unit-helpers': preferUnitHelpers,
 }
@@ -30,10 +34,11 @@ const RECOMMENDED = [
   'no-styled-in-render',
   'no-live-value-on-plain-element',
   'no-layout-animation',
+  'no-token-arithmetic',
 ]
 
 /** The rules `strict` adds to `recommended`: the ones that cost more attention. */
-const STRICT = ['prefer-style-value']
+const STRICT = ['prefer-style-value', 'no-inline-style']
 
 /**
  * The plugin, in the shape both tools load: ESLint as a flat-config plugin and oxlint through

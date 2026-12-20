@@ -12,7 +12,7 @@ the package name. It has no dependency and no type information: a rule reads the
 - `rules` is the table of the rules, by name. Each rule is one file, made
   with `createRule`, and added here (and to a config, if it has one).
 - `configs` has `recommended` and `strict`, flat configs that register the plugin under `umber-style` and turn
-  on rules as `umber-style/<rule>`. `strict` holds every rule of `recommended`, then its own (`prefer-style-value`).
+  on rules as `umber-style/<rule>`. `strict` holds every rule of `recommended`, then its own (`prefer-style-value`, `no-inline-style`).
 
 It also re-exports `createRule` and `isUmberSource`, the helpers the rules are written with, so a
 third-party rule can follow the same conventions.

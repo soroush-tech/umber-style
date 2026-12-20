@@ -4,7 +4,10 @@
 
 `umberCallName(context, node)` says which UmberStyle function a call or a tagged template calls, by the name
 the package exports it as, and `isStyledResult(context, node)` says whether an expression makes a styled
-component. Both read the syntax tree and the imports of one file (`findImport`), no types.
+component. `callImport(context, node)` gives the import such a call comes from (the one `styled` or
+`StyleSheet` of `styled('div')(...)` and `StyleSheet.create(...)`, or the namespace of `U.styled.div(...)`),
+for a rule whose suggestion adds to that import; it walks the callee chain and is for a call the other two
+have already named. They read the syntax tree and the imports of one file (`findImport`), no types.
 
 | Written                                                                              | `umberCallName`     |
 | ------------------------------------------------------------------------------------ | ------------------- |

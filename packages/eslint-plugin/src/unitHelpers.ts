@@ -8,8 +8,14 @@ import { isUmberSource } from './isUmberSource'
 /** The unit helpers of the engine: `px(4)`, `rem(1.5)`, `ms(150)`. */
 export type UnitHelper = 'px' | 'rem' | 'ms'
 
+/** The helpers of the arithmetic of the engine: `multiply(theme.space[1], 2)`. */
+export type CalcHelper = 'add' | 'subtract' | 'multiply' | 'divide' | 'negate'
+
+/** A helper a fix can write a call of, and import. */
+export type CallHelper = UnitHelper | CalcHelper
+
 /** What a helper is called where a file reads it, from an import it already has. */
-function findLocalName(context: Rule.RuleContext, helper: UnitHelper): string | null {
+function findLocalName(context: Rule.RuleContext, helper: CallHelper): string | null {
   for (const statement of context.sourceCode.ast.body) {
     if (
       statement.type !== 'ImportDeclaration' ||
@@ -36,7 +42,7 @@ export function createCallFix(
   context: Rule.RuleContext,
   api: ImportedName,
   node: Node,
-  helper: UnitHelper,
+  helper: CallHelper,
   value: string
 ): Rule.ReportFixer | null {
   const existing = findLocalName(context, helper)

@@ -58,13 +58,15 @@ From the passing test [`eslint-plugin.test.ts`](https://github.com/soroush-tech/
 
 ## Rules
 
-The rules of the theme and of cost at run time. All are in `recommended` (and so in `strict`) except `prefer-style-value`, which is in `strict` only:
+The rules of the theme and of cost at run time. All are in `recommended` (and so in `strict`) except `prefer-style-value` and `no-inline-style`, which are in `strict` only:
 
-| Rule                                | What it reports                                                                                                                                                                |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `umber-style/prefer-unit-helpers`   | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import             |
-| `umber-style/no-bare-theme-length`  | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()` |
-| `umber-style/no-deprecated-options` | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                      |
+| Rule                                | What it reports                                                                                                                                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `umber-style/prefer-unit-helpers`   | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import                                                                 |
+| `umber-style/no-bare-theme-length`  | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()`                                                     |
+| `umber-style/no-deprecated-options` | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                                                                          |
+| `umber-style/no-token-arithmetic`   | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`): a token is a CSS variable on the web, so it is `NaN`; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()` |
+| `umber-style/no-inline-style`       | A `style` attribute on a plain element of JSX (`<div style={...}>`), in `strict` only; a styled component's `style` prop is not reported                                                                                           |
 
 ## API at a glance
 
@@ -78,7 +80,7 @@ The rules of the theme and of cost at run time. All are in `recommended` (and so
 ## Limits
 
 - Needs the tool it runs in: `eslint` 10 or `oxlint` 1.97 and later, both optional peer dependencies. oxlint's JS plugins are in alpha and not subject to semver.
-- The oxlint preset has the rules of `recommended`; for `strict`, add `umber-style/prefer-style-value` to `rules` of your own config.
+- The oxlint preset has the rules of `recommended`; for `strict`, add `umber-style/prefer-style-value` and `umber-style/no-inline-style` to `rules` of your own config.
 - The rules read one file's syntax and no types: a theme is found where it is written in the call, or in a `const` of the same file passed to it, and not through a function, an import from another file or a `let`.
 
 ## Documentation

@@ -59,6 +59,9 @@ const fixtures = {
     "import { apply, useStyleValue } from 'umber-style/react'\nexport function Slider() {\n  const [width] = useStyleValue(10)\n  return <div {...apply({ width })} />\n}\n",
   'no-layout-animation.ts':
     "import { keyframes, css } from 'umber-style/react'\nexport const slide = keyframes({ from: { left: 0 }, to: { left: 10 } } as const)\nexport const grow = css({ transition: 'width 1s, opacity 1s' })\n",
+  'no-token-arithmetic.ts':
+    "import { styled } from 'umber-style/react'\nexport const Box = styled('div')(({ theme }) => ({ padding: theme.space[1] * 2, margin: -theme.space[2] }))\n",
+  'no-inline-style.tsx': 'export function Bar() {\n  return <div style={{ width: 1 }} />\n}\n',
   'prefer-style-value.tsx':
     "import { styled } from 'umber-style/react'\nconst Box = styled('div')({})\nexport function Bar({ width }: { width: number }) {\n  return <Box style={{ width }} />\n}\n",
   'left-alone.ts':
@@ -158,6 +161,10 @@ describe('oxlint', () => {
         'umber-style(no-layout-animation)',
         'umber-style(no-layout-animation)',
       ],
+      'no-token-arithmetic.ts': [
+        'umber-style(no-token-arithmetic)',
+        'umber-style(no-token-arithmetic)',
+      ],
     })
   })
 
@@ -165,6 +172,12 @@ describe('oxlint', () => {
     expect(
       report([], { 'umber-style/prefer-style-value': 'error' })['prefer-style-value.tsx']
     ).toEqual(['umber-style(prefer-style-value)'])
+  })
+
+  it('reports no-inline-style once it is turned on, as strict does, and not before', () => {
+    expect(report([], { 'umber-style/no-inline-style': 'error' })['no-inline-style.tsx']).toEqual([
+      'umber-style(no-inline-style)',
+    ])
   })
 
   it('fixes prefer-unit-helpers, the import too (a pass of oxlint skips a fix that overlaps another, so two passes)', () => {

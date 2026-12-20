@@ -2,6 +2,7 @@ import type { Rule } from 'eslint'
 import { unwrap } from './ast'
 import type { Node } from './ast'
 import { findImport } from './findImport'
+import type { ImportedName } from './findImport'
 
 /** What the callee of a call is, or the tag of a template, as far as the helpers read it. */
 interface Callee {
@@ -51,4 +52,22 @@ export function isStyledResult(context: Rule.RuleContext, node: Node): boolean {
     current = unwrap(target(current))
   }
   return false
+}
+
+/** The next thing to read toward the import of a chain: the object of a member, the callee or tag of a call. */
+function step(node: Node): Node {
+  const { type, object } = node as unknown as Callee
+  return type === 'MemberExpression' ? (object as Node) : target(node)
+}
+
+/**
+ * The import an UmberStyle call comes from: `styled` of `styled('div')(...)`, `StyleSheet` of
+ * `StyleSheet.create(...)`, `U` of `U.styled.div(...)`. Only for a call `umberCallName` or
+ * `isStyledResult` has named: it walks the callee chain to the import, which is there.
+ */
+export function callImport(context: Rule.RuleContext, node: Node): ImportedName {
+  for (let current = target(node); ; current = step(current)) {
+    const found = findImport(context, current)
+    if (found) return found
+  }
 }
