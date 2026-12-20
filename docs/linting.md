@@ -1,6 +1,6 @@
 # Linting
 
-After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the nine rules reports, why, and what to write instead.
+After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the ten rules reports, why, and what to write instead.
 
 The engine warns in development about a few mistakes (a number with no unit in a theme, the deprecated `lengthKeys` and `timeKeys`), and the pages of these docs call a few patterns costly (a `styled` component made in a render, a live value read where the engine cannot see the element, a layout property in an animation). Those warnings are text in a console, and those pages are read once. `@umber-style/eslint-plugin` says the same where the code is written: in the editor, and in CI before a build that runs no development check.
 
@@ -16,7 +16,7 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 
 ## The two configs
 
-`recommended` has the seven rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
+`recommended` has the eight rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
 
 <!-- readme:linting-rules start -->
 
@@ -25,6 +25,7 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 | [`prefer-unit-helpers`](#prefer-unit-helpers)                       | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import                                      | `recommended` |
 | [`no-bare-theme-length`](#no-bare-theme-length)                     | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()`                          | `recommended` |
 | [`no-deprecated-options`](#no-deprecated-options)                   | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                                               | `recommended` |
+| [`no-deprecated-imports`](#no-deprecated-imports)                   | An import of a deprecated entry (`@umber-style/react/next`); the fix writes the import of its replacement                                                                                               | `recommended` |
 | [`no-token-arithmetic`](#no-token-arithmetic)                       | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`), which is `NaN` on the web; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()` | `recommended` |
 | [`no-styled-in-render`](#no-styled-in-render)                       | `styled`, `css`, `keyframes` or `StyleSheet.create` called inside a component or a hook (`useMemo` is allowed)                                                                                          | `recommended` |
 | [`no-live-value-on-plain-element`](#no-live-value-on-plain-element) | A `useStyleValue` value read in `apply()` or in the `css()` class of a plain element                                                                                                                    | `recommended` |
@@ -197,6 +198,26 @@ With the suggestion applied:
 import { styled, multiply } from 'umber-style/react'
 
 export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space[1], 2) }))
+```
+
+### `no-deprecated-imports`
+
+In `recommended`.
+
+**Catches** a module source that is a deprecated entry: `@umber-style/react/next`, in an `import` (also `import type`), an `export { } from`, an `export * from` and a dynamic `import('...')` with a string literal. The message names the entry, the release that removes it (1.0) and the replacement, `@umber-style/next`. `umber-style/react/next`, the subpath of the umbrella, is not deprecated and is left alone.
+
+**Why.** The entry keeps working until 1.0, and warns once in development. The rule says it in the editor and in CI, so the move is made before the entry goes.
+
+**Fix.** The source is replaced by the replacement, in the same quotes.
+
+```js
+import { StyleRegistry } from '@umber-style/react/next'
+```
+
+From the replacement:
+
+```js
+import { StyleRegistry } from '@umber-style/next'
 ```
 
 ### `no-inline-style`

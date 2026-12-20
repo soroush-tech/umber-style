@@ -1,6 +1,7 @@
 import type { ESLint, Linter, Rule } from 'eslint'
 import { version } from '../package.json'
 import { noBareThemeLength } from './rules/noBareThemeLength'
+import { noDeprecatedImports } from './rules/noDeprecatedImports'
 import { noDeprecatedOptions } from './rules/noDeprecatedOptions'
 import { noInlineStyle } from './rules/noInlineStyle'
 import { noLayoutAnimation } from './rules/noLayoutAnimation'
@@ -13,6 +14,7 @@ import { preferUnitHelpers } from './rules/preferUnitHelpers'
 /** The rules of the plugin, by name. */
 const rules: Record<string, Rule.RuleModule> = {
   'no-bare-theme-length': noBareThemeLength,
+  'no-deprecated-imports': noDeprecatedImports,
   'no-deprecated-options': noDeprecatedOptions,
   'no-inline-style': noInlineStyle,
   'no-layout-animation': noLayoutAnimation,
@@ -31,6 +33,7 @@ const RECOMMENDED = [
   'prefer-unit-helpers',
   'no-bare-theme-length',
   'no-deprecated-options',
+  'no-deprecated-imports',
   'no-styled-in-render',
   'no-live-value-on-plain-element',
   'no-layout-animation',

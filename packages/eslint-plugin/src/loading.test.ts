@@ -53,6 +53,8 @@ const fixtures = {
     "import { createStyle } from 'umber-style/react'\nexport const style = createStyle({ space: [0, 4], motion: { duration: { fast: 150 } } } satisfies object)\n",
   'no-deprecated-options.ts':
     "import { createStyle, configure } from 'umber-style/react'\nconfigure({ timeKeys: [] })\nexport const style = createStyle({}, { lengthKeys: ['space'] })\n",
+  'no-deprecated-imports.ts':
+    "import { UmberCache } from '@umber-style/react/next'\nimport type { Options } from '@umber-style/react/next'\nexport { UmberCache, type Options }\nexport const next = import('@umber-style/react/next')\n",
   'no-styled-in-render.tsx':
     "import { styled, css } from 'umber-style/react'\nexport function Card() {\n  const Box = styled('div')({ padding: 4 })\n  return <Box className={css({ margin: 1 }) as string} />\n}\n",
   'no-live-value-on-plain-element.tsx':
@@ -150,6 +152,11 @@ describe('oxlint', () => {
       'no-deprecated-options.ts': [
         'umber-style(no-deprecated-options)',
         'umber-style(no-deprecated-options)',
+      ],
+      'no-deprecated-imports.ts': [
+        'umber-style(no-deprecated-imports)',
+        'umber-style(no-deprecated-imports)',
+        'umber-style(no-deprecated-imports)',
       ],
       'no-styled-in-render.tsx': [
         'umber-style(no-styled-in-render)',

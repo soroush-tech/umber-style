@@ -58,6 +58,13 @@ describe('the configs', () => {
     expect(strict.rules).toHaveProperty('umber-style/no-inline-style', 'error')
   })
 
+  it('has no-deprecated-imports in recommended', () => {
+    expect(plugin.configs.recommended.rules).toHaveProperty(
+      'umber-style/no-deprecated-imports',
+      'error'
+    )
+  })
+
   it('has every rule of recommended in strict', () => {
     const { recommended, strict } = plugin.configs
     expect(strict.rules).toMatchObject(recommended.rules ?? {})

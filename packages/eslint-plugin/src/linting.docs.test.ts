@@ -62,6 +62,12 @@ export const style = createStyle({ space: [px(0), px(4)] }, { lengthKeys: ['spac
 export const style = createStyle({ space: [px(0), px(4)] })`,
   },
   // endregion: no-deprecated-options
+  // region: no-deprecated-imports
+  'no-deprecated-imports': {
+    invalid: `import { StyleRegistry } from '@umber-style/react/next'`,
+    valid: `import { StyleRegistry } from '@umber-style/next'`,
+  },
+  // endregion: no-deprecated-imports
   // region: no-token-arithmetic
   'no-token-arithmetic': {
     invalid: `import { styled } from 'umber-style/react'
@@ -218,6 +224,11 @@ describe('the examples of each rule', () => {
 
   it('prefer-unit-helpers: the fix of the first is the second', () => {
     const example = examples['prefer-unit-helpers']!
+    expect(run(example.invalid, plugin.configs.recommended).fixed).toBe(example.valid)
+  })
+
+  it('no-deprecated-imports: the fix of the first is the second', () => {
+    const example = examples['no-deprecated-imports']!
     expect(run(example.invalid, plugin.configs.recommended).fixed).toBe(example.valid)
   })
 
