@@ -1,0 +1,325 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { Linter } from 'eslint'
+import plugin from './index'
+
+// The examples of docs/linting.md. Each one is run by the rules here, and the page is checked
+// against this file: every fenced example of the page must be one of these, character for
+// character, so a snippet of the page that no rule has seen fails the run.
+
+const page = readFileSync(
+  fileURLToPath(new URL('../../../docs/linting.md', import.meta.url)),
+  'utf8'
+)
+const readmeExamples = readFileSync(
+  fileURLToPath(
+    new URL('../../umber-style/readme-examples/eslint-plugin.test.ts', import.meta.url)
+  ),
+  'utf8'
+)
+
+interface Example {
+  /** The code that the rule reports. */
+  invalid: string
+  /** The code that it does not. */
+  valid: string
+}
+
+const examples: Record<string, Example> = {
+  // region: prefer-unit-helpers
+  'prefer-unit-helpers': {
+    invalid: `import { createStyle } from 'umber-style/react'
+
+const theme = { space: ['4px', '8px'], motion: { duration: { fast: '150ms' } } }
+export const style = createStyle(theme)`,
+    valid: `import { createStyle, px, ms } from 'umber-style/react'
+
+const theme = { space: [px(4), px(8)], motion: { duration: { fast: ms(150) } } }
+export const style = createStyle(theme)`,
+  },
+  // endregion: prefer-unit-helpers
+  // region: no-bare-theme-length
+  'no-bare-theme-length': {
+    invalid: `import { createStyle } from 'umber-style/react'
+
+export const style = createStyle({ space: [0, 4, 8], motion: { duration: { fast: 150 } } })`,
+    valid: `import { createStyle, px, ms } from 'umber-style/react'
+
+export const style = createStyle({
+  space: [0, px(4), px(8)],
+  motion: { duration: { fast: ms(150) } },
+})`,
+  },
+  // endregion: no-bare-theme-length
+  // region: no-deprecated-options
+  'no-deprecated-options': {
+    invalid: `import { createStyle, px } from 'umber-style/react'
+
+export const style = createStyle({ space: [px(0), px(4)] }, { lengthKeys: ['space'] })`,
+    valid: `import { createStyle, px } from 'umber-style/react'
+
+export const style = createStyle({ space: [px(0), px(4)] })`,
+  },
+  // endregion: no-deprecated-options
+  // region: no-token-arithmetic
+  'no-token-arithmetic': {
+    invalid: `import { styled } from 'umber-style/react'
+
+export const Box = styled('div')(({ theme }) => ({ padding: theme.space[1] * 2 }))`,
+    valid: `import { styled, multiply } from 'umber-style/react'
+
+export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space[1], 2) }))`,
+  },
+  // endregion: no-token-arithmetic
+  // region: no-styled-in-render
+  'no-styled-in-render': {
+    invalid: `import { styled } from 'umber-style/react'
+
+export function Card({ children }) {
+  const Box = styled('div')({ padding: 8 })
+  return <Box>{children}</Box>
+}`,
+    valid: `import { styled } from 'umber-style/react'
+
+const Box = styled('div')({ padding: 8 })
+
+export function Card({ children }) {
+  return <Box>{children}</Box>
+}`,
+  },
+  // endregion: no-styled-in-render
+  // region: prefer-style-value
+  'prefer-style-value': {
+    invalid: `import { styled } from 'umber-style/react'
+
+const Bar = styled('div')({ height: 4 })
+
+export function Progress({ percent }) {
+  return <Bar style={{ width: \`\${percent}%\` }} />
+}`,
+    valid: `import { styled, useStyleValue } from 'umber-style/react'
+
+const Bar = styled('div')({ height: 4 })
+
+export function Progress() {
+  const [width, setWidth] = useStyleValue('0%')
+  return <Bar style={{ width }} onClick={() => setWidth('50%')} />
+}`,
+  },
+  // endregion: prefer-style-value
+  // region: no-live-value-on-plain-element
+  'no-live-value-on-plain-element': {
+    invalid: `import { apply, useStyleValue } from 'umber-style/react'
+
+export function Thumb() {
+  const [left] = useStyleValue('10%')
+  return <div {...apply({ left })} />
+}`,
+    valid: `import { styled, useStyleValue } from 'umber-style/react'
+
+const Box = styled('div')({ position: 'absolute' })
+
+export function Thumb() {
+  const [left] = useStyleValue('10%')
+  return <Box style={{ left }} />
+}`,
+  },
+  // endregion: no-live-value-on-plain-element
+  // region: no-layout-animation
+  'no-layout-animation': {
+    invalid: `import { keyframes } from 'umber-style/react'
+
+export const slide = keyframes({ from: { left: 0 }, to: { left: 200 } })`,
+    valid: `import { keyframes } from 'umber-style/react'
+
+export const slide = keyframes({
+  from: { transform: 'translateX(0)' },
+  to: { transform: 'translateX(200px)' },
+})`,
+  },
+  // endregion: no-layout-animation
+  // region: no-inline-style
+  'no-inline-style': {
+    invalid: `export function Card() {
+  return <div style={{ width: 240 }}>Card</div>
+}`,
+    valid: `import { styled } from 'umber-style/react'
+
+const Box = styled('div')({ width: 240 })
+
+export function Card() {
+  return <Box>Card</Box>
+}`,
+  },
+  // endregion: no-inline-style
+}
+
+/** Where each rule is on: `strict` adds two to `recommended`. */
+const STRICT_ONLY = ['prefer-style-value', 'no-inline-style']
+
+const eslintStrict = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [umberStyle.configs.strict]`
+
+// region: eslint-off
+const eslintOff = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { rules: { 'umber-style/no-layout-animation': 'off' } },
+]`
+// endregion: eslint-off
+
+const oxlintPreset = `{
+  "extends": ["./node_modules/@umber-style/eslint-plugin/dist/oxlint.json"]
+}`
+
+// region: oxlint-strict
+const oxlintStrict = `{
+  "extends": ["./node_modules/@umber-style/eslint-plugin/dist/oxlint.json"],
+  "rules": {
+    "umber-style/prefer-style-value": "error",
+    "umber-style/no-inline-style": "error"
+  }
+}`
+// endregion: oxlint-strict
+
+const linter = new Linter()
+const languageOptions = {
+  ecmaVersion: 'latest',
+  sourceType: 'module',
+  parserOptions: { ecmaFeatures: { jsx: true } },
+} as const
+
+/** The messages of a file linted with the plugin's config, and the file after the fixes. */
+const run = (code: string, config: Linter.Config) => {
+  const flat = [{ languageOptions }, config]
+  return {
+    messages: linter.verify(code, flat, { filename: 'example.js' }),
+    fixed: linter.verifyAndFix(code, flat, { filename: 'example.js' }).output,
+  }
+}
+
+describe('the examples of each rule', () => {
+  for (const [name, { invalid, valid }] of Object.entries(examples)) {
+    it(`${name}: reports the first and leaves the second alone, with the config that has it`, () => {
+      const config = plugin.configs[STRICT_ONLY.includes(name) ? 'strict' : 'recommended']
+      const reported = run(invalid, config).messages
+      expect(reported.length).toBeGreaterThan(0)
+      expect(new Set(reported.map((message) => message.ruleId))).toEqual(
+        new Set([`umber-style/${name}`])
+      )
+      expect(run(valid, config).messages).toEqual([])
+    })
+  }
+
+  it('prefer-unit-helpers: the fix of the first is the second', () => {
+    const example = examples['prefer-unit-helpers']!
+    expect(run(example.invalid, plugin.configs.recommended).fixed).toBe(example.valid)
+  })
+
+  it('no-token-arithmetic: the suggestion of the first is the second', () => {
+    const example = examples['no-token-arithmetic']!
+    const [message] = run(example.invalid, plugin.configs.recommended).messages
+    const fix = message!.suggestions![0]!.fix
+    // the suggestion adds the import and writes the call: both edits are one fix on the range
+    expect(
+      example.invalid.slice(0, fix.range[0]) + fix.text + example.invalid.slice(fix.range[1])
+    ).toBe(example.valid)
+  })
+
+  it('no-bare-theme-length: each number has a suggestion that writes the helper', () => {
+    const example = examples['no-bare-theme-length']!
+    const messages = run(example.invalid, plugin.configs.recommended).messages
+    expect(messages.map((message) => message.suggestions?.length)).toEqual([1, 1, 1])
+  })
+
+  it('only strict has prefer-style-value and no-inline-style, and recommended leaves them alone', () => {
+    for (const name of STRICT_ONLY) {
+      const { invalid } = examples[name]!
+      expect(run(invalid, plugin.configs.recommended).messages).toEqual([])
+    }
+  })
+})
+
+describe('the set-up examples', () => {
+  it('turns every rule of the page on in strict, and the same but two in recommended', () => {
+    expect(Object.keys(examples).sort()).toEqual(Object.keys(plugin.rules).sort())
+    const recommended = Object.keys(plugin.configs.recommended.rules!)
+    const strict = Object.keys(plugin.configs.strict.rules!)
+    expect(strict.sort()).toEqual(
+      Object.keys(examples)
+        .map((name) => `umber-style/${name}`)
+        .sort()
+    )
+    expect(strict.filter((rule) => !recommended.includes(rule)).sort()).toEqual(
+      STRICT_ONLY.map((name) => `umber-style/${name}`).sort()
+    )
+  })
+
+  it('has the recommended config of the readme example, and the strict config by the same name', () => {
+    expect(readmeExamples).toContain('export default [umberStyle.configs.recommended]')
+    expect(eslintStrict).toContain('export default [umberStyle.configs.strict]')
+    expect(plugin.configs.strict.plugins).toEqual({ 'umber-style': plugin })
+  })
+
+  it('turns a rule off by its name under umber-style', () => {
+    const slide = examples['no-layout-animation']!.invalid
+    const off = { rules: { 'umber-style/no-layout-animation': 'off' } } as const
+    expect(eslintOff).toContain("'umber-style/no-layout-animation': 'off'")
+    const flat = [{ languageOptions }, plugin.configs.recommended, off]
+    expect(linter.verify(slide, flat, { filename: 'example.js' })).toEqual([])
+  })
+
+  it('has an oxlint preset by path, and the two rules of strict added by hand', () => {
+    const preset = JSON.parse(oxlintPreset) as { extends: string[] }
+    const strict = JSON.parse(oxlintStrict) as { extends: string[]; rules: Record<string, string> }
+    expect(preset.extends).toEqual(strict.extends)
+    expect(readmeExamples).toContain(`'${preset.extends[0]}'`)
+    expect(strict.rules).toEqual(
+      Object.fromEntries(STRICT_ONLY.map((name) => [`umber-style/${name}`, 'error']))
+    )
+  })
+})
+
+describe('docs/linting.md', () => {
+  const fences = [...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)].map(([, language, body]) => ({
+    language: language!,
+    body: body!.trim(),
+  }))
+  const known = new Set([
+    ...Object.values(examples).flatMap(({ invalid, valid }) => [invalid, valid]),
+    eslintStrict,
+    eslintOff,
+    oxlintPreset,
+    oxlintStrict,
+    "// eslint.config.js\nimport umberStyle from '@umber-style/eslint-plugin'\n\nexport default [umberStyle.configs.recommended]",
+  ])
+
+  it('has no example but the ones this file runs', () => {
+    const code = fences.filter(({ language }) => language !== 'sh')
+    expect(code.length).toBeGreaterThan(0)
+    expect(code.filter(({ body }) => !known.has(body)).map(({ body }) => body)).toEqual([])
+  })
+
+  it('shows every example of this file', () => {
+    const shown = new Set(fences.map(({ body }) => body))
+    expect([...known].filter((body) => !shown.has(body))).toEqual([])
+  })
+
+  it('has a section for each rule, by its exact name, which is the link of the rule', () => {
+    for (const [name, rule] of Object.entries(plugin.rules)) {
+      expect(page).toMatch(new RegExp(`^### \`${name}\`$`, 'm'))
+      expect(rule.meta?.docs?.url).toMatch(/docs\/linting\.md#/)
+      expect(rule.meta?.docs?.url?.endsWith(`#${name}`)).toBe(true)
+    }
+  })
+
+  it('ends with Limits', () => {
+    const headings = [...page.matchAll(/^## .+$/gm)].map(([heading]) => heading)
+    expect(headings.at(-1)).toBe('## Limits')
+  })
+})
