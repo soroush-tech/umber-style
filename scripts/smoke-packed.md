@@ -11,7 +11,8 @@ server render of a styled component, the animated entry of React Native (over a 
 library: the entry and its subpath of the umbrella are one value, and it translates a shorthand), the
 Next.js registry package (`@umber-style/next`, over a stand-in of `next`: the package and the subpath of the
 umbrella, `umber-style/react/next`, are one component, over one copy of the core, and it takes the styles of a
-component of `@umber-style/react`), the export
+component of `@umber-style/react`), the lint plugin (`@umber-style/eslint-plugin`: ESLint loads it with both configs, and
+oxlint loads it through its preset by the package name, from the consumer folder), the export
 conditions, that every entry exports each type of the core that its declarations name (`public-types.mjs`, #108), and that TypeScript resolves the declarations. It prints `ok` or `FAIL` for each check, exits 1 if any failed, and
 removes the folder unless `--keep` is given.
 

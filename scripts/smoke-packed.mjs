@@ -86,6 +86,7 @@ const PACKAGES = [
   { dir: 'rtl', name: '@umber-style/rtl' },
   { dir: 'motion', name: '@umber-style/motion' },
   { dir: 'is-prop-valid', name: '@umber-style/is-prop-valid' },
+  { dir: 'eslint-plugin', name: '@umber-style/eslint-plugin' },
   { dir: 'react', name: '@umber-style/react' },
   { dir: 'next', name: '@umber-style/next' },
   { dir: 'styled', name: '@umber-style/styled' },
@@ -275,6 +276,7 @@ const ENTRIES = {
   ],
   '@umber-style/css/create-instance': ['default', 'createInstance'],
   '@umber-style/rtl': ['rtl', 'dir'],
+  '@umber-style/eslint-plugin': ['default', 'plugin', 'createRule', 'isUmberSource'],
   '@umber-style/motion': [
     'animation',
     'animations',
@@ -942,6 +944,8 @@ try {
           'react-native-reanimated': 'file:./reanimated-stub',
           'react-native-worklets': 'file:./worklets-stub',
           next: 'file:./next-stub',
+          eslint: readVersion('eslint-plugin', 'devDependencies', 'eslint'),
+          oxlint: readVersion('eslint-plugin', 'devDependencies', 'oxlint'),
           '@types/react': readVersion('react', 'devDependencies', '@types/react'),
           '@types/node': readVersion('react', 'devDependencies', '@types/node'),
           typescript: readVersion('react', 'devDependencies', 'typescript'),
@@ -1128,6 +1132,61 @@ if (!css.includes('color:teal')) throw new Error('the registry of @umber-style/n
     '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same'
   )
   if (!nextEntry.isOk) console.error(nextEntry.out)
+
+  // 3a2. The lint plugin, from outside the workspace, in both tools (#239): ESLint loads it as a flat-config
+  // plugin (with both configs, from import and from require), and oxlint loads it through the preset, which
+  // names it by its package name, as the preset of the tarball is laid out in node_modules (dist/oxlint.json: the extends of oxlint takes a path). With no rule yet,
+  // both report nothing; a rule that the plugin does not have is refused by oxlint under the name umber-style,
+  // which shows the plugin was loaded.
+  writeFileSync(
+    join(consumer, 'lint-plugin.mjs'),
+    `
+import { createRequire } from 'node:module'
+import { ESLint } from 'eslint'
+import plugin from '@umber-style/eslint-plugin'
+const require = createRequire(import.meta.url)
+const cjs = require('@umber-style/eslint-plugin')
+if (cjs.default !== cjs.plugin || Object.keys(cjs.plugin.configs).join() !== Object.keys(plugin.configs).join()) throw new Error('the CommonJS build is another plugin')
+for (const name of ['recommended', 'strict']) {
+  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [plugin.configs[name]] })
+  const [result] = await eslint.lintText("export const a = 1\\n", { filePath: 'sample.js' })
+  if (result.messages.length > 0) throw new Error(name + ' reports ' + JSON.stringify(result.messages))
+}
+if (plugin.meta.name !== '@umber-style/eslint-plugin') throw new Error('meta.name is ' + plugin.meta.name)
+if (require.resolve('@umber-style/eslint-plugin/oxlint.json') !== require('node:path').resolve('node_modules/@umber-style/eslint-plugin/dist/oxlint.json')) throw new Error('the preset is not in dist')
+`
+  )
+  const eslintRun = run('node', ['lint-plugin.mjs'], { cwd: consumer })
+  check(
+    eslintRun.isOk,
+    '@umber-style/eslint-plugin: ESLint loads the packed plugin with recommended and strict and reports nothing; the CommonJS build is the same plugin; the preset is in dist'
+  )
+  if (!eslintRun.isOk) console.error(eslintRun.out)
+  const lintFolder = join(consumer, 'oxlint-app')
+  mkdirSync(lintFolder)
+  writeFileSync(join(lintFolder, 'sample.js'), 'export const a = 1\n')
+  const oxlintBin = join(consumer, 'node_modules', 'oxlint', 'bin', 'oxlint')
+  const lintWith = (rules) => {
+    writeFileSync(
+      join(lintFolder, '.oxlintrc.json'),
+      JSON.stringify({
+        extends: ['../node_modules/@umber-style/eslint-plugin/dist/oxlint.json'],
+        rules,
+      })
+    )
+    return run('node', [oxlintBin, '--deny-warnings', 'sample.js'], { cwd: lintFolder })
+  }
+  const preset = lintWith({})
+  check(
+    preset.isOk && preset.out === '',
+    '@umber-style/eslint-plugin: oxlint loads the packed plugin through its preset and reports nothing'
+  )
+  if (!preset.isOk) console.error(preset.out)
+  const unknown = lintWith({ 'umber-style/no-such-rule': 'error' })
+  check(
+    !unknown.isOk && unknown.out.includes("Rule 'no-such-rule' not found in plugin 'umber-style'"),
+    '@umber-style/eslint-plugin: oxlint has the plugin under umber-style: a rule it does not have is refused by name'
+  )
 
   // 3b. The CommonJS build of a library that is `"type": "module"` and imports an entry of ours:
   // its bundler compiles the import as Node's interop does, `__toESM(require(id), 1)`, where the
@@ -1666,12 +1725,20 @@ import { StyleRegistry } from '@umber-style/next'
 import type { StyleRegistryProps, UmberCache } from '@umber-style/next'
 import { StyleRegistry as UmbrellaRegistry } from 'umber-style/react/next'
 import type { StyleRegistryProps as UmbrellaProps } from 'umber-style/react/next'
+import lintPlugin, { createRule, isUmberSource, plugin } from '@umber-style/eslint-plugin'
+import type { RuleDefinition } from '@umber-style/eslint-plugin'
 
 const cache: UmberCache = createCache({ key: 'smoke' })
 const props: StyleRegistryProps = { cache, children: 'x' }
 export const registry = createElement(StyleRegistry, props)
 const umbrellaProps: UmbrellaProps = props
 export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
+
+const definition: RuleDefinition = { name: 'smoke', meta: { type: 'problem' }, create: () => ({}) }
+export const rule = createRule(definition)
+export const isUmber: boolean = isUmberSource('umber-style/react')
+export const same: boolean = lintPlugin === plugin
+export const recommended = plugin.configs.recommended
 `
   )
   const options = {

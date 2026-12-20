@@ -571,6 +571,33 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(terser@5.51.4))
 
+  packages/eslint-plugin:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@umber-style/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      eslint:
+        specifier: ^10.15.0
+        version: 10.15.0
+      oxlint:
+        specifier: ^1.98.0
+        version: 1.98.0
+      tsdown:
+        specifier: ^0.23.11
+        version: 0.23.11(typescript@7.1.2)
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(terser@5.51.4))
+
   packages/is-prop-valid:
     devDependencies:
       '@types/node':
@@ -1058,6 +1085,9 @@ importers:
       '@umber-style/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@umber-style/eslint-plugin':
+        specifier: workspace:*
+        version: link:../eslint-plugin
       '@umber-style/motion':
         specifier: workspace:*
         version: link:../motion

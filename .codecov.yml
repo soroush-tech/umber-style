@@ -18,6 +18,7 @@ coverage:
           - core
           - css
           - eslint-config
+          - eslint-plugin
           - is-prop-valid
           - motion
           - next
@@ -50,6 +51,9 @@ flag_management:
     - name: eslint-config
       paths:
         - packages/eslint-config/
+    - name: eslint-plugin
+      paths:
+        - packages/eslint-plugin/
     - name: is-prop-valid
       paths:
         - packages/is-prop-valid/
@@ -107,6 +111,10 @@ component_management:
       name: eslint-config
       paths:
         - packages/eslint-config/**
+    - component_id: eslint-plugin
+      name: eslint-plugin
+      paths:
+        - packages/eslint-plugin/**
     - component_id: is-prop-valid
       name: is-prop-valid
       paths:

@@ -266,6 +266,7 @@
     "@umber-style/cache": "workspace:*",
     "@umber-style/css": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
+    "@umber-style/eslint-plugin": "workspace:*",
     "@umber-style/motion": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",

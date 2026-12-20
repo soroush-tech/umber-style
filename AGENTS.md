@@ -116,6 +116,7 @@ the fix turns out to move something that was being relied on.
   the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer), and the values and builders of animation (`motion`).
   `@umber-style/next` holds `StyleRegistry`, the one piece of the React binding that imports `next`: it depends on
   `@umber-style/react` (through its `./internal` entry, for sibling packages only) and takes `next` as a peer, so the binding has none.
+  `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
 - **Source layout:** the `src` of `core`, `react`, `react-native` and `vue` is folders by concern, each with an
@@ -159,7 +160,7 @@ the fix turns out to move something that was being relied on.
 - **Packages:** everything under `packages/` is a workspace package. `packages/packages.md` is the
   **standard** for packages - read it first, and follow it when creating or changing any package
   (structure, exports, publishing, registration chores). Every package but `eslint-config` is publishable
-  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `react-native`, `vue`, `styled`, `umber-style`) and built with
+  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`) and built with
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
@@ -202,6 +203,7 @@ the fix turns out to move something that was being relied on.
 | Bindings         | `packages/react`, `packages/react-native`, `packages/vue` | `styled`, `ThemeProvider`, theme hooks, sheets for one platform; thin over core                                                                                                                    |
 | Next.js registry | `packages/next`                                           | `StyleRegistry` of the App Router: the one package that imports `next`; over `@umber-style/react`                                                                                                  |
 | Umbrella         | `packages/umber-style`                                    | Re-exports core and the bindings as subpaths (`umber-style/react` is the web; `umber-style/react-hybrid` is one source for the web and React Native). Its tests prove one source runs on every one |
+| Lint plugin      | `packages/eslint-plugin`                                  | Lint rules for ESLint and oxlint (one plugin, with the configs `recommended` and `strict` and an oxlint preset); matches imports from `umber-style` and `@umber-style/*` only; no dependency       |
 | Plain layer      | `packages/css`                                            | `css`, `cx`, `keyframes`, `injectGlobal`: class names with no theme and no framework                                                                                                               |
 | Cache            | `packages/cache`                                          | `createCache({ key })`: the engine's cache with the members server-rendering set-ups read                                                                                                          |
 | Server           | `packages/server`                                         | `/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                                                                    |

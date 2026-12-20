@@ -1,0 +1,4 @@
+{
+  "jsPlugins": [{ "name": "umber-style", "specifier": "@umber-style/eslint-plugin" }],
+  "rules": {}
+}
