@@ -32,7 +32,7 @@ export const noDeprecatedImports = createRule({
   create(context) {
     const check = (node: Rule.Node) => {
       const { source } = node as unknown as WithSource
-      if (!source || source.type !== 'Literal' || typeof source.value !== 'string') return
+      if (source?.type !== 'Literal' || typeof source.value !== 'string') return
       if (!Object.hasOwn(DEPRECATED, source.value)) return
       const entry = source.value
       const { replacement, until } = DEPRECATED[entry]!
