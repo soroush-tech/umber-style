@@ -23,7 +23,7 @@ and an app never does:
 - server rendering and the page: the selector of the style elements (`./cache/sheets.ts`), the cache of a prefix
   in a document (`./cache/cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
   nonce (`./server/extractStyles.ts`, `./server/nonceSource.ts`, `./theme/documentNonce.ts`), and the marker of a `Global`
-  (`./server/scanHtml.ts`);
+  (`./server/scanHtml.ts`), and the root a server render records in its context (`./server/renderContext.ts`: `recordRenderedRoot`);
 - `isMarkedValue` (`./style/markedValue.ts`), which React Native reads a `dir()` value with;
 - `orderBreakpoints` (`./style/breakpointOrder.ts`), the order of the width blocks of a style, which React Native applies to its media keys as the web compiler does;
 - what React Native shares: `toRgba` and `assertAlphaInput` (`./style/alpha.ts`), `readKeyframesSteps`

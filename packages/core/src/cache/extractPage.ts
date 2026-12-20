@@ -118,6 +118,7 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
       animations: named = [],
       carried = new Set<string>(),
       rendered = new Set<string>(),
+      roots: recordedRoots,
     } = pageOptions
     const wanted = new Set([...classNames, ...offered])
     const themeIds = [...wanted].filter((name) => themeNames.has(name)).sort(compareCodeUnits)
@@ -145,9 +146,14 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     const allGlobalRules = pageSets.flatMap(([, entry]) => entry.rules)
     // The root theme of the page is the one in the sheet, when the app declared it, or when a render
     // declared it and this page's markup carries its style element: a page that rendered none has none.
+    // A page that has its roots recorded (a render context) holds exactly those, found by id.
     const { root } = state
-    const rootIds =
+    const inSheet =
       root !== undefined && (!root.isRendered || carried.has(root.id)) ? [root.id] : []
+    const rootIds =
+      recordedRoots === undefined
+        ? inSheet
+        : [...recordedRoots].filter((id) => roots.has(id)).sort(compareCodeUnits)
     const allThemeIds = [...rootIds, ...themeIds]
     const names = hasPruning
       ? collectPageVariables(classIds, allThemeIds, [...keyframesRules, ...allGlobalRules])

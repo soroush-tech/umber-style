@@ -18,7 +18,7 @@ There are four cases, and they use different parts of the engine:
 | Vike (React), prerendered                    | `extractPageStyles(style.cache, html, { themes: [lightClass, darkClass] })` in the render hook; the style elements of the client build are carried by the markup and are not written again                                                                                                                                                |
 | Next.js, Pages Router                        | The same, in `getInitialProps` of the custom document, from `initial.html`                                                                                                                                                                                                                                                                |
 | Next.js, App Router                          | Nothing to call: server components and client components both render style elements. Render the provider in both builds: its theme goes to `:root`, or with `isRoot` it is the class you put on `<html>` with `themeClass`. The set-up, file by file, is in [Next.js App Router](nextjs.md)                                               |
-| Vue                                          | `extractPageStyles(cache, html, { themes }).tag` after `renderToString`; Vue has no style elements of its own                                                                                                                                                                                                                             |
+| Vue                                          | `extractPageStyles(cache, html, { themes, context }).tag` after `renderToString(app, context)`; Vue has no style elements of its own                                                                                                                                                                                                      |
 | React, no server components, extraction only | `createStyle(theme, { hasServerStyleElements: false })` and `extractPageStyles`: one style element in the head and no other                                                                                                                                                                                                               |
 | A registry of your own, or CSS in chunks     | `@umber-style/cache` and `@umber-style/server/create-instance`: `<style data-umber>` elements keyed by a cache. The App Router registry (a `'use client'` providers file with `useServerInsertedHTML`) and a Vike page built with `extractCriticalToChunks` run in the fixtures. See [The cache and server packages](cache-and-server.md) |
 
@@ -135,9 +135,13 @@ const app = createSSRApp({
   render: () => h(ThemeProvider, { theme }, () => h(Button, null, () => 'Save')),
 })
 
-const html = await renderToString(app)
-const styleTag = extractPageStyles(cache, html).tag
+// The context of this render: the provider records its root in it.
+const context = {}
+const html = await renderToString(app, context)
+const styleTag = extractPageStyles(cache, html, { context }).tag
 ```
+
+(Asserted in `packages/vue/src/serverRender.docs.node.test.ts`.) Vue gives each server render its own context object, `renderToString(app, context)`. The outermost provider records the root theme it declared in that context, and `extractPageStyles(cache, html, { context })` (and `extractPageStyleParts`, and `createInstance`'s functions) hold exactly the roots of that render, found by id. Pages rendered one after the other on one engine, with different outermost providers, each get their own root rules and none of another page's, in any order of extraction and even when the renders interleave (`packages/vue/src/rootPerPage.node.test.ts`). Without `context` Vue keeps the old way: the root that the cache declared last is in every page, so render and extract one page before the next.
 
 Without a `document`, the cache keeps its rules in memory (`createMemorySheet`), and `extract()` returns them. With a `document` it writes to a real style element, and `extract()` still returns the same text. `extractPageStyles` does not change the cache, so one cache can serve many requests, at the same time.
 
@@ -459,7 +463,7 @@ page.tag // `<style data-style="u" data-options="${shared.fingerprint}" nonce="r
 page.css // `.${name}{color:red;}`
 ```
 
-The Vue fixture does this in its render, `extractPageStyles(style.cache, html, { themes: [lightClass, darkClass], nonce })`, with a new nonce for each request, sent with `Content-Security-Policy: style-src 'nonce-<n>'; script-src 'self' 'nonce-<n>'` (`fixtures/vue-ssr/server.mjs`). A cache made for each request (a registry, `createInstance`) holds the nonce itself: `createCache({ key: 'app', nonce })`, and its tags are `<style data-umber="app-global ..." nonce="...">` (`packages/server/src/createInstance.test.ts`).
+The Vue fixture does this in its render, `extractPageStyles(style.cache, html, { themes: [lightClass, darkClass], context, nonce })`, with a new nonce for each request, sent with `Content-Security-Policy: style-src 'nonce-<n>'; script-src 'self' 'nonce-<n>'` (`fixtures/vue-ssr/server.mjs`). A cache made for each request (a registry, `createInstance`) holds the nonce itself: `createCache({ key: 'app', nonce })`, and its tags are `<style data-umber="app-global ..." nonce="...">` (`packages/server/src/createInstance.test.ts`).
 
 React merges the `<style href precedence>` elements of one precedence into one element, and writes on it the style nonce of its own render, not the prop: give the render the same nonce. React keeps the rules of an element only when its `nonce` prop is that nonce, and in the browser it sets the prop on the element it adds after a client-side navigation. From `packages/react/src/server/nonce.ssr.test.tsx`:
 
@@ -538,7 +542,7 @@ The end-to-end suite loads a page of the Vue fixture under that policy (`e2e/tes
 ## Limits
 
 - Without the style elements of the React builds, `extractPageStyles` takes the root theme that the cache declared last: two pages rendered at the same time with different root themes, or a page with no outermost provider rendered after one that had one, need the style elements, or a render and an extraction that do not interleave.
-- Vue has no style elements: its server render is extracted with `extractPageStyles`, so the last paragraph holds for it.
+- Vue has no style elements, so the root theme of a page is told by the context of its render: give `extractPageStyles` the object that `renderToString(app, context)` ran with. Without it the first paragraph holds for Vue. With it, a root theme that the app declared itself (`engine.declareRoot` outside a provider) is not part of the page unless a provider of that render declared it too. Only the outermost provider of a Vue render records its root; one with `isRoot` declares none.
 - That the root theme of a page is told by its style element was checked with `renderToString` of the React client build (`packages/react/src/theme/rootPerPage.ssr.test.tsx`) and in the prerender of the Vike fixture (scenario E); a stream that sends the outermost provider after the first chunk is extracted for each chunk by its own markup, so a chunk without the element holds no root.
 
 - `useTheme()` of a server component never gives the theme of a provider, by design: in a partial render the providers above it do not render. Read the nearest provider's values in a client component.

@@ -8,5 +8,6 @@ What a server render needs: the style elements of a cache, the CSS of one page f
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | `extractStyles.ts` | Turns what a cache holds into style elements, and the CSS of one page from its finished markup. |
 | `nonceSource.ts`   | Where the nonce of a request comes from, set once and read by the server build.                 |
+| `renderContext.ts` | Records the root themes a server render declared in its context, and reads them back.           |
 | `scanHtml.ts`      | Reads a finished HTML document for its classes, style element keys and global markers.          |
 | `umberCache.ts`    | The types of the cache as server-rendering set-ups read it.                                     |

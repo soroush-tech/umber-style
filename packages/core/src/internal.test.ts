@@ -93,6 +93,7 @@ describe('the internal entry', () => {
       'readThemeSet',
       'readThemeSetDraft',
       'readThemedSource',
+      'recordRenderedRoot',
       'rejectFunctions',
       'rejectThemedEntries',
       'resolveThemeInput',

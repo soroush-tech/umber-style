@@ -234,6 +234,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readThemeSet',
   'readThemeSetDraft',
   'readThemedSource',
+  'recordRenderedRoot',
   'rejectFunctions',
   'rejectThemedEntries',
   'resolveThemeInput',

@@ -1,4 +1,5 @@
 export * from './extractStyles'
 export * from './nonceSource'
+export { recordRenderedRoot } from './renderContext'
 export { createGlobalMarker, type GlobalMarker } from './scanHtml'
 export * from './umberCache'

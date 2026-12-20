@@ -52,6 +52,10 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
   `isRoot`, one with a single theme, one with none) rendered one after the other on one engine each hold
   their own root rules and none of another page's. A root that the app declared (`engine.declareRoot` called
   by the app, not by a provider's render) is part of every page.
+- With `options.roots` (the ids that a render context recorded, `../server/renderContext.md`) a page holds
+  exactly those root themes, found by id in `CacheState.roots` (which keeps every root given, so a root that
+  a later render replaced is found), whatever the root in the sheet is and whether it is `isRendered`;
+  an id the cache does not know is ignored. Without it the root in the sheet decides, as above.
 - Names the cache made no rules for are ignored.
 - A props class comes after its base class; the rest are by name.
 - A theme class or a root theme is named by the hash of what it declares, so its full rules change with
@@ -68,10 +72,10 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
 
 ## Limits
 
-- A root theme is told to be a page's by the style element in its markup (`carried`), which only the React
+- A root theme is told to be a page's by the style element in its markup (`carried`), or by `options.roots` (Vue's render context), which only the React
   build that sends style elements into the page puts there (not under a cache provider or a style registry, nor
   with `hasServerStyleElements: false`). Where a render declares its root and no element names it (those
-  builds, and Vue), the root is the app's: the one declared last is in every page, so render and extract one
+  builds, and Vue with no context), the root is the app's: the one declared last is in every page, so render and extract one
   page before the next.
 
 ## Theme sets

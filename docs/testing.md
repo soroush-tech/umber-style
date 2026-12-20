@@ -96,7 +96,7 @@ Each fixture is a private workspace member of `fixtures/`, built with its framew
 | `next-rtl`    | Next.js, App Router; the default style configured with `rtl()` under `<html dir="rtl">`; runs its own specs only | `<style href precedence>` for each class, from both builds                        |
 | `next-pages`  | Next.js, Pages Router; rendered on each request                                                                  | `extractPageStyles` in the custom document                                        |
 | `spa`         | Vite and React, client only                                                                                      | The browser's cache; `index.html` holds the static background and the boot script |
-| `vue-ssr`     | Vite and Vue; a small Node server renders each request                                                           | `extractPageStyles(...).tag` after `renderToString`                               |
+| `vue-ssr`     | Vite and Vue; a small Node server renders each request                                                           | `extractPageStyles(...).tag` after `renderToString(app, context)`                 |
 
 ### The scenarios
 

@@ -22,6 +22,8 @@ export interface CriticalOptions {
    * They get the variables that the page uses, like the other theme classes, and their ids are in the global chunk.
    */
   themes?: readonly string[]
+  /** The context object of the server render of the page (Vue's `renderToString(app, context)`): the page holds the root themes that render declared (see `PageStyleOptions.context` of `@umber-style/core`). */
+  context?: object
 }
 
 /** What `extractCritical` returns: the HTML it was given, the CSS of the page, and the ids it covers. */

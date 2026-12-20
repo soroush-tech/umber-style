@@ -146,6 +146,12 @@ export interface PageExtractOptions {
    * carries it or names it here; a set inserted for the app is part of every page.
    */
   rendered?: ReadonlySet<string>
+  /**
+   * The ids of the root themes that the render of the page declared (what a render context recorded). With
+   * it the page holds exactly these root themes, whichever root the cache holds now; without it the page
+   * holds the root theme in the sheet (the one declared last), by the rules of `RootInsertOptions`.
+   */
+  roots?: ReadonlySet<string>
 }
 
 /** How `insertRoot` and `insertRootSet` write a root theme. */
