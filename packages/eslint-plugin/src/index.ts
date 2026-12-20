@@ -2,12 +2,20 @@ import type { ESLint, Linter, Rule } from 'eslint'
 import { version } from '../package.json'
 import { noBareThemeLength } from './rules/noBareThemeLength'
 import { noDeprecatedOptions } from './rules/noDeprecatedOptions'
+import { noLayoutAnimation } from './rules/noLayoutAnimation'
+import { noLiveValueOnPlainElement } from './rules/noLiveValueOnPlainElement'
+import { noStyledInRender } from './rules/noStyledInRender'
+import { preferStyleValue } from './rules/preferStyleValue'
 import { preferUnitHelpers } from './rules/preferUnitHelpers'
 
 /** The rules of the plugin, by name. */
 const rules: Record<string, Rule.RuleModule> = {
   'no-bare-theme-length': noBareThemeLength,
   'no-deprecated-options': noDeprecatedOptions,
+  'no-layout-animation': noLayoutAnimation,
+  'no-live-value-on-plain-element': noLiveValueOnPlainElement,
+  'no-styled-in-render': noStyledInRender,
+  'prefer-style-value': preferStyleValue,
   'prefer-unit-helpers': preferUnitHelpers,
 }
 
@@ -15,7 +23,17 @@ const rules: Record<string, Rule.RuleModule> = {
 const PREFIX = 'umber-style'
 
 /** The rules of `recommended`. */
-const RECOMMENDED = ['prefer-unit-helpers', 'no-bare-theme-length', 'no-deprecated-options']
+const RECOMMENDED = [
+  'prefer-unit-helpers',
+  'no-bare-theme-length',
+  'no-deprecated-options',
+  'no-styled-in-render',
+  'no-live-value-on-plain-element',
+  'no-layout-animation',
+]
+
+/** The rules `strict` adds to `recommended`: the ones that cost more attention. */
+const STRICT = ['prefer-style-value']
 
 /**
  * The plugin, in the shape both tools load: ESLint as a flat-config plugin and oxlint through
@@ -28,9 +46,9 @@ const plugin = {
 } satisfies ESLint.Plugin
 
 /** The rules of `recommended`, by `umber-style/<rule>`. */
-const recommendedRules: Linter.RulesRecord = Object.fromEntries(
-  RECOMMENDED.map((name) => [`${PREFIX}/${name}`, 'error'])
-)
+const turnOn = (names: string[]): Linter.RulesRecord =>
+  Object.fromEntries(names.map((name) => [`${PREFIX}/${name}`, 'error']))
+const recommendedRules = turnOn(RECOMMENDED)
 
 plugin.configs.recommended = {
   name: `${PREFIX}/recommended`,
@@ -41,7 +59,7 @@ plugin.configs.recommended = {
 plugin.configs.strict = {
   name: `${PREFIX}/strict`,
   plugins: { [PREFIX]: plugin },
-  rules: { ...recommendedRules },
+  rules: { ...recommendedRules, ...turnOn(STRICT) },
 }
 
 export { createRule } from './createRule'

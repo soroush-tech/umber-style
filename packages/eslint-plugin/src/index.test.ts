@@ -45,6 +45,12 @@ describe('the configs', () => {
     }
   })
 
+  it('has prefer-style-value in strict only', () => {
+    const { recommended, strict } = plugin.configs
+    expect(recommended.rules).not.toHaveProperty('umber-style/prefer-style-value')
+    expect(strict.rules).toHaveProperty('umber-style/prefer-style-value', 'error')
+  })
+
   it('has every rule of recommended in strict', () => {
     const { recommended, strict } = plugin.configs
     expect(strict.rules).toMatchObject(recommended.rules ?? {})

@@ -53,6 +53,14 @@ const fixtures = {
     "import { createStyle } from 'umber-style/react'\nexport const style = createStyle({ space: [0, 4], motion: { duration: { fast: 150 } } } satisfies object)\n",
   'no-deprecated-options.ts':
     "import { createStyle, configure } from 'umber-style/react'\nconfigure({ timeKeys: [] })\nexport const style = createStyle({}, { lengthKeys: ['space'] })\n",
+  'no-styled-in-render.tsx':
+    "import { styled, css } from 'umber-style/react'\nexport function Card() {\n  const Box = styled('div')({ padding: 4 })\n  return <Box className={css({ margin: 1 }) as string} />\n}\n",
+  'no-live-value-on-plain-element.tsx':
+    "import { apply, useStyleValue } from 'umber-style/react'\nexport function Slider() {\n  const [width] = useStyleValue(10)\n  return <div {...apply({ width })} />\n}\n",
+  'no-layout-animation.ts':
+    "import { keyframes, css } from 'umber-style/react'\nexport const slide = keyframes({ from: { left: 0 }, to: { left: 10 } } as const)\nexport const grow = css({ transition: 'width 1s, opacity 1s' })\n",
+  'prefer-style-value.tsx':
+    "import { styled } from 'umber-style/react'\nconst Box = styled('div')({})\nexport function Bar({ width }: { width: number }) {\n  return <Box style={{ width }} />\n}\n",
   'left-alone.ts':
     "import { createStyle } from 'other'\nexport const style = createStyle({ space: [4, '4px'] }, { lengthKeys: [] })\n",
 }
@@ -109,8 +117,8 @@ describe('oxlint', () => {
   }
 
   /** What oxlint reports for the fixtures, the rule of each by file: the same ids as in ESLint. */
-  const report = (args: string[] = []) => {
-    writeFileSync(join(project, '.oxlintrc.json'), JSON.stringify({ extends: [PRESET] }))
+  const report = (args: string[] = [], rules: Record<string, string> = {}) => {
+    writeFileSync(join(project, '.oxlintrc.json'), JSON.stringify({ extends: [PRESET], rules }))
     const run = spawnSync(process.execPath, [oxlintBin, '--format', 'json', ...args, 'fixtures'], {
       cwd: project,
       encoding: 'utf8',
@@ -140,7 +148,23 @@ describe('oxlint', () => {
         'umber-style(no-deprecated-options)',
         'umber-style(no-deprecated-options)',
       ],
+      'no-styled-in-render.tsx': [
+        'umber-style(no-styled-in-render)',
+        'umber-style(no-styled-in-render)',
+      ],
+      'no-live-value-on-plain-element.tsx': ['umber-style(no-live-value-on-plain-element)'],
+      'no-layout-animation.ts': [
+        'umber-style(no-layout-animation)',
+        'umber-style(no-layout-animation)',
+        'umber-style(no-layout-animation)',
+      ],
     })
+  })
+
+  it('reports prefer-style-value once it is turned on, as strict does, and not before', () => {
+    expect(
+      report([], { 'umber-style/prefer-style-value': 'error' })['prefer-style-value.tsx']
+    ).toEqual(['umber-style(prefer-style-value)'])
   })
 
   it('fixes prefer-unit-helpers, the import too (a pass of oxlint skips a fix that overlaps another, so two passes)', () => {

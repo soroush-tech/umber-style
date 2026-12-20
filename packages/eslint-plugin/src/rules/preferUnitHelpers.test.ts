@@ -16,6 +16,8 @@ const message = (text: string, call: string) =>
 
 tester.run('prefer-unit-helpers', preferUnitHelpers, {
   valid: [
+    // the core has no createTheme: a function of that name is not a theme
+    "import { createTheme } from 'umber-style'\ncreateTheme({ a: '4px' })",
     // not from UmberStyle
     "import { createStyle } from 'other'\ncreateStyle({ space: ['4px'] })",
     "import { createStyle } from 'umber-styles'\ncreateStyle({ space: ['4px'] })",
@@ -192,11 +194,6 @@ tester.run('prefer-unit-helpers', preferUnitHelpers, {
       name: 'the packages of the scope, and the other functions that take a theme',
       code: "import { defineTheme } from '@umber-style/core'\ndefineTheme({ a: '4px' })",
       output: "import { defineTheme, px } from '@umber-style/core'\ndefineTheme({ a: px(4) })",
-      errors: 1,
-    },
-    {
-      code: "import { createTheme } from 'umber-style'\ncreateTheme({ a: '4px' })",
-      output: "import { createTheme, px } from 'umber-style'\ncreateTheme({ a: px(4) })",
       errors: 1,
     },
     {

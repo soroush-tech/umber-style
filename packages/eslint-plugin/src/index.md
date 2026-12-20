@@ -9,10 +9,10 @@ the package name. It has no dependency and no type information: a rule reads the
 
 - `meta` names the plugin as the package, at the version of `package.json` (read at build time: the JSON
   is bundled, so the shipped file has no `import` of it).
-- `rules` is the table of the rules, by name. It is empty in 0.20.0's skeleton; each rule is one file, made
+- `rules` is the table of the rules, by name. Each rule is one file, made
   with `createRule`, and added here (and to a config, if it has one).
 - `configs` has `recommended` and `strict`, flat configs that register the plugin under `umber-style` and turn
-  on rules as `umber-style/<rule>`. `strict` holds every rule of `recommended`, then its own.
+  on rules as `umber-style/<rule>`. `strict` holds every rule of `recommended`, then its own (`prefer-style-value`).
 
 It also re-exports `createRule` and `isUmberSource`, the helpers the rules are written with, so a
 third-party rule can follow the same conventions.

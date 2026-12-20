@@ -8,7 +8,7 @@ is, or the `const` of the file that holds it, one level deep.
 
 A theme is an object given to:
 
-- `defineTheme(theme)`, `createTheme(theme)` and `createStyle(theme, options)`: the first argument;
+- `defineTheme(theme)` and `createStyle(theme, options)`: the first argument;
 - `configure({ serverTheme })`, and `theme`, its older name: that property of the options;
 - `<ThemeProvider theme={...}>`, and each value of `<ThemeProvider themes={{ ... }}>`.
 
@@ -23,7 +23,7 @@ keeps, is not one and never reported.
 ```mermaid
 flowchart TD
   callNode["CallExpression"] --> api{"findImport of the callee"}
-  api -->|"defineTheme, createTheme, createStyle"| first["first argument"]
+  api -->|"defineTheme, createStyle"| first["first argument"]
   api -->|configure| options["first argument as an object: serverTheme, theme"]
   jsx["JSXOpeningElement"] --> provider{"ThemeProvider from UmberStyle?"}
   provider --> theme["theme attribute"]
@@ -47,5 +47,5 @@ flowchart TD
 - **`themes` values are themes the same way**: an object or a `const`. A `themes` that is itself a `const`
   of the file is read, and so is each value in it that is a `const`, which is two levels in all, one for
   each hop.
-- `createTheme` is named although the core has `defineTheme` only: the task names both, and a function
-  that does not exist for a package is never imported from it.
+- **`defineTheme` is the one function that makes a theme.** The core exports no `createTheme`, so the
+  rules do not look for one (it was matched in #240 and removed in #241).

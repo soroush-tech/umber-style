@@ -58,7 +58,7 @@ From the passing test [`eslint-plugin.test.ts`](https://github.com/soroush-tech/
 
 ## Rules
 
-The rules of the theme, in `recommended` (and so in `strict`):
+The rules of the theme and of cost at run time. All are in `recommended` (and so in `strict`) except `prefer-style-value`, which is in `strict` only:
 
 | Rule                                | What it reports                                                                                                                                                                |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -78,7 +78,7 @@ The rules of the theme, in `recommended` (and so in `strict`):
 ## Limits
 
 - Needs the tool it runs in: `eslint` 10 or `oxlint` 1.97 and later, both optional peer dependencies. oxlint's JS plugins are in alpha and not subject to semver.
-- The oxlint preset has the rules of `recommended`; for `strict`, add its rules to `rules` of your own config.
+- The oxlint preset has the rules of `recommended`; for `strict`, add `umber-style/prefer-style-value` to `rules` of your own config.
 - The rules read one file's syntax and no types: a theme is found where it is written in the call, or in a `const` of the same file passed to it, and not through a function, an import from another file or a `let`.
 
 ## Documentation

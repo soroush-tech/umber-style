@@ -11,7 +11,7 @@ export interface ThemeSite {
 }
 
 /** The functions whose first argument is a theme. */
-const THEME_FUNCTIONS = new Set(['defineTheme', 'createTheme', 'createStyle'])
+const THEME_FUNCTIONS = new Set(['defineTheme', 'createStyle'])
 
 /** The keys of the options of `configure` that hold a theme: `serverTheme` and its older name. */
 const THEME_OPTIONS = new Set(['serverTheme', 'theme'])
@@ -52,7 +52,7 @@ function valuesOf(object: NodeOf<'ObjectExpression'>, names?: ReadonlySet<string
 
 /**
  * The listeners that find every theme object of a file, once each, and give each to `report`: the
- * first argument of `defineTheme`, `createTheme` and `createStyle`, the `serverTheme` (or `theme`)
+ * first argument of `defineTheme` and `createStyle`, the `serverTheme` (or `theme`)
  * of the options of `configure`, and the `theme` and the `themes` of a `ThemeProvider`; all from an
  * UmberStyle package. A theme given as a `const` of the file is found at its declaration.
  */
