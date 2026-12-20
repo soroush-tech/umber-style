@@ -545,3 +545,29 @@ describe('a server render and the browser of the default style with plugins', ()
     )
   })
 })
+
+describe('plugins given for a cache that no copy of the core made', () => {
+  /** A cache of the shape of one, with no view maker. */
+  const makeForeign = (): Cache => ({
+    ...createCache({ prefix: 'fw', sheet: createMemorySheet() }),
+  })
+
+  it('warn once in development, with the names of the plugins, and leave the style options alone applied', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const foreign = makeForeign()
+    withPlugins(foreign, {}, [swap, toSides])
+    withPlugins(foreign, {}, [swap])
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toMatch(/^\[fw\] The cache given to configure .*\(swap, sides\)/)
+  })
+
+  it('do not warn without plugins, nor in production', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubEnv('NODE_ENV', 'development')
+    withPlugins(makeForeign(), {}, [])
+    vi.stubEnv('NODE_ENV', 'production')
+    withPlugins(makeForeign(), {}, [swap])
+    expect(warn).not.toHaveBeenCalled()
+  })
+})

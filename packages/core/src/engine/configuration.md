@@ -103,6 +103,10 @@ call there, so that `configure` can say it came too late. It is shared by every 
   server, the browser, a root layout) are bundles of their own, each compiling the plugin into a function of
   other source text, which would read as other options and replace the first ones in development. The name
   is also what the stamp of the cache writes, and a plugin with options says them in it (`rtl:urls=true`).
+- The plugins reach a cache made by another copy of the core: the view of a cache with plugins is found in
+  the shared state `core.plugin-views@1` (`../cache/cache.md`), so `createConfiguredEngine({ cache, plugins })`
+  from a bundle with its own copy of the engine writes the same classes as the copy that made the cache. A
+  cache that no copy made gets no plugins (a development warning, once): see `withPlugins`.
 - Production does not compare. Values cannot be compared across two bundles of one app: each minifies the
   theme module on its own, so the same function has two source texts, and a class instance (an `engine`)
   is two objects. The first call wins, which is deterministic: the options a style binds with never change
