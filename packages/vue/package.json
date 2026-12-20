@@ -25,7 +25,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -65,7 +66,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.defaultStyle.json && tsc --noEmit -p tsconfig.strict.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/cache": "workspace:*",

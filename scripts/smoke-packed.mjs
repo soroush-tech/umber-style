@@ -610,6 +610,12 @@ const listSiblingRanges = (pkg) =>
       .filter(([name]) => SIBLINGS.has(name))
       .map(([name, range]) => ({ field, name, range }))
   )
+// The private packages of the workspace (@umber-style/eslint-config): not on npm, so no packed manifest names one.
+const PRIVATE_NAMES = readdirSync(join(repoRoot, 'packages'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => readManifest(entry.name))
+  .filter((manifest) => manifest.private === true)
+  .map((manifest) => manifest.name)
 for (const { dir, name } of PACKAGES) {
   const pkg = readManifest(dir)
   for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
@@ -697,11 +703,22 @@ try {
       )
     }
     const other = readdirSync(root).filter(
-      (entry) => !['dist', 'LICENSE', 'README.md', 'package.json'].includes(entry)
+      (entry) => !['dist', 'LICENSE', 'README.md', 'package.json', 'release-notes'].includes(entry)
     )
     check(
       other.length === 0,
-      `${name}: the tarball holds only dist, LICENSE, README.md, package.json`
+      `${name}: the tarball holds only dist, LICENSE, README.md, release-notes, package.json`
+    )
+    // The notes of the version it is (#263), and a manifest that names nothing private: no
+    // devDependencies, which would name the private @umber-style/eslint-config.
+    check(
+      existsSync(join(root, 'release-notes', `${pkg.version}.md`)),
+      `${name}: release-notes/${pkg.version}.md is in the tarball`
+    )
+    check(
+      pkg.devDependencies === undefined &&
+        !PRIVATE_NAMES.some((privateName) => JSON.stringify(pkg).includes(privateName)),
+      `${name}: the packed manifest has no devDependencies and names no private package`
     )
     // Every type of the core that an entry's declarations name is exported by that entry, so a library
     // that depends on this package alone can hand an API on as a value (#108). The core is the source.

@@ -138,7 +138,7 @@ Every package but `eslint-config` is publishable (`core`, `cache`, `server`, `cs
 `next`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`); `eslint-config` stays `"private": true` and is never built. Internal-only packages consume source directly. A
 publishable package has:
 
-- No `private`; a `description`, `keywords`, `files: ["dist"]`, `license`, `author`, `homepage`,
+- No `private`; a `description`, `keywords`, `files: ["dist", "release-notes"]`, `license`, `author`, `homepage`,
   `repository` (with `directory`) and `bugs`, and a `LICENSE` file. `homepage` is the index of the
   documentation on GitHub, `https://github.com/soroush-tech/umber-style/blob/main/docs/README.md`, until
   a documentation site exists.
@@ -193,6 +193,7 @@ publishable package has:
   (`react-server` before `react-native` before the default).
 - A peer on a **sibling package** (none has one today) follows the same rule, `workspace:*`: pnpm
   freezes it to the sibling's exact version at publish time.
+- `prepack` and `postpack`: `node ../../scripts/pack-manifest.mjs strip` and `restore`. The packed `package.json` has no `devDependencies`: a consumer never installs them, and they name `@umber-style/eslint-config`, a private package that is not on npm (the manifest is kept as `package.json.orig` while packing, then put back). A tarball holds `dist`, `LICENSE`, `README.md`, `release-notes/` and `package.json`; `pnpm smoke:packed` checks it.
 - `prepublishOnly: pnpm build`; verify the tarball with `pnpm pack` before publishing: `pnpm smoke:packed`
   does it for every publishable package (see [Releasing](../docs/releasing.md)).
 
@@ -283,7 +284,7 @@ The one kind of writing that does live in a package is the sidecar: every source
 - **No sidecar for:** tests and specs (`*.test.ts(x)`, `*.spec.ts(x)`, `*.bench.ts`), generated output
   (`dist/`, `coverage/`, `*.d.ts`), and config (`tsdown.config.ts`, `vitest.config.ts`, set-up files,
   stubs).
-- **It is not published:** a package's `files` is `dist` alone, so a sidecar in `src/` never reaches a
+- **It is not published:** a package's `files` is `dist` and `release-notes`, so a sidecar in `src/` never reaches a
   tarball. Do not add `src` to `files`.
 - **It follows the rules of the repository:** no library names, ASCII punctuation, and any code in it is
   copied from the file or from a passing test.

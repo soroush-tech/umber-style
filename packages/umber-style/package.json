@@ -27,7 +27,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -218,7 +219,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && node ../../scripts/check-type-cost.mjs hybrid",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",
