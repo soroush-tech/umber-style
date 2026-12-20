@@ -13,8 +13,7 @@
     "./shell": "./src/shell.tsx",
     "./bootScript": "./src/bootScript.ts",
     "./themesPage": "./src/themesPage.tsx",
-    "./pageThemes": "./src/pageThemes.ts",
-    "./themesStyle": "./src/themesStyle.ts"
+    "./pageThemes": "./src/pageThemes.ts"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",

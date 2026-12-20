@@ -2,7 +2,7 @@
 
 import { brandTheme, darkTheme, lightTheme } from './themes'
 import { PAGE_DEFAULT, pageColorSchemes, pageThemes } from './pageThemes'
-import { themesStyle } from './themesStyle'
+import { style } from './style'
 import { useSwitchTheme } from '@umber-style/react'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 // 4. a panel with its own switch: a nested provider with a switchKey, switched from inside and from outside.
 // Every value is a CSS variable, and no element is given a `style` attribute.
 
-const { styled, ThemeProvider, when, whenScheme } = themesStyle
+const { styled, ThemeProvider, when, whenScheme } = style
 
 // Case 2: the opposite colours. Each name of the page shows the other look.
 const oppositeThemes = { light: darkTheme, dark: lightTheme, contrast: lightTheme }

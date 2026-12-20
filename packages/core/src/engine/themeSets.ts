@@ -1,4 +1,4 @@
-import type { Cache } from '../cacheTypes'
+import type { Cache, RootInsertOptions } from '../cacheTypes'
 import { isProduction } from '../dev'
 import { createThemeClassName, type SchemeName } from '../style'
 import {
@@ -75,12 +75,16 @@ export function createThemeSets<T extends object>({
    * Declares the theme set `themes` (a whole theme for each name) as the root theme, and returns its id,
    * `<prefix>-root-<hash>`: named by what every name declares, so the same set is the same id.
    */
-  const declareRootSet = (settings: ThemeSetSettings, themes: Readonly<Record<string, T>>) => {
+  const declareRootSet = (
+    settings: ThemeSetSettings,
+    themes: Readonly<Record<string, T>>,
+    options?: RootInsertOptions
+  ) => {
     registerThemeSet(settings)
     adoptTheme(themes[readDefaultName(settings)])
     const blocks = createRootSetBlocks(settings, declareAll(themes))
     const id = `${cache.prefix}-root-${hashThemeBlocks(blocks)}`
-    cache.insertRootSet(id, blocks)
+    cache.insertRootSet(id, blocks, options)
     return id
   }
 

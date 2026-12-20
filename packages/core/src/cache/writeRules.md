@@ -56,7 +56,8 @@ after it, so the sheet's own `remove` is never called without it.
 - With pruning a theme class declares the variables that rules use, and more as they become used, in place of
   its rule when the sheet can replace and as a rule of its own otherwise; each addition is reported to
   `onInsert` as a rule of its own.
-- `insertRoot` of the id that is the root does nothing.
+- `insertRoot` of the id that is the root does nothing, except that a declaration by the app (no
+  `isRendered`) makes the root the app's: a render declaring it again does not take that back.
 
 ## Decisions
 
@@ -152,7 +153,8 @@ undefined where it cannot be told). `pageGlobals` is the global rules of the pag
 rules is in the sheet, one with layers, one for each block without). `markUsed` grows every entry: the root
 and each nested set, writing a block only with the variables it declares. A rewrite removes every rule of the
 entry (last first) and writes them again, so the places of the rules after them are moved down. A set of
-another id replaces the root set; `insertThemeSet(id, blocks)` registers the set of a nested provider and
+another id replaces the root set, and takes the `isRendered` of its call (`RootInsertOptions`: a render, the
+outermost provider of a server render, says so; the app does not); `insertThemeSet(id, blocks)` registers the set of a nested provider and
 keeps it for good, like a theme class. The same id again does nothing in both.
 
 ## Live values

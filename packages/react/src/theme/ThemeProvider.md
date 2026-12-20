@@ -118,6 +118,13 @@ default of `SetContext` above it (`readThemeSet`'s `inheritedDefault`): the page
 provider's own set carries the default it resolved. A provider given `theme` (an
 object) takes none of these paths. A `theme` that is a name takes the paths, and controls the provider.
 
+The outermost provider's root declaration in a server render (no document) is `isRendered` when the render sends
+its style elements into the page (the default `hasServerStyleElements`, with no cache provider and no style
+registry): the element of the root theme is then in the page's markup, and `extractPageStyles` holds the root rule
+in the page that carries it and in no other page that the same engine renders. In the browser, in the insertion
+effect, it is the app's, as before. Without those elements nothing in the markup names the root, so it is not
+`isRendered` and the last one declared is in every page.
+
 The outermost provider with a set also tells the engine the set in the render itself (`engine.registerThemeSet`),
 before any child renders: the root rule is written in an insertion effect, which runs after the children, and a
 style with `when(name)` or `whenScheme()` that a child compiles while it renders reads the set (the attribute,

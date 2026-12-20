@@ -311,15 +311,18 @@ export function createThemeProvider<T extends object>({
       [marks, key, wrapper, above, nested]
     )
     const setValue = useMemo(() => createSetValue(set, mergedByName), [set, mergedByName])
-    const declareRoot = (): string =>
+    // A server render that sends its style elements in the page declares the root for that page: the
+    // element is in the page's markup, and the page's CSS holds the root only when its markup has it.
+    const hasRootElement = hasServerStyleElements && cache === undefined && registry === undefined
+    const declareRoot = (isRendered = false): string =>
       set === undefined
-        ? engine.declareRoot(merged, colorScheme)
-        : engine.declareRootSet(set, mergedByName)
+        ? engine.declareRoot(merged, colorScheme, { isRendered })
+        : engine.declareRootSet(set, mergedByName, { isRendered })
     useInsertionEffect(() => {
       if (isOutermost) declareRoot()
     }, [engine, isOutermost, set, merged, mergedByName, colorScheme]) // eslint-disable-line react-hooks/exhaustive-deps
     const hasDocument = typeof document !== 'undefined'
-    const rootId = isOutermost && !hasDocument ? declareRoot() : undefined
+    const rootId = isOutermost && !hasDocument ? declareRoot(hasRootElement) : undefined
 
     const content = (
       <MarksContext.Provider value={below}>

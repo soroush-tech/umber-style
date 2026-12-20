@@ -165,6 +165,52 @@ describe('the root theme of a page', () => {
   })
 })
 
+describe('the root theme that a render declared', () => {
+  const rendered = { isRendered: true }
+
+  it('is left out of the CSS of a page whose markup does not carry it, and of every page after it', () => {
+    const { cache } = setup()
+    const name = cache.css({ color: 'var(--u-a)' })
+    const id = declareRootTheme(cache, light, { isRendered: true })
+    // The page that rendered it has its style element in its markup: its CSS holds no second copy.
+    expect(cache.extractPage([name], { carried: new Set([id]) }).css).toBe(
+      `.${name}{color:var(--u-a);}`
+    )
+    // A page that rendered no root theme has none, though the cache still holds the one before.
+    const next = cache.extractPage([name])
+    expect(next.css).toBe(`.${name}{color:var(--u-a);}`)
+    expect(next.ids).toEqual([name])
+  })
+
+  it('gives each page its own, one after the other, a theme set or a single theme or none', () => {
+    const { cache } = setup()
+    const name = cache.css({ color: 'var(--u-a)' })
+    const blocks = [{ selector: ':where(:root)', declarations: light }]
+    cache.insertRootSet('u-root-set', blocks, rendered)
+    cache.insertRoot('u-root-single', dark, 'dark', rendered)
+    cache.insertRootSet('u-root-set', blocks, rendered)
+    expect(cache.extractPage([name]).css).not.toContain(':root')
+    // The cache holds the set again, and the rule of the sheet is the one of the last declaration.
+    expect(cache.getFullRules('u-root-set')).toEqual([
+      ':where(:root){--u-a:1;--u-b:2;--u-c:var(--u-b);}',
+    ])
+  })
+
+  it('is the root of every page when the app declares it, also when a render declares it again', () => {
+    const { cache } = setup()
+    const name = cache.css({ color: 'var(--u-a)' })
+    cache.insertRoot('u-root-app', light)
+    cache.insertRoot('u-root-app', light, undefined, rendered)
+    expect(cache.extractPage([name]).css).toContain(':where(:root){--u-a:1;}')
+    const other = setup()
+    const otherName = other.cache.css({ color: 'var(--u-a)' })
+    other.cache.insertRoot('u-root-app', light, undefined, rendered)
+    expect(other.cache.extractPage([otherName]).css).not.toContain(':root')
+    other.cache.insertRoot('u-root-app', light)
+    expect(other.cache.extractPage([otherName]).css).toContain(':where(:root){--u-a:1;}')
+  })
+})
+
 describe('the root rules of a page that a server rendered', () => {
   /** Puts the style element of a server render into the head, with `css`. */
   function addServerStyle(css: string) {

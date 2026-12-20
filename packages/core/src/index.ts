@@ -67,6 +67,7 @@ export {
   type PageExtractOptions,
   type PagePart,
   type PageParts,
+  type RootInsertOptions,
   RULE_LAYERS,
   type RuleLayer,
   type Sheet,

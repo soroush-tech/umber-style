@@ -19,6 +19,7 @@ export type {
   PageExtractOptions,
   PagePart,
   PageParts,
+  RootInsertOptions,
   RuleLayer,
   Sheet,
   StyleOptions,

@@ -68,7 +68,8 @@ Everything that depends on the base theme calls `readTokens()` first.
 
 Theme classes and root rules are made once for each theme object and colour scheme (a `WeakMap` of
 `Map`s): `themeId` adopts the theme as base if there is none, declares its variables, and calls
-`createThemeClass`; `declareRoot` also calls `cache.insertRoot` on every call, so the last theme wins. A
+`createThemeClass`; `declareRoot` also calls `cache.insertRoot` on every call, so the last theme wins; the `options` it takes
+(`isRendered`: a render declares it, so that only a page that carries it holds it) go to both calls. A
 theme object that `declareRoot` has not seen shares the `Map` of the first object seen with the same
 contents (`family.findSameTheme`, `../theme/sameTheme.ts`): the same declarations and the same id, without
 declaring the tokens again.

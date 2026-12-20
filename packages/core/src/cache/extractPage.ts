@@ -143,9 +143,11 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
       .sort(compareCodeUnits)
       .flatMap((name) => readKeyframesRules(name))
     const allGlobalRules = pageSets.flatMap(([, entry]) => entry.rules)
-    // The root theme of the page is the one in the sheet: the one that the last render declared.
+    // The root theme of the page is the one in the sheet, when the app declared it, or when a render
+    // declared it and this page's markup carries its style element: a page that rendered none has none.
     const { root } = state
-    const rootIds = root === undefined ? [] : [root.id]
+    const rootIds =
+      root !== undefined && (!root.isRendered || carried.has(root.id)) ? [root.id] : []
     const allThemeIds = [...rootIds, ...themeIds]
     const names = hasPruning
       ? collectPageVariables(classIds, allThemeIds, [...keyframesRules, ...allGlobalRules])

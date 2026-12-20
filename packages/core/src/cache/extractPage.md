@@ -6,7 +6,8 @@
 and `extractPage`. `extractPageParts(classNames, options)` decides the CSS of one page from the class names
 it holds: the layer order, the `@property` rules of the variables in use, the `@keyframes` rules that the
 page's classes and the global rules use (and `options.animations`), the rule of the root theme that is in the
-sheet, each theme class of the page with only the variables the page uses and its color-scheme, the global
+sheet (when the app declared it, or when a render declared it and the page's markup carries its style element),
+each theme class of the page with only the variables the page uses and its color-scheme, the global
 rules of the page in the order they were inserted, and the rules of the classes in an order that depends on
 the classes only. `extractPage` joins the two parts.
 
@@ -45,8 +46,12 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
 
 ## What it guarantees
 
-- It reads the cache and changes nothing, so pages rendered at once, or in any order, get the same CSS, apart
-  from the root theme, which is the one inserted last.
+- It reads the cache and changes nothing, so pages rendered at once, or in any order, get the same CSS.
+- A root theme that a render declared (`RootEntry.isRendered`) is part of the pages whose markup carries its
+  style element, and of no other: pages with different outermost providers (one given `themes`, one with
+  `isRoot`, one with a single theme, one with none) rendered one after the other on one engine each hold
+  their own root rules and none of another page's. A root that the app declared (`engine.declareRoot` called
+  by the app, not by a provider's render) is part of every page.
 - Names the cache made no rules for are ignored.
 - A props class comes after its base class; the rest are by name.
 - A theme class or a root theme is named by the hash of what it declares, so its full rules change with
@@ -63,7 +68,11 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
 
 ## Limits
 
-- The root theme of a page is the one in the sheet: render and extract one page before the next.
+- A root theme is told to be a page's by the style element in its markup (`carried`), which only the React
+  build that sends style elements into the page puts there (not under a cache provider or a style registry, nor
+  with `hasServerStyleElements: false`). Where a render declares its root and no element names it (those
+  builds, and Vue), the root is the app's: the one declared last is in every page, so render and extract one
+  page before the next.
 
 ## Theme sets
 

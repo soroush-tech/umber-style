@@ -15,7 +15,7 @@ flowchart TD
   adopt --> declare["tokens.declare of each"]
   declare --> kind{"root or nested?"}
   kind -->|root| rootBlocks["createRootSetBlocks, id prefix-root-hash"]
-  rootBlocks --> insertRoot["cache.insertRootSet"]
+  rootBlocks --> insertRoot["cache.insertRootSet (with the options of the call: isRendered)"]
   kind -->|nested| probe["blocks with no class name, hashed: the class id"]
   probe --> real["blocks with the id as the class, cache.insertThemeSet"]
   real --> classes["createThemeClassName: the id and the boundary marker"]
