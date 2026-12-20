@@ -118,7 +118,8 @@ Node cannot load `react-native`, so the test installs a small stand-in with the 
 - The `cd-packages` environment (Settings, Environments, Deployment branches) must allow the branches that alphas come from, such as `feat/*` and `fix/*`. With `main` alone, every alpha from a branch is blocked before it starts.
 - Each package has a trusted publisher on npm for `soroush-tech/umber-style`, workflow `cd-packages.yml`, environment `cd-packages`.
 - A new package under `packages/` appears in the workflow's `package` list after `pnpm gen:publish-options`, which CI and the pre-commit hook check.
-- A package's first version on npm becomes `latest` whatever its tag, so a new package gets a real `0.0.0` placeholder, published by hand, before its first prerelease: a staged or pending placeholder is not enough. The workflow refuses a prerelease for a package that has no release on `latest`.
+- A package's first version on npm becomes `latest` whatever its tag, so a new package gets a real `0.0.0` placeholder, published by hand with `pnpm placeholder <name>`, before its first prerelease: a staged or pending placeholder is not enough. The workflow refuses a prerelease for a package that has no release on `latest`.
+- `pnpm placeholder <name...> [--otp <code>] [--dry-run]` publishes that placeholder for every name that is free on npm, skips a name that is taken (and says at which version), and exits non-zero if any failed. `--dry-run` packs without publishing. After a real publish of an `@umber-style/*` name, set up its trusted publisher on npm (organization soroush-tech, repository umber-style, workflow `cd-packages.yml`, environment `cd-packages`).
 - When `latest` already points at a prerelease, publish `0.0.0` for the package (a plain publish puts it on `latest`), then run the workflow again: a version already on npm is skipped.
 
 ## Limits
