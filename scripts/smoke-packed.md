@@ -11,7 +11,7 @@ server render of a styled component, the animated entry of React Native (over a 
 library: the entry and its subpath of the umbrella are one value, and it translates a shorthand), the
 Next.js registry package (`@umber-style/next`, over a stand-in of `next`: the package and the subpath of the
 umbrella, `umber-style/react/next`, are one component, over one copy of the core, and it takes the styles of a
-component of `@umber-style/react`), the lint plugin (`@umber-style/eslint-plugin`: ESLint loads it with both configs, and
+component of `@umber-style/react`; the deprecated `@umber-style/react/next` renders the same and warns once in development, never in production), the lint plugin (`@umber-style/eslint-plugin`: ESLint loads it with both configs, and
 oxlint loads it through its preset by the package name, from the consumer folder), the export
 conditions, that every entry exports each type of the core that its declarations name (`public-types.mjs`, #108), and that TypeScript resolves the declarations. It prints `ok` or `FAIL` for each check, exits 1 if any failed, and
 removes the folder unless `--keep` is given.
@@ -41,7 +41,7 @@ flowchart TD
   s3 --> exact{"the core's two entries export exactly their lists, umber-style the main one?"}
   exact -->|no| f2["FAIL"]
   exact -->|yes| keys["both write the exported names: compare them"]
-  keys --> s3a["3a: node next.cjs: StyleRegistry from require renders its children, the umbrella gives the same"]
+  keys --> s3a["3a: node next.cjs, in production and in development: StyleRegistry from require renders its children, the umbrella gives the same, the deprecated react/next warns once in development only"]
   s3a --> s3b["3b: node interop.cjs for each entry of NAMED_DEFAULTS"]
   s3b --> s4["4: conditions.mjs and conditions.cjs under none, react-server, react-native"]
   s4 --> s5["5: tsc on one tsconfig for each program"]
@@ -102,7 +102,7 @@ into a folder of its own, installs it with `pnpm` (the binding from its tarball,
 family overridden to its tarball), builds its declarations with `skipLibCheck` off and fails when they name
 `@umber-style/core` or do not name the binding (#111). Step 5d (#201) installs `umber-style` from the tarballs (every sibling overridden to its tarball) into an app with `react` and `react-dom` only, once with npm and once with pnpm, because both install the required peers of every package in the tree and `optional` in `peerDependenciesMeta` applies only to the package that declares it: it fails when `vue` or `next` is installed (npm: a folder in `node_modules`; pnpm: an entry `vue@*` or `next@*` in `node_modules/.pnpm`), when the install output has a line with `peer` or `ERESOLVE`, when `umber-style/react` or `umber-style/react-hybrid` does not render a styled component to a string with its class and no `style=`, or when importing `umber-style/vue` does not fail with an error that names `vue`. It then installs an app with `vue` only the same way (no `react` installed) and renders a styled component of `umber-style/vue` with `vue/server-renderer`; under the isolated layout of pnpm layout this shows that the pass-through peers of the umbrella let its bindings resolve `vue`. Step 6 (#116) asks npm for the versions of each of `react`, `react-native`, `vue`, `cache` and `server` and takes the previous patch of the same minor (`previous-patch.mjs`). With none for the core (`x.y.0`) it prints a `skip` line saying why: a minor may change the internal entry of the core. Otherwise 6a installs those previous patches from npm next to the packed core, forced over every sibling's range by npm `overrides` (the bindings of 0.11.2 and below took the newest core of their minor through a caret, and later ones pin their own exactly, so the override is what puts the packed core under them), and checks that the `styled` export of each is defined and that the React and Vue ones render on the server with their class (`css-box-root-...`), the React Native one renders over the stand-in, and the previous `cache` and `server` put a page's `<style data-umber>` tags in front of a React render. 6b makes an app that uses the packed core and depends on a local package that pins the previous patch's core exactly (so npm nests a second copy): both engines render their rules, and, with `NODE_ENV=development`, the warning of the core names both versions. A patch that changes the internal entry in a way an older binding does not take fails 6a at import (0.9.3 did: `createLazyStyled` read `definition.options` of an argument 0.9.2 passed as a target). Step 3a requires `@umber-style/next`, renders `StyleRegistry` on the server over
 the stand-in of `next` (whose hook keeps its callback, which the step calls as a flush does), checks that the package and the binding resolve one core and that the registry writes the styles of a component of the binding, and requires `umber-style/react/next` for the same component; neither is
-imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map).
+imported from an ES module, which Node cannot do for `next/navigation` (the package has no exports map); for that reason `@umber-style/react/internal`, which imports it, is not in the entries both builds are compared on, and is loaded through `@umber-style/next`.
 
 ## The data
 

@@ -68,10 +68,11 @@ const shouldKeep = process.argv.includes('--keep')
 const REACT_CLIENT_LIMIT = 55_000
 
 // The entries of a package that add one component to the API of another (the subpath of the umbrella for
-// the registry of Next.js, the animated driver) or are for sibling packages only (the internal entry of the
-// React binding): each names the core's types of its own declarations only (public-types.md).
+// the registry of Next.js, the animated driver; the deprecated `./next` entry of the React binding) or are
+// for sibling packages only (the internal entry of the React binding): each names the core's types of its own declarations only (public-types.md).
 const SECONDARY_ENTRIES = [
   './internal',
+  './next',
   './react/next',
   './animated',
   './react-native/animated',
@@ -247,15 +248,6 @@ const CORE_INTERNAL_EXPORTS = [
   'withTagShorthands',
   'writeLiveValue',
 ]
-// Every value of the internal entry of the React binding: what the sibling packages share.
-const REACT_INTERNAL_EXPORTS = [
-  'bindServerEngine',
-  'createRegistryStore',
-  'getRegistryContext',
-  'markRegistryRendered',
-  'renderRegistered',
-  'watchCache',
-]
 // The names every entry of the package must export, and that the ESM and CJS builds must agree on.
 const ENTRIES = {
   '@umber-style/core': CORE_EXPORTS,
@@ -379,7 +371,6 @@ const ENTRIES = {
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
-  '@umber-style/react/internal': REACT_INTERNAL_EXPORTS,
   '@umber-style/react': [
     'createStyle',
     'styled',
@@ -987,7 +978,7 @@ const entries = ${JSON.stringify(ENTRIES)}
 const mods = {}
 for (const [specifier, names] of Object.entries(entries)) mods[specifier] = await need(specifier, names)
 // The three entries of the core export exactly their lists, and the root of the umbrella is the main one.
-for (const specifier of ['@umber-style/core', '@umber-style/core/internal', '@umber-style/core/testing', '@umber-style/react/internal']) {
+for (const specifier of ['@umber-style/core', '@umber-style/core/internal', '@umber-style/core/testing']) {
   const extra = results[specifier].filter((name) => !entries[specifier].includes(name))
   if (extra.length) throw new Error(specifier + ' also exports ' + extra.join(', '))
 }
@@ -1124,14 +1115,36 @@ renderToString(React.createElement(StyleRegistry, null, React.createElement(Box,
 const written = globalThis.insertedHtml.flatMap((callback) => callback() ?? [])
 const css = renderToStaticMarkup(React.createElement(React.Fragment, null, ...written))
 if (!css.includes('color:teal')) throw new Error('the registry of @umber-style/next did not receive the styles of a component of @umber-style/react: ' + css)
+// The deprecated entry of the binding renders its children, and says once in development that it is deprecated; @umber-style/next never does.
+const warnings = []
+console.warn = (text) => warnings.push(String(text))
+const deprecated = require('@umber-style/react/next')
+if (typeof deprecated.StyleRegistry !== 'function') throw new Error('no StyleRegistry in @umber-style/react/next')
+for (let render = 0; render < 2; render++) {
+  const page = renderToStaticMarkup(React.createElement(deprecated.StyleRegistry, null, React.createElement('p', null, 'x')))
+  if (page !== '<p>x</p>') throw new Error('the deprecated StyleRegistry rendered ' + page)
+}
+renderToStaticMarkup(React.createElement(StyleRegistry, null, 'x'))
+const expected = process.env.NODE_ENV === 'development' ? 1 : 0
+const given = warnings.filter((text) => text.includes('@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and import StyleRegistry from @umber-style/next instead.'))
+if (given.length !== expected) throw new Error('the deprecated entry warned ' + given.length + ' times, not ' + expected + ': ' + warnings.join(' | '))
 `
   )
   const nextEntry = run('node', ['next.cjs'], { cwd: consumer })
   check(
     nextEntry.isOk,
-    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same'
+    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same; @umber-style/react/next renders the same and warns not in production'
   )
   if (!nextEntry.isOk) console.error(nextEntry.out)
+  const nextDevelopment = run('node', ['next.cjs'], {
+    cwd: consumer,
+    env: { ...process.env, NODE_ENV: 'development' },
+  })
+  check(
+    nextDevelopment.isOk,
+    '@umber-style/react/next (deprecated until 1.0): in development it warns once, naming @umber-style/next; @umber-style/next never warns'
+  )
+  if (!nextDevelopment.isOk) console.error(nextDevelopment.out)
 
   // 3a2. The lint plugin, from outside the workspace, in both tools (#239): ESLint loads it as a flat-config
   // plugin (with both configs, from import and from require), and oxlint loads it through the preset, which

@@ -114,8 +114,9 @@ the fix turns out to move something that was being relied on.
   server-rendering set-ups read, the CSS of one page as `data-umber` chunks, and the plugin of
   `configure` that writes both directions of a class under `:dir()` (the plugin and `dir()` only: `Direction`,
   the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer), and the values and builders of animation (`motion`).
-  `@umber-style/next` holds `StyleRegistry`, the one piece of the React binding that imports `next`: it depends on
-  `@umber-style/react` (through its `./internal` entry, for sibling packages only) and takes `next` as a peer, so the binding has none.
+  `@umber-style/next` is the home of `StyleRegistry`, the one piece of the React binding that imports `next`: it re-exports the
+  implementation of `@umber-style/react` (through its `./internal` entry, for sibling packages only) and takes `next` as a peer.
+  `@umber-style/react/next` still exports it, deprecated until 1.0 (it warns once in development), with `next` an optional peer of the binding until then.
   `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.

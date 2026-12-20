@@ -6,7 +6,7 @@ Conventions for everything under `packages/` - the workspace's code. UmberStyle 
 (class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap),
 `server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
 class under `:dir()`) and `motion` (easing values and the builders of animations, transitions, timelines and triggers). `is-prop-valid` depends on nothing: one prop filter for each
-platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`, the only package that has `next` as a peer. `styled` is a legacy entry for React that gives the
+platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react` (its implementation is the binding's, deprecated entry `@umber-style/react/next` until 1.0); the recommended home, and the one that keeps `next` as a peer after 1.0. `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `eslint-plugin` is the published lint plugin for apps that use UmberStyle (ESLint and oxlint). `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
 other packages via `workspace:*`.
