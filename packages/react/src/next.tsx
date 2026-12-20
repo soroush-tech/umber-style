@@ -2,10 +2,10 @@
 
 import { createElement, type ReactElement } from 'react'
 import { isDevelopment } from '@umber-style/core'
-import { StyleRegistry as Registry, type StyleRegistryProps, type UmberCache } from './registry'
+import { StyleRegistry as Registry, type StyleRegistryProps } from './registry'
 
 /** @deprecated Import from @umber-style/next instead; @umber-style/react/next is removed in 1.0. */
-export type { UmberCache }
+export type { UmberCache } from './registry'
 
 /** @deprecated Import from @umber-style/next instead; @umber-style/react/next is removed in 1.0. */
 export type { StyleRegistryProps }
