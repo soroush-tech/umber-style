@@ -74,7 +74,7 @@
     "@types/node": "^26.6.12",
     "@umber-style/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.17.0",
     "oxlint": "^1.98.0",
     "tsdown": "^0.23.11",
     "typescript": "~7.1.2",
