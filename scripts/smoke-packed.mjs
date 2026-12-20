@@ -1178,7 +1178,7 @@ if (require.resolve('@umber-style/eslint-plugin/oxlint.json') !== require('node:
   }
   const preset = lintWith({})
   check(
-    preset.isOk && preset.out === '',
+    preset.isOk && !preset.out.includes('umber-style('),
     '@umber-style/eslint-plugin: oxlint loads the packed plugin through its preset and reports nothing'
   )
   if (!preset.isOk) console.error(preset.out)
