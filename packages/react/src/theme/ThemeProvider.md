@@ -103,7 +103,10 @@ flowchart TD
   `createSetValue` (what the set context holds) and `createSwitchScript` (the script of a provider with a
   switch). The component keeps the hooks and the order they run in. Where it sits (`readPlace`: the
   outermost provider or a nested one) and whether it holds a switch (`holdsSwitch`) are named functions
-  too, so the component stays under the complexity limit of the code analysis.
+  too, so the component stays under the complexity limit of the code analysis. What comes after the
+  render (the marker under a cache provider, the stamp and style elements on a server, nothing in the
+  browser) is `addStyle`, made once beside the component; it reads the classes to send through a function,
+  so they are worked out only where a server sends them.
 
 ## Limits
 

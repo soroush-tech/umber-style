@@ -10,7 +10,7 @@ export interface ImportedName {
   /** The name the package exports it as, whatever it is called here. */
   imported: string
   /** The specifier that binds it: a named one, or the namespace that a member was read from. */
-  specifier: NodeOf<'ImportSpecifier'> | NodeOf<'ImportNamespaceSpecifier'>
+  specifier: NodeOf<'ImportSpecifier' | 'ImportNamespaceSpecifier'>
   declaration: NodeOf<'ImportDeclaration'>
 }
 
@@ -63,10 +63,9 @@ export function findImport(context: Rule.RuleContext, node: Node): ImportedName 
   const definition = variable?.defs[0]
   if (definition?.type !== 'ImportBinding') return null
   const declaration = definition.parent as NodeOf<'ImportDeclaration'>
-  const specifier = definition.node as
-    | NodeOf<'ImportSpecifier'>
-    | NodeOf<'ImportNamespaceSpecifier'>
-    | NodeOf<'ImportDefaultSpecifier'>
+  const specifier = definition.node as NodeOf<
+    'ImportSpecifier' | 'ImportNamespaceSpecifier' | 'ImportDefaultSpecifier'
+  >
   const source = declaration.source.value as string
   if (!isUmberSource(source) || specifier.type === 'ImportDefaultSpecifier') return null
   if (specifier.type === 'ImportNamespaceSpecifier') {

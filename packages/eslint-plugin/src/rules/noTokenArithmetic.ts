@@ -175,15 +175,31 @@ export const noTokenArithmetic = createRule({
       if (!found || (found.root === 'props' && path.shift() !== 'theme') || path.length === 0) {
         return null
       }
-      const isReal = REAL_PARTS.has(path[0] as string) || path[path.length - 1] === 'length'
+      const isReal = REAL_PARTS.has(path[0] as string) || path.at(-1) === 'length'
       return isReal ? null : found.call
     }
 
     /** The text of `node` as an argument. */
     const text = (node: Loose) => sourceCode.getText(node as unknown as Node)
 
-    /** The suggestion that writes `helper(args)`, none where the name of the helper is another binding. */
-    const suggestion = (node: Node, call: Node, helper: CalcHelper, args: string) => {
+    /** The arguments of `helper` for the operands `a` and `b`, `null` where no call writes the same: `multiply` and `divide` take a number as the second argument, so the token is the first. */
+    const calcArgs = (
+      helper: CalcHelper,
+      [a, b]: [Loose, Loose],
+      [aIsToken, bIsToken]: [boolean, boolean]
+    ): string | null => {
+      if (helper === 'multiply') {
+        if (aIsToken && bIsToken) return null
+        const [token, other] = aIsToken ? [a, b] : [b, a]
+        return `${text(token)}, ${text(other)}`
+      }
+      if (helper === 'divide' && !(aIsToken && !bIsToken)) return null
+      return `${text(a)}, ${text(b)}`
+    }
+
+    /** The suggestion that writes `helper(args)`, none without arguments or where the name of the helper is another binding. */
+    const suggestion = (node: Node, call: Node, helper: CalcHelper, args: string | null) => {
+      if (args === null) return []
       const fix = createCallFix(context, callImport(context, call), node, helper, args)
       return fix ? [{ messageId: 'useHelper', data: { call: `${helper}(${args})` }, fix }] : []
     }
@@ -212,22 +228,17 @@ export const noTokenArithmetic = createRule({
         const [aCall, bCall] = [tokenCall(a), tokenCall(b)]
         const call = aCall ?? bCall
         if (!call) return
+        const [tokenSide, otherSide] = aCall ? [a, b] : [b, a]
         // `+` joins text: it is arithmetic only next to a number.
-        const other = unwrap((aCall ? b : a) as unknown as Node) as unknown as Loose
+        const other = unwrap(otherSide as unknown as Node) as unknown as Loose
         if (operator === '+' && !isNumber(other)) return
-        const token = text(aCall ? a : b)
+        const token = text(tokenSide)
         const helper = BINARY_HELPERS[operator as string]
         if (!helper) {
           context.report({ node, messageId: 'noHelper', data: { token } })
           return
         }
-        // `multiply` and `divide` take a number as the second argument, so the token is the first.
-        let args: string | null = `${text(a)}, ${text(b)}`
-        if (helper === 'multiply') {
-          args = aCall && bCall ? null : `${text(aCall ? a : b)}, ${text(aCall ? b : a)}`
-        } else if (helper === 'divide' && !(aCall && !bCall)) {
-          args = null
-        }
+        const args = calcArgs(helper, [a, b], [!!aCall, !!bCall])
         context.report({
           node,
           messageId: 'arithmetic',
@@ -237,7 +248,7 @@ export const noTokenArithmetic = createRule({
             result: operator === '+' ? 'text, not a length' : 'NaN',
             helper,
           },
-          suggest: args === null ? [] : suggestion(node, call, helper, args),
+          suggest: suggestion(node, call, helper, args),
         })
       },
       UnaryExpression(node) {

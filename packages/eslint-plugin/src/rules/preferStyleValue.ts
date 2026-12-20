@@ -1,6 +1,6 @@
 import type { Rule } from 'eslint'
 import { propertyName, unwrap } from '../ast'
-import type { Node } from '../ast'
+import type { Node, NodeOf } from '../ast'
 import { createRule } from '../createRule'
 import { findImport, findVariable } from '../findImport'
 import { isStyledResult } from '../umberCalls'
@@ -66,6 +66,14 @@ function isDynamic(context: Rule.RuleContext, node: Node): boolean {
   )
 }
 
+/** The object given to a `style` attribute (`style={{ ... }}`); `null` for another attribute or another value. */
+function styleObject(attribute: Loose): NodeOf<'ObjectExpression'> | null {
+  if (attribute.type !== 'JSXAttribute' || (attribute.name as Loose).name !== 'style') return null
+  const expression = attribute.value?.expression
+  const style = expression ? unwrap(expression as unknown as Node) : null
+  return style?.type === 'ObjectExpression' ? style : null
+}
+
 /**
  * `prefer-style-value`: the `style` prop of a styled component of the file, given an object that has a
  * value from props or state. Each value makes a class of its own; `useStyleValue` writes the class once
@@ -102,18 +110,15 @@ export const preferStyleValue = createRule({
         const { name, attributes } = node as unknown as Loose & { name: Loose }
         if (!isStyledElement(name)) return
         for (const attribute of attributes as Loose[]) {
-          if (attribute.type !== 'JSXAttribute' || (attribute.name as Loose).name !== 'style')
-            continue
-          const expression = attribute.value?.expression
-          const style = expression ? unwrap(expression as unknown as Node) : null
-          if (style?.type !== 'ObjectExpression') continue
+          const style = styleObject(attribute)
+          if (!style) continue
           for (const property of style.properties) {
             if (property.type !== 'Property' || !isDynamic(context, property.value)) continue
             const key = propertyName(property)
             context.report({
               node: property,
               messageId: 'preferStyleValue',
-              data: { property: key === null ? 'A property' : key },
+              data: { property: key ?? 'A property' },
             })
           }
         }

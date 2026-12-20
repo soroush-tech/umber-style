@@ -5,7 +5,7 @@ import type { UnitHelper } from '../unitHelpers'
 import { walkTheme } from '../themeValues'
 
 /** A whole length or duration as text: the number, then the unit. */
-const UNIT_TEXT = /^(-?(?:\d+\.?\d*|\.\d+))(px|rem|ms|s)$/
+const UNIT_TEXT = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(px|rem|ms|s)$/
 
 /** The helper that writes a text of `unit`, and the number it takes for `number` in that unit. */
 function toCall(number: number, unit: string): { helper: UnitHelper; value: number } {

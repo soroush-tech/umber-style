@@ -37,11 +37,18 @@ function textOf(node: Node): string | null {
   return null
 }
 
+/** The blocks of the steps of `keyframes`: the elements of an array, or the value of each property of an object; none for anything else. */
+function blocksOf(steps: Node | null): (Node | null)[] {
+  if (steps?.type === 'ArrayExpression') return steps.elements
+  if (steps?.type !== 'ObjectExpression') return []
+  return steps.properties.map((property) => (property.type === 'Property' ? property.value : null))
+}
+
 /** The keys of a style that hold a transition. */
 const TRANSITION_KEYS = new Set(['transition', 'transitionProperty', 'transition-property'])
 
 /** The declarations of a template: a property and its colon (`top: 0`, `width :`). */
-const DECLARATION = /([a-zA-Z-]+)\s*:/g
+const DECLARATION = /(?<![a-zA-Z-])([a-zA-Z-]+)\s*:/g
 
 /** The transition declarations of a template: the value after `transition:` or `transition-property:`. */
 const TRANSITION_DECLARATION = /transition(?:-property)?\s*:\s*([^;}]*)/g
@@ -97,17 +104,9 @@ export const noLayoutAnimation = createRule({
       let steps: Node | null = argument ? unwrap(argument) : null
       if (steps?.type === 'ArrowFunctionExpression' && steps.expression) steps = unwrap(steps.body)
       if (steps?.type === 'Identifier') steps = resolveObject(context, steps)
-      if (steps?.type === 'ArrayExpression') {
-        for (const block of steps.elements) {
-          const object = asObject(block)
-          if (object) checkStep(object)
-        }
-      }
-      if (steps?.type === 'ObjectExpression') {
-        for (const property of steps.properties) {
-          const object = property.type === 'Property' ? asObject(property.value) : null
-          if (object) checkStep(object)
-        }
+      for (const block of blocksOf(steps)) {
+        const object = asObject(block)
+        if (object) checkStep(object)
       }
     }
 
@@ -151,7 +150,7 @@ export const noLayoutAnimation = createRule({
     }
 
     const check = (node: Rule.Node) => {
-      const call = node as NodeOf<'CallExpression'> | NodeOf<'TaggedTemplateExpression'>
+      const call = node as NodeOf<'CallExpression' | 'TaggedTemplateExpression'>
       const name = umberCallName(context, call)
       const isTemplate = call.type === 'TaggedTemplateExpression'
       if (name === 'keyframes') {

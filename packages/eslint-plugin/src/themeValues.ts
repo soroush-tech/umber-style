@@ -2,7 +2,31 @@ import { propertyName, unwrap } from './ast'
 import type { Node, NodeOf } from './ast'
 
 /** A value written in a theme: a literal, or a minus sign before a number literal (`-4`). */
-export type ThemeLeaf = NodeOf<'Literal'> | NodeOf<'UnaryExpression'>
+export type ThemeLeaf = NodeOf<'Literal' | 'UnaryExpression'>
+
+/** Whether `value` is a minus sign before a number literal. */
+function isNegativeNumber(value: Node): boolean {
+  if (value.type !== 'UnaryExpression' || value.operator !== '-') return false
+  const { argument } = value
+  return argument.type === 'Literal' && typeof argument.value === 'number'
+}
+
+/** The values inside an object (by property, with its key added to the path) or an array (the same path); none for any other node. */
+function childrenOf(value: Node, path: readonly string[]): [Node, readonly string[]][] {
+  const children: [Node, readonly string[]][] = []
+  if (value.type === 'ObjectExpression') {
+    for (const property of value.properties) {
+      if (property.type === 'Property') {
+        children.push([property.value, [...path, propertyName(property) ?? '']])
+      }
+    }
+  } else if (value.type === 'ArrayExpression') {
+    for (const element of value.elements) {
+      if (element && element.type !== 'SpreadElement') children.push([element, path])
+    }
+  }
+  return children
+}
 
 /**
  * Calls `visit` with each literal of a theme object, and the keys that lead to it from the top of the
@@ -16,21 +40,11 @@ export function walkTheme(
 ): void {
   const walk = (node: Node, path: readonly string[]) => {
     const value = unwrap(node)
-    if (value.type === 'ObjectExpression') {
-      for (const property of value.properties) {
-        if (property.type === 'Property')
-          walk(property.value, [...path, propertyName(property) ?? ''])
-      }
-    } else if (value.type === 'ArrayExpression') {
-      for (const element of value.elements) {
-        if (element && element.type !== 'SpreadElement') walk(element, path)
-      }
-    } else if (value.type === 'Literal') {
-      visit(value, path)
-    } else if (value.type === 'UnaryExpression' && value.operator === '-') {
-      const { argument } = value
-      if (argument.type === 'Literal' && typeof argument.value === 'number') visit(value, path)
+    if (value.type === 'Literal' || isNegativeNumber(value)) {
+      visit(value as ThemeLeaf, path)
+      return
     }
+    for (const [child, childPath] of childrenOf(value, path)) walk(child, childPath)
   }
   walk(theme, [])
 }

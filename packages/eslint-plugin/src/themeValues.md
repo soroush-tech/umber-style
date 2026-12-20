@@ -30,4 +30,6 @@ flowchart TD
   a helper of the theme, and an identifier or a template has no value the syntax tree can read. This is
   why the rules never see a number that a computation makes.
 - A minus before something other than a number literal is not a leaf: `-'4'` is not a number.
+- What an object or an array holds (its values and their paths) is `childrenOf`, a function beside the walk, so
+  the walk itself only decides leaf or not.
 - A computed key that is not a literal puts the empty key in the path, which matches no key of a rule.
