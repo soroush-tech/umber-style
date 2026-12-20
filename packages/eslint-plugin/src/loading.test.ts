@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -27,6 +27,35 @@ describe('ESLint', () => {
     }
   })
 })
+
+describe('ESLint, fixing', () => {
+  it('applies the fixes of every pass: all the texts become helpers, and the import is made once', async () => {
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      fix: true,
+      overrideConfig: [{ languageOptions: { sourceType: 'module' } }, plugin.configs.recommended],
+    })
+    const code =
+      "import { createStyle } from 'umber-style/react'\nconst theme = { space: ['4px', '1.5rem'], motion: { duration: { fast: '150ms' } } }\ncreateStyle(theme)\n"
+    const [result] = await eslint.lintText(code, { filePath: 'theme.js' })
+    expect(result?.output).toBe(
+      "import { createStyle, px, rem, ms } from 'umber-style/react'\nconst theme = { space: [px(4), rem(1.5)], motion: { duration: { fast: ms(150) } } }\ncreateStyle(theme)\n"
+    )
+    expect(result?.messages).toEqual([])
+  })
+})
+
+/** One file for each rule, in TypeScript (a theme with `as const`), and one the rules leave alone. */
+const fixtures = {
+  'prefer-unit-helpers.ts':
+    "import { createStyle } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: ['4px'], motion: { duration: { fast: '0.2s' } } } as const\nexport const style = createStyle(theme)\n",
+  'no-bare-theme-length.ts':
+    "import { createStyle } from 'umber-style/react'\nexport const style = createStyle({ space: [0, 4], motion: { duration: { fast: 150 } } } satisfies object)\n",
+  'no-deprecated-options.ts':
+    "import { createStyle, configure } from 'umber-style/react'\nconfigure({ timeKeys: [] })\nexport const style = createStyle({}, { lengthKeys: ['space'] })\n",
+  'left-alone.ts':
+    "import { createStyle } from 'other'\nexport const style = createStyle({ space: [4, '4px'] }, { lengthKeys: [] })\n",
+}
 
 describe('oxlint', () => {
   const project = mkdtempSync(join(tmpdir(), 'umber-eslint-plugin-'))
@@ -55,6 +84,10 @@ describe('oxlint', () => {
       })
     )
     writeFileSync(join(project, 'sample.js'), sample)
+    mkdirSync(join(project, 'fixtures'))
+    for (const [name, code] of Object.entries(fixtures)) {
+      writeFileSync(join(project, 'fixtures', name), code)
+    }
   })
 
   afterAll(() => {
@@ -74,6 +107,49 @@ describe('oxlint', () => {
     })
     return { status: run.status, output: run.stdout + run.stderr }
   }
+
+  /** What oxlint reports for the fixtures, the rule of each by file: the same ids as in ESLint. */
+  const report = (args: string[] = []) => {
+    writeFileSync(join(project, '.oxlintrc.json'), JSON.stringify({ extends: [PRESET] }))
+    const run = spawnSync(process.execPath, [oxlintBin, '--format', 'json', ...args, 'fixtures'], {
+      cwd: project,
+      encoding: 'utf8',
+    })
+    const { diagnostics } = JSON.parse(run.stdout) as {
+      diagnostics: { code: string; filename: string }[]
+    }
+    const byFile: Record<string, string[]> = {}
+    for (const { code, filename } of diagnostics) {
+      const file = filename.slice(filename.lastIndexOf('/') + 1)
+      byFile[file] = [...(byFile[file] ?? []), code]
+    }
+    return byFile
+  }
+
+  it('reports each rule on its fixture, with the same rule ids, and nothing on the fixture that has none', () => {
+    expect(report()).toEqual({
+      'prefer-unit-helpers.ts': [
+        'umber-style(prefer-unit-helpers)',
+        'umber-style(prefer-unit-helpers)',
+      ],
+      'no-bare-theme-length.ts': [
+        'umber-style(no-bare-theme-length)',
+        'umber-style(no-bare-theme-length)',
+      ],
+      'no-deprecated-options.ts': [
+        'umber-style(no-deprecated-options)',
+        'umber-style(no-deprecated-options)',
+      ],
+    })
+  })
+
+  it('fixes prefer-unit-helpers, the import too (a pass of oxlint skips a fix that overlaps another, so two passes)', () => {
+    report(['--fix'])
+    report(['--fix'])
+    expect(readFileSync(join(project, 'fixtures', 'prefer-unit-helpers.ts'), 'utf8')).toBe(
+      "import { createStyle, px, ms } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: [px(4)], motion: { duration: { fast: ms(200) } } } as const\nexport const style = createStyle(theme)\n"
+    )
+  })
 
   it('loads the plugin through the preset, by its package name, and reports nothing', () => {
     expect(lint({})).toEqual({ status: 0, output: '' })

@@ -8,7 +8,7 @@ Lint rules for apps that use UmberStyle, for ESLint and oxlint: the mistakes the
 
 One set of rules for ESLint and for oxlint, written once against the ESLint rule API, in plain JavaScript, with no dependency and no type information. The rules match what is imported from `umber-style` and `@umber-style/*` only.
 
-This release is the skeleton: the plugin, its `recommended` and `strict` configs and the oxlint preset are in place, and the rules arrive in the same release.
+`recommended` and `strict` are flat configs of ESLint, and the oxlint preset loads the rules of `recommended`.
 
 ## Install
 
@@ -56,6 +56,16 @@ From the passing test [`eslint-plugin.test.ts`](https://github.com/soroush-tech/
 
 <!-- gen:readme end -->
 
+## Rules
+
+The rules of the theme, in `recommended` (and so in `strict`):
+
+| Rule                                | What it reports                                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `umber-style/prefer-unit-helpers`   | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import             |
+| `umber-style/no-bare-theme-length`  | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()` |
+| `umber-style/no-deprecated-options` | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                      |
+
 ## API at a glance
 
 | Export                                                        | What it is                                                                                        |
@@ -69,7 +79,7 @@ From the passing test [`eslint-plugin.test.ts`](https://github.com/soroush-tech/
 
 - Needs the tool it runs in: `eslint` 10 or `oxlint` 1.97 and later, both optional peer dependencies. oxlint's JS plugins are in alpha and not subject to semver.
 - The oxlint preset has the rules of `recommended`; for `strict`, add its rules to `rules` of your own config.
-- No rule is in this release yet.
+- The rules read one file's syntax and no types: a theme is found where it is written in the call, or in a `const` of the same file passed to it, and not through a function, an import from another file or a `let`.
 
 ## Documentation
 

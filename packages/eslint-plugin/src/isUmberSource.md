@@ -29,4 +29,4 @@ flowchart TD
 - A prefix test on the string, with the slash: `umber-styles` and `umber-style-extra` are other
   packages. A relative path is never a match, even if it ends in `umber-style`.
 - Whether a given identifier came from such a source (the binding behind it) is not here: it needs the
-  scope of the file, and the first rule that needs it (#240) writes it.
+  scope of the file, and `findImport.ts` does it.

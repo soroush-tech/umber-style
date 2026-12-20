@@ -1,4 +1,13 @@
 {
-  "jsPlugins": [{ "name": "umber-style", "specifier": "@umber-style/eslint-plugin" }],
-  "rules": {}
+  "jsPlugins": [
+    {
+      "name": "umber-style",
+      "specifier": "@umber-style/eslint-plugin"
+    }
+  ],
+  "rules": {
+    "umber-style/prefer-unit-helpers": "error",
+    "umber-style/no-bare-theme-length": "error",
+    "umber-style/no-deprecated-options": "error"
+  }
 }

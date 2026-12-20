@@ -27,10 +27,10 @@ the shape both load: a plain object with `meta`, `rules` and `configs`.
 
 The oxlint preset (`oxlint.json`, at the root of the package, and copied into `dist` by the build; the export `./oxlint.json` maps to it, but `extends` of oxlint takes a file path, so a project writes `node_modules/@umber-style/eslint-plugin/dist/oxlint.json`) is
 the oxlint twin of `configs.recommended`: the same prefix in `jsPlugins` (`{ name: 'umber-style', specifier:
-'@umber-style/eslint-plugin' }`) and the same `rules`. The two lists are kept equal by `index.test.ts`, which
+'@umber-style/eslint-plugin' }`) and the same `rules`. The two lists, rules and severities, are kept equal by `index.test.ts`, which
 fails when a rule is added to one and not to the other. `loading.test.ts` builds the package into a
-`node_modules` of a temporary project and runs both tools on it: ESLint on the configs, oxlint through
-the preset by the package name.
+`node_modules` of a temporary project and runs both tools on it: ESLint on the configs (and its fix to the end), oxlint through
+the preset by the package name, on one fixture for each rule (the report ids, and the fix of `prefer-unit-helpers`).
 
 ```mermaid
 flowchart TD
