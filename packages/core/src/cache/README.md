@@ -16,6 +16,7 @@ The cache of an engine and the parts that make it: the options and the state the
 | `findInvalidValues.ts` | Lists the declared values no CSS property can take, and the unknown `@scheme` keys.                               |
 | `fingerprint.ts`       | The options of a cache that change its output, as one short text, and the diff of two.                            |
 | `makeClass.ts`         | Makes a class from the values given to `css`: merge, name, memos; the held classes and the entries.               |
+| `resetEpoch.ts`        | The count of `resetForTests` calls, which each cache compares to forget its root state.                           |
 | `scanStyleText.ts`     | Reads the CSS text of an engine's style element in one pass into what it holds.                                   |
 | `sheets.ts`            | The sheets a cache writes to: in memory, in a document, and the one a cache makes for itself.                     |
 | `valueReports.ts`      | What a cache with the development checks says about a value no CSS property takes.                                |

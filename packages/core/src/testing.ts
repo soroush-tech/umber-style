@@ -1,3 +1,4 @@
+import { markReset } from './cache'
 import { resetConfiguration } from './engine'
 import { themeSwitch } from './theme'
 
@@ -6,7 +7,7 @@ declare const process: { env: { NODE_ENV?: string } }
 
 /**
  * Clears what `configure` holds and unbinds every default style, in every binding and copy of the
- * program, and forgets the names that theme switches hold, so that each test file configures its own. It throws in production.
+ * program, forgets the names that theme switches hold, and has every cache forget its root theme and theme sets, so that each test file configures its own. It throws in production.
  */
 export function resetForTests(): void {
   if (typeof process === 'object' && process.env?.NODE_ENV === 'production') {
@@ -16,4 +17,5 @@ export function resetForTests(): void {
   }
   resetConfiguration()
   themeSwitch.clear()
+  markReset()
 }

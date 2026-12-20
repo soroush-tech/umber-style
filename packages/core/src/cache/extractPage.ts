@@ -32,7 +32,7 @@ function addThemeReferences(
 export function createExtractor(state: CacheState, writer: ReturnType<typeof createRuleWriter>) {
   const { prefix, hasLayers, hasPruning, layerOrder, pinned, themes, roots, themeNames } = state
   const { insertedRules, afters, animations, globals, fullThemeRules } = state
-  const { createRootRules, readKeyframesRules, wrapInLayer } = writer
+  const { createRootRules, forgetRoots, readKeyframesRules, wrapInLayer } = writer
 
   /** The full rules of the theme class or root theme `id`, which declares the variables `names`. */
   const createFullThemeRules = (id: string, names: readonly string[]): readonly string[] => {
@@ -113,6 +113,7 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     classNames: Iterable<string>,
     pageOptions: PageExtractOptions = {}
   ): PageParts => {
+    forgetRoots()
     const {
       themes: offered = [],
       animations: named = [],

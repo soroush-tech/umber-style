@@ -56,6 +56,7 @@ after it, so the sheet's own `remove` is never called without it.
 - With pruning a theme class declares the variables that rules use, and more as they become used, in place of
   its rule when the sheet can replace and as a rule of its own otherwise; each addition is reported to
   `onInsert` as a rule of its own.
+- After a `resetForTests` (`resetEpoch.md`) the first insert of a root or theme set, `markUsed` or page extraction calls `forgetRoots` once: the root and the theme sets are dropped (their rules removed where the sheet can remove) and the cache has none, as a new one.
 - `insertRoot` of the id that is the root does nothing, except that a declaration by the app (no
   `isRendered`) makes the root the app's: a render declaring it again does not take that back.
 
@@ -66,6 +67,7 @@ after it, so the sheet's own `remove` is never called without it.
 - Keyframes live outside every layer (an at-rule that is not a layer's to hold).
 - A class that is written already writes nothing in `insertClass`, so the rules of its selector need not be
   compiled again (`makeClass.md`).
+- `forgetRoots` is lazy and keyed by a shared count, not pushed by a list of caches: a list would keep every cache alive, and the registry of caches cannot be walked. `roots` (the content of each id) is kept: the same id is the same content.
 - Every rewrite of the root rule is reported under a name of its own (`<id>-<hash>`), so that what collects
   the reports (a server's registry) takes it again.
 

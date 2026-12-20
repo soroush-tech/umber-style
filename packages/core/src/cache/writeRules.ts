@@ -26,6 +26,7 @@ import {
   type WrittenAs,
 } from './cacheState'
 import { createRootRuleList, listRootNames, readRootReferences } from './rootBlocks'
+import { readResetCount } from './resetEpoch'
 import { deleteCssRule } from './sheets'
 import { reportGlobalValues } from './valueReports'
 
@@ -214,7 +215,27 @@ export function createRuleWriter(state: CacheState) {
     }
   }
 
+  /**
+   * Forgets the root theme and the theme sets once after each `resetForTests`, removing their rules where
+   * the sheet can, so that a cache a test holds across the reset starts the next test with none.
+   */
+  let seenResets = readResetCount()
+  const forgetRoots = (): void => {
+    if (seenResets === readResetCount()) return
+    seenResets = readResetCount()
+    const { remove } = sheet
+    for (const entry of [state.root, ...state.sets.values()]) {
+      if (entry === undefined) continue
+      insertedIds.delete(entry.id)
+      insertedRules.delete(entry.id)
+      while (remove && entry.indexes.length > 0) removeAt(remove, entry.indexes.pop() as number)
+    }
+    state.root = undefined
+    state.sets.clear()
+  }
+
   const markUsed = (names: Iterable<string>): void => {
+    forgetRoots()
     if (!hasPruning) return
     const fresh = collectFresh(names)
     if (fresh.length > 0) writeFresh(fresh)
@@ -259,6 +280,7 @@ export function createRuleWriter(state: CacheState) {
     blocks: readonly ThemeBlock[],
     { isRendered = false }: RootInsertOptions = {}
   ): void => {
+    forgetRoots()
     if (state.root?.id === id) {
       // The app declaring what a render declared makes it the app's: every page has it.
       if (!isRendered) state.root.isRendered = false
@@ -284,6 +306,7 @@ export function createRuleWriter(state: CacheState) {
   ): void => insertRootSet(id, [{ selector: ROOT_SELECTOR, declarations, colorScheme }], options)
 
   const insertThemeSet = (id: string, blocks: readonly ThemeBlock[]): void => {
+    forgetRoots()
     if (state.sets.has(id)) return
     const entry = startSet(id, blocks, [])
     state.sets.set(id, entry)
@@ -451,6 +474,7 @@ export function createRuleWriter(state: CacheState) {
     insertClass,
     insertKeyframes,
     markUsed,
+    forgetRoots,
     insertRoot,
     insertRootSet,
     insertThemeSet,
