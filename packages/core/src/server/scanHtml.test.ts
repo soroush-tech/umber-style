@@ -157,3 +157,12 @@ describe('scanHtml', () => {
     expect(performance.now() - start).toBeLessThan(1500)
   })
 })
+
+describe('the marker of a root theme', () => {
+  it('is a meta named by the prefix, and the scan reads its id as rendered', () => {
+    const found = scanHtml('<meta name="u-root" content="u-root-abc"><p class="x"></p>')
+    expect([...found.rendered]).toEqual(['u-root-abc'])
+    expect([...found.carried]).toEqual([])
+    expect([...found.classes]).toEqual(['x'])
+  })
+})

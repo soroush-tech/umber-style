@@ -18,15 +18,34 @@ The scenarios are named by their letter in the file that holds them: (h) to (x) 
 | The edge runtime                                                                                                                                                | (e1) to (e5)                                                                                                                                                  |
 | Partial prerendering, with the parts that do not work                                                                                                           | (p1) to (pc2), on `fixtures/next-ppr`; see [Static pages, partial prerendering and the edge runtime](#static-pages-partial-prerendering-and-the-edge-runtime) |
 
-**Versions.** `next` is an optional peer dependency of `@umber-style/react`, `^16.3.0`, read only by the entry `@umber-style/react/next`. CI runs the whole suite of the fixture, production build and development server, on the newest patch of 16.3, of 16.4 and of 16.5 (`NEXT_MINORS` in `.github/workflows/ci.yml`); it passed on 16.3.8, 16.4.6 and 16.5.0 ([Testing](testing.md#on-the-nextjs-16-minors)). Below 16.3 the fixture does not build with the repository's TypeScript 7 (what was seen on 16.0.11 is in the Limits of [Server rendering](server-rendering.md#limits)). `react` is `^19.0.0`, but the App Router runs the React that Next.js bundles, not the one the app installs: the React 19.2 or later that a strict nonce policy needs on the server ([Content security policy](server-rendering.md#content-security-policy)) is that of Next.js, and the policy scenarios pass on 16.3, 16.4 and 16.5.
+**Versions.** `next` is a peer dependency of `@umber-style/next`, `^16.3.0`, the home of the registry. `@umber-style/react` declares it as an optional peer too, until 1.0, only for its deprecated entry `@umber-style/react/next` ([Moving from `@umber-style/react/next`](#moving-from-umber-stylereactnext)). CI runs the whole suite of the fixture, production build and development server, on the newest patch of 16.3, of 16.4 and of 16.5 (`NEXT_MINORS` in `.github/workflows/ci.yml`); it passed on 16.3.8, 16.4.6 and 16.5.0 ([Testing](testing.md#on-the-nextjs-16-minors)). Below 16.3 the fixture does not build with the repository's TypeScript 7 (what was seen on 16.0.11 is in the Limits of [Server rendering](server-rendering.md#limits)). `react` is `^19.0.0`, but the App Router runs the React that Next.js bundles, not the one the app installs: the React 19.2 or later that a strict nonce policy needs on the server ([Content security policy](server-rendering.md#content-security-policy)) is that of Next.js, and the policy scenarios pass on 16.3, 16.4 and 16.5.
 
 ## Install and the files of a set-up
 
 ```sh
-pnpm add @umber-style/react
+pnpm add @umber-style/react @umber-style/next
 ```
 
-Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-style/react/next`; the umbrella has the same entry as `umber-style/react/next`, which the partial prerendering fixture imports (`fixtures/next-ppr/app/(ppr)/layout.tsx`), and `pnpm smoke:packed` checks that both give the same component.
+Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-style/next`, which depends on `@umber-style/react` at the same version (one copy of the engine) and adds the one peer, `next`; everything else is imported from `@umber-style/react`. The umbrella has the same registry as `umber-style/react/next`, which the partial prerendering fixture imports (`fixtures/next-ppr/app/(ppr)/layout.tsx`), and `pnpm smoke:packed` checks that both give the same component.
+
+### Moving from `@umber-style/react/next`
+
+Through 0.19 the registry was imported from `@umber-style/react/next`. It is in `@umber-style/next` now, so that `next` is a peer of that package and not of the binding most apps install. The old import still works in 0.20, deprecated until 1.0 (its types carry `@deprecated`), and 1.0 removes it. In development its `StyleRegistry` writes this to the console, once, the first time it renders (not when it is imported, and never in a production build):
+
+```text
+@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and import StyleRegistry from @umber-style/next instead.
+```
+
+The change is one import line and one install:
+
+```tsx
+// before
+import { StyleRegistry } from '@umber-style/react/next'
+// after: pnpm add @umber-style/next
+import { StyleRegistry } from '@umber-style/next'
+```
+
+`StyleRegistry`, `StyleRegistryProps` and `UmberCache` are the same, and `umber-style/react/next` of the umbrella is the new package's registry, with no warning. Both imports are the one component, checked by `pnpm smoke:packed`.
 
 The files of the server components routes of the fixture, `fixtures/next-app/app/(csp-server)`:
 
@@ -127,7 +146,7 @@ On the edge runtime a route runs in a sandbox with a `globalThis` of its own, so
 
 ```tsx
 import './nonce'
-import { StyleRegistry } from '@umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import type { ReactNode } from 'react'
 import { Global, ThemeProvider } from './style'
 
@@ -589,7 +608,7 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 ## Limits
 
 - Everything on this page ran in Chromium only. Firefox and WebKit were not run.
-- The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/react/next` and `umber-style/react/next` from the tarballs in Node, with a stand-in for `next`.
+- The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/next` and `umber-style/react/next` from the tarballs in Node, with a stand-in for `next`.
 - The fixtures run the React that Next.js bundles. What the React an app installs would do on the App Router is not observed, on any row.
 - Partial prerendering runs on Next.js 16.4.6 only, the lockfile's; the CI rows of 16.3 run `next-app`, not `next-ppr`. The edge runtime runs on both rows.
 - The build failure of a nonce source under partial prerendering was seen by hand on the fixture's home page; no test runs it, since the fixture is built so that it does not happen.

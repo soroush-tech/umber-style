@@ -26,9 +26,9 @@ flowchart TD
   node -->|"string or number"| leaf{"mode"}
   leaf -->|"variable, fallback"| ref["var(--name)"]
   leaf -->|"val, asIs"| real["the real type"]
-  node -->|"array, tuple, object"| below{"mode val or asIs, and no $modes path below?"}
-  below -->|yes| keep["kept as it is"]
-  below -->|no| walk["walked: each member as above, with this mode around it"]
+  node -->|"array, tuple, object"| below{"mode val or asIs, and a $modes path below it?"}
+  below -->|no| keep["kept as it is"]
+  below -->|yes| walk["walked: each member as above, with this mode around it"]
   node -->|other| other["kept: boolean, null, undefined"]
 ```
 
@@ -41,6 +41,10 @@ and `asIs`. Paths are tracked only when `T` has a `$modes`. `$modes` is read as 
 so a required one, an optional one that an interface declares (#121), and the `$modes` that `defineTheme`
 typed from its marks are all read the same way; an optional one whose type is `undefined`, `unknown` or any
 mode is no modes. Marks are not read here: `defineTheme` writes them into `$modes` in its type.
+
+## Is a mode below a part?
+
+A part that keeps its real value (mode `val` or `asIs`) is kept as it is, the same type, unless a `$modes` path lies below it: then it is walked, so that path can change the mode of a member. That is read from `$modes` alone: a key of `Modes` that starts with `${Path}.` and whose type is one mode (not the wide `ThemeModes<T>`). It used to be read by walking the members of the theme six levels down, which TypeScript does in full each time it measures the variance of `Refs` to relate two instantiations of `ThemeRefs` (a plain theme type against a `defineTheme` theme): about 2,400,000 instantiations for a design system (#140). Reading `$modes` instead keeps that to about 90,000, and the types are the same.
 
 ## What it guarantees
 
@@ -79,4 +83,4 @@ mode is no modes. Marks are not read here: `defineTheme` writes them into `$mode
 - A CSS-wide keyword (`inherit`) as a token is typed as a reference, though the engine writes it as it is.
 - Inside a function generic over the theme (`<T extends Theme>`), the members of `ThemeRefs<T>` are not
   resolved: annotate with a theme that is not generic.
-- The search for a literal path below a part that is `val` or `asIs` goes six levels down.
+- A mode key below a part is looked for in `$modes`, not in the theme, so it counts wherever it is: a mode key under a function-valued node counts as below (the function itself is still kept; no cap on depth, no check that the path exists in the theme, and a key whose value is not a mode, an invalid string, counts). None of this occurs in a theme from `defineTheme`, whose `$modes` names real paths with real modes.

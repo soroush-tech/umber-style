@@ -5,7 +5,9 @@ import { expect, test } from '../helpers/dev'
 // The development checker of the engine (`hasDevChecks`, on in development) warns after the rules
 // have stopped arriving for a short while, and never sooner than 2 seconds after its last run began.
 // A fake clock that keeps running lets the test move past that wait at once instead of sleeping.
-const PAST_THE_WAIT = 3000
+// Its idle deadline is always out, so a run takes one unit for each idle callback (up to a second of
+// fake time each): the time moved is far more than the 2 seconds, enough for every unit of a page.
+const PAST_THE_WAIT = 30000
 
 for (const name of PAGE_NAMES) {
   test(`dev checks: ${name} is healthy, by the page's own checker and by findMissingStyles`, async ({

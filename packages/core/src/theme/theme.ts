@@ -1,4 +1,4 @@
-import type { Cache } from '../cacheTypes'
+import type { Cache, RootInsertOptions } from '../cacheTypes'
 import { hashString } from '../text'
 
 /** The selector of the rule of the root theme: the document root, with no specificity. */
@@ -65,11 +65,11 @@ export function createThemeClass(
 export function declareRootTheme(
   cache: Cache,
   declarations: Readonly<Record<string, string>>,
-  options: ThemeRuleOptions = {}
+  options: ThemeRuleOptions & RootInsertOptions = {}
 ): string {
-  const { colorScheme } = options
+  const { colorScheme, isRendered } = options
   const variables = toDeclarationText(Object.entries(declarations))
   const id = `${cache.prefix}-root-${hashTheme(variables, colorScheme)}`
-  cache.insertRoot(id, declarations, colorScheme)
+  cache.insertRoot(id, declarations, colorScheme, { isRendered })
   return id
 }

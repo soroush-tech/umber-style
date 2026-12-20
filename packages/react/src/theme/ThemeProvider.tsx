@@ -28,7 +28,7 @@ import {
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { addMark, completeTheme, getMarksContext } from './providerState'
-import { useStyleRegistry, type StyleRegistryStore } from '../server'
+import { createRootMarkerElement, useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import { useSwitchName } from './useSwitchName'
 import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
@@ -54,6 +54,15 @@ export interface ThemeProviderParts<T> {
   hasServerStyleElements: boolean
   /** Read at each render: the parts of a render that sends style elements, or undefined where the build inserts into its sheet (the browser). */
   getServerStyle(): ServerStyleParts | undefined
+}
+
+/** What `addStyle` needs of a render: where the provider is, and the text of its classes (read only where a server sends them). */
+interface RenderTail {
+  cache: ReturnType<typeof useProvidedCache>
+  registry: StyleRegistryStore | undefined
+  isOutermost: boolean
+  rootId: string | undefined
+  getStyled(): string
 }
 
 /** What the wrapper of a nested provider with `themes` is made from. */
@@ -196,6 +205,31 @@ export function createThemeProvider<T extends object>({
   hasServerStyleElements,
   getServerStyle,
 }: ThemeProviderParts<T>) {
+  /** The rendered provider, with what a server or a cache provider sends in front of it. */
+  const addStyle = (
+    rendered: ReactElement,
+    { cache, registry, isOutermost, rootId, getStyled }: RenderTail
+  ): ReactElement => {
+    // Under a cache provider the app sends the rules of its cache itself: the outermost provider names
+    // its root in a marker, which React moves to the head, and the browser renders an empty place for it,
+    // so that both render the same tree.
+    if (cache !== undefined) {
+      if (!isOutermost) return rendered
+      const marker = rootId === undefined ? null : createRootMarkerElement(cache, rootId)
+      return createElement(Fragment, null, marker, rendered)
+    }
+    if (!hasServerStyleElements) return rendered
+    const server = getServerStyle()
+    if (server === undefined) return createElement(Fragment, null, null, rendered)
+    const sent = createElement(
+      Fragment,
+      null,
+      server.createStamp(),
+      ...server.createStyleElements(getStyled(), registry)
+    )
+    return createElement(Fragment, null, sent, rendered)
+  }
+
   return function ThemeProvider(
     props: WebThemeProviderProps<T> | WebThemeSetProviderProps<T, string>
   ): ReactElement {
@@ -311,15 +345,19 @@ export function createThemeProvider<T extends object>({
       [marks, key, wrapper, above, nested]
     )
     const setValue = useMemo(() => createSetValue(set, mergedByName), [set, mergedByName])
-    const declareRoot = (): string =>
+    // A server render that names its root in the page declares it for that page: the style element, or
+    // under a cache provider the marker, is in the page's markup, and the page's CSS holds the root only
+    // when its markup has it.
+    const hasRootElement = cache !== undefined || (hasServerStyleElements && registry === undefined)
+    const declareRoot = (isRendered = false): string =>
       set === undefined
-        ? engine.declareRoot(merged, colorScheme)
-        : engine.declareRootSet(set, mergedByName)
+        ? engine.declareRoot(merged, colorScheme, { isRendered })
+        : engine.declareRootSet(set, mergedByName, { isRendered })
     useInsertionEffect(() => {
       if (isOutermost) declareRoot()
     }, [engine, isOutermost, set, merged, mergedByName, colorScheme]) // eslint-disable-line react-hooks/exhaustive-deps
     const hasDocument = typeof document !== 'undefined'
-    const rootId = isOutermost && !hasDocument ? declareRoot() : undefined
+    const rootId = isOutermost && !hasDocument ? declareRoot(hasRootElement) : undefined
 
     const content = (
       <MarksContext.Provider value={below}>
@@ -349,19 +387,14 @@ export function createThemeProvider<T extends object>({
         content
       )
     const rendered = wrapped ?? content
-    // Under a cache provider the app sends the rules of its cache itself.
-    if (cache !== undefined || !hasServerStyleElements) return rendered
-    const server = getServerStyle()
-    if (server === undefined) return createElement(Fragment, null, null, rendered)
-    // The rules that this provider stands for: its wrapper's classes, its root theme, or for `isRoot` the
-    // theme classes that the app already made for its theme.
-    const styled = wrapper?.className ?? rootId ?? engine.findThemeIds(given).join(' ')
-    const sent = createElement(
-      Fragment,
-      null,
-      server.createStamp(),
-      ...server.createStyleElements(styled, registry)
-    )
-    return createElement(Fragment, null, sent, rendered)
+    return addStyle(rendered, {
+      cache,
+      registry,
+      isOutermost,
+      rootId,
+      // The rules that this provider stands for: its wrapper's classes, its root theme, or for `isRoot` the
+      // theme classes that the app already made for its theme.
+      getStyled: () => wrapper?.className ?? rootId ?? engine.findThemeIds(given).join(' '),
+    })
   }
 }

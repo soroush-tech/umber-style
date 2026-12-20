@@ -14,6 +14,7 @@
     "check:versions": "node scripts/check-versions.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:structure": "node scripts/check-structure.mjs",
+    "placeholder": "node scripts/placeholder.mjs",
     "deprecate-alpha": "node scripts/deprecate-alpha.mjs",
     "deprecate-version": "node scripts/deprecate-version.mjs",
     "lint": "pnpm -r lint",

@@ -34,6 +34,17 @@ describe('declareRootSet', () => {
     expect(engine.declareRootSet(settings, { light, dark, contrast })).toBe(id)
   })
 
+  it('is the root set of the pages that render it only, when a render declares it', () => {
+    const { cache, settings } = setup()
+    const engine = createEngine(light, { cache })
+    const name = engine.css({ color: engine.refs.palette.primary })
+    const id = engine.declareRootSet(settings, { light, dark, contrast }, { isRendered: true })
+    expect(cache.extractPage([name]).css).not.toContain(':root')
+    expect(cache.extractPage([name], { carried: new Set([id]) }).css).not.toContain(':root')
+    engine.declareRootSet(settings, { light, dark, contrast })
+    expect(cache.extractPage([name]).css).toContain(':where(:root)')
+  })
+
   it('is another id when a theme or the attribute differs, and gives the engine its base theme', () => {
     const { cache, settings } = setup({ attribute: 'data-mode' })
     const engine = createLazyEngine<typeof light>({ cache })

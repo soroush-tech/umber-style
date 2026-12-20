@@ -1,6 +1,7 @@
 export { RULE_LAYERS } from './cacheState'
 export { createCache, createPluginCache, withPlugins } from './cache'
 export { findCache } from './cacheRegistry'
+export { markReset } from './resetEpoch'
 export {
   createDomSheet,
   createMemorySheet,
@@ -19,6 +20,7 @@ export type {
   PageExtractOptions,
   PagePart,
   PageParts,
+  RootInsertOptions,
   RuleLayer,
   Sheet,
   StyleOptions,

@@ -236,16 +236,50 @@ describe('the slices of a run of the page check', () => {
     expect(idle.options).toEqual([{ timeout: 1000 }])
     expect(warn).not.toHaveBeenCalled()
     // Time left after the first element and after the second, not after the third: three elements.
-    // (Before the paragraphs come html, head, the style element and body, which have nothing to tell.)
-    idle.run([5, 5, 5, 5, 5, 5, 0])
+    // (Before the paragraphs come the two steps that read the rules, and html, head, the style element
+    // and body, which have nothing to tell.)
+    idle.run([5, 5, 5, 5, 5, 5, 5, 5, 5, 0])
     expect(warn).toHaveBeenCalledTimes(3)
     expect(idle.queue.length).toBe(1)
-    // No time at all: one element, so that the run goes on.
+    // No time at all: nothing is started, and the run asks again; the slice after takes one element
+    // whatever its deadline says, so that the run goes on.
+    idle.run([])
+    expect(warn).toHaveBeenCalledTimes(3)
+    expect(idle.queue.length).toBe(1)
     idle.run([])
     expect(warn).toHaveBeenCalledTimes(4)
     idle.run(Array.from({ length: 20 }, () => 5))
     expect(warn).toHaveBeenCalledTimes(10)
     expect(idle.queue.length).toBe(0)
+  })
+
+  it('reads the rules over several slices, and never starts a unit of work when its time is out', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const idle = stubIdle()
+    for (let sheet = 0; sheet < 3; sheet++) {
+      addStyle(Array.from({ length: 450 }, (_, i) => `.u-r${sheet}-${i}{color:red;}`).join(''))
+    }
+    document.body.innerHTML = '<p class="u-r0-1"></p>'
+    createPageCheck('u', 100, document, 1000)([])
+    await vi.advanceTimersByTimeAsync(100)
+    const next = vi.spyOn(scan.mock.results[0].value as Generator, 'next')
+    // A deadline that is out at the start: nothing is read, and the run asks again.
+    idle.run([])
+    expect(next).not.toHaveBeenCalled()
+    expect(idle.queue.length).toBe(1)
+    // The slice after it takes one unit whatever the deadline says, so that the run goes on.
+    idle.run([])
+    expect(next).toHaveBeenCalledTimes(1)
+    // A deadline with time for one unit: one unit is taken, not more.
+    let slices = 0
+    while (idle.queue.length > 0) {
+      const before = next.mock.calls.length
+      idle.run([5, 0])
+      expect(next.mock.calls.length - before).toBe(1)
+      slices++
+    }
+    // Three sheets of 450 rules: a step for each sheet and three for its rules, then the elements.
+    expect(slices).toBeGreaterThan(12)
   })
 
   it('takes the budget of its own when the idle callback came for its timeout', async () => {
@@ -258,7 +292,7 @@ describe('the slices of a run of the page check', () => {
     await vi.advanceTimersByTimeAsync(100)
     // The deadline says no time; the budget of 8 ms, 1 ms for each look at the clock, takes a few elements.
     idle.run([], true)
-    expect(warn.mock.calls.length).toBeGreaterThan(1)
+    expect(warn.mock.calls.length).toBeGreaterThan(0)
     expect(warn.mock.calls.length).toBeLessThan(10)
     expect(idle.queue.length).toBe(1)
   })

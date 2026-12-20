@@ -14,8 +14,10 @@ body:
         - core
         - css
         - eslint-config
+        - eslint-plugin
         - is-prop-valid
         - motion
+        - next
         - react
         - react-native
         - rtl

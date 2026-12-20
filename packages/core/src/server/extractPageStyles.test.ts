@@ -1,8 +1,10 @@
 import { createCache, createMemorySheet, type Cache } from '../cache'
 import { createEngine, type Engine } from '../engine'
-import { extractPageStyles } from './extractStyles'
+import { extractPageStyleParts, extractPageStyles } from './extractStyles'
+import { recordRenderedRoot } from './renderContext'
 import type { EngineOptions } from '../types'
 import type { WebStyleObject } from '../style'
+import { readThemeSet } from '../theme'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -349,5 +351,134 @@ describe('extractPageStyles', () => {
     const made = setup()
     const { cache } = made as { cache: Cache; engine: Engine<Palette> }
     expect(extractPageStyles(cache, '', { themes: ['nope'] }).css).toBe('')
+  })
+})
+
+describe('extractPageStyles of pages with different root themes, rendered one after the other', () => {
+  const darkTheme = dark as Palette
+  const rendered = { isRendered: true }
+
+  it('holds the root rules of the page that declared them and of no other', () => {
+    const { cache, engine } = setup()
+    const set = readThemeSet(
+      { themes: { light, dark }, defaultTheme: 'light' },
+      { isOutermost: true }
+    )
+    const body = engine.css({ color: engine.refs.palette.primary })
+    // A page that rendered a root theme carries its style element, which names the id of the root.
+    const element = (id: string) => `<style data-href="${id}" data-precedence="u"></style>`
+    const markup = (id?: string) => `${id ? element(id) : ''}<p class="${body}">`
+
+    // Page 1 declares a theme set, page 2 declares none, page 3 declares a single theme, page 4 none.
+    const setId = engine.declareRootSet(
+      set as NonNullable<typeof set>,
+      { light, dark: darkTheme },
+      rendered
+    )
+    const first = extractPageStyles(cache, markup(setId))
+    expect(first.css).not.toContain(':root')
+    expect(cache.getFullRules(setId).join('')).toContain(':root[data-theme="dark"]')
+
+    const second = extractPageStyles(cache, markup())
+    expect(second.ids).toEqual([body])
+    expect(second.css).not.toContain(':root')
+
+    const singleId = engine.declareRoot(darkTheme, 'dark', rendered)
+    expect(extractPageStyles(cache, markup(singleId)).css).not.toContain(':root')
+    expect(extractPageStyles(cache, markup()).css).not.toContain(':root')
+    expect(cache.getFullRules(singleId).join('')).toContain('color-scheme:dark')
+  })
+
+  it('holds the root rules of the page whose markup has the root marker, and of no other', () => {
+    const { cache, engine } = setup()
+    const set = readThemeSet(
+      { themes: { light, dark }, defaultTheme: 'light' },
+      { isOutermost: true }
+    )
+    const body = engine.css({ color: engine.refs.palette.primary })
+    // A page under a cache provider names its root in a marker, with no style element.
+    const markup = (id?: string) =>
+      `${id ? `<meta name="${'u-root'}" content="${id}">` : ''}<p class="${body}">`
+
+    const setId = engine.declareRootSet(
+      set as NonNullable<typeof set>,
+      { light, dark: darkTheme },
+      rendered
+    )
+    expect(extractPageStyles(cache, markup(setId)).css).toContain(':root[data-theme="dark"]')
+    expect(extractPageStyles(cache, markup(setId)).ids).toContain(setId)
+    expect(extractPageStyles(cache, markup()).css).not.toContain(':root')
+
+    const singleId = engine.declareRoot(darkTheme, 'dark', rendered)
+    expect(extractPageStyles(cache, markup(singleId)).css).toContain('color-scheme:dark')
+    // The page before still has its own root, found by id, though the cache holds another now.
+    const before = extractPageStyles(cache, markup(setId)).css
+    expect(before).toContain(':root[data-theme="dark"]')
+    expect(extractPageStyles(cache, markup(singleId)).css).not.toContain('data-theme')
+    expect(extractPageStyles(cache, markup()).css).not.toContain(':root')
+  })
+
+  it('holds the root rules that the app declared in every page', () => {
+    const { cache, engine } = setup()
+    const body = engine.css({ color: engine.refs.palette.primary })
+    engine.declareRoot(darkTheme, 'dark')
+    const page = extractPageStyles(cache, `<p class="${body}">`)
+    expect(page.css).toContain(':where(:root){--u-palette-primary:#8888ff;color-scheme:dark;}')
+  })
+})
+
+describe('extractPageStyles with the context of the render', () => {
+  const darkTheme = dark as Palette
+  const set = readThemeSet(
+    { themes: { light, dark }, defaultTheme: 'light' },
+    { isOutermost: true }
+  )
+  const SET_RULE = ':root[data-theme="dark"]'
+  const SINGLE_RULE = ':where(:root){--u-palette-primary:#8888ff'
+
+  it('holds the roots its render recorded, for pages rendered one after the other', () => {
+    const { cache, engine } = setup()
+    const body = engine.css({ color: engine.refs.palette.primary })
+    const html = `<p class="${body}">`
+    const first = {}
+    const second = {}
+    const third = {}
+    // Page 1 declares a theme set, page 2 declares none, page 3 declares a single theme.
+    recordRenderedRoot(
+      first,
+      engine.declareRootSet(set as NonNullable<typeof set>, { light, dark: darkTheme })
+    )
+    recordRenderedRoot(third, engine.declareRoot(darkTheme, 'dark'))
+    // The engine's current root is the single theme; each page still has its own.
+    expect(extractPageStyles(cache, html, { context: first }).css).toContain(SET_RULE)
+    expect(extractPageStyles(cache, html, { context: first }).css).not.toContain(SINGLE_RULE)
+    expect(extractPageStyles(cache, html, { context: second }).css).not.toContain(':root')
+    expect(extractPageStyles(cache, html, { context: third }).css).toContain(SINGLE_RULE)
+    expect(extractPageStyles(cache, html, { context: third }).css).not.toContain(SET_RULE)
+    expect(extractPageStyleParts(cache, html, { context: first }).global.css).toContain(SET_RULE)
+  })
+
+  it('holds both roots a render recorded, and ignores an id the cache does not know', () => {
+    const { cache, engine } = setup()
+    const context = {}
+    recordRenderedRoot(context, engine.declareRoot(light))
+    recordRenderedRoot(
+      context,
+      engine.declareRootSet(set as NonNullable<typeof set>, { light, dark: darkTheme })
+    )
+    recordRenderedRoot(context, 'u-root-unknown')
+    const { css, ids } = extractPageStyles(cache, '<p></p>', { context })
+    expect(css).toContain(SET_RULE)
+    expect(css).toContain(':where(:root){')
+    expect(ids).toHaveLength(2)
+  })
+
+  it('leaves out the root of the app that the render did not record, and keeps the old way without a context', () => {
+    const { cache, engine } = setup()
+    const body = engine.css({ color: engine.refs.palette.primary })
+    const html = `<p class="${body}">`
+    engine.declareRoot(darkTheme, 'dark')
+    expect(extractPageStyles(cache, html, { context: {} }).css).not.toContain(':root')
+    expect(extractPageStyles(cache, html).css).toContain(SINGLE_RULE)
   })
 })

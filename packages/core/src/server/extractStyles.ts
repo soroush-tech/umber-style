@@ -1,4 +1,5 @@
 import type { Cache, PageExtractOptions, PageParts } from '../cache'
+import { readRenderedRoots } from './renderContext'
 import { scanHtml } from './scanHtml'
 
 // The characters that end or open something in the value of an attribute in double quotes.
@@ -62,6 +63,13 @@ export interface PageStyleOptions {
   themes?: readonly string[]
   /** Animation names (`keyframes` results) whose `@keyframes` rule to include although no class of `html` uses them: for a use the engine cannot see. Names that `keyframes` did not return are ignored. */
   animations?: readonly string[]
+  /**
+   * The context object of the server render of the page (Vue: the second argument of `renderToString`,
+   * the same object the render ran with). With it the page holds exactly the root themes that render
+   * declared, found by id, so that pages rendered one after the other on one engine each get their own root
+   * rules, whatever was declared after. Without it the root theme is the one declared last.
+   */
+  context?: object
 }
 
 /**
@@ -94,7 +102,8 @@ function readPage(
 ): [classNames: Iterable<string>, options: PageExtractOptions] {
   const { classes, carried, rendered } = scanHtml(html)
   const themes = (options.themes ?? []).flatMap((value) => value.split(/\s+/))
-  return [classes, { themes, animations: options.animations, carried, rendered }]
+  const roots = options.context === undefined ? undefined : readRenderedRoots(options.context)
+  return [classes, { themes, animations: options.animations, carried, rendered, roots }]
 }
 
 /**

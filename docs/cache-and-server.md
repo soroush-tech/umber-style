@@ -148,7 +148,7 @@ An engine given a `cache` directly (`createStyle(theme, { cache })`) follows the
 
 **The theme.** A `ThemeProvider` under a `CacheProvider` whose nearest provider above has another engine (it is outside the `CacheProvider`) is the outermost one of its cache: it renders no element and declares its theme on `:root` in that cache. Put one in each subtree that has a cache of its own, so that the variables of its prefix are declared there.
 
-**Server rendering.** Under a `CacheProvider` the client build renders no `<style href precedence>` element and no stamp, whatever `hasServerStyleElements` says: the app sends the rules of its cache itself, through a registry or `@umber-style/server`. A `Global` there renders one element, the marker of its sets, `<meta name="<key>-global" content="<ids>">`, which React moves to the head: `@umber-style/server` reads it, so that the global rules of a `Global` are in the CSS of the page that rendered it only. A registry sends what the request writes and does not need it. The browser renders no marker, and a hydration skips the one the server sent (`registry.test.tsx`). This holds for any `CacheProvider`, also one given the cache of the style itself: a cache handed to a subtree is one the app collects, and the elements that React hoists go to the head of the main document, which is not the document of a subtree rendered into an iframe.
+**Server rendering.** Under a `CacheProvider` the client build renders no `<style href precedence>` element and no stamp, whatever `hasServerStyleElements` says: the app sends the rules of its cache itself, through a registry or `@umber-style/server`. A `Global` there renders one element, the marker of its sets, `<meta name="<key>-global" content="<ids>">`, which React moves to the head: `@umber-style/server` reads it, so that the global rules of a `Global` are in the CSS of the page that rendered it only. A registry sends what the request writes and does not need it. The outermost `ThemeProvider` there renders a marker too, of its root theme: `<meta name="<key>-root" content="<root id>">`, so that the root theme is in the CSS of the page whose markup names it and in no other page that the cache serves (pages rendered one after the other, or interleaved, each hold their own root). A page with no outermost provider, or with `isRoot`, has none. The browser renders no marker, and a hydration skips the ones the server sent (`registry.test.tsx`, `packages/react/src/theme/themeProvider.hydrate.test.tsx`, which also checks that the ids of `useId` stay the same); `packages/server/src/pageRoot.test.tsx` renders pages under one cache and extracts each with `@umber-style/server`. This holds for any `CacheProvider`, also one given the cache of the style itself: a cache handed to a subtree is one the app collects, and the elements that React hoists go to the head of the main document, which is not the document of a subtree rendered into an iframe.
 
 **The cost.** Until the first `CacheProvider` renders, no component reads its context: a component with only object styles calls no hook, as before. From then on each styled component, `Global`, `useStyle` and `ThemeProvider` read the cache with `use`, which React allows to start being read in a component that is mounted already, so the order of its hooks does not change (`packages/react/src/cache/CacheProvider.order.test.tsx`).
 
@@ -204,7 +204,7 @@ In headless Chromium the framed text has the class `frame-text-root-<hash>` and 
 
 ## A registry for the Next.js App Router
 
-In the App Router the styles of a request are written into the stream with `useServerInsertedHTML`, which the framework calls each time it sends a piece of the page. `@umber-style/react/next` has a registry that does it: add `StyleRegistry` once, around the page, in the root layout. The root layout of the server components routes of the App Router fixture, `fixtures/next-app/app/(csp-server)/layout.tsx`, is copied in [The root layout](nextjs.md#the-root-layout) of the Next.js page, with the style module, the server and client components and the nonce source it goes with; the end-to-end suite runs it on Next.js 16.3.8 and 16.4.6, production build and development server.
+In the App Router the styles of a request are written into the stream with `useServerInsertedHTML`, which the framework calls each time it sends a piece of the page. `@umber-style/next` has a registry that does it: add `StyleRegistry` once, around the page, in the root layout. The root layout of the server components routes of the App Router fixture, `fixtures/next-app/app/(csp-server)/layout.tsx`, is copied in [The root layout](nextjs.md#the-root-layout) of the Next.js page, with the style module, the server and client components and the nonce source it goes with; the end-to-end suite runs it on Next.js 16.3.8 and 16.4.6, production build and development server.
 
 `StyleRegistry` is a client component; a server layout renders it as any other. It makes a registry for each request, and in the server render of the first HTML it collects:
 
@@ -221,7 +221,7 @@ With a cache of the request, the providers file of the fixture's routes under `/
 'use client'
 
 import createCache from '@umber-style/cache'
-import { StyleRegistry } from '@umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import { Global, ThemeProvider } from '@umber-fixtures/shared/style'
 import { darkTheme, lightTheme } from '@umber-fixtures/shared/themes'
 import { useState, type ReactNode } from 'react'
@@ -265,9 +265,9 @@ export default function Providers({
 }
 ```
 
-With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/react/src/next.test.tsx` renders the page of the unit test below with both and compares them.
+With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/index.test.tsx` renders the page of the unit test below with both and compares them.
 
-`next` is an optional peer dependency of `@umber-style/react` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); only this entry imports it. The umbrella has the same entry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
+`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` keeps an optional peer on it until 1.0, for its deprecated entry `@umber-style/react/next` (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
 
 ### Or write your own
 
@@ -437,7 +437,7 @@ function Page() {
 }
 ```
 
-The `CacheProvider` of the registry turns the automatic style elements off below it, so the registry is the only output: the test checks that the markup has no `<style>` and no `<meta>`, and that each rule of the inserted element appears exactly once in the markup and the inserted HTML together.
+The `CacheProvider` of the registry turns the automatic style elements off below it, so the registry is the only output: the test checks that the markup has no `<style>` and no `<meta>` but the markers of the root theme and of the global rules, and that each rule of the inserted element appears exactly once in the markup and the inserted HTML together.
 
 On the server the page is `<section class="soroush-hero-root-76d9i0">Hello</section>`, and the registry inserts one element:
 

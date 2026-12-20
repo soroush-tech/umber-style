@@ -11,6 +11,7 @@ const config: NextConfig = {
   transpilePackages: [
     '@umber-fixtures/shared',
     '@umber-style/react',
+    '@umber-style/next',
     '@umber-style/core',
     '@umber-style/cache',
     '@umber-style/is-prop-valid',

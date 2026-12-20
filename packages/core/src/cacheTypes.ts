@@ -141,11 +141,30 @@ export interface PageExtractOptions {
   /** Keys of the `<style href precedence>` elements that the document carries already (classes, theme classes, animation names, ids of global rules): their rules are left out. */
   carried?: ReadonlySet<string>
   /**
-   * The ids of the sets of global rules that the page rendered without a style element (the markers of
-   * `Global`). A set that a component inserted (`isRendered`) is part of a page only when the page
-   * carries it or names it here; a set inserted for the app is part of every page.
+   * The ids that the page names in markers, with no style element: the sets of global rules (the markers
+   * of `Global`) and the root theme (the marker of the outermost provider under a cache provider). A set
+   * that a component inserted (`isRendered`) is part of a page only when the page carries it or names it
+   * here; a set inserted for the app is part of every page. A root theme named here is the page's, found
+   * by id, whichever root the cache holds now.
    */
   rendered?: ReadonlySet<string>
+  /**
+   * The ids of the root themes that the render of the page declared (what a render context recorded). With
+   * it the page holds exactly these root themes, whichever root the cache holds now; without it the page
+   * holds the root theme in the sheet (the one declared last), by the rules of `RootInsertOptions`.
+   */
+  roots?: ReadonlySet<string>
+}
+
+/** How `insertRoot` and `insertRootSet` write a root theme. */
+export interface RootInsertOptions {
+  /**
+   * Whether a render declared the root theme (the outermost provider of a server render), so that it
+   * belongs to the page that renders it: a page's CSS (`extractPage`) holds it only when the page carries
+   * its style element (`carried`). Default false: a root theme declared for the app, which is part of every
+   * page while it is the root theme.
+   */
+  isRendered?: boolean
 }
 
 /** How `insertGlobal` writes a set of global rules. */
@@ -343,14 +362,19 @@ export interface Cache {
    * written again after it), and in a browser the root rules that a server render left in the page are
    * removed the first time; the same id again does nothing. Every id given is kept for `getFullRules`.
    */
-  insertRoot(id: string, declarations: Readonly<Record<string, string>>, colorScheme?: string): void
+  insertRoot(
+    id: string,
+    declarations: Readonly<Record<string, string>>,
+    colorScheme?: string,
+    options?: RootInsertOptions
+  ): void
   /**
    * Makes the theme set `id` the root theme, as `insertRoot` makes one: the rules of `blocks` together, in
    * the theme layer (one `@layer` rule, or one rule for each block without layers). Each block declares
    * its own variables, pruned to those in use like a root theme, and grows with them. The same id again
    * does nothing; another id replaces the rules of the one before.
    */
-  insertRootSet(id: string, blocks: readonly ThemeBlock[]): void
+  insertRootSet(id: string, blocks: readonly ThemeBlock[], options?: RootInsertOptions): void
   /**
    * Registers the theme set `id` of a nested provider: its blocks are the rules of one theme class, in the
    * theme layer, pruned like a theme class. It is kept for good; the same id again does nothing.
@@ -415,7 +439,8 @@ export interface Cache {
    * except for the global rules, which no class stands for: the layer order statement; the `@property`
    * rules of the variables in use; the `@keyframes` rules that the page's classes and the global rules use
    * (and `options.animations`), by name; the rule of the root theme that is in the sheet (the one
-   * `insertRoot` was given last, so render and extract one page before the next), then each theme
+   * `insertRoot` was given last, when it was declared for the app, or a render declared it and the page
+   * carries it), then each theme
    * class (of the page, and `options.themes`), each with only
    * the variables the page's rules and the global rules use (all that they refer to, through the values
    * of the themes too, and the variables marked with `markUsed`) and its color-scheme; the global rules of
@@ -423,7 +448,7 @@ export interface Cache {
    * rendered when the page carries it or names it in `options.rendered`; and the rules of the classes, in
    * an order that depends on the classes only: a props class after its base class, the rest by name.
    * Names the cache made no rules for are ignored. It reads the cache and changes nothing, so pages
-   * rendered at once, or in any order, get the same CSS, apart from the root theme.
+   * rendered at once, or in any order, get the same CSS.
    */
   extractPage(
     classNames: Iterable<string>,

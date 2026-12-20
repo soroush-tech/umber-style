@@ -1,6 +1,7 @@
 // @vitest-environment node
 import createCache from '@umber-style/cache'
 import { createEngine } from '@umber-style/core'
+import { recordRenderedRoot } from '@umber-style/core/internal'
 import { expectTypeOf } from 'vitest'
 import createInstance, { createInstance as namedCreateInstance } from './createInstance'
 
@@ -143,5 +144,20 @@ describe('createInstance', () => {
     expect(instance.renderStylesToString(html, { themes: [dark] })).toBe(
       instance.constructStyleTagsFromChunks(whole) + html
     )
+  })
+})
+
+describe('createInstance with the context of the render', () => {
+  it('holds the root themes that the render recorded, and the old root without it', () => {
+    const cache = createCache({ key: 'ctx' })
+    const engine = createEngine(theme, { cache })
+    const html = `<p class="${engine.css({ color: engine.refs.palette.primary })}">x</p>`
+    const context = {}
+    recordRenderedRoot(context, engine.declareRoot(theme))
+    engine.declareRoot({ palette: { primary: '#111111', accent: '#222222' }, space: [0, 4, 8] })
+    const { extractCritical } = createInstance(cache)
+    expect(extractCritical(html, { context }).css).toContain('--ctx-palette-primary:#0000ff')
+    expect(extractCritical(html, { context: {} }).css).not.toContain(':root')
+    expect(extractCritical(html).css).toContain('--ctx-palette-primary:#111111')
   })
 })

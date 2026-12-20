@@ -91,4 +91,7 @@ flowchart TD
 `RootTheme` is `{ blocks }`: one `RootBlock` per rule (selector, the at-rules it sits in, its declarations, its
 color-scheme text). A root theme alone is one block, `:where(:root)`. `roots` holds every root theme and every
 theme set given, by id; `root` is the one in the sheet; `sets` holds the theme sets of nested providers that
-are in the sheet. A `RootEntry` keeps the places (`indexes`) of all its rules.
+are in the sheet. A `RootEntry` keeps the places (`indexes`) of all its rules, and `isRendered`: whether only a
+render declared it (never the app). The page that rendered a root theme has its style element in its markup,
+so the CSS of a page holds a rendered root only when its markup carries it; a root the app declared is in every
+page (`extractPage.md`).

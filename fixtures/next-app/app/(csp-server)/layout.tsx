@@ -1,6 +1,6 @@
 import './nonce'
 import { Hydrated } from '@umber-fixtures/shared/interactive'
-import { StyleRegistry } from '@umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import type { ReactNode } from 'react'
 import { Global, ThemeProvider } from './style'
 

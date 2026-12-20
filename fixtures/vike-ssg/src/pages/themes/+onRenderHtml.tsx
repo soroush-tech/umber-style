@@ -1,4 +1,4 @@
-import { themesStyle } from '@umber-fixtures/shared/themesStyle'
+import { style } from '@umber-fixtures/shared/style'
 import { extractPageStyles } from '@umber-style/core'
 import { ThemeScript } from '@umber-style/react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
@@ -16,7 +16,7 @@ export const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
       <Page />
     </StrictMode>
   )
-  const { tag: styleTag } = extractPageStyles(themesStyle.cache, html)
+  const { tag: styleTag } = extractPageStyles(style.cache, html)
   // The page's switch, applied on <html> before the first paint.
   const script = renderToStaticMarkup(
     <ThemeScript names={Object.keys(pageThemes)} defaultTheme={PAGE_DEFAULT} />

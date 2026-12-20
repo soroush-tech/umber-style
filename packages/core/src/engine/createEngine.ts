@@ -16,7 +16,13 @@ import {
 } from '../theme'
 import { hashString } from '../text'
 import { createLazyRecord } from './lazyRecord'
-import { type Cache, createPluginCache, type GlobalRules, withPlugins } from '../cache'
+import {
+  type Cache,
+  createPluginCache,
+  type GlobalRules,
+  type RootInsertOptions,
+  withPlugins,
+} from '../cache'
 import { type GlobalInput, keyframes, readGlobalInput } from '../sheet'
 import {
   type CachePlugin,
@@ -298,7 +304,7 @@ function createFamilyEngine<T extends object>(
   }
   // The root rule of a theme object is worked out once per color scheme, like a theme class.
   const roots = new WeakMap<object, Map<string, [string, Record<string, string>]>>()
-  const declareRoot = (theme: T, colorScheme?: ColorScheme) => {
+  const declareRoot = (theme: T, colorScheme?: ColorScheme, options?: RootInsertOptions) => {
     adoptTheme(theme)
     const key = colorScheme ?? ''
     let known = roots.get(theme)
@@ -312,11 +318,11 @@ function createFamilyEngine<T extends object>(
     let made = known.get(key)
     if (made === undefined) {
       const declarations = readTokens().declare(theme as DeepPartial<T>)
-      made = [declareRootTheme(cache, declarations, { colorScheme }), declarations]
+      made = [declareRootTheme(cache, declarations, { colorScheme, ...options }), declarations]
       known.set(key, made)
     }
     const [id, declarations] = made
-    cache.insertRoot(id, declarations, colorScheme)
+    cache.insertRoot(id, declarations, colorScheme, options)
     return id
   }
   const themeSets = createThemeSets<T>({ cache, adoptTheme, readTokens })

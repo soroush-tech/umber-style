@@ -1,48 +1,32 @@
 'use client'
 
-import { createElement, useState, type ReactElement, type ReactNode } from 'react'
-import { useServerInsertedHTML } from 'next/navigation'
-import type { UmberCache } from '@umber-style/core'
-import { CacheProvider } from './cache'
-import {
-  createRegistryStore,
-  getRegistryContext,
-  markRegistryRendered,
-  renderRegistered,
-  watchCache,
-} from './server'
+import { createElement, type ReactElement } from 'react'
+import { isDevelopment } from '@umber-style/core'
+import { StyleRegistry as Registry, type StyleRegistryProps } from './registry'
 
-/** The cache that `StyleRegistry` takes: a library that hands on `StyleRegistry` names it through this entry (#108). */
-export type { UmberCache }
+/** @deprecated Import from @umber-style/next instead; @umber-style/react/next is removed in 1.0. */
+export type { UmberCache } from './registry'
 
-/** The props of `StyleRegistry`. */
-export interface StyleRegistryProps {
-  /** The page, or the part of it whose styles the registry writes. */
-  readonly children?: ReactNode
-  /**
-   * A cache made for the request (`createCache({ key })` of `@umber-style/cache`), which a `CacheProvider`
-   * gives the client components below: the registry writes the rules it gets. Without one the client
-   * components keep the engine's own cache, and the registry writes the rules of their classes.
-   */
-  readonly cache?: UmberCache
-}
+/** @deprecated Import from @umber-style/next instead; @umber-style/react/next is removed in 1.0. */
+export type { StyleRegistryProps }
+
+/** The text of the warning: what is deprecated, until when, and what to install and import instead. */
+const MESSAGE =
+  '@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and import StyleRegistry from @umber-style/next instead.'
+
+let hasWarned = false
 
 /**
- * The style registry of the Next.js App Router, added once around the page in the root layout. In the
- * server render of the first HTML it collects the style texts of the request: of the components of the
- * server build (under a nonce, which otherwise sends them in place), of the client components (the rules
- * of `cache`, or of the classes, the theme and the global rules of each style), and writes them with
- * `useServerInsertedHTML`, which Next.js calls on every flush: in the head for the first piece of the
- * stream, at the top of the body before each later one, with the nonce the texts came with. A style
- * element of the page is never among its elements. A client-side navigation sends no HTML: its rules are
- * written by the browser, after the last style element of the engine.
+ * @deprecated Import from @umber-style/next instead; @umber-style/react/next is removed in 1.0.
+ *
+ * The registry of `@umber-style/next`, the same component. The first time it renders, in development, it
+ * says so once in the console; only a development build (`isDevelopment()` of the core) warns. It warns when it
+ * renders, not when the module loads, so a server build or a test that only imports the entry stays quiet.
  */
-export function StyleRegistry({ children, cache }: StyleRegistryProps): ReactElement {
-  const [store] = useState(createRegistryStore)
-  if (cache !== undefined) watchCache(cache, store)
-  markRegistryRendered()
-  useServerInsertedHTML(() => renderRegistered(store))
-  const content =
-    cache === undefined ? children : createElement(CacheProvider, { value: cache }, children)
-  return createElement(getRegistryContext().Provider, { value: store }, content)
+export function StyleRegistry(props: StyleRegistryProps): ReactElement {
+  if (!hasWarned && isDevelopment()) {
+    hasWarned = true
+    console.warn(MESSAGE)
+  }
+  return createElement(Registry, props)
 }

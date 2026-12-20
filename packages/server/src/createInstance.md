@@ -47,13 +47,15 @@ the same attribute on the client (the first word is the key, the rest are names 
 ## The options
 
 `extractCritical`, `extractCriticalToChunks` and `renderStylesToString` take a second argument,
-`CriticalOptions`: `{ themes?: readonly string[] }`, forwarded as it is to `extractPageStyleParts`. `themes`
+`CriticalOptions`: `{ themes?: readonly string[]; context?: object }`, forwarded as it is to `extractPageStyleParts`. `themes`
 takes what `extractPageStyles` takes: whole `themeClass(...)` results or their first class (each value is
 split on white space). A theme class that no element of the HTML has (the one on `<html>`, a theme offered
 for switching) is then written into the global chunk, trimmed to the variables the page uses, and its id is in
 the ids of that chunk. Without the option, or with an empty list, the output is what it was before. The type is
-declared here, with `themes` only, rather than reusing the core's `PageStyleOptions`, which also has
-`animations`: the server functions offer what was asked for and no more.
+declared here, with `themes` and `context` only, rather than reusing the core's `PageStyleOptions`, which also has
+`animations`: the server functions offer what was asked for and no more. `context` is the object a Vue server
+render ran with (`renderToString(app, context)`): the page holds the root theme that render recorded in it, by id
+(`renderContext.md` of the core); without it the root declared last is in every page. A React page under a `CacheProvider` needs neither: the outermost provider's marker in its markup names its root (`pageRoot.test.tsx`).
 
 ## The data
 

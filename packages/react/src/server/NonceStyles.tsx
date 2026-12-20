@@ -111,7 +111,7 @@ const isNothingHanded = () => false
  *   its texts into elements of the head with the document's nonce, then renders nothing, so the element
  *   in place goes. When the head cannot hold them (no nonce found, or the policy refused what was
  *   written), the element in place stays.
- * - Under a `StyleRegistry` (`@umber-style/react/next`) the server render registers its texts there,
+ * - Under a `StyleRegistry` (`@umber-style/next`) the server render registers its texts there,
  *   which writes them before the piece of the stream that holds this element, and it renders nothing, in
  *   the first HTML and at its hydration.
  * - Mounted after the first HTML (a client-side navigation) it renders nothing, so no element with the

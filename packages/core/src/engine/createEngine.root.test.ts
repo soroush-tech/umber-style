@@ -22,6 +22,17 @@ describe('declareRoot', () => {
     expect(engine.declareRoot(theme, 'light')).toBe(id)
   })
 
+  it('is the root theme of the pages that render it only, when a render declares it', () => {
+    const { cache } = setup()
+    const engine = createEngine(theme, { cache })
+    const name = engine.css({ color: engine.refs.palette.primary })
+    const id = engine.declareRoot(theme, 'light', { isRendered: true })
+    expect(cache.extractPage([name]).css).not.toContain(':root')
+    expect(cache.extractPage([name], { carried: new Set([id]) }).css).not.toContain(':root')
+    expect(engine.declareRoot(theme, 'light')).toBe(id)
+    expect(cache.extractPage([name]).css).toContain(':where(:root)')
+  })
+
   it('replaces the root theme with another one, and back', () => {
     const { cache, roots } = setup()
     const engine = createEngine(theme, { cache })

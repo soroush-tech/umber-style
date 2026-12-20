@@ -8,7 +8,8 @@ of a client component (no document) and for global rules.
 It turns what a cache wrote into React elements that React 19 hoists: `<style href precedence>` for classes
 (`createStyleElements`, `collectStyleTexts` as data), for global rules (`createGlobalElements`,
 `collectGlobalTexts` as data), for any list of texts (`createTextElements`), and two
-`<meta>` elements: the marker that names global sets (`createGlobalMarkerElements`) and the stamp of the
+`<meta>` elements: the marker that names global sets (`createGlobalMarkerElements`), the marker that names the
+root theme of the outermost provider under a `CacheProvider` (`createRootMarkerElement`) and the stamp of the
 cache options (`createStampElement`). It also keeps what a render makes again every time: the text of
 the element of a class (`collectStyleTexts`), the list of elements of a class string (`createStyleElements`),
 and the sets of the global styles of `Global` (`readGlobalSets`).
@@ -46,6 +47,7 @@ flowchart TD
   gAnims --> gTexts["collectGlobalTexts: the texts as data"]
   gTexts --> elems
   sets --> marker["createGlobalMarker: meta name prefix-global"]
+  root["root id, under a CacheProvider"] --> rootMarker["createRootMarkerElement: meta name prefix-root"]
 ```
 
 ## The data

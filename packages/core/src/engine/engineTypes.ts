@@ -1,4 +1,4 @@
-import type { Cache, ClassValue, HeldClass, GlobalRules } from '../cache'
+import type { Cache, ClassValue, HeldClass, GlobalRules, RootInsertOptions } from '../cache'
 import type { DeepPartial, NestedKind, ThemeSetSettings, TokenOptions, Tokens } from '../theme'
 import type {
   GlobalInput,
@@ -117,16 +117,22 @@ export interface Engine<T> {
    * Declares the variables of `theme` (a whole theme, the real values) on `:root`, in the theme layer,
    * and returns the id of that rule, `<prefix>-root-<hash>`; with a `colorScheme` the rule sets it too.
    * The engine has one root theme: a call with another theme replaces the rule (see `Cache.insertRoot`).
+   * With `options.isRendered` (a render declares it, as the outermost provider of a server render does) the
+   * theme is part of the pages that render it only (see `RootInsertOptions`).
    * Made once for each theme object and color scheme. With no base theme yet, this theme becomes it.
    */
-  declareRoot(theme: T, colorScheme?: ColorScheme): string
+  declareRoot(theme: T, colorScheme?: ColorScheme, options?: RootInsertOptions): string
   /**
    * Declares a theme set as the root theme: `themes` is a whole theme for each name of `settings`. One id
    * for the whole set, `<prefix>-root-<hash>`, written as one rule in the theme layer: the default theme on
    * `:where(:root)`, each name under the attribute of `settings`, and for `'system'` the dark choice under
    * `prefers-color-scheme` (see `createRootSetBlocks`). Replaces the root theme like `declareRoot`.
    */
-  declareRootSet(settings: ThemeSetSettings, themes: Readonly<Record<string, T>>): string
+  declareRootSet(
+    settings: ThemeSetSettings,
+    themes: Readonly<Record<string, T>>,
+    options?: RootInsertOptions
+  ): string
   /**
    * Registers the class of the theme set of a nested provider and returns its class string: `themes` is
    * what the provider changes for each name when it follows the page, or the whole merged theme of each

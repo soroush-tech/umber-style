@@ -36,8 +36,10 @@ on:
           - cache
           - core
           - css
+          - eslint-plugin
           - is-prop-valid
           - motion
+          - next
           - react
           - react-native
           - rtl

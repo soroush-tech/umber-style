@@ -4,8 +4,10 @@
 
 `scanHtml(html)` reads a finished HTML document in one forward pass and returns three sets of tokens:
 the classes of every `class` or `className` attribute, the keys of the style elements the document already
-carries (`data-href`), and the ids named by the markers of global rules. `createGlobalMarker(prefix, sets)`
-is the other half: it builds the marker that a server render writes so that the scan can read it back.
+carries (`data-href`), and the ids named by the markers: of global rules and of a root theme. `createGlobalMarker(prefix, sets)`
+is the other half for the first: it builds the marker that a server render writes so that the scan can read it back. The
+marker of a root is made by the React binding itself (`createRootMarkerElement`, `packages/react/src/server/styleElements.ts`): a
+`<meta name="<prefix>-root" content="<id>">`.
 
 ## Why it exists
 
@@ -68,8 +70,9 @@ document. A class name in any other attribute is not read.
 ## Decisions
 
 - Both `class` and `className` are read, in any case, so markup from either binding works.
-- A marker is recognised by a name that ends in `-global`, whatever the prefix, for a `<meta>` and for the
-  first word of a comment. A meta with another name, or a `name` and `content` on another element, adds
+- A marker is recognised by a name that ends in `-global` (global rules) or `-root` (the root theme of the outermost
+  provider under a `CacheProvider`), whatever the prefix, for a `<meta>` and for the first word of a comment; both put their ids
+  in `rendered`, which `extractPage` reads as the sets of the page and as its root. A meta with another name, or a `name` and `content` on another element, adds
   nothing.
 - The scanner was chosen over a pattern; the doc comment says the pass "moves forward only" and has "no
   pattern to backtrack".

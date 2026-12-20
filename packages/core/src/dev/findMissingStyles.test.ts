@@ -71,7 +71,8 @@ describe('findMissingStyles', () => {
       ['u-c']
     )
     const found = [...scanMissingStyles(document, { elements: [two, document.body] })]
-    expect(found.map((problems) => problems.length)).toEqual([1, 0])
+    // Two steps that read the rules (the sheet, its rules), then one yield for each element.
+    expect(found.map((problems) => problems.length)).toEqual([0, 0, 1, 0])
     expect(findMissingStyles(document, { elements: [] })).toEqual([])
   })
 

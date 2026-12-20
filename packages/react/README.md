@@ -22,7 +22,7 @@ Optional peer dependencies, installed for the platforms you use: `next`.
 
 <!-- gen:readme end -->
 
-On the Next.js App Router, add `StyleRegistry` of `@umber-style/react/next` once, in the root layout.
+On the Next.js App Router, add `StyleRegistry` of [`@umber-style/next`](https://github.com/soroush-tech/umber-style/blob/main/docs/nextjs.md) once, in the root layout. `@umber-style/react/next` still exports it, deprecated until 1.0 (it warns once in development): import from `@umber-style/next`.
 
 ## Web
 

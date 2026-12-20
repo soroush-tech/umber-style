@@ -32,7 +32,7 @@ function addThemeReferences(
 export function createExtractor(state: CacheState, writer: ReturnType<typeof createRuleWriter>) {
   const { prefix, hasLayers, hasPruning, layerOrder, pinned, themes, roots, themeNames } = state
   const { insertedRules, afters, animations, globals, fullThemeRules } = state
-  const { createRootRules, readKeyframesRules, wrapInLayer } = writer
+  const { createRootRules, forgetRoots, readKeyframesRules, wrapInLayer } = writer
 
   /** The full rules of the theme class or root theme `id`, which declares the variables `names`. */
   const createFullThemeRules = (id: string, names: readonly string[]): readonly string[] => {
@@ -113,11 +113,13 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     classNames: Iterable<string>,
     pageOptions: PageExtractOptions = {}
   ): PageParts => {
+    forgetRoots()
     const {
       themes: offered = [],
       animations: named = [],
       carried = new Set<string>(),
       rendered = new Set<string>(),
+      roots: recordedRoots,
     } = pageOptions
     const wanted = new Set([...classNames, ...offered])
     const themeIds = [...wanted].filter((name) => themeNames.has(name)).sort(compareCodeUnits)
@@ -143,9 +145,19 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
       .sort(compareCodeUnits)
       .flatMap((name) => readKeyframesRules(name))
     const allGlobalRules = pageSets.flatMap(([, entry]) => entry.rules)
-    // The root theme of the page is the one in the sheet: the one that the last render declared.
+    // The root theme of the page is the one in the sheet, when the app declared it, or when a render
+    // declared it and this page's markup carries its style element: a page that rendered none has none.
+    // The markup of a page under a cache provider names its root by a marker (`rendered`), found by id
+    // whichever root the cache holds now. A page that has its roots recorded (a render context) holds
+    // exactly those, found by id.
     const { root } = state
-    const rootIds = root === undefined ? [] : [root.id]
+    const inSheet =
+      root !== undefined && (!root.isRendered || carried.has(root.id)) ? [root.id] : []
+    const marked = [...rendered].filter((id) => roots.has(id)).sort(compareCodeUnits)
+    const rootIds =
+      recordedRoots === undefined
+        ? [...new Set([...inSheet, ...marked])]
+        : [...recordedRoots].filter((id) => roots.has(id)).sort(compareCodeUnits)
     const allThemeIds = [...rootIds, ...themeIds]
     const names = hasPruning
       ? collectPageVariables(classIds, allThemeIds, [...keyframesRules, ...allGlobalRules])

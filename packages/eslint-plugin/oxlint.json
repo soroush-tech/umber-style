@@ -1,0 +1,18 @@
+{
+  "jsPlugins": [
+    {
+      "name": "umber-style",
+      "specifier": "@umber-style/eslint-plugin"
+    }
+  ],
+  "rules": {
+    "umber-style/prefer-unit-helpers": "error",
+    "umber-style/no-bare-theme-length": "error",
+    "umber-style/no-deprecated-options": "error",
+    "umber-style/no-deprecated-imports": "error",
+    "umber-style/no-styled-in-render": "error",
+    "umber-style/no-live-value-on-plain-element": "error",
+    "umber-style/no-layout-animation": "error",
+    "umber-style/no-token-arithmetic": "error"
+  }
+}

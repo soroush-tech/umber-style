@@ -15,7 +15,7 @@ hoists:
   and the policy lets it in with no script.
 - At hydration it writes every text into an element of the head, with the nonce of the document, then
   renders nothing, so React removes the element in place.
-- Under a `StyleRegistry` (`../next.tsx`), the server render registers every text in the registry of the
+- Under a `StyleRegistry` (`@umber-style/next`), the server render registers every text in the registry of the
   request (`styleRegistry.ts`), which writes them before the piece of the stream that holds the element,
   and renders nothing, in the first HTML and at its hydration. Its insertion effect then finds each text in
   an element of the registry and writes nothing.

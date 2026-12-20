@@ -172,6 +172,34 @@ describe('ThemeRefs', () => {
     expectTypeOf<ThemeRefs<Union>['grid']['cols']>().toEqualTypeOf<number | Ref>()
   })
 
+  it('reads a mode below a path from $modes, at any depth, beside a part that is kept', () => {
+    const deep = { a: { b: { c: { d: { e: { f: { g: 'x', h: 1 }, k: 2 }, m: 3 } } } } }
+    const theme = {
+      zIndex: { modal: 10 },
+      sizes: { a: 1, b: { c: 2 } },
+      deep,
+      $modes: {
+        zIndex: 'val',
+        sizes: 'asIs',
+        'deep.a.b.c.d.e.f': 'val',
+        'deep.a.b.c.d.e.k': 'asIs',
+      },
+    } as const
+    type Refs = ThemeRefs<typeof theme>
+    expectTypeOf<Refs['zIndex']['modal']>().toEqualTypeOf<10>()
+    expectTypeOf<Refs['sizes']['b']['c']>().toEqualTypeOf<2>()
+    expectTypeOf<Refs['deep']['a']['b']['c']['d']['e']['f']['g']>().toEqualTypeOf<string>()
+    expectTypeOf<Refs['deep']['a']['b']['c']['d']['e']['k']>().toEqualTypeOf<number>()
+    expectTypeOf<Refs['deep']['a']['b']['c']['d']['m']>().toEqualTypeOf<Ref>()
+  })
+
+  it('relates the references of a theme with no $modes to those of a defineTheme theme', () => {
+    const theme = defineTheme({ palette: { primary: '#fff' }, space: [0, 4] })
+    type Plain = { palette: { primary: string }; space: number[] }
+    expectTypeOf<ThemeRefs<typeof theme>['palette']>().toEqualTypeOf<ThemeRefs<Plain>['palette']>()
+    expectTypeOf<ThemeRefs<typeof theme>['space']>().toEqualTypeOf<ThemeRefs<Plain>['space']>()
+  })
+
   it('reads a raw marked theme, one that did not go through defineTheme, as variable', () => {
     const raw = { sizes: asIs({ md: 4 }), tuple: val([1, 2] as const) }
     type Refs = ThemeRefs<typeof raw>

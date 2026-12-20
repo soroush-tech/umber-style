@@ -211,15 +211,24 @@ export function createPageCheck(
     changed.clear()
     inserted.clear()
     const scan = scanMissingStyles(page, { prefix, elements })
+    // After a slice that found no time for a unit, every slice takes one unit whatever its deadline says
+    // until one has time again, so that a page that is always busy (a deadline that is always out) still
+    // gets there.
+    let isStarved = false
     const step = (hasTime: () => boolean): void => {
-      do {
+      // The time is asked before each unit of work (a set-up step, an element), so a slice whose
+      // deadline is out starts nothing and asks for the next one: it exceeds its time by one unit
+      // at most.
+      const hadTime = hasTime()
+      for (let go = hadTime || isStarved; go; go = hasTime()) {
         const next = scan.next()
         if (next.done) {
           finish(batch)
           return
         }
         for (const problem of next.value) warn(problem.key, problem.message)
-      } while (hasTime())
+      }
+      isStarved = !hadTime
       later(step)
     }
     // The timer that started this run is already a task of its own: where there is no idle callback, the first slice runs in it.

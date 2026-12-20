@@ -16,7 +16,7 @@ and depends on render order. `extractPageStyles` reads the class names out of th
 only those rules, so the result depends on the page alone. The element carries the stamp of the cache's
 options (`data-options`) for the browser to compare (see `../cache/fingerprint.ts`). It is used by `index.ts` (the
 public export; `createNonceAttribute` is exported by `../internal.ts`), `packages/server/src/createInstance.ts`, `packages/react/src/server/styleElements.ts` and
-`packages/vue/src/Global.ts`.
+`packages/vue/src/Global.ts`. The page holds the root theme that its markup names in a marker, `<meta name="<prefix>-root">`, which the outermost React provider renders under a `CacheProvider` (read like the marker of a `Global`, by `scanHtml`; `../cache/extractPage.md`).
 
 ## The logic
 
@@ -28,7 +28,8 @@ flowchart TD
   nonce -->|no| wrap["style element with data-style and data-options"]
   page["extractPageStyles(cache, html, options)"] --> scan["scanHtml(html): classes, carried, rendered"]
   scan --> themes["options.themes: each value split on whitespace"]
-  themes --> ask["cache.extractPage(classes, themes, animations, carried, rendered)"]
+  themes --> roots["options.context: readRenderedRoots(context), the ids of the roots its render declared"]
+  roots --> ask["cache.extractPage(classes, themes, animations, carried, rendered, roots)"]
   ask --> res["css and ids"]
   res --> out["{ css, ids, options: fingerprint, tag }: the tag with the nonce of the options, else of the cache"]
   parts["extractPageStyleParts(cache, html, options)"] --> scan2["same reading of the page"]
@@ -42,7 +43,7 @@ not read), and finds style elements and markers the page already carries.
 
 ## The data
 
-`PageStyles` is `{ css, ids, options, tag }`. `PageStyleOptions` holds `themes` (theme classes to include
+`PageStyles` is `{ css, ids, options, tag }`. `PageStyleOptions` holds `context` (the object a framework gave one server render: the page holds the root themes that render recorded in it, `renderContext.md`), `themes` (theme classes to include
 though no element has them, such as the one on `<html>`) and `animations` (names of `keyframes` to include
 though no class uses them). `StyleTagOptions` holds `nonce`, which `createStyleTag` takes, and
 `extractPageStyles` takes next to `PageStyleOptions`. The tag looks like
@@ -61,6 +62,11 @@ there is one.
   `&`, `"`, `<` and `>` of it are written as entities, so a nonce cannot end the attribute or the tag.
 
 ## Decisions
+
+- With a `context` the page's roots are exactly those it recorded, found by id: the cache keeps the text of
+  every root it was given (`CacheState.roots`), so a page extracted after another render replaced the
+  engine's current root still has its own. No extra state was added. A root that the app declared and no
+  render recorded is not part of such a page. Without a `context` nothing is read.
 
 - `createStyleTag` holds no list of ids: the browser reads the rules themselves.
 - The nonce of a call wins over the cache's: a cache that a server process shares serves requests that

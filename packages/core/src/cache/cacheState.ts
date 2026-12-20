@@ -51,6 +51,8 @@ export interface RootEntry {
   written: Set<string>
   /** Where each rule is in the sheet, while it is there. */
   indexes: number[]
+  /** Whether only a render declared it (never the app): a page's CSS holds it when the page renders it. */
+  isRendered: boolean
 }
 
 /**

@@ -34,6 +34,8 @@ flowchart TD
   nst --> prov
   none --> root{"isRoot is false?"}
   root -->|"yes"| decl["declareRoot(merged, colorScheme) now and when either changes"]
+  decl --> ctx{"a server render context (ssrContextKey)?"}
+  ctx -->|"yes"| rec["recordRenderedRoot(context, id): the page's extraction finds its root by id"]
   root -->|"no"| skip["no rule, no element: the app uses themeClass"]
 ```
 
@@ -118,5 +120,7 @@ the `set` key. Neither `theme` nor `themes` is a `TypeError`. The wrapper of a p
 the attribute, and `ThemeScope` repeats it.
 
 A follower given no `defaultTheme` takes the default of the set above (`inject(keys.set)`), which `readThemeSet` checks; the outermost provider and one with a `switchKey` need their own.
+On a server render Vue gives each render a context object (`renderToString(app, context)`, read here with `inject(ssrContextKey)`). The outermost provider records the id of the root it declared in it (`recordRenderedRoot` of the core), and `extractPageStyles(cache, html, { context })` holds exactly those roots: Vue renders no style element that would name the root in the markup, so pages rendered one after the other on one engine, with different outermost providers, each get their own. The root is declared as the app's, not `isRendered`, so without the context nothing changes: the root declared last is in every page. Only the first declaration of `setup` is recorded; a later change of the theme is a client matter.
+
 The outermost provider declares its set in `setup` (`engine.declareRootSet`, which also tells the cache the set for the
 conditions `when(name)` and `whenScheme()`), before its children render, so no other call is needed.

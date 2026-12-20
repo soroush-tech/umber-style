@@ -2,7 +2,7 @@
 
 UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript. Every theme token becomes a CSS variable, so a style is the same for every theme and is computed once. A theme is a class on an element: switching it re-renders nothing. React Native has no CSS, so there the same API hands your styles the real values.
 
-**Status:** UmberStyle is at version 0.19.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
+**Status:** UmberStyle is at version 0.20.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
 These pages are the one set of documentation for every package below. A documentation site will be built from them later; until then they are read in this folder.
 
@@ -37,6 +37,7 @@ These pages are the one set of documentation for every package below. A document
 | [The style memo](style-memo.md)                                 | Decide whether to turn on `hasStyleMemo`, turn it on, and know its costs, risks and known issues                                                                                   |
 | [Options reference](options.md)                                 | Look up every option and prop: name, type, default and effect                                                                                                                      |
 | [Browser and platform support](browser-support.md)              | See which browser features each part of the output needs                                                                                                                           |
+| [Linting](linting.md)                                           | Lint an app with ESLint or oxlint: the two configs, what each of the ten rules reports and how to fix it, and what a rule cannot see                                               |
 | [Testing](testing.md)                                           | Choose the tier of a test, run the browser tests and the fixture apps, turn the development checks on, read the gaps                                                               |
 | [Benchmarks](benchmarks.md)                                     | Run the benchmark suite in its sandbox, read its table, and know which figures are steady                                                                                          |
 | [Performance](performance.md)                                   | Know how fast the engine is against its last release and the styling library the design system used before, and where it is slow                                                   |
@@ -57,6 +58,7 @@ These pages are the one set of documentation for every package below. A document
 | `@umber-style/rtl`           | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
 | `@umber-style/motion`        | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
 | `@umber-style/is-prop-valid` | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
+| `@umber-style/eslint-plugin` | Lint rules for ESLint and oxlint: the plugin, its `recommended` and `strict` configs and the oxlint preset                                                          |
 | `@umber-style/styled`        | Legacy: the `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                 |
 
 ## How these pages were checked

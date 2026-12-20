@@ -5,7 +5,7 @@
 Turns the variable declarations of a theme into the rules and names that the cache needs.
 `createThemeClass(cache, declarations, options)` registers the theme class for the declarations and
 returns its name, `<prefix>-theme-<hash>`. `declareRootTheme` does the same for the root theme and returns
-`<prefix>-root-<hash>`. `createThemeId` computes the class name without registering it. `createThemeRule`
+`<prefix>-root-<hash>` (`isRendered` in its options says a render declared it: `RootInsertOptions`). `createThemeId` computes the class name without registering it. `createThemeRule`
 and `toDeclarationText` write the text of a rule and its declarations. `ROOT_SELECTOR` is `:where(:root)`.
 
 ## Why it exists

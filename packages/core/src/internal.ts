@@ -106,6 +106,7 @@ export {
   createNonceAttribute,
   type GlobalMarker,
   readNonceSource,
+  recordRenderedRoot,
 } from './server'
 export { callCheckedStyle, flattenStyle } from './sheet'
 export {

@@ -8,6 +8,7 @@ import {
   onMounted,
   provide,
   ref,
+  ssrContextKey,
   watch,
   type Component,
   type ComputedRef,
@@ -26,6 +27,7 @@ import {
   readSwitchAttribute,
   readThemeOrEmpty,
   readThemeSet,
+  recordRenderedRoot,
   resolveThemeInput,
   themeSwitch,
   themeSwitchScript,
@@ -338,7 +340,10 @@ export function createThemeProvider<T extends object>(
           set === undefined
             ? engine.declareRoot(merged.value, props.colorScheme)
             : engine.declareRootSet(set, mergedByName.value)
-        declare()
+        const id = declare()
+        // A server render has a context of its own: the page's extraction finds its root by this id.
+        const context = inject(ssrContextKey, null)
+        if (context !== null) recordRenderedRoot(context, id)
         watch([merged, mergedByName, () => props.colorScheme], declare)
       }
       onMounted(() => {
