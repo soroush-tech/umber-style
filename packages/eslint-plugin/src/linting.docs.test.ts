@@ -193,6 +193,43 @@ const oxlintStrict = `{
 }`
 // endregion: oxlint-strict
 
+// region: eslint-sources
+const eslintSources = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { sources: ['@gild-ui/react', '@gild-ui/react/motion'] } } },
+]`
+// endregion: eslint-sources
+
+// region: oxlint-sources
+const oxlintSources = `{
+  "extends": ["./node_modules/@umber-style/eslint-plugin/dist/oxlint.json"],
+  "settings": { "umber-style": { "sources": ["@gild-ui/react", "@gild-ui/react/motion"] } }
+}`
+// endregion: oxlint-sources
+
+// region: eslint-local-source
+const eslintLocalSource = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { sources: ['**/engine/styleEngine'] } } },
+]`
+// endregion: eslint-local-source
+
+// region: eslint-allow
+const eslintAllow = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { rules: { 'umber-style/no-layout-animation': ['error', { allow: ['height', 'width'] }] } },
+]`
+// endregion: eslint-allow
+
 const linter = new Linter()
 const languageOptions = {
   ecmaVersion: 'latest',
@@ -256,6 +293,70 @@ describe('the examples of each rule', () => {
   })
 })
 
+/** What is in the brackets after `key: ` of an example, read as JSON with single quotes. */
+const listOf = (example: string, key: string): string[] =>
+  JSON.parse(
+    (new RegExp(`${key}: (\\[[^\\]]*\\])`).exec(example) as RegExpExecArray)[1]!.replace(/'/g, '"')
+  )
+
+describe('the settings and the options', () => {
+  const motion =
+    "import { transition } from '@gild-ui/react/motion'\ntransition({ property: 'height' })"
+  const local =
+    "import { transition } from './engine/styleEngine'\ntransition({ property: 'height' })"
+  const withSettings = (code: string, sources: string[]) =>
+    linter.verify(
+      code,
+      [
+        { languageOptions },
+        plugin.configs.recommended,
+        { settings: { 'umber-style': { sources } } },
+      ],
+      { filename: 'example.js' }
+    )
+
+  it('sources: the ESLint and the oxlint examples list the same modules, and the rules read them', () => {
+    const listed = listOf(eslintSources, 'sources')
+    const oxlint = JSON.parse(oxlintSources) as {
+      settings: { 'umber-style': { sources: string[] } }
+    }
+    expect(oxlint.settings['umber-style'].sources).toEqual(listed)
+    expect(withSettings(motion, listed).map((message) => message.ruleId)).toEqual([
+      'umber-style/no-layout-animation',
+    ])
+    expect(withSettings(motion, [])).toEqual([])
+  })
+
+  it('sources: a glob lists a local module of the page', () => {
+    const listed = listOf(eslintLocalSource, 'sources')
+    expect(withSettings(local, listed)).toHaveLength(1)
+    expect(withSettings(local, [])).toEqual([])
+  })
+
+  it('allow: the property of the example is not reported, and another is', () => {
+    const allow = listOf(eslintAllow, 'allow')
+    const config = [
+      { languageOptions },
+      plugin.configs.recommended,
+      { rules: { 'umber-style/no-layout-animation': ['error', { allow }] } },
+    ] as Linter.Config[]
+    const code =
+      "import { transition } from 'umber-style/react'\ntransition({ property: 'height, top' })"
+    expect(linter.verify(code, config).map((message) => message.message)).toEqual([
+      expect.stringContaining('Animating top '),
+    ])
+    expect(eslintAllow).toContain("'umber-style/no-layout-animation': ['error'")
+  })
+
+  it('a zero duration is left alone, and a duration is not', () => {
+    const instant =
+      "import { transition } from '@umber-style/motion'\ntransition({ property: 'height', duration: 0 })"
+    const config = [{ languageOptions }, plugin.configs.recommended]
+    expect(linter.verify(instant, config)).toEqual([])
+    expect(linter.verify(instant.replace('0 }', '200 }'), config)).toHaveLength(1)
+  })
+})
+
 describe('the set-up examples', () => {
   it('turns every rule of the page on in strict, and the same but two in recommended', () => {
     expect(Object.keys(examples).sort()).toEqual(Object.keys(plugin.rules).sort())
@@ -307,6 +408,10 @@ describe('docs/linting.md', () => {
     eslintOff,
     oxlintPreset,
     oxlintStrict,
+    eslintSources,
+    oxlintSources,
+    eslintLocalSource,
+    eslintAllow,
     "// eslint.config.js\nimport umberStyle from '@umber-style/eslint-plugin'\n\nexport default [umberStyle.configs.recommended]",
   ])
 

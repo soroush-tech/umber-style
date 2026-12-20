@@ -46,6 +46,21 @@ tester.run('no-layout-animation', noLayoutAnimation, {
     // a function of the theme that returns a block, or an object of a let
     `${react}css((t) => { return { transition: 'width 1s' } })`,
     `${react}const q = { transition: 'width 1s' }\ncss(other)`,
+    // a zero duration animates nothing
+    `${motion}transition({ property: 'height', duration: 0 })\ntransition({ property: 'width', duration: '0s' })\ntransition({ property: 'width', duration: '0ms' })`,
+    `${react}css({ transition: 'height 0s', '&:hover': { transition: 'width 0ms ease, left .0s' } })`,
+    `${react}css({ transition: 'height 0s cubic-bezier(0.1, 0.7, 1, 0.1)' })`,
+    `${react}css({ transitionProperty: 'height', transitionDuration: '0s' })\ncss({ 'transition-property': 'width, left', 'transition-duration': '0s, 0ms' })\ncss({ transitionProperty: 'width', transitionDuration: 0 })`,
+    `${react}css\`transition: height 0s, width 0ms;\``,
+    // allowed by the option, in camelCase or kebab-case
+    {
+      code: `${react}keyframes({ from: { minWidth: 0 }, to: { 'min-width': 1 } })\ncss({ transition: 'width 1s' })`,
+      options: [{ allow: ['min-width', 'width'] }],
+    },
+    {
+      code: `${react}css({ transitionProperty: 'maxHeight' })\ncss\`transition: max-height 1s; transition-property: width;\`\nkeyframes\`from { width: 0 }\``,
+      options: [{ allow: ['maxHeight', 'width'] }],
+    },
   ],
   invalid: [
     {
@@ -130,6 +145,64 @@ tester.run('no-layout-animation', noLayoutAnimation, {
       name: 'the same step reported once',
       code: `${react}const steps = { to: { top: 1 } }\nkeyframes(steps)\nkeyframes(steps)`,
       errors: [{ message: message('top'), line: 2 }],
+    },
+    {
+      name: 'a duration that is not zero, in any entry, is reported; a zero one is not',
+      code: `${motion}transition({ property: 'height', duration: 1 })\ntransition({ property: 'height' })\ntransition({ property: 'width', duration: x })\ntransition({ property: 'top', duration: '1s' })`,
+      errors: [
+        { message: message('height'), line: 2 },
+        { message: message('height'), line: 3 },
+        { message: message('width'), line: 4 },
+        { message: message('top'), line: 5 },
+      ],
+    },
+    {
+      name: 'a shorthand of several entries: only the zero one is left out',
+      code: `${react}css({ transition: 'height 0s, width 200ms, left 0.5s linear, top' })\ncss({ transitionProperty: 'height', transitionDuration: '0s, 1s' })\ncss({ transition: 'height 1s', transitionDuration: x })`,
+      errors: [
+        { message: message('width'), line: 2 },
+        { message: message('left'), line: 2 },
+        { message: message('top'), line: 2 },
+        { message: message('height'), line: 3 },
+        { message: message('height'), line: 4 },
+      ],
+    },
+    {
+      name: 'on a file of React Native, the message names its layout pass',
+      code: `${react}keyframes({ from: { width: 0 } })\ncss({ transition: 'height 1s' })\ncss\`transition: left 1s;\`\nkeyframes\`from { top: 0 }\``,
+      filename: 'Sidebar.native.tsx',
+      errors: [
+        { messageId: 'layoutAnimationNative', data: { property: 'width' }, line: 2 },
+        { messageId: 'layoutAnimationNative', line: 3 },
+        { messageId: 'layoutAnimationNative', line: 4 },
+        { messageId: 'layoutAnimationNative', line: 5 },
+      ],
+    },
+    {
+      name: 'the native message, in full; a name with native in it elsewhere is a web file',
+      code: `${react}css({ transition: 'width 1s' })`,
+      filename: 'src/ui/Sidebar.native.ts',
+      errors: [
+        {
+          message:
+            'Animating width makes React Native lay out on every frame; animate transform (translate, scale) instead.',
+        },
+      ],
+    },
+    {
+      code: `${react}css({ transition: 'width 1s' })`,
+      filename: 'native/Sidebar.tsx',
+      errors: [{ messageId: 'layoutAnimation' }],
+    },
+    {
+      name: 'a property that is not in allow is still reported',
+      code: `${react}css({ transition: 'width 1s, height 1s' })\nkeyframes({ from: { left: 0, width: 0 } })\ncss\`transition: height 1s, width 1s;\``,
+      options: [{ allow: ['width'] }],
+      errors: [
+        { message: message('height'), line: 2 },
+        { message: message('left'), line: 3 },
+        { message: message('height'), line: 4 },
+      ],
     },
   ],
 })

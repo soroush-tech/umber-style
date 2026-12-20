@@ -22,10 +22,49 @@ function isLayoutProperty(name: string): boolean {
   return LAYOUT.has(property) || LAYOUT_FAMILY.test(property)
 }
 
-/** The layout properties a `transition` value names: every word of it that is one (`width 200ms, opacity 1s`). */
-function layoutWords(text: string): string[] {
-  return text.split(/[\s,()]+/).filter((word) => word !== '' && isLayoutProperty(word))
+/** A time in a `transition` value: `200ms`, `0s`, `.5s`. */
+const TIME = /^(?:\d+\.?\d*|\.\d+)m?s$/
+
+/** The entries of a `transition` value: its parts between the commas that are not inside parentheses. */
+function entriesOf(text: string): string[] {
+  const entries: string[] = []
+  let depth = 0
+  let start = 0
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    if (char === '(') depth++
+    else if (char === ')') depth--
+    else if (char === ',' && depth === 0) {
+      entries.push(text.slice(start, index))
+      start = index + 1
+    }
+  }
+  entries.push(text.slice(start))
+  return entries
 }
+
+/** The layout properties a `transition` value names: every word that `isLayout` says is one (`width 200ms, opacity 1s`), except in an entry whose first time is zero (`width 0s`). */
+function layoutWords(text: string, isLayout: (word: string) => boolean): string[] {
+  return entriesOf(text).flatMap((entry) => {
+    const words = entry.split(/[\s()]+/).filter((word) => word !== '')
+    const duration = words.find((word) => TIME.test(word))
+    if (duration !== undefined && parseFloat(duration) === 0) return []
+    return entry.split(/[\s,()]+/).filter((word) => word !== '' && isLayout(word))
+  })
+}
+
+/** Whether a value is a duration of zero: `0`, `'0s'`, `'0ms'`, or a list of them. */
+function isZeroDuration(value: Node): boolean {
+  const unwrapped = unwrap(value)
+  if (unwrapped.type === 'Literal' && unwrapped.value === 0) return true
+  const text = textOf(unwrapped)
+  if (text === null) return false
+  const entries = entriesOf(text).map((entry) => entry.trim())
+  return entries.every((entry) => TIME.test(entry) && parseFloat(entry) === 0)
+}
+
+/** The file is one of React Native's: its name has a `.native.` part (`Sidebar.native.tsx`). */
+const NATIVE_FILE = /\.native\.[^/\\]*$/
 
 /** The text of a string literal, or of a template with no expression; `null` for anything else. */
 function textOf(node: Node): string | null {
@@ -43,6 +82,9 @@ function blocksOf(steps: Node | null): (Node | null)[] {
   if (steps?.type !== 'ObjectExpression') return []
   return steps.properties.map((property) => (property.type === 'Property' ? property.value : null))
 }
+
+/** The keys of a style that hold the duration of a transition. */
+const DURATION_KEYS = new Set(['transitionDuration', 'transition-duration'])
 
 /** The keys of a style that hold a transition. */
 const TRANSITION_KEYS = new Set(['transition', 'transitionProperty', 'transition-property'])
@@ -67,19 +109,34 @@ export const noLayoutAnimation = createRule({
       description:
         'Do not animate or transition a layout property (top, left, width, margin, padding...): animate transform instead',
     },
-    schema: [],
+    schema: [
+      {
+        type: 'object',
+        properties: { allow: { type: 'array', items: { type: 'string' } } },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       layoutAnimation:
         'Animating {{property}} makes the browser lay out and paint every frame; animate transform (translate, scale) instead.',
+      layoutAnimationNative:
+        'Animating {{property}} makes React Native lay out on every frame; animate transform (translate, scale) instead.',
     },
   },
   create(context) {
+    const options = context.options[0] as { allow?: string[] } | undefined
+    const allowed = new Set((options?.allow ?? []).map(kebab))
+    const messageId = NATIVE_FILE.test(context.filename)
+      ? 'layoutAnimationNative'
+      : 'layoutAnimation'
+    /** Whether a property is a layout property that the options do not allow. */
+    const isLayout = (name: string) => isLayoutProperty(name) && !allowed.has(kebab(name))
     const seen = new Set<string>()
     const report = (node: Node, property: string) => {
       const key = `${(node.range as [number, number]).join()}:${property}`
       if (seen.has(key)) return
       seen.add(key)
-      context.report({ node, messageId: 'layoutAnimation', data: { property } })
+      context.report({ node, messageId, data: { property } })
     }
     /** Reports a property found in the text of a template, at the place of the text it was found at. */
     const reportAt = (quasi: Node, offset: number, property: string) => {
@@ -88,14 +145,14 @@ export const noLayoutAnimation = createRule({
         start: context.sourceCode.getLocFromIndex(start),
         end: context.sourceCode.getLocFromIndex(start + property.length),
       }
-      context.report({ loc, messageId: 'layoutAnimation', data: { property } })
+      context.report({ loc, messageId, data: { property } })
     }
 
     /** Reports each property of a step or a block that is a layout property. */
     const checkStep = (step: NodeOf<'ObjectExpression'>) => {
       for (const property of step.properties) {
         const name = property.type === 'Property' ? propertyName(property) : null
-        if (name !== null && isLayoutProperty(name)) report(property, name)
+        if (name !== null && isLayout(name)) report(property, name)
       }
     }
 
@@ -113,7 +170,7 @@ export const noLayoutAnimation = createRule({
     /** Reports the layout properties a `transition` value names. */
     const checkTransition = (value: Node, at: Node) => {
       const text = textOf(value)
-      if (text !== null) for (const word of layoutWords(text)) report(at, word)
+      if (text !== null) for (const word of layoutWords(text, isLayout)) report(at, word)
     }
 
     /** Reads a style object, and the objects in it (nested selectors, at-rules), for a `transition`. */
@@ -125,9 +182,15 @@ export const noLayoutAnimation = createRule({
         for (const element of value.elements) checkStyle(element)
       }
       if (value?.type !== 'ObjectExpression') return
+      const isInstant = value.properties.some((property) => {
+        if (property.type !== 'Property') return false
+        const key = propertyName(property)
+        return key !== null && DURATION_KEYS.has(key) && isZeroDuration(property.value)
+      })
       for (const property of value.properties) {
         if (property.type !== 'Property') continue
         const name = propertyName(property)
+        if (isInstant && name !== null && TRANSITION_KEYS.has(name)) continue
         if (name !== null && TRANSITION_KEYS.has(name)) checkTransition(property.value, property)
         else checkStyle(property.value)
       }
@@ -143,8 +206,9 @@ export const noLayoutAnimation = createRule({
         for (const match of quasi.value.raw.matchAll(pattern)) {
           const text = match[1] as string
           const offset = match.index + match[0].lastIndexOf(text)
-          if (transition) for (const word of layoutWords(text)) reportAt(quasi, offset, word)
-          else if (isLayoutProperty(text)) reportAt(quasi, match.index, text)
+          if (transition)
+            for (const word of layoutWords(text, isLayout)) reportAt(quasi, offset, word)
+          else if (isLayout(text)) reportAt(quasi, match.index, text)
         }
       }
     }
@@ -157,10 +221,13 @@ export const noLayoutAnimation = createRule({
         if (isTemplate) checkTemplate(call, DECLARATION, false)
         else checkKeyframes(call.arguments[0])
       } else if (name === 'transition' && !isTemplate) {
-        const property = resolveObject(context, call.arguments[0])?.properties.find(
-          (each) => each.type === 'Property' && propertyName(each) === 'property'
-        )
-        if (property?.type === 'Property') checkTransition(property.value, property)
+        const options = resolveObject(context, call.arguments[0])
+        const find = (key: string) =>
+          options?.properties.find((each) => each.type === 'Property' && propertyName(each) === key)
+        const property = find('property')
+        const duration = find('duration')
+        const isInstant = duration?.type === 'Property' && isZeroDuration(duration.value)
+        if (property?.type === 'Property' && !isInstant) checkTransition(property.value, property)
       } else if (name === 'css' || name === 'StyleSheet.create' || isStyledResult(context, call)) {
         if (isTemplate) checkTemplate(call, TRANSITION_DECLARATION, true)
         else for (const argument of call.arguments) checkStyle(argument)

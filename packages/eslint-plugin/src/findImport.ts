@@ -1,7 +1,7 @@
 import type { Rule, Scope } from 'eslint'
 import { importedName } from './ast'
 import type { Node, NodeOf } from './ast'
-import { isUmberSource } from './isUmberSource'
+import { isUmberSource, listedSources } from './isUmberSource'
 
 /** What an identifier is imported as: from which UmberStyle package, under which name there, and by which import. */
 export interface ImportedName {
@@ -67,7 +67,8 @@ export function findImport(context: Rule.RuleContext, node: Node): ImportedName 
     'ImportSpecifier' | 'ImportNamespaceSpecifier' | 'ImportDefaultSpecifier'
   >
   const source = declaration.source.value as string
-  if (!isUmberSource(source) || specifier.type === 'ImportDefaultSpecifier') return null
+  if (!isUmberSource(source, listedSources(context)) || specifier.type === 'ImportDefaultSpecifier')
+    return null
   if (specifier.type === 'ImportNamespaceSpecifier') {
     return reading.member === null
       ? null

@@ -122,7 +122,7 @@ describe('oxlint', () => {
   }
 
   /** What oxlint reports for the fixtures, the rule of each by file: the same ids as in ESLint. */
-  const report = (args: string[] = [], rules: Record<string, string> = {}) => {
+  const report = (args: string[] = [], rules: Record<string, unknown> = {}) => {
     writeFileSync(join(project, '.oxlintrc.json'), JSON.stringify({ extends: [PRESET], rules }))
     const run = spawnSync(process.execPath, [oxlintBin, '--format', 'json', ...args, 'fixtures'], {
       cwd: project,
@@ -193,6 +193,36 @@ describe('oxlint', () => {
     expect(readFileSync(join(project, 'fixtures', 'prefer-unit-helpers.ts'), 'utf8')).toBe(
       "import { createStyle, px, ms } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: [px(4)], motion: { duration: { fast: ms(200) } } } as const\nexport const style = createStyle(theme)\n"
     )
+  })
+
+  it('gives the options of a rule to it: allow leaves a property out', () => {
+    const rules = { 'umber-style/no-layout-animation': ['error', { allow: ['left', 'width'] }] }
+    expect(report([], rules)['no-layout-animation.ts']).toBeUndefined()
+  })
+
+  it('gives the settings of the config to the rules: a listed source is read as UmberStyle', () => {
+    mkdirSync(join(project, 'listed'), { recursive: true })
+    writeFileSync(
+      join(project, 'listed', 'gild.ts'),
+      "import { keyframes } from '@gild-ui/react'\nexport const slide = keyframes({ from: { left: 0 } })\n"
+    )
+    const run = (settings: object) => {
+      writeFileSync(
+        join(project, '.oxlintrc.json'),
+        JSON.stringify({ extends: [PRESET], settings })
+      )
+      const result = spawnSync(process.execPath, [oxlintBin, '--format', 'json', 'listed'], {
+        cwd: project,
+        encoding: 'utf8',
+      })
+      return (JSON.parse(result.stdout) as { diagnostics: { code: string }[] }).diagnostics.map(
+        ({ code }) => code
+      )
+    }
+    expect(run({})).toEqual([])
+    expect(run({ 'umber-style': { sources: ['@gild-ui/*'] } })).toEqual([
+      'umber-style(no-layout-animation)',
+    ])
   })
 
   it('loads the plugin through the preset, by its package name, and reports nothing', () => {
