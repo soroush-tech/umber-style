@@ -44,15 +44,17 @@ flowchart TD
 
 ### One element at a time, and only some elements
 
-`scanMissingStyles` is the whole check as a generator: it reads the rules once, then yields the problems
-of each element in turn. `findMissingStyles` drains it. The page check of `devChecks.ts` pulls from it
+`scanMissingStyles` is the whole check as a generator: it reads the rules once, in steps that yield an empty
+list (`collectRules`: one step for each style sheet listed, one for each 200 rules read for their variables
+and class names), then yields the problems of each element in turn. `findMissingStyles` drains it. The page check of `devChecks.ts` pulls from it
 a few elements at a time, in idle time, so a large page is never held for long. `options.elements`
 replaces "root and everything under it" with a list; each element in it gets the full check (classes,
 variables, and the root rules for `<html>` and `<body>`), and nothing under it is added: the caller says
 what to look at. The page check passes the elements that changed since its last run, so the cost of a run
-follows what changed, not the size of the page (#224). The rules are still read in full for each run (one
-pass over the style elements), which is small next to matching them against every element of a large
-page.
+follows what changed, not the size of the page (#224). The rules are still read in full for each run, but in
+steps, so a slice that the deadline ends stops between two of them (#250: reading every rule in the first
+slice held a large page for 605 ms). The list of elements is one `querySelectorAll`, which is cheap; the
+reading of the rules is what costs, and the reads of computed style that force a layout.
 
 The rules are read from `style[data-style]`, `style[data-precedence]` (the ones React hoists) and
 `style[data-umber]` elements of the prefix and of its `-global` set. For each rule the file keeps the

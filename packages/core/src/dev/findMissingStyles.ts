@@ -98,21 +98,46 @@ function isMatched(element: Element, rule: CSSStyleRule): boolean {
   }
 }
 
-/** The rules of the engine's style elements in `page` (those of `data-umber` too), each with the variables it uses without a fallback. */
-function collectRules(page: Document, prefix: string) {
-  const selector = `style[data-style="${prefix}"], style[data-precedence="${prefix}"], style[data-umber~="${prefix}"], style[data-umber~="${prefix}-global"]`
-  const rules: CSSStyleRule[] = []
-  for (const element of page.querySelectorAll<HTMLStyleElement>(selector)) {
-    if (element.sheet) collectStyleRules(element.sheet.cssRules, rules)
-  }
-  return rules.map((rule) => ({
-    rule,
-    variables: readBareVariables(rule.cssText, `--${prefix}-`),
-    isState: STATE_PATTERN.test(rule.selectorText),
-  }))
+/** How many rules are read (their text, their variables, their class names) before a set-up step ends. */
+const RULES_PER_STEP = 200
+
+/** What one rule of the engine is kept as: the rule, the variables it uses without a fallback, and whether its selector is a state. */
+interface EngineRule {
+  rule: CSSStyleRule
+  variables: string[]
+  isState: boolean
 }
 
-type EngineRule = ReturnType<typeof collectRules>[number]
+/**
+ * The rules of the engine's style elements in `page` (those of `data-umber` too), each with the variables
+ * it uses without a fallback, one step at a time: the generator yields an empty list after each style
+ * sheet is listed and after each `RULES_PER_STEP` rules are read, so a caller can stop between two steps. The rules are
+ * pushed to `rules`, and the classes they name to `named`.
+ */
+function* collectRules(
+  page: Document,
+  prefix: string,
+  rules: EngineRule[],
+  named: Set<string>
+): Generator<StyleProblem[], void, undefined> {
+  const selector = `style[data-style="${prefix}"], style[data-precedence="${prefix}"], style[data-umber~="${prefix}"], style[data-umber~="${prefix}-global"]`
+  for (const element of page.querySelectorAll<HTMLStyleElement>(selector)) {
+    if (!element.sheet) continue
+    const found = collectStyleRules(element.sheet.cssRules, [])
+    yield []
+    for (let from = 0; from < found.length; from += RULES_PER_STEP) {
+      for (const rule of found.slice(from, from + RULES_PER_STEP)) {
+        for (const name of readClassNames(rule.selectorText, `${prefix}-`)) named.add(name)
+        rules.push({
+          rule,
+          variables: readBareVariables(rule.cssText, `--${prefix}-`),
+          isState: STATE_PATTERN.test(rule.selectorText),
+        })
+      }
+      yield []
+    }
+  }
+}
 
 /** What the warning of a class that no rule names adds: a class name passed as text, from a server component to a client one, carries no rule. */
 const CLASS_NAME_FIX =
@@ -215,7 +240,8 @@ export function findMissingStyles(
 /**
  * `findMissingStyles` one element at a time: the generator yields the problems of each element, so a
  * caller can stop between two elements and go on later (the page check does, in slices of idle time).
- * The rules are read once, when the first element is asked for.
+ * The rules are read once, in steps (`collectRules`) that each yield an empty list, so the first slice
+ * of a run does not hold the page for the whole set-up.
  */
 export function* scanMissingStyles(
   root?: PageParent,
@@ -227,10 +253,9 @@ export function* scanMissingStyles(
   const page = (scope as Node).ownerDocument ?? (scope as Document)
   const prefix = options.prefix ?? findPrefix(page)
   if (prefix === undefined) return
-  const rules = collectRules(page, prefix)
-  const named = new Set(
-    rules.flatMap(({ rule }) => readClassNames(rule.selectorText, `${prefix}-`))
-  )
+  const rules: EngineRule[] = []
+  const named = new Set<string>()
+  yield* collectRules(page, prefix, rules, named)
   const markers = new Set([
     `${prefix}-boundary`,
     `${prefix}-scheme-light`,

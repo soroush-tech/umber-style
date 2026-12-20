@@ -73,11 +73,16 @@ and the run takes every rule written until then.
   (2000 ms) after the start of the last run: a page that writes a rule on every frame gets one run
   for each interval. A call that comes while a run goes on is remembered and arms one more run when it
   ends.
-- **Sliced.** `scanMissingStyles` is a generator that yields after each element; the run takes elements
-  until the idle deadline (`timeRemaining() > 1`) or, with no deadline (a timer, or a callback that came
-  for its timeout), 8 ms, and goes on in the next idle callback (a timer where `requestIdleCallback`
-  does not exist; there the first slice runs in the timer that began the run). A slice takes at least one
-  element, so a busy page still gets there. The unsupported declarations are checked when the elements
+- **Sliced.** `scanMissingStyles` is a generator that yields after each unit of work: a set-up step
+  (a style sheet listed, 200 rules read) and then each element. A slice asks for its time before every
+  unit (`while (hasTime())`, never a loop that runs once first): the idle deadline (`timeRemaining() > 1`)
+  or, with no deadline (a timer, or a callback that came for its timeout), 8 ms. A slice that has no time
+  left starts nothing and asks for the next one, so it exceeds its time by one unit at most (#250: the
+  first slice used to read every rule and list every element, 605 ms, before it looked at the clock).
+  It goes on in the next idle callback (a timer where `requestIdleCallback` does not exist; there the
+  first slice runs in the timer that began the run). After a slice that had no time for a unit, each slice takes one unit whatever its
+  deadline says, until one has time again (a deadline that is always out, as in a page with a fake clock, would stall the run
+  otherwise), and the idle callback's timeout (1 s) gives the 8 ms budget, so a busy page still gets there. The unsupported declarations are checked when the elements
   are done, for the rules taken at the start of the run.
 - The unsupported-declaration check was already incremental (the rules written since the last run).
 
