@@ -119,6 +119,8 @@ In oxlint the same setting goes in `settings` of `.oxlintrc.json`:
 }
 ```
 
+Put `settings` in the `.oxlintrc.json` that oxlint is run with. oxlint 1.98 does not pass the `settings` of a config named in `extends` to a JS plugin, so `sources` in a shared config that an app extends is ignored, with no warning, and the rules match their own packages only. The shared config can keep the rules; each app writes `settings` in its own file.
+
 `sources` is an array of strings. Each is compared with the module specifier of the import, as it is written there:
 
 - A package name or a subpath matches exactly: `@gild-ui/react` is not `@gild-ui/react/motion`.
@@ -479,6 +481,7 @@ export const slide = keyframes({
 <!-- readme:linting-limits end -->
 
 - Only imports from `umber-style`, `umber-style/*`, `@umber-style/*` and the modules listed in the `sources` setting are matched: a `styled` renamed through a wrapper of your own, or re-exported from another file, is not seen unless the module that holds the re-export is listed. A source is compared with the specifier as written in the import, so one local module imported by two paths needs a glob or two entries, and the rules do not follow the file's own re-exports.
+- In oxlint, `settings` written in a config that the run reaches through `extends` does not reach the plugin (observed with oxlint 1.98 on 2026-12-21, a shared config with `sources` against the same setting in the app's own file): write `sources` in the `.oxlintrc.json` oxlint runs with. A later oxlint may pass it on.
 - `prefer-style-value` reads the `style` of a styled component made in the same file, with an object written there; a component of another file may be anything, and a plain element's `style` is React's own. `no-live-value-on-plain-element` follows the variable of a `useStyleValue` of the same file, and judges a `css()` by where it lands: one kept in a variable is left alone.
 - `no-token-arithmetic` reads the theme through the parameter of a style function given to an UmberStyle call (`({ theme })` or `(props)` for `styled`, the first parameter for `StyleSheet.create`, `keyframes` and `globalStyles`). A function that is not given to one of them, or a theme read through another name, is not a style function to it.
 - `no-layout-animation` does not report `all` (the default of `transition()`, which animates whatever changes), `animation()` of motion (the keyframes it names are checked where `keyframes` is called), a property or a duration from an expression, or a keyframes object that is a `let`, from another file or from a function with a block body. A zero duration is read where it is written as `0`, `'0s'` or `'0ms'` (`ms(0)` and a `const` are not), and `transitionDuration` is read in a style object, not in a template. A property built by an expression is not seen, so the web copy and the React Native copy of one component can be reported differently (one writes `height` plainly, the other builds it): the message depends on the file name, and what is reported on what is written.
