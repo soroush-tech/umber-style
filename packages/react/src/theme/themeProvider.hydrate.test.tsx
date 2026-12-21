@@ -57,7 +57,7 @@ describe('a classic server render of the outermost provider', () => {
   it('has the :root rule in the CSS of the page, and hydrates with no warning and the same markup', async () => {
     const { html, page } = renderOnServer(false)
     expect(html).toMatch(
-      /^<div data-testid="outer" class="rh-box-root-\w+">outer<\/div><div class="rh-theme-/
+      /^<meta name="rh-root" content="rh-root-\w+"\/><div data-testid="outer" class="rh-box-root-\w+">outer<\/div><div class="rh-theme-/
     )
     expect(page.css).toContain(
       '@layer rh-theme{:where(:root){--rh-palette-primary:#0000ff;--rh-palette-text:#111111;color-scheme:light;}}'
@@ -67,7 +67,7 @@ describe('a classic server render of the outermost provider', () => {
     const container = document.createElement('div')
     container.innerHTML = html
     document.body.appendChild(container)
-    const wrapper = container.children[1]
+    const wrapper = container.children[2]
 
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { App, cache } = createApp(false)
@@ -76,7 +76,7 @@ describe('a classic server render of the outermost provider', () => {
     })
     expect(error).not.toHaveBeenCalled()
     expect(container.innerHTML).toBe(html.replace('"/>', '">'))
-    expect(container.children[1]).toBe(wrapper)
+    expect(container.children[2]).toBe(wrapper)
     // The browser cache writes the root rule itself, in place of the one of the page: the same declarations.
     expect(pageRoots()).toEqual([
       '@layerrh-theme{:where(:root){--rh-palette-primary:#0000ff;--rh-palette-text:#111111;color-scheme:light;}}',
@@ -163,5 +163,56 @@ describe('a server render of the outermost provider under a CacheProvider', () =
     expect(made.at(-1)).toBe(probe.id)
     expect(container.innerHTML).toBe(html.replace('"/>', '">'))
     expect(cache.extract().ids.some((id) => id.startsWith('rm-root-'))).toBe(true)
+  })
+})
+
+describe('a classic server render with a component that reads useId', () => {
+  const made: string[] = []
+  function createLabelledApp() {
+    const style = createStyle(theme, { prefix: 'rl', hasServerStyleElements: false })
+    const Box = style.styled('div', { name: 'Box' })(({ theme: view }) => ({
+      color: view.palette.primary,
+    }))
+    const Labelled = () => {
+      const id = useId()
+      made.push(id)
+      return <span data-testid="probe" id={id} />
+    }
+    const App = () => (
+      <style.ThemeProvider theme={theme}>
+        <Box data-testid="outer">outer</Box>
+        <Labelled />
+      </style.ThemeProvider>
+    )
+    return { App, cache: style.cache }
+  }
+
+  it('renders its root marker for a server only: the browser hydrates it with no warning, the same ids and the same elements', async () => {
+    vi.stubGlobal('document', undefined)
+    let html: string
+    try {
+      const server = createLabelledApp()
+      html = renderToString(<server.App />)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(html).toMatch(/^<meta name="rl-root" content="rl-root-\w+"\/><div data-testid="outer"/)
+    const container = document.createElement('div')
+    container.innerHTML = html
+    document.body.appendChild(container)
+    const outer = container.querySelector('[data-testid="outer"]')
+    const probe = container.querySelector('[data-testid="probe"]') as HTMLElement
+
+    made.length = 0
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { App } = createLabelledApp()
+    await act(async () => {
+      hydrateRoot(container, <App />)
+    })
+    expect(error).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-testid="outer"]')).toBe(outer)
+    expect(container.querySelector('[data-testid="probe"]')).toBe(probe)
+    expect(made.at(-1)).toBe(probe.id)
+    expect(container.innerHTML).toBe(html.replace('"/>', '">'))
   })
 })

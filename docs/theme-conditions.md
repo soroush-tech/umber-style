@@ -44,6 +44,7 @@ const App = () => (
 The markup has one class for both cards. The rules decide which applies:
 
 ```html
+<meta name="umber-root" content="umber-root-45dnwr" />
 <div class="umber-card-root-c8wvsy"></div>
 <div class="umber-theme-8yk78z umber-boundary umber-scheme-dark umber-scope">
   <div class="umber-card-root-c8wvsy"></div>

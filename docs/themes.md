@@ -64,6 +64,7 @@ const App = () => (
 The result:
 
 ```html
+<meta name="umber-root" content="umber-root-1x8aice" />
 <div class="umber-card-root-c45tr"></div>
 <div class="umber-theme-1lpp26f umber-boundary umber-scope">
   <div class="umber-card-root-c45tr"></div>

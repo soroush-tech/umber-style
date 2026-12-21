@@ -10,7 +10,7 @@ import {
   useRef,
   type ReactElement,
 } from 'react'
-import { type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
+import { type Cache, type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
 import {
   createScopeClassName,
   mergeTheme,
@@ -59,6 +59,8 @@ export interface ThemeProviderParts<T> {
 /** What `addStyle` needs of a render: where the provider is, and the text of its classes (read only where a server sends them). */
 interface RenderTail {
   cache: ReturnType<typeof useProvidedCache>
+  /** The cache of the engine the provider works with: the one of the cache provider, else the style's own. */
+  engineCache: Cache
   registry: StyleRegistryStore | undefined
   isOutermost: boolean
   rootId: string | undefined
@@ -208,14 +210,16 @@ export function createThemeProvider<T extends object>({
   /** The rendered provider, with what a server or a cache provider sends in front of it. */
   const addStyle = (
     rendered: ReactElement,
-    { cache, registry, isOutermost, rootId, getStyled }: RenderTail
+    { cache, engineCache, registry, isOutermost, rootId, getStyled }: RenderTail
   ): ReactElement => {
     // Under a cache provider the app sends the rules of its cache itself: the outermost provider names
     // its root in a marker, which React moves to the head, and the browser renders an empty place for it,
     // so that both render the same tree.
-    if (cache !== undefined) {
+    // The classic mode (no style elements, no cache provider, no registry) names its root the same way,
+    // with the engine's own cache.
+    if (cache !== undefined || (!hasServerStyleElements && registry === undefined)) {
       if (!isOutermost) return rendered
-      const marker = rootId === undefined ? null : createRootMarkerElement(cache, rootId)
+      const marker = rootId === undefined ? null : createRootMarkerElement(engineCache, rootId)
       return createElement(Fragment, null, marker, rendered)
     }
     if (!hasServerStyleElements) return rendered
@@ -346,9 +350,9 @@ export function createThemeProvider<T extends object>({
     )
     const setValue = useMemo(() => createSetValue(set, mergedByName), [set, mergedByName])
     // A server render that names its root in the page declares it for that page: the style element, or
-    // under a cache provider the marker, is in the page's markup, and the page's CSS holds the root only
+    // the marker (under a cache provider, and in the classic mode), is in the page's markup, and the page's CSS holds the root only
     // when its markup has it.
-    const hasRootElement = cache !== undefined || (hasServerStyleElements && registry === undefined)
+    const hasRootElement = cache !== undefined || registry === undefined
     const declareRoot = (isRendered = false): string =>
       set === undefined
         ? engine.declareRoot(merged, colorScheme, { isRendered })
@@ -389,6 +393,7 @@ export function createThemeProvider<T extends object>({
     const rendered = wrapped ?? content
     return addStyle(rendered, {
       cache,
+      engineCache: engine.cache,
       registry,
       isOutermost,
       rootId,

@@ -37,12 +37,12 @@ flowchart TD
   nested --> classes["createScopeClassName: own theme class, class of the nested themes merged (when not the own one), scope class, className"]
   merged --> contexts["Marks, Theme, View context providers"]
   classes --> contexts
-  contexts --> place{"no CacheProvider, and hasServerStyleElements?"}
-  place -->|"no: a CacheProvider"| marked{"outermost?"}
-  marked -->|"yes: Fragment"| rootMarker["a server: the marker of its root, <meta name=key-root>; the browser: null; then the element"]
+  contexts --> place{"a CacheProvider, or the classic mode (no style elements, no registry)?"}
+  place -->|"yes"| marked{"outermost?"}
+  marked -->|"yes: Fragment"| rootMarker["a server: the marker of its root, <meta name=key-root> (the key of the cache; the engine's own prefix in the classic mode); the browser: null; then the element"]
   marked -->|no| out
   place -->|"no: no style elements"| out["element"]
-  place -->|yes| server{"getServerStyle()?"}
+  place -->|"no: style elements"| server{"getServerStyle()?"}
   server -->|undefined: the browser| empty["Fragment: null, element"]
   server -->|parts: a server| styled["Fragment: one Fragment of the stamp and the style elements, element"]
   styled --> reg{"a StyleRegistry above? (useStyleRegistry)"}
@@ -79,7 +79,8 @@ flowchart TD
   was given with no base theme under it (it rendered before any style of the client build of the prefix was
   loaded), it is merged over the base theme of this engine first (`completeTheme`, `ProviderScope.md`).
 - A server and the browser render the same tree: outside a cache provider, with `hasServerStyleElements`,
-  the stamp and the style elements are one place in front of the content, which the browser renders as
+  the stamp and the style elements are one place in front of the content, and in the classic mode and under a
+  cache provider the marker of the root is that place; the browser renders it as
   `null`. React's `useId` makes an id from the place of a component in the tree, and the whole app is under
   the outermost provider (`../hooks/useIdHydration.test.tsx`). The HTML is the same as before the place was added.
   Under a `CacheProvider` the outermost provider has the same place: the marker of its root on a server,
@@ -133,10 +134,10 @@ object) takes none of these paths. A `theme` that is a name takes the paths, and
 
 The outermost provider's root declaration in a server render (no document) is `isRendered` when the render names
 its root in the page: it sends its style elements (the default `hasServerStyleElements`, with no cache provider and
-no style registry), or it is under a cache provider, where it renders the marker. The element or the marker of the
+no style registry), or it is under a cache provider, or in the classic mode (`hasServerStyleElements: false`, no style registry), where it renders the marker (the cache of the provider, or the engine's own). The element or the marker of the
 root theme is then in the page's markup, and `extractPageStyles` holds the root rule in the page that has it and in no
 other page that the same engine or cache renders. In the browser, in the insertion
-effect, it is the app's, as before. Without them (a style registry, or `hasServerStyleElements: false` outside a cache provider) nothing in the markup names the root, so it is not
+effect, it is the app's, as before. Without them (a style registry) nothing in the markup names the root, so it is not
 `isRendered` and the last one declared is in every page.
 
 The outermost provider with a set also tells the engine the set in the render itself (`engine.registerThemeSet`),

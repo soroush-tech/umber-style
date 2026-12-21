@@ -30,7 +30,7 @@ describe('the examples of the server section of the global styles page', () => {
   it('sends the marker of the set without style elements, and the whole page in one element', () => {
     const { App, cache } = createApp(false)
     const html = renderToString(<App />)
-    expect(html).toMatch(/^<meta name="umber-global" content="umber-global-a3061a"\/>/)
+    expect(html).toMatch(/<meta name="umber-global" content="umber-global-a3061a"\/>/)
     expect(extractPageStyles(cache, html).css).toBe(
       '@layer umber-theme,umber-global,umber-components,umber-overrides;' +
         '@keyframes fade-1acbpvw{0%{opacity:0;}100%{opacity:1;}}' +

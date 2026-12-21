@@ -31,4 +31,24 @@ describe('createStyle under a registry', () => {
     expect(texts).toContain('margin:0')
     expect(texts).toMatch(/\.rgs-box-root-\w+\{color:var\(--rgs-palette-primary\);\}/)
   })
+
+  it('renders no root marker for the provider where the style sends no style elements either', () => {
+    const { styled, ThemeProvider } = createStyle(theme, {
+      prefix: 'rgc',
+      hasServerStyleElements: false,
+    })
+    const Box = styled('div', { name: 'Box' })(({ theme: view }) => ({
+      color: view.palette.primary,
+    }))
+    markRegistryRendered()
+    const Registry = getRegistryContext().Provider
+    const html = renderToString(
+      <Registry value={createRegistryStore()}>
+        <ThemeProvider theme={theme}>
+          <Box>one</Box>
+        </ThemeProvider>
+      </Registry>
+    )
+    expect(html).not.toContain('<meta')
+  })
 })

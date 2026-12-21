@@ -45,7 +45,7 @@ function createPages(options: { hasServerStyleElements?: boolean } = {}) {
       vi.unstubAllGlobals()
     }
   }
-  return { render }
+  return { render, pages }
 }
 
 /** The root rules of the set and of the single theme. */
@@ -75,10 +75,117 @@ describe('the root theme of pages rendered one after the other on one engine', (
     expect(after.css).not.toContain(SINGLE_RULE)
   })
 
-  it('stays in the CSS of the pages after it where the style elements are not sent: the old limit', () => {
+  it('names its root in a marker where the style elements are not sent, and the page holds no root of another page', () => {
     const { render } = createPages({ hasServerStyleElements: false })
-    expect(render('themes').css).toContain(SET_RULE)
-    expect(render('isRoot').css).toContain(SET_RULE)
+    const themes = render('themes')
+    expect(themes.html).toMatch(/^<meta name="rp-root" content="rp-root-\w+"\/>/)
+    expect(themes.html).not.toContain('<style')
+    expect(themes.css).toContain(SET_RULE)
+    for (const name of ['isRoot', 'none'] as const) {
+      const page = render(name)
+      expect(page.html).not.toContain('rp-root"')
+      expect(page.css).not.toContain(':root')
+    }
+    const single = render('single')
+    expect(single.css).toContain(':where(:root){--rp-palette-primary:#8888ff;color-scheme:dark;}')
+    expect(single.css).not.toContain('data-theme')
+  })
+
+  it('renders no marker where there is a document', () => {
+    const { pages } = createPages({ hasServerStyleElements: false })
+    expect(renderToString(pages.themes)).not.toContain('rp-root')
+  })
+})
+
+/** The pages of the design system's probe: a set, none, a theme, and a theme with `isRoot`. */
+const probeBase = { palette: { text: '#000001', surface: '#000002' } }
+const probeSet = { light: { palette: { text: '#aaaaa1' } }, dark: { palette: { text: '#aaaaa2' } } }
+const probeTheme = { palette: { text: '#ccccc1' } }
+const MARKS = ['aaaaa1', 'aaaaa2', 'ccccc1', 'data-theme']
+const EXPECTED = { A: 'aaaaa1,aaaaa2,data-theme', B: '-', C: 'ccccc1', D: '-' }
+const ORDERS = [
+  ['A', 'B'],
+  ['B', 'A'],
+  ['A', 'D'],
+  ['C', 'B'],
+  ['A', 'C'],
+  ['C', 'A'],
+] as const
+
+describe('the root theme of pages with different outermost providers in the classic mode', () => {
+  const marks = (css: string) => MARKS.filter((mark) => css.includes(mark)).join(',') || '-'
+
+  function createProbe() {
+    const style = createStyle(probeBase, { prefix: 'u', hasServerStyleElements: false })
+    const Box = style.styled('div', { name: 'Box' })(({ theme }) => ({
+      color: theme.palette.text,
+      background: theme.palette.surface,
+    }))
+    const pages = {
+      A: (
+        <style.ThemeProvider themes={probeSet} defaultTheme="light">
+          <Box>a</Box>
+        </style.ThemeProvider>
+      ),
+      B: <Box>b</Box>,
+      C: (
+        <style.ThemeProvider theme={probeTheme}>
+          <Box>c</Box>
+        </style.ThemeProvider>
+      ),
+      D: (
+        <style.ThemeProvider theme={probeTheme} isRoot>
+          <Box>d</Box>
+        </style.ThemeProvider>
+      ),
+    }
+    const render = (name: keyof typeof pages) => {
+      vi.stubGlobal('document', undefined)
+      try {
+        return renderToString(pages[name])
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+    return { style, render }
+  }
+
+  it.each(ORDERS.flatMap((order) => [[order, false] as const, [order, true] as const]))(
+    'holds only its own root: %s, interleaved: %s',
+    (order, isInterleaved) => {
+      const { style, render } = createProbe()
+      const page = (name: string, html: string) =>
+        marks(html + extractPageStyles(style.cache, html).css)
+      const got = isInterleaved
+        ? order.map(render).map((html, index) => page(order[index], html))
+        : order.map((name) => page(name, render(name)))
+      expect(got).toEqual(order.map((name) => EXPECTED[name]))
+    }
+  )
+
+  it('gives each page the root and the marker when one provider is above every page', () => {
+    const style = createStyle(probeBase, { prefix: 'u', hasServerStyleElements: false })
+    const Box = style.styled('div', { name: 'Box' })(({ theme }) => ({ color: theme.palette.text }))
+    const pages = [
+      <Box key="1">one</Box>,
+      <style.ThemeProvider key="2" theme={probeTheme}>
+        <Box>two</Box>
+      </style.ThemeProvider>,
+    ]
+    vi.stubGlobal('document', undefined)
+    try {
+      for (const page of pages) {
+        const html = renderToString(
+          <style.ThemeProvider themes={probeSet} defaultTheme="light">
+            {page}
+          </style.ThemeProvider>
+        )
+        expect(html).toMatch(/^<meta name="u-root" content="u-root-\w+"\/>/)
+        expect(extractPageStyles(style.cache, html).css).toContain('aaaaa1')
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
