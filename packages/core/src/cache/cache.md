@@ -57,8 +57,15 @@ of an `animation` under each condition (`addAnimationReader`): the names of each
 conditions, compiled once and forgotten with the declared values when value repair is on. `withPlugins(cache,
 options, plugins)` is the view of a cache with other style options and plugins, made once for each list of
 plugins and style options: the engine of the default style works over a cache it is given, or that a
-`CacheProvider` gives, through it. A cache that `createPluginCache` did not make (a copy of one) gets the
-style options alone (`withStyleOptions`).
+`CacheProvider` gives, through it. The makers of the views are kept in the shared state `core.plugin-views@1`
+(a `WeakMap` keyed by the cache, read when used, not when the module loads), not in a table of the module:
+a cache made by one copy of the core is configured with plugins by another (an app that bundles the engine
+into one entry and leaves it external in another), and a table of one copy would not know it, so the plugins
+were dropped without a word (#264). A shared state, not a `Symbol.for` key on the cache, because that is
+how the repository shares everything between copies and the cache object gains no member. A cache that no
+copy made (a plain object that looks like one) gets the style options alone (`withStyleOptions`); in
+development `withPlugins` warns once for it, with the names of the plugins, instead of dropping them
+silently. In production it is the same fallback, with no warning.
 
 ## The data
 

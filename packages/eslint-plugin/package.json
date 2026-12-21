@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/eslint-plugin",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Lint rules for apps that use UmberStyle, for ESLint and oxlint: the mistakes the engine only warns about in development, and the patterns the docs call costly, caught where the code is written.",
   "keywords": [
     "styling",

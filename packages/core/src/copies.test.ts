@@ -106,4 +106,25 @@ describe('two copies of the core', () => {
       `.${base}{color:red;}.${own}{width:2px;margin:1px;}`
     )
   })
+
+  it('apply the plugins of one to the cache the other made, as the copy that made it does', async () => {
+    const first = await loadCopy()
+    const second = await loadCopy()
+    const swap = {
+      name: 'swap',
+      declaration: (property: string, value: unknown) =>
+        typeof value === 'string' && property.endsWith('-left')
+          ? ([`${property.slice(0, -5)}-right`, value] as const)
+          : undefined,
+    }
+    const sheet = first.createMemorySheet()
+    const cache = first.createCache({ prefix: 'plug', hasLayers: false, sheet })
+    const here = first.createConfiguredEngine({ cache, plugins: [swap], hasDevChecks: false })
+    const name = here.css({ marginLeft: 1 })
+    const there = second.createConfiguredEngine({ cache, plugins: [swap], hasDevChecks: false })
+    expect(there.cache).not.toBe(cache)
+    expect(there.css({ marginLeft: 1 })).toBe(name)
+    expect(there.cache.getRules(name)).toEqual(cache.getRules(name))
+    expect(there.cache.getRules(name).join('')).toContain('margin-right:1px;')
+  })
 })

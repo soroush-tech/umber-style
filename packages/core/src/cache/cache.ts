@@ -16,6 +16,7 @@ import {
   isDevelopment,
   warnRenamedOption,
 } from '../dev'
+import { readSharedState } from '../state'
 import {
   createKeyframesRules,
   type GlobalStyleObject,
@@ -58,27 +59,57 @@ function createCheckLater(
     : createDevChecker(prefix, undefined, page, readClassLabel)
 }
 
+/** `process` where there is one, as `../dev/devChecks.ts` declares it. */
+declare const process: { env: { NODE_ENV?: string } }
+
 /** No plugin: the cache that `createCache` makes. */
 const NO_PLUGINS: readonly CachePlugin[] = []
 
 /** What makes a view of a cache made here with other style options and plugins (`withPlugins`). */
-const pluginViews = new WeakMap<
-  Cache,
-  (options: StyleOptions, plugins: readonly CachePlugin[]) => Cache
->()
+type MakeView = (options: StyleOptions, plugins: readonly CachePlugin[]) => Cache
+
+/**
+ * The view makers of the caches of the program, in the state that every copy of the core shares: a cache
+ * made by one copy is configured with plugins by another (a bundle that holds its own copy of the engine
+ * asks for the plugins of `configure`), and a table of one copy alone would not know it. Read when it is
+ * used, not when the module loads.
+ */
+function readPluginViews(): WeakMap<Cache, MakeView> {
+  return readSharedState('core.plugin-views@1', () => new WeakMap<Cache, MakeView>())
+}
+
+/** The caches already warned about, once each, for plugins that nothing could apply to them. */
+const unviewable = new WeakSet<Cache>()
 
 /**
  * `cache` with other style options (`Cache.withStyleOptions`) and with `plugins`, which every declaration
  * it compiles goes through: how the engine of the default style, configured with plugins, works over a
- * cache it is given or that a provider gives. A cache made elsewhere gets the style options alone.
+ * cache it is given or that a provider gives. A cache that no copy of the core made gets the style
+ * options alone, and in development a warning, once, that its plugins are not applied.
  */
 export function withPlugins(
   cache: Cache,
   options: StyleOptions,
   plugins: readonly CachePlugin[]
 ): Cache {
-  const make = pluginViews.get(cache)
-  return make === undefined ? cache.withStyleOptions(options) : make(options, plugins)
+  const make = readPluginViews().get(cache)
+  if (make !== undefined) return make(options, plugins)
+  // What `isDevelopment()` reads is written out in front of it, so that a bundler that writes in
+  // production for `process.env.NODE_ENV` drops the branch and its text (see `../dev/devChecks.md`).
+  if (
+    plugins.length > 0 &&
+    !unviewable.has(cache) &&
+    typeof process === 'object' &&
+    process.env != null &&
+    process.env.NODE_ENV !== 'production' &&
+    isDevelopment()
+  ) {
+    unviewable.add(cache)
+    console.warn(
+      `[${cache.prefix}] The cache given to configure was not made by createCache or createPluginCache of @umber-style/core, so its plugins (${plugins.map((plugin) => plugin.name).join(', ')}) are not applied to it. Make the cache with createCache, or leave the plugins out.`
+    )
+  }
+  return cache.withStyleOptions(options)
 }
 
 /** Makes a cache: it turns styles into classes and inserts each class's rules once. */
@@ -340,6 +371,6 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   }
   // A cache that writes into a style element of a document is the one `findCache` gives for its prefix there.
   if (sheet.document) registerCache(sheet.document, self)
-  pluginViews.set(self, makeView)
+  readPluginViews().set(self, makeView)
   return self
 }
