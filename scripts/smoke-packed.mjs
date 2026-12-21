@@ -720,11 +720,13 @@ try {
       other.length === 0,
       `${name}: the tarball holds only dist, LICENSE, README.md, release-notes, package.json`
     )
-    // The notes of the version it is (#263), and a manifest that names nothing private: no
-    // devDependencies, which would name the private @umber-style/eslint-config.
+    // The notes of the version it is (#263): of its target, because an alpha or rc (`0.21.0-alpha.0`)
+    // ships the one notes file of its target (`0.21.0.md`). And a manifest that names nothing private:
+    // no devDependencies, which would name the private @umber-style/eslint-config.
+    const target = pkg.version.replace(/-.*$/, '')
     check(
-      existsSync(join(root, 'release-notes', `${pkg.version}.md`)),
-      `${name}: release-notes/${pkg.version}.md is in the tarball`
+      existsSync(join(root, 'release-notes', `${target}.md`)),
+      `${name}: release-notes/${target}.md is in the tarball`
     )
     check(
       pkg.devDependencies === undefined &&

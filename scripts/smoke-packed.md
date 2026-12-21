@@ -57,7 +57,7 @@ flowchart TD
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
 `/src/` in the manifest; `LICENSE` and `README.md` present, and no relative link in the README (it would break on npm); no `workspace:` left; each sibling published
-as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `release-notes`, `package.json`; `release-notes/<version>.md` of its own version present; no `devDependencies` in the packed manifest and no private workspace package named in it (#263); and no `.mjs` file under
+as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `release-notes`, `package.json`; `release-notes/<version>.md` of its target present (an alpha or rc ships the notes of its target: `0.21.0-alpha.0` has `0.21.0.md`); no `devDependencies` in the packed manifest and no private workspace package named in it (#263); and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
