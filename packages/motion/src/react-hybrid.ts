@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isDevelopment } from '@umber-style/core'
 import { inView } from './inViewElement'
-import { useWebScrollProgress, useWebTimelineProgress, type WebScroll } from './hybridScroll'
+import type { WebScroll } from './hybridScroll'
 import {
   useAnimate as useWebAnimate,
   useMotionValue as useWebMotionValue,
@@ -24,7 +24,10 @@ import type { AnimateOptions } from './animateOptions'
 import type { StyleValue } from './styleValue'
 
 export { useToggle } from './react'
-export { useWebScrollProgress as useScrollProgress, useWebTimelineProgress as useTimelineProgress }
+export {
+  useWebScrollProgress as useScrollProgress,
+  useWebTimelineProgress as useTimelineProgress,
+} from './hybridScroll'
 export type * from './react-hybrid.types'
 
 /**
@@ -78,8 +81,9 @@ function warnWithoutWorklet(compute: () => number): void {
 
 /** A value worked out of other values: `useTransformValue` of `@umber-style/motion/react`, which warns in development when `compute` has no `'worklet'` directive. */
 export function useTransformValue(compute: () => number): HybridReadonlyValue<number> {
-  // Read at the first render only, as the hook reads `compute`.
-  useState(() => warnWithoutWorklet(compute))
+  // The `compute` of the first render, as the hook reads it, checked once the component mounts.
+  const first = useRef(compute)
+  useEffect(() => warnWithoutWorklet(first.current), [])
   return useWebTransformValue(compute)
 }
 

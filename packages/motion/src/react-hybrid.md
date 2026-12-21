@@ -22,8 +22,8 @@ nothing of React Native.
   (`repeat: true`), as the native props do, so `on('enter')` styles read alike. With a `scroll` whose
   container is not rendered yet it listens to nothing.
 - **A development warning for a transform with no `'worklet'` directive.** The web does not need it and
-  React Native does, so a source that works here fails on a device. It reads `String(compute)` once, at the
-  first render, and warns once for the page. The gate is written out in front of `isDevelopment()` so a
+  React Native does, so a source that works here fails on a device. It reads `String(compute)` of the first
+  render once the component mounts, and warns once for the page. The gate is written out in front of `isDevelopment()` so a
   bundler drops it in production. The rule `hybrid-transform` of `@umber-style/eslint-plugin` reports the
   same and fixes it.
 

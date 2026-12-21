@@ -38,7 +38,7 @@ export function useWebScrollProgress(options: HybridScrollOptions = {}): WebScro
   const [element, setElement] = useState<HTMLElement | null>(null)
   const offset = useMotionValue(0)
   const progress = useMotionValue(0)
-  const listeners = useState(() => new Set<() => void>())[0]
+  const [listeners] = useState(() => new Set<() => void>())
   const pending = useRef({ offset: 0, content: 0, viewport: 0 })
   const frame = useRef(0)
   const isHorizontal = axis === 'horizontal'

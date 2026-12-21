@@ -13,7 +13,7 @@ function compile(pattern: string): RegExp {
         if (part === '**/') return '(?:.*/)?'
         if (part === '**') return '.*'
         if (part === '*') return '[^/]*'
-        return part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        return part.replace(/[.+?^${}()|[\]\\]/g, String.raw`\$&`)
       })
       .join('')
     regexp = new RegExp(`^${body}$`)

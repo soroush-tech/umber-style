@@ -23,7 +23,7 @@ function isLayoutProperty(name: string): boolean {
 }
 
 /** A time in a `transition` value: `200ms`, `0s`, `.5s`. */
-const TIME = /^(?:\d+\.?\d*|\.\d+)m?s$/
+const TIME = /^(?:\d+(?:\.\d*)?|\.\d+)m?s$/
 
 /** The entries of a `transition` value: its parts between the commas that are not inside parentheses. */
 function entriesOf(text: string): string[] {
@@ -48,7 +48,7 @@ function layoutWords(text: string, isLayout: (word: string) => boolean): string[
   return entriesOf(text).flatMap((entry) => {
     const words = entry.split(/[\s()]+/).filter((word) => word !== '')
     const duration = words.find((word) => TIME.test(word))
-    if (duration !== undefined && parseFloat(duration) === 0) return []
+    if (duration !== undefined && Number.parseFloat(duration) === 0) return []
     return entry.split(/[\s,()]+/).filter((word) => word !== '' && isLayout(word))
   })
 }
@@ -60,7 +60,7 @@ function isZeroDuration(value: Node): boolean {
   const text = textOf(unwrapped)
   if (text === null) return false
   const entries = entriesOf(text).map((entry) => entry.trim())
-  return entries.every((entry) => TIME.test(entry) && parseFloat(entry) === 0)
+  return entries.every((entry) => TIME.test(entry) && Number.parseFloat(entry) === 0)
 }
 
 /** The file is one of React Native's: its name has a `.native.` part (`Sidebar.native.tsx`). */
@@ -88,6 +88,15 @@ const DURATION_KEYS = new Set(['transitionDuration', 'transition-duration'])
 
 /** The keys of a style that hold a transition. */
 const TRANSITION_KEYS = new Set(['transition', 'transitionProperty', 'transition-property'])
+
+/** Whether a style object gives its transition a duration of zero, so that the transition moves nothing. */
+function isInstantStyle(style: NodeOf<'ObjectExpression'>): boolean {
+  return style.properties.some((property) => {
+    if (property.type !== 'Property') return false
+    const key = propertyName(property)
+    return key !== null && DURATION_KEYS.has(key) && isZeroDuration(property.value)
+  })
+}
 
 /** The declarations of a template: a property and its colon (`top: 0`, `width :`). */
 const DECLARATION = /(?<![a-zA-Z-])([a-zA-Z-]+)\s*:/g
@@ -182,18 +191,25 @@ export const noLayoutAnimation = createRule({
         for (const element of value.elements) checkStyle(element)
       }
       if (value?.type !== 'ObjectExpression') return
-      const isInstant = value.properties.some((property) => {
-        if (property.type !== 'Property') return false
-        const key = propertyName(property)
-        return key !== null && DURATION_KEYS.has(key) && isZeroDuration(property.value)
-      })
+      const isInstant = isInstantStyle(value)
       for (const property of value.properties) {
         if (property.type !== 'Property') continue
         const name = propertyName(property)
-        if (isInstant && name !== null && TRANSITION_KEYS.has(name)) continue
-        if (name !== null && TRANSITION_KEYS.has(name)) checkTransition(property.value, property)
-        else checkStyle(property.value)
+        const isTransition = name !== null && TRANSITION_KEYS.has(name)
+        if (!isTransition) checkStyle(property.value)
+        else if (!isInstant) checkTransition(property.value, property)
       }
+    }
+
+    /** Reads the options of a `transition()` call: its `property`, unless its `duration` is zero. */
+    const checkTransitionCall = (call: NodeOf<'CallExpression'>) => {
+      const options = resolveObject(context, call.arguments[0])
+      const find = (key: string) =>
+        options?.properties.find((each) => each.type === 'Property' && propertyName(each) === key)
+      const property = find('property')
+      const duration = find('duration')
+      const isInstant = duration?.type === 'Property' && isZeroDuration(duration.value)
+      if (property?.type === 'Property' && !isInstant) checkTransition(property.value, property)
     }
 
     /** Reads the text of a template for what it declares. */
@@ -221,13 +237,7 @@ export const noLayoutAnimation = createRule({
         if (isTemplate) checkTemplate(call, DECLARATION, false)
         else checkKeyframes(call.arguments[0])
       } else if (name === 'transition' && !isTemplate) {
-        const options = resolveObject(context, call.arguments[0])
-        const find = (key: string) =>
-          options?.properties.find((each) => each.type === 'Property' && propertyName(each) === key)
-        const property = find('property')
-        const duration = find('duration')
-        const isInstant = duration?.type === 'Property' && isZeroDuration(duration.value)
-        if (property?.type === 'Property' && !isInstant) checkTransition(property.value, property)
+        checkTransitionCall(call)
       } else if (name === 'css' || name === 'StyleSheet.create' || isStyledResult(context, call)) {
         if (isTemplate) checkTemplate(call, TRANSITION_DECLARATION, true)
         else for (const argument of call.arguments) checkStyle(argument)
