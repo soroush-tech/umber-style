@@ -64,6 +64,25 @@ describe('rtl() on React Native', () => {
     expect(calls[0].style).toEqual([flipped])
   })
 
+  it('leaves a transform list of keep() as it is under rtl, while a plain one is flipped', () => {
+    const { styled, View, calls } = setup()
+    const Box = styled(View)({
+      transform: keep([{ translateX: 8 }, { scaleX: 2 }]),
+      marginLeft: 4,
+    })
+    const Plain = styled(View)({ transform: [{ translateX: 8 }] })
+    render(
+      <Direction dir="rtl">
+        <Box />
+        <Plain />
+      </Direction>
+    )
+    expect(calls.map((call) => call.style)).toEqual([
+      [{ transform: [{ translateX: 8 }, { scaleX: 2 }], marginLeft: 4 }],
+      [{ transform: [{ translateX: -8 }] }],
+    ])
+  })
+
   it('flips the styles that function styles return', () => {
     const { styled, View, calls } = setup()
     const Box = styled(View)(() => ({ textAlign: 'left' }) as const)

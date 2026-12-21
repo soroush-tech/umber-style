@@ -139,6 +139,14 @@ describe('transformNativeStyle', () => {
     })
   })
 
+  it('leaves a transform list of keep() as it is under rtl, and flips a plain one', () => {
+    const list = [{ translateX: 8 }, { scaleX: 2 }]
+    expect(transformNativeStyle({ transform: keep(list) }, 'rtl', ON)).toEqual({ transform: list })
+    expect(transformNativeStyle({ transform: list }, 'rtl', ON)).toEqual({
+      transform: [{ translateX: -8 }, { scaleX: 2 }],
+    })
+  })
+
   it('gives the marked values their own native, which resolves them alone', () => {
     const handlers = [dir({ rtl: 4 }), keep(0)].map((value) => {
       const { handler } = value as unknown as MarkedValue

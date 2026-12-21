@@ -156,7 +156,18 @@ export function Screen() {
 - **`Direction`** renders a `View` whose style is `{ direction }`: the platform mirrors the layout of that subtree at once (margins, padding, `left` and `right`, border edges, `row` layouts). It also gives the direction to the styled components and `useStyle` of the binding below it, which read it only when a configured plugin has `native`; the context that carries it is the binding's own and is not exported. A `Direction` inside another sets its own subtree. Changing `dir` is a render below it: no reload, no `I18nManager`.
 - **`rtl()`** has a plain member `native(style, { dir })` that the React Native binding calls for each style a styled component and `useStyle` resolve (and only when a configured plugin has one: with none a component reads no context and its styles are unchanged). Under `rtl` it flips only what the platform does not mirror: the `translateX` of `transform` (and the horizontal part of a `{ translate: [x, y] }`), the width of `shadowOffset` and of `textShadowOffset`, and `left` and `right` of `textAlign`. Layout is never flipped by the plugin: the platform does it under `direction`, so there is no double flip. The switches `translateX`, `boxShadow` (for `shadowOffset`), `textShadow` and `textAlign` turn each kind off; the other switches have nothing to flip there.
 - **`dir({ ltr, rtl })`** picks its side from the nearest `Direction` for any property and is never flipped; one side only gives that side only, and the key is left out in the other direction. Under left to right (and with no `Direction`) it is its `ltr` side. It does this with `rtl()` in `configure` and without it: with no plugin, a styled component or `useStyle` whose styles hold one reads the `Direction` for it, and one whose styles hold none reads nothing (`packages/react-native/src/rtl.test.tsx`). Write each side as a native value (`2`, not `'2rem'`).
-- **`keep(value)`** is the value as it is given, in both directions, with `rtl()` and without it, and `rtl()` never flips it.
+- **`keep(value)`** is the value as it is given, in both directions, with `rtl()` and without it, and `rtl()` never flips it. It also takes a transform list, for a translation that the platform has already mirrored (a shift measured from a layout, which React Native has laid out from the right): `transform: keep([{ translateX: shift }, { scaleX: scale }])` stays as written under `rtl()`, where `transform: [{ translateX: shift }]` is flipped. It goes in a style of `@umber-style/react-native` and in the `native` part of a shared style; a web style and the top of a shared style still reject it, since a web `transform` is text (`packages/rtl/src/nativeFlips.test.ts`, `packages/react-native/src/rtl.test.tsx` and, for the types, `packages/umber-style/src/keepTransform.test.ts`).
+
+```ts
+import { keep } from '@umber-style/rtl'
+import type { SharedStyleObject } from 'umber-style/react-hybrid'
+
+export const indicator = (shift: number, scale: number) =>
+  ({
+    native: { transform: keep([{ translateX: shift }, { scaleX: scale }]) },
+  }) satisfies SharedStyleObject
+```
+
 - **`plugins`** is typed in `configure` of the React Native binding as a list of `NativePlugin`: a `name` and an optional `native(style, { dir })`, which is called once for a style and a direction.
 
 ### What `Direction` does without the plugin
