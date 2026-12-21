@@ -110,6 +110,7 @@ export {
 } from './server'
 export { callCheckedStyle, flattenStyle } from './sheet'
 export {
+  type AnimatedDriver,
   assertAlphaInput,
   type Condition,
   createInputMemo,
@@ -124,8 +125,11 @@ export {
   type InputMemo,
   type InputMemoOptions,
   isMarkedValue,
+  type NativeSheetEntry,
+  type NativeSheetMark,
   orderBreakpoints,
   readCondition,
+  type StateProps,
   toRgba,
   type Watch,
 } from './style'

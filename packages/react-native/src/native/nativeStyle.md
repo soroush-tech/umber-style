@@ -6,7 +6,7 @@ Types only. It defines the style object of this binding (`NativeStyleObject`) an
 sheets (`NativeSheetStyles`, `NativeObjectSheet`, `NativeSheetInput`) and style functions
 (`NativeStyleFunction`, `NativeStyleResult`, `NativeStyleInput`), and the animation and transition keys
 (`NativeMotionStyle`), and the entry of a sheet of the binding (`NativeSheetEntry`, a `NativeStyleObject`
-with the mark `NativeSheetMark`). It has no run-time code.
+with the mark `NativeSheetMark`, both of the core, re-exported). It has no run-time code.
 
 ## Why it exists
 
@@ -38,7 +38,10 @@ every key optional, nothing nested, no `label`. `NativeMotionStyle` has the `ani
 shorthands and their longhands, with text values (a time also as a number of milliseconds). `NativeObjectSheet<K>` is `Record<K, NativeStyleObject> & { call?: never }`.
 
 `NativeSheetMark` is `{ readonly [sheetMark]: true }` on a `unique symbol` that is only declared: the mark
-exists for the compiler and never at run time. `NativeSheetEntry` is `NativeStyleObject & NativeSheetMark`.
+exists for the compiler and never at run time. `NativeSheetEntry` is `NativeStyleObject & NativeSheetMark`
+once this file has filled the core's `NativeStyleTypes`. Both are declared in the core
+(`packages/core/src/style/sharedStyle.ts`) and only re-exported here (#278), so the mark has one identity and
+the shared declarations of `umber-style` name them without loading this binding.
 
 ## What it guarantees
 

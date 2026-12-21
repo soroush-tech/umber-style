@@ -59,19 +59,9 @@ export type NativeMotionStyle = {
   transitionBehavior?: string
 }
 
-declare const sheetMark: unique symbol
-
-/**
- * The mark that the compiler gives a style the binding registered (an entry of `StyleSheet.create` or of
- * `useStyle`), so that `SheetStyleProp` can tell it from a plain object. It exists for the compiler only:
- * at run time an entry is the platform's registered style, with no mark.
- */
-export interface NativeSheetMark {
-  readonly [sheetMark]: true
-}
-
-/** An entry of a sheet of the binding: a native style that the binding registered, with its mark. */
-export type NativeSheetEntry = NativeStyleObject & NativeSheetMark
+// The mark and the entry are declared in the core, once, so that the shared types of `umber-style` name the
+// same symbol; this binding fills the style they are made of.
+export type { NativeSheetEntry, NativeSheetMark } from '@umber-style/core/internal'
 
 /** A set of named native styles. */
 export type NativeSheetStyles = Record<string, NativeStyleObject>

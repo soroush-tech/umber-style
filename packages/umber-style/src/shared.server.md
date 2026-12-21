@@ -40,6 +40,11 @@ flowchart TD
 - The React Native binding has no `readTheme` and no server build, so code that must run on React Native
   uses `useTheme` (the header comment).
 
+## No binding of React Native
+
+Like `shared.ts`, this file reaches `@umber-style/react-native` through nothing: its types are the core's and the
+web binding's, so a web app without `react-native` compiles them with `skipLibCheck` off (#278).
+
 ## Limits
 
 - The declarations describe a build the file does not contain; the runtime and the types can drift apart,

@@ -26,6 +26,9 @@ export * from './state'
 export * from './vendorPrefixes'
 export type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
 export type {
+  AnimatedDriver,
+  NativeSheetEntry,
+  NativeSheetMark,
   NativeStyleTypes,
   SharedObjectSheet,
   SharedPercent,
@@ -44,6 +47,7 @@ export type {
   SharedStyleObject,
   SharedStyleResult,
   SharedStyleValue,
+  StateProps,
 } from './sharedStyle'
 export type {
   SharedLength,

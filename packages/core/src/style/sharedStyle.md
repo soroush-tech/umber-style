@@ -7,7 +7,11 @@ Types only. It declares the style that web and mobile share: `SharedKey` (the ke
 blocks, a `web` part and a `native` part), `SharedStateStyle` (the body of a block), `SharedStateKey` and `SharedSchemeKey`, `SharedStyleValue` and `SharedPercent` (what `useStyleValue` gives a style), and the types
 built from the style object: `SharedStyleResult`, `SharedStyleFunction`, `SharedStyleInput`,
 `SharedSheetStyles`, `SharedSheetInput` and `SharedObjectSheet`. It also declares `NativeStyleTypes`, the
-interface that a React Native binding fills with its own style. It has no run-time code.
+interface that a React Native binding fills with its own style, and the three small types that the shared
+declarations of `umber-style` need from that binding and a web app must not have to load it for:
+`NativeSheetMark` and `NativeSheetEntry` (a registered native style: `NativeStyle & NativeSheetMark`),
+`StateProps` (`pressed`, `hovered`, `focused`) and `AnimatedDriver` (opaque: `bind(context: never): unknown`).
+They are exported through `@umber-style/core/internal`, not the main entry (#278). It has no run-time code.
 
 ## Why it exists
 
@@ -63,6 +67,18 @@ flowchart TD
 - `NativeStyleTypes` is an interface with no member of its own. `@umber-style/react-native` merges
   `{ style: NativeStyleObject }` into it (in `nativeStyle.ts`, which its entry loads), as an app merges
   `Register`. The `native` part reads it: the merged style, else `{ readonly [key: string]: unknown }`.
+
+- `NativeSheetMark` is `{ readonly [sheetMark]: true }` on a `unique symbol` that is only declared here: the
+  mark exists for the compiler and never at run time, and it has one identity, this file's. The binding
+  imports and re-exports it, so an entry of its sheets is assignable to the `NativeSheetEntry` of the shared
+  declarations. `NativeSheetEntry` reads `NativeStyle`, so it is the binding's `NativeStyleObject` with the
+  mark once the binding is loaded, and any keys with the mark before.
+- `AnimatedDriver` is opaque on purpose: the shared declarations only pass the value on (`configure({ animated })`),
+  and the binding's own `AnimatedDriver` extends it with the typed `bind`, so a driver of
+  `@umber-style/react-native/animated` assigns to it (`never` as the parameter accepts any `bind`).
+- These types were declared in `@umber-style/react-native`, whose declarations import `ViewStyle`, `TextStyle`
+  and `ImageStyle` from `react-native`: the declarations of `umber-style/react-hybrid` loaded it, and a web app
+  without `react-native` got TS2307 (#278). Here they name nothing outside the core.
 
 ## What it guarantees
 

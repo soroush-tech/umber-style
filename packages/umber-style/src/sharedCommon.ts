@@ -65,8 +65,12 @@ import type {
   UmberCacheOptions,
   WrappedComponent,
 } from '@umber-style/react'
-import type { MediaQueryOptions } from '@umber-style/core/internal'
-import type { AnimatedDriver, NativeSheetEntry, StateProps } from '@umber-style/react-native'
+import type {
+  AnimatedDriver,
+  MediaQueryOptions,
+  NativeSheetEntry,
+  StateProps,
+} from '@umber-style/core/internal'
 
 /** The setter of `useStyleValue` in shared code: a new value of the kind the first one was, or a function of the value before. It renders nothing. */
 export type SharedStyleValueSetter<V extends number | SharedPercent = number | SharedPercent> = (
@@ -357,7 +361,16 @@ export type {
   StyleTypeOptions,
   ThemedEntries,
 } from '@umber-style/core'
-export type { NestedKey, SchemeName, StateName, StateProps, ThemeKey, WebNested }
+export type {
+  AnimatedDriver,
+  NativeSheetEntry,
+  NestedKey,
+  SchemeName,
+  StateName,
+  StateProps,
+  ThemeKey,
+  WebNested,
+}
 export type { SchemeKey, StateKey, WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void

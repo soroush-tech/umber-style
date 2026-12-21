@@ -65,7 +65,7 @@ flowchart TD
   ss --> base
   base --> decl["declared constants of the default style"]
   wrappers["PropsTaking, StyleWrapper, WrappedComponent of the React binding"] --> base
-  stateProps["StateProps of the React Native binding"] --> comp["SharedStyledComponent: tag props, own props, state props, as, style"]
+  stateProps["StateProps of the core"] --> comp["SharedStyledComponent: tag props, own props, state props, as, style"]
   comp --> styled
 ```
 
@@ -74,8 +74,8 @@ flowchart TD
 - `SharedStyleObject` (the core's): the keys valid on both platforms (a number, a percentage and `auto` are; `grid` and
   `10px` are not), plus `web` (merged over the rest on the web, dropped on native) and `native` (the
   other way round).
-- `SharedEntry`: a class name on the web, a registered style object on React Native (`NativeSheetEntry`,
-  with the mark of that binding); pass it on, do not read it.
+- `SharedEntry`: a class name on the web, a registered style object on React Native (`NativeSheetEntry`
+  of the core, with the mark that the binding re-exports); pass it on, do not read it.
 - `SheetStyleProp`: what a `style` prop that takes sheet entries only takes in shared code (#89): a
   `SharedEntry`, a handle (`ThemedEntry`), `false`, `null`, `undefined` and nested lists; a plain object
   and a string are type errors. `SharedStyleProp` takes handles too.
@@ -94,8 +94,8 @@ flowchart TD
   server build and React Native), and nothing reads them on React Native. The animation and
   transition keys are in both platform types (`NativeMotionStyle` of the React Native binding), so a shared
   style writes them in its shared part.
-- `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the React
-  Native binding), so shared code can tell a component its state; React Native reads them, the web does not
+- `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the core, which the
+  React Native binding re-exports), so shared code can tell a component its state; React Native reads them, the web does not
   (its selectors decide). `state(name)` is declared with the core's `StateName` and `StateKey`.
 - `SharedPublicComponent<C, P>` is `SharedStyledComponent<C, P>` without the state props (both are built on one private
   `SharedComponentProps`). A library exports its component with it, `export const Button: SharedPublicComponent<typeof
@@ -133,6 +133,7 @@ flowchart TD
 
 - Every type of the core that these declarations name is exported here too (#108): `ColorScheme`, `DeepPartial`, `GlobalStylesInput`, `KeyframesInput`, `KeyframesOptions`, `StaticTemplateValue` and `ThemedEntries` join the ones already exported, so a library over `umber-style/react-hybrid` that hands an API on as a value can name them without a dependency on the core. `CachePlugin`, the type of the `plugins` option (#113), is exported as the bindings export it. The other entries of the umbrella re-export a binding whole.
 - `Register` (the core's) is exported with `Theme` (the React binding's, which extends the core's): an app fills `Register` from this entry too, and `Theme` takes the shape of its themes. The declarations of this file are written with `Theme`, which a declaration prints by name, so what an app registers or merges reaches them.
+- This file imports from `@umber-style/core`, `@umber-style/core/internal` and `@umber-style/react` only (#278): `NativeSheetEntry`, `StateProps` and `AnimatedDriver` are the core's, and are exported here (`AnimatedDriver` and `NativeSheetEntry` as the check of the core's names requires). Importing them from `@umber-style/react-native` made the declarations of the web and server entries load that binding and, through it, `react-native`, which a web app does not have (three TS2307 with `skipLibCheck` off). The binding's declarations load for the `react-native` condition only (`shared.native.ts`).
 - The sheet in object form carries `{ call?: never }`, so a function is not accepted by the object
   overload (the comment: the compiler tries the object form first).
 - `css` puts the styles argument last in its overload list, so that a mistake in a style object is

@@ -41,8 +41,11 @@
         "types": "./src/shared.server.ts",
         "default": "./src/react.server.ts"
       },
+      "react-native": {
+        "types": "./src/shared.native.ts",
+        "default": "./src/react-hybrid-native.ts"
+      },
       "types": "./src/shared.ts",
-      "react-native": "./src/react-hybrid-native.ts",
       "default": "./src/react.ts"
     },
     "./react/next": "./src/react-next.ts",
@@ -101,11 +104,11 @@
         },
         "react-native": {
           "import": {
-            "types": "./dist/shared.d.mts",
+            "types": "./dist/shared.native.d.mts",
             "default": "./dist/react-hybrid-native.mjs"
           },
           "require": {
-            "types": "./dist/shared.d.cts",
+            "types": "./dist/shared.native.d.cts",
             "default": "./dist/react-hybrid-native.cjs"
           }
         },

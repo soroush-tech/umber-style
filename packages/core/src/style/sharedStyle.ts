@@ -26,6 +26,49 @@ type NativeStyle = NativeStyleTypes extends { style: infer S }
   ? S
   : { readonly [key: string]: unknown }
 
+declare const sheetMark: unique symbol
+
+/**
+ * The mark that the compiler gives a style the React Native binding registered (an entry of
+ * `StyleSheet.create` or of `useStyle`), so that a style prop can tell it from a plain object. It exists for
+ * the compiler only: at run time an entry is the platform's registered style, with no mark. It is declared
+ * here, once, so that the shared types and the binding name the same symbol.
+ */
+export interface NativeSheetMark {
+  readonly [sheetMark]: true
+}
+
+/**
+ * An entry of a React Native sheet: the native style and the mark. Like the `native` part of a shared
+ * style it is the merged native style, else an object with any keys.
+ */
+export type NativeSheetEntry = NativeStyle & NativeSheetMark
+
+/**
+ * The props that tell a styled component a state that its `state()` keys name, for a component that does
+ * not report it itself (a `Pressable` reports `pressed`; hover and focus are kept from the events of a
+ * component whose object styles name them). Where the styles name a state, the React Native binding reads
+ * these and does not forward them, unless `shouldForwardProp` returns true for the name.
+ */
+export interface StateProps {
+  /** Whether it is pressed now. */
+  pressed?: boolean
+  /** Whether a pointer is over it now. */
+  hovered?: boolean
+  /** Whether it has the focus now. */
+  focused?: boolean
+}
+
+/**
+ * What the shared types know of the animation driver that `createStyle(theme, { animated })` and
+ * `configure({ animated })` take: that it is one, and nothing of how it works. The driver of
+ * `@umber-style/react-native/animated` assigns to it.
+ */
+export interface AnimatedDriver {
+  /** Makes the motion of one styling; the binding types its argument and its result. */
+  bind(context: never): unknown
+}
+
 /** A percentage: `'50%'`. */
 export type SharedPercent = `${number}%`
 
