@@ -453,6 +453,13 @@ export type SharedStyleFunction<T, P> = (props: P & { theme: T }) => SharedStyle
 /** A shared style object, or a function of the props and the theme; the defaults accept any function. */
 export type SharedStyleInput<T = never, P = never> = SharedStyleObject | SharedStyleFunction<T, P>
 
+/**
+ * The style input of any props: the type of a list that collects styles written for different props. A style object
+ * is still checked, and the props of `styled(...)` do not widen.
+ */
+// oxlint-disable-next-line typescript/no-explicit-any
+export type SharedAnyStyleInput<T> = SharedStyleInput<T, any>
+
 /** A set of named shared styles. */
 export type SharedSheetStyles = Record<string, SharedStyleObject>
 

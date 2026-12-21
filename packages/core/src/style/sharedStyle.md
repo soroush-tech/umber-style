@@ -5,7 +5,7 @@
 Types only. It declares the style that web and mobile share: `SharedKey` (the keys both platforms have),
 `SharedProperties` (each key with the values valid on both), `SharedStyleObject` (those keys, the state and scheme
 blocks, a `web` part and a `native` part), `SharedStateStyle` (the body of a block), `SharedStateKey` and `SharedSchemeKey`, `SharedStyleValue` and `SharedPercent` (what `useStyleValue` gives a style), and the types
-built from the style object: `SharedStyleResult`, `SharedStyleFunction`, `SharedStyleInput`,
+built from the style object: `SharedStyleResult`, `SharedStyleFunction`, `SharedStyleInput`, `SharedAnyStyleInput`,
 `SharedSheetStyles`, `SharedSheetInput` and `SharedObjectSheet`. It also declares `NativeStyleTypes`, the
 interface that a React Native binding fills with its own style, and the three small types that the shared
 declarations of `umber-style` need from that binding and a web app must not have to load it for:
@@ -44,7 +44,7 @@ flowchart TD
   nt -->|"no"| nany["native: an object with any key"]
   nstyle --> obj
   nany --> obj
-  obj --> fn["SharedStyleFunction -> SharedStyleInput"]
+  obj --> fn["SharedStyleFunction -> SharedStyleInput -> SharedAnyStyleInput"]
   obj --> sheet["SharedSheetStyles, SharedSheetInput, SharedObjectSheet"]
 ```
 

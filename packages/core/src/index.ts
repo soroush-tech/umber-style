@@ -137,6 +137,7 @@ export {
   type SharedStateKey,
   type SharedStateStyle,
   type SharedStyleFunction,
+  type SharedAnyStyleInput,
   type SharedStyleInput,
   type SharedStyleObject,
   type SharedStyleResult,

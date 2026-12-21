@@ -40,8 +40,10 @@ import {
   type DefinedTheme,
   type DirectionProps,
   type GlobalStyles,
+  type SharedAnyStyleInput,
   type SharedEntry,
   type SharedStyled,
+  type SharedStyleFunction,
   type SharedStyleObject,
   type Theme,
   type ThemeModes,
@@ -503,5 +505,32 @@ describe('mapProps of styled from umber-style/react-hybrid', () => {
     // @ts-expect-error `tone` is a string, not a number
     styled('div', { mapProps: (props: TagProps): TagProps => ({ ...props, tone: 1 }) })<TagProps>()
     expect(Mapped).toBeDefined()
+  })
+})
+
+describe('SharedAnyStyleInput from umber-style/react-hybrid', () => {
+  const byNumber: SharedStyleFunction<Theme, { a: number }> = ({ a }) => ({ padding: a })
+  const byString: SharedStyleFunction<Theme, { b: string }> = ({ b }) => ({ web: { content: b } })
+  const list: SharedAnyStyleInput<Theme>[] = [byNumber, byString, { opacity: 1 }]
+
+  it('types a list of styles written for different props, with no cast', () => {
+    const Plain = styled(Host)(...list)
+    const Typed = styled(Host)<{ a: number; b: string }>(...list)
+    expect(Plain).toBeDefined()
+    expect(Typed).toBeDefined()
+  })
+
+  it('still checks a style object and what a style function returns', () => {
+    // @ts-expect-error `bogus` is not a key of a shared style
+    const objects: SharedAnyStyleInput<Theme>[] = [{ bogus: 1 }]
+    // @ts-expect-error `bogus` is not a key of a shared style
+    const functions: SharedAnyStyleInput<Theme>[] = [() => ({ bogus: 1 })]
+    expect(objects.length + functions.length).toBe(2)
+  })
+
+  it('does not widen the props of the component', () => {
+    const Typed = styled(Host)<{ a: number }>(...list)
+    // @ts-expect-error `other` is not a prop of the component
+    render(<Typed a={1} other={2} />)
   })
 })

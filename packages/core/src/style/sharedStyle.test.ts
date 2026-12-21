@@ -3,6 +3,7 @@
 import { expectTypeOf } from 'vitest'
 import type {
   NativeStyleTypes,
+  SharedAnyStyleInput,
   SharedKey,
   SharedObjectSheet,
   SharedPercent,
@@ -76,6 +77,10 @@ describe('the types built from it', () => {
     >()
     expectTypeOf<SharedStyleInput>().toEqualTypeOf<
       SharedStyleObject | SharedStyleFunction<never, never>
+    >()
+    expectTypeOf<SharedAnyStyleInput<{ a: 1 }>>().toEqualTypeOf<
+      // oxlint-disable-next-line typescript/no-explicit-any
+      SharedStyleObject | SharedStyleFunction<{ a: 1 }, any>
     >()
     expectTypeOf<SharedSheetInput<'a', number>>().toEqualTypeOf<
       Record<'a', SharedStyleObject> | ((theme: number) => Record<'a', SharedStyleObject>)

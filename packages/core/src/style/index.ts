@@ -43,6 +43,7 @@ export type {
   SharedStateKey,
   SharedStateStyle,
   SharedStyleFunction,
+  SharedAnyStyleInput,
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleResult,
