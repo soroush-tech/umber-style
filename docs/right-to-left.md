@@ -202,6 +202,7 @@ Nothing changes: one class holds both directions, so a server render, prerendere
 
 <!-- readme:rtl-limits end -->
 
+- The plugin is applied to a cache that any copy of `@umber-style/core` made, also by an engine of another copy (an entry that bundles its own engine). A cache that no copy made (a plain object shaped like one, given as `cache` to `configure`) gets no plugin: development warns once, naming the plugins, and production writes the styles without them.
 - The escapes for one declaration are `dir()` and `keep()`; for a whole area, `Direction dir="ltr"`.
 - A value held in a theme token is not seen: the plugin is given `var(--shadow)`, not the shadow. Use `dir()` for a value that differs by direction, or `keep()` for one that must not flip.
 - The horizontal offset of a shadow is its first number, math function or `var()`. A `var()` may be the colour as well, so with no colour written a `var()` at the end is taken for the colour, else one at the start: `var(--x) 0 0` (no colour, offset first) is read as a colour and not flipped: write the colour, or the offset as `calc(var(--x))`.

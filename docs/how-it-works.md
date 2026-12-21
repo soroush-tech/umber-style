@@ -182,18 +182,19 @@ A program can load the core twice: a package bundled into a server build next to
 
 So the state that copies must share lives in one registry on `globalThis`, under `Symbol.for('umber-style.registry')`, which every copy reaches alike. The registry is a `Map` whose own shape never changes. Each entry is keyed `<package>.<name>@<shape>` (`core.keyframes@1`): a release that changes what an entry holds gives it a new shape number, so an older copy keeps reading the entry it knows and the two simply stop sharing that one entry; nothing an older copy reads changes under it.
 
-| Entry                                                      | What it holds                                                                                |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `core.keyframes@1`                                         | The steps of every name `keyframes()` returned                                               |
-| `core.caches@1`                                            | The cache of each prefix in each document, which `findCache` gives                           |
-| `core.element-modes@1`, `core.written-text@1`              | How each style element is written (text or `insertRule`), and which text nodes a cache wrote |
-| `core.label-styles@1`                                      | The label marks that a wrapper finds among the styles of the component it wraps              |
-| `react.default-style@1`, `react.server-default-style@1`    | The default style of each build of the React binding                                         |
-| `react.cache-provider@1`, `react.marks@1`                  | The context of `CacheProvider`, and the marks of the nearest provider                        |
-| `react.prefix-styles@1`                                    | The theme contexts of each prefix                                                            |
-| `vue.default-style@1`, `vue.cache-provider@1`              | The default style of the Vue binding, and the key of its `CacheProvider`                     |
-| `react-native.default-style@1`, `react-native.theme-ids@1` | The default style of the React Native binding, and the ids that `when(theme)` names          |
-| `css.default-instance@1`                                   | The default instance of `@umber-style/css`                                                   |
+| Entry                                                      | What it holds                                                                                 |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `core.keyframes@1`                                         | The steps of every name `keyframes()` returned                                                |
+| `core.caches@1`                                            | The cache of each prefix in each document, which `findCache` gives                            |
+| `core.element-modes@1`, `core.written-text@1`              | How each style element is written (text or `insertRule`), and which text nodes a cache wrote  |
+| `core.label-styles@1`                                      | The label marks that a wrapper finds among the styles of the component it wraps               |
+| `core.plugin-views@1`                                      | What makes a view of a cache with other plugins, so any copy can configure a cache of another |
+| `react.default-style@1`, `react.server-default-style@1`    | The default style of each build of the React binding                                          |
+| `react.cache-provider@1`, `react.marks@1`                  | The context of `CacheProvider`, and the marks of the nearest provider                         |
+| `react.prefix-styles@1`                                    | The theme contexts of each prefix                                                             |
+| `vue.default-style@1`, `vue.cache-provider@1`              | The default style of the Vue binding, and the key of its `CacheProvider`                      |
+| `react-native.default-style@1`, `react-native.theme-ids@1` | The default style of the React Native binding, and the ids that `when(theme)` names           |
+| `css.default-instance@1`                                   | The default instance of `@umber-style/css`                                                    |
 
 The rest stays in each copy: what is only remembered to go faster (the CSS names of properties, the parsed templates, the parsed media queries, the plain data of a theme), the warnings already given, and the subscriptions of React Native to the platform, which each copy makes for itself and which give each the same answers.
 
