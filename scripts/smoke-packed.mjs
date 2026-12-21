@@ -370,6 +370,16 @@ const ENTRIES = {
     'useToggle',
     'useTransformValue',
   ],
+  '@umber-style/motion/react-hybrid': [
+    'useAnimate',
+    'useInView',
+    'useMotionValue',
+    'useScrollProgress',
+    'useSpringValue',
+    'useTimelineProgress',
+    'useToggle',
+    'useTransformValue',
+  ],
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
@@ -1303,6 +1313,13 @@ if (expected === 'server') {
 } else if (react.includes('readTheme') || !react.includes('useTheme') || !web.includes('useTheme') || !shared.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
 }
+// The entry of the motion hooks for web and mobile: the one of React Native under the condition, the one of the web otherwise.
+// (Its hooks are client code, which the server build of React cannot load: not under react-server.)
+if (expected !== 'server') {
+  const hybridToggle = (await import('@umber-style/motion/react-hybrid')).useToggle
+  const platformToggle = (await import(expected === 'native' ? '@umber-style/motion/react-native' : '@umber-style/motion/react')).useToggle
+  if (hybridToggle !== platformToggle) throw new Error('@umber-style/motion/react-hybrid is not the entry of the platform for ' + expected)
+}
 `
   )
   const cjsConditions = `
@@ -1324,6 +1341,11 @@ if (expected === 'server') {
   if (require('umber-style/react').styled !== require('@umber-style/react').styled) throw new Error('umber-style/react is not the web binding under react-native')
 } else if (react.includes('readTheme') || !react.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
+}
+if (expected !== 'server') {
+  const hybridToggle = require('@umber-style/motion/react-hybrid').useToggle
+  const platformToggle = require(expected === 'native' ? '@umber-style/motion/react-native' : '@umber-style/motion/react').useToggle
+  if (hybridToggle !== platformToggle) throw new Error('@umber-style/motion/react-hybrid is not the entry of the platform for ' + expected)
 }
 `
   writeFileSync(join(consumer, 'conditions.cjs'), cjsConditions)

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"]
+  },
+  "include": [],
+  "exclude": [],
+  // The entry of the hooks for web and mobile resolves to its types under both conditions: this file proves it.
+  "files": ["src/react-hybrid.types.test.tsx"]
+}
