@@ -61,10 +61,13 @@ flowchart TD
 
 - **`+` is arithmetic only next to a number literal.** `theme.palette.a + 'x'` joins text and is meant;
   `theme.space[1] + 2` is the mistake. Two tokens, or a token and a name, are left alone.
-- **`breakpoints`, `components` and `.length` are not tokens.** Those parts are `asIs` by default and keep
-  their real values on the web (`theme.breakpoints.md * 2` is a number), and the length of a list of steps
-  is a number. A theme that marks other parts `asIs` or `val` is not read: the rule reports them, as it
-  has no types.
+- **`breakpoints`, `components`, the parts of the `realParts` setting and `.length` are not tokens.**
+  `breakpoints` and `components` are `asIs` by default and keep their real values on the web
+  (`theme.breakpoints.md * 2` is a number), and the length of a list of steps is a number. A theme that
+  marks other parts `asIs` or `val` is not read, as the rule has no types: the user lists those top-level
+  parts in `settings['umber-style'].realParts` (#272, read by `listedRealParts`), and the rule reports the
+  ones not listed. The name is `realParts` and not `asIsParts` because `val` keeps real values too, and the
+  docs speak of "the real value" for both. A setting of another shape lists none, as `sources` does.
 - **`useTheme()` is not read.** It returns the real theme, numbers included, and is not a style function.
 - **The hybrid entry** (`umber-style/react-hybrid`, `SharedTheme`) types a token as a number, so the
   arithmetic compiles there; on the web it is still `NaN`, and the rule reports it, rightly.

@@ -27,16 +27,31 @@ function matches(source: string, listed: string): boolean {
   return listed.includes('*') ? compile(listed).test(source) : source === listed
 }
 
+/** The array of strings that `settings['umber-style'][key]` holds: anything else, an entry that is not a string included, is left out. */
+function listedStrings(context: Rule.RuleContext, key: 'sources' | 'realParts'): string[] {
+  const setting = (
+    context.settings as
+      | Record<string, Partial<Record<'sources' | 'realParts', unknown>> | undefined>
+      | undefined
+  )?.['umber-style']
+  const listed = setting?.[key]
+  return Array.isArray(listed) ? listed.filter((each) => typeof each === 'string') : []
+}
+
 /**
  * The `sources` of `settings['umber-style']`: the modules to treat as UmberStyle besides its own
  * packages. Anything that is not an array of strings is left out, a setting of another shape included.
  */
 export function listedSources(context: Rule.RuleContext): string[] {
-  const setting = (
-    context.settings as Record<string, { sources?: unknown } | undefined> | undefined
-  )?.['umber-style']
-  const sources = setting?.sources
-  return Array.isArray(sources) ? sources.filter((each) => typeof each === 'string') : []
+  return listedStrings(context, 'sources')
+}
+
+/**
+ * The `realParts` of `settings['umber-style']`: the top-level parts of the theme whose real values a
+ * style function reads (`asIs` or `val` in the theme), besides `breakpoints` and `components`. Read as `sources` is.
+ */
+export function listedRealParts(context: Rule.RuleContext): string[] {
+  return listedStrings(context, 'realParts')
 }
 
 /**

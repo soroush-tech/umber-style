@@ -141,6 +141,20 @@ export default [
 
 A setting of another shape (not an array, or an entry that is not a string) is ignored, with no error: the rules then match their own packages only. `no-deprecated-imports` keeps its own list of deprecated entries, which a source does not add to.
 
+The `realParts` setting is for `no-token-arithmetic`. A style function reads `breakpoints` and `components` as real values (they are `asIs` by default), so arithmetic on them is not reported. A theme that marks another top-level part `asIs` (or `val`) has real values there too, and the rule, which reads no types, does not know it: list the part, and arithmetic on it is left alone. A part that is not listed is reported as before.
+
+```js
+// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { realParts: ['transitions'] } } },
+]
+```
+
+The setting is an array of strings, each the name of a top-level part of the theme (`transitions` for `theme.transitions.fast`), and it goes in `settings` of `.oxlintrc.json` in oxlint, in the file oxlint is run with, as `sources` does. Another shape is ignored, with no error.
+
 ## The rules of the theme
 
 ### `prefer-unit-helpers`

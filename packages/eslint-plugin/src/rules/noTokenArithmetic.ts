@@ -3,6 +3,7 @@ import { unwrap } from '../ast'
 import type { Node } from '../ast'
 import { createRule } from '../createRule'
 import { findVariable } from '../findImport'
+import { listedRealParts } from '../isUmberSource'
 import { callImport, isStyledResult, umberCallName } from '../umberCalls'
 import { createCallFix } from '../unitHelpers'
 import type { CalcHelper } from '../unitHelpers'
@@ -44,7 +45,7 @@ interface Held {
 /** The functions of the engine that give their function the theme as the first argument. */
 const THEME_CALLS = new Set(['StyleSheet.create', 'keyframes', 'globalStyles'])
 
-/** The parts of a theme that keep their real values on the web (`asIs` by default): numbers, not references. */
+/** The parts of a theme that keep their real values on the web (`asIs` by default): numbers, not references. The `realParts` setting adds more. */
 const REAL_PARTS = new Set(['breakpoints', 'components'])
 
 /** The nodes a function can sit in on its way to the call that takes it: a style object, a list, a choice, a template. */
@@ -132,6 +133,8 @@ export const noTokenArithmetic = createRule({
   },
   create(context) {
     const { sourceCode } = context
+    /** The parts whose values are real numbers: the default ones and those of the `realParts` setting. */
+    const realParts = new Set([...REAL_PARTS, ...listedRealParts(context)])
     /** The parameters of the style functions of the file that hold the theme, or the props with it. */
     const held = new Map<Scope.Variable, Held>()
 
@@ -175,7 +178,7 @@ export const noTokenArithmetic = createRule({
       if (!found || (found.root === 'props' && path.shift() !== 'theme') || path.length === 0) {
         return null
       }
-      const isReal = REAL_PARTS.has(path[0] as string) || path.at(-1) === 'length'
+      const isReal = realParts.has(path[0] as string) || path.at(-1) === 'length'
       return isReal ? null : found.call
     }
 

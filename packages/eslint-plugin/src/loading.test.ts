@@ -228,6 +228,29 @@ describe('oxlint', () => {
     ])
   })
 
+  it('gives realParts to no-token-arithmetic: a listed part is read as real numbers', () => {
+    mkdirSync(join(project, 'real'), { recursive: true })
+    writeFileSync(
+      join(project, 'real', 'transitions.ts'),
+      "import { styled } from 'umber-style/react'\nexport const Box = styled('div')(({ theme }) => ({ padding: theme.transitions.fast * 2 }))\n"
+    )
+    const run = (settings: object) => {
+      writeFileSync(
+        join(project, '.oxlintrc.json'),
+        JSON.stringify({ extends: [PRESET], settings })
+      )
+      const result = spawnSync(process.execPath, [oxlintBin, '--format', 'json', 'real'], {
+        cwd: project,
+        encoding: 'utf8',
+      })
+      return (JSON.parse(result.stdout) as { diagnostics: { code: string }[] }).diagnostics.map(
+        ({ code }) => code
+      )
+    }
+    expect(run({})).toEqual(['umber-style(no-token-arithmetic)'])
+    expect(run({ 'umber-style': { realParts: ['transitions'] } })).toEqual([])
+  })
+
   it('loads the plugin through the preset, by its package name, and reports nothing', () => {
     const { status, output } = lint({})
     expect(status).toBe(0)

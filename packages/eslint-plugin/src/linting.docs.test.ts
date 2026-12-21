@@ -239,6 +239,16 @@ export default [
 ]`
 // endregion: eslint-local-source
 
+// region: eslint-real-parts
+const eslintRealParts = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { realParts: ['transitions'] } } },
+]`
+// endregion: eslint-real-parts
+
 // region: eslint-allow
 const eslintAllow = `// eslint.config.js
 import umberStyle from '@umber-style/eslint-plugin'
@@ -359,6 +369,25 @@ describe('the settings and the options', () => {
     expect(withSettings(local, [])).toEqual([])
   })
 
+  it('realParts: the part of the example is not reported, and another is', () => {
+    const listed = listOf(eslintRealParts, 'realParts')
+    const code = (part: string) =>
+      `import { styled } from 'umber-style/react'\nstyled('div')(({ theme }) => ({ padding: theme.${part}.fast * 2 }))`
+    const run = (part: string, realParts: string[]) =>
+      linter.verify(
+        code(part),
+        [
+          { languageOptions },
+          plugin.configs.recommended,
+          { settings: { 'umber-style': { realParts } } },
+        ],
+        { filename: 'example.js' }
+      )
+    expect(run(listed[0]!, listed)).toEqual([])
+    expect(run(listed[0]!, [])).toHaveLength(1)
+    expect(run('space', listed)).toHaveLength(1)
+  })
+
   it('allow: the property of the example is not reported, and another is', () => {
     const allow = listOf(eslintAllow, 'allow')
     const config = [
@@ -437,6 +466,7 @@ describe('docs/linting.md', () => {
     eslintSources,
     oxlintSources,
     eslintLocalSource,
+    eslintRealParts,
     eslintAllow,
     "// eslint.config.js\nimport umberStyle from '@umber-style/eslint-plugin'\n\nexport default [umberStyle.configs.recommended]",
   ])

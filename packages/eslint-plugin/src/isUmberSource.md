@@ -5,7 +5,8 @@
 `isUmberSource(source, listed)` says whether an import source is UmberStyle's: `umber-style`, a subpath of it
 (`umber-style/react`), a package of the scope (`@umber-style/core`, `@umber-style/react/internal`), or a
 module in `listed`, the `sources` setting of the user (`settings['umber-style'].sources`, #260).
-`listedSources(context)` reads that setting from the rule's context.
+`listedSources(context)` reads that setting from the rule's context. `listedRealParts(context)` reads the
+`realParts` setting (#272) the same way: an array of strings, anything else is none; `no-token-arithmetic` uses it.
 
 ## Why it exists
 
