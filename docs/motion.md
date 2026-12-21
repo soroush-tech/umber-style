@@ -728,6 +728,8 @@ What is web only, and dropped with a development warning that says so: named tim
 
 `@umber-style/motion/react` and `@umber-style/motion/react-native` have the same names and different shapes: `useInView(ref)` gives a boolean on the web and `useInView(options)` gives props on React Native, `useMotionValue` gives a style value on one and a shared value on the other. A source that is shared between a web app and a React Native app, as `umber-style/react-hybrid` is, cannot call either. `@umber-style/motion/react-hybrid` is the third entry: one shape for each hook, resolved by the `react-native` export condition (Metro and the bundlers of React Native set it), so the same import is the web's adapter in a browser and the React Native adapter in an app. It needs the peers of the platform it runs on, as the two entries do.
 
+**What a hybrid app installs.** `@umber-style/motion`, plus `@umber-style/react` for the web and `@umber-style/react-native` (with `react-native-reanimated` and `react-native-worklets`) for the phone. They are optional peers of motion, so the app installs each itself; `umber-style` brings the bindings but is not needed for this entry. Without `@umber-style/react` the web import fails naming it, also under a strict install (pnpm with no hoisting).
+
 The rule of the whole entry: **it accepts only what works on both platforms**. Where one platform has more, the entry does not; use the entry of the platform for that.
 
 | Name                                            | Shape                                                                                                                                                                                                              |
@@ -829,6 +831,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 
 <!-- readme:motion-limits start -->
 
+- The web half of `@umber-style/motion/react-hybrid` is checked from the packed tarballs under a strict install (pnpm, no hoisting); its React Native half only with hoisting, over stand-ins of `react-native` and Reanimated.
 - A value that a plain element, `apply()`, a global style or keyframes read keeps its rule on `:root` in step on each `set`, which is the slower write (6.6 ms on a page of 12,000 elements, against 0.005 ms when only styled components read it): see [Writing styles](writing-styles.md#on-the-web).
 - The fallback of `on('enter')` restarts the animation each time the element enters again (with `repeat`), where the native trigger plays it backwards when the element leaves. A transition on the same element is left alone. Nested under a selector (`&:hover`), the fallback's rule names that selector too, so the observer finds the element only while it matches: use `enter` on the element's own rule.
 - The fallback finds its elements in the page's stylesheets, and a stylesheet of another origin cannot be read: an `enter` rule served from another origin's stylesheet is not found, and its element stays at its start in a browser without `timeline-trigger`.

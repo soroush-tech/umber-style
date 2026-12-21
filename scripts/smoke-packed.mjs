@@ -2084,6 +2084,73 @@ if (!/class="[^"]*-box-root-\\w+/.test(html)) throw new Error('no class in ' + h
     check(!hasPackage(tool, vueApp.folder, 'react'), `${tool}: the Vue app has no react installed`)
   }
 
+  // 5e. The web half of `@umber-style/motion/react-hybrid` under a strict install (#273). It imports
+  // `@umber-style/react`, an optional peer of motion, so the app installs it itself: the umbrella is not
+  // in this app and pnpm runs with no hoisting, so only the app's own dependencies resolve. With the
+  // binding the entry renders a component that uses a hook; without it the import fails naming it.
+  const hybridCheck = `import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+const failure = await import('@umber-style/motion/react-hybrid').then(() => undefined, (error) => error)
+if (process.argv[2] === 'missing') {
+  if (!failure) throw new Error('the entry loaded with no @umber-style/react installed')
+  if (!String(failure.message).includes('@umber-style/react')) throw new Error('the error does not name @umber-style/react: ' + failure.message)
+} else {
+  if (failure) throw failure
+  const { useMotionValue } = await import('@umber-style/motion/react-hybrid')
+  const Meter = () => React.createElement('p', null, String(useMotionValue(7).get()))
+  const html = renderToStaticMarkup(React.createElement(Meter))
+  if (html !== '<p>7</p>') throw new Error('rendered ' + html)
+}
+`
+  const prepareStrict = (label, withBinding) => {
+    const folder = join(work, `app-hybrid-${label}`)
+    mkdirSync(folder, { recursive: true })
+    const overrides = Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)]))
+    writeFileSync(
+      join(folder, 'package.json'),
+      JSON.stringify(
+        {
+          name: `umber-smoke-hybrid-${label}`,
+          private: true,
+          type: 'module',
+          dependencies: {
+            '@umber-style/motion': tarballUrl('@umber-style/motion'),
+            ...(withBinding ? { '@umber-style/react': tarballUrl('@umber-style/react') } : {}),
+            ...reactApp,
+          },
+          pnpm: { overrides },
+        },
+        null,
+        2
+      )
+    )
+    writeFileSync(
+      join(folder, '.npmrc'),
+      'node-linker=isolated\nhoist=false\npublic-hoist-pattern=\n'
+    )
+    writeFileSync(join(folder, 'check.mjs'), hybridCheck)
+    return { folder, installed: installers.pnpm(folder) }
+  }
+  for (const [label, withBinding, what] of [
+    [
+      'with',
+      true,
+      'with @umber-style/react installed, @umber-style/motion/react-hybrid renders a component that uses useMotionValue',
+    ],
+    [
+      'without',
+      false,
+      'without @umber-style/react, @umber-style/motion/react-hybrid fails with an error that names it',
+    ],
+  ]) {
+    const app = prepareStrict(label, withBinding)
+    const ran = app.installed.isOk
+      ? run('node', ['check.mjs', withBinding ? 'present' : 'missing'], { cwd: app.folder })
+      : app.installed
+    check(ran.isOk, `pnpm, strict install (no hoisting, no umbrella): ${what}`)
+    if (!ran.isOk) console.error(ran.out)
+  }
+
   // 6. An older patch of the same minor on the newly packed core (#116). From 0.11.3 the siblings are
   // pinned exactly, so a fresh install of an older patch brings its own core; but an app, or a library that
   // pins another patch of the core, can still hold two copies, and the older bindings of 0.11.2 and below
