@@ -1,10 +1,5 @@
-import {
-  callCheckedStyle,
-  createInputMemo,
-  createRepeatWatch,
-  type InputMemo,
-} from '@umber-style/core/internal'
-import { warnAboutRepeated, warnAboutStaleMemo } from '../window'
+import { callCheckedStyle, createInputMemo, type InputMemo } from '@umber-style/core/internal'
+import { warnAboutStaleMemo } from '../window'
 import type { Motion } from '../types'
 import { isMovingStyle, type StyleFunction, type StyleResult } from './styledParts'
 import { collectKeys, type StyleKeys } from './toNativeStyle'
@@ -39,9 +34,6 @@ function isSameRun(first: FunctionRun, second: FunctionRun): boolean {
   }
 }
 
-/** The watch of components made again and again, for one `styled` of a style: a component of the same name and styles made `REPEAT_LIMIT` times in a short span is warned about once. */
-export const createStyleWatch = () => createRepeatWatch(warnAboutRepeated)
-
 /**
  * The input memo of a component's function styles, or undefined when it is off for the component. With
  * `isChecked` (development) it never answers: it runs the functions and warns, once, when what they gave
@@ -61,14 +53,16 @@ export function createStyleMemo(
 
 /**
  * What a styled component does with its function styles, made when the component is made: `run(argument)`
- * calls each of them (checked in development) and gives the run, and `memo` is their input memo. In
- * development the component is told to `watch`, which warns when it is made again and again.
+ * calls each of them (checked in development) and gives the run, and `memo` is their input memo.
  */
-export function createFunctionStyles(
-  watch: ReturnType<typeof createStyleWatch>,
-  { name, styles, owner, motion, isAnimated, isEnabled }: FunctionStylesOptions
-) {
-  if (owner !== undefined) watch(name ?? '', styles)
+export function createFunctionStyles({
+  name,
+  styles,
+  owner,
+  motion,
+  isAnimated,
+  isEnabled,
+}: FunctionStylesOptions) {
   /**
    * Calls each function style with `argument`: the results by the index of their style, the keys they
    * name (their queries are known once they ran, and come after the others), and whether one of them animates.

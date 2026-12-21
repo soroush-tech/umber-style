@@ -234,27 +234,6 @@ const Bar = styled('div')<{ tone: number }>(({ tone }) => ({ opacity: tone / 4 }
 (`packages/react/src/style/inputMemo.test.tsx`, `packages/vue/src/inputMemo.test.ts` and
 `packages/react-native/src/styled/styleMemo.test.tsx`.)
 
-## A styled component is made once
-
-`styled(...)` makes a component: call it at module scope, or inside `useMemo`. Called inside a render it makes a
-new component, with a new styler, on every render: the framework mounts the element again, and the style work
-starts over with an empty input memo. In development the engine warns, once for each component, when the same
-component (the same label, and the same styles, functions by their source) is made three times within a second.
-Production does nothing. The lint rule `no-styled-in-render` finds it where the plugin runs; this is for the
-apps that do not run it.
-
-```tsx
-// Warns in development: a new component on every render.
-const Card = () => {
-  const Box = styled('div', { name: 'Box' })<{ tone?: number }>(({ tone }) => ({
-    opacity: tone ?? 1,
-  }))
-  return <Box tone={1} />
-}
-```
-
-(`packages/react/src/style/repeatedStyled.test.tsx`.)
-
 ## Which props reach the element
 
 `theme`, `className` and `style` are the component's own and never reach the element, and so is `as` where it replaces what is rendered (see [`as`](#as)). Of the other props, a string tag such as `'span'` receives by default only those that `@umber-style/is-prop-valid/react` is true for (see [Prop filters](prop-filters.md)):
@@ -729,7 +708,6 @@ Use a plain object in `style` for a value that changes now and then (a size from
 - The argument of a style function is frozen in development only. In production a function that changes it is not stopped, and the functions after it on the same element see the change. A frozen object throws on a write in strict mode code (every module) only: a function in sloppy mode code changes nothing and gets no error. The render that first works out the base of a component for a theme gives the functions of the base one argument and those of the props part another.
 - Style functions must be pure: the base keeps the first result of a function that read no prop, for a theme. A function that reads a prop only inside something it returns (a callback) is not seen reading it.
 - With the input memo on, a function that reads something besides its props and the theme (a module variable, a clock, a store, a prop that is changed in place) keeps its old class in production, where nothing checks it; only the development checks (which also stop the memo from answering) warn about it. It keeps 8 inputs for each component, and holds the primitive values of the props it read; an input of more variants than that is called again. On React Native it keeps what the functions returned, and the conversion to native styles runs on each render as before.
-- The warning about a component made again and again is a heuristic: it counts the same label and styles made three times within a second, so it cannot tell a render from a loop that makes the same component on purpose, and a component made inside a render that renders less than three times a second is not seen. It is in development only.
 - A `label` is not checked: a space or a character that a class name cannot hold is written into the class name as it is.
 - Only the tags of React's JSX types are own members of `styled` (in Vue too, which shares the list). `Object.assign` does not copy another name that a shorthand would make on access, such as a custom element: write `styled('my-element')` for it.
 - A value that a function style returns that is not a style is checked in development only, where `process.env.NODE_ENV` is `development`. A key whose value is `undefined`, `null` or `false` cannot be used to remove an earlier declaration: give the property another value, such as `initial` or `auto`.

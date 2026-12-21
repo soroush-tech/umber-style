@@ -195,12 +195,6 @@ export function warnAboutLateMotion(component: string | undefined): void {
   )
 }
 
-/** In development, warns (once for each message) that a styled component is made again and again (`createRepeatWatch` of the core words it). */
-export function warnAboutRepeated(_key: string, message: string): void {
-  if (!isDevelopment()) return
-  warnOnce(message, undefined)
-}
-
 /**
  * In development, warns (once for each component) that a function style of a component with the input
  * memo on gave something else for an input it had kept: it read something besides its props and the theme.

@@ -41,12 +41,6 @@ the development checks the argument is frozen, each call goes through `callCheck
 argument throws, naming the component), and each result is checked (`checkStyleResult`, `engineChecks.md`).
 Without them a function is called with the argument as it is, which is all the work there is.
 
-## Components made again and again
-
-With the development checks, `createStyler` tells a watch (`../dev/repeatedStyled.ts`, one for each engine) the label and the
-styles of each component it makes; the watch warns once when the same component is made three times within a second, as
-when `styled()` is called inside a render. Without the checks no watch is made.
-
 ## The input memo
 
 With the engine option `hasInputMemo` or the component's `inputMemo` (the component's wins) and a function in the

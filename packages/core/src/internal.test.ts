@@ -33,7 +33,6 @@ describe('the internal entry', () => {
       'createNestedSetBlocks',
       'createNoSchemeGuard',
       'createNonceAttribute',
-      'createRepeatWatch',
       'createRootSetBlocks',
       'createSchemeKey',
       'createScopeClassName',

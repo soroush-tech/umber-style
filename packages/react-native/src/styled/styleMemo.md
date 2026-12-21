@@ -2,10 +2,8 @@
 
 ## What it does
 
-`createFunctionStyles(watch, options)` is what a component makes of its function styles when it is made: `run(argument)` calls
-each of them (checked in development, moved here from `styled.ts`, which is at its size limit) and `memo` is the input memo. In
-development it also tells `watch` (`createStyleWatch()`, one for each `createStyled`) the name and the styles of the component,
-which warns once when the same component is made three times within a second (`packages/core/src/dev/repeatedStyled.md`, #266).
+`createFunctionStyles(options)` is what a component makes of its function styles when it is made: `run(argument)` calls
+each of them (checked in development, moved here from `styled.ts`, which is at its size limit) and `memo` is the input memo.
 
 `createStyleMemo(isEnabled, isChecked, name)` makes the input memo of one React Native styled component's
 function styles, or `undefined` when it is off for the component. It is `createInputMemo` of the core

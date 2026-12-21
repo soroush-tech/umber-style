@@ -41,7 +41,7 @@ import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
 import { hasLiveValue, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
-import { createFunctionStyles, createStyleWatch } from './styleMemo'
+import { createFunctionStyles } from './styleMemo'
 import {
   extendScope,
   followPress,
@@ -118,7 +118,6 @@ export function createStyled<T>(
 ): Styled<T> {
   // What a component given a handle of a sheet in `style` renders through.
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
-  const watchRepeats = createStyleWatch()
   const styled = (given: ElementType, givenOptions: StyledOptions = {}) => {
     assertNativeTag(given)
     // Over a styled component this is one component: its base, its styles first, its options merged.
@@ -411,7 +410,7 @@ export function createStyled<T>(
         const key = useMediaKey(queries, shouldWatchScheme, remBase, isAnimated)
         return useRender(props, key, condition, undefined, readStateFor(queries), undefined, held)
       }
-      const { run: runFunctionStyles, memo } = createFunctionStyles(watchRepeats, {
+      const { run: runFunctionStyles, memo } = createFunctionStyles({
         name: settings.name,
         styles,
         owner,

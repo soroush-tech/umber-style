@@ -7,7 +7,6 @@ export {
   warnAboutLateMotion,
   warnAboutMarked,
   warnAboutMotion,
-  warnAboutRepeated,
   warnAboutStaleMemo,
   warnAboutUnheldState,
   warnAboutValues,

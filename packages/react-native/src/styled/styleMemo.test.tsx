@@ -133,21 +133,3 @@ describe('createStyleMemo', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 })
-
-describe('a component made again and again', () => {
-  it('is warned about once in development, and never in production', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const { View } = createStandIn()
-    const { styled } = createStyle(theme)
-    const make = () =>
-      styled(View, { name: 'Inline' })(({ tone }: { tone?: string }) => ({
-        opacity: tone ? 1 : 0.5,
-      }))
-    for (let render = 0; render < 6; render++) make()
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(String(warn.mock.calls[0][0])).toContain('A styled component "Inline"')
-    process.env.NODE_ENV = 'production'
-    for (let render = 0; render < 6; render++) styled(View, { name: 'Other' })({ opacity: 1 })
-    expect(warn).toHaveBeenCalledTimes(1)
-  })
-})

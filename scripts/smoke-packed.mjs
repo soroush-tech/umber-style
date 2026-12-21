@@ -176,7 +176,6 @@ const CORE_INTERNAL_EXPORTS = [
   'createNestedSetBlocks',
   'createNoSchemeGuard',
   'createNonceAttribute',
-  'createRepeatWatch',
   'createRootSetBlocks',
   'createSchemeKey',
   'createScopeClassName',

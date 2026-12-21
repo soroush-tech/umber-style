@@ -55,7 +55,7 @@ export {
 } from './sheet'
 export { createStyleSelector, findCache } from './cache'
 export { readSharedState } from './state'
-export { createRepeatWatch, createThemeGuard, type ThemeGuard } from './dev'
+export { createThemeGuard, type ThemeGuard } from './dev'
 export {
   addTarget,
   applyEntries,

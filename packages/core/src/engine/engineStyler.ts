@@ -10,7 +10,6 @@ import {
   rejectThemedEntries,
   splitLeading,
 } from '../sheet'
-import { createRepeatWatch } from '../dev'
 import { createInputMemo, joinLabels, type Watch, type WebStyleObject } from '../style'
 import type { StyleFunction, StyleInput, StylerOptions, StyleResult } from '../types'
 import { readAsAttached } from '../theme'
@@ -42,8 +41,6 @@ interface StylerContext {
 /** The `createStyler` of an engine. */
 export function createStylerFactory(context: StylerContext) {
   const { cache, isChecked, isBaseSplit, hasInputMemo, guardView, readTokens, warn } = context
-  // With the checks, a component made again and again (as inside a render) is warned about once (`../dev/repeatedStyled.md`).
-  const watchRepeats = isChecked ? createRepeatWatch(warn) : undefined
   return (
     stylerOptions: StylerOptions,
     styles: readonly StyleInput[],
@@ -52,7 +49,6 @@ export function createStylerFactory(context: StylerContext) {
     // A handle of a sheet made from a function of the theme has no theme among the styles of a component.
     rejectThemedEntries(styles, 'styled()')
     const label = createLabel(stylerOptions)
-    watchRepeats?.(label, styles)
     const list = createStyleList(stylerOptions, styles, inherited)
     // The label of the component: the class names of its styles carry that one alone, not the labels of the chain.
     const labels = list.filter((style) => labelStyles.has(style as object)) as { label: string }[]

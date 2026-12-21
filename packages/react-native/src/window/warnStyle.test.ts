@@ -7,7 +7,6 @@ import {
   warnAboutMarked,
   warnAboutMotion,
   warnAboutQuery,
-  warnAboutRepeated,
   warnAboutStaleMemo,
   warnAboutUnheldState,
   warnAboutValues,
@@ -302,20 +301,6 @@ describe('warnAboutStaleMemo', () => {
     ])
     process.env.NODE_ENV = 'production'
     warnAboutStaleMemo('Later')
-    expect(warn).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('warnAboutRepeated', () => {
-  it('warns once for each message, and not in production', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    warnAboutRepeated('key', 'a styled component is made again and again.')
-    warnAboutRepeated('key', 'a styled component is made again and again.')
-    expect(warn.mock.calls).toEqual([
-      ['@umber-style/react-native: a styled component is made again and again.'],
-    ])
-    process.env.NODE_ENV = 'production'
-    warnAboutRepeated('other', 'another one.')
     expect(warn).toHaveBeenCalledTimes(1)
   })
 })
