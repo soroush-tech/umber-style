@@ -17,6 +17,39 @@ function compile(style: WebStyleObject): string[] {
 
 const REDUCED = '@media (prefers-reduced-motion: reduce){&{transition:none;}}'
 
+describe('reduced motion of builders spread into one object', () => {
+  const fade = animation({ keyframes: 'fade', duration: 400 })
+  const ANIMATION_REDUCED =
+    '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+
+  it('keeps both blocks of animation() and on() spread together', () => {
+    const rules = compile({ ...fade, ...on('hover', { opacity: 1 }, { duration: 200 }) })
+    expect(rules).toContain(ANIMATION_REDUCED)
+    expect(rules).toContain(REDUCED)
+  })
+
+  it('keeps both blocks in the other order too', () => {
+    const rules = compile({ ...on('hover', { opacity: 1 }, { duration: 200 }), ...fade })
+    expect(rules).toContain(ANIMATION_REDUCED)
+    expect(rules).toContain(REDUCED)
+  })
+
+  it('keeps the block of the last of two animation() calls, as it keeps their longhands', () => {
+    const slide = animation({ keyframes: 'slide', duration: 100, reduce: 'none' })
+    const rules = compile({ ...fade, ...slide })
+    expect(rules.some((rule) => rule.includes('prefers-reduced-motion'))).toBe(true)
+    expect(compile({ ...slide, ...fade })).toContain(ANIMATION_REDUCED)
+  })
+
+  it('writes the CSS of one builder as before', () => {
+    expect(compile(fade).at(-1)).toBe(ANIMATION_REDUCED)
+    expect(compile(on('toggle', { opacity: 1 }, { duration: 200 })).at(-1)).toBe(REDUCED)
+    expect(Object.keys(on('hover', { opacity: 1 }, { duration: 200 }))).toContain(
+      '@media (prefers-reduced-motion: reduce) '
+    )
+  })
+})
+
 describe('on: hover, focus and active', () => {
   it.each([
     ['hover', '&:hover'],
@@ -57,7 +90,7 @@ describe('on: hover, focus and active', () => {
     expect(Object.keys(on('focus', { opacity: 1 }, { duration: 1 }))).toEqual([
       'transition',
       '@state focused',
-      '@media (prefers-reduced-motion: reduce)',
+      '@media (prefers-reduced-motion: reduce) ',
     ])
   })
 })

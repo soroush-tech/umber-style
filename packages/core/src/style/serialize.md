@@ -19,6 +19,10 @@ entries), the engine (`joinLabels`), `../engine/css.ts`, `../sheet/globalStyles.
 `../sheet/sheetEntry.ts` and `../sheet/templateStyle.ts` (the `StyleObject` type and `mergeStyles`), and `../server/umberCache.ts` (a
 type).
 
+An at-rule key is written with the spaces at its ends trimmed. The key is the one place a style names a block, so
+two blocks of one query (`'@media (x)'` and `'@media (x) '`) can sit in one object without one replacing the
+other, and the engine writes the same query for both.
+
 ## The logic
 
 ```mermaid
@@ -34,7 +38,7 @@ flowchart TD
   state -->|yes| swap["the key is STATE_SELECTORS of the state, e.g. '&:active'"]
   state -->|no| at{"key starts with @?"}
   swap --> sel
-  at -->|yes| wrap["rules of the value, each wrapped in key{...}"]
+  at -->|yes| wrap["rules of the value, each wrapped in key.trim(){...}"]
   at -->|no| sel["resolveSelector (selectors.ts): & is the parent, ':' is the parent itself, else a descendant"]
   obj -->|no| decl["toDeclarations(key, value) (declarations.ts)"]
   decl --> out["own rule: selector{declarations}, then the conditional rules, then the nested rules"]

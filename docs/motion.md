@@ -552,7 +552,7 @@ The React file starts with `'use client'`: a hook cannot run in a server compone
 
 ## Reduced motion
 
-`reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference.
+`reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference. `animation()` and `on()` each keep their block under a key of their own (the same query, the transition's with a space at its end, which the engine writes without), so `{ ...animation(...), ...on('hover', ...) }` keeps both, as two rules of one query.
 
 ```ts
 const landed = animation({ keyframes: fade, duration: 400, fill: 'both' }) // reduce: 'end'

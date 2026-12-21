@@ -19,6 +19,11 @@ describe('a media query key', () => {
     expect(isMediaKey('@media(min-width:600px)')).toBe(true)
     expect(isMediaKey('@MEDIA screen')).toBe(true)
     expect(isMediaKey('@media')).toBe(false)
+    expect(isMediaKey('@media (prefers-reduced-motion: reduce) ')).toBe(true)
+    expect(matches('(prefers-reduced-motion: reduce) ', tablet)).toBe(true)
+    expect(readMediaQuery('@media (prefers-reduced-motion: reduce) ').matches(tablet, 16)).toBe(
+      true
+    )
     expect(isMediaKey('@mediaeval')).toBe(false)
     expect(isMediaKey('@supports (display: grid)')).toBe(false)
     expect(isMediaKey('@scheme dark')).toBe(false)

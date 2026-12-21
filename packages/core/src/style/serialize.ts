@@ -137,7 +137,8 @@ function compileCondition(
 /**
  * The rules of the nested style `value` under `key`: a condition scopes them, a state key is the
  * selector of its state (`STATE_SELECTORS`), as if that selector were the key, an at-rule wraps them,
- * any other key is a selector inside `selector`.
+ * any other key is a selector inside `selector`. An at-rule key is written without the spaces at its
+ * ends, so two keys that differ only there are two blocks of one query that can sit in one object.
  */
 function compileNested(
   selector: string,
@@ -152,7 +153,7 @@ function compileNested(
   if (!selectorKey.startsWith('@')) {
     return compileStyle(resolveSelector(selector, selectorKey), value, context)
   }
-  return compileStyle(selector, value, context).map((rule) => `${key}{${rule}}`)
+  return compileStyle(selector, value, context).map((rule) => `${key.trim()}{${rule}}`)
 }
 
 /**
