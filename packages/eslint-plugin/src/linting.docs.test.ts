@@ -68,6 +68,25 @@ export const style = createStyle({ space: [px(0), px(4)] })`,
     valid: `import { StyleRegistry } from '@umber-style/next'`,
   },
   // endregion: no-deprecated-imports
+  // region: hybrid-transform
+  'hybrid-transform': {
+    invalid: `import { useTransformValue } from '@umber-style/motion/react-hybrid'
+
+export function useDouble(source) {
+  return useTransformValue(() => {
+    return source.value * 2
+  })
+}`,
+    valid: `import { useTransformValue } from '@umber-style/motion/react-hybrid'
+
+export function useDouble(source) {
+  return useTransformValue(() => {
+    'worklet'
+    return source.get() * 2
+  })
+}`,
+  },
+  // endregion: hybrid-transform
   // region: no-token-arithmetic
   'no-token-arithmetic': {
     invalid: `import { styled } from 'umber-style/react'
@@ -267,6 +286,13 @@ describe('the examples of each rule', () => {
   it('no-deprecated-imports: the fix of the first is the second', () => {
     const example = examples['no-deprecated-imports']!
     expect(run(example.invalid, plugin.configs.recommended).fixed).toBe(example.valid)
+  })
+
+  it('hybrid-transform: the fix of the first adds the directive, and the .value stays to be read', () => {
+    const example = examples['hybrid-transform']!
+    const { fixed, messages } = run(example.invalid, plugin.configs.recommended)
+    expect(fixed).toContain("{\n    'worklet';\n    return source.value * 2")
+    expect(messages.map((message) => message.messageId)).toEqual(['missingWorklet', 'noValue'])
   })
 
   it('no-token-arithmetic: the suggestion of the first is the second', () => {

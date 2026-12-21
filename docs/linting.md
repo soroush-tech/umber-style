@@ -1,6 +1,6 @@
 # Linting
 
-After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the ten rules reports, why, and what to write instead.
+After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the eleven rules reports, why, and what to write instead.
 
 The engine warns in development about a few mistakes (a number with no unit in a theme, the deprecated `lengthKeys` and `timeKeys`), and the pages of these docs call a few patterns costly (a `styled` component made in a render, a live value read where the engine cannot see the element, a layout property in an animation). Those warnings are text in a console, and those pages are read once. `@umber-style/eslint-plugin` says the same where the code is written: in the editor, and in CI before a build that runs no development check.
 
@@ -16,22 +16,23 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 
 ## The two configs
 
-`recommended` has the eight rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
+`recommended` has the nine rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
 
 <!-- readme:linting-rules start -->
 
-| Rule                                                                | What it reports                                                                                                                                                                                         | Set           |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| [`prefer-unit-helpers`](#prefer-unit-helpers)                       | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import                                      | `recommended` |
-| [`no-bare-theme-length`](#no-bare-theme-length)                     | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()`                          | `recommended` |
-| [`no-deprecated-options`](#no-deprecated-options)                   | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                                               | `recommended` |
-| [`no-deprecated-imports`](#no-deprecated-imports)                   | An import of a deprecated entry (`@umber-style/react/next`); the fix writes the import of its replacement                                                                                               | `recommended` |
-| [`no-token-arithmetic`](#no-token-arithmetic)                       | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`), which is `NaN` on the web; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()` | `recommended` |
-| [`no-styled-in-render`](#no-styled-in-render)                       | `styled`, `css`, `keyframes` or `StyleSheet.create` called inside a component or a hook (`useMemo` is allowed)                                                                                          | `recommended` |
-| [`no-live-value-on-plain-element`](#no-live-value-on-plain-element) | A `useStyleValue` value read in `apply()` or in the `css()` class of a plain element                                                                                                                    | `recommended` |
-| [`no-layout-animation`](#no-layout-animation)                       | `keyframes`, `transition({ property })` or a `transition` of a style that animates `top`, `left`, `width`, `margin`, `padding` and the other layout properties                                          | `recommended` |
-| [`prefer-style-value`](#prefer-style-value)                         | A value from props or state in the `style` object of a styled component of the file                                                                                                                     | `strict`      |
-| [`no-inline-style`](#no-inline-style)                               | A `style` attribute on a plain element of JSX (`<div style={...}>`)                                                                                                                                     | `strict`      |
+| Rule                                                                | What it reports                                                                                                                                                                                                            | Set           |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| [`prefer-unit-helpers`](#prefer-unit-helpers)                       | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import                                                         | `recommended` |
+| [`no-bare-theme-length`](#no-bare-theme-length)                     | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()`                                             | `recommended` |
+| [`no-deprecated-options`](#no-deprecated-options)                   | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                                                                  | `recommended` |
+| [`no-deprecated-imports`](#no-deprecated-imports)                   | An import of a deprecated entry (`@umber-style/react/next`); the fix writes the import of its replacement                                                                                                                  | `recommended` |
+| [`hybrid-transform`](#hybrid-transform)                             | The function of `useTransformValue` from `@umber-style/motion/react-hybrid` with no `'worklet'` directive (the fix adds it), a `.value` read in it, or a call in it that is not `get()`, `Math.*` or a worklet of the file | `recommended` |
+| [`no-token-arithmetic`](#no-token-arithmetic)                       | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`), which is `NaN` on the web; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()`                    | `recommended` |
+| [`no-styled-in-render`](#no-styled-in-render)                       | `styled`, `css`, `keyframes` or `StyleSheet.create` called inside a component or a hook (`useMemo` is allowed)                                                                                                             | `recommended` |
+| [`no-live-value-on-plain-element`](#no-live-value-on-plain-element) | A `useStyleValue` value read in `apply()` or in the `css()` class of a plain element                                                                                                                                       | `recommended` |
+| [`no-layout-animation`](#no-layout-animation)                       | `keyframes`, `transition({ property })` or a `transition` of a style that animates `top`, `left`, `width`, `margin`, `padding` and the other layout properties                                                             | `recommended` |
+| [`prefer-style-value`](#prefer-style-value)                         | A value from props or state in the `style` object of a styled component of the file                                                                                                                                        | `strict`      |
+| [`no-inline-style`](#no-inline-style)                               | A `style` attribute on a plain element of JSX (`<div style={...}>`)                                                                                                                                                        | `strict`      |
 
 <!-- readme:linting-rules end -->
 
@@ -263,6 +264,39 @@ From the replacement:
 import { StyleRegistry } from '@umber-style/next'
 ```
 
+### `hybrid-transform`
+
+In `recommended`.
+
+**Catches** the function given to `useTransformValue` of `@umber-style/motion/react-hybrid` (or of a module of the [`sources` setting](#settings)) in three cases. It does not start with the `'worklet'` directive. It reads `.value`: a hybrid value has `get()` and `set()` only. It calls something that is not `<x>.get()`, `Math.*` or a function of the same file whose body starts with `'worklet'`: that call cannot run on the UI thread of React Native, and the report says so.
+
+**Why.** One source for the web and React Native runs the function on both. The web runs it as plain JavaScript and does not need the directive; React Native runs it as a worklet on the UI thread, where a function that is not one fails when it reads a value. The types of the entry already have no `.value`; the rule is for what a type cannot see, the directive and the calls. In development the web entry also warns once when the directive is missing.
+
+**Fix.** The directive is added as the first statement of a function with a block body. A function with an expression body (`() => a.get() * 2`) is reported with no fix: it has no place for a directive, so write a block.
+
+```js
+import { useTransformValue } from '@umber-style/motion/react-hybrid'
+
+export function useDouble(source) {
+  return useTransformValue(() => {
+    return source.value * 2
+  })
+}
+```
+
+As a worklet that reads with `get()`:
+
+```js
+import { useTransformValue } from '@umber-style/motion/react-hybrid'
+
+export function useDouble(source) {
+  return useTransformValue(() => {
+    'worklet'
+    return source.get() * 2
+  })
+}
+```
+
 ### `no-inline-style`
 
 In `strict` only.
@@ -448,5 +482,6 @@ export const slide = keyframes({
 - `prefer-style-value` reads the `style` of a styled component made in the same file, with an object written there; a component of another file may be anything, and a plain element's `style` is React's own. `no-live-value-on-plain-element` follows the variable of a `useStyleValue` of the same file, and judges a `css()` by where it lands: one kept in a variable is left alone.
 - `no-token-arithmetic` reads the theme through the parameter of a style function given to an UmberStyle call (`({ theme })` or `(props)` for `styled`, the first parameter for `StyleSheet.create`, `keyframes` and `globalStyles`). A function that is not given to one of them, or a theme read through another name, is not a style function to it.
 - `no-layout-animation` does not report `all` (the default of `transition()`, which animates whatever changes), `animation()` of motion (the keyframes it names are checked where `keyframes` is called), a property or a duration from an expression, or a keyframes object that is a `let`, from another file or from a function with a block body. A zero duration is read where it is written as `0`, `'0s'` or `'0ms'` (`ms(0)` and a `const` are not), and `transitionDuration` is read in a style object, not in a template. A property built by an expression is not seen, so the web copy and the React Native copy of one component can be reported differently (one writes `height` plainly, the other builds it): the message depends on the file name, and what is reported on what is written.
+- `hybrid-transform` reads the function written in place as the argument of `useTransformValue`, not one passed by name, and a worklet of the same file by the name it is called with: a function from another file is not known to be a worklet, so a call to it is reported. A hybrid value is told from another object by name only: any `.value` in the function is reported.
 - `prefer-unit-helpers` does not read a string built by code (a template literal), and does not match a value of several numbers (`'4px 8px'`) or `calc()`.
 - The examples above are one file each and the rules were tried on them and on the tests of the package, not on a large app: a pattern the tests do not hold may be reported or missed in ways this page does not list.

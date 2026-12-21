@@ -66,6 +66,8 @@ const fixtures = {
   'no-inline-style.tsx': 'export function Bar() {\n  return <div style={{ width: 1 }} />\n}\n',
   'prefer-style-value.tsx':
     "import { styled } from 'umber-style/react'\nconst Box = styled('div')({})\nexport function Bar({ width }: { width: number }) {\n  return <Box style={{ width }} />\n}\n",
+  'hybrid-transform.ts':
+    "import { useTransformValue } from '@umber-style/motion/react-hybrid'\nexport const double = useTransformValue(() => a.value)\n",
   'left-alone.ts':
     "import { createStyle } from 'other'\nexport const style = createStyle({ space: [4, '4px'] }, { lengthKeys: [] })\n",
 }
@@ -172,6 +174,7 @@ describe('oxlint', () => {
         'umber-style(no-token-arithmetic)',
         'umber-style(no-token-arithmetic)',
       ],
+      'hybrid-transform.ts': ['umber-style(hybrid-transform)', 'umber-style(hybrid-transform)'],
     })
   })
 
