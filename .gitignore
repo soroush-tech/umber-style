@@ -56,3 +56,6 @@ bench/results
 /.bench-previous
 # Benchmark report: the versions that scripts/bench-report.mjs writes for bench/report/
 bench/report/versions.json
+
+# Kept by scripts/pack-manifest.mjs while a package is being packed
+package.json.orig

@@ -195,6 +195,18 @@ export function warnAboutLateMotion(component: string | undefined): void {
   )
 }
 
+/**
+ * In development, warns (once for each component) that a function style of a component with the input
+ * memo on gave something else for an input it had kept: it read something besides its props and the theme.
+ */
+export function warnAboutStaleMemo(component: string | undefined): void {
+  if (!isDevelopment()) return
+  warnOnce(
+    'a function style read something besides its props and the theme: with the input memo on, it would keep an old style. Make it a function of its props and its theme alone, or turn the memo off for the component (inputMemo: false).',
+    component
+  )
+}
+
 /** The options of `createStyle` and `configure` that React Native uses; every other option is for the web. */
 const NATIVE_OPTIONS = new Set([
   'serverTheme',
@@ -203,6 +215,7 @@ const NATIVE_OPTIONS = new Set([
   'lengthKeys',
   'animated',
   'plugins',
+  'hasInputMemo',
 ])
 
 /** In development, warns (once) about the options of `createStyle` or `configure` that React Native does not use, by name. */
@@ -213,7 +226,7 @@ export function warnAboutIgnoredOptions(options: object): void {
     .map(([name]) => name)
   if (ignored.length === 0) return
   warnOnce(
-    `the options ${ignored.join(', ')} are for the web, and React Native does not use them: they are ignored. Only serverTheme, theme, remBase, lengthKeys, animated and plugins are read.`,
+    `the options ${ignored.join(', ')} are for the web, and React Native does not use them: they are ignored. Only serverTheme, theme, remBase, lengthKeys, animated, plugins and hasInputMemo are read.`,
     undefined
   )
 }

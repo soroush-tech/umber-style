@@ -114,6 +114,18 @@ describe('compileRules', () => {
     ])
   })
 
+  it('writes an at-rule key without the spaces at its ends, so two keys of one query are two rules', () => {
+    expect(
+      compileRules('.a', {
+        '@media (width >= 600px)': { color: 'blue' },
+        '@media (width >= 600px) ': { margin: 0 },
+      })
+    ).toEqual([
+      '@media (width >= 600px){.a{color:blue;}}',
+      '@media (width >= 600px){.a{margin:0;}}',
+    ])
+  })
+
   it('omits the own rule when there are no declarations', () => {
     expect(compileRules('.a', { '&:hover': { color: 'red' } })).toEqual(['.a:hover{color:red;}'])
   })

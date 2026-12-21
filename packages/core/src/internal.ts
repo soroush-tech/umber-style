@@ -112,6 +112,7 @@ export { callCheckedStyle, flattenStyle } from './sheet'
 export {
   assertAlphaInput,
   type Condition,
+  createInputMemo,
   createNoSchemeGuard,
   createSchemeKey,
   createScopeRule,
@@ -120,10 +121,13 @@ export {
   createThemeNameKey,
   getBoundaryClass,
   getSchemeClass,
+  type InputMemo,
+  type InputMemoOptions,
   isMarkedValue,
   orderBreakpoints,
   readCondition,
   toRgba,
+  type Watch,
 } from './style'
 export { hashString } from './text'
 export {

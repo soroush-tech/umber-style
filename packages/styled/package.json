@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/styled",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "UmberStyle's styled as a default export: the styled of the React binding, with its server build for server components.",
   "keywords": [
     "styling",
@@ -23,7 +23,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts"
@@ -52,7 +53,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/react": "workspace:*"

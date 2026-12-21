@@ -280,11 +280,11 @@ export interface SharedStyleBase<T, K extends PropertyKey = SharedLengthThemeKey
   /** A style key for "the nearest color scheme is this one": the nearest theme given that `colorScheme`, else the system preference. */
   whenScheme<S extends SchemeName>(scheme: S): `@scheme ${S}`
   /** Registers an animation and returns its name, for `animationName` or `animation` in the `web` part. On React Native the name only: nothing runs it. */
-  keyframes(steps: KeyframesInput<T>, options?: KeyframesOptions): string
+  keyframes(steps: KeyframesInput<SharedTheme<T, K>>, options?: KeyframesOptions): string
   /** Makes global styles and returns their handle, for `Global`. */
-  globalStyles(styles: GlobalStylesInput<T>): GlobalStyles<T>
+  globalStyles(styles: GlobalStylesInput<SharedTheme<T, K>>): GlobalStyles<SharedTheme<T, K>>
   /** Writes global styles while it is rendered, on the web; renders nothing and does nothing on React Native. */
-  Global(props: GlobalProps<T>): ReactElement | null
+  Global(props: GlobalProps<SharedTheme<T, K>>): ReactElement | null
 }
 
 /**

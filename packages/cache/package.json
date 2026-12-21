@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/cache",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "The UmberStyle cache with the members that server-rendering setups read: key, compat, insert, inserted, registered and sheet.",
   "keywords": [
     "styling",
@@ -23,7 +23,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts"
@@ -52,7 +53,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*"

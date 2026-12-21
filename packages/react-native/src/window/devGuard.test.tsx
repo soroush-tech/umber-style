@@ -47,7 +47,7 @@ describe('the argument of the style functions of an element on React Native', ()
       const { styled } = createStyle(theme)
       const { View } = createStandIn()
       const seen: object[][] = []
-      const Box = styled(View)<{ tone: string }>(
+      const Box = styled(View, { inputMemo: false })<{ tone: string }>(
         (argument) => {
           seen.push([argument])
           return { color: argument.tone }
@@ -75,7 +75,7 @@ describe('the argument of the style functions of an element on React Native', ()
   it('in development, throws when a style function changes it, naming the component', () => {
     const { styled } = createStyle(theme)
     const { View } = createStandIn('Card')
-    const Card = styled(View)<{ tone?: string }>((argument) => {
+    const Card = styled(View, { inputMemo: false })<{ tone?: string }>((argument) => {
       ;(argument as { tone?: string }).tone = 'red'
       return null
     })

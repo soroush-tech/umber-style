@@ -32,6 +32,17 @@ flowchart LR
   The output is the same with `rtl()` and without it.
 - No development error.
 - On React Native the handler's `native` gives the value as it is given, for either direction (`nativeFlips.ts`).
+  That holds for a transform list too: the key is a marked value, so `transformNativeStyle` resolves it and never
+  runs the flip of `transform` over it (#275).
+
+## The type
+
+`keep` is two overloads: a string or a number, and a transform list (`KeepTransformList`, an array of objects of
+numbers and strings, written structurally because the package imports no framework). Both return the type they are
+given, so a list goes where React Native's `transform` goes (the `native` part of a shared style, a style of
+`@umber-style/react-native`) and nowhere a web `transform` (text) goes. Rejected: widening `T` of one signature,
+which made the list's type fall back to the constraint and fail against the native `transform`. At run time the list
+is held in `values.value`; the core writes no text for it, as only a native handler reads a list.
 
 ## Limits
 

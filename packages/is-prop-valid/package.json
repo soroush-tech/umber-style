@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/is-prop-valid",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "Whether a prop is one that an element takes: the attributes of HTML and SVG under React's names or Vue's, and the props of React Native's built-in components.",
   "keywords": [
     "styling",
@@ -25,7 +25,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     "./react": "./src/react.ts",
@@ -73,7 +74,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

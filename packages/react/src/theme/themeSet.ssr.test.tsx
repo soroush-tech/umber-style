@@ -61,7 +61,7 @@ describe('a classic server render of a set', () => {
     const container = document.createElement('div')
     container.innerHTML = html
     document.body.appendChild(container)
-    const wrapper = container.children[1]
+    const wrapper = container.children[2]
 
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { App, cache } = createApp(false)
@@ -69,8 +69,8 @@ describe('a classic server render of a set', () => {
       hydrateRoot(container, <App />)
     })
     expect(error).not.toHaveBeenCalled()
-    expect(container.innerHTML).toBe(html)
-    expect(container.children[1]).toBe(wrapper)
+    expect(container.innerHTML).toBe(html.replace('"/>', '">'))
+    expect(container.children[2]).toBe(wrapper)
     expect(wrapper.hasAttribute('data-theme')).toBe(false)
     // The rules of the server's set are replaced by the browser's: one set is in the page's sheets.
     const sets = [...document.querySelectorAll('style')].flatMap((element) =>

@@ -23,6 +23,14 @@ describe('keep', () => {
     expect([typeof left, typeof edge]).toEqual(['object', 'object'])
   })
 
+  it('takes a React Native transform list, typed as the list it is given', () => {
+    const transform: readonly [{ translateX: number }, { scaleX: number }] = keep([
+      { translateX: 8 },
+      { scaleX: 2 },
+    ] as const)
+    expect(typeof transform).toBe('object')
+  })
+
   it('writes the value as given, in one plain declaration, with no plugin', () => {
     expect(write({ left: keep(0), borderRight: keep('2px solid red'), color: 'red' }, [])).toBe(
       '.c{left:0;border-right:2px solid red;color:red;}'

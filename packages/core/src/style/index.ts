@@ -53,3 +53,4 @@ export type {
   SharedUnitValue,
 } from './sharedTheme'
 export * from './webStyle'
+export { createInputMemo, type InputMemo, type InputMemoOptions, type Watch } from './inputMemo'

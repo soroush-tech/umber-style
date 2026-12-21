@@ -11,10 +11,22 @@ const KEEP_HANDLER: DirectionHandler = {
 }
 
 /**
+ * A React Native transform list, typed by its shape and not by the platform (`@umber-style/rtl` imports no
+ * framework): each item is one transform (`{ translateX: 8 }`, `{ rotate: '45deg' }`).
+ */
+export type KeepTransformList = readonly {
+  readonly [transform: string]: number | string | undefined
+}[]
+
+/**
  * A value that is never flipped (`left: keep(0)`): one plain declaration, written as it is given in both
  * directions, with the plugin `rtl()` and without it. Typed as the value it is given, so it goes wherever
- * that goes.
+ * that goes. A transform list (`keep([{ translateX: 8 }])`) is for the `native` part of a style, where
+ * the platform's `transform` is a list: a web `transform` is text, so a style of the web rejects it.
  */
-export function keep<T extends string | number>(value: T): T {
-  return markValue('keep', { value }, KEEP_HANDLER) as unknown as T
+export function keep<T extends string | number>(value: T): T
+export function keep<T extends KeepTransformList>(value: T): T
+export function keep(value: string | number | KeepTransformList): unknown {
+  // A list is held as it is: only the native handler reads it, and the core writes no text for the `native` part.
+  return markValue('keep', { value: value as string | number }, KEEP_HANDLER)
 }

@@ -1,7 +1,7 @@
 import { at, state, type StateKey, type WebNested, type WebProperties } from '@umber-style/core'
 import type { AnimationStyle } from './animation'
 import { IN_VIEW_ATTRIBUTE, REPEAT_PROPERTY, enterTrigger } from './inView'
-import { NO_TRANSITION, REDUCED_MOTION, type ReduceMotion } from './reduce'
+import { NO_TRANSITION, REDUCED_MOTION, REDUCED_TRANSITION, type ReduceMotion } from './reduce'
 import type { MotionTime } from './time'
 import { transition, transitions, type TransitionStyle } from './transition'
 
@@ -33,7 +33,7 @@ export interface EnterOptions {
 export type OnValues = Readonly<WebProperties & { [property: `--${string}`]: string | number }>
 
 type ReducedTransition = {
-  [REDUCED_MOTION]?: typeof NO_TRANSITION
+  [REDUCED_TRANSITION]?: typeof NO_TRANSITION
 }
 
 /** The style of `on('hover' | 'focus' | 'active')`: the transition and the state block with the end values. */
@@ -47,12 +47,11 @@ export type ToggleOnStyle = TransitionStyle & Record<'&[data-on]', WebNested> & 
  * part for React Native and a fallback block for a browser without the trigger. The keys that are not an
  * animation's are typed loosely: they are written for a platform, not read by an author.
  */
-export type EnterOnStyle = Omit<AnimationStyle, typeof REDUCED_MOTION> &
-  ReducedTransition & {
-    timelineTrigger: string
-    animationTrigger: string
-    native: WebNested
-  }
+export type EnterOnStyle = AnimationStyle & {
+  timelineTrigger: string
+  animationTrigger: string
+  native: WebNested
+}
 
 /** The attribute `toggle()` sets. */
 export const TOGGLE_ATTRIBUTE = 'data-on'
@@ -84,7 +83,7 @@ function transitionOf(values: OnValues, options: OnOptions): TransitionStyle {
 }
 
 function reducedOf(options: OnOptions): ReducedTransition {
-  return (options.reduce ?? 'end') === 'end' ? { [REDUCED_MOTION]: NO_TRANSITION } : {}
+  return (options.reduce ?? 'end') === 'end' ? { [REDUCED_TRANSITION]: NO_TRANSITION } : {}
 }
 
 /** What the fill mode must be for an animation held before it starts to show its first keyframe. */

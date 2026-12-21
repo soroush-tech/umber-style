@@ -68,6 +68,25 @@ export const style = createStyle({ space: [px(0), px(4)] })`,
     valid: `import { StyleRegistry } from '@umber-style/next'`,
   },
   // endregion: no-deprecated-imports
+  // region: hybrid-transform
+  'hybrid-transform': {
+    invalid: `import { useTransformValue } from '@umber-style/motion/react-hybrid'
+
+export function useDouble(source) {
+  return useTransformValue(() => {
+    return source.value * 2
+  })
+}`,
+    valid: `import { useTransformValue } from '@umber-style/motion/react-hybrid'
+
+export function useDouble(source) {
+  return useTransformValue(() => {
+    'worklet'
+    return source.get() * 2
+  })
+}`,
+  },
+  // endregion: hybrid-transform
   // region: no-token-arithmetic
   'no-token-arithmetic': {
     invalid: `import { styled } from 'umber-style/react'
@@ -193,6 +212,53 @@ const oxlintStrict = `{
 }`
 // endregion: oxlint-strict
 
+// region: eslint-sources
+const eslintSources = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { sources: ['@gild-ui/react', '@gild-ui/react/motion'] } } },
+]`
+// endregion: eslint-sources
+
+// region: oxlint-sources
+const oxlintSources = `{
+  "extends": ["./node_modules/@umber-style/eslint-plugin/dist/oxlint.json"],
+  "settings": { "umber-style": { "sources": ["@gild-ui/react", "@gild-ui/react/motion"] } }
+}`
+// endregion: oxlint-sources
+
+// region: eslint-local-source
+const eslintLocalSource = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { sources: ['**/engine/styleEngine'] } } },
+]`
+// endregion: eslint-local-source
+
+// region: eslint-real-parts
+const eslintRealParts = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { settings: { 'umber-style': { realParts: ['transitions'] } } },
+]`
+// endregion: eslint-real-parts
+
+// region: eslint-allow
+const eslintAllow = `// eslint.config.js
+import umberStyle from '@umber-style/eslint-plugin'
+
+export default [
+  umberStyle.configs.recommended,
+  { rules: { 'umber-style/no-layout-animation': ['error', { allow: ['height', 'width'] }] } },
+]`
+// endregion: eslint-allow
+
 const linter = new Linter()
 const languageOptions = {
   ecmaVersion: 'latest',
@@ -232,6 +298,13 @@ describe('the examples of each rule', () => {
     expect(run(example.invalid, plugin.configs.recommended).fixed).toBe(example.valid)
   })
 
+  it('hybrid-transform: the fix of the first adds the directive, and the .value stays to be read', () => {
+    const example = examples['hybrid-transform']!
+    const { fixed, messages } = run(example.invalid, plugin.configs.recommended)
+    expect(fixed).toContain("{\n    'worklet';\n    return source.value * 2")
+    expect(messages.map((message) => message.messageId)).toEqual(['missingWorklet', 'noValue'])
+  })
+
   it('no-token-arithmetic: the suggestion of the first is the second', () => {
     const example = examples['no-token-arithmetic']!
     const [message] = run(example.invalid, plugin.configs.recommended).messages
@@ -253,6 +326,89 @@ describe('the examples of each rule', () => {
       const { invalid } = examples[name]!
       expect(run(invalid, plugin.configs.recommended).messages).toEqual([])
     }
+  })
+})
+
+/** What is in the brackets after `key: ` of an example, read as JSON with single quotes. */
+const listOf = (example: string, key: string): string[] =>
+  JSON.parse(
+    (new RegExp(`${key}: (\\[[^\\]]*\\])`).exec(example) as RegExpExecArray)[1]!.replace(/'/g, '"')
+  )
+
+describe('the settings and the options', () => {
+  const motion =
+    "import { transition } from '@gild-ui/react/motion'\ntransition({ property: 'height' })"
+  const local =
+    "import { transition } from './engine/styleEngine'\ntransition({ property: 'height' })"
+  const withSettings = (code: string, sources: string[]) =>
+    linter.verify(
+      code,
+      [
+        { languageOptions },
+        plugin.configs.recommended,
+        { settings: { 'umber-style': { sources } } },
+      ],
+      { filename: 'example.js' }
+    )
+
+  it('sources: the ESLint and the oxlint examples list the same modules, and the rules read them', () => {
+    const listed = listOf(eslintSources, 'sources')
+    const oxlint = JSON.parse(oxlintSources) as {
+      settings: { 'umber-style': { sources: string[] } }
+    }
+    expect(oxlint.settings['umber-style'].sources).toEqual(listed)
+    expect(withSettings(motion, listed).map((message) => message.ruleId)).toEqual([
+      'umber-style/no-layout-animation',
+    ])
+    expect(withSettings(motion, [])).toEqual([])
+  })
+
+  it('sources: a glob lists a local module of the page', () => {
+    const listed = listOf(eslintLocalSource, 'sources')
+    expect(withSettings(local, listed)).toHaveLength(1)
+    expect(withSettings(local, [])).toEqual([])
+  })
+
+  it('realParts: the part of the example is not reported, and another is', () => {
+    const listed = listOf(eslintRealParts, 'realParts')
+    const code = (part: string) =>
+      `import { styled } from 'umber-style/react'\nstyled('div')(({ theme }) => ({ padding: theme.${part}.fast * 2 }))`
+    const run = (part: string, realParts: string[]) =>
+      linter.verify(
+        code(part),
+        [
+          { languageOptions },
+          plugin.configs.recommended,
+          { settings: { 'umber-style': { realParts } } },
+        ],
+        { filename: 'example.js' }
+      )
+    expect(run(listed[0]!, listed)).toEqual([])
+    expect(run(listed[0]!, [])).toHaveLength(1)
+    expect(run('space', listed)).toHaveLength(1)
+  })
+
+  it('allow: the property of the example is not reported, and another is', () => {
+    const allow = listOf(eslintAllow, 'allow')
+    const config = [
+      { languageOptions },
+      plugin.configs.recommended,
+      { rules: { 'umber-style/no-layout-animation': ['error', { allow }] } },
+    ] as Linter.Config[]
+    const code =
+      "import { transition } from 'umber-style/react'\ntransition({ property: 'height, top' })"
+    expect(linter.verify(code, config).map((message) => message.message)).toEqual([
+      expect.stringContaining('Animating top '),
+    ])
+    expect(eslintAllow).toContain("'umber-style/no-layout-animation': ['error'")
+  })
+
+  it('a zero duration is left alone, and a duration is not', () => {
+    const instant =
+      "import { transition } from '@umber-style/motion'\ntransition({ property: 'height', duration: 0 })"
+    const config = [{ languageOptions }, plugin.configs.recommended]
+    expect(linter.verify(instant, config)).toEqual([])
+    expect(linter.verify(instant.replace('0 }', '200 }'), config)).toHaveLength(1)
   })
 })
 
@@ -307,6 +463,11 @@ describe('docs/linting.md', () => {
     eslintOff,
     oxlintPreset,
     oxlintStrict,
+    eslintSources,
+    oxlintSources,
+    eslintLocalSource,
+    eslintRealParts,
+    eslintAllow,
     "// eslint.config.js\nimport umberStyle from '@umber-style/eslint-plugin'\n\nexport default [umberStyle.configs.recommended]",
   ])
 

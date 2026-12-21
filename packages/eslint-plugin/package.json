@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/eslint-plugin",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "Lint rules for apps that use UmberStyle, for ESLint and oxlint: the mistakes the engine only warns about in development, and the patterns the docs call costly, caught where the code is written.",
   "keywords": [
     "styling",
@@ -25,7 +25,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -56,7 +57,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "peerDependencies": {
     "eslint": "^10.0.0",

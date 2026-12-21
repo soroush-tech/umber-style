@@ -27,7 +27,7 @@ describe('the argument of the style functions of an element in a server render',
     for (const hasDevChecks of [false, true]) {
       const style = setup('sa', hasDevChecks)
       const seen: object[][] = []
-      const Box = style.styled('div', { name: 'Box' })<{ tone: string }>(
+      const Box = style.styled('div', { name: 'Box', inputMemo: false })<{ tone: string }>(
         (argument) => {
           seen.push([argument])
           return { color: argument.tone }

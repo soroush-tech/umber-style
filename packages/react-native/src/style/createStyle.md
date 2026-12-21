@@ -93,7 +93,7 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
 
 ## Limits
 
-- Only `remBase`, `lengthKeys` and `animated` of the options are used; the rest warn in development.
+- Only `remBase`, `lengthKeys`, `animated` and `hasInputMemo` of the options are used; the rest warn in development.
 - Steps that are a function of the theme follow the base theme, not the theme of a provider.
 - A function sheet is called with the theme guarded in development (`guardTheme`, label `StyleSheet`); its
   registered entries stay kept by the theme itself.

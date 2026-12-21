@@ -11,6 +11,7 @@ The vocabulary of a style and how it is written: the web style type, colour mixi
 | `breakpointOrder.ts` | The order of the width blocks of a style: lower bounds ascending, upper bounds descending.                                              |
 | `calc.ts`            | Arithmetic on tokens: `multiply`, `divide`, `add`, `subtract` and `negate`.                                                             |
 | `declarations.ts`    | The declarations of a property: units, a list of fallbacks, `alpha()`, prefixed forms, through the plugins.                             |
+| `inputMemo.ts`       | `createInputMemo`: the memo of one styled component, keyed by the props its style functions read and the theme.                         |
 | `markedValue.ts`     | `markValue`: a value that only the plugins read, one value for each of its variants.                                                    |
 | `mergeStyles.ts`     | The `StyleObject` type, the merge of style objects and the labels they carry.                                                           |
 | `plugins.ts`         | The hook of plugins: `CachePlugin`, and what their declarations are written into, under conditions too.                                 |

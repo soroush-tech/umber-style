@@ -4,7 +4,8 @@
 
 The words every motion of this package shares for "the visitor asked for less motion":
 the `reduce` option (`'none' | 'end'`), the key of the block that holds the declarations
-(`@media (prefers-reduced-motion: reduce)`), and the block of a transition.
+(`@media (prefers-reduced-motion: reduce)`), the key of the block of a transition (the same query with a
+space at its end), and the block of a transition.
 
 ## The model
 
@@ -15,6 +16,11 @@ the `reduce` option (`'none' | 'end'`), the key of the block that holds the decl
   it would be with `reduce: 'none'`; the media block only overrides it, so a browser without the query,
   or a visitor without the setting, sees no difference. For an animation the block is built in
   `animation.ts` (it knows the longhands), for a transition here.
+- **Two keys, one query.** An object holds one block for each key, so `{ ...animation(), ...on('hover') }`
+  would keep only the last block if both used one key. The animation's block is under `REDUCED_MOTION`, the
+  transition's under `REDUCED_TRANSITION`, which has a space at its end; the engine writes an at-rule key
+  without the spaces at its ends, so the CSS is the same query for each, as two rules. A key per kind is
+  enough: two animations spread together also replace each other's longhands.
 - A transition is switched off with `transition: none`: the end values (the hovered block) apply
   at once.
 

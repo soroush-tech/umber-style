@@ -62,6 +62,17 @@ tester.run('no-token-arithmetic', noTokenArithmetic, {
     style('theme.breakpoints.md * 2'),
     style('theme.components.button.height / 2'),
     style('theme.space.length - 1'),
+    // a part listed in the realParts setting keeps its real values too
+    {
+      name: 'a part of the realParts setting',
+      code: style('theme.transitions.fast * 2'),
+      settings: { 'umber-style': { realParts: ['transitions'] } },
+    },
+    {
+      name: 'a non-string entry is dropped, the others are kept',
+      code: style('theme.transitions.fast * 2'),
+      settings: { 'umber-style': { realParts: [1, 'transitions'] } },
+    },
     // the theme itself, no token
     style('theme * 2'),
     // props that are not the theme
@@ -81,6 +92,28 @@ tester.run('no-token-arithmetic', noTokenArithmetic, {
     `${head}StyleSheet.create({ a: { width: 4 * 2 } })`,
   ],
   invalid: [
+    ...[
+      ['no setting', {}],
+      ['no entry for the part', { 'umber-style': { realParts: ['other'] } }],
+      ['a setting that is not an array', { 'umber-style': { realParts: 'transitions' } }],
+      ['a setting of the wrong shape', { 'umber-style': 'transitions' }],
+    ].map(([name, settings]) => ({
+      name: `a part that is not listed is reported: ${name as string}`,
+      code: style('theme.transitions.fast * 2'),
+      settings: settings as Record<string, unknown>,
+      errors: [
+        {
+          message: nan('theme.transitions.fast', '*', 'multiply'),
+          suggestions: [
+            {
+              ...call('multiply(theme.transitions.fast, 2)'),
+              output:
+                "import { styled, multiply } from 'umber-style/react'\nstyled('div')(({ theme }) => ({ padding: multiply(theme.transitions.fast, 2) }))",
+            },
+          ],
+        },
+      ],
+    })),
     {
       name: 'a token times a number: a suggestion that adds the import',
       code: style('theme.space[1] * 2'),

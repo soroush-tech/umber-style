@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/motion",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "Typed animation for UmberStyle: easing values, motion tokens, keyframes, animations, transitions, timelines and triggers, compiled to CSS rules, for plain JavaScript, React, Vue and React Native.",
   "keywords": [
     "styling",
@@ -25,13 +25,19 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react.ts",
     "./vue": "./src/vue.ts",
-    "./react-native": "./src/react-native.ts"
+    "./react-native": "./src/react-native.ts",
+    "./react-hybrid": {
+      "types": "./src/react-hybrid.types.ts",
+      "react-native": "./src/react-hybrid-native.ts",
+      "default": "./src/react-hybrid.ts"
+    }
   },
   "publishConfig": {
     "access": "public",
@@ -75,6 +81,26 @@
           "types": "./dist/react-native.d.cts",
           "default": "./dist/react-native.cjs"
         }
+      },
+      "./react-hybrid": {
+        "react-native": {
+          "import": {
+            "types": "./dist/react-hybrid.types.d.mts",
+            "default": "./dist/react-hybrid-native.mjs"
+          },
+          "require": {
+            "types": "./dist/react-hybrid.types.d.cts",
+            "default": "./dist/react-hybrid-native.cjs"
+          }
+        },
+        "import": {
+          "types": "./dist/react-hybrid.types.d.mts",
+          "default": "./dist/react-hybrid.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid.types.d.cts",
+          "default": "./dist/react-hybrid.cjs"
+        }
       }
     },
     "main": "./dist/index.cjs",
@@ -84,11 +110,13 @@
   "scripts": {
     "build": "tsdown",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.strict.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.native.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*"

@@ -7,6 +7,7 @@ import {
   warnAboutMarked,
   warnAboutMotion,
   warnAboutQuery,
+  warnAboutStaleMemo,
   warnAboutUnheldState,
   warnAboutValues,
 } from './warnStyle'
@@ -207,7 +208,7 @@ describe('warnAboutIgnoredOptions', () => {
     warnAboutIgnoredOptions({ prefix: 'app', hasValueRepair: true })
     expect(warn.mock.calls).toEqual([
       [
-        '@umber-style/react-native: the options prefix, hasValueRepair are for the web, and React Native does not use them: they are ignored. Only serverTheme, theme, remBase, lengthKeys, animated and plugins are read.',
+        '@umber-style/react-native: the options prefix, hasValueRepair are for the web, and React Native does not use them: they are ignored. Only serverTheme, theme, remBase, lengthKeys, animated, plugins and hasInputMemo are read.',
       ],
     ])
     process.env.NODE_ENV = 'production'
@@ -285,5 +286,21 @@ describe('warnAboutMarked', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     warnAboutMarked('prodKey', 'dir')
     expect(error).not.toHaveBeenCalled()
+  })
+})
+
+describe('warnAboutStaleMemo', () => {
+  it('warns once for each component, and not in production', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    warnAboutStaleMemo('Stale')
+    warnAboutStaleMemo('Stale')
+    expect(warn.mock.calls.map(([message]) => message)).toEqual([
+      expect.stringContaining(
+        '@umber-style/react-native: Stale: a function style read something besides its props and the theme'
+      ),
+    ])
+    process.env.NODE_ENV = 'production'
+    warnAboutStaleMemo('Later')
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

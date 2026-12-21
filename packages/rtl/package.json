@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/rtl",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "The plugin of the UmberStyle default style that writes both directions of a style in one class: each declaration that has a side under :where(:dir(ltr)) as written and under :where(:dir(rtl)) flipped.",
   "keywords": [
     "styling",
@@ -24,7 +24,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.ts"
@@ -53,7 +54,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*"

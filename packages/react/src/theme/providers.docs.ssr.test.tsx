@@ -42,7 +42,8 @@ describe('the provider example of docs/themes.md', () => {
     )
     const html = renderToStaticMarkup(<App />)
     expect(html).toBe(
-      '<div class="umber-card-root-c45tr"></div>' +
+      '<meta name="umber-root" content="umber-root-1x8aice"/>' +
+        '<div class="umber-card-root-c45tr"></div>' +
         '<div class="umber-theme-1lpp26f umber-boundary umber-scope"><div class="umber-card-root-c45tr"></div></div>' +
         '<div class="umber-theme-0 umber-boundary umber-scope"><div class="umber-card-root-1h3unrm"></div></div>' +
         '<div class="umber-theme-45hmwp umber-boundary umber-scope"><code>#0b7a4b</code></div>'
@@ -79,7 +80,9 @@ describe('the classic server render of docs/server-rendering.md', () => {
         <Button>Save</Button>
       </ThemeProvider>
     )
-    expect(html).toBe('<button class="umber-button-root-jiompv">Save</button>')
+    expect(html).toBe(
+      '<meta name="umber-root" content="umber-root-b2oxy9"/><button class="umber-button-root-jiompv">Save</button>'
+    )
     expect(extractPageStyles(cache, html, { themes: [] }).tag).toBe(
       '<style data-style="umber" data-options="p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;t=">' +
         '@layer umber-theme,umber-global,umber-components,umber-overrides;' +
@@ -115,7 +118,9 @@ describe('the static page with several themes of docs/root-theme.md', () => {
         <Page>Hello</Page>
       </ThemeProvider>
     )
-    expect(body).toBe('<main class="umber-page-root-1h3tp5s">Hello</main>')
+    expect(body).toBe(
+      '<meta name="umber-root" content="umber-root-s44g65"/><main class="umber-page-root-1h3tp5s">Hello</main>'
+    )
     expect(extractPageStyles(cache, body, { themes: [dark] }).css).toBe(
       '@layer umber-theme,umber-global,umber-components,umber-overrides;' +
         '@layer umber-theme{:where(:root){--umber-palette-text:#1a1a1a;--umber-palette-surface:#ffffff;--umber-space-3:16px;color-scheme:light;}}' +
@@ -153,7 +158,8 @@ describe('the conditions example of docs/theme-conditions.md', () => {
       </ThemeProvider>
     )
     expect(html).toBe(
-      '<div class="umber-card-root-c8wvsy"></div>' +
+      '<meta name="umber-root" content="umber-root-45dnwr"/>' +
+        '<div class="umber-card-root-c8wvsy"></div>' +
         '<div class="umber-theme-8yk78z umber-boundary umber-scheme-dark umber-scope"><div class="umber-card-root-c8wvsy"></div></div>'
     )
     const { css } = extractPageStyles(cache, html)
@@ -184,7 +190,8 @@ describe('the example of docs/how-it-works.md', () => {
       </ThemeProvider>
     )
     expect(html).toBe(
-      '<span class="umber-tag-root-n8ncc0">one</span>' +
+      '<meta name="umber-root" content="umber-root-14mu3wo"/>' +
+        '<span class="umber-tag-root-n8ncc0">one</span>' +
         '<div class="umber-theme-1an5zox umber-boundary umber-scope"><span class="umber-tag-root-n8ncc0">two</span></div>'
     )
     const { css } = extractPageStyles(cache, html)

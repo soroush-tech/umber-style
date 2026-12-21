@@ -1,6 +1,6 @@
 import { createElement, type ElementType, type ReactNode, use } from 'react'
 import { type StateName } from '@umber-style/core'
-import { callCheckedStyle, rejectThemedEntries } from '@umber-style/core/internal'
+import { rejectThemedEntries, type Watch } from '@umber-style/core/internal'
 import {
   guardTheme,
   readStyleOwner,
@@ -41,6 +41,7 @@ import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
 import { hasLiveValue, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
+import { createFunctionStyles } from './styleMemo'
 import {
   extendScope,
   followPress,
@@ -66,7 +67,6 @@ import {
   readStateFor,
   STATE_ORDER,
   type StateRender,
-  type StyleFunction,
   type StyleResult,
   toEntries,
 } from './styledParts'
@@ -113,7 +113,8 @@ export function createStyled<T>(
   useCondition: () => NativeCondition,
   remBase: number,
   motion?: Motion,
-  plugins: readonly NativePlugin[] = []
+  plugins: readonly NativePlugin[] = [],
+  hasInputMemo = false
 ): Styled<T> {
   // What a component given a handle of a sheet in `style` renders through.
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
@@ -409,37 +410,26 @@ export function createStyled<T>(
         const key = useMediaKey(queries, shouldWatchScheme, remBase, isAnimated)
         return useRender(props, key, condition, undefined, readStateFor(queries), undefined, held)
       }
-      /**
-       * Calls each function style with `argument`, checked in development: the results by the index of
-       * their style, the keys they name (their queries are known once they ran, and come after the
-       * others), and whether one of them animates.
-       */
-      const runFunctionStyles = (argument: Record<string, unknown>) => {
-        const results: StyleResult[] = []
-        let found: StyleKeys | undefined
-        let isMoving = isAnimated
-        for (let index = 0; index < styles.length; index++) {
-          const style = styles[index]
-          if (typeof style !== 'function') continue
-          const result =
-            owner === undefined
-              ? (style as StyleFunction)(argument)
-              : callCheckedStyle(style as StyleFunction, argument, owner)
-          results[index] = result
-          if (result) found = collectKeys(result, found)
-          isMoving ||= isMovingStyle(result, motion)
-        }
-        return { results, found, isMoving }
-      }
+      const { run: runFunctionStyles, memo } = createFunctionStyles({
+        name: settings.name,
+        styles,
+        owner,
+        motion,
+        isAnimated,
+        isEnabled: options.inputMemo ?? hasInputMemo,
+      })
       const useDynamicElement = (props: Record<string, unknown>, held?: HeldStates) => {
         const theme = useTheme()
         const condition = useCondition()
         // One argument for every function of the element in this render, frozen in development.
-        const argument =
-          owner === undefined
-            ? { ...props, theme }
-            : Object.freeze({ ...props, theme: guardTheme(theme as object, settings.name ?? '') })
-        const { results, found, isMoving } = runFunctionStyles(argument)
+        const run = (watch?: Watch) => {
+          const made = owner
+            ? Object.freeze({ ...props, theme: guardTheme(theme as object, settings.name ?? '') })
+            : { ...props, theme }
+          return runFunctionStyles(watch ? watch(made) : made)
+        }
+        const { results, found, isMoving } =
+          memo === undefined ? run() : (memo.recall(props, theme) ?? memo.record(props, theme, run))
         if (isMoving && !isWrapped) {
           isWrapped = true
           warnAboutLateMotion(settings.name)

@@ -46,7 +46,8 @@ you pass are the end.**
     backwards when the element leaves, as the native trigger does). The two trigger keys of the web form
     are dropped by the binding without a warning, for this part runs it.
 - **Reduced motion** (`reduce`, `'end'` by default): a block under `prefers-reduced-motion: reduce`
-  after the main declarations. For a transition it is `transition: none`; for `enter` it is the block
+  after the main declarations. For a transition it is `transition: none`, under the key of a transition
+  (`REDUCED_TRANSITION`, not the animation's, so `animation()` and `on()` spread together keep both); for `enter` it is the block
   `animation()` already made, moved to the end so that it comes after the fallback. The main
   declarations never change.
 

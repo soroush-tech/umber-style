@@ -1,0 +1,196 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createInputMemo, type InputMemo, type InputMemoOptions } from './inputMemo'
+
+/** The result of one call: the style function's calls are counted, so a test sees which calls the memo skipped. */
+function setup(
+  read: (argument: Record<string, unknown>) => unknown,
+  options?: InputMemoOptions<unknown>
+) {
+  const memo: InputMemo<unknown> = createInputMemo(options)
+  const calls = vi.fn()
+  /** What a component does for one render: the memo first, then the function over the watched argument. */
+  const render = (props: Record<string, unknown>, theme: object = THEME) => {
+    const known = memo.recall(props, theme)
+    if (known !== undefined) return known
+    return memo.record(props, theme, (watch) => {
+      calls()
+      return read(watch({ ...props, theme }))
+    })
+  }
+  return { render, calls }
+}
+
+const THEME = { name: 'light' }
+const DARK = { name: 'dark' }
+
+describe('createInputMemo', () => {
+  it('calls the function once for the same input', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`)
+    expect(render({ tone: 1 })).toBe('tone-1')
+    expect(render({ tone: 1, other: {} })).toBe('tone-1')
+    expect(calls).toHaveBeenCalledTimes(1)
+  })
+
+  it('calls the function again when a prop it read changes', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`)
+    render({ tone: 1 })
+    expect(render({ tone: 2 })).toBe('tone-2')
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not call the function again when a prop it did not read changes', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`)
+    render({ tone: 1, label: 'a' })
+    expect(render({ tone: 1, label: 'b' })).toBe('tone-1')
+    expect(calls).toHaveBeenCalledTimes(1)
+  })
+
+  it('remembers a prop that was not there as undefined', () => {
+    const { render, calls } = setup((props) => `tone-${String(props.tone)}`)
+    render({})
+    render({ tone: undefined })
+    expect(calls).toHaveBeenCalledTimes(1)
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads a prop twice as one read', () => {
+    const { render, calls } = setup((props) => `${props.tone}${props.tone}`)
+    render({ tone: 1 })
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the themes apart by identity, and finds the first again', () => {
+    const { render, calls } = setup((props) => (props.theme as { name: string }).name)
+    expect(render({}, THEME)).toBe('light')
+    expect(render({}, DARK)).toBe('dark')
+    expect(render({}, THEME)).toBe('light')
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps variants side by side within the limit and drops the oldest beyond it', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { limit: 2 })
+    render({ tone: 1 })
+    render({ tone: 2 })
+    render({ tone: 1 })
+    render({ tone: 2 })
+    expect(calls).toHaveBeenCalledTimes(2)
+    render({ tone: 3 })
+    expect(calls).toHaveBeenCalledTimes(3)
+    // 1 was used least recently, so 3 took its place; 2 is still there.
+    render({ tone: 2 })
+    expect(calls).toHaveBeenCalledTimes(3)
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(4)
+  })
+
+  it('keeps eight variants by default', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`)
+    for (let tone = 0; tone < 8; tone++) render({ tone })
+    for (let tone = 0; tone < 8; tone++) render({ tone })
+    expect(calls).toHaveBeenCalledTimes(8)
+    render({ tone: 8 })
+    render({ tone: 0 })
+    expect(calls).toHaveBeenCalledTimes(10)
+  })
+
+  it.each([
+    ['a spread', (props: Record<string, unknown>) => ({ ...props }).tone],
+    ['Object.keys', (props: Record<string, unknown>) => Object.keys(props).length],
+    ['in', (props: Record<string, unknown>) => 'tone' in props],
+    [
+      'a descriptor',
+      (props: Record<string, unknown>) => Object.getOwnPropertyDescriptor(props, 'tone')?.value,
+    ],
+  ])('never remembers a call that reads the props as a whole: %s', (_name, read) => {
+    const { render, calls } = setup(read)
+    render({ tone: 1 })
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['an object', { tone: {} }],
+    ['an array', { tone: [] }],
+    ['a function', { tone: () => 1 }],
+  ])('never remembers a call that read %s', (_name, props) => {
+    const { render, calls } = setup((argument) => argument.tone)
+    render(props)
+    render(props)
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  it('remembers a call that read null and symbols', () => {
+    const key = Symbol('key')
+    const { render, calls } = setup((argument) => [argument.tone, argument[key as never]])
+    render({ tone: null, [key]: 1 })
+    render({ tone: null, [key]: 1 })
+    expect(calls).toHaveBeenCalledTimes(1)
+  })
+
+  it('remembers nothing when the function throws', () => {
+    let isFailing = true
+    const { render, calls } = setup(() => {
+      if (isFailing) throw new Error('no')
+      return 'ok'
+    })
+    expect(() => render({})).toThrow('no')
+    isFailing = false
+    expect(render({})).toBe('ok')
+    expect(render({})).toBe('ok')
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks whether a remembered result still stands', () => {
+    let isStanding = true
+    const isValid = vi.fn(() => isStanding)
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { isValid })
+    render({ tone: 1 })
+    render({ tone: 1 })
+    expect(isValid).toHaveBeenCalledWith('tone-1')
+    expect(calls).toHaveBeenCalledTimes(1)
+    isStanding = false
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(2)
+    // The one made again is remembered in the place of the one that did not stand.
+    isStanding = true
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(2)
+  })
+
+  describe('in development', () => {
+    it('never returns a hit, and says nothing while what the function gives stays the same', () => {
+      const onStale = vi.fn()
+      const { render, calls } = setup((props) => `tone-${props.tone}`, { onStale })
+      render({ tone: 1 })
+      render({ tone: 1 })
+      render({ tone: 1 })
+      expect(calls).toHaveBeenCalledTimes(3)
+      expect(onStale).not.toHaveBeenCalled()
+    })
+
+    it('says so when the function gave something else for the same input', () => {
+      const onStale = vi.fn()
+      let outside = 'a'
+      const { render } = setup((props) => `${props.tone}${outside}`, { onStale })
+      render({ tone: 1 })
+      outside = 'b'
+      expect(render({ tone: 1 })).toBe('1b')
+      expect(onStale).toHaveBeenCalledTimes(1)
+      // The new result replaced the old one, so the memo keeps one entry for the input.
+      render({ tone: 1 })
+      expect(onStale).toHaveBeenCalledTimes(1)
+    })
+
+    it('compares with the function it is given', () => {
+      const onStale = vi.fn()
+      const isSame = vi.fn(() => true)
+      const { render } = setup((props) => ({ tone: props.tone }), { onStale, isSame })
+      render({ tone: 1 })
+      render({ tone: 1 })
+      expect(isSame).toHaveBeenCalledTimes(1)
+      expect(onStale).not.toHaveBeenCalled()
+    })
+  })
+})

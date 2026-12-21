@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/next",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "StyleRegistry of UmberStyle for the Next.js App Router: writes the styles of a request into the stream of the first HTML, so a page has them with no script.",
   "keywords": [
     "styling",
@@ -26,7 +26,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "release-notes"
   ],
   "exports": {
     ".": "./src/index.tsx"
@@ -55,7 +56,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",

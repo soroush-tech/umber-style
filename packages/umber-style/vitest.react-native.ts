@@ -18,6 +18,9 @@ export const Dimensions = {
   addEventListener: vi.fn(() => ({ remove: () => {} })),
 }
 
+/** The hook for the window's size: the window of `Dimensions`. */
+export const useWindowDimensions = () => ({ width: 400, height: 800, scale: 1, fontScale: 1 })
+
 export const AccessibilityInfo = {
   isReduceMotionEnabled: vi.fn(() => Promise.resolve(false)),
   addEventListener: vi.fn(() => ({ remove: () => {} })),

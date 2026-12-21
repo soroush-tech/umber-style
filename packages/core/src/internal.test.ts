@@ -24,6 +24,7 @@ describe('the internal entry', () => {
       'createDeferredStyle',
       'createDeferredThemedSheet',
       'createGlobalMarker',
+      'createInputMemo',
       'createLazyFunction',
       'createLazyRecord',
       'createLazyStyled',

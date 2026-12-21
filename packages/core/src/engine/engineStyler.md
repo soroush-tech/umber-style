@@ -24,6 +24,7 @@ flowchart TD
   split -->|no| fixed["fixed plan: list is the base, or the props part"]
   split -->|yes| lead["splitLeading: run of plain styles and functions that read only theme"]
   lead --> own["own classes: base class, then cssWith({ after: base }) of the props styles"]
+  own -.->|"input memo on"| im["recall(props, view): the same input gives the kept classes and no function runs; a miss records which props the functions read"]
   fixed --> own
   own --> over{"extras?"}
   over -->|yes| ov["cssWith in the overrides layer, labelled with its own label"]
@@ -39,6 +40,20 @@ kept; the render that plans the base for a view makes one more, behind the track
 the development checks the argument is frozen, each call goes through `callCheckedStyle` (a write into the
 argument throws, naming the component), and each result is checked (`checkStyleResult`, `engineChecks.md`).
 Without them a function is called with the argument as it is, which is all the work there is.
+
+## The input memo
+
+With the engine option `hasInputMemo: true` or the component's `inputMemo` (the component's wins) and a function in the
+list, the props part of `getOwn` goes through a memo of the core (`../style/inputMemo.ts`, one for each
+styler). The input is the props the functions read, by value, and the theme view, by identity; the kept result
+is `{ className, second }`, the classes of the render and the props class among them. A hit returns `className`
+and runs nothing: no argument, no function, no merge, no compile, no name. A miss runs `resolveAll` with the
+recording `watch` around the argument and `cache.cssWith` as before, and keeps the result. A kept class that
+`cache.registered` no longer has (a held class that was released) is made again. What a styler keeps
+is the props part only: the base is the plan's, and what comes in from outside (`extra`) is made after, as before.
+With the development checks (`isChecked`) the memo never answers: `getOwn` runs every time and the memo warns once
+for the component, through the engine's warner, when what the functions gave differs from what it kept for the
+same input. With the memo off (the default: the engine's `hasInputMemo` is false unless given, and `inputMemo: false` turns it off for one component), `getOwn` is the code it was, with no memo made and nothing allocated for it, and the purity check does not run (it belongs to the memo). It is opt-in because a function that reads all its props (a spread, `Object.keys`, `for...in`) is never kept, and the tracking then costs a little (#254).
 
 `getHeldClass` is `getClassName` for an element that can count the classes it uses: when what comes in has a
 plain style object (`isPlainStyle`), the override class (without layers, the one merged class) is made with
@@ -86,6 +101,7 @@ plain style object (`isPlainStyle`), the override class (without layers, the one
 
 ## Limits
 
+- With the input memo on, a style function must depend on its props and the theme alone (`docs/writing-styles.md`).
 - A wrapped component with function styles has no single class, so it cannot be a selector (`css.ts`).
 
 ## Live values

@@ -11,7 +11,10 @@ import {
   px,
   rem,
   styled,
+  type SharedStyleBase,
   type SharedStyled,
+  type SharedStyleSheet,
+  type GlobalStyles,
   type SharedStyleObject,
 } from 'umber-style/react-hybrid'
 
@@ -218,5 +221,97 @@ describe('the theme of a style function written for web and mobile', () => {
 
   it('leaves useTheme with the raw theme', () => {
     expectTypeOf<ReturnType<typeof own.useTheme>>().toEqualTypeOf<AppTheme>()
+  })
+})
+
+describe('keyframes, globalStyles and Global get the theme as a style function does (#253)', () => {
+  interface DesignTheme {
+    space: string[]
+    radii: { sm: string }
+    letterSpacings: { tight: string }
+    palette: { text: string }
+  }
+  const design: DesignTheme = {
+    space: ['0px', '4px', '8px'],
+    radii: { sm: '4px' },
+    letterSpacings: { tight: '-0.5px' },
+    palette: { text: '#000' },
+  }
+  type Keys = 'space' | 'radii' | 'letterSpacings'
+
+  it('gives keyframes and Global the numbers of the default length keys', () => {
+    const style = createStyle(design)
+    const fade = style.keyframes((current) => ({ to: { width: current.space[2] } }))
+    expectTypeOf(fade).toEqualTypeOf<string>()
+    style.keyframes((current) => {
+      expectTypeOf(current.space[2]).toEqualTypeOf<number>()
+      // letterSpacings is no default length key: it is still a string
+      expectTypeOf(current.letterSpacings.tight).toEqualTypeOf<string>()
+      return { to: { opacity: 1 } }
+    })
+    const base = style.globalStyles((current) => ({ body: { margin: current.space[1] } }))
+    expectTypeOf(base).toEqualTypeOf<GlobalStyles<SharedTheme<DesignTheme>>>()
+    expectTypeOf<Parameters<typeof style.Global>[0]['styles']>().not.toBeAny()
+  })
+
+  it('gives them the numbers of an explicit K', () => {
+    const style = createStyle<DesignTheme, Keys>(design)
+    style.keyframes((current) => {
+      expectTypeOf(current.letterSpacings.tight).toEqualTypeOf<number>()
+      return { to: { opacity: 1 } }
+    })
+    const base = style.globalStyles((current) => ({ body: { margin: current.space[1] } }))
+    expectTypeOf(base).toEqualTypeOf<GlobalStyles<SharedTheme<DesignTheme, Keys>>>()
+  })
+
+  it('assigns the four to the design system types with no cast', () => {
+    const plain = createStyle(design)
+    const keyframesOfPlain: SharedStyleBase<SharedTheme<DesignTheme>>['keyframes'] = plain.keyframes
+    const styledOfPlain: SharedStyled<SharedTheme<DesignTheme>> = plain.styled
+    const sheetOfPlain: SharedStyleSheet<SharedTheme<DesignTheme>> = plain.StyleSheet
+    const globalOfPlain: SharedStyleBase<SharedTheme<DesignTheme>>['Global'] = plain.Global
+    const keyed = createStyle<DesignTheme, Keys>(design)
+    const keyframesOfKeyed: SharedStyleBase<SharedTheme<DesignTheme, Keys>>['keyframes'] =
+      keyed.keyframes
+    const styledOfKeyed: SharedStyled<SharedTheme<DesignTheme, Keys>> = keyed.styled
+    const sheetOfKeyed: SharedStyleSheet<SharedTheme<DesignTheme, Keys>> = keyed.StyleSheet
+    const globalOfKeyed: SharedStyleBase<SharedTheme<DesignTheme, Keys>>['Global'] = keyed.Global
+    expectTypeOf(keyframesOfPlain).toBeFunction()
+    expectTypeOf(styledOfPlain).toBeFunction()
+    expectTypeOf(sheetOfPlain).not.toBeAny()
+    expectTypeOf(globalOfPlain).toBeFunction()
+    expectTypeOf(keyframesOfKeyed).toBeFunction()
+    expectTypeOf(styledOfKeyed).toBeFunction()
+    expectTypeOf(sheetOfKeyed).not.toBeAny()
+    expectTypeOf(globalOfKeyed).toBeFunction()
+  })
+
+  it('keeps the real theme for useTheme', () => {
+    expectTypeOf<
+      ReturnType<ReturnType<typeof createStyle<DesignTheme, Keys>>['useTheme']>
+    >().toEqualTypeOf<DesignTheme>()
+  })
+
+  it('assigns a theme whose lengths under other keys are px() values with no K and no cast', () => {
+    const written = {
+      space: px(0, 4, 8),
+      letterSpacings: { tight: px(-0.5) },
+      icon: { sm: px(16) },
+      palette: { text: '#000' },
+    }
+    type WrittenTheme = typeof written
+    const style = createStyle(written)
+    const styledOfStyle: SharedStyled<WrittenTheme> = style.styled
+    const sheetOfStyle: SharedStyleSheet<WrittenTheme> = style.StyleSheet
+    const keyframesOfStyle: SharedStyleBase<WrittenTheme>['keyframes'] = style.keyframes
+    const globalOfStyle: SharedStyleBase<WrittenTheme>['Global'] = style.Global
+    style.keyframes((current) => {
+      expectTypeOf(current.letterSpacings.tight + current.icon.sm).toEqualTypeOf<number>()
+      return { to: { opacity: 1 } }
+    })
+    expectTypeOf(styledOfStyle).toBeFunction()
+    expectTypeOf(sheetOfStyle).not.toBeAny()
+    expectTypeOf(keyframesOfStyle).toBeFunction()
+    expectTypeOf(globalOfStyle).toBeFunction()
   })
 })

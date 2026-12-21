@@ -22,7 +22,7 @@ flowchart TD
   read --> variable["findVariable from the scope of the node"]
   variable --> binding{"an ImportBinding?"}
   binding -->|no| none
-  binding --> source{"isUmberSource(source)? not a default import?"}
+  binding --> source{"isUmberSource(source, sources)? not a default import?"}
   source -->|no| none
   source --> kind{"specifier"}
   kind -->|"named, no member"| named["imported = the exported name"]
@@ -31,6 +31,10 @@ flowchart TD
 ```
 
 ## Decisions
+
+- The `sources` setting (#260) is read here, so every rule that goes through `findImport` sees an import
+  from a listed module as one from `@umber-style/*`. `no-deprecated-imports` reads the module text itself
+  and keeps its own table; `no-inline-style` reads no import.
 
 - A scope lookup, not a text match: a function parameter or a local `const` named `createStyle` shadows the
   import, and is not UmberStyle's.

@@ -46,9 +46,9 @@ flowchart TD
 
 `EngineOptions` adds to the token options: `prefix`, `suffix`, `hasLabels`, `hasLayers`,
 `hasColorFallbacks`, `hasValueRepair`, `hasVendorPrefixes`, `hasScope`, `hasPruning`, `hasBaseClass`,
-`hasStyleMemo`, `hasDevChecks`, `speedy`, `nonce`, `alwaysDeclare` and `cache`. Each comment gives its default (for example
+`hasStyleMemo`, `hasInputMemo`, `hasDevChecks`, `speedy`, `nonce`, `alwaysDeclare` and `cache`. Each comment gives its default (for example
 `hasLayers` default true, `hasValueRepair` default false, `hasVendorPrefixes` default true).
-`StylerOptions` has `name`, `slot` (default `root`) and `label`.
+`StylerOptions` has `name`, `slot` (default `root`), `label` and `inputMemo` (whether this component keeps what its style functions gave for an input; it wins over `hasInputMemo`, `style/inputMemo.md`).
 
 ## What it guarantees
 

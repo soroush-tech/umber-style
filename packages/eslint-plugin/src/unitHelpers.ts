@@ -3,7 +3,7 @@ import { importedName } from './ast'
 import type { Node } from './ast'
 import { findVariable } from './findImport'
 import type { ImportedName } from './findImport'
-import { isUmberSource } from './isUmberSource'
+import { isUmberSource, listedSources } from './isUmberSource'
 
 /** The unit helpers of the engine: `px(4)`, `rem(1.5)`, `ms(150)`. */
 export type UnitHelper = 'px' | 'rem' | 'ms'
@@ -16,10 +16,11 @@ export type CallHelper = UnitHelper | CalcHelper
 
 /** What a helper is called where a file reads it, from an import it already has. */
 function findLocalName(context: Rule.RuleContext, helper: CallHelper): string | null {
+  const listed = listedSources(context)
   for (const statement of context.sourceCode.ast.body) {
     if (
       statement.type !== 'ImportDeclaration' ||
-      !isUmberSource(statement.source.value as string)
+      !isUmberSource(statement.source.value as string, listed)
     ) {
       continue
     }

@@ -167,6 +167,7 @@ const CORE_INTERNAL_EXPORTS = [
   'createDeferredStyle',
   'createDeferredThemedSheet',
   'createGlobalMarker',
+  'createInputMemo',
   'createLazyFunction',
   'createLazyRecord',
   'createLazyStyled',
@@ -359,6 +360,16 @@ const ENTRIES = {
     'useTransformValue',
   ],
   '@umber-style/motion/react-native': [
+    'useAnimate',
+    'useInView',
+    'useMotionValue',
+    'useScrollProgress',
+    'useSpringValue',
+    'useTimelineProgress',
+    'useToggle',
+    'useTransformValue',
+  ],
+  '@umber-style/motion/react-hybrid': [
     'useAnimate',
     'useInView',
     'useMotionValue',
@@ -610,6 +621,12 @@ const listSiblingRanges = (pkg) =>
       .filter(([name]) => SIBLINGS.has(name))
       .map(([name, range]) => ({ field, name, range }))
   )
+// The private packages of the workspace (@umber-style/eslint-config): not on npm, so no packed manifest names one.
+const PRIVATE_NAMES = readdirSync(join(repoRoot, 'packages'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => readManifest(entry.name))
+  .filter((manifest) => manifest.private === true)
+  .map((manifest) => manifest.name)
 for (const { dir, name } of PACKAGES) {
   const pkg = readManifest(dir)
   for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
@@ -697,11 +714,24 @@ try {
       )
     }
     const other = readdirSync(root).filter(
-      (entry) => !['dist', 'LICENSE', 'README.md', 'package.json'].includes(entry)
+      (entry) => !['dist', 'LICENSE', 'README.md', 'package.json', 'release-notes'].includes(entry)
     )
     check(
       other.length === 0,
-      `${name}: the tarball holds only dist, LICENSE, README.md, package.json`
+      `${name}: the tarball holds only dist, LICENSE, README.md, release-notes, package.json`
+    )
+    // The notes of the version it is (#263): of its target, because an alpha or rc (`0.21.0-alpha.0`)
+    // ships the one notes file of its target (`0.21.0.md`). And a manifest that names nothing private:
+    // no devDependencies, which would name the private @umber-style/eslint-config.
+    const target = pkg.version.replace(/-.*$/, '')
+    check(
+      existsSync(join(root, 'release-notes', `${target}.md`)),
+      `${name}: release-notes/${target}.md is in the tarball`
+    )
+    check(
+      pkg.devDependencies === undefined &&
+        !PRIVATE_NAMES.some((privateName) => JSON.stringify(pkg).includes(privateName)),
+      `${name}: the packed manifest has no devDependencies and names no private package`
     )
     // Every type of the core that an entry's declarations name is exported by that entry, so a library
     // that depends on this package alone can hand an API on as a value (#108). The core is the source.
@@ -1284,6 +1314,13 @@ if (expected === 'server') {
 } else if (react.includes('readTheme') || !react.includes('useTheme') || !web.includes('useTheme') || !shared.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
 }
+// The entry of the motion hooks for web and mobile: the one of React Native under the condition, the one of the web otherwise.
+// (Its hooks are client code, which the server build of React cannot load: not under react-server.)
+if (expected !== 'server') {
+  const hybridToggle = (await import('@umber-style/motion/react-hybrid')).useToggle
+  const platformToggle = (await import(expected === 'native' ? '@umber-style/motion/react-native' : '@umber-style/motion/react')).useToggle
+  if (hybridToggle !== platformToggle) throw new Error('@umber-style/motion/react-hybrid is not the entry of the platform for ' + expected)
+}
 `
   )
   const cjsConditions = `
@@ -1305,6 +1342,11 @@ if (expected === 'server') {
   if (require('umber-style/react').styled !== require('@umber-style/react').styled) throw new Error('umber-style/react is not the web binding under react-native')
 } else if (react.includes('readTheme') || !react.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
+}
+if (expected !== 'server') {
+  const hybridToggle = require('@umber-style/motion/react-hybrid').useToggle
+  const platformToggle = require(expected === 'native' ? '@umber-style/motion/react-native' : '@umber-style/motion/react').useToggle
+  if (hybridToggle !== platformToggle) throw new Error('@umber-style/motion/react-hybrid is not the entry of the platform for ' + expected)
 }
 `
   writeFileSync(join(consumer, 'conditions.cjs'), cjsConditions)
@@ -2040,6 +2082,73 @@ if (!/class="[^"]*-box-root-\\w+/.test(html)) throw new Error('no class in ' + h
     )
     if (!vueRan.isOk) console.error(vueRan.out)
     check(!hasPackage(tool, vueApp.folder, 'react'), `${tool}: the Vue app has no react installed`)
+  }
+
+  // 5e. The web half of `@umber-style/motion/react-hybrid` under a strict install (#273). It imports
+  // `@umber-style/react`, an optional peer of motion, so the app installs it itself: the umbrella is not
+  // in this app and pnpm runs with no hoisting, so only the app's own dependencies resolve. With the
+  // binding the entry renders a component that uses a hook; without it the import fails naming it.
+  const hybridCheck = `import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+const failure = await import('@umber-style/motion/react-hybrid').then(() => undefined, (error) => error)
+if (process.argv[2] === 'missing') {
+  if (!failure) throw new Error('the entry loaded with no @umber-style/react installed')
+  if (!String(failure.message).includes('@umber-style/react')) throw new Error('the error does not name @umber-style/react: ' + failure.message)
+} else {
+  if (failure) throw failure
+  const { useMotionValue } = await import('@umber-style/motion/react-hybrid')
+  const Meter = () => React.createElement('p', null, String(useMotionValue(7).get()))
+  const html = renderToStaticMarkup(React.createElement(Meter))
+  if (html !== '<p>7</p>') throw new Error('rendered ' + html)
+}
+`
+  const prepareStrict = (label, withBinding) => {
+    const folder = join(work, `app-hybrid-${label}`)
+    mkdirSync(folder, { recursive: true })
+    const overrides = Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)]))
+    writeFileSync(
+      join(folder, 'package.json'),
+      JSON.stringify(
+        {
+          name: `umber-smoke-hybrid-${label}`,
+          private: true,
+          type: 'module',
+          dependencies: {
+            '@umber-style/motion': tarballUrl('@umber-style/motion'),
+            ...(withBinding ? { '@umber-style/react': tarballUrl('@umber-style/react') } : {}),
+            ...reactApp,
+          },
+          pnpm: { overrides },
+        },
+        null,
+        2
+      )
+    )
+    writeFileSync(
+      join(folder, '.npmrc'),
+      'node-linker=isolated\nhoist=false\npublic-hoist-pattern=\n'
+    )
+    writeFileSync(join(folder, 'check.mjs'), hybridCheck)
+    return { folder, installed: installers.pnpm(folder) }
+  }
+  for (const [label, withBinding, what] of [
+    [
+      'with',
+      true,
+      'with @umber-style/react installed, @umber-style/motion/react-hybrid renders a component that uses useMotionValue',
+    ],
+    [
+      'without',
+      false,
+      'without @umber-style/react, @umber-style/motion/react-hybrid fails with an error that names it',
+    ],
+  ]) {
+    const app = prepareStrict(label, withBinding)
+    const ran = app.installed.isOk
+      ? run('node', ['check.mjs', withBinding ? 'present' : 'missing'], { cwd: app.folder })
+      : app.installed
+    check(ran.isOk, `pnpm, strict install (no hoisting, no umbrella): ${what}`)
+    if (!ran.isOk) console.error(ran.out)
   }
 
   // 6. An older patch of the same minor on the newly packed core (#116). From 0.11.3 the siblings are

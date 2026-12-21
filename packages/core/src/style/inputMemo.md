@@ -1,0 +1,85 @@
+# inputMemo.ts
+
+## What it does
+
+`createInputMemo(options)` makes the memo of one styled component: a small list of calls, each with what
+the call read (the props, by key and value), the theme it was made for, and what it gave. A binding asks
+`recall(props, theme)` first; on a miss it runs the style functions through `record(props, theme, compute)`,
+where `compute` receives `watch`, a wrapper that it puts around the argument of the functions. There is no
+global memo: each component makes its own, and the engine's styler (`../engine/engineStyler.ts`, the web)
+and React Native's `styled` (`packages/react-native/src/styled/styleMemo.ts`) are the two callers. It is
+off unless the engine option `hasInputMemo` or the component's `inputMemo` turns it on (opt-in since 0.21.0: a function that reads all its props caches nothing, and the tracking then costs a little, #254). Its result type is
+the caller's: on the web the class names of the render, on React Native what the functions returned.
+
+## Why it exists
+
+A style function is called on every render, and what it returns is merged, compiled and hashed to a class
+name before the cache finds the class it already has. Nothing in the engine was keyed by the input of the
+function. The content memo (`hasStyleMemo`, `../cache/contentMemo.ts`) is keyed by the output: it saves the
+compile and the name, but the function, the merge and the walk of the result still run. This one is keyed by
+what the function read, so for an input it has seen nothing runs at all. It is right only for a function of its props and the theme, which is why the development check below exists, and
+why `inputMemo: false` is the way out for a function that is not (GitHub #254).
+
+## The logic
+
+```mermaid
+flowchart TD
+  start["recall(props, theme)"] --> dev{"onStale given? (development)"}
+  dev -->|"yes"| miss["undefined: the caller runs record"]
+  dev -->|"no"| find["the newest entry with the same theme and the same value for every key it read (Object.is)"]
+  find -->|"none"| miss
+  find -->|"found"| valid{"isValid(result)?"}
+  valid -->|"no"| drop["the entry leaves; undefined"]
+  valid -->|"yes"| hit["the entry becomes the newest; its result"]
+  miss --> record["record(props, theme, compute)"]
+  record --> run["compute(watch): the functions read the watched argument"]
+  run --> reads{"what did they read?"}
+  reads -->|"has, ownKeys or a descriptor: the props as a whole"| skip["the result is returned, nothing is kept"]
+  reads -->|"a prop that is an object or a function"| skip
+  reads -->|"props that are primitives, and the theme"| keep["an entry: keys, values, theme, result; the oldest leaves past the limit"]
+  record --> verify{"onStale given and an entry matched?"}
+  verify -->|"the result is not the same as the kept one"| stale["onStale() - the function read something besides its props and the theme"]
+  verify -->|"same"| keep
+```
+
+## The data
+
+- An entry is `{ keys, values, theme, result }`: the keys read, the values they had (primitives only), the
+  theme as the caller gave it (compared by identity, so a theme view is part of the input), and the result.
+- `watch(argument)` is a `Proxy` over the argument of the functions. Its `get` notes each key once, with the
+  value it returned; the key `theme` is not noted, because the theme is compared as given. Its `has`,
+  `ownKeys` and `getOwnPropertyDescriptor` make the call unmemoisable: a spread, `Object.keys` and `in` read
+  what they did not name, so there is no set of keys to compare.
+- The list holds `limit` entries (default 8, the variants of a component: `tone` 0 to 4, a size, a state), the one
+  used least recently first. A hit moves its entry to the end.
+
+## What it guarantees
+
+- A result is returned from the memo only when every prop its functions read has the same value (`Object.is`)
+  and the theme is the same object; a prop they did not read does not count. The values are primitives, so
+  nothing that is changed inside an object can hide behind an equal identity.
+- A call that reads the props as a whole, or an object or function prop, is run every time, and stores nothing.
+- A call that throws stores nothing and the error is the caller's.
+- `isValid` is asked at each hit: on the web a class that the cache no longer has (a held class that was released)
+  is not answered, the entry leaves and the class is made again.
+- It never calls a style function itself, and knows nothing of classes, themes or frameworks: what is given
+  to it is the props and an opaque theme.
+
+## What it does not guarantee
+
+A function that reads something besides its props and the theme (a module variable, a clock, a store) is
+not seen: its changes do not change the input. In development (`onStale`) the memo never answers; it
+runs `compute` again for an input it kept and calls `onStale` when `isSame` (default `Object.is`) says the
+result differs, which finds such a function once the same input has come twice. Production does not check.
+
+## Decisions
+
+- One memo for each component, not one for the engine: the key is small (the props that component's
+  functions read), the limit is per component, and a component that is never rendered again costs nothing.
+- The memo is in the core and the callers are thin, so that the web and React Native share the key and the
+  proxy; the result and the validity are the caller's.
+- The wrapper is made only on a miss, and a hit calls no function and builds no argument.
+- Rejected: a hook in each binding (a ref of the last props), which costs a hook on every render, holds one
+  entry for each instance, and has to be written again for each framework.
+- Rejected: comparing in development by running the function and trusting the memo's answer: the answer
+  would hide the very mistake the check is for, so development runs the function and only compares.
