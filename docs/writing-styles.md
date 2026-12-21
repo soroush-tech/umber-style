@@ -69,15 +69,15 @@ The provider is the outermost one: it renders no element, and its theme is decla
 
 `styled(tag, options)` takes these options. `shouldForwardProp`, `mapProps` and `inputMemo` are the only ones the React Native binding uses; it ignores `name`, `slot` and `label`, and `target` is web only.
 
-| Option              | Type                        | Default                             | Effect                                                                                                                            |
-| ------------------- | --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `name`              | `string`                    | none                                | The component's name. With it, the class is labelled `<name>-<slot>`                                                              |
-| `slot`              | `string`                    | `root`                              | The part of the component this style is for. Used in the label                                                                    |
-| `label`             | `string`                    | none                                | The label of the class as it is written; it wins over `name`/`slot`                                                               |
-| `shouldForwardProp` | `(prop: string) => boolean` | see below                           | Decides which props reach the element or component that is rendered                                                               |
-| `target`            | `string`                    | none                                | A class of your own that the element always has: see below                                                                        |
-| `mapProps`          | `(props) => props`          | none                                | What the component does to its props before it uses them: see [`mapProps`](#mapprops)                                             |
-| `inputMemo`         | `boolean`                   | the style's `hasInputMemo` (`true`) | Whether the component does not call its style functions again for the same props and theme: see [The input memo](#the-input-memo) |
+| Option              | Type                        | Default                              | Effect                                                                                                                            |
+| ------------------- | --------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `name`              | `string`                    | none                                 | The component's name. With it, the class is labelled `<name>-<slot>`                                                              |
+| `slot`              | `string`                    | `root`                               | The part of the component this style is for. Used in the label                                                                    |
+| `label`             | `string`                    | none                                 | The label of the class as it is written; it wins over `name`/`slot`                                                               |
+| `shouldForwardProp` | `(prop: string) => boolean` | see below                            | Decides which props reach the element or component that is rendered                                                               |
+| `target`            | `string`                    | none                                 | A class of your own that the element always has: see below                                                                        |
+| `mapProps`          | `(props) => props`          | none                                 | What the component does to its props before it uses them: see [`mapProps`](#mapprops)                                             |
+| `inputMemo`         | `boolean`                   | the style's `hasInputMemo` (`false`) | Whether the component does not call its style functions again for the same props and theme: see [The input memo](#the-input-memo) |
 
 ## Tag shorthands
 
@@ -197,10 +197,16 @@ Give a function the type of your props with the type argument, as `Badge` does: 
 
 A style function runs on every render of its component, with a new argument, and what it returns is merged,
 compiled and named again, however little changed (the cost is in [Benchmarks](benchmarks.md)). The input
-memo skips all of it for an input it has seen: it is on by default, `hasInputMemo: false` in `createStyle` or
-`configure` turns it off for every component of the style, and `inputMemo: true` or `inputMemo: false` in
+memo skips all of it for an input it has seen. It is an option you turn on: `hasInputMemo: true` in `createStyle` or
+`configure` turns it on for every component of the style, and `inputMemo: true` or `inputMemo: false` in
 `styled(tag, options)` decides for one component whatever the style says (a component that wraps another has
 its own option; it does not take the wrapped one's). See [Options reference](options.md#hasinputmemo).
+
+It pays only for a style function that reads named props (`({ tone, size }) => ...`). For a function that reads
+all its props, by a rest spread, `Object.keys` or `for...in`, it caches nothing, because there is no set of
+props to key on, and the tracking then costs a little (in one design system, whose functions all spread the
+props, 1 input in 1,140 was kept and the allocation was about 14% higher). So turn it on for components whose
+functions read named props, and leave it off for the rest.
 
 What it does, for a component with a function style:
 
@@ -212,13 +218,13 @@ What it does, for a component with a function style:
   the functions are not called again.
 - It does not keep a call that reads the props as a whole (a spread, `Object.keys`, `in`), or reads a prop
   that is an object or a function (it cannot tell whether it changed inside): those calls run every render,
-  as without the memo. A function that is not pure, and cannot be made so, takes `inputMemo: false`.
+  as without the memo. A function that is not pure, and cannot be made so, leaves the memo off for its component.
 - A class that the cache has dropped is made again, and the output is the same with the memo and without it.
 
 The memo is right only when a style function is a function of its props and the theme: a value it reads
 from anywhere else (a variable of your module, `Date.now()`, a store, a prop that is mutated in place) is not
 part of the input, so a change of it is not seen and the old class stays. Write such a function with the value
-as a prop, or turn the memo off for that component.
+as a prop, or leave the memo off for that component.
 
 In development (the development checks on) the memo never answers: the functions run every render, as always,
 and each time it has an input it kept it compares what they gave with what it kept. If they differ, it warns
@@ -227,7 +233,9 @@ runs its tests with the checks on finds an impure function there before producti
 
 ```tsx
 const { styled } = createStyle(theme)
-const Bar = styled('div')<{ tone: number }>(({ tone }) => ({ opacity: tone / 4 }))
+const Bar = styled('div', { inputMemo: true })<{ tone: number }>(({ tone }) => ({
+  opacity: tone / 4,
+}))
 // <Bar tone={2} /> again: the function is not called and the class is the same.
 ```
 
@@ -704,10 +712,10 @@ Use a plain object in `style` for a value that changes now and then (a size from
 - On the web `focused` is keyboard focus (`:focus-visible`) and on React Native any focus: one name, two meanings. `hovered` does nothing on a phone build of React Native, which reports no hover.
 - The default filter knows the attributes of HTML and SVG under their React names. A lowercase or hyphenated spelling (`tabindex`, `stroke-width`) and an attribute that is not in the specifications (a vendor attribute, a new one) do not reach the element unless `shouldForwardProp` lets them, and a prop of your own that has the name of an attribute (`color`, `size`, `label`, `width`) does reach it.
 - The shorthands are typed for the tags of React's JSX types (React) and Vue's (Vue). At run time any name that starts with a lowercase letter is made into a tag, except `then`.
-- A function style that reads props runs on every render of its component, unless the component has the input memo on (see [The input memo](#the-input-memo)). Keep it cheap. One that reads only `theme` runs once for each theme object.
+- A function style that reads props runs on every render of its component, unless the component has turned the input memo on (see [The input memo](#the-input-memo)). Keep it cheap. One that reads only `theme` runs once for each theme object.
 - The argument of a style function is frozen in development only. In production a function that changes it is not stopped, and the functions after it on the same element see the change. A frozen object throws on a write in strict mode code (every module) only: a function in sloppy mode code changes nothing and gets no error. The render that first works out the base of a component for a theme gives the functions of the base one argument and those of the props part another.
 - Style functions must be pure: the base keeps the first result of a function that read no prop, for a theme. A function that reads a prop only inside something it returns (a callback) is not seen reading it.
-- With the input memo on, a function that reads something besides its props and the theme (a module variable, a clock, a store, a prop that is changed in place) keeps its old class in production, where nothing checks it; only the development checks (which also stop the memo from answering) warn about it. It keeps 8 inputs for each component, and holds the primitive values of the props it read; an input of more variants than that is called again. On React Native it keeps what the functions returned, and the conversion to native styles runs on each render as before.
+- The input memo caches nothing for a function that reads all its props (a rest spread, `Object.keys`, `for...in`), and its tracking then costs a little: it is off by default. With it on, a function that reads something besides its props and the theme (a module variable, a clock, a store, a prop that is changed in place) keeps its old class in production, where nothing checks it; only the development checks (which also stop the memo from answering) warn about it. It keeps 8 inputs for each component, and holds the primitive values of the props it read; an input of more variants than that is called again. On React Native it keeps what the functions returned, and the conversion to native styles runs on each render as before.
 - A `label` is not checked: a space or a character that a class name cannot hold is written into the class name as it is.
 - Only the tags of React's JSX types are own members of `styled` (in Vue too, which shares the list). `Object.assign` does not copy another name that a shorthand would make on access, such as a custom element: write `styled('my-element')` for it.
 - A value that a function style returns that is not a style is checked in development only, where `process.env.NODE_ENV` is `development`. A key whose value is `undefined`, `null` or `false` cannot be used to remove an earlier declaration: give the property another value, such as `initial` or `auto`.

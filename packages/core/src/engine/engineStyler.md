@@ -43,7 +43,7 @@ Without them a function is called with the argument as it is, which is all the w
 
 ## The input memo
 
-With the engine option `hasInputMemo` or the component's `inputMemo` (the component's wins) and a function in the
+With the engine option `hasInputMemo: true` or the component's `inputMemo` (the component's wins) and a function in the
 list, the props part of `getOwn` goes through a memo of the core (`../style/inputMemo.ts`, one for each
 styler). The input is the props the functions read, by value, and the theme view, by identity; the kept result
 is `{ className, second }`, the classes of the render and the props class among them. A hit returns `className`
@@ -53,7 +53,7 @@ recording `watch` around the argument and `cache.cssWith` as before, and keeps t
 is the props part only: the base is the plan's, and what comes in from outside (`extra`) is made after, as before.
 With the development checks (`isChecked`) the memo never answers: `getOwn` runs every time and the memo warns once
 for the component, through the engine's warner, when what the functions gave differs from what it kept for the
-same input. With the memo off (`hasInputMemo: false`, or `inputMemo: false`), `getOwn` is the code it was, with no memo made and nothing allocated for it. It is on by default: the engine's `hasInputMemo` is true unless given.
+same input. With the memo off (the default: the engine's `hasInputMemo` is false unless given, and `inputMemo: false` turns it off for one component), `getOwn` is the code it was, with no memo made and nothing allocated for it, and the purity check does not run (it belongs to the memo). It is opt-in because a function that reads all its props (a spread, `Object.keys`, `for...in`) is never kept, and the tracking then costs a little (#254).
 
 `getHeldClass` is `getClassName` for an element that can count the classes it uses: when what comes in has a
 plain style object (`isPlainStyle`), the override class (without layers, the one merged class) is made with

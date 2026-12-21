@@ -33,7 +33,7 @@ An engine makes its own cache from the options that are shared with the cache. I
 | `hasValueRepair`    | `boolean`                                  | `false`                                                                                           | Whether the string forms of token maths that are not valid CSS (`var(--x)1F`, `-var(--x)`, `var(--x)ms`) are rewritten in each value. See [Tokens](tokens.md#string-forms-of-token-maths)                                                                                                                                                                                                                                                                                            |
 | `hasScope`          | `boolean`                                  | `true`                                                                                            | Whether `when()` and `whenScheme()` use `@scope`. Without it the rule is a plain descendant selector, which is wrong for nested themes. See [Theme conditions](theme-conditions.md)                                                                                                                                                                                                                                                                                                  |
 | `hasStyleMemo`      | `boolean`                                  | `false`                                                                                           | Whether the cache remembers the class of a style by its contents, so that the same contents in a new object are not compiled again. The classes and rules are the same with it or without. See [`hasStyleMemo`](#hasstylememo)                                                                                                                                                                                                                                                       |
-| `hasInputMemo`      | `boolean`                                  | `true`                                                                                            | Whether a styled component remembers what its style functions gave for the props they read and the theme, and does not call them again for the same input. The functions must then depend on their props and the theme alone. `styled(tag, { inputMemo })` decides for one component. See [`hasInputMemo`](#hasinputmemo)                                                                                                                                                            |
+| `hasInputMemo`      | `boolean`                                  | `false`                                                                                           | Whether a styled component remembers what its style functions gave for the props they read and the theme, and does not call them again for the same input. It is off by default. The functions must then depend on their props and the theme alone. `styled(tag, { inputMemo })` decides for one component. See [`hasInputMemo`](#hasinputmemo)                                                                                                                                      |
 | `hasPruning`        | `boolean`                                  | `true`                                                                                            | Whether a theme class declares only the variables that rules use. See [Tokens](tokens.md)                                                                                                                                                                                                                                                                                                                                                                                            |
 | `alwaysDeclare`     | `readonly string[]`                        | `[]`                                                                                              | Theme paths (a top-level key or a dotted path) whose variables are always declared                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `cache`             | `Cache`                                    | one is made                                                                                       | The cache to use. Its `prefix` is the prefix of the engine too: variables and classes use the same one                                                                                                                                                                                                                                                                                                                                                                               |
@@ -110,19 +110,21 @@ by identity. The same input again gives the same class without calling the funct
 rules and their order are the same with the memo and without it; only the time and the memory differ.
 On React Native the memo keeps what the functions returned, so they are not called again for the same input.
 
-It is on by default, so a style function must depend on its props and the theme alone: a function that reads
-anything else (a variable of your module, a clock, a store) needs `hasInputMemo: false` on the style or
-`inputMemo: false` on its component. In development the memo warns once for a component whose function
-reads something else. What it asks of you, and what it does not cover, is in
+It is off by default: turn it on with `hasInputMemo: true` on the style, or `inputMemo: true` on one component.
+It caches nothing for a style function that reads all its props (a rest spread, `Object.keys`, `for...in`),
+and the tracking then costs a little, so turn it on for components whose functions read named props. With it
+on, a style function must depend on its props and the theme alone: a function that reads anything else (a
+variable of your module, a clock, a store) keeps its old class. In development the memo warns once for a
+component whose function reads something else. What it asks of you, and what it does not cover, is in
 [Writing styles](writing-styles.md#the-input-memo).
 
 ```tsx
 const { styled } = createStyle(theme)
-const Bar = styled('div')<{ tone: number }>(({ tone }) => ({ opacity: tone / 4 }))
-// <Bar tone={2} /> again, in any render: the function is not called, the class is the same.
-const Plain = styled('div', { inputMemo: false })<{ tone: number }>(({ tone }) => ({
+const Plain = styled('div')<{ tone: number }>(({ tone }) => ({ opacity: tone / 4 }))
+const Bar = styled('div', { inputMemo: true })<{ tone: number }>(({ tone }) => ({
   opacity: tone / 4,
 }))
+// <Bar tone={2} /> again, in any render: the function is not called, the class is the same.
 ```
 
 (`packages/react/src/style/inputMemo.test.tsx`; the option of one component, `inputMemo`, is there too.)
@@ -238,7 +240,7 @@ On the web the outermost provider (none above it) renders no element and declare
 
 ## Limits
 
-- `hasInputMemo` and `inputMemo` are measured in jsdom with React (`docs/benchmarks.md`); the cost of the memo in a browser's memory, and over a long session, is not measured. A component keeps at most 8 inputs.
+- The input memo caches nothing for a style function that reads all its props, and its tracking then costs a little (about 14% more allocation in one design system). `hasInputMemo` and `inputMemo` are measured in jsdom with React (`docs/benchmarks.md`); the cost of the memo in a browser's memory, and over a long session, is not measured. A component keeps at most 8 inputs.
 - `hasStyleMemo` is measured on the server and in Node (`docs/benchmarks.md`); its cost in a browser's
   memory, and over a long session, is not measured.
 - A nested style that is a `Proxy` whose traps answer differently from one read to the next is read

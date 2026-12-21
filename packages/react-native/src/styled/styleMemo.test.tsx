@@ -36,11 +36,11 @@ afterEach(() => {
 })
 
 describe('the input memo of a styled component', () => {
-  it('is on by default', () => {
+  it('is off by default: the function runs on every render', () => {
     const { Box, style } = setup()
     const { rerender } = render(<Box tone="warm" />)
     rerender(<Box tone="warm" />)
-    expect(style).toHaveBeenCalledTimes(1)
+    expect(style).toHaveBeenCalledTimes(2)
   })
 
   it('is off with hasInputMemo: false: the function runs on every render', () => {

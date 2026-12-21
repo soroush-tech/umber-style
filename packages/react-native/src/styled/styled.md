@@ -32,7 +32,7 @@ With `mapProps` (the option), the component this file chooses is wrapped in one 
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
 component does reads what `mapProps` returned. Without it the component is returned as it is.
 
-With the input memo (`hasInputMemo`, or the component's `inputMemo`, which wins; on by default), a component with function styles
+With the input memo (`hasInputMemo`, or the component's `inputMemo`, which wins; off by default), a component with function styles
 asks `memo.recall(props, theme)` before it builds the argument: the props the functions read, by value, and the theme
 object (`useTheme()`), keep what `runFunctionStyles` gave (`{ results, found, isMoving }`, `styleMemo.md`), and a hit
 returns it without making the argument or calling a function. What the memo keeps is the functions' results, not the

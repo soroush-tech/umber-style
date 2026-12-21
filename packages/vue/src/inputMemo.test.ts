@@ -20,12 +20,12 @@ function setup(options: { hasInputMemo?: boolean; inputMemo?: boolean } = {}) {
 }
 
 describe('the input memo of a styled component in Vue', () => {
-  it('is on by default', async () => {
+  it('is off by default: the function runs on every render', async () => {
     const { style, label } = setup()
     const calls = style.mock.calls.length
     label.value = 'b'
     await nextTick()
-    expect(style).toHaveBeenCalledTimes(calls)
+    expect(style).toHaveBeenCalledTimes(calls + 1)
   })
 
   it('is off with hasInputMemo: false: the function runs on every render', async () => {

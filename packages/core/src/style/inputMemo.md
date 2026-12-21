@@ -8,7 +8,7 @@ the call read (the props, by key and value), the theme it was made for, and what
 where `compute` receives `watch`, a wrapper that it puts around the argument of the functions. There is no
 global memo: each component makes its own, and the engine's styler (`../engine/engineStyler.ts`, the web)
 and React Native's `styled` (`packages/react-native/src/styled/styleMemo.ts`) are the two callers. It is
-on unless the engine option `hasInputMemo` or the component's `inputMemo` turns it off (the default is on, since 0.21.0). Its result type is
+off unless the engine option `hasInputMemo` or the component's `inputMemo` turns it on (opt-in since 0.21.0: a function that reads all its props caches nothing, and the tracking then costs a little, #254). Its result type is
 the caller's: on the web the class names of the render, on React Native what the functions returned.
 
 ## Why it exists

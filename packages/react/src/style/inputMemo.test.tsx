@@ -29,12 +29,12 @@ function setup(options: { hasInputMemo?: boolean; inputMemo?: boolean } = {}) {
 }
 
 describe('the input memo, in a document', () => {
-  it('is on by default', () => {
+  it('is off by default: the function runs on every render', () => {
     const { Box, style } = setup()
     const { rerender } = render(<Box tone={1} />)
     const calls = style.mock.calls.length
     rerender(<Box tone={1} />)
-    expect(style).toHaveBeenCalledTimes(calls)
+    expect(style).toHaveBeenCalledTimes(calls + 1)
   })
 
   it('is off with hasInputMemo: false: the function runs on every render', () => {

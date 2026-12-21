@@ -161,7 +161,7 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
 - Engine options that only a cache holds (`CACHE_OPTIONS`: `suffix`, `hasLabels`, `hasLayers`, `hasPruning`,
   `hasScope`, `hasStyleMemo`, `speedy`, `nonce`) are ignored, with a warning, when a cache is given: the cache decides.
   `nonce` is passed to the cache the engine makes, for its style element and the tags made from it.
-- `hasInputMemo` is not one of them: it is read by the stylers of the engine (`createStylerFactory`, `engineStyler.md`) and is the
+- `hasInputMemo` (default false, opt-in) is not one of them: it is read by the stylers of the engine (`createStylerFactory`, `engineStyler.md`) and is the
   engine's whatever cache it has; `withCache` passes it on to the engine of another cache.
 - An options object that still has `hasRuleText` (renamed to `speedy` in 0.3.0, with the opposite meaning)
   is warned about once in development by `warnRenamedOption`, before the cache is chosen, with a cache or

@@ -177,7 +177,7 @@ function createFamilyEngine<T extends object>(
   family: EngineFamily<T>
 ): Engine<T> {
   const { cache: given, hasColorFallbacks, hasBaseClass, hasDevChecks, hasValueRepair } = options
-  const { hasVendorPrefixes, hasInputMemo = true, alwaysDeclare = [], modes, registered } = options
+  const { hasVendorPrefixes, hasInputMemo = false, alwaysDeclare = [], modes, registered } = options
   const { lengthKeys, timeKeys } = readUnitKeys(options)
   const asIsKeys = readAsIsKeys(options)
   if (given && options.prefix !== undefined && options.prefix !== given.prefix) {

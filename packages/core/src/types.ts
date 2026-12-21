@@ -30,8 +30,8 @@ export interface EngineOptions extends TokenOptions {
   /**
    * Whether a styled component remembers what its style functions gave for the props they read and the
    * theme, and does not call them again for the same input (`StylerOptions.inputMemo` decides for one
-   * component). The functions must then depend on their props and the theme alone. Default true; read
-   * by the styler of the engine, with a cache given too. A function that reads anything besides its props and the theme needs `false`, or `inputMemo: false` on its component.
+   * component). The functions must then depend on their props and the theme alone. Default false (opt-in); read
+   * by the styler of the engine, with a cache given too. A function that reads anything besides its props and the theme needs it off, which is the default.
    */
   hasInputMemo?: boolean
   /**
@@ -91,7 +91,7 @@ export interface StylerOptions {
   /**
    * Whether this component remembers what its style functions gave for the props they read and the
    * theme, and does not call them again for the same input. It wins over `EngineOptions.hasInputMemo`:
-   * true turns the memo on for this component, false off; without it, `hasInputMemo` of the engine decides (default true). The functions must then depend on their props
+   * true turns the memo on for this component, false off; without it, `hasInputMemo` of the engine decides (default false). The functions must then depend on their props
    * and the theme alone (`docs/writing-styles.md`).
    */
   inputMemo?: boolean

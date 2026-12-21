@@ -6,7 +6,7 @@
 //   fixed                  50 styled `div`s with object styles
 //   function of a prop     the style is a function of a prop (a new object each render, one of a few contents)
 //   function of a prop, memo   the same over a cache with `hasStyleMemo`
-//   function of a prop, input memo   the same with the input memo (on by default); the cases above it set `inputMemo: false`
+//   function of a prop, input memo   the same with the input memo turned on (`inputMemo: true`); the cases above it leave it off, its default
 //   function of the theme  the style reads the theme alone
 // The gap between `fixed` and `function of a prop` is the cost an unchanged input pays today (#254).
 import type { ElementType } from 'react'
@@ -37,11 +37,11 @@ function components(options: Parameters<typeof createSetup>[0] = {}) {
   const filter = { shouldForwardProp: (prop: string) => prop !== 'tone' }
   return {
     fixed: style.styled('div', { name: 'Fixed' })({ position: 'relative', width: 100, height: 8 }),
-    byProp: style.styled('div', { name: 'ByProp', inputMemo: false, ...filter })<{ tone: number }>(
+    byProp: style.styled('div', { name: 'ByProp', ...filter })<{ tone: number }>(
       { position: 'relative' },
       ({ tone }) => ({ opacity: tone / 4, width: 100, ':hover': { opacity: 1 } })
     ),
-    byPropInput: style.styled('div', { name: 'ByPropInput', ...filter })<{
+    byPropInput: style.styled('div', { name: 'ByPropInput', inputMemo: true, ...filter })<{
       tone: number
     }>({ position: 'relative' }, ({ tone }) => ({
       opacity: tone / 4,
@@ -63,9 +63,9 @@ export default {
   cases: {
     'plain elements': prepare('div', { className: 'bar' }),
     'styled, fixed styles': prepare(plain.fixed),
-    'styled, function of a prop, inputMemo: false': prepare(plain.byProp, { tone: 2 }),
-    'styled, function of a prop, inputMemo: false, hasStyleMemo': prepare(memo.byProp, { tone: 2 }),
-    'styled, function of a prop, input memo (default)': prepare(plain.byPropInput, { tone: 2 }),
+    'styled, function of a prop (memo off, default)': prepare(plain.byProp, { tone: 2 }),
+    'styled, function of a prop (memo off), hasStyleMemo': prepare(memo.byProp, { tone: 2 }),
+    'styled, function of a prop, inputMemo: true': prepare(plain.byPropInput, { tone: 2 }),
     'styled, function of the theme': prepare(plain.byTheme),
   },
 } satisfies BenchConfig

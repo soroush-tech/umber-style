@@ -44,9 +44,9 @@ function callsFor({ engine }: { engine: ReturnType<typeof setup>['engine'] }) {
 }
 
 describe('the input memo of a styler', () => {
-  it('is on by default, and off with hasInputMemo: false: the function then runs on every render', () => {
-    expect(callsFor(setup())).toBe(1)
-    expect(callsFor(setup({ hasInputMemo: false }))).toBe(2)
+  it('is off by default, and on with hasInputMemo: true: the function then is not called again', () => {
+    expect(callsFor(setup())).toBe(2)
+    expect(callsFor(setup({ hasInputMemo: true }))).toBe(1)
   })
 
   it('runs the function on every render, with hasInputMemo off', () => {

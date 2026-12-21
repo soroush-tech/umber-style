@@ -114,7 +114,7 @@ export function createStyled<T>(
   remBase: number,
   motion?: Motion,
   plugins: readonly NativePlugin[] = [],
-  hasInputMemo = true
+  hasInputMemo = false
 ): Styled<T> {
   // What a component given a handle of a sheet in `style` renders through.
   const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
