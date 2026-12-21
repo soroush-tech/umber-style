@@ -74,8 +74,10 @@ describe('the memo of contents, turned on', () => {
   })
 
   it('by createStyle: a style found by its contents is not compiled again', () => {
-    const off = renderTitles(createStyle(theme, { prefix: 'off' }))
-    const on = renderTitles(createStyle(theme, { prefix: 'on', hasStyleMemo: true }))
+    const off = renderTitles(createStyle(theme, { prefix: 'off', hasInputMemo: false }))
+    const on = renderTitles(
+      createStyle(theme, { prefix: 'on', hasStyleMemo: true, hasInputMemo: false })
+    )
     expect(on.classes.map((name) => name.replace('on-', ''))).toEqual(
       off.classes.map((name) => name.replace('off-', ''))
     )
@@ -84,18 +86,18 @@ describe('the memo of contents, turned on', () => {
 
   it('by configure, on the default style', () => {
     const plain = createDefaultStyle()
-    plain.configure({ prefix: 'off' })
+    plain.configure({ prefix: 'off', hasInputMemo: false })
     const off = renderTitles(plain as unknown as WebStyle<typeof theme>)
     resetForTests()
     const { configure, styled } = createDefaultStyle()
-    configure({ prefix: 'on', hasStyleMemo: true })
+    configure({ prefix: 'on', hasStyleMemo: true, hasInputMemo: false })
     const on = renderTitles({ styled } as unknown as WebStyle<typeof theme>)
     expect(on.reads).toBeLessThan(off.reads)
   })
 
   it('by the cache of a CacheProvider, which decides for its subtree', () => {
     const style = createDefaultStyle()
-    style.configure({ prefix: 'app' })
+    style.configure({ prefix: 'app', hasInputMemo: false })
     const typed = style as unknown as WebStyle<typeof theme>
     const off = renderTitles(typed)
     const cache = createCache({ prefix: 'page', hasStyleMemo: true })
@@ -104,7 +106,9 @@ describe('the memo of contents, turned on', () => {
     expect(on.classes[0]).toMatch(/^page-/)
     expect(on.reads).toBeLessThan(off.reads)
     const without = createCache({ prefix: 'other' })
-    const under = renderTitles(createStyle(theme, { cache: without, hasStyleMemo: true }))
+    const under = renderTitles(
+      createStyle(theme, { cache: without, hasStyleMemo: true, hasInputMemo: false })
+    )
     expect(under.reads).toBe(off.reads)
   })
 })

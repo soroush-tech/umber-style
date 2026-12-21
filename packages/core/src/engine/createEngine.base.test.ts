@@ -401,7 +401,7 @@ describe('a base that uses the theme', () => {
       seen.push(props)
       return { color: props.tone }
     }
-    const styler = engine.createStyler({}, asStyles(reader))
+    const styler = engine.createStyler({ inputMemo: false }, asStyles(reader))
     const view = engine.createThemeView({ ...theme })
     styler.getClassName({ tone: 'a' }, undefined, view)
     styler.getClassName({ tone: 'b' }, undefined, view)

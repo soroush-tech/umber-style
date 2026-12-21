@@ -44,7 +44,7 @@ import type {
 
 /**
  * The options of `createStyle`: the same as on the web, so one call runs on both, and `remBase`. Only
- * `remBase` and `lengthKeys` are used: a theme value under one of `lengthKeys` (default `space`,
+ * `remBase`, `lengthKeys` and `hasInputMemo` are used: a theme value under one of `lengthKeys` (default `space`,
  * `sizes`, `radii`, `fontSizes`, `borderWidths`) that is a length in `px`, `rem` or no unit is a number.
  */
 export interface StyleOptions<T = never> extends BindingOptions<T> {

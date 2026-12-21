@@ -33,6 +33,7 @@ An engine makes its own cache from the options that are shared with the cache. I
 | `hasValueRepair`    | `boolean`                                  | `false`                                                                                           | Whether the string forms of token maths that are not valid CSS (`var(--x)1F`, `-var(--x)`, `var(--x)ms`) are rewritten in each value. See [Tokens](tokens.md#string-forms-of-token-maths)                                                                                                                                                                                                                                                                                            |
 | `hasScope`          | `boolean`                                  | `true`                                                                                            | Whether `when()` and `whenScheme()` use `@scope`. Without it the rule is a plain descendant selector, which is wrong for nested themes. See [Theme conditions](theme-conditions.md)                                                                                                                                                                                                                                                                                                  |
 | `hasStyleMemo`      | `boolean`                                  | `false`                                                                                           | Whether the cache remembers the class of a style by its contents, so that the same contents in a new object are not compiled again. The classes and rules are the same with it or without. See [`hasStyleMemo`](#hasstylememo)                                                                                                                                                                                                                                                       |
+| `hasInputMemo`      | `boolean`                                  | `true`                                                                                            | Whether a styled component remembers what its style functions gave for the props they read and the theme, and does not call them again for the same input. The functions must then depend on their props and the theme alone. `styled(tag, { inputMemo })` decides for one component. See [`hasInputMemo`](#hasinputmemo)                                                                                                                                                            |
 | `hasPruning`        | `boolean`                                  | `true`                                                                                            | Whether a theme class declares only the variables that rules use. See [Tokens](tokens.md)                                                                                                                                                                                                                                                                                                                                                                                            |
 | `alwaysDeclare`     | `readonly string[]`                        | `[]`                                                                                              | Theme paths (a top-level key or a dotted path) whose variables are always declared                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `cache`             | `Cache`                                    | one is made                                                                                       | The cache to use. Its `prefix` is the prefix of the engine too: variables and classes use the same one                                                                                                                                                                                                                                                                                                                                                                               |
@@ -42,7 +43,7 @@ An engine makes its own cache from the options that are shared with the cache. I
 | `modes`             | `Record<string, TokenMode>`                | none                                                                                              | The mode of a token by dotted theme path, or by a pattern with `*` for any one key (`'typography.*.fontSize'`): `'variable'`, `'inline'`, `'reference'` or `'raw'`. The longest path wins, an exact path before a pattern, and an entry beats `rawKeys`. With the development checks a path that matches no key of the theme is warned about                                                                                                                                         |
 | `registered`        | `Record<string, RegisteredSyntax \| true>` | none                                                                                              | Tokens that are registered custom properties (an `@property` rule), by dotted path. `true` infers the syntax. See [Tokens](tokens.md)                                                                                                                                                                                                                                                                                                                                                |
 
-`hasLayers`, `hasScope`, `hasPruning`, `hasStyleMemo`, `speedy`, `nonce`, `suffix` and `hasLabels` are used when the engine makes its cache. `hasBaseClass`, `hasColorFallbacks`, `hasValueRepair` and `hasVendorPrefixes` are used when the engine makes its cache, and over a cache it was given too. `hasDevChecks` is used by the cache it makes and by the engine itself: with a `cache` given, the engine checks what its style functions return when this option says so, or, without it, when that cache has the checks on or the build is a development one. `rawKeys`, `lengthKeys`, `modes`, `registered` and `alwaysDeclare` are always the engine's. The `prefix` is the cache's: a given cache sets it, and an engine `prefix` that differs from it throws a `TypeError` that names both.
+`hasLayers`, `hasScope`, `hasPruning`, `hasStyleMemo`, `speedy`, `nonce`, `suffix` and `hasLabels` are used when the engine makes its cache. `hasInputMemo` is always the engine's: it is read by the styled components, and a `cache` given changes nothing about it. `hasBaseClass`, `hasColorFallbacks`, `hasValueRepair` and `hasVendorPrefixes` are used when the engine makes its cache, and over a cache it was given too. `hasDevChecks` is used by the cache it makes and by the engine itself: with a `cache` given, the engine checks what its style functions return when this option says so, or, without it, when that cache has the checks on or the build is a development one. `rawKeys`, `lengthKeys`, `modes`, `registered` and `alwaysDeclare` are always the engine's. The `prefix` is the cache's: a given cache sets it, and an engine `prefix` that differs from it throws a `TypeError` that names both.
 
 `TokenMode` is `'variable' | 'inline' | 'reference' | 'raw'`. `RegisteredSyntax` is `'<color>' | '<length>' | '<number>' | '<percentage>' | '<length-percentage>' | '<angle>' | '<time>' | '*'`.
 
@@ -99,6 +100,32 @@ When to set it by hand:
 - To read the CSS of a production build in the inspector: `speedy: false`.
 
 It is the one boolean option whose name does not start with `is` or `has`: it is the name that apps already pass, and it stays. `hasRuleText`, its name before 0.3.0 with the opposite meaning, is not an option any more: passing it is a type error, and in development an options object that still has it gets one warning that says what to write instead (`hasRuleText: false` is `speedy: true`, `hasRuleText: true` is `speedy: false`). Its value is not read: the default applies.
+
+### `hasInputMemo`
+
+A styled component whose style is a function of its props calls the function on every render, even when
+nothing it reads has changed, and then merges, compiles and names the result again. A styled
+component remembers the class it made for each input: the props its functions read, by value, and the theme,
+by identity. The same input again gives the same class without calling the functions. The classes, the
+rules and their order are the same with the memo and without it; only the time and the memory differ.
+On React Native the memo keeps what the functions returned, so they are not called again for the same input.
+
+It is on by default, so a style function must depend on its props and the theme alone: a function that reads
+anything else (a variable of your module, a clock, a store) needs `hasInputMemo: false` on the style or
+`inputMemo: false` on its component. In development the memo warns once for a component whose function
+reads something else. What it asks of you, and what it does not cover, is in
+[Writing styles](writing-styles.md#the-input-memo).
+
+```tsx
+const { styled } = createStyle(theme)
+const Bar = styled('div')<{ tone: number }>(({ tone }) => ({ opacity: tone / 4 }))
+// <Bar tone={2} /> again, in any render: the function is not called, the class is the same.
+const Plain = styled('div', { inputMemo: false })<{ tone: number }>(({ tone }) => ({
+  opacity: tone / 4,
+}))
+```
+
+(`packages/react/src/style/inputMemo.test.tsx`; the option of one component, `inputMemo`, is there too.)
 
 ### `hasStyleMemo`
 
@@ -211,6 +238,7 @@ On the web the outermost provider (none above it) renders no element and declare
 
 ## Limits
 
+- `hasInputMemo` and `inputMemo` are measured in jsdom with React (`docs/benchmarks.md`); the cost of the memo in a browser's memory, and over a long session, is not measured. A component keeps at most 8 inputs.
 - `hasStyleMemo` is measured on the server and in Node (`docs/benchmarks.md`); its cost in a browser's
   memory, and over a long session, is not measured.
 - A nested style that is a `Proxy` whose traps answer differently from one read to the next is read

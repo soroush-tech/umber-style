@@ -7,6 +7,8 @@ export {
   warnAboutLateMotion,
   warnAboutMarked,
   warnAboutMotion,
+  warnAboutRepeated,
+  warnAboutStaleMemo,
   warnAboutUnheldState,
   warnAboutValues,
 } from './warnStyle'

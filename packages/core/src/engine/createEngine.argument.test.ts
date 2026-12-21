@@ -73,7 +73,7 @@ describe('the argument of the style functions of one element', () => {
   it('in development, throws when a function assigns or deletes a key, naming the component', () => {
     const { engine } = setup(true, false)
     const writer = engine.createStyler(
-      { label: 'Box' },
+      { label: 'Box', inputMemo: false },
       asStyles((argument: Argument) => {
         argument.tone = 'red'
         return { color: 'red' }

@@ -212,8 +212,9 @@ function useThemeClass(): string | undefined {
 
 /**
  * Makes the React Native styling over a holder of the base theme; the theme context is made here unless
- * given. Of `options`, `remBase`, `lengthKeys` and `animated` are used: a theme is converted under
- * `lengthKeys`, and with `animated` the animation and transition keys run (see `Motion`). With `plugins`
+ * given. Of `options`, `remBase`, `lengthKeys`, `animated` and `hasInputMemo` are used: a theme is converted under
+ * `lengthKeys`, with `animated` the animation and transition keys run (see `Motion`), and with `hasInputMemo`
+ * a styled component does not call its function styles again for the same props and theme. With `plugins`
  * (only `configure` gives them), each styled component and `useStyle` runs them over the styles it resolves.
  */
 export function bindHolder<T extends object>(
@@ -223,6 +224,7 @@ export function bindHolder<T extends object>(
   plugins: readonly NativePlugin[] = []
 ): NativeStyle<T> {
   const { remBase = DEFAULT_REM_BASE, lengthKeys = DEFAULT_LENGTH_KEYS, animated } = options
+  const { hasInputMemo } = options
   // The plugins that work on native styles: the others are for the web.
   const natives = readNativePlugins(plugins)
   // With plugins that have `native`, `useStyle` reads the direction in every render; with none, only for entries that hold a value its handler resolves.
@@ -314,7 +316,7 @@ export function bindHolder<T extends object>(
   const { withTheme, withStyle } = createWrappers(useTheme, useStyle)
 
   return {
-    styled: createStyled(useTheme, useCondition, remBase, motion, natives),
+    styled: createStyled(useTheme, useCondition, remBase, motion, natives, hasInputMemo),
     StyleSheet: { ...platformStyleSheet, create },
     useStyle,
     useStyleValue: createUseStyleValue(motion),
@@ -342,7 +344,7 @@ export function bindHolder<T extends object>(
 /**
  * Makes the styling of one theme shape for React Native, apart from the default one. The options are
  * those of the web, so that one call runs on both platforms, with `remBase` and `animated` added; of them
- * only `remBase`, `lengthKeys` and `animated` are used.
+ * only `remBase`, `lengthKeys`, `animated` and `hasInputMemo` are used.
  */
 export function createStyle<T extends object>(
   theme: T,

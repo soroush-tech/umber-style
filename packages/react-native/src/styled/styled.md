@@ -2,7 +2,7 @@
 
 ## What it does
 
-`createStyled(useTheme, useCondition, remBase, motion?, plugins?)` returns `styled` for React Native. `styled(Component,
+`createStyled(useTheme, useCondition, remBase, motion?, plugins?, hasInputMemo?)` returns `styled` for React Native. `styled(Component,
 options)` takes a component (never a string tag) and the styles, and returns a function component that renders
 the component with a `style` array, or, for a `Pressable` whose styles name `pressed`, with a `style` function.
 With `motion` (the `animated` option, `../types.ts`), a component whose styles have an animation or transition key
@@ -31,6 +31,14 @@ their result gets the scope of the press they report. A component that is not a 
 With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
 component does reads what `mapProps` returned. Without it the component is returned as it is.
+
+With the input memo (`hasInputMemo`, or the component's `inputMemo`, which wins; on by default), a component with function styles
+asks `memo.recall(props, theme)` before it builds the argument: the props the functions read, by value, and the theme
+object (`useTheme()`), keep what `runFunctionStyles` gave (`{ results, found, isMoving }`, `styleMemo.md`), and a hit
+returns it without making the argument or calling a function. What the memo keeps is the functions' results, not the
+native style: `toNativeStyle` still runs on each render, because it depends on the condition, the window, the
+interaction and the direction, which are not in the key. With the development checks (`owner` is set) the memo never answers
+and warns once when a function gave something else for an input it had kept.
 
 ## Why it exists
 

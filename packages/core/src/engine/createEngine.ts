@@ -177,17 +177,15 @@ function createFamilyEngine<T extends object>(
   family: EngineFamily<T>
 ): Engine<T> {
   const { cache: given, hasColorFallbacks, hasBaseClass, hasDevChecks, hasValueRepair } = options
-  const { hasVendorPrefixes } = options
-  const { alwaysDeclare = [] } = options
-  const { modes, registered, prefix: optionPrefix } = options
+  const { hasVendorPrefixes, hasInputMemo = true, alwaysDeclare = [], modes, registered } = options
   const { lengthKeys, timeKeys } = readUnitKeys(options)
   const asIsKeys = readAsIsKeys(options)
-  if (given && optionPrefix !== undefined && optionPrefix !== given.prefix) {
+  if (given && options.prefix !== undefined && options.prefix !== given.prefix) {
     throw new TypeError(
-      `the engine options give the prefix "${optionPrefix}", which differs from the prefix "${given.prefix}" of the given cache; variables and classes would use two prefixes. Leave out \`prefix\`, or give the same one.`
+      `the engine options give the prefix "${options.prefix}", which differs from the prefix "${given.prefix}" of the given cache; variables and classes would use two prefixes. Leave out \`prefix\`, or give the same one.`
     )
   }
-  const prefix = given?.prefix ?? optionPrefix ?? 'css'
+  const prefix = given?.prefix ?? options.prefix ?? 'css'
   warnRenamedOption(prefix, options)
   const cache = selectCache(options, prefix, family.plugins)
   const { isChecked, warn, guardView, reportGlobal } = createEngineChecks(options, cache, () =>
@@ -404,7 +402,8 @@ function createFamilyEngine<T extends object>(
     return typeof styles === 'function' ? createThemedSheet(styles) : createEntries(styles)
   }
 
-  const createStyler = createStylerFactory({ cache, isChecked, isBaseSplit, guardView, readTokens })
+  const stylerContext = { cache, isChecked, isBaseSplit, hasInputMemo, guardView, readTokens, warn }
+  const createStyler = createStylerFactory(stylerContext)
 
   const resolveGlobal = (input: GlobalInput<T>, theme?: T): GlobalRules[] => {
     const readTheme = () => guardTheme(theme ?? readTokens().refs, GLOBAL_LABEL)
@@ -481,6 +480,7 @@ function createFamilyEngine<T extends object>(
           hasValueRepair,
           hasVendorPrefixes,
           hasBaseClass,
+          hasInputMemo,
           hasDevChecks,
           cache: other,
         },

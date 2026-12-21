@@ -28,6 +28,13 @@ export interface EngineOptions extends TokenOptions {
   /** Whether the cache remembers the class of a style by its contents (`CacheOptions.hasStyleMemo`). Default false; used when the engine makes its cache. */
   hasStyleMemo?: boolean
   /**
+   * Whether a styled component remembers what its style functions gave for the props they read and the
+   * theme, and does not call them again for the same input (`StylerOptions.inputMemo` decides for one
+   * component). The functions must then depend on their props and the theme alone. Default true; read
+   * by the styler of the engine, with a cache given too. A function that reads anything besides its props and the theme needs `false`, or `inputMemo: false` on its component.
+   */
+  hasInputMemo?: boolean
+  /**
    * Whether the development checks run, each problem warned about once: the cache checks the page in the
    * browser (`findMissingStyles`, and each inserted declaration that `CSS.supports` rejects) and each value
    * that no CSS property takes, and the engine checks what its style functions return. Default: on in
@@ -81,6 +88,13 @@ export interface StylerOptions {
    * class name only when the cache has `hasLabels` (the default).
    */
   label?: string
+  /**
+   * Whether this component remembers what its style functions gave for the props they read and the
+   * theme, and does not call them again for the same input. It wins over `EngineOptions.hasInputMemo`:
+   * true turns the memo on for this component, false off; without it, `hasInputMemo` of the engine decides (default true). The functions must then depend on their props
+   * and the theme alone (`docs/writing-styles.md`).
+   */
+  inputMemo?: boolean
 }
 
 /** The styles of a sheet, one style object for each name. */

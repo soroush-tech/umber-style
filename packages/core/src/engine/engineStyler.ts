@@ -10,7 +10,8 @@ import {
   rejectThemedEntries,
   splitLeading,
 } from '../sheet'
-import { joinLabels, type WebStyleObject } from '../style'
+import { createRepeatWatch } from '../dev'
+import { createInputMemo, joinLabels, type Watch, type WebStyleObject } from '../style'
 import type { StyleFunction, StyleInput, StylerOptions, StyleResult } from '../types'
 import { readAsAttached } from '../theme'
 import { checkStyleResult } from './engineChecks'
@@ -28,15 +29,21 @@ interface StylerContext {
   isChecked: boolean
   /** Whether a component's list is split into a base class and a props class: the engine's option, else the cache's. */
   isBaseSplit: boolean
+  /** Whether a component remembers what its style functions gave for the input they read, unless its own option says otherwise (`EngineOptions.hasInputMemo`). */
+  hasInputMemo: boolean
   /** What wraps the theme that a style function gets, under a label (`Engine.guardTheme`). */
   guardView: (view: object, label: string) => object
   /** The tokens of the base theme; throws while there is none. */
   readTokens: () => { refs: unknown }
+  /** Warns once for each key, in development. */
+  warn: (key: string, message: string) => void
 }
 
 /** The `createStyler` of an engine. */
 export function createStylerFactory(context: StylerContext) {
-  const { cache, isChecked, isBaseSplit, guardView, readTokens } = context
+  const { cache, isChecked, isBaseSplit, hasInputMemo, guardView, readTokens, warn } = context
+  // With the checks, a component made again and again (as inside a render) is warned about once (`../dev/repeatedStyled.md`).
+  const watchRepeats = isChecked ? createRepeatWatch(warn) : undefined
   return (
     stylerOptions: StylerOptions,
     styles: readonly StyleInput[],
@@ -45,6 +52,7 @@ export function createStylerFactory(context: StylerContext) {
     // A handle of a sheet made from a function of the theme has no theme among the styles of a component.
     rejectThemedEntries(styles, 'styled()')
     const label = createLabel(stylerOptions)
+    watchRepeats?.(label, styles)
     const list = createStyleList(stylerOptions, styles, inherited)
     // The label of the component: the class names of its styles carry that one alone, not the labels of the chain.
     const labels = list.filter((style) => labelStyles.has(style as object)) as { label: string }[]
@@ -78,16 +86,20 @@ export function createStylerFactory(context: StylerContext) {
     const resolveAll = (
       source: readonly StyleInput[],
       props: Record<string, unknown>,
-      theme: unknown
+      theme: unknown,
+      watch?: Watch
     ): StyleResult[] => {
       let argument: Record<string, unknown> | undefined
       return source.map((style) => {
         if (typeof style !== 'function') return style
-        argument ??= createStyleArgument(
-          props,
-          guardView((theme ?? readTokens().refs) as object, label),
-          isChecked
-        )
+        if (argument === undefined) {
+          const made = createStyleArgument(
+            props,
+            guardView((theme ?? readTokens().refs) as object, label),
+            isChecked
+          )
+          argument = watch ? watch(made) : made
+        }
         return resolveStyle(style as StyleFunction<unknown, Record<string, unknown>>, argument)
       })
     }
@@ -161,13 +173,42 @@ export function createStylerFactory(context: StylerContext) {
       return plan
     }
 
+    /** What the input memo keeps for one input: the classes of the render, and the props class among them. */
+    interface Own {
+      className: string
+      second: string
+    }
+    const staleMessage = `A style function${ownerName} read something besides its props and the theme: with the input memo on, it would keep an old style. Make it a function of its props and its theme alone, or turn the memo off for the component (inputMemo: false).`
+    const warnStale = () => warn(staleMessage, staleMessage)
+    // The memo of what the style functions gave for the props they read and the theme (`../style/inputMemo.md`):
+    // the component's own option, else the engine's. A class that the cache has forgotten (a held one that was
+    // released) is made again. With the checks it never answers: it runs the functions and says so, once, when
+    // what they gave is not what it kept.
+    const memo =
+      hasFunction && (stylerOptions.inputMemo ?? hasInputMemo)
+        ? createInputMemo<Own>({
+            isValid: ({ second }) => second === '' || cache.registered.has(second),
+            isSame: (first, second) => first.className === second.className,
+            onStale: isChecked ? warnStale : undefined,
+          })
+        : undefined
+
     /** The classes of the styles: the base, then the props class that is made after it. */
     const getOwn = (plan: Plan, props: Record<string, unknown>, theme: unknown) => {
       const { baseClass, leading, propsStyles } = plan
       if (propsStyles.length === 0) return leading
-      const resolved = resolveAll(propsStyles, props, theme)
-      const second = cache.cssWith({ after: baseClass }, ...resolved)
-      return [leading, second].filter(Boolean).join(' ')
+      if (memo === undefined) {
+        const second = cache.cssWith({ after: baseClass }, ...resolveAll(propsStyles, props, theme))
+        return [leading, second].filter(Boolean).join(' ')
+      }
+      const view = theme ?? readTokens().refs
+      const known = memo.recall(props, view)
+      if (known !== undefined) return known.className
+      return memo.record(props, view, (watch) => {
+        const resolved = resolveAll(propsStyles, props, theme, watch)
+        const second = cache.cssWith({ after: baseClass }, ...resolved)
+        return { className: [leading, second].filter(Boolean).join(' '), second }
+      }).className
     }
 
     /** Without layers there is no override class and no order between classes to rely on: what comes in is merged with all of the styles, into the one class. */
