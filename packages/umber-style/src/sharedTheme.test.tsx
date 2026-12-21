@@ -291,4 +291,27 @@ describe('keyframes, globalStyles and Global get the theme as a style function d
       ReturnType<ReturnType<typeof createStyle<DesignTheme, Keys>>['useTheme']>
     >().toEqualTypeOf<DesignTheme>()
   })
+
+  it('assigns a theme whose lengths under other keys are px() values with no K and no cast', () => {
+    const written = {
+      space: px(0, 4, 8),
+      letterSpacings: { tight: px(-0.5) },
+      icon: { sm: px(16) },
+      palette: { text: '#000' },
+    }
+    type WrittenTheme = typeof written
+    const style = createStyle(written)
+    const styledOfStyle: SharedStyled<WrittenTheme> = style.styled
+    const sheetOfStyle: SharedStyleSheet<WrittenTheme> = style.StyleSheet
+    const keyframesOfStyle: SharedStyleBase<WrittenTheme>['keyframes'] = style.keyframes
+    const globalOfStyle: SharedStyleBase<WrittenTheme>['Global'] = style.Global
+    style.keyframes((current) => {
+      expectTypeOf(current.letterSpacings.tight + current.icon.sm).toEqualTypeOf<number>()
+      return { to: { opacity: 1 } }
+    })
+    expectTypeOf(styledOfStyle).toBeFunction()
+    expectTypeOf(sheetOfStyle).not.toBeAny()
+    expectTypeOf(keyframesOfStyle).toBeFunction()
+    expectTypeOf(globalOfStyle).toBeFunction()
+  })
 })
