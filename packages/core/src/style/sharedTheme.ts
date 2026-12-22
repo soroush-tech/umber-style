@@ -1,4 +1,4 @@
-import type { SharedLengthNumber, SharedMs } from './sharedStyle'
+import type { SharedDeg, SharedLengthNumber, SharedMs, SharedS, SharedTurn } from './sharedStyle'
 
 /**
  * One step of a length scale as a shared style function reads it: a number, and a string that is a length
@@ -37,17 +37,19 @@ export type SharedLengthThemeKey = 'space' | 'sizes' | 'radii' | 'fontSizes' | '
  * too) is a `number`, in an array or an object at any depth; the rest is as it is. A function is left
  * alone.
  */
-export type SharedUnitValue<V> = V extends SharedMs
+export type SharedUnitValue<V> = V extends SharedMs | SharedS
   ? number
-  : V extends `${number}px` | `${number}rem`
-    ? SharedLengthNumber
-    : V extends readonly unknown[]
-      ? { [I in keyof V]: SharedUnitValue<V[I]> }
-      : V extends (...args: never[]) => unknown
-        ? V
-        : V extends object
-          ? { [P in keyof V]: SharedUnitValue<V[P]> }
-          : V
+  : V extends SharedTurn | SharedDeg
+    ? SharedDeg
+    : V extends `${number}px` | `${number}rem`
+      ? SharedLengthNumber
+      : V extends readonly unknown[]
+        ? { [I in keyof V]: SharedUnitValue<V[I]> }
+        : V extends (...args: never[]) => unknown
+          ? V
+          : V extends object
+            ? { [P in keyof V]: SharedUnitValue<V[P]> }
+            : V
 
 /**
  * The theme `T` as a shared style function gets it, and as React Native holds it. A value that `px()`,

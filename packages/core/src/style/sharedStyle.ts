@@ -95,6 +95,15 @@ export type SharedLengthNumber = number & { readonly [unitBrand]: 'length' }
 /** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
 export type SharedMs = `${number}ms` & { readonly [unitBrand]: 'ms' }
 
+/** A duration in seconds as `s()` writes it: `'0.2s'` on the web, the number 200 (milliseconds) on React Native. Marked like `SharedMs`. */
+export type SharedS = `${number}s` & { readonly [unitBrand]: 's' }
+
+/** An angle in degrees as `deg()` writes it: `'45deg'` on both platforms, which is what a rotation in a transform takes. Marked like `SharedPx`. */
+export type SharedDeg = `${number}deg` & { readonly [unitBrand]: 'deg' }
+
+/** An angle in turns as `turn()` writes it: `'0.25turn'` on the web, the angle in degrees (`'90deg'`) on React Native. Marked like `SharedPx`. */
+export type SharedTurn = `${number}turn` & { readonly [unitBrand]: 'turn' }
+
 /**
  * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
  * (`{ left }`), and `get()` to read what it holds outside a render, the number or the percentage as text

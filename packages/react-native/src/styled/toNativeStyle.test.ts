@@ -1,3 +1,4 @@
+import { deg, turn } from '../native'
 import { toNativeStyle } from './toNativeStyle'
 
 describe('toNativeStyle', () => {
@@ -188,5 +189,19 @@ describe('the warning about a dropped key', () => {
       process.env.NODE_ENV = environment
     }
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('a rotation written with deg() and turn()', () => {
+  it('stays the text that a transform list takes, in the style and in the native part', () => {
+    expect(
+      toNativeStyle({
+        transform: [{ rotate: deg(45) }, { translateX: 4 }],
+        native: { transform: [{ rotate: turn(0.25) }, { skewX: deg(10) }] },
+      })
+    ).toEqual({ transform: [{ rotate: '90deg' }, { skewX: '10deg' }] })
+    expect(toNativeStyle({ transform: [{ rotate: deg(45) }] })).toEqual({
+      transform: [{ rotate: '45deg' }],
+    })
   })
 })

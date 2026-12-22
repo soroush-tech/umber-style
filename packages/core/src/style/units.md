@@ -2,10 +2,10 @@
 
 ## What it does
 
-`px(...values)`, `rem(...values)` and `ms(...values)`: a number written with its unit as the web has it
-(`px(4)` is `'4px'`, `rem(1.5)` is `'1.5rem'`, `ms(200)` is `'200ms'`). One value gives one text; several
+`px(...values)`, `rem(...values)`, `ms(...values)`, `s(...values)`, `deg(...values)` and `turn(...values)`: a number written with its unit as the web has it
+(`px(4)` is `'4px'`, `rem(1.5)` is `'1.5rem'`, `ms(200)` is `'200ms'`, `s(0.2)` is `'0.2s'`, `deg(45)` is `'45deg'`, `turn(0.25)` is `'0.25turn'`). One value gives one text; several
 give an array in order (`px(0, 4)` is `['0px', '4px']`), for a scale of a theme or a responsive value. The
-types are `SharedPx`, `SharedRem` and `SharedMs`. These are the helpers of the web; the React Native
+types are `SharedPx`, `SharedRem`, `SharedMs`, `SharedS`, `SharedDeg` and `SharedTurn`. These are the helpers of the web; the React Native
 binding has its own with the same names, which give the numbers (and `rem` times the `remBase`).
 
 ## Why it exists
@@ -38,6 +38,7 @@ flowchart TD
 - No rounding: the text is the number as JavaScript writes it, so `px(0.1 * 3)` keeps its float noise.
 - The overloads: one value is typed as one text, two or more as a tuple of the same length, and a spread
   of an array of unknown length as either (it is one text when the array has one item).
+- `s()`, `deg()` and `turn()` (#281) are the same function with another unit, each with its own brand, accepted under any theme key. On React Native `s` is the number of milliseconds (`SharedTheme` maps `SharedS` to `number`), `deg` is the same text and `turn` is the degrees (`SharedTurn` maps to `SharedDeg`). None is registered with `@property` unless the theme asks: `registered: true` reads `'0.2s'` as a `<time>` and `'0.25turn'` as an `<angle>` (#280 decides whether they are registered by default).
 - `px()` and `ms()` give a branded type (`SharedPx`, `SharedMs`: `${number}px` with a mark only these
   functions put on). A strict shared style takes `SharedPx` and still refuses a `'10px'` written by hand
   (#193), which a plain template type would take. `SharedRem` stays the plain template, as before.

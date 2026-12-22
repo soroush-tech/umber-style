@@ -23,11 +23,13 @@ import type {
   KeyframesOptions,
   NestedKey,
   SchemeName,
+  SharedDeg,
   SharedMs,
   SharedObjectSheet,
   SharedPercent,
   SharedPx,
   SharedRem,
+  SharedS,
   SharedSchemeKey,
   SharedSheetStyles,
   SharedStateKey,
@@ -35,6 +37,7 @@ import type {
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleValue,
+  SharedTurn,
   SharedLengthThemeKey,
   SharedTheme,
   SheetEntry,
@@ -318,6 +321,7 @@ export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }
 export type {
   DefinedTheme,
+  SharedDeg,
   SharedKey,
   SharedLengthThemeKey,
   SharedMs,
@@ -326,6 +330,7 @@ export type {
   SharedProperties,
   SharedPx,
   SharedRem,
+  SharedS,
   SharedSchemeKey,
   SharedSheetInput,
   SharedSheetStyles,
@@ -337,6 +342,7 @@ export type {
   SharedStyleObject,
   SharedStyleResult,
   SharedStyleValue,
+  SharedTurn,
   SharedTheme,
   ThemeModes,
 } from '@umber-style/core'
@@ -534,3 +540,30 @@ export declare function ms<V extends [number, number, ...number[]]>(
   ...values: V
 ): { [I in keyof V]: SharedMs }
 export declare function ms(...values: number[]): SharedMs | SharedMs[]
+/**
+ * `value` as a duration in seconds: `s(0.2)` is `'0.2s'` on the web and the number 200 (milliseconds) on React
+ * Native. Several values are an array in order. `SharedTheme` reads an `s()` value in a theme as a number.
+ */
+export declare function s(value: number): SharedS
+export declare function s<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedS }
+export declare function s(...values: number[]): SharedS | SharedS[]
+/**
+ * `value` as an angle in degrees: `deg(45)` is `'45deg'` on both platforms, which a rotation in a transform
+ * takes. Several values are an array in order.
+ */
+export declare function deg(value: number): SharedDeg
+export declare function deg<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedDeg }
+export declare function deg(...values: number[]): SharedDeg | SharedDeg[]
+/**
+ * `value` as an angle in turns: `turn(0.25)` is `'0.25turn'` on the web and `'90deg'` on React Native.
+ * Several values are an array in order. `SharedTheme` reads a `turn()` value in a theme as a `SharedDeg`.
+ */
+export declare function turn(value: number): SharedTurn
+export declare function turn<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedTurn }
+export declare function turn(...values: number[]): SharedTurn | SharedTurn[]

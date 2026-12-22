@@ -19,4 +19,4 @@ export {
 } from './platform'
 export { assignInOrder, dropCovered, dropCoveredKeys } from './shorthands'
 export { convertValues, DEFAULT_REM_BASE } from './units'
-export { ms, px, rem, warnAboutLateRemBase } from './unitValues'
+export { deg, ms, px, rem, s, turn, warnAboutLateRemBase } from './unitValues'

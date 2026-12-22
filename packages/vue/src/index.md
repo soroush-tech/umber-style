@@ -20,7 +20,7 @@ one copy reads the provider of the other (the comment says so). The umbrella pac
 flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> sh["readSharedState vue.default-style@1"]
   sh --> mem["named exports: configure, styled, ..."]
-  core["@umber-style/core"] --> h["add, alpha, at, divide, multiply, negate, rem, px, ms, state, subtract, setNonceSource, variable, fallback, val, asIs"]
+  core["@umber-style/core"] --> h["add, alpha, at, divide, multiply, negate, rem, px, ms, s, deg, turn, state, subtract, setNonceSource, variable, fallback, val, asIs"]
   cache["@umber-style/cache"] --> cc["createCache, UmberCache, UmberCacheOptions"]
   cp["CacheProvider.ts"] --> api["package entry"]
   cr["createStyle.ts: bindEngine, createStyle"] --> api
@@ -44,5 +44,5 @@ flowchart LR
 - `createCache` is the function of `@umber-style/cache`, and `variable`, `fallback`, `val` and `asIs` are the
   marks of a theme, the core's; `defineTheme` (also the core's, with the types `DefinedTheme`, `ThemeModes` and
   `ThemePath`) writes their modes into the `$modes` of the theme.
-- The helpers `add`, `alpha`, `at`, `divide`, `multiply`, `negate`, `rem`, `px`, `ms`, `state`, `subtract` are the core's, not the
+- The helpers `add`, `alpha`, `at`, `divide`, `multiply`, `negate`, `rem`, `px`, `ms`, `s`, `deg`, `turn`, `state`, `subtract` are the core's, not the
   binding's. The React Native entry has its own `alpha` and calc helpers; the reason is not recorded here.

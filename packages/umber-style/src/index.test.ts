@@ -78,6 +78,9 @@ describe('the entries of umber-style', () => {
         'rem',
         'px',
         'ms',
+        's',
+        'deg',
+        'turn',
       ]) {
         expect(binding).toHaveProperty(name)
       }

@@ -43,6 +43,9 @@ describe('the entry of @umber-style/vue', () => {
       'rem',
       'px',
       'ms',
+      's',
+      'deg',
+      'turn',
     ]) {
       expect(entry).toHaveProperty(name)
     }

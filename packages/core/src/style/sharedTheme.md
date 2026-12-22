@@ -20,7 +20,7 @@ the theme a shared function gets is therefore the native one. `@umber-style/reac
 
 ```mermaid
 flowchart TD
-  t["T, K"] --> unit["SharedUnitValue: a SharedMs is a number; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber, at any depth"]
+  t["T, K"] --> unit["SharedUnitValue: a SharedMs or SharedS is a number, a SharedTurn or SharedDeg is a SharedDeg; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber, at any depth"]
   unit --> key{"key is in K?"}
   key -->|"no"| same["the value as the unit pass leaves it"]
   key -->|"yes"| shape{"scale: array, function or object?"}
@@ -42,6 +42,7 @@ flowchart TD
   literal `'<number>ms'` is not mapped: React Native does not convert it (only `ms()` does). `K` still works
   on top of it. The runtime `lengthKeys` option goes in 1.0; the type parameter `K` stays, given explicitly
   (`SharedTheme<T, 'space' | 'sizes'>`, `createStyle<T, 'space' | 'sizes'>(theme)`), with its default (#234).
+- `s()` (#281) is mapped like `ms()`: `SharedS` is a `number`, the milliseconds that React Native holds. `turn()` is mapped to `SharedDeg`, the `'90deg'` text that React Native holds (it has no turns); `SharedDeg` is left as it is, as it is the same text on both platforms.
 - A px or rem value outside the length keys is a `SharedLengthNumber` (#215), `number & { mark }`: a number
   wherever a number is taken, and what a strict shared `lineHeight` accepts from a theme (`lineHeights: { body:
   px(20) }`), where a plain `number` is an error. Under `K` a step is a plain `number` as before, and a

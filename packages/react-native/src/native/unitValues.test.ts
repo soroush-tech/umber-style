@@ -1,7 +1,7 @@
 import { afterEach, expectTypeOf, vi } from 'vitest'
 import { configure } from '../index'
 import { resetForTests } from '../testing'
-import { ms, px, rem, warnAboutLateRemBase } from './unitValues'
+import { deg, ms, px, rem, s, turn, warnAboutLateRemBase } from './unitValues'
 
 const NODE_ENV = process.env.NODE_ENV
 
@@ -56,6 +56,56 @@ describe('px, rem and ms on React Native', () => {
     expectTypeOf(rem(1, 2)).toEqualTypeOf<[number, number]>()
     expectTypeOf(ms(1, 2, 3)).toEqualTypeOf<[number, number, number]>()
     expectTypeOf(px(...([] as number[]))).toEqualTypeOf<number | number[]>()
+  })
+})
+
+describe('s, deg and turn on React Native', () => {
+  it('s is the number of milliseconds, as ms() is', () => {
+    expect(s(0.2)).toBe(200)
+    expect(s(2.02)).toBe(2020)
+    expect(s(0.1 * 3)).toBe(300)
+    expect(s(0)).toBe(0)
+    expect(s(1)).toBe(ms(1000))
+  })
+
+  it('deg is the text of a rotation, and turn is written in degrees', () => {
+    expect(deg(45)).toBe('45deg')
+    expect(deg(-0.5)).toBe('-0.5deg')
+    expect(turn(0.25)).toBe('90deg')
+    expect(turn(1)).toBe('360deg')
+    expect(turn(-0.5)).toBe('-180deg')
+    expect(turn(0.1 / 3)).toBe('12deg')
+    expect(turn(0)).toBe('0deg')
+  })
+
+  it('give an array in order for several values, and nothing for none', () => {
+    expect(s(0.1, 0.2)).toEqual([100, 200])
+    expect(deg(10, 20)).toEqual(['10deg', '20deg'])
+    expect(turn(0.5, 1)).toEqual(['180deg', '360deg'])
+    expect(turn(...([] as number[]))).toEqual([])
+    expect(s(...[0.5])).toBe(500)
+  })
+
+  it('throw for a value that is not a finite number, whichever its place', () => {
+    for (const write of [s, deg, turn]) {
+      const call = write as (...values: unknown[]) => unknown
+      expect(() => call('1')).toThrow(TypeError)
+      expect(() => call(1, 'x')).toThrow(TypeError)
+      expect(() => call(Number.NaN)).toThrow(RangeError)
+      expect(() => call(1, Infinity)).toThrow(RangeError)
+    }
+    expect(() => turn('1' as never)).toThrow(
+      '@umber-style/react-native: turn(): a value must be a number, got string'
+    )
+  })
+
+  it('are typed as a number of milliseconds and as degrees text, one value or a tuple', () => {
+    expectTypeOf(s(0.2)).toEqualTypeOf<number>()
+    expectTypeOf(s(1, 2)).toEqualTypeOf<[number, number]>()
+    expectTypeOf(deg(45)).toEqualTypeOf<`${number}deg`>()
+    expectTypeOf(turn(0.25)).toEqualTypeOf<`${number}deg`>()
+    expectTypeOf(turn(1, 2)).toEqualTypeOf<[`${number}deg`, `${number}deg`]>()
+    expectTypeOf(deg(...([] as number[]))).toEqualTypeOf<`${number}deg` | `${number}deg`[]>()
   })
 })
 

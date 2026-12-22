@@ -2,10 +2,13 @@
 // `react-native` export condition (tsconfig.json and tsconfig.native.json), and both must pass.
 import { render } from '@testing-library/react'
 import type {
+  SharedDeg,
   SharedLengthNumber,
   SharedMs,
   SharedPx,
+  SharedS,
   SharedStyleValue,
+  SharedTurn,
   WebProperties,
   WebStyleObject,
 } from '@umber-style/core'
@@ -20,6 +23,7 @@ import {
   createCache,
   createStyle,
   defineTheme,
+  deg,
   Direction,
   divide,
   fallback,
@@ -31,9 +35,11 @@ import {
   negate,
   px,
   rem,
+  s,
   StyleSheet,
   styled,
   subtract,
+  turn,
   useStyle,
   val,
   variable,
@@ -194,6 +200,15 @@ describe('what a style written for web and mobile accepts', () => {
     expectTypeOf(rem(1, 2, 3)).toEqualTypeOf<[`${number}rem`, `${number}rem`, `${number}rem`]>()
     expectTypeOf(ms(200)).toEqualTypeOf<SharedMs>()
     expectTypeOf(ms(100, 200)).toEqualTypeOf<[SharedMs, SharedMs]>()
+    expectTypeOf(s(0.2)).toEqualTypeOf<SharedS>()
+    expectTypeOf(s(0.1, 0.2)).toEqualTypeOf<[SharedS, SharedS]>()
+    expectTypeOf(deg(45)).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(turn(0.25)).toEqualTypeOf<SharedTurn>()
+    expectTypeOf(turn(0.25, 0.5)).toEqualTypeOf<[SharedTurn, SharedTurn]>()
+    expectTypeOf(deg(...([] as number[]))).toEqualTypeOf<SharedDeg | SharedDeg[]>()
+    // Each unit has its own mark: a duration in seconds is not one in ms, an angle in turns is not one in degrees.
+    expectTypeOf<SharedS>().not.toEqualTypeOf<SharedMs>()
+    expectTypeOf<SharedTurn>().not.toEqualTypeOf<SharedDeg>()
     expectTypeOf(px(...([] as number[]))).toEqualTypeOf<SharedPx | SharedPx[]>()
     // @ts-expect-error a px written by hand is not what px() makes
     styled(Host)({ padding: '10px' })
