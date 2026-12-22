@@ -92,6 +92,11 @@ tester.run('no-token-arithmetic', noTokenArithmetic, {
     `${head}StyleSheet.create({ a: { width: 4 * 2 } })`,
   ],
   invalid: [
+    {
+      name: 'tokens made with em(), s(), deg() and turn() are tokens as px() ones are',
+      code: "import { createStyle, em, s, deg, turn } from 'umber-style/react'\nconst { styled } = createStyle({ a: em(1), b: s(1), c: deg(1), d: turn(1) })\nimport { styled as box } from 'umber-style/react'\nbox('div')(({ theme }) => [theme.a * 2, theme.b * 2, theme.c * 2, theme.d * 2])",
+      errors: 4,
+    },
     ...[
       ['no setting', {}],
       ['no entry for the part', { 'umber-style': { realParts: ['other'] } }],

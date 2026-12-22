@@ -14,6 +14,7 @@
     "umber-style/no-live-value-on-plain-element": "error",
     "umber-style/no-layout-animation": "error",
     "umber-style/no-token-arithmetic": "error",
-    "umber-style/hybrid-transform": "error"
+    "umber-style/hybrid-transform": "error",
+    "umber-style/no-em-in-native-sheet": "error"
   }
 }

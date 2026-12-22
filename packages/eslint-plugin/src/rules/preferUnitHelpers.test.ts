@@ -11,6 +11,8 @@ const tester = new RuleTester({
 })
 
 const react = "import { createStyle } from 'umber-style/react'\n"
+const emMessage = (text: string, call: string) =>
+  `'${text}' is a length written as text in a theme; write ${call}, which is the same text on the web, and which a styled component on React Native reads against the font size.`
 const message = (text: string, call: string) =>
   `'${text}' is a length or a duration written as text in a theme; write ${call}, which is the same text on the web and a number on React Native.`
 
@@ -38,7 +40,9 @@ tester.run('prefer-unit-helpers', preferUnitHelpers, {
     `${react}createStyle()`,
     // a theme with no text to write
     `import { createStyle, px, ms } from 'umber-style/react'\ncreateStyle({ space: [px(4)], motion: { duration: { fast: ms(150) } } })`,
-    `${react}createStyle({ a: '100%', b: '1em', c: '4 px', d: 'calc(1px)', e: '4', f: 'px', g: '1.5.2rem', h: 'auto', i: 4, j: \`4px\`, k: true, l: null })`,
+    `${react}createStyle({ a: '100%', b: '1vh', c: '4 px', d: 'calc(1px)', e: '4', f: 'px', g: '1.5.2rem', h: 'auto', i: 4, j: \`4px\`, k: true, l: null })`,
+    // angles are text on both platforms, not a length or a duration
+    `${react}createStyle({ a: '45deg', b: '0.25turn' })`,
     // what is not entered
     `${react}const base = {}\ncreateStyle({ ...base, space: [, ...base] })`,
     `${react}createStyle({ size: () => '4px', big: -'4px', other: +4 })`,
@@ -92,15 +96,28 @@ tester.run('prefer-unit-helpers', preferUnitHelpers, {
       errors: [{ message: message('150ms', 'ms(150)') }],
     },
     {
-      name: 'a duration in seconds is milliseconds',
-      code: `${react}createStyle({ d: '0.2s' })`,
-      output: "import { createStyle, ms } from 'umber-style/react'\ncreateStyle({ d: ms(200) })",
-      errors: [{ message: message('0.2s', 'ms(200)') }],
+      name: 'a duration in seconds stays in seconds',
+      code: `${react}createStyle({ d: '2.02s' })`,
+      output: "import { createStyle, s } from 'umber-style/react'\ncreateStyle({ d: s(2.02) })",
+      errors: [{ message: message('2.02s', 's(2.02)') }],
     },
     {
-      code: `${react}createStyle({ d: '1.005s' })`,
-      output: "import { createStyle, ms } from 'umber-style/react'\ncreateStyle({ d: ms(1005) })",
-      errors: [{ message: message('1.005s', 'ms(1005)') }],
+      code: `${react}createStyle({ d: '2020ms' })`,
+      output: "import { createStyle, ms } from 'umber-style/react'\ncreateStyle({ d: ms(2020) })",
+      errors: [{ message: message('2020ms', 'ms(2020)') }],
+    },
+    {
+      name: 'a length in em',
+      code: `${react}createStyle({ letterSpacings: { tight: '-0.05em' } })`,
+      output:
+        "import { createStyle, em } from 'umber-style/react'\ncreateStyle({ letterSpacings: { tight: em(-0.05) } })",
+      errors: [{ message: emMessage('-0.05em', 'em(-0.05)') }],
+    },
+    {
+      name: 'no fix where s is another binding',
+      code: `${react}const s = 1\ncreateStyle({ d: '1s' })`,
+      output: null,
+      errors: [{ message: message('1s', 's(1)') }],
     },
     {
       name: 'a negative number and a number with no leading digit',
