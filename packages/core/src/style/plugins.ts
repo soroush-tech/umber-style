@@ -36,10 +36,60 @@ export interface CachePlugin {
   declaration(property: string, value: string | MarkedValue<string>, selector: string): PluginResult
 }
 
+/**
+ * The first word of a property's name that is of another family: a shorthand and its longhands that do not
+ * start with the same word (`inset` and `left`, `font` and `line-height`, `gap` and `row-gap`).
+ */
+const FAMILIES: Readonly<Record<string, string>> = {
+  top: 'inset',
+  right: 'inset',
+  bottom: 'inset',
+  left: 'inset',
+  line: 'font',
+  row: 'gap',
+  column: 'gap',
+  columns: 'gap',
+  align: 'place',
+  justify: 'place',
+  white: 'text',
+}
+
+/**
+ * The family of a property, the properties that it may override or be overridden by: the first word of its
+ * name, without a vendor prefix (`margin` for `margin-top`), or `FAMILIES` of that word. A custom property
+ * is a family of its own.
+ */
+function toFamily(property: string): string {
+  if (property.startsWith('--')) return property
+  const [word] = property.replace(/^-[a-z]+-/, '').split('-')
+  return Object.hasOwn(FAMILIES, word) ? FAMILIES[word] : word
+}
+
 /** The declarations of each condition of one rule, by the condition, in the order they came. */
 export class ConditionalDeclarations extends Map<string, string> {
   /** The handlers of marked values (`MarkedValue.handler`) that wrote into the rule: their fallback is written like a plugin's. */
   readonly handlers: CachePlugin[] = []
+  /** The families of the properties that each condition holds, by the condition. */
+  private readonly families = new Map<string, Set<string>>()
+
+  /** Writes the declaration `text` of `property` under `condition`. */
+  add(condition: string, property: string, text: string): void {
+    this.set(condition, (this.get(condition) ?? '') + text)
+    const families = this.families.get(condition) ?? new Set()
+    this.families.set(condition, families.add(toFamily(property)))
+  }
+
+  /**
+   * Writes the declaration `text` of `property`, which is in the rule itself, under each condition that
+   * holds an earlier declaration of its family too (of any family, for `all`): the rule of a condition
+   * comes after the rule, so the earlier declaration would win there.
+   */
+  repeat(property: string, text: string): void {
+    const family = toFamily(property)
+    for (const [condition, families] of this.families) {
+      if (family === 'all' || families.has(family)) this.set(condition, this.get(condition) + text)
+    }
+  }
 }
 
 /** What a declaration that the plugins wrote is written into. */
@@ -81,10 +131,13 @@ function writeDeclaration(
     })
   }
   const text = `${property}:${value};`
-  if (condition === '') return text
+  if (condition === '') {
+    target.conditional?.repeat(property, text)
+    return text
+  }
   if (target.condition !== undefined) return condition === target.condition ? text : ''
   const conditional = target.conditional as ConditionalDeclarations
-  conditional.set(condition, (conditional.get(condition) ?? '') + text)
+  conditional.add(condition, property, text)
   return ''
 }
 

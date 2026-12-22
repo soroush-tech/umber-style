@@ -58,6 +58,8 @@ flowchart TD
   keep -->|yes| plain
   keep -->|no| none
   mode -->|no| group["added to conditional, under its condition"]
+  plain --> held{"does a condition hold its family already?"}
+  held -->|yes| again["written under that condition too, after what it holds"]
 ```
 
 ## What it guarantees
@@ -65,6 +67,14 @@ flowchart TD
 - Each plugin is given what the one before it returned, so plugins compose as two calls would.
 - A declaration with no condition is written in the rule where it was; one under a condition goes to the
   rule of that condition, which the serializer writes after the rule (`serialize.ts`).
+- A later declaration wins over an earlier one that it overlaps, as with no plugin (#285, 2026-12-22). The
+  rule of a condition comes after the rule and is at least as strong, so a declaration with no condition
+  that follows one of its family under a condition is written in the rule and under that condition too
+  (`ConditionalDeclarations.repeat`), and so is in the fallback. The family of a property is the first word
+  of its name without a vendor prefix (`margin` of `margin-top`), with the words of `FAMILIES` taken together
+  (`top`, `right`, `bottom`, `left` with `inset`; `line` with `font`); a custom property is its own, and
+  `all` is of every family. It is wider than the real overlaps (`text-align` and `text-shadow`): a
+  declaration written twice with one value changes nothing but the size.
 - With no plugin this file is reached only by a marked value that has a handler: every other declaration is
   written as it always was.
 
@@ -82,3 +92,5 @@ flowchart TD
   but a plugin is not told the at-rules around the rule.
 - A condition that no plugin lists in `conditions` is written as a rule of its own in a class, and left out
   of the steps of an animation.
+- The order is kept inside one rule. A plugin that returns a declaration under a condition and then one with
+  no condition of the same family gets the second under that condition too.

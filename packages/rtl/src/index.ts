@@ -121,9 +121,10 @@ const RULES = new Map<string, readonly [keyof RtlOptions, Flip]>([
 
 /**
  * The plugin of the default style (`configure({ plugins: [rtl()] })`) that writes both directions of a
- * style in one class: a declaration that has a side is written as it is under `:where(:dir(ltr))` and for the
- * other side under `:where(:dir(rtl))` (`margin-left` is `margin-right`, never a logical property), and a value
- * that names or measures a side is written for the other one; `@supports not selector(:dir(ltr))` gives
+ * style in one class: a declaration that differs for the other side is written as it is under `:where(:dir(ltr))`
+ * and flipped under `:where(:dir(rtl))` (`margin-left` is `margin-right`, never a logical property), a value
+ * that names or measures a side for the other one; one that is the same both ways (`margin: 0`) stays in the
+ * class itself; `@supports not selector(:dir(ltr))` gives
  * the left-to-right declarations to a browser without `:dir()`. A `dir()` value is written as it is given,
  * each side under its own condition. In development a rule whose selector names a direction (`[dir` or
  * `:dir(`) is warned about once: it is flipped like any other. Logical properties, the values `start` and `end`, vertical values and
@@ -144,10 +145,11 @@ export function rtl(options: RtlOptions = {}): RtlPlugin {
       const isRuled = rule !== undefined && switches[rule[0]]
       const [name, flipped] = isRuled ? rule[1](property, value) : [property, value]
       const text = switches.urls && flipped.includes('url(') ? flipUrls(flipped) : flipped
-      // Only a declaration that the plugin changes is flipped, so only then is a direction in the selector a double flip.
+      // Only a declaration that the plugin changes is written for each direction, and flipped.
       const isChanged = name !== property || text !== value
-      if (isChanged) warnAboutDirection(selector, warned)
-      if (!isRuled && !isChanged) return undefined
+      // The same both ways: the declaration stays in the class itself, in its place.
+      if (!isChanged) return undefined
+      warnAboutDirection(selector, warned)
       return [
         [property, value, LTR],
         [name, text, RTL],
