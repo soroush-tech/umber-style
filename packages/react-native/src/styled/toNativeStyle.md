@@ -36,11 +36,12 @@ flowchart TD
   part -->|"state key and its state is true in interaction"| apply
   part -->|"no"| skip["ignore the part"]
   conv["convertValues: strings to numbers"]
+  conv --> ems["markEms: a style with a length in em is marked, the text kept"]
   apply --> marked{"resolvesMarked?"}
   marked -->|"yes: no plugin reads it"| def["each marked value at the top level whose handler has no native is removed and reported in development"]
   marked -->|no| conv
   def --> conv
-  conv --> warn["warnAboutValues"]
+  ems --> warn["warnAboutValues"]
   warn --> out["native style"]
 ```
 
@@ -89,6 +90,10 @@ no object.
   the web stays when a later one is not valid.
 - `hasMotion` reads the `native` part and the condition, state and media parts, never the `web` part, and
   does not look into a nested value that is not a part (`shadowOffset`).
+
+- A length in `em` stays text in the result, and the result is marked (`../native/em.md`): the font size it is
+  relative to is another style's, or the element's above, so `styled.ts` reads it at the end of a render, and
+  `createStyle.ts`, which has no element, leaves it out.
 
 ## Decisions
 

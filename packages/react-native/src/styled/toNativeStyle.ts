@@ -25,6 +25,7 @@ import {
   convertValues,
   DEFAULT_REM_BASE,
   dropCoveredKeys,
+  markEms,
 } from '../native'
 import type { Motion } from '../types'
 import { readHandler } from './nativePlugins'
@@ -208,8 +209,8 @@ function removeMarked(style: Record<string, unknown>, name: string | undefined):
  * it holds for `state` (the window), and a `state()` key one that applies when its state is `true` in
  * `interaction` (what the component is doing): the parts that apply are merged over the plain keys, in
  * the order they are written, as the web writes them after the base rule; with no `condition`, `state`
- * or `interaction` they are dropped. With `settings.resolvesMarked` a marked value that its own handler does not resolve is left out, with a development error. A string that is a length or a number becomes a number (`convertValues`).
- * In development a dropped key that is a mistake, and a value that is not converted, are warned about.
+ * or `interaction` they are dropped. With `settings.resolvesMarked` a marked value that its own handler does not resolve is left out, with a development error. A string that is a length or a number becomes a number (`convertValues`);
+ * one in `em` stays text, and the style is marked (`markEms`) for whoever knows the font size. In development a dropped key that is a mistake, and a value that is not converted, are warned about.
  */
 export function toNativeStyle(
   style: Record<string, unknown>,
@@ -248,6 +249,8 @@ export function toNativeStyle(
   // `'inherit'` is the web's word for taking the value from above; here the text scope does that, so the key goes.
   for (const key of TEXT_KEYS) if (resolved[key] === 'inherit') delete resolved[key]
   convertValues(resolved, remBase)
+  // A length in `em` stays text here: the size it is read against is known where the element's styles are put together.
+  markEms(resolved)
   warnAboutValues(resolved, name)
   return resolved as NativeStyleObject
 }

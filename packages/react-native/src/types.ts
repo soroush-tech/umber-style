@@ -22,6 +22,7 @@ import type {
 import type { AnimatedDriver as SharedAnimatedDriver, StateProps } from '@umber-style/core/internal'
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import type {
+  NativeElementStyle,
   NativeObjectSheet,
   NativeSheetEntry,
   NativeSheetMark,
@@ -161,9 +162,9 @@ type LiveTransform<V> = V extends readonly (infer I)[] ? readonly LiveTransformI
  * component (see `useStyleValue`).
  */
 export type NativeLiveStyleObject = {
-  [K in keyof NativeStyleObject]?: K extends 'transform'
-    ? LiveTransform<NativeStyleObject[K]>
-    : LiveOr<NativeStyleObject[K]>
+  [K in keyof NativeElementStyle]?: K extends 'transform'
+    ? LiveTransform<NativeElementStyle[K]>
+    : LiveOr<NativeElementStyle[K]>
 }
 
 /**

@@ -42,5 +42,5 @@ flowchart TD
 - `px()` and `ms()` give a branded type (`SharedPx`, `SharedMs`: `${number}px` with a mark only these
   functions put on). A strict shared style takes `SharedPx` and still refuses a `'10px'` written by hand
   (#193), which a plain template type would take. `SharedRem` stays the plain template, as before.
-- `em()` (#282) writes `'<n>em'`, `SharedEm`, the same text on both platforms: its length depends on the element's font size, so `SharedTheme` keeps it as it is and React Native does not convert it (#283 will resolve it).
+- `em()` (#282) writes `'<n>em'`, `SharedEm`, the same text on both platforms: its length depends on the element's font size, so `SharedTheme` keeps it as it is and the React Native helper does not convert it: the binding reads it against a font size when a styled component renders (#283).
 - The value is not computed with the `remBase`: a browser does that. Only React Native needs the base.

@@ -566,8 +566,8 @@ export declare function ms<V extends [number, number, ...number[]]>(
 ): { [I in keyof V]: SharedMs }
 export declare function ms(...values: number[]): SharedMs | SharedMs[]
 /**
- * `value` as a length in `em`: `em(-0.05)` is `'-0.05em'` on both platforms; React Native passes it on as text,
- * so it has no effect there yet. Several values are an array in order. `SharedTheme` keeps it a `SharedEm`.
+ * `value` as a length in `em`: `em(-0.05)` is `'-0.05em'` on both platforms; a React Native styled component reads it
+ * against the font size of its element, and a style sheet there leaves it out. Several values are an array in order. `SharedTheme` keeps it a `SharedEm`.
  */
 export declare function em(value: number): SharedEm
 export declare function em<V extends [number, number, ...number[]]>(

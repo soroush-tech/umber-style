@@ -2,7 +2,7 @@
 
 ## What it does
 
-Types only. It defines the style object of this binding (`NativeStyleObject`) and the types built from it:
+Types only. It defines the style object of this binding (`NativeStyleObject`), the style of a styled component (`NativeElementStyle`), and the types built from them:
 sheets (`NativeSheetStyles`, `NativeObjectSheet`, `NativeSheetInput`) and style functions
 (`NativeStyleFunction`, `NativeStyleResult`, `NativeStyleInput`), and the animation and transition keys
 (`NativeMotionStyle`), and the entry of a sheet of the binding (`NativeSheetEntry`, a `NativeStyleObject`
@@ -28,7 +28,8 @@ flowchart TD
   motionKeys["NativeMotionStyle: animation and transition keys, as the web writes them"] --> nso
   vals --> nso
   nso --> sheet["NativeSheetStyles: Record of NativeStyleObject"]
-  nso --> fn["NativeStyleFunction: props and theme -> style, null, undefined or false"]
+  nso --> element["NativeElementStyle: em also taken where it is a length"]
+  element --> fn["NativeStyleFunction: props and theme -> style, null, undefined or false"]
 ```
 
 ## The data
@@ -42,6 +43,12 @@ exists for the compiler and never at run time. `NativeSheetEntry` is `NativeStyl
 once this file has filled the core's `NativeStyleTypes`. Both are declared in the core
 (`packages/core/src/style/sharedStyle.ts`) and only re-exported here (#278), so the mark has one identity and
 the shared declarations of `umber-style` name them without loading this binding.
+
+`NativeElementStyle` is `NativeStyleObject` with `` `${number}em` `` (so a `SharedEm`) added to the keys of
+`LENGTH_KEYS`, to `width` and `height` of the two shadow offsets, and to `translateX` and `translateY` of a
+`transform` list: the places a styled component reads an em (`em.md`). `NativeStyleInput`,
+`NativeStyleResult` and the `style` prop (`NativeLiveStyleObject` of `../types.ts`) use it; sheets, `css()`,
+`apply()` and the plugins use `NativeStyleObject`, which is assignable to it.
 
 ## What it guarantees
 
@@ -60,7 +67,7 @@ the shared declarations of `umber-style` name them without loading this binding.
   intersection keeps the index signature that `Record<string, unknown>` needs.
 - The keys of the platform alone are `Omit<NativeStyleObject, keyof NativeMotionStyle>`: the type test of
   `units.test.ts` reads those.
-- The file also merges `{ style: NativeStyleObject }` into the core's `NativeStyleTypes` (`declare module '@umber-style/core'`), so the `native` part of a shared style is checked against this type in every program that loads the binding (#197). Without the binding the part takes any keys.
+- The file also merges `{ style: NativeStyleObject, elementStyle: NativeElementStyle }` into the core's `NativeStyleTypes` (`declare module '@umber-style/core'`), so a sheet entry is typed by `style`, and the `native` part of a shared style is checked against `elementStyle` in every program that loads the binding (#197). Without the binding the part takes any keys.
 - The `native` and `web` parts of a shared style, and the condition and media keys, are not keys of this
   type, although `toNativeStyle` reads them at run time. The reason is not recorded in the code.
 
@@ -71,5 +78,10 @@ the shared declarations of `umber-style` name them without loading this binding.
 
 ## Limits
 
+- The platform types some lengths loosely (the sizes, margins, paddings, `gap`, the radii and the
+  translations take an animated node, which accepts any text), so `NativeStyleObject` does not refuse an em
+  there: a sheet refuses it in the types only under the other keys (`fontSize`, `letterSpacing`,
+  `lineHeight`, the border widths, the shadow offsets), and leaves it out at run time under all of them. For
+  the same reason a color takes any text.
 - Nothing here is checked at run time; `../styled/toNativeStyle.ts` and `../window/warnStyle.ts` handle values the types cannot
   reject.

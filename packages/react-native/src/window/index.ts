@@ -3,6 +3,8 @@ export { isMediaKey, readMediaQuery, type WindowState } from './mediaQuery'
 export {
   warnAboutDroppedKey,
   warnAboutDeprecatedOptions,
+  warnAboutEmBase,
+  warnAboutSheetEm,
   warnAboutIgnoredOptions,
   warnAboutLateMotion,
   warnAboutMarked,

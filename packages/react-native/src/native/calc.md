@@ -62,7 +62,7 @@ the unit `''`, `'%'`, `'em'` or `'deg'`, and a sum is a list of `{ operand, sign
 
 - Computing at once instead of building an expression is the platform's constraint (no `calc()`).
 - `em` is computed on its number and stays text: `multiply` needs no font size, and the length itself is
-  resolved later (#283). `turn` needs no case, as `turn()` writes degrees here.
+  resolved where a styled component renders (`em.md`). `turn` needs no case, as `turn()` writes degrees here.
 - `rem` is computed here as a style value in `rem` is converted elsewhere. A helper has no style to ask, so
   the base is `remBase` of the program's configuration, read with `readConfigurationOptions` of `core/internal`
   (a plain, hook-free read), else 16: the rule `useMediaQuery` follows. It used to throw; a theme under a length

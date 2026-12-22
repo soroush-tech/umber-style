@@ -43,7 +43,7 @@ flowchart TD
 
 ## Decisions
 
-- `em` gives the web's text: no font size is known where it is called, and nothing converts it yet (#283), so it reaches the platform as hand-written `em` text does.
+- `em` gives the web's text: no font size is known where it is called, so it is read, as hand-written `em` text is, where a styled component renders (`em.md`).
 - `deg` and `turn` give text, not a number: a rotation in a `transform` takes `'45deg'`, and the platform takes no turns, so `turn` is written in degrees. `s` is milliseconds for the reason `ms` is.
 - The overloads give one value as `number` and two or more as a tuple of numbers; a spread of an array of
   unknown length is `number | number[]`.

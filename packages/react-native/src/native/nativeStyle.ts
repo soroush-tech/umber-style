@@ -1,4 +1,5 @@
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
+import type { LENGTH_KEYS } from './units'
 
 /** What a style of any one component takes: a view, a text or an image. */
 type ComponentStyle = ViewStyle | TextStyle | ImageStyle
@@ -20,6 +21,44 @@ type ValueOf<S, K extends PropertyKey> = S extends unknown
 export type NativeStyleObject = {
   [K in KeyOf<ComponentStyle>]?: ValueOf<ComponentStyle, K>
 } & NativeMotionStyle
+
+/** A length in `em`: what `em()` writes, or the same written by hand. */
+type Em = `${number}em`
+
+/** An offset whose `width` and `height` may also be in `em`. */
+type EmOffset<V> = V extends object
+  ? { [K in keyof V]: K extends 'width' | 'height' ? V[K] | Em : V[K] }
+  : V
+
+/** An item of `transform` whose translations may also be in `em`; a key the item cannot have stays so. */
+type EmTransformItem<I> = I extends unknown
+  ? {
+      [K in keyof I]: K extends 'translateX' | 'translateY'
+        ? [NonNullable<I[K]>] extends [never]
+          ? I[K]
+          : I[K] | Em
+        : I[K]
+    }
+  : never
+
+/** The list form of `transform` with `em` in its translations; the text form as it is. */
+type EmTransform<V> = V extends readonly (infer I)[] ? readonly EmTransformItem<I>[] : V
+
+/**
+ * The style of a styled component on React Native, in its styles and its `style` prop: `NativeStyleObject`,
+ * with a length in `em` (`em()`, or `'1.5em'`) also taken where it is read against the font size: the length
+ * keys, `width` and `height` of the shadow offsets, and the translations of a `transform` list. A style
+ * sheet, `css()` and `apply()` take `NativeStyleObject`: there is no element to read an `em` against.
+ */
+export type NativeElementStyle = {
+  [K in keyof NativeStyleObject]?: K extends (typeof LENGTH_KEYS)[number]
+    ? NativeStyleObject[K] | Em
+    : K extends 'shadowOffset' | 'textShadowOffset'
+      ? EmOffset<NativeStyleObject[K]>
+      : K extends 'transform'
+        ? EmTransform<NativeStyleObject[K]>
+        : NativeStyleObject[K]
+}
 
 /**
  * The animation and transition keys of a native style, written as the web writes them (a time as `'1.5s'`,
@@ -67,13 +106,13 @@ export type { NativeSheetEntry, NativeSheetMark } from '@umber-style/core/intern
 export type NativeSheetStyles = Record<string, NativeStyleObject>
 
 /** What a style function may return on React Native. */
-export type NativeStyleResult = NativeStyleObject | null | undefined | false
+export type NativeStyleResult = NativeElementStyle | null | undefined | false
 
 /** A native style that is computed from the props and the theme. */
 export type NativeStyleFunction<T, P> = (props: P & { theme: T }) => NativeStyleResult
 
 /** A native style object, or a function of the props and the theme; the defaults accept any function. */
-export type NativeStyleInput<T = never, P = never> = NativeStyleObject | NativeStyleFunction<T, P>
+export type NativeStyleInput<T = never, P = never> = NativeElementStyle | NativeStyleFunction<T, P>
 
 /**
  * A native sheet given as an object: one style for each name. It is a record of styles with a function
@@ -91,5 +130,6 @@ export type NativeSheetInput<K extends string, T> =
 declare module '@umber-style/core' {
   interface NativeStyleTypes {
     style: NativeStyleObject
+    elementStyle: NativeElementStyle
   }
 }

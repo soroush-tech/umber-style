@@ -208,14 +208,15 @@ const Box = styled(View)(({ theme }) => ({
 
 What a string becomes depends on the key it is under. The keys come from the platform's own style types: a key whose value type takes any number, apart from the colours (a colour takes a number too), is converted. Of those, the unitless ones are numbers; the rest are lengths.
 
-| Value                                             | Under a length key          | Under a number key       | Under any other key      |
-| ------------------------------------------------- | --------------------------- | ------------------------ | ------------------------ |
-| `'8px'`, `'-8px'`, `'1.5px'`, `'8PX'`             | `8`, `-8`, `1.5`, `8`       | as it is, with a warning | as it is, with a warning |
-| `'8'`, `'0'`, `'-8'`, `'1.5'`                     | `8`, `0`, `-8`, `1.5`       | `8`, `0`, `-8`, `1.5`    | as it is                 |
-| `'1rem'`, `'0.5rem'`                              | `16`, `8` (times `remBase`) | as it is, with a warning | as it is, with a warning |
-| `'50%'`, `'auto'`                                 | as it is                    | as it is                 | as it is                 |
-| `'1em'`, `'100vh'`, `'calc(...)'`, `currentColor` | as it is, with a warning    | as it is, with a warning | as it is, with a warning |
-| a colour, any other text                          | as it is                    | as it is                 | as it is                 |
+| Value                                    | Under a length key                    | Under a number key       | Under any other key      |
+| ---------------------------------------- | ------------------------------------- | ------------------------ | ------------------------ |
+| `'8px'`, `'-8px'`, `'1.5px'`, `'8PX'`    | `8`, `-8`, `1.5`, `8`                 | as it is, with a warning | as it is, with a warning |
+| `'8'`, `'0'`, `'-8'`, `'1.5'`            | `8`, `0`, `-8`, `1.5`                 | `8`, `0`, `-8`, `1.5`    | as it is                 |
+| `'1rem'`, `'0.5rem'`                     | `16`, `8` (times `remBase`)           | as it is, with a warning | as it is, with a warning |
+| `'50%'`, `'auto'`                        | as it is                              | as it is                 | as it is                 |
+| `'1em'`                                  | [points](#em), once the size is known | as it is, with a warning | as it is, with a warning |
+| `'100vh'`, `'calc(...)'`, `currentColor` | as it is, with a warning              | as it is, with a warning | as it is, with a warning |
+| a colour, any other text                 | as it is                              | as it is                 | as it is                 |
 
 White space around the value is cut first, as the arithmetic helpers do. A value that is not a string costs one type check. `fontWeight: '700'`, `fontFamily`, `fontVariant`, `transform`, `boxShadow` and the colours are never converted: their text is meaningful. A number `fontWeight` is: one that is not a multiple of 100 between 100 and 900 is rounded to the nearest hundred and held in that range (`450` becomes `500`, `1000` becomes `900`, `50` becomes `100`), and stays a number; `700` is unchanged.
 
@@ -236,7 +237,22 @@ A function given to the `theme` prop of a provider receives the theme above as i
 
 ### The base of `rem`
 
-`'1rem'` is `16` unless `remBase` is set, on `createStyle(theme, { remBase: 10 })` or `configure({ theme, remBase: 10 })`. It applies to the theme and to styles. `em`, hand-written or from `em()`, is not converted: a style does not know the font size around it.
+`'1rem'` is `16` unless `remBase` is set, on `createStyle(theme, { remBase: 10 })` or `configure({ theme, remBase: 10 })`. It applies to the theme and to styles.
+
+### `em`
+
+`em(-0.05)`, or `'-0.05em'` written by hand, is a length relative to a font size, as on the web. A theme keeps it as text, and a styled component turns it into points as the last step of its render, over all of its styles (its own, the ones of its function styles and the entries of its `style` prop), when it knows the size:
+
+1. An `em` in `fontSize` is relative to the inherited text size: `fontSize: em(1.5)` under `16` is `24`.
+2. Any other `em` is relative to the element's own final `fontSize`, whichever style gives it and in whatever order the keys are written: `{ letterSpacing: em(-0.05), fontSize: 20 }` has a `letterSpacing` of `-1`.
+3. With no `fontSize` of its own, it is relative to the inherited text size, the one of [Text inheritance](#text-inheritance). Every styled component reads it when its styles hold an `em`, not only a `Text`.
+4. With none above either, `remBase` stands for the size (16 unless it is set), and in development one warning for each component and value says so: `Title: "letterSpacing: -0.05em" has no fontSize on its element or above it, so it is read against the base size 16 (remBase). Give the text a fontSize.`
+
+What is passed down is the number, so a child inherits a length, as on the web: a `fontSize` of `em(1.5)` inside one of `em(1.5)` under `16` is `36`, and an inherited `letterSpacing` stays what it was on the parent. A negative `em` is worked out on its absolute value and the sign put back after. It is read wherever a length is taken: the [length keys](#the-rule) (`lineHeight` and `letterSpacing` among them), `width` and `height` of `shadowOffset` and `textShadowOffset`, and the items of a `transform` list (`translateX: em(1)`).
+
+A style sheet does not take an `em`: the entries of `StyleSheet.create`, `css()` and `useStyle` (through `umber-style/react-hybrid` too) are made before any element exists. The value is left out, and in development a warning names the entry and the property. Write it in a styled component, or write a number. A step of an animation has no element either: an `em` in it is relative to the step's own `fontSize`, else `remBase`, with the warning.
+
+With the same `font-size`, the web computes the pixels that React Native gets as points (`packages/react/src/styled/em.browser.test.tsx` and `packages/react-native/src/styled/em.test.tsx` assert the same numbers for one style).
 
 ### The arithmetic helpers
 
@@ -244,7 +260,9 @@ A function given to the `theme` prop of a provider receives the theme above as i
 
 ### Types
 
-What reads the theme (`useTheme()`, the `theme` of a style function, a sheet made from a function, `ThemeContext`) is typed `NativeTheme<T>`: under the default length keys, every step of a scale typed as a length literal (`` `${number}px` ``, `` `${number}rem` ``, `` `${number}` ``) or as a plain `string` is `number`, a literal that is no length (`'auto'`) and a step that is an object stay, and everything else is `T` itself. A key that takes only a number (`borderWidth`, `fontSize`) takes such a token, or a number. `NativeTheme<T>` is the `SharedTheme<T>` of `@umber-style/core` under the name of this binding, which is also the theme of a style function in `umber-style/react-hybrid`. What takes a theme (`ThemeProvider`, `when`) takes `T`.
+What reads the theme (`useTheme()`, the `theme` of a style function, a sheet made from a function, `ThemeContext`) is typed `NativeTheme<T>`: under the default length keys, every step of a scale typed as a length literal (`` `${number}px` ``, `` `${number}rem` ``, `` `${number}` ``) or as a plain `string` is `number`, a literal that is no length (`'auto'`) and a step that is an object stay, and everything else is `T` itself. A key that takes only a number (`borderWidth`, `fontSize`) takes such a token, or a number, and in a styled component an [`em`](#em). `NativeTheme<T>` is the `SharedTheme<T>` of `@umber-style/core` under the name of this binding, which is also the theme of a style function in `umber-style/react-hybrid`. What takes a theme (`ThemeProvider`, `when`) takes `T`.
+
+The styles of a styled component and its `style` prop are typed `NativeElementStyle`: `NativeStyleObject` with an [`em`](#em) (`em()`, or `'1.5em'`) also taken where it is a length, so `letterSpacing: theme.letterSpacings.tight` needs no cast, and `opacity`, `flex` or `zIndex` with an `em` is an error. `StyleSheet.create`, `css()` and `apply()` take `NativeStyleObject`.
 
 ## Media queries
 
@@ -715,7 +733,7 @@ In development, once for each distinct message, the binding warns with `console.
 - **A query `useMediaQuery` cannot evaluate:** `useMediaQuery("(hover: hover)") is false: React Native does not evaluate the media feature "hover".`
 - **A state that a function style names and the component does not keep:** `Card: state('focused') is named in a function style only, so the component keeps no focused state and follows the focused prop alone. Name it in an object style of the component as well (an empty part is enough) for the binding to follow onFocus and onBlur.`
 - **Never warned:** `label`, anything inside the `web` part, a `when()`, `whenScheme()`, `state()` or attribute (`&[data-on]`) key that does not match (a condition, not a web-only key), and a media query that is evaluated and does not match. A selector key for a state (`&:active`) is still warned about as a selector.
-- **A value it cannot convert:** a shorthand with several values (`padding: '10px 20px'`), `em`, a viewport unit (`vh`, `vw`, `vmin`, `vmax` and their `s`, `l` and `d` forms), a `calc(...)`, `currentColor` in any case, and another CSS unit where no number is taken. The value is passed as it is.
+- **A value it cannot convert:** a shorthand with several values (`padding: '10px 20px'`), `em` under a key that takes no length, a viewport unit (`vh`, `vw`, `vmin`, `vmax` and their `s`, `l` and `d` forms), a `calc(...)`, `currentColor` in any case, and another CSS unit where no number is taken. The value is passed as it is.
 
 ## Arithmetic and `alpha`
 
@@ -731,20 +749,20 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 
 <!-- readme:react-native-api start -->
 
-| Name                                                                                                    | What it is                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createStyle(theme, options?)`                                                                          | A new style for one theme, with its own engine: returns everything below                                                                                                                        |
-| `configure(options)`, `createDefaultStyle()`                                                            | The options, plugins and `serverTheme` of the default style, once for the program                                                                                                               |
-| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`                                                      | Styling a component, sheets and putting entries on a component                                                                                                                                  |
-| `useStyleValue`, `NativeStyleValue`                                                                     | A shared value for `style` and its setter, with no render; a plain value without the animated entry                                                                                             |
-| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass`                                              | The theme, with the real values                                                                                                                                                                 |
-| `withTheme`, `withStyle`, `useMediaQuery`                                                               | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean                                                                                               |
-| `Direction`, `CacheProvider`                                                                            | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms                                                                                       |
-| `when`, `whenScheme`, `state`                                                                           | Keys for theme conditions and for interaction states                                                                                                                                            |
-| `keyframes`, `globalStyles`, `Global`                                                                   | Compile and do nothing on React Native                                                                                                                                                          |
-| `add`, `alpha`, `deg`, `divide`, `em`, `multiply`, `negate`, `ms`, `px`, `rem`, `s`, `subtract`, `turn` | Arithmetic that returns numbers, `px`, `rem`, `ms` and `s` (a length or a duration as a number), `deg` and `turn` (an angle as text in degrees), `em` (its text, not resolved yet), and `alpha` |
-| `@umber-style/react-native/animated`                                                                    | The `animated` option, which turns on animations over react-native-reanimated                                                                                                                   |
-| `@umber-style/react-native/testing`                                                                     | `resetForTests`                                                                                                                                                                                 |
+| Name                                                                                                    | What it is                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createStyle(theme, options?)`                                                                          | A new style for one theme, with its own engine: returns everything below                                                                                                                                             |
+| `configure(options)`, `createDefaultStyle()`                                                            | The options, plugins and `serverTheme` of the default style, once for the program                                                                                                                                    |
+| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`                                                      | Styling a component, sheets and putting entries on a component                                                                                                                                                       |
+| `useStyleValue`, `NativeStyleValue`                                                                     | A shared value for `style` and its setter, with no render; a plain value without the animated entry                                                                                                                  |
+| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass`                                              | The theme, with the real values                                                                                                                                                                                      |
+| `withTheme`, `withStyle`, `useMediaQuery`                                                               | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean                                                                                                                    |
+| `Direction`, `CacheProvider`                                                                            | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms                                                                                                            |
+| `when`, `whenScheme`, `state`                                                                           | Keys for theme conditions and for interaction states                                                                                                                                                                 |
+| `keyframes`, `globalStyles`, `Global`                                                                   | Compile and do nothing on React Native                                                                                                                                                                               |
+| `add`, `alpha`, `deg`, `divide`, `em`, `multiply`, `negate`, `ms`, `px`, `rem`, `s`, `subtract`, `turn` | Arithmetic that returns numbers, `px`, `rem`, `ms` and `s` (a length or a duration as a number), `deg` and `turn` (an angle as text in degrees), `em` (its text, [resolved by a styled component](#em)), and `alpha` |
+| `@umber-style/react-native/animated`                                                                    | The `animated` option, which turns on animations over react-native-reanimated                                                                                                                                        |
+| `@umber-style/react-native/testing`                                                                     | `resetForTests`                                                                                                                                                                                                      |
 
 <!-- readme:react-native-api end -->
 
@@ -774,7 +792,11 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - `alpha` cannot mix a colour it cannot read as a literal (a named colour, `hsl()`): it returns that colour unchanged, so `alpha('red', 0.5)` is `'red'` and its opacity is lost. Through `umber-style/react-hybrid` the native condition gives this function and the web gives the `color-mix()` one; the shared type says `string` for both, while the web value is an object whose `toString()` is the `color-mix()` text (`packages/umber-style/src/hybridAlpha.test.ts` shows both). Use a hex or `rgb()` colour where the opacity must hold on both.
 - That a modal's content shows the theme of the nested provider above it was checked with a stand-in modal that renders its children in place, as React Native's does; the platform's `Modal` was not run.
 - The conversion of values with CSS units and the development warnings were checked with the same stand-ins, not on a device: that the platform lays out the converted numbers as the web lays out the lengths was not observed.
-- `em` and the viewport units are not converted, and a literal `calc(...)` is not computed: each is passed as it is, with a warning.
+- The viewport units are not converted, and a literal `calc(...)` is not computed: each is passed as it is, with a warning.
+- The platform types the sizes, margins, paddings, `gap`, the radii and the translations loosely enough to take any text, so an `em` under one of them in a style sheet is not a type error; it is left out with the warning at run time. A color takes any text too, an `em` among it.
+- An [`em`](#em) is read by a styled component and nowhere else: one in a style you give to a plain `View` or `Text`, also through `apply()` or from `useTheme()`, reaches the platform as text. One inside a `boxShadow`, a `transform` written as text or a `calc()` is not read, and in a sheet entry one that a value of `dir()` or `keep()` holds is not seen, so it is not left out.
+- The inherited size of an `em` is the one the [text scope](#text-inheritance) carries, with its limits: a plain `Text` or `View` of the platform passes none down, and a `fontSize` given only in the `style` prop of a component that provides no scope is not passed to its children. A `fontSize` that is not a number (a shared value) is not read.
+- An `em` is worked out from the `fontSize` of the styles. What the platform's own font scale does to the points was not observed on a device.
 - A theme is converted once for each theme object: a `theme` object re-created on every render is converted every time. A bare string with no unit is converted under the keys of `lengthKeys` only (deprecated); `NativeTheme<T>` types the default ones and every `px()`, `rem()` and `ms()` value, so with another `lengthKeys` the types of this binding do not follow (the hybrid `createStyle` of `umber-style/react-hybrid` does: `SharedTheme<T, K>`).
 - A unitless `lineHeight` is a factor on the web and a number of points on React Native; `lineHeight: '1.5'` becomes `1.5`, which is not what the web shows. In code shared with the web write the unit, `lineHeight: px(20)` or `lineHeight: rem(1.25)`: both draw 20 points here and `20px` or `1.25rem` there, and with the strict switch a bare number in a shared style is a type error (see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)). Without the switch the number compiles and nothing warns, since the shared source cannot tell a factor from points at run time.
 - **The animated entry was seen on an iPhone only.** In the example app (Expo SDK 58, in Expo Go, with react-native-reanimated 4.7.1 and react-native-worklets 0.13.0), two skeleton bars with `keyframes` and an infinite `animation` pulsed; a button with `state('pressed')` and a transition on opacity faded while held and came back on release; with the system's reduced motion on, nothing animated. Android was bundled (`npx expo export`, exit code 0), not run on a device. The tests run the entry over the library's official mock (`react-native-reanimated/mock`), whose `createAnimatedComponent` returns the component itself and which runs no animation, so they check what the entry gives the library, not what the library draws.

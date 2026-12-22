@@ -39,7 +39,7 @@ flowchart TD
   props --> blocks["state and scheme blocks: SharedStateStyle"]
   blocks --> obj
   webpart["web: WebStyleObject"] --> obj
-  nt{"NativeStyleTypes has style?"}
+  nt{"NativeStyleTypes has elementStyle, or style?"}
   nt -->|"yes: a binding merged it"| nstyle["native: the platform's style"]
   nt -->|"no"| nany["native: an object with any key"]
   nstyle --> obj
@@ -65,8 +65,10 @@ flowchart TD
   None of them is declared: a web value cannot also be an object of the platform, so the form could not
   have passed both sides. The text forms are.
 - `NativeStyleTypes` is an interface with no member of its own. `@umber-style/react-native` merges
-  `{ style: NativeStyleObject }` into it (in `nativeStyle.ts`, which its entry loads), as an app merges
-  `Register`. The `native` part reads it: the merged style, else `{ readonly [key: string]: unknown }`.
+  `{ style: NativeStyleObject, elementStyle: NativeElementStyle }` into it (in `nativeStyle.ts`, which its
+  entry loads), as an app merges `Register`. A sheet entry is typed by `style`. The `native` part reads
+  `elementStyle`, what a styled component takes (an em where it is a length, #283), else `style`, else
+  `{ readonly [key: string]: unknown }`.
 
 - `NativeSheetMark` is `{ readonly [sheetMark]: true }` on a `unique symbol` that is only declared here: the
   mark exists for the compiler and never at run time, and it has one identity, this file's. The binding
@@ -123,7 +125,7 @@ flowchart TD
 - `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
   the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).
 - `em()` (#282): `SharedEm` is taken by the length keys (both modes), by `lineHeight`, and by `fontSize` and
-  `letterSpacing`, which React Native types as numbers. The binding passes it on as text until #283. Hand-written
+  `letterSpacing`, which React Native types as numbers. A styled component of the binding reads it against the font size (#283). Hand-written
   `em` text stays an error where the value is narrowed.
 - `lineHeight` takes a unit (#215). A bare number means two things: a factor of the font size on the web,
   points on React Native, and one source cannot say which. So a shared `lineHeight` is `SharedPx | SharedRem

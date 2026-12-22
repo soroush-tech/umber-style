@@ -54,6 +54,10 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
 
 ## What it guarantees
 
+- A sheet takes no `em` (#283): every entry is made by `toSheetStyle`, which leaves out each length in `em` of
+  what `toNativeStyle` made and warns with the entry (or `css()`) and the property. An entry is registered with
+  the platform before any element exists, so there is no size to read it against.
+
 - A function sheet is registered once for each native theme object (`WeakMap`), not on each render.
 - An object sheet registers on first read of a key, once, with no theme and no condition; it is its own
   registered styles and `useStyle` returns it unchanged.

@@ -1,5 +1,6 @@
 export * from './alpha'
 export * from './calc'
+export { isEmStyle, mapEms, markEms, resolveEms, takesEm, type ReadEm } from './em'
 export * from './nativeStyle'
 export {
   DEFAULT_LENGTH_KEYS,

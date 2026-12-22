@@ -1,7 +1,8 @@
 import type { KeyframesBlock, KeyframesContent, KeyframesSteps } from '@umber-style/core'
 import { readTransform } from './motionText'
+import { isEmStyle, resolveEms } from '../native'
 import { isMotionKey, toNativeStyle } from '../styled'
-import { warnAboutMotion } from '../window'
+import { warnAboutEmBase, warnAboutMotion } from '../window'
 
 /** The steps of an animation as the animation library takes them: by offset (`'0%'` to `'100%'`), each a native style. */
 export type LibrarySteps = Record<string, Record<string, unknown>>
@@ -221,7 +222,12 @@ function translateStep(
       )
     }
   }
-  const native: Record<string, unknown> = toNativeStyle(own, undefined, { remBase, name })
+  let native: Record<string, unknown> = toNativeStyle(own, undefined, { remBase, name })
+  // A step has no element to take a font size from, only its own.
+  if (isEmStyle(native)) {
+    const warn = (key: string, value: string) => warnAboutEmBase(key, value, remBase, name)
+    native = resolveEms([native], undefined, remBase, warn)[0] as Record<string, unknown>
+  }
   for (const key of Object.keys(native)) {
     if (ANIMATED_KEYS.has(key)) continue
     warnAboutMotion(

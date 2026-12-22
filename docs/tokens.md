@@ -105,7 +105,7 @@ A token on React Native is a number, so a theme written for the web, with its le
 - A string that is a whole `'<number>px'` or `'<number>rem'` is a number under any key and at any depth, and one in `rem` is the number times `remBase` (16 unless `createStyle(theme, { remBase })` or `configure({ remBase })` says otherwise). It is what `px()` and `rem()` write on the web ([Units in a theme](#units-in-a-theme-px-rem-and-ms)).
 - Under the length keys of the theme, `space`, `sizes`, `radii`, `fontSizes` and `borderWidths`, or the `lengthKeys` option (deprecated, removed in 1.0; a list replaces the default), a string with no unit is that number too.
 - A percentage, `auto`, a function and a value that is not a string stay as they are, and so does every other string: the palette, a unitless `lineHeights`. `breakpoints` with its helpers are kept, and a breakpoint written `'640px'` becomes `640`, which a media query reads as pixels.
-- Converting the theme warns about nothing. A value that stays a string is checked when a style uses it, in development: `em`, the viewport units, `calc()` and `currentColor` warn under any key, and a length in `px` or `rem` under a key that takes a plain number (`opacity`, `zIndex`, `flex`) warns too.
+- Converting the theme warns about nothing. A value that stays a string is checked when a style uses it, in development: the viewport units, `calc()` and `currentColor` warn under any key, `em` under a key that takes no length ([`em`](react-native.md#em) under one that does is read by the component), and a length in `px` or `rem` under a key that takes a plain number (`opacity`, `zIndex`, `flex`) warns too.
 
 From `packages/react-native/src/native/nativeTheme.test.ts`:
 
@@ -128,10 +128,10 @@ From `packages/react-native/src/native/nativeTheme.test.ts`:
 }
 ```
 
-With `createStyle(theme, { remBase: 10 })`, a `fontSizes.body` of `'1rem'` reads `10`, and a style `{ padding: '2rem' }` is `{ padding: 20 }` (`packages/react-native/src/style/createStyle.test.tsx`). A style `{ margin: '1.5em' }` is passed as it is, with this warning in development (`packages/react-native/src/window/warnStyle.test.ts`):
+With `createStyle(theme, { remBase: 10 })`, a `fontSizes.body` of `'1rem'` reads `10`, and a style `{ padding: '2rem' }` is `{ padding: 20 }` (`packages/react-native/src/style/createStyle.test.tsx`). A style `{ opacity: '0.5em' }` is passed as it is, with this warning in development (`packages/react-native/src/window/warnStyle.test.ts`):
 
 ```text
-@umber-style/react-native: "margin: 1.5em" is in em, which has no equivalent on React Native (a style does not know the font size around it); it is passed as it is. Write a number, or a length in rem.
+@umber-style/react-native: "opacity: 0.5em" is in em, which React Native reads only where it takes a length; it is passed as it is.
 ```
 
 ### String forms of token maths
@@ -184,7 +184,7 @@ They work under any key of a theme (`letterSpacings: { tight: px(-0.5) }`, `icon
 
 An angle is for a rotation: `transform: [{ rotate: deg(45) }]` on React Native, and in the text of a `transform` string, where `turn(0.25)` brings its own unit (`0.25turn` on the web, `90deg` on React Native). A token such as `motion: { duration: { slow: s(0.4) }, angle: { tilt: turn(0.05) } }` is a plain CSS variable on the web (`0.4s`, `0.05turn`); registered with `true` it is read as a `<time>` and an `<angle>`.
 
-`em(-0.05)` is the text `'-0.05em'` on both platforms, with its own type, `SharedEm`, which `SharedTheme` keeps: the length depends on the font size of the element that uses it, so it is not a number in a theme. On the web the browser reads it where the variable is used (`letterSpacings: { tight: em(-0.05) }`). A shared style takes it wherever it takes a length, and on `fontSize`, `letterSpacing` and `lineHeight`. It takes one value or several, as the others do, and every binding exports it. React Native does not resolve it yet ([Limits](#limits)).
+`em(-0.05)` is the text `'-0.05em'` on both platforms, with its own type, `SharedEm`, which `SharedTheme` keeps: the length depends on the font size of the element that uses it, so it is not a number in a theme. On the web the browser reads it where the variable is used (`letterSpacings: { tight: em(-0.05) }`). A shared style takes it wherever it takes a length, and on `fontSize`, `letterSpacing` and `lineHeight`. It takes one value or several, as the others do, and every binding exports it. On React Native a styled component turns it into points against the font size of its element, and a style sheet leaves it out ([`em` on React Native](react-native.md#em)).
 
 `lengthKeys` and `timeKeys` are deprecated and are removed in 1.0. They work as before, with development warnings:
 
@@ -497,7 +497,6 @@ What the tests do check: the rule text and where it is written. In jsdom, which 
 - The fingerprint of a page does not hold `$modes`: the server and the browser must read the same themes.
 - A token whose value is a CSS-wide keyword is looked at only for the whole value: a keyword inside a longer value (`inherit !important`, a fallback of `var()`) is not looked at.
 - `hasValueRepair` reads the text, and for a unit the value of the base theme, not the value the variable has in the page. A reference followed by two digits is valid in one contrived case, when the variable and the digits read as two items of a list (`flex: var(--grow)10`, where `--grow` is `1`, is `flex: 1 10`); the option rewrites it as alpha all the same. Parentheses inside a quoted string of a fallback are counted as any other. A token declared in one unit in the base theme and in another in a theme class is repaired for the base theme's unit; the other theme then gets a value the browser drops. Only the units listed above are read; another one after a reference (`fr`, `x`, `dpi`) is left as it is, with no warning.
-- On React Native an `em()` value is passed on as its text, with the development warning of hand-written `em` text: nothing resolves it against a font size yet, so a style that uses it does not draw that length. A later release resolves it ([#283](https://github.com/soroush-tech/umber-style/issues/283)).
 - On React Native `s()` and `ms()` are numbers, so the helpers cannot tell a duration from a length: `add(s(1), px(4))` is `1004` there. The shared types refuse it.
 - A token that holds `s()` or `ms()` is typed `number` in shared code, so `add(theme.motion.duration.slow, s(0.1))` is a type error there: write both in the theme, or add two numbers.
 - Browser versions for `color-mix()` and `@property` are to be confirmed: see [Browser and platform support](browser-support.md).

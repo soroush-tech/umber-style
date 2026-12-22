@@ -13,6 +13,8 @@ import type { StyleTypeOptions, WebNested, WebProperties, WebStyleObject } from 
  * declare module '@umber-style/core' {
  *   interface NativeStyleTypes {
  *     style: MyNativeStyle
+ *     // What the `native` part takes, when an element takes more than a sheet does; else `style`.
+ *     elementStyle: MyNativeElementStyle
  *   }
  * }
  * ```
@@ -25,6 +27,9 @@ export interface NativeStyleTypes {
 type NativeStyle = NativeStyleTypes extends { style: infer S }
   ? S
   : { readonly [key: string]: unknown }
+
+/** What the `native` part of a shared style takes: the `elementStyle` a binding fills, else its `style`. */
+type NativePart = NativeStyleTypes extends { elementStyle: infer E } ? E : NativeStyle
 
 declare const sheetMark: unique symbol
 
@@ -92,7 +97,7 @@ export type SharedPx = `${number}px` & { readonly [unitBrand]: 'px' }
  */
 export type SharedLengthNumber = number & { readonly [unitBrand]: 'length' }
 
-/** A length in `em` as `em()` writes it: `'-0.05em'`, the same text on both platforms (a style there has no font size to read it against). Marked like `SharedPx`. */
+/** A length in `em` as `em()` writes it: `'-0.05em'`, the same text on both platforms (React Native reads it against a font size where the element is rendered). Marked like `SharedPx`. */
 export type SharedEm = `${number}em` & { readonly [unitBrand]: 'em' }
 
 /** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
@@ -439,7 +444,7 @@ type SharedSchemeBlocks = { [S in SchemeName as `@scheme ${S}`]?: Block<SharedSt
 export type SharedStateStyle = SharedProperties & SharedStateBlocks
 
 /** What a state or a scheme block of the `native` part takes: the platform's style, a shared style or a web style. */
-type NativeBlock = NativeStyle | SharedStateStyle | WebNested
+type NativeBlock = NativePart | SharedStateStyle | WebNested
 
 type NativeBlocks = { [N in StateName as `@state ${N}`]?: NativeBlock } & {
   [S in SchemeName as `@scheme ${S}`]?: NativeBlock
@@ -456,7 +461,7 @@ export type SharedStyleObject = SharedProperties &
     /** Only on the web: nested selectors, at-rules, any CSS property. */
     web?: WebStyleObject | null | false
     /** Only on React Native: any key of the platform's styles. Any key at all until a binding fills `NativeStyleTypes`. */
-    native?: (NativeStyle & NativeBlocks) | null | false
+    native?: (NativePart & NativeBlocks) | null | false
   }
 
 /** What a shared style function may return. */

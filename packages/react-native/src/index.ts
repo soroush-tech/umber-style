@@ -66,6 +66,7 @@ export {
   turn,
   em,
   subtract,
+  type NativeElementStyle,
   type NativeLength,
   type NativeMotionStyle,
   type NativeObjectSheet,

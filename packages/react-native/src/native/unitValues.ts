@@ -58,7 +58,7 @@ export function rem(...values: number[]): unknown {
   return write('rem', values, (value) => tidy(value * base))
 }
 
-/** `value` as a length in `em`: `em(-0.05)` is `'-0.05em'`, the same text as on the web, because a style here has no font size to read it against; several values are an array in order. */
+/** `value` as a length in `em`: `em(-0.05)` is `'-0.05em'`, the same text as on the web, because no font size is known here, a styled component reads it when it renders; several values are an array in order. */
 export function em(value: number): SharedEm
 export function em<V extends Several>(...values: V): { [I in keyof V]: SharedEm }
 export function em(...values: number[]): SharedEm | SharedEm[]

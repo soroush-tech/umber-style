@@ -16,7 +16,9 @@ import {
   readMediaKey,
   readWindowState,
   useMediaKey,
+  type WindowState,
   warnAboutDeprecatedOptions,
+  warnAboutSheetEm,
   warnAboutIgnoredOptions,
 } from '../window'
 import { createThemeValue, type ThemeHolder, type ThemeValueProviderProps } from '../theme'
@@ -32,6 +34,8 @@ import type {
   ThemeScopeProps,
 } from '../types'
 import {
+  isEmStyle,
+  mapEms,
   type NativeObjectSheet,
   type NativeSheetEntry,
   type NativeSheetStyles,
@@ -101,11 +105,29 @@ const toEntrySettings = (base: SheetSettings, key: string): NativeSettings => ({
   name: toEntryName(key),
 })
 
+/**
+ * `style` as a sheet has it: a native style, without its lengths in `em`, which need the font size of an
+ * element and a sheet is made before any. Each one left out is reported in development.
+ */
+function toSheetStyle(
+  style: Record<string, unknown>,
+  settings: NativeSettings,
+  condition?: NativeCondition,
+  state?: WindowState
+): NativeStyleObject {
+  const made = toNativeStyle(style, condition, settings, state)
+  if (!isEmStyle(made)) return made
+  return mapEms(made, (key, _em, value) => {
+    warnAboutSheetEm(key, value, settings.name)
+    return undefined
+  }) as NativeStyleObject
+}
+
 /** Registers `source` with the platform StyleSheet, without the keys that only the web has; a `rem` length is `remBase` times its number. */
 function register<S extends NativeSheetStyles>(source: S, base: SheetSettings): RegisteredSheet<S> {
   const pairs = Object.entries(source).map(([key, style]) => [
     key,
-    toNativeStyle(style, undefined, toEntrySettings(base, key)),
+    toSheetStyle(style, toEntrySettings(base, key)),
   ])
   const entries = platformStyleSheet.create(Object.fromEntries(pairs)) as {
     [K in keyof S]: NativeStyleObject
@@ -139,7 +161,7 @@ function readWindowEntries<S extends NativeSheetStyles>(
     const state = readWindowState()
     const pairs = Object.entries(source).flatMap(([name, style]) =>
       keys[name].queries.length > 0 && !keys[name].isConditional
-        ? [[name, toNativeStyle(style, undefined, toEntrySettings(base, name), state)]]
+        ? [[name, toSheetStyle(style, toEntrySettings(base, name), undefined, state)]]
         : []
     )
     found = { ...entries, ...platformStyleSheet.create(Object.fromEntries(pairs)) }
@@ -167,7 +189,7 @@ function resolveEntries<S extends NativeSheetStyles>(
   const pairs = Object.entries(source).map(([name, style]) => [
     name,
     keys[name].isConditional
-      ? toNativeStyle(style, condition, toEntrySettings(base, name), state)
+      ? toSheetStyle(style, toEntrySettings(base, name), condition, state)
       : entries[name],
   ])
   return Object.fromEntries(pairs) as { [K in keyof S]: NativeStyleObject }
@@ -190,7 +212,7 @@ function mergeNativeStyles(args: readonly unknown[], base: SheetSettings): Nativ
     if (typeof style !== 'object') {
       throw new TypeError(`css(): ${JSON.stringify(style)} is not a style: give style objects.`)
     }
-    assignInOrder(merged, toNativeStyle(style as Record<string, unknown>, undefined, settings))
+    assignInOrder(merged, toSheetStyle(style as Record<string, unknown>, settings))
   }
   return merged
 }
