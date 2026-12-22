@@ -51,6 +51,7 @@ export {
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
+export type { SharedEm } from '@umber-style/core'
 export {
   add,
   alpha,
@@ -63,6 +64,7 @@ export {
   s,
   deg,
   turn,
+  em,
   subtract,
   type NativeLength,
   type NativeMotionStyle,

@@ -1,7 +1,15 @@
-import type { SharedDeg, SharedMs, SharedPx, SharedRem, SharedS, SharedTurn } from './sharedStyle'
+import type {
+  SharedDeg,
+  SharedEm,
+  SharedMs,
+  SharedPx,
+  SharedRem,
+  SharedS,
+  SharedTurn,
+} from './sharedStyle'
 
 /** The unit a helper writes: its text after the number. */
-type Unit = 'px' | 'rem' | 'ms' | 's' | 'deg' | 'turn'
+type Unit = 'px' | 'rem' | 'ms' | 'em' | 's' | 'deg' | 'turn'
 
 /** Two numbers or more: what makes a helper give an array, typed as a tuple of the same length. */
 type Several = [number, number, ...number[]]
@@ -41,6 +49,17 @@ export function rem<V extends Several>(...values: V): { [I in keyof V]: SharedRe
 export function rem(...values: number[]): SharedRem | SharedRem[]
 export function rem(...values: number[]): unknown {
   return writeUnit('rem', values)
+}
+
+/**
+ * `value` as a length in `em`: `em(-0.05)` is `'-0.05em'`, on React Native too; several values are an array
+ * in order.
+ */
+export function em(value: number): SharedEm
+export function em<V extends Several>(...values: V): { [I in keyof V]: SharedEm }
+export function em(...values: number[]): SharedEm | SharedEm[]
+export function em(...values: number[]): unknown {
+  return writeUnit('em', values)
 }
 
 /**

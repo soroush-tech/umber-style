@@ -122,6 +122,9 @@ flowchart TD
   Rejected: narrowing in loose mode too (it would break code that compiled).
 - `fontWeight` is `(web & native) | number` (#202), so a theme whose weights are typed `number` needs no cast;
   the binding rounds a number that is not a weight (`convertValues` in `@umber-style/react-native`).
+- `em()` (#282): `SharedEm` is taken by the length keys (both modes), by `lineHeight`, and by `fontSize` and
+  `letterSpacing`, which React Native types as numbers. The binding passes it on as text until #283. Hand-written
+  `em` text stays an error where the value is narrowed.
 - `lineHeight` takes a unit (#215). A bare number means two things: a factor of the font size on the web,
   points on React Native, and one source cannot say which. So a shared `lineHeight` is `SharedPx | SharedRem
   | SharedLengthNumber` with `isStrict` (a bare number is an error; `web: { lineHeight: 1.5 }` stays the way to

@@ -1,11 +1,12 @@
 import { expectTypeOf } from 'vitest'
-import type { SharedDeg, SharedMs, SharedPx, SharedS, SharedTurn } from './sharedStyle'
-import { deg, ms, px, rem, s, turn } from './units'
+import type { SharedDeg, SharedEm, SharedMs, SharedPx, SharedS, SharedTurn } from './sharedStyle'
+import { deg, em, ms, px, rem, s, turn } from './units'
 
 describe.each([
   ['px', px, 'px'],
   ['rem', rem, 'rem'],
   ['ms', ms, 'ms'],
+  ['em', em, 'em'],
   ['s', s, 's'],
   ['deg', deg, 'deg'],
   ['turn', turn, 'turn'],
@@ -44,6 +45,8 @@ describe('the types of the helpers', () => {
     expectTypeOf(px(4)).toEqualTypeOf<SharedPx>()
     expectTypeOf(ms(200)).toEqualTypeOf<SharedMs>()
     expectTypeOf(s(0.2)).toEqualTypeOf<SharedS>()
+    expectTypeOf(em(-0.05)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(em(1, 2)).toEqualTypeOf<[SharedEm, SharedEm]>()
     expectTypeOf(deg(45)).toEqualTypeOf<SharedDeg>()
     expectTypeOf(turn(0.25)).toEqualTypeOf<SharedTurn>()
     expectTypeOf(s(1, 2)).toEqualTypeOf<[SharedS, SharedS]>()

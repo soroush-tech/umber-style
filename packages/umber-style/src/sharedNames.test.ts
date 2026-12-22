@@ -30,6 +30,7 @@ const commonNames = [
   'defineTheme',
   'deg',
   'divide',
+  'em',
   'fallback',
   'globalStyles',
   'keyframes',

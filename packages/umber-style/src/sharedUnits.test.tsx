@@ -75,3 +75,49 @@ describe('s(), deg() and turn() in a theme and in a style, on the web and on Rea
     expect(styleOf('direct')).toEqual({ transform: [{ rotate: '45deg' }, { rotate: '180deg' }] })
   })
 })
+
+/** The one source of a theme with em, and of the arithmetic that keeps a unit. */
+function createTypeTheme(units: typeof web | typeof native) {
+  return {
+    letterSpacings: { tight: units.em(-0.05), wide: units.multiply(units.em(0.05), 2) },
+    angles: { half: units.multiply(units.deg(90), 2), back: units.negate(units.turn(0.25)) },
+    motion: { duration: { slow: units.multiply(units.s(0.2), 2) } },
+  }
+}
+
+describe('em() and the arithmetic that keeps a unit, on the web and on React Native', () => {
+  it('writes em text in a theme and a style on the web', () => {
+    const theme = createTypeTheme(web)
+    expect(theme).toEqual({
+      letterSpacings: { tight: '-0.05em', wide: '0.1em' },
+      angles: { half: '180deg', back: '-0.25turn' },
+      motion: { duration: { slow: '0.4s' } },
+    })
+    const sheet = createMemorySheet()
+    const binding = web.createStyle(theme, {
+      prefix: 'u',
+      cache: createCache({ prefix: 'u', sheet }),
+    })
+    const Box = binding.styled('div')(({ theme: refs }) => ({
+      letterSpacing: refs.letterSpacings.tight,
+    })) as unknown as Part
+    const Direct = binding.styled('div')({ letterSpacing: web.em(-0.05) }) as unknown as Part
+    render(
+      <>
+        <Box>box</Box>
+        <Direct>direct</Direct>
+      </>
+    )
+    const css = sheet.rules.join('')
+    expect(css).toContain('letter-spacing:var(--u-letter-spacings-tight)')
+    expect(css).toContain('letter-spacing:-0.05em')
+  })
+
+  it('keeps em as text on React Native, and computes the rest', () => {
+    expect(createTypeTheme(native)).toEqual({
+      letterSpacings: { tight: '-0.05em', wide: '0.1em' },
+      angles: { half: '180deg', back: '-90deg' },
+      motion: { duration: { slow: 400 } },
+    })
+  })
+})

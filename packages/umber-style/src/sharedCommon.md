@@ -112,7 +112,9 @@ flowchart TD
   `rem` (`SharedRem`, the core's, `` `${number}rem` ``); `divide` by 0 throws a `RangeError`; a token is a number
   on React Native and a `var(--x)` reference on the web, so the result there is a CSS `calc()`. A `SharedRem`
   operand gives `number | SharedRem` (the web gives a length in `rem`, React Native a number), both of which a
-  strict length key takes.
+  strict length key takes. A `SharedEm`, `SharedS`, `SharedDeg` or `SharedTurn` operand gives its own type
+  (#282), and `add` and `subtract` take one unit only, `deg()` with `turn()` giving a `SharedDeg`; a sum of two
+  units matches no overload.
 - `rem(n)` is declared `(n: number) => SharedRem` (#219): the web binding returns `'14rem'`, React Native the number
   of pixels, which the type does not say, since a strict length key takes either and the author never reads it.
   Implemented in the core (`units.ts`, the web) and in `@umber-style/react-native` (`unitValues.ts`); the umbrella

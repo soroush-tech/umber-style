@@ -1,7 +1,7 @@
 export * from './alpha'
 export * from './at'
 export * from './calc'
-export { deg, ms, px, rem, s, turn } from './units'
+export { deg, em, ms, px, rem, s, turn } from './units'
 export { orderBreakpoints } from './breakpointOrder'
 export * from './scope'
 export { type CompileContext } from './declarations'
@@ -34,6 +34,7 @@ export type {
   SharedPercent,
   SharedLengthNumber,
   SharedDeg,
+  SharedEm,
   SharedMs,
   SharedPx,
   SharedRem,

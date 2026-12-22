@@ -1,12 +1,13 @@
 // The type tests of the theme that a style function of `umber-style/react-hybrid` gets, `SharedTheme<T>`.
 // `pnpm typecheck` compiles this file in the default program, the strict one and the native one, and all
 // must pass.
-import type { SharedDeg, SharedLengthNumber, SharedTheme } from '@umber-style/core'
+import type { SharedDeg, SharedEm, SharedLengthNumber, SharedTheme } from '@umber-style/core'
 import type { NativeTheme } from '@umber-style/react-native'
 import { expectTypeOf } from 'vitest'
 import {
   createStyle,
   deg,
+  em,
   ms,
   multiply,
   px,
@@ -119,6 +120,27 @@ describe('the theme of a style function written for web and mobile', () => {
     const Box = own.styled(Host)(({ theme: current }) => ({
       transform: `rotate(${current.angles.quarter})`,
       transitionDuration: current.motion.duration.slow,
+    }))
+    expectTypeOf(Box).toBeFunction()
+  })
+
+  it('keeps what em() gives as it is, under any key, so arithmetic on it is an error', () => {
+    const written = {
+      letterSpacings: { tight: em(-0.05) },
+      fontSizes: { title: em(1.2) },
+      scale: [em(1), em(2)],
+    }
+    type Mapped = SharedTheme<typeof written>
+    expectTypeOf<Mapped['letterSpacings']['tight']>().toEqualTypeOf<SharedEm>()
+    expectTypeOf<Mapped['fontSizes']['title']>().toEqualTypeOf<SharedEm>()
+    expectTypeOf<Mapped['scale']>().toEqualTypeOf<SharedEm[]>()
+    const own = createStyle(written)
+    const Box = own.styled(Host)(({ theme: current }) => ({
+      letterSpacing: current.letterSpacings.tight,
+      fontSize: current.fontSizes.title,
+      padding: multiply(current.scale[0], 2),
+      // @ts-expect-error an em token is text: the helpers compute it
+      margin: current.letterSpacings.tight * 2,
     }))
     expectTypeOf(Box).toBeFunction()
   })

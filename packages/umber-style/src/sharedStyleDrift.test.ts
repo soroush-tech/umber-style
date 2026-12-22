@@ -92,10 +92,13 @@ describe('the declared shared style types', () => {
     expectTypeOf<keyof SharedProperties>().toEqualTypeOf<DerivedKey>()
   })
 
-  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight and a lineHeight with a unit', () => {
+  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight, a lineHeight with a unit and an em', () => {
     // A number weight is added on purpose (#202): the binding rounds it to a weight the platform has.
     // A lineHeight from px() or rem() is added on purpose (#215): both platforms draw it the same.
-    expectTypeOf<TooWideKey>().toEqualTypeOf<'fontWeight' | 'lineHeight'>()
+    // An em() value is added on fontSize and letterSpacing (#282): the web takes it, React Native passes it on.
+    expectTypeOf<TooWideKey>().toEqualTypeOf<
+      'fontWeight' | 'lineHeight' | 'fontSize' | 'letterSpacing'
+    >()
   })
 
   it('name as length keys the keys that the platform takes a number and some text for', () => {

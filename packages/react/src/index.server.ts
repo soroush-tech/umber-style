@@ -48,6 +48,7 @@ export {
   s,
   deg,
   turn,
+  em,
   state,
   subtract,
   val,

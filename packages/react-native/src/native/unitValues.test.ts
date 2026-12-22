@@ -1,7 +1,8 @@
 import { afterEach, expectTypeOf, vi } from 'vitest'
+import type { SharedEm } from '@umber-style/core'
 import { configure } from '../index'
 import { resetForTests } from '../testing'
-import { deg, ms, px, rem, s, turn, warnAboutLateRemBase } from './unitValues'
+import { deg, em, ms, px, rem, s, turn, warnAboutLateRemBase } from './unitValues'
 
 const NODE_ENV = process.env.NODE_ENV
 
@@ -149,5 +150,21 @@ describe('the base that rem() used and configure sets', () => {
     process.env.NODE_ENV = 'production'
     configure({ remBase: 30 })
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('em on React Native', () => {
+  it('is the text of the web: a style here has no font size to read it against', () => {
+    expect(em(-0.05)).toBe('-0.05em')
+    expect(em(1, 1.5)).toEqual(['1em', '1.5em'])
+    expectTypeOf(em(1)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(em(1, 2)).toEqualTypeOf<[SharedEm, SharedEm]>()
+  })
+
+  it('throws for a value that is not a finite number', () => {
+    expect(() => em('1' as never)).toThrow(
+      '@umber-style/react-native: em(): a value must be a number, got string'
+    )
+    expect(() => em(Infinity)).toThrow(RangeError)
   })
 })

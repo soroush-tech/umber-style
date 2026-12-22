@@ -236,7 +236,7 @@ A function given to the `theme` prop of a provider receives the theme above as i
 
 ### The base of `rem`
 
-`'1rem'` is `16` unless `remBase` is set, on `createStyle(theme, { remBase: 10 })` or `configure({ theme, remBase: 10 })`. It applies to the theme and to styles. `em` is not converted: a style does not know the font size around it.
+`'1rem'` is `16` unless `remBase` is set, on `createStyle(theme, { remBase: 10 })` or `configure({ theme, remBase: 10 })`. It applies to the theme and to styles. `em`, hand-written or from `em()`, is not converted: a style does not know the font size around it.
 
 ### The arithmetic helpers
 
@@ -719,7 +719,7 @@ In development, once for each distinct message, the binding warns with `console.
 
 ## Arithmetic and `alpha`
 
-The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `rem`, `ms`, `s`, `deg`, `turn` and `alpha`. Arithmetic returns real numbers, and a percentage stays a percentage; anything that cannot be computed throws. `alpha(color, opacity)` checks its arguments as the web `alpha` does, returns the colour for `1` and `'transparent'` for `0`, and between them `rgba(r, g, b, a)` for a colour it can read (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()` and `rgba()` with numbers); any other colour is returned as it is. The package also exports `at`, for the `web` part of a shared style. See [Tokens](tokens.md).
+The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `rem`, `em`, `ms`, `s`, `deg`, `turn` and `alpha`. Arithmetic returns real numbers, and a percentage, `em` and degrees keep their unit ([Arithmetic that keeps a unit](tokens.md#arithmetic-that-keeps-a-unit)); anything that cannot be computed throws. `alpha(color, opacity)` checks its arguments as the web `alpha` does, returns the colour for `1` and `'transparent'` for `0`, and between them `rgba(r, g, b, a)` for a colour it can read (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()` and `rgba()` with numbers); any other colour is returned as it is. The package also exports `at`, for the `web` part of a shared style. See [Tokens](tokens.md).
 
 ## One source for both platforms
 
@@ -731,20 +731,20 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 
 <!-- readme:react-native-api start -->
 
-| Name                                                                                              | What it is                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `createStyle(theme, options?)`                                                                    | A new style for one theme, with its own engine: returns everything below                                                                                     |
-| `configure(options)`, `createDefaultStyle()`                                                      | The options, plugins and `serverTheme` of the default style, once for the program                                                                            |
-| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`                                                | Styling a component, sheets and putting entries on a component                                                                                               |
-| `useStyleValue`, `NativeStyleValue`                                                               | A shared value for `style` and its setter, with no render; a plain value without the animated entry                                                          |
-| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass`                                        | The theme, with the real values                                                                                                                              |
-| `withTheme`, `withStyle`, `useMediaQuery`                                                         | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean                                                            |
-| `Direction`, `CacheProvider`                                                                      | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms                                                    |
-| `when`, `whenScheme`, `state`                                                                     | Keys for theme conditions and for interaction states                                                                                                         |
-| `keyframes`, `globalStyles`, `Global`                                                             | Compile and do nothing on React Native                                                                                                                       |
-| `add`, `alpha`, `deg`, `divide`, `multiply`, `negate`, `ms`, `px`, `rem`, `s`, `subtract`, `turn` | Arithmetic that returns numbers, `px`, `rem`, `ms` and `s` (a length or a duration as a number), `deg` and `turn` (an angle as text in degrees), and `alpha` |
-| `@umber-style/react-native/animated`                                                              | The `animated` option, which turns on animations over react-native-reanimated                                                                                |
-| `@umber-style/react-native/testing`                                                               | `resetForTests`                                                                                                                                              |
+| Name                                                                                                    | What it is                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createStyle(theme, options?)`                                                                          | A new style for one theme, with its own engine: returns everything below                                                                                                                        |
+| `configure(options)`, `createDefaultStyle()`                                                            | The options, plugins and `serverTheme` of the default style, once for the program                                                                                                               |
+| `styled`, `StyleSheet`, `useStyle`, `apply`, `css`                                                      | Styling a component, sheets and putting entries on a component                                                                                                                                  |
+| `useStyleValue`, `NativeStyleValue`                                                                     | A shared value for `style` and its setter, with no render; a plain value without the animated entry                                                                                             |
+| `ThemeProvider`, `useTheme`, `ThemeScope`, `useThemeClass`                                              | The theme, with the real values                                                                                                                                                                 |
+| `withTheme`, `withStyle`, `useMediaQuery`                                                               | `useTheme()` and `useStyle(sheet)` as props for a class component, and a media query as a boolean                                                                                               |
+| `Direction`, `CacheProvider`                                                                            | An area in one direction; `CacheProvider` renders its children, so one source compiles for both platforms                                                                                       |
+| `when`, `whenScheme`, `state`                                                                           | Keys for theme conditions and for interaction states                                                                                                                                            |
+| `keyframes`, `globalStyles`, `Global`                                                                   | Compile and do nothing on React Native                                                                                                                                                          |
+| `add`, `alpha`, `deg`, `divide`, `em`, `multiply`, `negate`, `ms`, `px`, `rem`, `s`, `subtract`, `turn` | Arithmetic that returns numbers, `px`, `rem`, `ms` and `s` (a length or a duration as a number), `deg` and `turn` (an angle as text in degrees), `em` (its text, not resolved yet), and `alpha` |
+| `@umber-style/react-native/animated`                                                                    | The `animated` option, which turns on animations over react-native-reanimated                                                                                                                   |
+| `@umber-style/react-native/testing`                                                                     | `resetForTests`                                                                                                                                                                                 |
 
 <!-- readme:react-native-api end -->
 

@@ -42,6 +42,7 @@ describe('the server entry of @umber-style/react', () => {
       's',
       'deg',
       'turn',
+      'em',
       'at',
       'ThemeScript',
       'themeScript',

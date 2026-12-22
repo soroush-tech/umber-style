@@ -20,7 +20,7 @@ flowchart TD
   start["multiply, divide, negate(value, factor)"] --> read["readOperand: a value as its reference, a stand-in as its path; then check operand and factor"]
   read --> zero{"factor is 0?"}
   zero -->|"yes, divide"| range["throw RangeError"]
-  zero -->|"yes, multiply"| retZero["return 0"]
+  zero -->|"yes, multiply"| retZero["return 0, with the unit of an em, s, deg or turn value"]
   zero -->|no| one{"factor is 1?"}
   one -->|yes| same["return the value as it is"]
   one -->|no| num{"value is a number?"}
@@ -61,7 +61,11 @@ add(space, -4)                       -> 'calc(var(--u-space-2) + -4px)'
 
 - Numbers in, a number out; float noise (`0.1 * 3`) is removed.
 - Literal lengths of one unit stay literal; a number next to a string is a length in px.
-- A factor of 1 returns the operand itself; a factor of 0 returns `0` (`divide` by 0 throws a `RangeError`).
+- A factor of 1 returns the operand itself; a factor of 0 returns `0` (`divide` by 0 throws a `RangeError`), but
+  `'0em'`, `'0s'`, `'0deg'` or `'0turn'` for a literal in one of those units (#282): a time with no unit is not
+  valid CSS.
+- A literal in `em`, `s`, `deg` or `turn` keeps its unit through `multiply`, `divide`, `negate` and a sum of
+  one unit; two units make a `calc()`, as `px` and `em` do.
 - A non-finite number, or a value that is not a string or a number, throws before any text is made. An
   `alpha()` color is rejected with a `TypeError`.
 - A calc inside a calc is wrapped in parentheses, never flattened.

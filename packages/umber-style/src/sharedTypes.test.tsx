@@ -3,6 +3,7 @@
 import { render } from '@testing-library/react'
 import type {
   SharedDeg,
+  SharedEm,
   SharedLengthNumber,
   SharedMs,
   SharedPx,
@@ -26,6 +27,7 @@ import {
   deg,
   Direction,
   divide,
+  em,
   fallback,
   Global,
   globalStyles,
@@ -160,13 +162,21 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf<SharedStyleObject['padding']>().toEqualTypeOf<
-      number | `${number}%` | SharedPx | `${number}rem` | null | SharedStyleValue | undefined
+      | number
+      | `${number}%`
+      | SharedPx
+      | `${number}rem`
+      | SharedEm
+      | null
+      | SharedStyleValue
+      | undefined
     >()
     expectTypeOf<SharedStyleObject['width']>().toEqualTypeOf<
       | number
       | `${number}%`
       | SharedPx
       | `${number}rem`
+      | SharedEm
       | 'auto'
       | null
       | SharedStyleValue
@@ -257,7 +267,7 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf<SharedStyleObject['lineHeight']>().toEqualTypeOf<
-      SharedPx | `${number}rem` | SharedLengthNumber | SharedStyleValue | undefined
+      SharedPx | `${number}rem` | SharedEm | SharedLengthNumber | SharedStyleValue | undefined
     >()
     // @ts-expect-error a number is a factor on the web and points on React Native: write px(20) or rem(1.25)
     styled(Host)({ lineHeight: 20 })
@@ -547,5 +557,57 @@ describe('SharedAnyStyleInput from umber-style/react-hybrid', () => {
     const Typed = styled(Host)<{ a: number }>(...list)
     // @ts-expect-error `other` is not a prop of the component
     render(<Typed a={1} other={2} />)
+  })
+})
+
+describe('a length written with em(), and the arithmetic that keeps a unit', () => {
+  it('takes em() where it takes a length, and on fontSize, letterSpacing and lineHeight', () => {
+    const accepted = [
+      styled(Host)({ padding: em(1), width: em(2), borderRadius: em(0.5), gap: em(1) }),
+      styled(Host)({ fontSize: em(1.5), letterSpacing: em(-0.05), lineHeight: em(1.5) }),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf(em(1)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(em(1, 2)).toEqualTypeOf<[SharedEm, SharedEm]>()
+    expectTypeOf(em(...([] as number[]))).toEqualTypeOf<SharedEm | SharedEm[]>()
+    // @ts-expect-error fontSize takes em text only from em()
+    styled(Host)({ fontSize: '1.5em' })
+    // @ts-expect-error an em is not a number under a key that has no unit
+    styled(Host)({ opacity: em(1) })
+  })
+
+  it('keeps the unit of em(), s(), deg() and turn()', () => {
+    expectTypeOf(multiply(em(1), 2)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(divide(em(1), 2)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(negate(em(1))).toEqualTypeOf<SharedEm>()
+    expectTypeOf(multiply(s(1), 2)).toEqualTypeOf<SharedS>()
+    expectTypeOf(divide(deg(90), 2)).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(negate(turn(1))).toEqualTypeOf<SharedTurn>()
+    expectTypeOf(add(em(1), em(2))).toEqualTypeOf<SharedEm>()
+    expectTypeOf(subtract(s(1), s(0.5))).toEqualTypeOf<SharedS>()
+    expectTypeOf(add(turn(1), turn(1))).toEqualTypeOf<SharedTurn>()
+    expectTypeOf(add(deg(1), turn(1))).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(subtract(turn(1), deg(1))).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(multiply(multiply(em(1), 2), 2)).toEqualTypeOf<SharedEm>()
+  })
+
+  it('refuses a sum of two units', () => {
+    const rejected = [
+      // @ts-expect-error em and a number
+      () => add(em(1), 4),
+      // @ts-expect-error em and px
+      () => add(em(1), px(4)),
+      // @ts-expect-error em and rem
+      () => add(em(1), rem(1)),
+      // @ts-expect-error em and degrees
+      () => subtract(em(1), deg(1)),
+      // @ts-expect-error seconds and milliseconds
+      () => add(s(1), ms(200)),
+      // @ts-expect-error seconds and a turn
+      () => subtract(s(1), turn(1)),
+      // @ts-expect-error degrees and a percentage
+      () => add(deg(1), '5%'),
+    ]
+    expectTypeOf(rejected).items.toBeFunction()
   })
 })

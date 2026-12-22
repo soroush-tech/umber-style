@@ -1,4 +1,4 @@
-import { deg, turn } from '../native'
+import { deg, em, turn } from '../native'
 import { toNativeStyle } from './toNativeStyle'
 
 describe('toNativeStyle', () => {
@@ -203,5 +203,17 @@ describe('a rotation written with deg() and turn()', () => {
     expect(toNativeStyle({ transform: [{ rotate: deg(45) }] })).toEqual({
       transform: [{ rotate: '45deg' }],
     })
+  })
+})
+
+describe('a length written with em()', () => {
+  it('is passed on as its text, and warned about as hand-written em text is', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(toNativeStyle({ letterSpacing: em(-0.05), padding: em(1) })).toEqual({
+      letterSpacing: '-0.05em',
+      padding: '1em',
+    })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"padding: 1em" is in em'))
+    warn.mockRestore()
   })
 })

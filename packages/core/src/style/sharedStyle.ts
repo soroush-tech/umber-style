@@ -92,6 +92,9 @@ export type SharedPx = `${number}px` & { readonly [unitBrand]: 'px' }
  */
 export type SharedLengthNumber = number & { readonly [unitBrand]: 'length' }
 
+/** A length in `em` as `em()` writes it: `'-0.05em'`, the same text on both platforms (a style there has no font size to read it against). Marked like `SharedPx`. */
+export type SharedEm = `${number}em` & { readonly [unitBrand]: 'em' }
+
 /** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
 export type SharedMs = `${number}ms` & { readonly [unitBrand]: 'ms' }
 
@@ -372,25 +375,26 @@ type SharedNativeValues = Record<
 /** What both platforms take for the key `K`. */
 type BothValue<K extends SharedKey> = WebProperties[K] & SharedNativeValues[K]
 
-/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length from `px()` or in `rem`, `'auto'` where both take it, `null` where the platform does. */
+/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length from `px()`, `em()` or in `rem`, `'auto'` where both take it, `null` where the platform does. */
 type StrictLength<K extends SharedKey> =
   | number
   | SharedPercent
   | SharedPx
   | SharedRem
+  | SharedEm
   | (K extends SharedAutoLengthKey ? 'auto' : never)
   | Extract<SharedNativeValues[K], null>
 
 /**
- * The shared `lineHeight`: a length from `px()` or in `rem`, which both platforms read the same. A bare
+ * The shared `lineHeight`: a length from `px()`, `em()` or in `rem`, which both platforms read the same. A bare
  * number is a factor on the web and points on React Native, so it is an error with `isStrict`; without it
  * the number stays, as the platform types it (#215).
  */
 type SharedLineHeight = StyleTypeOptions extends { isStrict: true }
-  ? SharedPx | SharedRem | SharedLengthNumber
-  : BothValue<'lineHeight'> | SharedPx | SharedRem
+  ? SharedPx | SharedRem | SharedEm | SharedLengthNumber
+  : BothValue<'lineHeight'> | SharedPx | SharedRem | SharedEm
 
-/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, a unit written for `lineHeight`, else what both take. */
+/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, a unit written for `lineHeight`, an `em()` value added to `fontSize` and `letterSpacing`, else what both take. */
 type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLengthKey
   ? StyleTypeOptions extends { isStrict: true }
     ? StrictLength<K>
@@ -399,7 +403,9 @@ type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLe
     ? BothValue<K> | number
     : K extends 'lineHeight'
       ? SharedLineHeight
-      : BothValue<K>
+      : K extends 'fontSize' | 'letterSpacing'
+        ? BothValue<K> | SharedEm
+        : BothValue<K>
 
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the

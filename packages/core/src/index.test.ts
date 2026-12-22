@@ -87,6 +87,7 @@ describe('the core', () => {
       's',
       'deg',
       'turn',
+      'em',
       'keyframes',
       'globalStyles',
       'isLiveValue',

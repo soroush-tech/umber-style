@@ -1,5 +1,6 @@
 import { expectTypeOf } from 'vitest'
 import { add, divide, multiply, negate, subtract } from './calc'
+import { deg, em, ms, px, rem, s, turn } from './units'
 import { createCache, createMemorySheet } from '../cache'
 import { createEngine } from '../engine/createEngine'
 import type { Operand } from './calc'
@@ -245,5 +246,44 @@ describe('a reference with a fallback', () => {
     expect(multiply(reference, 1)).toBe(reference)
     expect(add(multiply(reference, 2), 1)).toBe('calc((var(--u-space-2, 8px) * 2) + 1px)')
     expect(multiply(add(reference, 4), 2)).toBe('calc((var(--u-space-2, 8px) + 4px) * 2)')
+  })
+})
+
+describe('arithmetic keeps the unit of em(), s(), deg() and turn()', () => {
+  it('multiplies, divides and negates in the unit', () => {
+    expect(multiply(em(-0.05), 2)).toBe('-0.1em')
+    expect(multiply(s(0.2), 2)).toBe('0.4s')
+    expect(multiply(deg(45), 2)).toBe('90deg')
+    expect(multiply(turn(0.25), 2)).toBe('0.5turn')
+    expect(divide(em(3), 2)).toBe('1.5em')
+    expect(negate(s(1))).toBe('-1s')
+    expect(negate(deg(-90))).toBe('90deg')
+  })
+
+  it('adds and subtracts values of one unit', () => {
+    expect(add(em(0.1), em(0.2))).toBe('0.3em')
+    expect(add(s(1), s(0.5))).toBe('1.5s')
+    expect(subtract(deg(90), deg(45))).toBe('45deg')
+    expect(subtract(turn(1), turn(0.25))).toBe('0.75turn')
+    expect(add(em(1), 0)).toBe('1em')
+    expect(subtract(em(1), em(1))).toBe('0em')
+  })
+
+  it('writes a calc for a sum of two units, as for any two units', () => {
+    expect(add(em(1), px(4))).toBe('calc(1em + 4px)')
+    expect(add(em(1), 4)).toBe('calc(1em + 4px)')
+    expect(add(s(1), ms(200))).toBe('calc(1s + 200ms)')
+    expect(subtract(turn(0.25), deg(10))).toBe('calc(0.25turn - 10deg)')
+  })
+
+  it('keeps the unit at a factor of 0, where a plain length gives the number 0', () => {
+    expect(multiply(em(1), 0)).toBe('0em')
+    expect(multiply(s(1), 0)).toBe('0s')
+    expect(multiply(deg(45), 0)).toBe('0deg')
+    expect(multiply(turn(1), 0)).toBe('0turn')
+    expect(multiply(px(4), 0)).toBe(0)
+    expect(multiply(rem(1), 0)).toBe(0)
+    expect(multiply(ms(200), 0)).toBe(0)
+    expect(multiply('var(--x)', 0)).toBe(0)
   })
 })

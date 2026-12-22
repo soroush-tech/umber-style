@@ -1,3 +1,4 @@
+import type { SharedEm } from '@umber-style/core'
 import { readConfigurationUse } from '@umber-style/core/internal'
 import { assertFinite, readRemBase, tidy } from './calc'
 
@@ -55,6 +56,14 @@ export function rem(...values: number[]): unknown {
   const use = readConfigurationUse() as RemUse
   use.remBase ??= base
   return write('rem', values, (value) => tidy(value * base))
+}
+
+/** `value` as a length in `em`: `em(-0.05)` is `'-0.05em'`, the same text as on the web, because a style here has no font size to read it against; several values are an array in order. */
+export function em(value: number): SharedEm
+export function em<V extends Several>(...values: V): { [I in keyof V]: SharedEm }
+export function em(...values: number[]): SharedEm | SharedEm[]
+export function em(...values: number[]): unknown {
+  return write('em', values, (value) => `${value}em`)
 }
 
 /** `value` as a duration in milliseconds: `ms(200)` is 200, the unit the animations of this binding read; several values are an array in order. The web helper of the same name gives `'200ms'`. */

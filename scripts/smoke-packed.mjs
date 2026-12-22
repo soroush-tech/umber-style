@@ -116,6 +116,7 @@ const CORE_EXPORTS = [
   'defineTheme',
   'deg',
   'divide',
+  'em',
   'extractPageStyleParts',
   'extractPageStyles',
   'fallback',
@@ -145,6 +146,7 @@ const CORE_EXPORTS = [
   'subtract',
   'themeScript',
   'turn',
+  'em',
   'val',
   'variable',
 ]
@@ -415,6 +417,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   '@umber-style/styled': ['default', 'styled'],
   '@umber-style/react-native': [
@@ -443,6 +446,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   '@umber-style/vue': [
     'createStyle',
@@ -471,6 +475,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
   'umber-style/react-hybrid': [
@@ -497,6 +502,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   'umber-style/react': [
     'createStyle',
@@ -522,6 +528,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   'umber-style/react-native': [
     'createStyle',
@@ -545,6 +552,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   'umber-style/vue': [
     'createStyle',
@@ -566,6 +574,7 @@ const ENTRIES = {
     's',
     'deg',
     'turn',
+    'em',
   ],
   '@umber-style/react-native/animated': ['animated'],
   'umber-style/react-native/animated': ['animated'],

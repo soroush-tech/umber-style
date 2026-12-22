@@ -60,6 +60,7 @@ describe('the entry of @umber-style/react-native', () => {
       's',
       'deg',
       'turn',
+      'em',
       'at',
     ]) {
       expect(entry).toHaveProperty(name)

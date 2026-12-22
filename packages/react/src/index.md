@@ -24,7 +24,7 @@ program use the same one and read each other's providers and caches.
 flowchart LR
   shared["readSharedState 'react.default-style@1'"] --> make["createDefaultStyle (first copy only)"]
   make --> names["destructured named exports"]
-  core["core: add, alpha, at, divide, multiply, negate, rem, px, ms, s, deg, turn, state, subtract, setNonceSource, variable, fallback, val, asIs"] --> out["public API"]
+  core["core: add, alpha, at, divide, multiply, negate, rem, px, ms, em, s, deg, turn, state, subtract, setNonceSource, variable, fallback, val, asIs"] --> out["public API"]
   cache["@umber-style/cache: createCache"] --> out
   names --> out
   cp["CacheProvider"] --> out

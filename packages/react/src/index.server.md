@@ -25,7 +25,7 @@ has no reference to be.
 flowchart LR
   shared["readSharedState 'react.server-default-style@1'"] --> make["createDefaultStyle of defaultStyle.server"]
   make --> names["destructured named exports"]
-  core["core: add, alpha, at, divide, multiply, negate, rem, px, ms, s, deg, turn, state, subtract, setNonceSource"] --> out["public API"]
+  core["core: add, alpha, at, divide, multiply, negate, rem, px, ms, em, s, deg, turn, state, subtract, setNonceSource"] --> out["public API"]
   names --> out
   refs["client references: useMediaQuery, useSwitchTheme, CacheProvider, ThemeScope, useThemeClass ('use client' modules)"] --> out
   cs["./style/createStyle.server.ts, ./style/defaultStyle.server.ts, types.ts"] --> out

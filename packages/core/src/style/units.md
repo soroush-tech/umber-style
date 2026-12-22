@@ -2,7 +2,7 @@
 
 ## What it does
 
-`px(...values)`, `rem(...values)`, `ms(...values)`, `s(...values)`, `deg(...values)` and `turn(...values)`: a number written with its unit as the web has it
+`px(...values)`, `rem(...values)`, `em(...values)`, `ms(...values)`, `s(...values)`, `deg(...values)` and `turn(...values)`: a number written with its unit as the web has it
 (`px(4)` is `'4px'`, `rem(1.5)` is `'1.5rem'`, `ms(200)` is `'200ms'`, `s(0.2)` is `'0.2s'`, `deg(45)` is `'45deg'`, `turn(0.25)` is `'0.25turn'`). One value gives one text; several
 give an array in order (`px(0, 4)` is `['0px', '4px']`), for a scale of a theme or a responsive value. The
 types are `SharedPx`, `SharedRem`, `SharedMs`, `SharedS`, `SharedDeg` and `SharedTurn`. These are the helpers of the web; the React Native
@@ -42,4 +42,5 @@ flowchart TD
 - `px()` and `ms()` give a branded type (`SharedPx`, `SharedMs`: `${number}px` with a mark only these
   functions put on). A strict shared style takes `SharedPx` and still refuses a `'10px'` written by hand
   (#193), which a plain template type would take. `SharedRem` stays the plain template, as before.
+- `em()` (#282) writes `'<n>em'`, `SharedEm`, the same text on both platforms: its length depends on the element's font size, so `SharedTheme` keeps it as it is and React Native does not convert it (#283 will resolve it).
 - The value is not computed with the `remBase`: a browser does that. Only React Native needs the base.
