@@ -185,24 +185,30 @@ describe('the types', () => {
   })
 })
 
+/**
+ * `em()` typed by its text alone. Its `SharedEm` comes from the core, and an analysis with no installed
+ * packages reads that as `any`, which picks the number overload of a helper.
+ */
+const emText: (value: number) => `${number}em` = em
+
 describe('em and degrees keep their unit on React Native', () => {
   it('multiplies, divides and negates in the unit', () => {
-    expect(multiply(em(-0.05), 2)).toBe('-0.1em')
+    expect(multiply(emText(-0.05), 2)).toBe('-0.1em')
     expect(multiply(deg(45), 2)).toBe('90deg')
     expect(multiply(turn(0.25), 2)).toBe('180deg')
     expect(multiply(' 1.5EM ', 2)).toBe('3em')
-    expect(multiply(em(1), 0)).toBe('0em')
-    expect(divide(em(1), 3)).toBe('0.333333em')
+    expect(multiply(emText(1), 0)).toBe('0em')
+    expect(divide(emText(1), 3)).toBe('0.333333em')
     expect(negate(deg(90))).toBe('-90deg')
   })
 
   it('adds and subtracts values of one unit, a number 0 among them', () => {
-    expect(add(em(0.1), em(0.2))).toBe('0.3em')
+    expect(add(emText(0.1), emText(0.2))).toBe('0.3em')
     expect(add(deg(45), turn(0.25))).toBe('135deg')
-    expect(subtract(em(2), em(0.5))).toBe('1.5em')
-    expect(add(em(1), 0)).toBe('1em')
+    expect(subtract(emText(2), emText(0.5))).toBe('1.5em')
+    expect(add(emText(1), 0)).toBe('1em')
     expect(add(0, deg(10))).toBe('10deg')
-    expect(subtract(0, em(1))).toBe('-1em')
+    expect(subtract(0, emText(1))).toBe('-1em')
   })
 
   it('computes s() and ms() as the milliseconds that they are', () => {

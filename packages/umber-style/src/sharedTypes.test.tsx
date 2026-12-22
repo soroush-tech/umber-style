@@ -14,7 +14,7 @@ import type {
   WebStyleObject,
 } from '@umber-style/core'
 import type { NativeStyleObject } from '@umber-style/react-native'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
 import {
   add,
@@ -555,6 +555,8 @@ describe('SharedAnyStyleInput from umber-style/react-hybrid', () => {
 
   it('does not widen the props of the component', () => {
     const Typed = styled(Host)<{ a: number }>(...list)
+    expectTypeOf<ComponentProps<typeof Typed>>().toHaveProperty('a').toEqualTypeOf<number>()
+    expectTypeOf<ComponentProps<typeof Typed>>().not.toHaveProperty('other')
     // @ts-expect-error `other` is not a prop of the component
     render(<Typed a={1} other={2} />)
   })

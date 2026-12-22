@@ -59,7 +59,7 @@ function findEm(style: object): boolean {
 /** Marks each style of `style`, one or a list at any depth, that has an em, for `isEmStyle`. It makes nothing for a style with none. */
 export function markEms(style: unknown): void {
   if (Array.isArray(style)) {
-    for (let index = 0; index < style.length; index++) markEms(style[index])
+    for (const item of style) markEms(item)
   } else if (typeof style === 'object' && style !== null && findEm(style)) {
     emStyles.add(style)
   }

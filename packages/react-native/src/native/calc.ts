@@ -19,6 +19,9 @@ type KeptUnit = '' | '%' | 'em' | 'deg'
 /** A number with `em` or `deg`, once the white space around it is cut. */
 const KEPT_UNIT_PATTERN = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(em|deg)$/i
 
+/** What a helper gives: a number, or the text of a value in the unit it keeps. */
+type Result = number | Percent | Em | Deg
+
 /** One operand of a sum, with the sign it has. */
 interface Term {
   operand: Operand
@@ -92,7 +95,7 @@ function read(name: string, operand: unknown): Reading {
 }
 
 /** `value` as a style takes it in `unit`: a number with no unit, else the text. */
-function write(value: number, unit: KeptUnit): number | Percent | Em | Deg {
+function write(value: number, unit: KeptUnit): Result {
   return unit === '' ? tidy(value) : `${tidy(value)}${unit}`
 }
 
@@ -132,7 +135,7 @@ export function multiply(value: Percent, factor: number): Percent
 export function multiply(value: Em, factor: number): Em
 export function multiply(value: Deg, factor: number): Deg
 export function multiply(value: Operand, factor: number): number | Percent
-export function multiply(value: Operand, factor: number): number | Percent | Em | Deg {
+export function multiply(value: Operand, factor: number): Result {
   return scale('multiply', value, factor, false)
 }
 
@@ -142,7 +145,7 @@ export function divide(value: Percent, divisor: number): Percent
 export function divide(value: Em, divisor: number): Em
 export function divide(value: Deg, divisor: number): Deg
 export function divide(value: Operand, divisor: number): number | Percent
-export function divide(value: Operand, divisor: number): number | Percent | Em | Deg {
+export function divide(value: Operand, divisor: number): Result {
   return scale('divide', value, divisor, true)
 }
 
@@ -152,7 +155,7 @@ export function add(...values: Percent[]): Percent
 export function add(...values: Em[]): Em
 export function add(...values: Deg[]): Deg
 export function add(...values: Operand[]): number | Percent
-export function add(...values: Operand[]): number | Percent | Em | Deg {
+export function add(...values: Operand[]): Result {
   return sum(
     'add',
     values.map((operand) => ({ operand, sign: 1 as const }))
@@ -165,7 +168,7 @@ export function subtract(value: Percent, ...values: Percent[]): Percent
 export function subtract(value: Em, ...values: Em[]): Em
 export function subtract(value: Deg, ...values: Deg[]): Deg
 export function subtract(value: Operand, ...values: Operand[]): number | Percent
-export function subtract(value: Operand, ...values: Operand[]): number | Percent | Em | Deg {
+export function subtract(value: Operand, ...values: Operand[]): Result {
   return sum('subtract', [
     { operand: value, sign: 1 },
     ...values.map((operand) => ({ operand, sign: -1 as const })),
@@ -178,6 +181,6 @@ export function negate(value: Percent): Percent
 export function negate(value: Em): Em
 export function negate(value: Deg): Deg
 export function negate(value: Operand): number | Percent
-export function negate(value: Operand): number | Percent | Em | Deg {
+export function negate(value: Operand): Result {
   return scale('negate', value, -1, false)
 }
