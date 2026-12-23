@@ -24,6 +24,7 @@ why `inputMemo: false` is the way out for a function that is not (GitHub #254).
 
 ```mermaid
 flowchart TD
+  stopped{"record: stopped?"} -->|"yes"| plain["compute with watch giving the argument back: nothing is read or kept"]
   start["recall(props, theme)"] --> dev{"onStale given? (development)"}
   dev -->|"yes"| miss["undefined: the caller runs record"]
   dev -->|"no"| find["the newest entry with the same theme and the same value for every key it read (Object.is)"]
@@ -32,7 +33,8 @@ flowchart TD
   valid -->|"no"| drop["the entry leaves; undefined"]
   valid -->|"yes"| hit["the entry becomes the newest; its result"]
   miss --> record["record(props, theme, compute)"]
-  record --> run["compute(watch): the functions read the watched argument"]
+  record --> stopped
+  stopped -->|"no"| run["compute(watch): the functions read the watched argument"]
   run --> reads{"what did they read?"}
   reads -->|"has, ownKeys or a descriptor: the props as a whole"| skip["the result is returned, nothing is kept"]
   reads -->|"a prop that is an object or a function"| skip
@@ -52,6 +54,23 @@ flowchart TD
   what they did not name, so there is no set of keys to compare.
 - The list holds `limit` entries (default 8, the variants of a component: `tone` 0 to 4, a size, a state), the one
   used least recently first. A hit moves its entry to the end.
+
+## When it stops
+
+A memo whose inputs never repeat, or that is given more variants in turn than it keeps, answers no call and
+still pays for the proxy, the reads and an entry on each (in jsdom, 48 elements of 48 variants re-rendered:
+about 1.2x the time of the memo off, #296). So it counts the calls in a row that no kept entry answered, and
+at twice `limit` (16 by default) it stops: its entries are dropped, and `record` gives `compute` a `watch`
+that returns the argument as it is.
+
+- A hit puts the count back to nothing. In development, where no hit is returned, a kept entry that matched
+  is the hit.
+- A call that could not be kept (the props as a whole, an object prop), or whose kept result was no longer
+  valid, counts too.
+- Twice `limit`, not `limit`: a component whose 8 variants are all new, on its first render or under a new
+  theme, misses 8 times in a row and must go on.
+- It does not start again. Stopping changes no result, only that the functions run on every call, as with the
+  memo off; trying again after a while would need a second count for a case that has not been seen.
 
 ## What it guarantees
 

@@ -65,18 +65,22 @@ function toFamily(property: string): string {
   return Object.hasOwn(FAMILIES, word) ? FAMILIES[word] : word
 }
 
-/** The declarations of each condition of one rule, by the condition, in the order they came. */
-export class ConditionalDeclarations extends Map<string, string> {
+/** What the rules of one style hold under conditions. Its maps are made by the first declaration: most rules have none. */
+export class ConditionalDeclarations {
   /** The handlers of marked values (`MarkedValue.handler`) that wrote into the rule: their fallback is written like a plugin's. */
   readonly handlers: CachePlugin[] = []
+  /** The declarations of each condition, by the condition, in the order they came; undefined with none. */
+  declarations: Map<string, string> | undefined
   /** The families of the properties that each condition holds, by the condition. */
-  private readonly families = new Map<string, Set<string>>()
+  private families: Map<string, Set<string>> | undefined
 
   /** Writes the declaration `text` of `property` under `condition`. */
   add(condition: string, property: string, text: string): void {
-    this.set(condition, (this.get(condition) ?? '') + text)
-    const families = this.families.get(condition) ?? new Set()
-    this.families.set(condition, families.add(toFamily(property)))
+    const declarations = (this.declarations ??= new Map())
+    declarations.set(condition, (declarations.get(condition) ?? '') + text)
+    const byCondition = (this.families ??= new Map())
+    const families = byCondition.get(condition) ?? new Set()
+    byCondition.set(condition, families.add(toFamily(property)))
   }
 
   /**
@@ -85,9 +89,13 @@ export class ConditionalDeclarations extends Map<string, string> {
    * comes after the rule, so the earlier declaration would win there.
    */
   repeat(property: string, text: string): void {
+    if (this.families === undefined) return
+    const declarations = this.declarations as Map<string, string>
     const family = toFamily(property)
     for (const [condition, families] of this.families) {
-      if (family === 'all' || families.has(family)) this.set(condition, this.get(condition) + text)
+      if (family === 'all' || families.has(family)) {
+        declarations.set(condition, declarations.get(condition) + text)
+      }
     }
   }
 }

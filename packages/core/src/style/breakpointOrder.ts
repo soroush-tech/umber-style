@@ -92,6 +92,8 @@ export function readBreakpoint(key: string): Breakpoint | undefined {
  * order. Returns `keys` itself when nothing moves.
  */
 export function orderBreakpoints(keys: readonly string[]): readonly string[] {
+  // Most styles have no at-rule: they make nothing.
+  if (!keys.some((key) => key.startsWith('@'))) return keys
   const found = new Map<string, { places: number[]; blocks: { key: string; width: number }[] }>()
   keys.forEach((key, place) => {
     const breakpoint = readBreakpoint(key)

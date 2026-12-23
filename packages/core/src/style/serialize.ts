@@ -163,15 +163,16 @@ function compileNested(
  */
 function toConditionalRules(
   selector: string,
-  conditional: ConditionalDeclarations,
+  byCondition: ReadonlyMap<string, string>,
+  handlers: readonly CachePlugin[],
   plugins: readonly CachePlugin[]
 ): string[] {
   const rules: string[] = []
-  for (const [condition, declarations] of conditional) {
+  for (const [condition, declarations] of byCondition) {
     rules.push(`${conditionSelector(selector, condition)}{${declarations}}`)
   }
-  for (const { conditions, fallback } of [...plugins, ...conditional.handlers]) {
-    const declarations = conditions && fallback ? conditional.get(conditions[0]) : undefined
+  for (const { conditions, fallback } of [...plugins, ...handlers]) {
+    const declarations = conditions && fallback ? byCondition.get(conditions[0]) : undefined
     if (declarations !== undefined) rules.push(`${fallback}{${selector}{${declarations}}}`)
   }
   return rules
@@ -197,11 +198,16 @@ export function compileStyle(
     } else declarations += toDeclarations(key, value, style, selector, context, conditional)
   }
 
-  if (conditional === undefined || conditional.size === 0) {
+  if (conditional?.declarations === undefined) {
     return declarations ? [`${selector}{${declarations}}`, ...nested] : nested
   }
   const own = declarations ? [`${selector}{${declarations}}`] : []
-  const rules = toConditionalRules(selector, conditional, plugins ?? [])
+  const rules = toConditionalRules(
+    selector,
+    conditional.declarations,
+    conditional.handlers,
+    plugins ?? []
+  )
   return [...own, ...rules, ...nested]
 }
 

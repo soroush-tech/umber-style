@@ -36,6 +36,10 @@ class, each under a `:dir()` of the rule's selector.
   written under it, in the order they came; or, with `condition` set (the steps of an animation), only the
   declarations of no condition and of that one, as plain text.
 
+`ConditionalDeclarations` is made for every rule that may hold such a declaration, and most hold none, so it
+makes its maps (the text of each condition, and the families each holds) by the first one: `declarations` is
+undefined until then, and `repeat` has nothing to do (#296).
+
 ## The logic
 
 ```mermaid

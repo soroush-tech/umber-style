@@ -75,8 +75,8 @@ With a set:
 
 `CompileContext` (`declarations.ts`) has `hasColorFallbacks`, `hasValueRepair`, `scoping`, and the optional
 `readValue`, `report`, `repairMemo`, `hasVendorPrefixes`, `plugins`, `condition` and `readAnimation`. With
-plugins and no `condition`, a rule has a map of its conditional declarations (`plugins.ts`), made for that
-rule alone; the rules of a nested key, a state or an at-rule have their own.
+no `condition`, a rule has a `ConditionalDeclarations` (`plugins.ts`) for its conditional declarations, made
+for that rule alone, whose maps are made by the first such declaration; the rules of a nested key, a state or an at-rule have their own.
 
 ## What it guarantees
 

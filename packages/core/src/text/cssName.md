@@ -54,6 +54,10 @@ purpose: reading must accept every valid CSS name, writing keeps to ASCII so tha
 It is used by `nameClass` in `../cache/makeClass.ts`; `createLabel`'s kebab-cased `name` and `slot` pass through it too
 (`Card.Title` is `card.title`, then `card-title`).
 
+A class is named on every render, so the part of each label is kept in a map of the module, at most 1000
+labels, the oldest leaving first: a program that makes labels from its data works out a part again, and the
+map does not grow. The part depends on the label alone, so nothing has to clear it.
+
 ```mermaid
 flowchart LR
   label["the label as written"] --> trim["trim white space at the ends"]

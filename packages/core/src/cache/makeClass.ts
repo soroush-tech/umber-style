@@ -87,7 +87,8 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     const hash = hashString(
       (hasLayers && layer === 'overrides' ? layer : '') + after + rules.join('')
     )
-    return [prefix, label, hash].filter(Boolean).join('-') + suffix
+    // Joined with no list made for the parts: the prefix is never empty (`createCache` checks it), the label may be.
+    return (label ? `${prefix}-${label}` : prefix) + `-${hash}${suffix}`
   }
 
   /** The merged style of `styles` (the label first) and the name of its class, compiled as `written` says; undefined when it has no rule. */

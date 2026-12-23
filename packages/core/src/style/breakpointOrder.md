@@ -52,7 +52,8 @@ another `remBase` orders by 16.
   another unit, a media type other than `screen` or `all`) keeps its exact place.
 - The places of the blocks of a group are the places they held: the blocks are only permuted among them.
 - Blocks of one width keep the order given (the sort is stable).
-- It returns its argument when nothing moves, so a style already in order allocates nothing more.
+- It returns its argument when nothing moves, so a style already in order allocates nothing more. Keys with no
+  `@` among them are returned at once, with nothing made for them.
 - It does not backtrack: a key is read by anchored patterns of tokens that cannot overlap (a number, an
   optional fraction, white space, an operator), and the text between the parentheses is `[^()]*`; a hostile
   key costs a pass over it.
