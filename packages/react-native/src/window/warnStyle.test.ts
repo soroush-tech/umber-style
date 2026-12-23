@@ -108,10 +108,12 @@ describe('warnAboutValues', () => {
 })
 
 describe('the values that have no equivalent', () => {
-  it('warns about em, the viewport units, calc() and currentColor, in any case', () => {
+  it('warns about em where no length is taken, the viewport units, calc() and currentColor, in any case', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     warnAboutValues({
       margin: '1.5em',
+      shadowOffset: '1em',
+      opacity: '0.5em',
       height: '100vh',
       minHeight: '100dvh',
       width: '50VW',
@@ -121,7 +123,7 @@ describe('the values that have no equivalent', () => {
       shadowColor: 'CURRENTCOLOR',
     })
     expect(warn.mock.calls.map(([text]) => text)).toEqual([
-      '@umber-style/react-native: "margin: 1.5em" is in em, which has no equivalent on React Native (a style does not know the font size around it); it is passed as it is. Write a number, or a length in rem.',
+      '@umber-style/react-native: "opacity: 0.5em" is in em, which React Native reads only where it takes a length; it is passed as it is.',
       '@umber-style/react-native: "height: 100vh" is in a viewport unit, which has no equivalent in a React Native style; it is passed as it is. Write a percentage, or a number computed from the window size.',
       '@umber-style/react-native: "minHeight: 100dvh" is in a viewport unit, which has no equivalent in a React Native style; it is passed as it is. Write a percentage, or a number computed from the window size.',
       '@umber-style/react-native: "width: 50VW" is in a viewport unit, which has no equivalent in a React Native style; it is passed as it is. Write a percentage, or a number computed from the window size.',
@@ -134,9 +136,9 @@ describe('the values that have no equivalent', () => {
 
   it('puts the name of the component in front when it is known, once for each name', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    warnAboutValues({ width: '3em' }, 'Card')
-    warnAboutValues({ width: '3em' }, 'Card')
-    warnAboutValues({ width: '3em' }, 'Panel')
+    warnAboutValues({ width: '3vw' }, 'Card')
+    warnAboutValues({ width: '3vw' }, 'Card')
+    warnAboutValues({ width: '3vw' }, 'Panel')
     expect(warn.mock.calls.map(([text]) => String(text).split(' "')[0])).toEqual([
       '@umber-style/react-native: Card:',
       '@umber-style/react-native: Panel:',

@@ -19,8 +19,10 @@ import type {
   ThemeKey,
   WrapperOwnStatics,
 } from '@umber-style/core'
+import type { StateProps } from '@umber-style/core/internal'
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import type {
+  NativeElementStyle,
   NativeObjectSheet,
   NativeSheetEntry,
   NativeSheetMark,
@@ -93,6 +95,14 @@ export interface AnimatedDriver {
   bind(context: MotionContext): Motion
 }
 
+// Fills the driver of the shared types of `umber-style` in every program that loads this binding, beside
+// the styles that `./native/nativeStyle.ts` fills; a program without it keeps the core's opaque driver.
+declare module '@umber-style/core' {
+  interface NativeStyleTypes {
+    driver: AnimatedDriver
+  }
+}
+
 /**
  * The options of `styled(tag, options)`: the label of the component, and which props reach the element. `In`
  * is the parameter of `mapProps`, which `styled(tag, options)` captures to check it against the props of the
@@ -160,9 +170,9 @@ type LiveTransform<V> = V extends readonly (infer I)[] ? readonly LiveTransformI
  * component (see `useStyleValue`).
  */
 export type NativeLiveStyleObject = {
-  [K in keyof NativeStyleObject]?: K extends 'transform'
-    ? LiveTransform<NativeStyleObject[K]>
-    : LiveOr<NativeStyleObject[K]>
+  [K in keyof NativeElementStyle]?: K extends 'transform'
+    ? LiveTransform<NativeElementStyle[K]>
+    : LiveOr<NativeElementStyle[K]>
 }
 
 /**
@@ -189,20 +199,7 @@ export type SheetStyleProp<S extends ViewStyle | TextStyle | ImageStyle = ViewSt
   | undefined
   | readonly SheetStyleProp<S>[]
 
-/**
- * The props that tell a styled component a state that its `state()` keys name, for a component that does
- * not report it itself (a `Pressable` reports `pressed`; hover and focus are kept from the events of a
- * component whose object styles name them). Where the styles name a state, the binding reads these and
- * does not forward them, unless `shouldForwardProp` returns true for the name.
- */
-export interface StateProps {
-  /** Whether it is pressed now. */
-  pressed?: boolean
-  /** Whether a pointer is over it now. */
-  hovered?: boolean
-  /** Whether it has the focus now. */
-  focused?: boolean
-}
+export type { StateProps }
 
 /** A component made by `styled`: it takes the props of the tag, its own props `P`, the state props, `as` and `style`. */
 export type StyledComponent<C extends ElementType, P extends object> = FunctionComponent<

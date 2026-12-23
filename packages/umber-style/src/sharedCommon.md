@@ -25,7 +25,7 @@ string index of `[when(x)]` next to `[whenScheme(y)]` fail against the sibling k
 (a string index is not checked against optional properties). `when()` keeps its open `ThemeKey`, so its block is
 not checked. The `at` and `state` of the web and React Native entries are the core's and are unchanged.
 
-The four marks are `typeof` the core's marks, so they carry its brand (the symbol index signature that the type of `defineTheme` reads), and `defineTheme` is `typeof` the core's, so the two cannot drift apart, without a new export. The theme of a shared style function is `SharedTheme<T>` (declared in the core, `packages/core/src/style/sharedTheme.ts`, and re-exported here), the theme as React Native holds it with the length tokens as numbers, because the shared code runs on React Native, where the binding converts them before a style function sees the theme (#11, changed by #195). `SharedStyled<T, K>`, `SharedStyleSheet<T, K>` and `SharedStyleBase<T, K>` take the length keys `K` (default the default keys; `createStyle` infers it from its `lengthKeys` option, #195, 2026-12-18; the option goes in 1.0, `K` stays and is given explicitly, #234), and `SharedStyled` and `StyleSheet.create` take the theme as `NoInfer<SharedTheme<T, K>>`, so the type arguments are inferred from the style and not from the theme. `keyframes`, `globalStyles` and `Global` take `SharedTheme<T, K>` as well (#253): a function of a keyframes step or of global styles receives the shared theme like a style function, so the four assign to `SharedStyleBase<SharedTheme<T, K>>` members with no cast. `useTheme`, `withTheme` and `ThemeContext` keep the raw `T`, they hold real values. On the web the value is still a string, so arithmetic on a token compiles and is `NaN` there; that is a documented caveat. In `SharedStyleSheet` the overload for a function of the theme comes before the one for an object: a function with no parameter is not context-sensitive, so its result is typed once, by the first overload that is tried, and an object sheet tried first left its keyword values widened to `string` (`flexDirection: 'row'` did not compile).
+The four marks are `typeof` the core's marks, so they carry its brand (the symbol index signature that the type of `defineTheme` reads), and `defineTheme` is `typeof` the core's, so the two cannot drift apart, without a new export. The theme of a shared style function is `SharedTheme<T>` (declared in the core, `packages/core/src/style/sharedTheme.ts`, and re-exported here), the theme as React Native holds it with the length tokens as numbers, because the shared code runs on React Native, where the binding converts them before a style function sees the theme (#11, changed by #195). `SharedAnyStyleInput<T>` (core's `SharedStyleInput<T, any>`, for a list of styles written for different props) is re-exported here like the other shared style types. `SharedStyled<T, K>`, `SharedStyleSheet<T, K>` and `SharedStyleBase<T, K>` take the length keys `K` (default the default keys; `createStyle` infers it from its `lengthKeys` option, #195, 2026-12-18; the option goes in 1.0, `K` stays and is given explicitly, #234), and `SharedStyled` and `StyleSheet.create` take the theme as `NoInfer<SharedTheme<T, K>>`, so the type arguments are inferred from the style and not from the theme. `keyframes`, `globalStyles` and `Global` take `SharedTheme<T, K>` as well (#253): a function of a keyframes step or of global styles receives the shared theme like a style function, so the four assign to `SharedStyleBase<SharedTheme<T, K>>` members with no cast. `useTheme`, `withTheme` and `ThemeContext` keep the raw `T`, they hold real values. On the web the value is still a string, so arithmetic on a token compiles and is `NaN` there; that is a documented caveat. In `SharedStyleSheet` the overload for a function of the theme comes before the one for an object: a function with no parameter is not context-sensitive, so its result is typed once, by the first overload that is tried, and an object sheet tried first left its keyword values widened to `string` (`flexDirection: 'row'` did not compile).
 
 ## useStyleValue in the shared types
 
@@ -65,7 +65,7 @@ flowchart TD
   ss --> base
   base --> decl["declared constants of the default style"]
   wrappers["PropsTaking, StyleWrapper, WrappedComponent of the React binding"] --> base
-  stateProps["StateProps of the React Native binding"] --> comp["SharedStyledComponent: tag props, own props, state props, as, style"]
+  stateProps["StateProps of the core"] --> comp["SharedStyledComponent: tag props, own props, state props, as, style"]
   comp --> styled
 ```
 
@@ -74,8 +74,8 @@ flowchart TD
 - `SharedStyleObject` (the core's): the keys valid on both platforms (a number, a percentage and `auto` are; `grid` and
   `10px` are not), plus `web` (merged over the rest on the web, dropped on native) and `native` (the
   other way round).
-- `SharedEntry`: a class name on the web, a registered style object on React Native (`NativeSheetEntry`,
-  with the mark of that binding); pass it on, do not read it.
+- `SharedEntry`: a class name on the web, a registered style object on React Native (`NativeSheetEntry`
+  of the core, with the mark that the binding re-exports); pass it on, do not read it.
 - `SheetStyleProp`: what a `style` prop that takes sheet entries only takes in shared code (#89): a
   `SharedEntry`, a handle (`ThemedEntry`), `false`, `null`, `undefined` and nested lists; a plain object
   and a string are type errors. `SharedStyleProp` takes handles too.
@@ -94,8 +94,8 @@ flowchart TD
   server build and React Native), and nothing reads them on React Native. The animation and
   transition keys are in both platform types (`NativeMotionStyle` of the React Native binding), so a shared
   style writes them in its shared part.
-- `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the React
-  Native binding), so shared code can tell a component its state; React Native reads them, the web does not
+- `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the core, which the
+  React Native binding re-exports), so shared code can tell a component its state; React Native reads them, the web does not
   (its selectors decide). `state(name)` is declared with the core's `StateName` and `StateKey`.
 - `SharedPublicComponent<C, P>` is `SharedStyledComponent<C, P>` without the state props (both are built on one private
   `SharedComponentProps`). A library exports its component with it, `export const Button: SharedPublicComponent<typeof
@@ -112,7 +112,9 @@ flowchart TD
   `rem` (`SharedRem`, the core's, `` `${number}rem` ``); `divide` by 0 throws a `RangeError`; a token is a number
   on React Native and a `var(--x)` reference on the web, so the result there is a CSS `calc()`. A `SharedRem`
   operand gives `number | SharedRem` (the web gives a length in `rem`, React Native a number), both of which a
-  strict length key takes.
+  strict length key takes. A `SharedEm`, `SharedS`, `SharedDeg` or `SharedTurn` operand gives its own type
+  (#282), and `add` and `subtract` take one unit only, `deg()` with `turn()` giving a `SharedDeg`; a sum of two
+  units matches no overload.
 - `rem(n)` is declared `(n: number) => SharedRem` (#219): the web binding returns `'14rem'`, React Native the number
   of pixels, which the type does not say, since a strict length key takes either and the author never reads it.
   Implemented in the core (`units.ts`, the web) and in `@umber-style/react-native` (`unitValues.ts`); the umbrella
@@ -133,6 +135,7 @@ flowchart TD
 
 - Every type of the core that these declarations name is exported here too (#108): `ColorScheme`, `DeepPartial`, `GlobalStylesInput`, `KeyframesInput`, `KeyframesOptions`, `StaticTemplateValue` and `ThemedEntries` join the ones already exported, so a library over `umber-style/react-hybrid` that hands an API on as a value can name them without a dependency on the core. `CachePlugin`, the type of the `plugins` option (#113), is exported as the bindings export it. The other entries of the umbrella re-export a binding whole.
 - `Register` (the core's) is exported with `Theme` (the React binding's, which extends the core's): an app fills `Register` from this entry too, and `Theme` takes the shape of its themes. The declarations of this file are written with `Theme`, which a declaration prints by name, so what an app registers or merges reaches them.
+- This file imports from `@umber-style/core`, `@umber-style/core/internal` and `@umber-style/react` only (#278): `NativeSheetEntry`, `StateProps` and `AnimatedDriver` are the core's, and are exported here (`AnimatedDriver` and `NativeSheetEntry` as the check of the core's names requires). Where the binding is loaded, `AnimatedDriver` is the binding's own and `NativeSheetEntry` its style with the mark; else the driver is opaque and the entry takes any keys (#290). Importing them from `@umber-style/react-native` made the declarations of the web and server entries load that binding and, through it, `react-native`, which a web app does not have (three TS2307 with `skipLibCheck` off). The binding's declarations load for the `react-native` condition only (`shared.native.ts`).
 - The sheet in object form carries `{ call?: never }`, so a function is not accepted by the object
   overload (the comment: the compiler tries the object form first).
 - `css` puts the styles argument last in its overload list, so that a mistake in a style object is

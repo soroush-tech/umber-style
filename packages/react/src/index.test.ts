@@ -45,6 +45,10 @@ describe('the entry of @umber-style/react', () => {
       'rem',
       'px',
       'ms',
+      's',
+      'deg',
+      'turn',
+      'em',
       'at',
     ]) {
       expect(entry).toHaveProperty(name)

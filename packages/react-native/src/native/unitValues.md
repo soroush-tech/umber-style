@@ -2,9 +2,9 @@
 
 ## What it does
 
-`px(...values)`, `rem(...values)` and `ms(...values)` on React Native: a length or a duration written where it
+`px(...values)`, `rem(...values)`, `ms(...values)`, `s(...values)`, `deg(...values)` and `turn(...values)` on React Native: a length, a duration or an angle written where it
 is used, as the number the platform takes. `px(4)` is `4`, `rem(1.5)` is `1.5` times the `remBase` of
-`configure` (else 16), `ms(200)` is `200`. One value gives one number, several give an array in order. They
+`configure` (else 16), `ms(200)` is `200`, `s(0.2)` is `200`, `deg(45)` is `'45deg'` and `turn(0.25)` is `'90deg'` (#281), and `em(-0.05)` is the text `'-0.05em'` (#282). One value gives one number, several give an array in order. They
 are the native half of the helpers of the same names in the core, which give `'4px'`, `'1.5rem'` and
 `'200ms'` on the web (`packages/core/src/style/units.md`), so one theme or one style runs on both platforms.
 `rem` used to be in `calc.ts` (#219); it is here with the others (#222).
@@ -22,7 +22,7 @@ flowchart TD
   invoked["px / rem / ms (...values)"] --> each["each value"]
   each --> ok{"a finite number?"}
   ok -->|"no"| err["TypeError or RangeError, the helper and the value named"]
-  ok -->|"yes"| conv["px, ms: the number; rem: tidy(value * remBase)"]
+  ok -->|"yes"| conv["px, ms: the number; rem: tidy(value * remBase); s: tidy(value * 1000); deg: the value + deg; turn: tidy(value * 360) + deg"]
   conv --> count{"exactly one value?"}
   count -->|"yes"| one["the number"]
   count -->|"no"| many["an array in order"]
@@ -43,6 +43,8 @@ flowchart TD
 
 ## Decisions
 
+- `em` gives the web's text: no font size is known where it is called, so it is read, as hand-written `em` text is, where a styled component renders (`em.md`).
+- `deg` and `turn` give text, not a number: a rotation in a `transform` takes `'45deg'`, and the platform takes no turns, so `turn` is written in degrees. `s` is milliseconds for the reason `ms` is.
 - The overloads give one value as `number` and two or more as a tuple of numbers; a spread of an array of
   unknown length is `number | number[]`.
 - The check is the one of the arithmetic helpers (`assertFinite` of `calc.ts`): a `TypeError` for a

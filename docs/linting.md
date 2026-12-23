@@ -1,6 +1,6 @@
 # Linting
 
-After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the eleven rules reports, why, and what to write instead.
+After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the twelve rules reports, why, and what to write instead.
 
 The engine warns in development about a few mistakes (a number with no unit in a theme, the deprecated `lengthKeys` and `timeKeys`), and the pages of these docs call a few patterns costly (a `styled` component made in a render, a live value read where the engine cannot see the element, a layout property in an animation). Those warnings are text in a console, and those pages are read once. `@umber-style/eslint-plugin` says the same where the code is written: in the editor, and in CI before a build that runs no development check.
 
@@ -16,18 +16,19 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 
 ## The two configs
 
-`recommended` has the nine rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
+`recommended` has the ten rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
 
 <!-- readme:linting-rules start -->
 
 | Rule                                                                | What it reports                                                                                                                                                                                                            | Set           |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| [`prefer-unit-helpers`](#prefer-unit-helpers)                       | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`); the fix writes `px(4)`, `rem(1.5)`, `ms(150)`, `ms(200)` and adds the import                                                         | `recommended` |
+| [`prefer-unit-helpers`](#prefer-unit-helpers)                       | A length or a duration as text in a theme (`'4px'`, `'1.5rem'`, `'-0.05em'`, `'150ms'`, `'0.2s'`); the fix writes the helper of the unit (`px(4)`, `rem(1.5)`, `em(-0.05)`, `ms(150)`, `s(0.2)`) and adds the import       | `recommended` |
 | [`no-bare-theme-length`](#no-bare-theme-length)                     | A number with no unit under `space`, `sizes`, `radii`, `fontSizes`, `borderWidths` or `motion.duration` of a theme (`0` is allowed); a suggestion wraps it in `px()` or `ms()`                                             | `recommended` |
 | [`no-deprecated-options`](#no-deprecated-options)                   | `lengthKeys` or `timeKeys` given to `createStyle` or `configure`: both are removed in 1.0                                                                                                                                  | `recommended` |
 | [`no-deprecated-imports`](#no-deprecated-imports)                   | An import of a deprecated entry (`@umber-style/react/next`); the fix writes the import of its replacement                                                                                                                  | `recommended` |
 | [`hybrid-transform`](#hybrid-transform)                             | The function of `useTransformValue` from `@umber-style/motion/react-hybrid` with no `'worklet'` directive (the fix adds it), a `.value` read in it, or a call in it that is not `get()`, `Math.*` or a worklet of the file | `recommended` |
 | [`no-token-arithmetic`](#no-token-arithmetic)                       | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`), which is `NaN` on the web; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()`                    | `recommended` |
+| [`no-em-in-native-sheet`](#no-em-in-native-sheet)                   | A length in `em` (`em()` or `'1em'`) in a style sheet of React Native or of the hybrid entry, where there is no font size to read it against                                                                               | `recommended` |
 | [`no-styled-in-render`](#no-styled-in-render)                       | `styled`, `css`, `keyframes` or `StyleSheet.create` called inside a component or a hook (`useMemo` is allowed)                                                                                                             | `recommended` |
 | [`no-live-value-on-plain-element`](#no-live-value-on-plain-element) | A `useStyleValue` value read in `apply()` or in the `css()` class of a plain element                                                                                                                                       | `recommended` |
 | [`no-layout-animation`](#no-layout-animation)                       | `keyframes`, `transition({ property })` or a `transition` of a style that animates `top`, `left`, `width`, `margin`, `padding` and the other layout properties                                                             | `recommended` |
@@ -119,7 +120,7 @@ In oxlint the same setting goes in `settings` of `.oxlintrc.json`:
 }
 ```
 
-Put `settings` in the `.oxlintrc.json` that oxlint is run with. oxlint 1.98 does not pass the `settings` of a config named in `extends` to a JS plugin, so `sources` in a shared config that an app extends is ignored, with no warning, and the rules match their own packages only. The shared config can keep the rules; each app writes `settings` in its own file.
+Put `settings` in the `.oxlintrc.json` that oxlint is run with. oxlint 1.98 and 1.99 do not pass the `settings` of a config named in `extends` to a JS plugin, so `sources` in a shared config that an app extends is ignored, with no warning, and the rules match their own packages only. The shared config can keep the rules; each app writes `settings` in its own file.
 
 `sources` is an array of strings. Each is compared with the module specifier of the import, as it is written there:
 
@@ -138,6 +139,8 @@ export default [
   { settings: { 'umber-style': { sources: ['**/engine/styleEngine'] } } },
 ]
 ```
+
+`no-em-in-native-sheet` reads a listed module as React Native when its specifier ends in `react-native` or `react-hybrid` (`@gild-ui/react-native`), and as the web otherwise.
 
 A setting of another shape (not an array, or an entry that is not a string) is ignored, with no error: the rules then match their own packages only. `no-deprecated-imports` keeps its own list of deprecated entries, which a source does not add to.
 
@@ -161,25 +164,33 @@ The setting is an array of strings, each the name of a top-level part of the the
 
 In `recommended`.
 
-**Catches** a length or a duration written as text in a theme: `'4px'`, `'1.5rem'`, `'150ms'`, `'0.2s'`, at any depth and under any key of an object given to `createStyle`, `configure` (`serverTheme`) or a provider's `theme`. A value with more than one number (`'4px 8px'`), a percentage, `'1em'` and a template literal are not matched.
+**Catches** a length or a duration written as text in a theme: `'4px'`, `'1.5rem'`, `'-0.05em'`, `'150ms'`, `'0.2s'`, at any depth and under any key of an object given to `createStyle`, `configure` (`serverTheme`) or a provider's `theme`. A value with more than one number (`'4px 8px'`), a percentage, an angle (`'45deg'`, `'0.25turn'`: neither a length nor a duration) and a template literal are not matched.
 
-**Why.** `px()`, `rem()` and `ms()` are the same text on the web and a number on React Native, and the types of shared code take them for a length where a string written by hand is an error. See [Units in a theme](tokens.md#units-in-a-theme-px-rem-and-ms).
+**Why.** A helper writes the same text on the web and says its unit to the types of shared code, which take it for a length or a duration where a string written by hand is an error. On React Native `px()`, `rem()`, `ms()` and `s()` are numbers, and `em()` stays text in the theme, with a type of its own, until a styled component reads it against the font size. See [Units in a theme](tokens.md#units-in-a-theme-px-rem-and-ms).
 
-**Fix.** The rule fixes it: `'4px'` is `px(4)`, `'1.5rem'` is `rem(1.5)`, `'150ms'` is `ms(150)` and `'0.2s'` is `ms(200)`, and the import is added to the one from UmberStyle that the file already has.
+**Fix.** The rule fixes it, and keeps the unit that was written: `'4px'` is `px(4)`, `'1.5rem'` is `rem(1.5)`, `'-0.05em'` is `em(-0.05)`, `'150ms'` is `ms(150)` and `'2.02s'` is `s(2.02)`. The import is added to the one from UmberStyle that the file already has.
 
 ```js
 import { createStyle } from 'umber-style/react'
 
-const theme = { space: ['4px', '8px'], motion: { duration: { fast: '150ms' } } }
+const theme = {
+  space: ['4px', '8px'],
+  letterSpacings: { tight: '-0.05em' },
+  motion: { duration: { fast: '150ms', slow: '2.02s' } },
+}
 export const style = createStyle(theme)
 ```
 
 The fix of the code above:
 
 ```js
-import { createStyle, px, ms } from 'umber-style/react'
+import { createStyle, px, em, ms, s } from 'umber-style/react'
 
-const theme = { space: [px(4), px(8)], motion: { duration: { fast: ms(150) } } }
+const theme = {
+  space: [px(4), px(8)],
+  letterSpacings: { tight: em(-0.05) },
+  motion: { duration: { fast: ms(150), slow: s(2.02) } },
+}
 export const style = createStyle(theme)
 ```
 
@@ -242,7 +253,7 @@ In `recommended`.
 
 **Catches** arithmetic on a theme token in a style function: `theme.space[1] * 2`, `theme.radii.md / 2`, `theme.space[1] - 2`, `theme.space[1] % 2`, `theme.space[1] + 2` and `-theme.space[2]`. The functions it reads are the ones an UmberStyle call takes: the function of a `styled` component, of `StyleSheet.create`, of `keyframes` and of `globalStyles`.
 
-**Why.** On the web a style function is given the theme as references ([`ThemeRefs`](typed-styles.md#the-theme-of-a-style-function-themerefs)): each token is a string, `var(--umber-space-1)`. So `*`, `/`, `-` and `%` give `NaN`, and `+` with a number gives text that is not a length. `multiply`, `divide`, `subtract`, `add` and `negate` take a token on every platform (see [Arithmetic on tokens](tokens.md#arithmetic-on-tokens)).
+**Why.** On the web a style function is given the theme as references ([`ThemeRefs`](typed-styles.md#the-theme-of-a-style-function-themerefs)): each token is a string, `var(--umber-space-1)`. So `*`, `/`, `-` and `%` give `NaN`, and `+` with a number gives text that is not a length. `multiply`, `divide`, `subtract`, `add` and `negate` take a token on every platform (see [Arithmetic on tokens](tokens.md#arithmetic-on-tokens)). A token made with `em()`, `s()`, `deg()` or `turn()` is reported as one made with `px()` is; `multiply`, `divide` and `negate` keep its unit.
 
 **Suggestion.** Each report has a suggestion, not a fix, that writes the call and adds the import: `T * n` is `multiply(T, n)`, `T / n` is `divide(T, n)`, `a - b` is `subtract(a, b)`, `T + n` is `add(T, n)` and `-T` is `negate(T)`. There is none for `%` (no helper is a remainder), nor where a helper cannot take the operands (`T * T`, `n / T`).
 
@@ -258,6 +269,30 @@ With the suggestion applied:
 import { styled, multiply } from 'umber-style/react'
 
 export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space[1], 2) }))
+```
+
+### `no-em-in-native-sheet`
+
+In `recommended`.
+
+**Catches** a length in `em`, as `em()` or as text (`'-0.05em'`), in `StyleSheet.create`, `css()` (also in its template), `useStyle` and `apply()`, where the call is imported from `@umber-style/react-native`, `umber-style/react-native` or `umber-style/react-hybrid`. A `const` of the file that is given to one of these calls is read too. A sheet of a web entry is not reported, and neither is a `web` part.
+
+**Why.** An em is relative to the font size of the element it is on, and a style sheet on React Native is made before any element exists. The value is left out, with a warning in development. React Native's own types cannot refuse it under every key (sizes, margins, paddings, gaps, radii, translations and colors among them).
+
+**Fix.** None: move the style into a styled component, where the em is read against the element's font size.
+
+```js
+import { StyleSheet, em } from 'umber-style/react-hybrid'
+
+export const sheet = StyleSheet.create({ title: { fontSize: 20, letterSpacing: em(-0.05) } })
+```
+
+In a styled component:
+
+```js
+import { styled, em } from 'umber-style/react-hybrid'
+
+export const Title = styled('h1')({ fontSize: 20, letterSpacing: em(-0.05) })
 ```
 
 ### `no-deprecated-imports`
@@ -495,10 +530,11 @@ export const slide = keyframes({
 <!-- readme:linting-limits end -->
 
 - Only imports from `umber-style`, `umber-style/*`, `@umber-style/*` and the modules listed in the `sources` setting are matched: a `styled` renamed through a wrapper of your own, or re-exported from another file, is not seen unless the module that holds the re-export is listed. A source is compared with the specifier as written in the import, so one local module imported by two paths needs a glob or two entries, and the rules do not follow the file's own re-exports.
-- In oxlint, `settings` written in a config that the run reaches through `extends` does not reach the plugin (observed with oxlint 1.98 on 2026-12-21, a shared config with `sources` against the same setting in the app's own file): write `sources` in the `.oxlintrc.json` oxlint runs with. A later oxlint may pass it on.
+- In oxlint, `settings` written in a config that the run reaches through `extends` does not reach the plugin (observed with oxlint 1.98 on 2026-12-21 and 1.99 on 2026-12-22, a shared config with `sources` against the same setting in the app's own file): write `sources` in the `.oxlintrc.json` oxlint runs with. A later oxlint may pass it on.
 - `prefer-style-value` reads the `style` of a styled component made in the same file, with an object written there; a component of another file may be anything, and a plain element's `style` is React's own. `no-live-value-on-plain-element` follows the variable of a `useStyleValue` of the same file, and judges a `css()` by where it lands: one kept in a variable is left alone.
 - `no-token-arithmetic` reads the theme through the parameter of a style function given to an UmberStyle call (`({ theme })` or `(props)` for `styled`, the first parameter for `StyleSheet.create`, `keyframes` and `globalStyles`). A function that is not given to one of them, or a theme read through another name, is not a style function to it.
 - `no-layout-animation` does not report `all` (the default of `transition()`, which animates whatever changes), `animation()` of motion (the keyframes it names are checked where `keyframes` is called), a property or a duration from an expression, or a keyframes object that is a `let`, from another file or from a function with a block body. A zero duration is read where it is written as `0`, `'0s'` or `'0ms'` (`ms(0)` and a `const` are not), and `transitionDuration` is read in a style object, not in a template. A property built by an expression is not seen, so the web copy and the React Native copy of one component can be reported differently (one writes `height` plainly, the other builds it): the message depends on the file name, and what is reported on what is written.
 - `hybrid-transform` reads the function written in place as the argument of `useTransformValue`, not one passed by name, and a worklet of the same file by the name it is called with: a function from another file is not known to be a worklet, so a call to it is reported. A hybrid value is told from another object by name only: any `.value` in the function is reported.
+- `no-em-in-native-sheet` reads one file. A theme token that holds an em (`theme.letterSpacings.tight`), a style from another file, and `StyleSheet` or `css` taken from the result of `createStyle` are not seen. A module of the `sources` setting is read as React Native only when its specifier ends in `react-native` or `react-hybrid`. It reads the import, not the file: a `.web.` file that imports from the hybrid entry is reported too.
 - `prefer-unit-helpers` does not read a string built by code (a template literal), and does not match a value of several numbers (`'4px 8px'`) or `calc()`.
 - The examples above are one file each and the rules were tried on them and on the tests of the package, not on a large app: a pattern the tests do not hold may be reported or missed in ways this page does not list.

@@ -20,7 +20,7 @@ the theme a shared function gets is therefore the native one. `@umber-style/reac
 
 ```mermaid
 flowchart TD
-  t["T, K"] --> unit["SharedUnitValue: a SharedMs is a number; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber, at any depth"]
+  t["T, K"] --> unit["SharedUnitValue: a SharedMs or SharedS is a number, a SharedTurn or SharedDeg is a SharedDeg; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber; a SharedEm or `${number}em` is a SharedEm; any other string is kept; at any depth"]
   unit --> key{"key is in K?"}
   key -->|"no"| same["the value as the unit pass leaves it"]
   key -->|"yes"| shape{"scale: array, function or object?"}
@@ -28,6 +28,7 @@ flowchart TD
   shape -->|"array or object"| step["each item or member is a step"]
   shape -->|"a step itself"| step
   step --> kind{"the step"}
+  kind -->|"`${number}em`: a SharedEm"| keep
   kind -->|"wide string"| num["number"]
   kind -->|"literal `${number}px`, `${number}rem`, `${number}`"| num
   kind -->|"number"| num
@@ -42,6 +43,14 @@ flowchart TD
   literal `'<number>ms'` is not mapped: React Native does not convert it (only `ms()` does). `K` still works
   on top of it. The runtime `lengthKeys` option goes in 1.0; the type parameter `K` stays, given explicitly
   (`SharedTheme<T, 'space' | 'sizes'>`, `createStyle<T, 'space' | 'sizes'>(theme)`), with its default (#234).
+- `s()` (#281) is mapped like `ms()`: `SharedS` is a `number`, the milliseconds that React Native holds. `turn()` is mapped to `SharedDeg`, the `'90deg'` text that React Native holds (it has no turns); `SharedDeg` is left as it is, as it is the same text on both platforms.
+- `em()` (#282) is kept: `SharedEm` is a string with a mark, which the pass must not enter as an object (a
+  mapped type over it is no longer text), so strings are left before objects are walked. On React Native the
+  value is the text, so `theme.x * 2` is a type error.
+- Em text is `SharedEm` too (#291): a literal `'<number>em'` or a template `${number}em` in a theme, under any
+  key and at any depth, since React Native reads it against a font size as it reads `em()` (#283). A strict
+  shared style takes it wherever it takes `em()`. The literal is not kept: `'-0.05em'` is typed `SharedEm`. A
+  plain `string` stays a `string`.
 - A px or rem value outside the length keys is a `SharedLengthNumber` (#215), `number & { mark }`: a number
   wherever a number is taken, and what a strict shared `lineHeight` accepts from a theme (`lineHeights: { body:
   px(20) }`), where a plain `number` is an error. Under `K` a step is a plain `number` as before, and a

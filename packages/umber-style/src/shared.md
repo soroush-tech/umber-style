@@ -49,6 +49,13 @@ flowchart TD
 - The platform differences are written in the doc comments of each declaration (what it does on the web,
   what on React Native) instead of two sets of types.
 
+## Under the `react-native` condition
+
+`shared.native.ts` is the file the `types` of `umber-style/react-hybrid` is under `react-native`: it
+re-exports this file and names a type of `@umber-style/react-native`, which loads the binding and with it the
+merge into the core's `NativeStyleTypes`. Under every other condition nothing loads the binding, so the
+`native` part of a shared style takes any keys (see `shared.native.md`).
+
 ## Limits
 
 - The declarations describe the behaviour of two bindings; nothing in this file checks that either one

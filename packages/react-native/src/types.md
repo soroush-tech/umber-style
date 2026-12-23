@@ -46,13 +46,13 @@ flowchart TD
 - `StyleOptions<T>` extends the core's `BindingOptions<T>` with `remBase` (default 16) and `animated`.
   Only `remBase`, `lengthKeys` and `animated` are used; any other option is ignored with a development
   warning.
-- `AnimatedDriver` is `{ bind(context) }`; `MotionContext` is `{ remBase, readTheme }`; `Motion` is
+- `AnimatedDriver` is `{ bind(context) }` and is merged into the core's `NativeStyleTypes` as `driver`, so the core's `AnimatedDriver`, which the shared declarations of `umber-style` name, is this one in a program that loads the binding (#278, #290); `MotionContext` is `{ remBase, readTheme }`; `Motion` is
   `{ translate(style, name), reduce(style), wrap(component), useValue(initial), isValue(value) }`. The binding calls them; an app only passes
   `animated` along.
 - `StyledOptions` extends `StylerOptions` with `shouldForwardProp` (default: every prop but `as`, `theme`,
   `style`).
 - `StyledComponent<C, P>` takes the props of the tag, `P`, the state props, `as` and `style`.
-- `StateProps` is `{ pressed?, hovered?, focused? }`, booleans: what tells a styled component a state its
+- `StateProps` (declared in the core, re-exported here, #278) is `{ pressed?, hovered?, focused? }`, booleans: what tells a styled component a state its
   `state()` keys name, for a component that does not report it itself (`./styled/styled.ts` reads them).
 - The `style` prop takes style objects, handles of a sheet made from a function of the theme
   (`ThemedEntry`), falsy values and nested arrays (`StyleProp`).

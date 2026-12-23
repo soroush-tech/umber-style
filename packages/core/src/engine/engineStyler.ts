@@ -190,22 +190,33 @@ export function createStylerFactory(context: StylerContext) {
         : undefined
 
     /** The classes of the styles: the base, then the props class that is made after it. */
-    const getOwn = (plan: Plan, props: Record<string, unknown>, theme: unknown) => {
+    const getOwnPlain = (plan: Plan, props: Record<string, unknown>, theme: unknown) => {
       const { baseClass, leading, propsStyles } = plan
       if (propsStyles.length === 0) return leading
-      if (memo === undefined) {
-        const second = cache.cssWith({ after: baseClass }, ...resolveAll(propsStyles, props, theme))
-        return [leading, second].filter(Boolean).join(' ')
-      }
-      const view = theme ?? readTokens().refs
-      const known = memo.recall(props, view)
-      if (known !== undefined) return known.className
-      return memo.record(props, view, (watch) => {
-        const resolved = resolveAll(propsStyles, props, theme, watch)
-        const second = cache.cssWith({ after: baseClass }, ...resolved)
-        return { className: [leading, second].filter(Boolean).join(' '), second }
-      }).className
+      const second = cache.cssWith({ after: baseClass }, ...resolveAll(propsStyles, props, theme))
+      return [leading, second].filter(Boolean).join(' ')
     }
+
+    /** `getOwnPlain` through the memo: the classes it kept for the props that were read and the theme, else made and kept. */
+    const rememberOwn =
+      (kept: NonNullable<typeof memo>) =>
+      (plan: Plan, props: Record<string, unknown>, theme: unknown) => {
+        const { baseClass, leading, propsStyles } = plan
+        if (propsStyles.length === 0) return leading
+        const view = theme ?? readTokens().refs
+        const known = kept.recall(props, view)
+        if (known !== undefined) return known.className
+        return kept.record(props, view, (watch) => {
+          const resolved = resolveAll(propsStyles, props, theme, watch)
+          const second = cache.cssWith({ after: baseClass }, ...resolved)
+          return { className: [leading, second].filter(Boolean).join(' '), second }
+        }).className
+      }
+
+    // Chosen once for the component: one function holding both paths makes V8 allocate the context of the
+    // memo's closure on every call, memo or no memo, so a render with the memo off would cost more than it
+    // did before the memo existed (#277).
+    const getOwn = memo === undefined ? getOwnPlain : rememberOwn(memo)
 
     /** Without layers there is no override class and no order between classes to rely on: what comes in is merged with all of the styles, into the one class. */
     const getMerged = (

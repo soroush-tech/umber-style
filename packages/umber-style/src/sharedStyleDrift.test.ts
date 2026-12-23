@@ -12,7 +12,7 @@ import type {
   StyleTypeOptions,
   WebProperties,
 } from '@umber-style/core'
-import type { NativeStyleObject } from '@umber-style/react-native'
+import type { NativeElementStyle, NativeStyleObject } from '@umber-style/react-native'
 import { expectTypeOf } from 'vitest'
 
 /** The keys that both styles have, as the shared style used to derive them. */
@@ -92,10 +92,13 @@ describe('the declared shared style types', () => {
     expectTypeOf<keyof SharedProperties>().toEqualTypeOf<DerivedKey>()
   })
 
-  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight and a lineHeight with a unit', () => {
+  it('take, for each key, only values that the web style and the native style both take, but a number fontWeight, a lineHeight with a unit and an em', () => {
     // A number weight is added on purpose (#202): the binding rounds it to a weight the platform has.
     // A lineHeight from px() or rem() is added on purpose (#215): both platforms draw it the same.
-    expectTypeOf<TooWideKey>().toEqualTypeOf<'fontWeight' | 'lineHeight'>()
+    // An em() value is added on fontSize and letterSpacing (#282): the web takes it, a React Native styled component reads it against the font size (#283).
+    expectTypeOf<TooWideKey>().toEqualTypeOf<
+      'fontWeight' | 'lineHeight' | 'fontSize' | 'letterSpacing'
+    >()
   })
 
   it('name as length keys the keys that the platform takes a number and some text for', () => {
@@ -106,10 +109,11 @@ describe('the declared shared style types', () => {
   })
 
   it('take the native style of the React Native binding in the native part', () => {
-    // The native part is the platform's style with the state and scheme blocks added, so it is checked both ways.
+    // The native part is what a styled component of the binding takes (the platform's style, with an em where it
+    // is a length, #283), with the state and scheme blocks added, so it is checked both ways.
     type NativePart = Exclude<SharedStyleObject['native'], false | null | undefined>
-    expectTypeOf<NativePart>().toExtend<NativeStyleObject>()
-    expectTypeOf<NativeStyleObject>().toExtend<NativePart>()
+    expectTypeOf<NativePart>().toExtend<NativeElementStyle>()
+    expectTypeOf<NativeElementStyle>().toExtend<NativePart>()
   })
 
   it('leave out no form of the platform but the listed ones, and the lengths and lineHeight with isStrict', () => {

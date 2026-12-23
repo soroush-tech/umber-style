@@ -1,4 +1,11 @@
-import type { SharedLengthNumber, SharedMs } from './sharedStyle'
+import type {
+  SharedDeg,
+  SharedEm,
+  SharedLengthNumber,
+  SharedMs,
+  SharedS,
+  SharedTurn,
+} from './sharedStyle'
 
 /**
  * One step of a length scale as a shared style function reads it: a number, and a string that is a length
@@ -24,9 +31,11 @@ export type SharedLength<V> = V extends readonly unknown[]
   ? { [I in keyof V]: SharedLengthStep<V[I]> }
   : V extends (...args: never[]) => unknown
     ? V
-    : V extends object
-      ? { [P in keyof V]: SharedLengthStep<V[P]> }
-      : SharedLengthStep<V>
+    : V extends string
+      ? SharedLengthStep<V>
+      : V extends object
+        ? { [P in keyof V]: SharedLengthStep<V[P]> }
+        : SharedLengthStep<V>
 
 /** The top-level theme keys whose values are lengths by default: the ones of the web's `lengthKeys`. */
 export type SharedLengthThemeKey = 'space' | 'sizes' | 'radii' | 'fontSizes' | 'borderWidths'
@@ -34,20 +43,27 @@ export type SharedLengthThemeKey = 'space' | 'sizes' | 'radii' | 'fontSizes' | '
 /**
  * A theme value as a shared style function reads it by what the value says, wherever it is: what `px()`,
  * `rem()` and `ms()` give (or a literal `'<number>px'` or `'<number>rem'`, which React Native converts
- * too) is a `number`, in an array or an object at any depth; the rest is as it is. A function is left
- * alone.
+ * too) is a `number`, in an array or an object at any depth; what `em()` gives, or a literal or template
+ * `'<number>em'`, is a `SharedEm`, as React Native reads that text too; the rest is as it is: any other
+ * string and a function are not entered.
  */
-export type SharedUnitValue<V> = V extends SharedMs
+export type SharedUnitValue<V> = V extends SharedMs | SharedS
   ? number
-  : V extends `${number}px` | `${number}rem`
-    ? SharedLengthNumber
-    : V extends readonly unknown[]
-      ? { [I in keyof V]: SharedUnitValue<V[I]> }
-      : V extends (...args: never[]) => unknown
-        ? V
-        : V extends object
-          ? { [P in keyof V]: SharedUnitValue<V[P]> }
-          : V
+  : V extends SharedTurn | SharedDeg
+    ? SharedDeg
+    : V extends `${number}px` | `${number}rem`
+      ? SharedLengthNumber
+      : V extends `${number}em`
+        ? SharedEm
+        : V extends string
+          ? V
+          : V extends readonly unknown[]
+            ? { [I in keyof V]: SharedUnitValue<V[I]> }
+            : V extends (...args: never[]) => unknown
+              ? V
+              : V extends object
+                ? { [P in keyof V]: SharedUnitValue<V[P]> }
+                : V
 
 /**
  * The theme `T` as a shared style function gets it, and as React Native holds it. A value that `px()`,

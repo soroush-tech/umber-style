@@ -44,6 +44,8 @@ flowchart TD
 
 `LibrarySteps` is a record from an offset (`'0%'` to `'100%'`) to a native style. `StepSettings` is `{ remBase,
 name, readEasing }`: the base of `rem`, the component for the warnings, and the entry's reading of an easing.
+A length in `em` of a step is read against the step's own `fontSize`, else `remBase` with a warning (#283,
+`../native/em.md`): a step has no element.
 `ANIMATED_KEYS` is the list of the keys of `STYLE_PROPERTIES_CONFIG` (`src/common/style/config.ts` of
 react-native-reanimated 4.8.0) that the library does not set to `false`.
 

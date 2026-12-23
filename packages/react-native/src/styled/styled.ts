@@ -23,6 +23,8 @@ import {
 } from '../state'
 import {
   dropCovered,
+  isEmStyle,
+  markEms,
   type NativeStyleInput,
   type NativeStyleObject,
   platformPressable,
@@ -42,6 +44,7 @@ import { hasLiveValue, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 import { createFunctionStyles } from './styleMemo'
+import { createElementEms } from './elementEms'
 import {
   extendScope,
   followPress,
@@ -184,7 +187,10 @@ export function createStyled<T>(
               ]
             : []
         )
-        return pairs.length > 0 ? platformStyleSheet.create(Object.fromEntries(pairs)) : {}
+        // A style with a length in `em` is not the platform's yet: it is kept as it is, and resolved in each render.
+        const plain = pairs.filter(([, style]) => !isEmStyle(style))
+        const made = plain.length > 0 ? platformStyleSheet.create(Object.fromEntries(plain)) : {}
+        return plain.length === pairs.length ? made : { ...Object.fromEntries(pairs), ...made }
       }
       const registered = register('fixed')
       const byWindow = new Map<string, Record<string, NativeStyleObject>>()
@@ -242,7 +248,15 @@ export function createStyled<T>(
       let direction: NativeDirection | undefined
 
       /** `style` through the plugins, for the direction of the render. */
-      const directed = (style: NativeStyleObject) => applyPlugins(style, plugins, direction)
+      const directed = (style: NativeStyleObject) => {
+        const result = applyPlugins(style, plugins, direction)
+        // What a plugin made may hold an em that the style it was given did not.
+        if (result !== style) markEms(result)
+        return result
+      }
+
+      /** The entries of a render with their ems as points: the last step of the styles. */
+      const sized = createElementEms(remBase, settings.name, isProvider)
 
       /** The styles of a render, in order, for the key of the render, the providers, the window and what the component is doing. */
       const resolve = (
@@ -293,11 +307,11 @@ export function createStyled<T>(
         const { props, used, styleOf, held, isMoving, tested, component, parent } = parts
         const base = readInteraction(props, held?.states, tested)
         const own = props.style
-        const entriesOf = (interaction: InteractionState, press: PressState) =>
-          toEntries([
-            ...styleOf(interaction),
-            typeof own === 'function' ? (own as OwnStyle)(press) : own,
-          ])
+        const entriesOf = (interaction: InteractionState, press: PressState) => {
+          const given = typeof own === 'function' ? (own as OwnStyle)(press) : own
+          markEms(given)
+          return sized(toEntries([...styleOf(interaction), given]), parent)
+        }
         // The animated component reads a list: an animated Pressable is told its press by `held`.
         const isPressDriven =
           !isMoving &&
@@ -371,7 +385,9 @@ export function createStyled<T>(
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE
         const hasChildren = isProvider && forwarded.children != null
         if (!hasStates) {
-          const entries = toEntries([...resolve(key, condition, results, state), props.style])
+          markEms(props.style)
+          const list = toEntries([...resolve(key, condition, results, state), props.style])
+          const entries = sized(list, parent)
           return renderPlain({ component, forwarded, entries, parent, hasChildren })
         }
         warnAboutUnheldStates(used)

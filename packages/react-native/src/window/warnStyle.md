@@ -68,7 +68,7 @@ the `web` part, since the key runs on React Native with the entry.
 
 ## Decisions
 
-- Only strings are checked, and only the units that are CSS and not native: `em` and the viewport units get
+- Only strings are checked, and only the units that are CSS and not native: `em` where no length is taken (`takesEm` of `../native/em.ts`; where one is, the component reads it, and `warnAboutEmBase` and `warnAboutSheetEm` say when it cannot) and the viewport units get
   their own message, the other CSS units a general one.
 - The shorthand test accepts two to four values that are lengths or `auto`.
 - Warning once (not on every render) is in the code; the reason is not recorded.

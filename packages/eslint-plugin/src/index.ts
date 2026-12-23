@@ -4,6 +4,7 @@ import { hybridTransform } from './rules/hybridTransform'
 import { noBareThemeLength } from './rules/noBareThemeLength'
 import { noDeprecatedImports } from './rules/noDeprecatedImports'
 import { noDeprecatedOptions } from './rules/noDeprecatedOptions'
+import { noEmInNativeSheet } from './rules/noEmInNativeSheet'
 import { noInlineStyle } from './rules/noInlineStyle'
 import { noLayoutAnimation } from './rules/noLayoutAnimation'
 import { noLiveValueOnPlainElement } from './rules/noLiveValueOnPlainElement'
@@ -18,6 +19,7 @@ const rules: Record<string, Rule.RuleModule> = {
   'no-bare-theme-length': noBareThemeLength,
   'no-deprecated-imports': noDeprecatedImports,
   'no-deprecated-options': noDeprecatedOptions,
+  'no-em-in-native-sheet': noEmInNativeSheet,
   'no-inline-style': noInlineStyle,
   'no-layout-animation': noLayoutAnimation,
   'no-live-value-on-plain-element': noLiveValueOnPlainElement,
@@ -41,6 +43,7 @@ const RECOMMENDED = [
   'no-layout-animation',
   'no-token-arithmetic',
   'hybrid-transform',
+  'no-em-in-native-sheet',
 ]
 
 /** The rules `strict` adds to `recommended`: the ones that cost more attention. */

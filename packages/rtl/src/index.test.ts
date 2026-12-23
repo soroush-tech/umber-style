@@ -1,5 +1,6 @@
 import { createConfiguredEngine } from '@umber-style/core/internal'
-import { dir, rtl, type RtlOptions } from './index'
+import type { WebStyleObject } from '@umber-style/core'
+import { dir, keep, rtl, type RtlOptions } from './index'
 
 /** What the plugin writes for `property: value` under `:dir(rtl)`, or the declaration as it was when it writes nothing. */
 function write(property: string, value: string, options?: RtlOptions): readonly string[] {
@@ -121,7 +122,7 @@ describe('rtl', () => {
     }
   })
 
-  it('writes start, end, vertical and symmetric values of a property it reads under both conditions, as they are', () => {
+  it('leaves start, end, vertical and symmetric values of a property it reads in the class itself', () => {
     const same: [string, string][] = [
       ['text-align', 'start'],
       ['text-align', 'end'],
@@ -133,7 +134,9 @@ describe('rtl', () => {
       ['background-position', 'calc(10% + 2px) 0'],
       ['cursor', 'pointer'],
     ]
-    for (const declaration of same) expect(write(...declaration)).toEqual(declaration)
+    for (const declaration of same) {
+      expect(rtl().declaration(...declaration, '.c')).toBeUndefined()
+    }
   })
 
   it('writes each side of a dir() value under its own condition, never flipped, and only the sides it has', () => {
@@ -194,6 +197,86 @@ describe('rtl in the default style', () => {
       ].join('')
     )
     expect(engine.cache.fingerprint).toContain(';g=rtl')
+  })
+})
+
+describe('the order of the declarations of a class with rtl()', () => {
+  /** The CSS the default style writes for `styles`, merged, with `.c` for the class. */
+  function write(...styles: WebStyleObject[]): string {
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const className = engine.css(...styles)
+    return engine.cache.extract().css.replaceAll(className, 'c')
+  }
+
+  it('keeps a longhand after a shorthand that has nothing to flip', () => {
+    expect(write({ padding: 12, paddingTop: 4 })).toBe('.c{padding:12px;padding-top:4px;}')
+  })
+
+  it('keeps the order across a merged list of styles', () => {
+    expect(write({ borderWidth: 1 }, { borderTopWidth: 4 })).toBe(
+      '.c{border-width:1px;border-top-width:4px;}'
+    )
+  })
+
+  it('writes a longhand after a flipped shorthand under each direction too, and in the fallback', () => {
+    expect(write({ padding: '1px 2px 3px 4px', paddingTop: 9, color: 'red' })).toBe(
+      [
+        '.c{padding-top:9px;color:red;}',
+        '.c:where(:dir(ltr)){padding:1px 2px 3px 4px;padding-top:9px;}',
+        '.c:where(:dir(rtl)){padding:1px 4px 3px 2px;padding-top:9px;}',
+        '@supports not selector(:dir(ltr)){.c{padding:1px 2px 3px 4px;padding-top:9px;}}',
+      ].join('')
+    )
+  })
+
+  it('writes a shorthand with nothing to flip after a flipped longhand under each direction too', () => {
+    expect(write({ marginLeft: 8, margin: 0 })).toBe(
+      [
+        '.c{margin:0;}',
+        '.c:where(:dir(ltr)){margin-left:8px;margin:0;}',
+        '.c:where(:dir(rtl)){margin-right:8px;margin:0;}',
+        '@supports not selector(:dir(ltr)){.c{margin-left:8px;margin:0;}}',
+      ].join('')
+    )
+  })
+
+  it('writes a flipped shorthand after a longhand in the direction rules alone, after the class', () => {
+    expect(write({ paddingTop: 9, padding: '1px 2px 3px 4px' })).toBe(
+      [
+        '.c{padding-top:9px;}',
+        '.c:where(:dir(ltr)){padding:1px 2px 3px 4px;}',
+        '.c:where(:dir(rtl)){padding:1px 4px 3px 2px;}',
+        '@supports not selector(:dir(ltr)){.c{padding:1px 2px 3px 4px;}}',
+      ].join('')
+    )
+  })
+
+  it('keeps a value of a list, of keep() and of a logical property after a flipped one', () => {
+    expect(write({ marginLeft: 8, marginRight: keep(0), marginInlineStart: 2 })).toContain(
+      '.c:where(:dir(rtl)){margin-right:8px;margin-right:0;margin-inline-start:2px;}'
+    )
+    expect(write({ padding: ['1px 2px 3px 4px', '5px'] })).toContain(
+      '.c:where(:dir(rtl)){padding:1px 4px 3px 2px;padding:5px;}'
+    )
+  })
+
+  it('keeps a longhand of an animation after a shorthand that names a flipped one', () => {
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const slide = engine.keyframes({ from: { left: 0 }, to: { left: 10 } })
+    const className = engine.css({ animation: `${slide} 1s`, animationDelay: '2s' })
+    expect(engine.cache.extract().css).toContain(
+      `.${className}:where(:dir(ltr)){animation:${slide} 1s;animation-delay:2s;}`
+    )
   })
 })
 

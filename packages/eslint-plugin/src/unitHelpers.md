@@ -3,10 +3,10 @@
 ## What it does
 
 `createCallFix(context, api, node, helper, value)` makes the fix that replaces `node` with `helper(value)`
-(`px(4)`, `rem(1.5)`, `ms(150)`) and makes the call work: it adds the import of the helper, or finds it
+(`px(4)`, `rem(1.5)`, `em(-0.05)`, `ms(150)`, `s(0.2)`) and makes the call work: it adds the import of the helper, or finds it
 already there. It gives `null` where a fix would be wrong. `prefer-unit-helpers` (as a fix),
 `no-bare-theme-length` and `no-token-arithmetic` (as suggestions) use it. The helper is a unit helper
-(`px`, `rem`, `ms`) or one of the arithmetic of the engine (`add`, `subtract`, `multiply`, `divide`,
+(`px`, `rem`, `em`, `ms`, `s`) or one of the arithmetic of the engine (`add`, `subtract`, `multiply`, `divide`,
 `negate`); every binding exports all of them.
 
 ## Why it exists
@@ -28,7 +28,7 @@ flowchart TD
 ## Decisions
 
 - **The import goes into the declaration the API came from**: the same UmberStyle package, so the helper
-  is one the package exports (every binding exports `px`, `rem` and `ms`). Each report makes its own fix,
+  is one the package exports (every binding exports `px`, `rem`, `em`, `ms` and `s`). Each report makes its own fix,
   so there is no "mixed" case to settle: a file with two APIs from two packages gets the helper from the
   package of the theme that is fixed first, and the other fix finds the import there.
 - **A helper the file already imports is used, under its name**, from any UmberStyle package: a second

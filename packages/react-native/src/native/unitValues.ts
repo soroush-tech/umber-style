@@ -1,3 +1,4 @@
+import type { SharedEm } from '@umber-style/core'
 import { readConfigurationUse } from '@umber-style/core/internal'
 import { assertFinite, readRemBase, tidy } from './calc'
 
@@ -26,11 +27,7 @@ export function warnAboutLateRemBase(remBase: number): void {
 }
 
 /** `values` as `convert` writes each, after the check that each is a finite number: one value alone, several as an array. */
-function write(
-  name: string,
-  values: readonly number[],
-  convert: (value: number) => number
-): number | number[] {
+function write<R>(name: string, values: readonly number[], convert: (value: number) => R): R | R[] {
   const numbers = values.map((value) => {
     assertFinite(name, 'a value', value)
     return convert(value)
@@ -61,10 +58,42 @@ export function rem(...values: number[]): unknown {
   return write('rem', values, (value) => tidy(value * base))
 }
 
+/** `value` as a length in `em`: `em(-0.05)` is `'-0.05em'`, the same text as on the web, because no font size is known here, a styled component reads it when it renders; several values are an array in order. */
+export function em(value: number): SharedEm
+export function em<V extends Several>(...values: V): { [I in keyof V]: SharedEm }
+export function em(...values: number[]): SharedEm | SharedEm[]
+export function em(...values: number[]): unknown {
+  return write('em', values, (value) => `${value}em`)
+}
+
 /** `value` as a duration in milliseconds: `ms(200)` is 200, the unit the animations of this binding read; several values are an array in order. The web helper of the same name gives `'200ms'`. */
 export function ms(value: number): number
 export function ms<V extends Several>(...values: V): { [I in keyof V]: number }
 export function ms(...values: number[]): number | number[]
 export function ms(...values: number[]): unknown {
   return write('ms', values, (value) => value)
+}
+
+/** `value` as a duration in seconds, written in milliseconds as `ms()` is: `s(0.2)` is 200; several values are an array in order. The web helper of the same name gives `'0.2s'`. */
+export function s(value: number): number
+export function s<V extends Several>(...values: V): { [I in keyof V]: number }
+export function s(...values: number[]): number | number[]
+export function s(...values: number[]): unknown {
+  return write('s', values, (value) => tidy(value * 1000))
+}
+
+/** `value` as an angle in degrees, the text that a rotation in a `transform` takes: `deg(45)` is `'45deg'`, as on the web; several values are an array in order. */
+export function deg(value: number): `${number}deg`
+export function deg<V extends Several>(...values: V): { [I in keyof V]: `${number}deg` }
+export function deg(...values: number[]): `${number}deg` | `${number}deg`[]
+export function deg(...values: number[]): unknown {
+  return write('deg', values, (value) => `${value}deg`)
+}
+
+/** `value` as an angle in turns, written in degrees because React Native takes no turns: `turn(0.25)` is `'90deg'`; several values are an array in order. The web helper of the same name gives `'0.25turn'`. */
+export function turn(value: number): `${number}deg`
+export function turn<V extends Several>(...values: V): { [I in keyof V]: `${number}deg` }
+export function turn(...values: number[]): `${number}deg` | `${number}deg`[]
+export function turn(...values: number[]): unknown {
+  return write('turn', values, (value) => `${tidy(value * 360)}deg`)
 }

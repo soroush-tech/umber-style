@@ -81,6 +81,15 @@ function toLength(operand: Operand): Length | undefined {
 
 type Operator = '*' | '/'
 
+/** The units a factor of 0 keeps: what `em()`, `s()`, `deg()` and `turn()` write. A time with no unit is not valid CSS. */
+const UNITS_KEPT_AT_ZERO = new Set(['em', 's', 'deg', 'turn'])
+
+/** `value` times 0: the number 0, with the unit of `value` when it is one of `UNITS_KEPT_AT_ZERO`. */
+function toZero(value: Operand): Operand {
+  const unit = toLength(value)?.unit ?? ''
+  return UNITS_KEPT_AT_ZERO.has(unit) ? `0${unit}` : 0
+}
+
 const OPERATIONS: Record<Operator, (value: number, factor: number) => number> = {
   '*': (value, factor) => value * factor,
   '/': (value, factor) => value / factor,
@@ -93,7 +102,7 @@ function scale(name: string, given: Operand | Live, factor: number, operator: Op
   assertFinite(name, operator === '*' ? 'the factor' : 'the divisor', factor)
   if (factor === 0) {
     if (operator === '/') throw new RangeError(`${name}(): the divisor must not be 0`)
-    return 0
+    return toZero(value)
   }
   if (factor === 1) return value
   if (typeof value === 'number') return tidy(OPERATIONS[operator](value, factor))

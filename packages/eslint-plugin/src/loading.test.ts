@@ -48,7 +48,7 @@ describe('ESLint, fixing', () => {
 /** One file for each rule, in TypeScript (a theme with `as const`), and one the rules leave alone. */
 const fixtures = {
   'prefer-unit-helpers.ts':
-    "import { createStyle } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: ['4px'], motion: { duration: { fast: '0.2s' } } } as const\nexport const style = createStyle(theme)\n",
+    "import { createStyle } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: ['4px'], letterSpacings: ['-0.05em'], motion: { duration: { fast: '0.2s' } } } as const\nexport const style = createStyle(theme)\n",
   'no-bare-theme-length.ts':
     "import { createStyle } from 'umber-style/react'\nexport const style = createStyle({ space: [0, 4], motion: { duration: { fast: 150 } } } satisfies object)\n",
   'no-deprecated-options.ts':
@@ -68,6 +68,8 @@ const fixtures = {
     "import { styled } from 'umber-style/react'\nconst Box = styled('div')({})\nexport function Bar({ width }: { width: number }) {\n  return <Box style={{ width }} />\n}\n",
   'hybrid-transform.ts':
     "import { useTransformValue } from '@umber-style/motion/react-hybrid'\nexport const double = useTransformValue(() => a.value)\n",
+  'no-em-in-native-sheet.ts':
+    "import { StyleSheet, css, em } from 'umber-style/react-hybrid'\nexport const sheet = StyleSheet.create({ a: { letterSpacing: em(-0.05) } })\nexport const b = css({ margin: '1em' })\n",
   'left-alone.ts':
     "import { createStyle } from 'other'\nexport const style = createStyle({ space: [4, '4px'] }, { lengthKeys: [] })\n",
 }
@@ -146,6 +148,7 @@ describe('oxlint', () => {
       'prefer-unit-helpers.ts': [
         'umber-style(prefer-unit-helpers)',
         'umber-style(prefer-unit-helpers)',
+        'umber-style(prefer-unit-helpers)',
       ],
       'no-bare-theme-length.ts': [
         'umber-style(no-bare-theme-length)',
@@ -175,6 +178,10 @@ describe('oxlint', () => {
         'umber-style(no-token-arithmetic)',
       ],
       'hybrid-transform.ts': ['umber-style(hybrid-transform)', 'umber-style(hybrid-transform)'],
+      'no-em-in-native-sheet.ts': [
+        'umber-style(no-em-in-native-sheet)',
+        'umber-style(no-em-in-native-sheet)',
+      ],
     })
   })
 
@@ -190,11 +197,12 @@ describe('oxlint', () => {
     ])
   })
 
-  it('fixes prefer-unit-helpers, the import too (a pass of oxlint skips a fix that overlaps another, so two passes)', () => {
+  it('fixes prefer-unit-helpers, the import too (a pass of oxlint skips a fix that overlaps another, so a pass for each import added)', () => {
+    report(['--fix'])
     report(['--fix'])
     report(['--fix'])
     expect(readFileSync(join(project, 'fixtures', 'prefer-unit-helpers.ts'), 'utf8')).toBe(
-      "import { createStyle, px, ms } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: [px(4)], motion: { duration: { fast: ms(200) } } } as const\nexport const style = createStyle(theme)\n"
+      "import { createStyle, px, em, s } from 'umber-style/react'\nconst theme = { space: [px(0)], sizes: [px(4)], letterSpacings: [em(-0.05)], motion: { duration: { fast: s(0.2) } } } as const\nexport const style = createStyle(theme)\n"
     )
   })
 

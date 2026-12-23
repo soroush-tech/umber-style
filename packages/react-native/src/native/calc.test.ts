@@ -3,6 +3,7 @@ import { configure } from '../index'
 import { resetForTests } from '../testing'
 import { add, divide, multiply, negate, subtract } from './calc'
 import type { Percent } from './calc'
+import { deg, em, ms, px, s, turn } from './unitValues'
 
 afterEach(() => {
   resetForTests()
@@ -50,7 +51,7 @@ describe('multiply on React Native', () => {
     expect(() => multiply('var(--u-space-2)', 2)).toThrow(
       /multiply\(\) cannot compute "var\(--u-space-2\)"/
     )
-    expect(() => multiply('1em', 2)).toThrow(/"1em"/)
+    expect(() => multiply('1ex', 2)).toThrow(/"1ex"/)
     expect(() => multiply('calc(1px + 2px)', 2)).toThrow(TypeError)
     expect(() => multiply('1px 2px', 2)).toThrow(TypeError)
   })
@@ -181,5 +182,63 @@ describe('the types', () => {
     expectTypeOf(divide('50%', 2)).toEqualTypeOf<Percent>()
     expectTypeOf(multiply('8px', 2)).toEqualTypeOf<number | Percent>()
     expectTypeOf(add('8px', 2)).toEqualTypeOf<number | Percent>()
+  })
+})
+
+/**
+ * `em()` typed by its text alone. Its `SharedEm` comes from the core, and an analysis with no installed
+ * packages reads that as `any`, which picks the number overload of a helper.
+ */
+const emText: (value: number) => `${number}em` = em
+
+describe('em and degrees keep their unit on React Native', () => {
+  it('multiplies, divides and negates in the unit', () => {
+    expect(multiply(emText(-0.05), 2)).toBe('-0.1em')
+    expect(multiply(deg(45), 2)).toBe('90deg')
+    expect(multiply(turn(0.25), 2)).toBe('180deg')
+    expect(multiply(' 1.5EM ', 2)).toBe('3em')
+    expect(multiply(emText(1), 0)).toBe('0em')
+    expect(divide(emText(1), 3)).toBe('0.333333em')
+    expect(negate(deg(90))).toBe('-90deg')
+  })
+
+  it('adds and subtracts values of one unit, a number 0 among them', () => {
+    expect(add(emText(0.1), emText(0.2))).toBe('0.3em')
+    expect(add(deg(45), turn(0.25))).toBe('135deg')
+    expect(subtract(emText(2), emText(0.5))).toBe('1.5em')
+    expect(add(emText(1), 0)).toBe('1em')
+    expect(add(0, deg(10))).toBe('10deg')
+    expect(subtract(0, emText(1))).toBe('-1em')
+  })
+
+  it('computes s() and ms() as the milliseconds that they are', () => {
+    expect(multiply(s(0.2), 2)).toBe(400)
+    expect(add(s(1), ms(200))).toBe(1200)
+  })
+
+  it('throws for a mix of units, and says to convert one side first', () => {
+    for (const mix of [
+      () => add(em(1), 4),
+      () => add(4, em(1)),
+      () => add(em(1), px(4)),
+      () => add(em(1), '4px'),
+      () => add(em(1), deg(1)),
+      () => add('50%', em(1)),
+      () => subtract(deg(1), 1),
+    ]) {
+      expect(mix).toThrow(TypeError)
+      expect(mix).toThrow(/convert one side first/)
+    }
+    expect(() => subtract(em(1), '1rem')).toThrow(
+      '@umber-style/react-native: subtract() cannot mix the units of "1em", "1rem"; convert one side first, so that every operand has one unit'
+    )
+  })
+
+  it('types the result in the unit of the operands', () => {
+    expectTypeOf(multiply(em(1), 2)).toEqualTypeOf<`${number}em`>()
+    expectTypeOf(divide(deg(1), 2)).toEqualTypeOf<`${number}deg`>()
+    expectTypeOf(negate(em(1))).toEqualTypeOf<`${number}em`>()
+    expectTypeOf(add(em(1), em(2))).toEqualTypeOf<`${number}em`>()
+    expectTypeOf(subtract(deg(1), turn(1))).toEqualTypeOf<`${number}deg`>()
   })
 })

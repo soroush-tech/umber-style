@@ -13,6 +13,10 @@ import type { StyleTypeOptions, WebNested, WebProperties, WebStyleObject } from 
  * declare module '@umber-style/core' {
  *   interface NativeStyleTypes {
  *     style: MyNativeStyle
+ *     // What the `native` part takes, when an element takes more than a sheet does; else `style`.
+ *     elementStyle: MyNativeElementStyle
+ *     // What `AnimatedDriver` is; else a driver of which nothing is known.
+ *     driver: MyAnimatedDriver
  *   }
  * }
  * ```
@@ -25,6 +29,54 @@ export interface NativeStyleTypes {
 type NativeStyle = NativeStyleTypes extends { style: infer S }
   ? S
   : { readonly [key: string]: unknown }
+
+/** What the `native` part of a shared style takes: the `elementStyle` a binding fills, else its `style`. */
+type NativePart = NativeStyleTypes extends { elementStyle: infer E } ? E : NativeStyle
+
+declare const sheetMark: unique symbol
+
+/**
+ * The mark that the compiler gives a style the React Native binding registered (an entry of
+ * `StyleSheet.create` or of `useStyle`), so that a style prop can tell it from a plain object. It exists for
+ * the compiler only: at run time an entry is the platform's registered style, with no mark. It is declared
+ * here, once, so that the shared types and the binding name the same symbol.
+ */
+export interface NativeSheetMark {
+  readonly [sheetMark]: true
+}
+
+/**
+ * An entry of a React Native sheet: the native style and the mark. Like the `native` part of a shared
+ * style it is the merged native style, else an object with any keys.
+ */
+export type NativeSheetEntry = NativeStyle & NativeSheetMark
+
+/**
+ * The props that tell a styled component a state that its `state()` keys name, for a component that does
+ * not report it itself (a `Pressable` reports `pressed`; hover and focus are kept from the events of a
+ * component whose object styles name them). Where the styles name a state, the React Native binding reads
+ * these and does not forward them, unless `shouldForwardProp` returns true for the name.
+ */
+export interface StateProps {
+  /** Whether it is pressed now. */
+  pressed?: boolean
+  /** Whether a pointer is over it now. */
+  hovered?: boolean
+  /** Whether it has the focus now. */
+  focused?: boolean
+}
+
+/** The animation driver while no binding fills one: that it is a driver, and nothing of how it works. */
+interface OpaqueAnimatedDriver {
+  /** Makes the motion of one styling; a binding types its argument and its result. */
+  bind(context: never): unknown
+}
+
+/**
+ * The animation driver that `createStyle(theme, { animated })` and `configure({ animated })` take: the
+ * `driver` a binding fills `NativeStyleTypes` with, else an opaque one.
+ */
+export type AnimatedDriver = NativeStyleTypes extends { driver: infer D } ? D : OpaqueAnimatedDriver
 
 /** A percentage: `'50%'`. */
 export type SharedPercent = `${number}%`
@@ -49,8 +101,20 @@ export type SharedPx = `${number}px` & { readonly [unitBrand]: 'px' }
  */
 export type SharedLengthNumber = number & { readonly [unitBrand]: 'length' }
 
+/** A length in `em` as `em()` writes it: `'-0.05em'`, the same text on both platforms (React Native reads it against a font size where the element is rendered). Marked like `SharedPx`. */
+export type SharedEm = `${number}em` & { readonly [unitBrand]: 'em' }
+
 /** A duration in milliseconds as `ms()` writes it: `'200ms'` on the web, the number 200 on React Native. Marked like `SharedPx`. */
 export type SharedMs = `${number}ms` & { readonly [unitBrand]: 'ms' }
+
+/** A duration in seconds as `s()` writes it: `'0.2s'` on the web, the number 200 (milliseconds) on React Native. Marked like `SharedMs`. */
+export type SharedS = `${number}s` & { readonly [unitBrand]: 's' }
+
+/** An angle in degrees as `deg()` writes it: `'45deg'` on both platforms, which is what a rotation in a transform takes. Marked like `SharedPx`. */
+export type SharedDeg = `${number}deg` & { readonly [unitBrand]: 'deg' }
+
+/** An angle in turns as `turn()` writes it: `'0.25turn'` on the web, the angle in degrees (`'90deg'`) on React Native. Marked like `SharedPx`. */
+export type SharedTurn = `${number}turn` & { readonly [unitBrand]: 'turn' }
 
 /**
  * A value of `useStyleValue` in shared code: the value a style reads, given straight as a property value
@@ -320,25 +384,26 @@ type SharedNativeValues = Record<
 /** What both platforms take for the key `K`. */
 type BothValue<K extends SharedKey> = WebProperties[K] & SharedNativeValues[K]
 
-/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length from `px()` or in `rem`, `'auto'` where both take it, `null` where the platform does. */
+/** The shared length of the key `K` with `isStrict`: a number, a percentage, a length from `px()`, `em()` or in `rem`, `'auto'` where both take it, `null` where the platform does. */
 type StrictLength<K extends SharedKey> =
   | number
   | SharedPercent
   | SharedPx
   | SharedRem
+  | SharedEm
   | (K extends SharedAutoLengthKey ? 'auto' : never)
   | Extract<SharedNativeValues[K], null>
 
 /**
- * The shared `lineHeight`: a length from `px()` or in `rem`, which both platforms read the same. A bare
+ * The shared `lineHeight`: a length from `px()`, `em()` or in `rem`, which both platforms read the same. A bare
  * number is a factor on the web and points on React Native, so it is an error with `isStrict`; without it
  * the number stays, as the platform types it (#215).
  */
 type SharedLineHeight = StyleTypeOptions extends { isStrict: true }
-  ? SharedPx | SharedRem | SharedLengthNumber
-  : BothValue<'lineHeight'> | SharedPx | SharedRem
+  ? SharedPx | SharedRem | SharedEm | SharedLengthNumber
+  : BothValue<'lineHeight'> | SharedPx | SharedRem | SharedEm
 
-/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, a unit written for `lineHeight`, else what both take. */
+/** The value of the key `K`: the strict length for a length key with `isStrict`, a number added to `fontWeight`, a unit written for `lineHeight`, an `em()` value added to `fontSize` and `letterSpacing`, else what both take. */
 type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLengthKey
   ? StyleTypeOptions extends { isStrict: true }
     ? StrictLength<K>
@@ -347,7 +412,9 @@ type SharedValue<K extends SharedKey> = K extends SharedAutoLengthKey | SharedLe
     ? BothValue<K> | number
     : K extends 'lineHeight'
       ? SharedLineHeight
-      : BothValue<K>
+      : K extends 'fontSize' | 'letterSpacing'
+        ? BothValue<K> | SharedEm
+        : BothValue<K>
 
 /**
  * The part of a style that both platforms understand: the keys that are in both types, each with the
@@ -381,7 +448,7 @@ type SharedSchemeBlocks = { [S in SchemeName as `@scheme ${S}`]?: Block<SharedSt
 export type SharedStateStyle = SharedProperties & SharedStateBlocks
 
 /** What a state or a scheme block of the `native` part takes: the platform's style, a shared style or a web style. */
-type NativeBlock = NativeStyle | SharedStateStyle | WebNested
+type NativeBlock = NativePart | SharedStateStyle | WebNested
 
 type NativeBlocks = { [N in StateName as `@state ${N}`]?: NativeBlock } & {
   [S in SchemeName as `@scheme ${S}`]?: NativeBlock
@@ -398,7 +465,7 @@ export type SharedStyleObject = SharedProperties &
     /** Only on the web: nested selectors, at-rules, any CSS property. */
     web?: WebStyleObject | null | false
     /** Only on React Native: any key of the platform's styles. Any key at all until a binding fills `NativeStyleTypes`. */
-    native?: (NativeStyle & NativeBlocks) | null | false
+    native?: (NativePart & NativeBlocks) | null | false
   }
 
 /** What a shared style function may return. */
@@ -409,6 +476,13 @@ export type SharedStyleFunction<T, P> = (props: P & { theme: T }) => SharedStyle
 
 /** A shared style object, or a function of the props and the theme; the defaults accept any function. */
 export type SharedStyleInput<T = never, P = never> = SharedStyleObject | SharedStyleFunction<T, P>
+
+/**
+ * The style input of any props: the type of a list that collects styles written for different props. A style object
+ * is still checked, and the props of `styled(...)` do not widen.
+ */
+// oxlint-disable-next-line typescript/no-explicit-any
+export type SharedAnyStyleInput<T> = SharedStyleInput<T, any>
 
 /** A set of named shared styles. */
 export type SharedSheetStyles = Record<string, SharedStyleObject>

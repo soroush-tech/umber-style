@@ -69,6 +69,13 @@ describe('the configs', () => {
     expect(plugin.configs.recommended.rules).toHaveProperty('umber-style/hybrid-transform', 'error')
   })
 
+  it('has no-em-in-native-sheet in recommended', () => {
+    expect(plugin.configs.recommended.rules).toHaveProperty(
+      'umber-style/no-em-in-native-sheet',
+      'error'
+    )
+  })
+
   it('has every rule of recommended in strict', () => {
     const { recommended, strict } = plugin.configs
     expect(strict.rules).toMatchObject(recommended.rules ?? {})

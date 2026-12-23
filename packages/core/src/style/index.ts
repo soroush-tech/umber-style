@@ -1,7 +1,7 @@
 export * from './alpha'
 export * from './at'
 export * from './calc'
-export { ms, px, rem } from './units'
+export { deg, em, ms, px, rem, s, turn } from './units'
 export { orderBreakpoints } from './breakpointOrder'
 export * from './scope'
 export { type CompileContext } from './declarations'
@@ -26,13 +26,20 @@ export * from './state'
 export * from './vendorPrefixes'
 export type { SharedAutoLengthKey, SharedKey, SharedLengthKey } from './sharedKey'
 export type {
+  AnimatedDriver,
+  NativeSheetEntry,
+  NativeSheetMark,
   NativeStyleTypes,
   SharedObjectSheet,
   SharedPercent,
   SharedLengthNumber,
+  SharedDeg,
+  SharedEm,
   SharedMs,
   SharedPx,
   SharedRem,
+  SharedS,
+  SharedTurn,
   SharedProperties,
   SharedSheetInput,
   SharedSheetStyles,
@@ -40,10 +47,12 @@ export type {
   SharedStateKey,
   SharedStateStyle,
   SharedStyleFunction,
+  SharedAnyStyleInput,
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleResult,
   SharedStyleValue,
+  StateProps,
 } from './sharedStyle'
 export type {
   SharedLength,

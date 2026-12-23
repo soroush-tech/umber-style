@@ -1,3 +1,4 @@
+import { deg, em, isEmStyle, turn } from '../native'
 import { toNativeStyle } from './toNativeStyle'
 
 describe('toNativeStyle', () => {
@@ -126,7 +127,6 @@ describe('the values with CSS units', () => {
       })
     ).toEqual({ padding: 20, margin: '2em', height: '100vh' })
     expect(warn.mock.calls.map(([text]) => String(text).split('" ')[0])).toEqual([
-      '@umber-style/react-native: Units: "margin: 2em',
       '@umber-style/react-native: Units: "height: 100vh',
     ])
     warn.mockRestore()
@@ -188,5 +188,31 @@ describe('the warning about a dropped key', () => {
       process.env.NODE_ENV = environment
     }
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('a rotation written with deg() and turn()', () => {
+  it('stays the text that a transform list takes, in the style and in the native part', () => {
+    expect(
+      toNativeStyle({
+        transform: [{ rotate: deg(45) }, { translateX: 4 }],
+        native: { transform: [{ rotate: turn(0.25) }, { skewX: deg(10) }] },
+      })
+    ).toEqual({ transform: [{ rotate: '90deg' }, { skewX: '10deg' }] })
+    expect(toNativeStyle({ transform: [{ rotate: deg(45) }] })).toEqual({
+      transform: [{ rotate: '45deg' }],
+    })
+  })
+})
+
+describe('a length written with em()', () => {
+  it('stays text, and the style is marked for whoever knows the font size, with no warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const made = toNativeStyle({ letterSpacing: em(-0.05), padding: '1em' })
+    expect(made).toEqual({ letterSpacing: '-0.05em', padding: '1em' })
+    expect(isEmStyle(made)).toBe(true)
+    expect(isEmStyle(toNativeStyle({ padding: 4 }))).toBe(false)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 })

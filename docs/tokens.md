@@ -31,26 +31,26 @@ The rule is:
 .umber-3yq4zs{padding:calc(var(--umber-space-1) * 2);margin-left:calc(var(--umber-space-2) * -1);width:calc(var(--umber-space-3) + 4px);}
 ```
 
-| Call                                    | Result on the web                    |
-| --------------------------------------- | ------------------------------------ |
-| `multiply(8, 2)`                        | `16`                                 |
-| `multiply('var(--umber-space-2)', 2)`   | `'calc(var(--umber-space-2) * 2)'`   |
-| `multiply('8px', 2)`                    | `'16px'` (a literal length computes) |
-| `multiply('50%', 2)`                    | `'100%'`                             |
-| `multiply(x, 1)`, `divide(x, 1)`        | `x`                                  |
-| `multiply(x, 0)`                        | `0`                                  |
-| `divide('var(--umber-space-2)', 2)`     | `'calc(var(--umber-space-2) / 2)'`   |
-| `divide(x, 0)`                          | throws a `RangeError`                |
-| `add(4, 4)`                             | `8`                                  |
-| `add('var(--umber-space-2)', 4)`        | `'calc(var(--umber-space-2) + 4px)'` |
-| `add('8px', '4px')`                     | `'12px'` (same unit only)            |
-| `add('8px', '1em')`                     | `'calc(8px + 1em)'`                  |
-| `add('50%', '10%')`                     | `'60%'`                              |
-| `add('50%', 4)`                         | `'calc(50% + 4px)'`                  |
-| `add(x)`, `add(x, 0)`, `subtract(x, 0)` | `x`                                  |
-| `subtract('var(--umber-space-2)', 4)`   | `'calc(var(--umber-space-2) - 4px)'` |
-| `negate('var(--umber-space-2)')`        | `'calc(var(--umber-space-2) * -1)'`  |
-| `add(multiply(a, 2), b)`                | `'calc((a * 2) + b)'`                |
+| Call                                    | Result on the web                                                  |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `multiply(8, 2)`                        | `16`                                                               |
+| `multiply('var(--umber-space-2)', 2)`   | `'calc(var(--umber-space-2) * 2)'`                                 |
+| `multiply('8px', 2)`                    | `'16px'` (a literal length computes)                               |
+| `multiply('50%', 2)`                    | `'100%'`                                                           |
+| `multiply(x, 1)`, `divide(x, 1)`        | `x`                                                                |
+| `multiply(x, 0)`                        | `0` (see [the units that are kept](#arithmetic-that-keeps-a-unit)) |
+| `divide('var(--umber-space-2)', 2)`     | `'calc(var(--umber-space-2) / 2)'`                                 |
+| `divide(x, 0)`                          | throws a `RangeError`                                              |
+| `add(4, 4)`                             | `8`                                                                |
+| `add('var(--umber-space-2)', 4)`        | `'calc(var(--umber-space-2) + 4px)'`                               |
+| `add('8px', '4px')`                     | `'12px'` (same unit only)                                          |
+| `add('8px', '1em')`                     | `'calc(8px + 1em)'`                                                |
+| `add('50%', '10%')`                     | `'60%'`                                                            |
+| `add('50%', 4)`                         | `'calc(50% + 4px)'`                                                |
+| `add(x)`, `add(x, 0)`, `subtract(x, 0)` | `x`                                                                |
+| `subtract('var(--umber-space-2)', 4)`   | `'calc(var(--umber-space-2) - 4px)'`                               |
+| `negate('var(--umber-space-2)')`        | `'calc(var(--umber-space-2) * -1)'`                                |
+| `add(multiply(a, 2), b)`                | `'calc((a * 2) + b)'`                                              |
 
 A number next to a string in `add` and `subtract` is a length in `px`. The second argument of `multiply` and `divide` is always a unitless factor. An operand that is already a `calc(...)` goes in parentheses, so a calc is never nested inside a calc. A factor or a number that is not finite throws a `RangeError`; an operand that is neither a string nor a number throws a `TypeError`. The result is typed `number` when every argument is a number, otherwise `string | number`.
 
@@ -74,11 +74,29 @@ The same names compute real numbers, because a token there is the number itself.
 | `multiply(x, 1)`, `add(x, 0)` | `x`                            | `x` as a number                                       |
 | `divide(x, 0)`                | throws a `RangeError`          | throws a `RangeError`                                 |
 
-On React Native a percentage stays a percentage for `multiply`, `divide` and `negate`, and for `add` and `subtract` when every operand is one. Anything that cannot be computed (a `var(...)` string, mixed units) throws, because a silently wrong value would be worse. The shared types take numbers and percentages only, so a reference string or a length with a unit is a type error in shared code: write those in the `web` part.
+On React Native a percentage stays a percentage for `multiply`, `divide` and `negate`, and for `add` and `subtract` when every operand is one. Anything that cannot be computed (a `var(...)` string, mixed units) throws, because a silently wrong value would be worse. The shared types take numbers, percentages and the values of `rem()`, `em()`, `s()`, `deg()` and `turn()`, so a reference string or a length written by hand is a type error in shared code: write those in the `web` part.
 
 In shared code (`umber-style/react-hybrid`) a token is typed as the number it is on React Native, so the result is typed `number` there too: the `theme` of a style function is `SharedTheme<T>`, with the steps of the length keys (typed `'8px'` or a plain `string`) as numbers ([Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)). Plain arithmetic on a token (`theme.space[1] * 2`) compiles there and is `NaN` on the web, where the token is a `var()` reference: use these helpers.
 
 Every binding exports them, Vue's included, and so does `@umber-style/core`.
+
+#### Arithmetic that keeps a unit
+
+`multiply`, `divide` and `negate` of a value of `em()`, `s()`, `deg()` or `turn()` stay in its unit, and `add` and `subtract` sum values of one unit:
+
+| Call                       | On the web                 | On React Native      |
+| -------------------------- | -------------------------- | -------------------- |
+| `multiply(em(-0.05), 2)`   | `'-0.1em'`                 | `'-0.1em'`           |
+| `multiply(deg(45), 2)`     | `'90deg'`                  | `'90deg'`            |
+| `multiply(turn(0.25), 2)`  | `'0.5turn'`                | `'180deg'`           |
+| `multiply(s(0.2), 2)`      | `'0.4s'`                   | `400`                |
+| `add(em(0.1), em(0.2))`    | `'0.3em'`                  | `'0.3em'`            |
+| `add(deg(45), turn(0.25))` | `'calc(45deg + 0.25turn)'` | `'135deg'`           |
+| `multiply(em(1), 0)`       | `'0em'`                    | `'0em'`              |
+| `add(em(1), px(4))`        | `'calc(1em + 4px)'`        | throws a `TypeError` |
+| `add(em(1), deg(45))`      | `'calc(1em + 45deg)'`      | throws a `TypeError` |
+
+A factor of 0 keeps `em`, `s`, `deg` and `turn`, because a time with no unit is not valid CSS; for any other value the result is the number `0`. On the web two units make a `calc()`, as for any two units, and the browser rejects one that means nothing (`calc(1em + 45deg)`). On React Native a sum of `em` or degrees with anything else (a number that is not `0` included) throws: convert one side first, so that every operand has one unit. In shared code the types refuse a sum of two units, so it is found before it runs: `add` and `subtract` take values of one unit, `deg()` with `turn()` being one (an angle). An `em` value is text there, so `theme.letterSpacings.tight * 2` is a type error: write `multiply(theme.letterSpacings.tight, 2)`.
 
 #### A theme written for the web
 
@@ -87,7 +105,7 @@ A token on React Native is a number, so a theme written for the web, with its le
 - A string that is a whole `'<number>px'` or `'<number>rem'` is a number under any key and at any depth, and one in `rem` is the number times `remBase` (16 unless `createStyle(theme, { remBase })` or `configure({ remBase })` says otherwise). It is what `px()` and `rem()` write on the web ([Units in a theme](#units-in-a-theme-px-rem-and-ms)).
 - Under the length keys of the theme, `space`, `sizes`, `radii`, `fontSizes` and `borderWidths`, or the `lengthKeys` option (deprecated, removed in 1.0; a list replaces the default), a string with no unit is that number too.
 - A percentage, `auto`, a function and a value that is not a string stay as they are, and so does every other string: the palette, a unitless `lineHeights`. `breakpoints` with its helpers are kept, and a breakpoint written `'640px'` becomes `640`, which a media query reads as pixels.
-- Converting the theme warns about nothing. A value that stays a string is checked when a style uses it, in development: `em`, the viewport units, `calc()` and `currentColor` warn under any key, and a length in `px` or `rem` under a key that takes a plain number (`opacity`, `zIndex`, `flex`) warns too.
+- Converting the theme warns about nothing. A value that stays a string is checked when a style uses it, in development: the viewport units, `calc()` and `currentColor` warn under any key, `em` under a key that takes no length ([`em`](react-native.md#em) under one that does is read by the component), and a length in `px` or `rem` under a key that takes a plain number (`opacity`, `zIndex`, `flex`) warns too.
 
 From `packages/react-native/src/native/nativeTheme.test.ts`:
 
@@ -110,10 +128,10 @@ From `packages/react-native/src/native/nativeTheme.test.ts`:
 }
 ```
 
-With `createStyle(theme, { remBase: 10 })`, a `fontSizes.body` of `'1rem'` reads `10`, and a style `{ padding: '2rem' }` is `{ padding: 20 }` (`packages/react-native/src/style/createStyle.test.tsx`). A style `{ margin: '1.5em' }` is passed as it is, with this warning in development (`packages/react-native/src/window/warnStyle.test.ts`):
+With `createStyle(theme, { remBase: 10 })`, a `fontSizes.body` of `'1rem'` reads `10`, and a style `{ padding: '2rem' }` is `{ padding: 20 }` (`packages/react-native/src/style/createStyle.test.tsx`). A style `{ opacity: '0.5em' }` is passed as it is, with this warning in development (`packages/react-native/src/window/warnStyle.test.ts`):
 
 ```text
-@umber-style/react-native: "margin: 1.5em" is in em, which has no equivalent on React Native (a style does not know the font size around it); it is passed as it is. Write a number, or a length in rem.
+@umber-style/react-native: "opacity: 0.5em" is in em, which React Native reads only where it takes a length; it is passed as it is.
 ```
 
 ### String forms of token maths
@@ -160,9 +178,13 @@ Arithmetic in JavaScript cannot be repaired: `theme.space[2] * 2` and `parseFloa
 
 ## Units in a theme: `px`, `rem` and `ms`
 
-A value says its unit where it is written, so no list of keys has to say it. `px(4)` is `'4px'` on the web and `4` on React Native, `rem(1.5)` is `'1.5rem'` on the web and `1.5` times the `remBase` on React Native, and `ms(200)` is `'200ms'` on the web and `200` on React Native. One value gives one value, several give an array in order, for a scale or a responsive value: `space: px(0, 4, 8)` is `['0px', '4px', '8px']` on the web and `[0, 4, 8]` on React Native; `ms(100, 200)` is `['100ms', '200ms']`. Each value is checked: a value that is not a number throws a `TypeError`, and one that is not finite throws a `RangeError`. Every binding exports `px`, `rem` and `ms` (`@umber-style/react`, `@umber-style/vue`, `@umber-style/react-native`, `@umber-style/core` and `umber-style/react-hybrid`).
+A value says its unit where it is written, so no list of keys has to say it. `px(4)` is `'4px'` on the web and `4` on React Native, `rem(1.5)` is `'1.5rem'` on the web and `1.5` times the `remBase` on React Native, and `ms(200)` is `'200ms'` on the web and `200` on React Native. `s(0.2)` is `'0.2s'` on the web and `200` (milliseconds, as `ms(200)`) on React Native, `deg(45)` is `'45deg'` on both, and `turn(0.25)` is `'0.25turn'` on the web and `'90deg'` on React Native, which takes angles in degrees. One value gives one value, several give an array in order, for a scale or a responsive value: `space: px(0, 4, 8)` is `['0px', '4px', '8px']` on the web and `[0, 4, 8]` on React Native; `ms(100, 200)` is `['100ms', '200ms']`. Each value is checked: a value that is not a number throws a `TypeError`, and one that is not finite throws a `RangeError`. Every binding exports `px`, `rem`, `ms`, `s`, `deg` and `turn` (`@umber-style/react`, `@umber-style/vue`, `@umber-style/react-native`, `@umber-style/core` and `umber-style/react-hybrid`).
 
-They work under any key of a theme (`letterSpacings: { tight: px(-0.5) }`, `icon: { size: px(16) }`), at any depth, and in a style: `padding: px(8)`. In shared code the type of what `px()` returns (`SharedPx`) is the one a strict shared style takes for a length, and a `'10px'` written by hand stays an error there. `SharedTheme` types a `px()`, `rem()` or `ms()` value as a `number` wherever it is, with no key list ([Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)).
+They work under any key of a theme (`letterSpacings: { tight: px(-0.5) }`, `icon: { size: px(16) }`), at any depth, and in a style: `padding: px(8)`. In shared code the type of what `px()` returns (`SharedPx`) is the one a strict shared style takes for a length, and a `'10px'` written by hand stays an error there. `SharedTheme` types a `px()`, `rem()`, `ms()` or `s()` value as a `number` wherever it is, with no key list, and a `turn()` value as the `deg()` text that React Native holds ([Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)).
+
+An angle is for a rotation: `transform: [{ rotate: deg(45) }]` on React Native, and in the text of a `transform` string, where `turn(0.25)` brings its own unit (`0.25turn` on the web, `90deg` on React Native). A token such as `motion: { duration: { slow: s(0.4) }, angle: { tilt: turn(0.05) } }` is a plain CSS variable on the web (`0.4s`, `0.05turn`); registered with `true` it is read as a `<time>` and an `<angle>`.
+
+`em(-0.05)` is the text `'-0.05em'` on both platforms, with its own type, `SharedEm`, which `SharedTheme` keeps, and gives to a token typed `` `${number}em` `` too: the length depends on the font size of the element that uses it, so it is not a number in a theme. On the web the browser reads it where the variable is used (`letterSpacings: { tight: em(-0.05) }`). A shared style takes it wherever it takes a length, and on `fontSize`, `letterSpacing` and `lineHeight`. It takes one value or several, as the others do, and every binding exports it. On React Native a styled component turns it into points against the font size of its element, and a style sheet leaves it out ([`em` on React Native](react-native.md#em)).
 
 `lengthKeys` and `timeKeys` are deprecated and are removed in 1.0. They work as before, with development warnings:
 
@@ -475,4 +497,6 @@ What the tests do check: the rule text and where it is written. In jsdom, which 
 - The fingerprint of a page does not hold `$modes`: the server and the browser must read the same themes.
 - A token whose value is a CSS-wide keyword is looked at only for the whole value: a keyword inside a longer value (`inherit !important`, a fallback of `var()`) is not looked at.
 - `hasValueRepair` reads the text, and for a unit the value of the base theme, not the value the variable has in the page. A reference followed by two digits is valid in one contrived case, when the variable and the digits read as two items of a list (`flex: var(--grow)10`, where `--grow` is `1`, is `flex: 1 10`); the option rewrites it as alpha all the same. Parentheses inside a quoted string of a fallback are counted as any other. A token declared in one unit in the base theme and in another in a theme class is repaired for the base theme's unit; the other theme then gets a value the browser drops. Only the units listed above are read; another one after a reference (`fr`, `x`, `dpi`) is left as it is, with no warning.
+- On React Native `s()` and `ms()` are numbers, so the helpers cannot tell a duration from a length: `add(s(1), px(4))` is `1004` there. The shared types refuse it.
+- A token that holds `s()` or `ms()` is typed `number` in shared code, so `add(theme.motion.duration.slow, s(0.1))` is a type error there: write both in the theme, or add two numbers.
 - Browser versions for `color-mix()` and `@property` are to be confirmed: see [Browser and platform support](browser-support.md).

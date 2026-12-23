@@ -1,7 +1,7 @@
 {
   "name": "@umber-style/rtl",
-  "version": "0.21.0",
-  "description": "The plugin of the UmberStyle default style that writes both directions of a style in one class: each declaration that has a side under :where(:dir(ltr)) as written and under :where(:dir(rtl)) flipped.",
+  "version": "0.22.0",
+  "description": "The plugin of the UmberStyle default style that writes both directions of a style in one class: each declaration that differs for the other side under :where(:dir(ltr)) as written and under :where(:dir(rtl)) flipped.",
   "keywords": [
     "styling",
     "rtl",
@@ -65,7 +65,7 @@
     "@types/node": "^26.6.12",
     "@umber-style/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "tsdown": "^0.23.11",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"

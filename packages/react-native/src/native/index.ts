@@ -1,5 +1,6 @@
 export * from './alpha'
 export * from './calc'
+export { isEmStyle, mapEms, markEms, resolveEms, takesEm, type ReadEm } from './em'
 export * from './nativeStyle'
 export {
   DEFAULT_LENGTH_KEYS,
@@ -19,4 +20,4 @@ export {
 } from './platform'
 export { assignInOrder, dropCovered, dropCoveredKeys } from './shorthands'
 export { convertValues, DEFAULT_REM_BASE } from './units'
-export { ms, px, rem, warnAboutLateRemBase } from './unitValues'
+export { deg, em, ms, px, rem, s, turn, warnAboutLateRemBase } from './unitValues'

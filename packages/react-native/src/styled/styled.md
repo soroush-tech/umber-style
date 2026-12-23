@@ -28,6 +28,29 @@ inside the provider whose value is the scope with its own resolved text keys ove
 hands on are never changed. A `Pressable` that follows its press (`createStateStyle`) wraps its function children instead (`followPress`), so
 their result gets the scope of the press they report. A component that is not a provider renders as it did, with no context read and the children as given.
 
+A length in `em` (#283, `../native/em.md`) is read as the last step of a render, by `sized` (`elementEms.md`): when an entry of
+the list is marked (`isEmStyle`), every `em` of the list becomes points against the element's own final
+`fontSize`, else the text scope's, else `remBase` with a warning (`resolveEms`). It runs before `dropCovered`
+and before the scope is extended, so children inherit numbers. A provider passes the scope it already read;
+any other component calls `use(TextScopeContext)` here, and only then, so a component with no `em` reads no
+context it did not read and allocates nothing for it. For a `Pressable` with a `style` function, that call
+happens in the `Pressable`'s render, under the same providers. The `style` prop and what a plugin or a marked
+value's handler made are marked here (`markEms`), since `toNativeStyle` did not see them. A fixed or window
+style that holds an `em` is not given to the platform `StyleSheet.create`.
+
+```mermaid
+flowchart TD
+  list["resolved styles and the style prop, flat"] --> q{"an entry is marked?"}
+  q -->|"no"| same["the list as it is"]
+  q -->|"yes"| above{"provider?"}
+  above -->|"yes"| scope["the fontSize of the scope it read"]
+  above -->|"no"| ctx["use(TextScopeContext).fontSize"]
+  scope --> res["resolveEms: points"]
+  ctx --> res
+  res --> same
+  same --> out["dropCovered, reduced motion; the scope for the children"]
+```
+
 With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
 component does reads what `mapProps` returned. Without it the component is returned as it is.

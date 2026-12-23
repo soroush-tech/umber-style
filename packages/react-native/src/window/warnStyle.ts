@@ -1,5 +1,6 @@
 import { readState } from '@umber-style/core'
 import { readCondition } from '@umber-style/core/internal'
+import { takesEm } from '../native'
 import { readAttributeKey } from '../state'
 import { isMediaKey, readMediaQuery } from './mediaQuery'
 
@@ -35,8 +36,11 @@ function warnOnce(message: string, name: string | undefined): void {
 
 /** What is wrong with the CSS unit `unit` of `key: value`, or undefined when it is not a CSS unit. */
 function describeUnit(key: string, value: string, unit: string): string | undefined {
+  // An em that is a length is read against a font size later, where the element is rendered.
   if (unit === 'em') {
-    return `"${key}: ${value}" is in em, which has no equivalent on React Native (a style does not know the font size around it); it is passed as it is. Write a number, or a length in rem.`
+    return takesEm(key)
+      ? undefined
+      : `"${key}: ${value}" is in em, which React Native reads only where it takes a length; it is passed as it is.`
   }
   if (VIEWPORT_UNIT.test(unit)) {
     return `"${key}: ${value}" is in a viewport unit, which has no equivalent in a React Native style; it is passed as it is. Write a percentage, or a number computed from the window size.`
@@ -64,8 +68,8 @@ function describeProblem(key: string, value: string): string | undefined {
 
 /**
  * In development, warns (once for each distinct message) about the values that the types cannot reject
- * and that were not converted: a shorthand string with several values, a number with a CSS unit (`em`
- * and the viewport units have no equivalent), a `calc()` expression, and `currentColor`. `name` is the
+ * and that were not converted: a shorthand string with several values, a number with a CSS unit (the
+ * viewport units have no equivalent, nor has `em` where no length is taken), a `calc()` expression, and `currentColor`. `name` is the
  * component or sheet entry the style belongs to, when it is known.
  */
 export function warnAboutValues(style: Record<string, unknown>, name?: string): void {
@@ -88,6 +92,30 @@ export function warnAboutMarked(key: string, mark: string, name?: string): void 
   if (warned.has(text)) return
   warned.add(text)
   console.error(`@umber-style/react-native: ${text}`)
+}
+
+/** In development, warns (once) that `key: value` has no `fontSize` on its element or above it, so the base size stands for it. */
+export function warnAboutEmBase(
+  key: string,
+  value: string,
+  remBase: number,
+  name: string | undefined
+): void {
+  if (!isDevelopment()) return
+  const missing = key === 'fontSize' ? 'above it' : 'on its element or above it'
+  warnOnce(
+    `"${key}: ${value}" has no fontSize ${missing}, so it is read against the base size ${remBase} (remBase). Give the text a fontSize.`,
+    name
+  )
+}
+
+/** In development, warns (once) that a sheet entry (or `css()`) leaves out `key: value`, a length in `em`. */
+export function warnAboutSheetEm(key: string, value: string, name: string | undefined): void {
+  if (!isDevelopment()) return
+  warnOnce(
+    `"${key}: ${value}" is in em, which a style sheet does not take: its styles are made before any element, so there is no font size to read it against. The value is left out. Write it in a styled component, or write a number.`,
+    name
+  )
 }
 
 /** Why a key of a timeline or a trigger is dropped, and until when. */

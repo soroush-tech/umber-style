@@ -31,11 +31,19 @@ const examples: Record<string, Example> = {
   'prefer-unit-helpers': {
     invalid: `import { createStyle } from 'umber-style/react'
 
-const theme = { space: ['4px', '8px'], motion: { duration: { fast: '150ms' } } }
+const theme = {
+  space: ['4px', '8px'],
+  letterSpacings: { tight: '-0.05em' },
+  motion: { duration: { fast: '150ms', slow: '2.02s' } },
+}
 export const style = createStyle(theme)`,
-    valid: `import { createStyle, px, ms } from 'umber-style/react'
+    valid: `import { createStyle, px, em, ms, s } from 'umber-style/react'
 
-const theme = { space: [px(4), px(8)], motion: { duration: { fast: ms(150) } } }
+const theme = {
+  space: [px(4), px(8)],
+  letterSpacings: { tight: em(-0.05) },
+  motion: { duration: { fast: ms(150), slow: s(2.02) } },
+}
 export const style = createStyle(theme)`,
   },
   // endregion: prefer-unit-helpers
@@ -97,6 +105,16 @@ export const Box = styled('div')(({ theme }) => ({ padding: theme.space[1] * 2 }
 export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space[1], 2) }))`,
   },
   // endregion: no-token-arithmetic
+  // region: no-em-in-native-sheet
+  'no-em-in-native-sheet': {
+    invalid: `import { StyleSheet, em } from 'umber-style/react-hybrid'
+
+export const sheet = StyleSheet.create({ title: { fontSize: 20, letterSpacing: em(-0.05) } })`,
+    valid: `import { styled, em } from 'umber-style/react-hybrid'
+
+export const Title = styled('h1')({ fontSize: 20, letterSpacing: em(-0.05) })`,
+  },
+  // endregion: no-em-in-native-sheet
   // region: no-styled-in-render
   'no-styled-in-render': {
     invalid: `import { styled } from 'umber-style/react'

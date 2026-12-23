@@ -3,6 +3,7 @@
 import { expectTypeOf } from 'vitest'
 import type {
   NativeStyleTypes,
+  SharedAnyStyleInput,
   SharedKey,
   SharedObjectSheet,
   SharedPercent,
@@ -14,6 +15,7 @@ import type {
   SharedStyleResult,
   SharedStyleValue,
 } from '../index'
+import type { AnimatedDriver } from '../internal'
 
 describe('SharedStyleObject without a native binding', () => {
   it('takes a shared key with a value that both platforms take', () => {
@@ -68,6 +70,13 @@ describe('SharedStyleObject without a native binding', () => {
   })
 })
 
+describe('AnimatedDriver without a native binding', () => {
+  it('takes any driver, and knows nothing of its argument or its result', () => {
+    expectTypeOf<AnimatedDriver['bind']>().parameter(0).toBeNever()
+    expectTypeOf<AnimatedDriver['bind']>().returns.toBeUnknown()
+  })
+})
+
 describe('the types built from it', () => {
   it('are made of the shared style object', () => {
     expectTypeOf<SharedStyleResult>().toEqualTypeOf<SharedStyleObject | null | undefined | false>()
@@ -76,6 +85,10 @@ describe('the types built from it', () => {
     >()
     expectTypeOf<SharedStyleInput>().toEqualTypeOf<
       SharedStyleObject | SharedStyleFunction<never, never>
+    >()
+    expectTypeOf<SharedAnyStyleInput<{ a: 1 }>>().toEqualTypeOf<
+      // oxlint-disable-next-line typescript/no-explicit-any
+      SharedStyleObject | SharedStyleFunction<{ a: 1 }, any>
     >()
     expectTypeOf<SharedSheetInput<'a', number>>().toEqualTypeOf<
       Record<'a', SharedStyleObject> | ((theme: number) => Record<'a', SharedStyleObject>)

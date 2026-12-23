@@ -53,7 +53,7 @@ recording `watch` around the argument and `cache.cssWith` as before, and keeps t
 is the props part only: the base is the plan's, and what comes in from outside (`extra`) is made after, as before.
 With the development checks (`isChecked`) the memo never answers: `getOwn` runs every time and the memo warns once
 for the component, through the engine's warner, when what the functions gave differs from what it kept for the
-same input. With the memo off (the default: the engine's `hasInputMemo` is false unless given, and `inputMemo: false` turns it off for one component), `getOwn` is the code it was, with no memo made and nothing allocated for it, and the purity check does not run (it belongs to the memo). It is opt-in because a function that reads all its props (a spread, `Object.keys`, `for...in`) is never kept, and the tracking then costs a little (#254).
+same input. With the memo off (the default: the engine's `hasInputMemo` is false unless given, and `inputMemo: false` turns it off for one component), `getOwn` is the code it was, with no memo made and nothing allocated for it (the two paths are two functions, picked once for the component: one function holding both made V8 allocate the context of the memo's closure on every call, about 70 bytes a component a render, #277), and the purity check does not run (it belongs to the memo). It is opt-in because a function that reads all its props (a spread, `Object.keys`, `for...in`) is never kept, and the tracking then costs a little (#254).
 
 `getHeldClass` is `getClassName` for an element that can count the classes it uses: when what comes in has a
 plain style object (`isPlainStyle`), the override class (without layers, the one merged class) is made with

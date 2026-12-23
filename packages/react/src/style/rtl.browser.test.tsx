@@ -305,6 +305,28 @@ describe('the order of the classes of a component under both directions, in a re
     }
   })
 
+  it('keeps the order of two classes when the later one has nothing to flip, a flipped side or both do not', () => {
+    const Card = styled('div', { name: 'Layered' })<{ base: string; over: string }>(
+      ({ base }) => (base === 'side' ? { marginLeft: 8 } : { margin: 0 }),
+      ({ over }) => (over === 'side' ? { marginLeft: 5 } : { margin: 0 })
+    )
+    const sheet = StyleSheet.create({ outside: { margin: 0 } })
+    const Outer = styled('div', { name: 'Outer' })({ marginLeft: 8 })
+    for (const [base, over, start] of [
+      ['none', 'none', '0px'],
+      ['none', 'side', '5px'],
+      ['side', 'none', '0px'],
+    ]) {
+      const page = renderBoth((id) => (
+        <Card data-testid={`${base}-${id}`} base={base} over={over} />
+      ))
+      expect(startMargin(page.find(`${base}-ltr`))).toBe(start)
+      expect(startMargin(page.find(`${base}-rtl`))).toBe(start)
+    }
+    const page = renderBoth((id) => <Outer data-testid={id} style={sheet.outside} />)
+    expect([startMargin(page.find('ltr')), startMargin(page.find('rtl'))]).toEqual(['0px', '0px'])
+  })
+
   it('lets a later class with a symmetric value of the same property win over an earlier side', () => {
     const Card = styled('div', { name: 'Flat' })<{ isFlat: boolean }>(
       { margin: '0 0 0 8px' },
@@ -313,6 +335,72 @@ describe('the order of the classes of a component under both directions, in a re
     const page = renderBoth((id) => <Card data-testid={id} isFlat />)
     expect(startMargin(page.find('ltr'))).toBe('0px')
     expect(startMargin(page.find('rtl'))).toBe('0px')
+  })
+})
+
+/** A longhand after a shorthand with nothing to flip, and after one that flips; and a shorthand after a flipped longhand. */
+const Ordered = styled('div', { name: 'Ordered' })({ padding: 12, paddingTop: 4 })
+const Merged = styled('div', { name: 'Merged' })(
+  { borderStyle: 'solid', borderWidth: 1 },
+  { borderTopWidth: 4 }
+)
+const Longhand = styled('div', { name: 'Longhand' })({ padding: '1px 2px 3px 4px', paddingTop: 9 })
+const Shorthand = styled('div', { name: 'Shorthand' })({
+  paddingTop: 9,
+  padding: '1px 2px 3px 4px',
+})
+const Cleared = styled('div', { name: 'Cleared' })({ marginLeft: 8, margin: 0 })
+const Logical = styled('div', { name: 'Logical' })({ marginLeft: 8, marginInlineStart: 2 })
+
+/** The values of `properties` that `element` computes to. */
+function read(element: Element, ...properties: (keyof CSSStyleDeclaration)[]) {
+  const computed = getComputedStyle(element)
+  return properties.map((property) => computed[property])
+}
+
+const PADDING = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const
+
+describe('the order of the declarations of one class, in a real browser', () => {
+  /** `Component` rendered under each direction. */
+  const renderBoth = (Component: typeof Ordered) => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Component data-testid="ltr" />
+        </Direction>
+        <Direction dir="rtl">
+          <Component data-testid="rtl" />
+        </Direction>
+      </>
+    )
+    return [page.find('ltr'), page.find('rtl')]
+  }
+
+  it('lets a longhand win over an earlier shorthand with nothing to flip, also across a merged list', () => {
+    for (const element of renderBoth(Ordered)) {
+      expect(read(element, ...PADDING)).toEqual(['4px', '12px', '12px', '12px'])
+    }
+    for (const element of renderBoth(Merged)) {
+      expect(read(element, 'borderTopWidth', 'borderLeftWidth')).toEqual(['4px', '1px'])
+    }
+  })
+
+  it('lets a longhand win over an earlier flipped shorthand, and a later shorthand over a longhand', () => {
+    const [ltr, rtlBox] = renderBoth(Longhand)
+    expect(read(ltr, ...PADDING)).toEqual(['9px', '2px', '3px', '4px'])
+    expect(read(rtlBox, ...PADDING)).toEqual(['9px', '4px', '3px', '2px'])
+    const [later, laterRtl] = renderBoth(Shorthand)
+    expect(read(later, ...PADDING)).toEqual(['1px', '2px', '3px', '4px'])
+    expect(read(laterRtl, ...PADDING)).toEqual(['1px', '4px', '3px', '2px'])
+  })
+
+  it('lets a later shorthand with nothing to flip, or a logical property, win over a flipped side', () => {
+    for (const element of renderBoth(Cleared)) {
+      expect(read(element, 'marginLeft', 'marginRight')).toEqual(['0px', '0px'])
+    }
+    const [ltr, rtlBox] = renderBoth(Logical)
+    expect(read(ltr, 'marginLeft', 'marginRight')).toEqual(['2px', '0px'])
+    expect(read(rtlBox, 'marginRight', 'marginLeft')).toEqual(['2px', '0px'])
   })
 })
 
@@ -381,6 +469,7 @@ describe('a browser without :dir(), in a real browser', () => {
         <Frame data-testid="frame">
           <Box data-testid="box" />
         </Frame>
+        <Longhand data-testid="longhand" />
       </Direction>
     )
     const box = page.find('box')
@@ -403,5 +492,6 @@ describe('a browser without :dir(), in a real browser', () => {
     expect(readOffsets(page.find('frame'), box).fromLeft).toBe(22)
     expect(getComputedStyle(box).marginLeft).toBe('7px')
     expect(getComputedStyle(box).borderLeftWidth).toBe('4px')
+    expect(read(page.find('longhand'), ...PADDING)).toEqual(['9px', '2px', '3px', '4px'])
   })
 })

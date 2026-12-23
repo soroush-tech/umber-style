@@ -1,0 +1,5 @@
+{
+  "fontSize": 20,
+  "ems": { "letterSpacing": -0.05, "padding": 0.5, "marginTop": 1.25 },
+  "points": { "letterSpacing": -1, "padding": 10, "marginTop": 25 }
+}

@@ -408,6 +408,57 @@ describe('a cache with plugins', () => {
   })
 })
 
+describe('the order of a rule whose declarations plugins put under conditions', () => {
+  /** The rules of `style` without the class of `.c`, the fallback left out. */
+  const conditionRules = (style: WebStyleObject) =>
+    rulesOf([sides], style).filter((rule) => !rule.startsWith('@supports'))
+
+  it('writes a later declaration of the same family under each condition too, after the earlier one', () => {
+    expect(rulesOf([sides], { marginLeft: 1, margin: 0, color: 'red' })).toEqual([
+      '.c{margin:0;color:red;}',
+      '.c:dir(ltr){margin-left:1px;margin:0;}',
+      '.c:dir(rtl){margin-right:1px;margin:0;}',
+      '@supports not selector(:dir(ltr)){.c{margin-left:1px;margin:0;}}',
+    ])
+  })
+
+  it('leaves an earlier declaration, and one of another family, in the rule alone', () => {
+    expect(conditionRules({ marginTop: 2, marginLeft: 1, padding: 3, '--margin': 4 })).toEqual([
+      '.c{margin-top:2px;padding:3px;--margin:4;}',
+      '.c:dir(ltr){margin-left:1px;}',
+      '.c:dir(rtl){margin-right:1px;}',
+    ])
+  })
+
+  it('writes it only under the conditions that hold its family', () => {
+    const style = { margin: markValue('side', { rtl: 9 }), marginTop: 4 } as never
+    expect(rulesOf([sides], style)).toEqual([
+      '.c{margin-top:4px;}',
+      '.c:dir(rtl){margin:9px;margin-top:4px;}',
+    ])
+  })
+
+  it('knows the families whose names do not start with the same word, a vendor prefix, a custom property and all', () => {
+    const side = (value: string) => markValue('side', { rtl: value }) as never
+    const read = (style: WebStyleObject) => rulesOf([sides], style)[1]
+    expect(read({ inset: side('1px'), left: 0, color: 'red' })).toBe(
+      '.c:dir(rtl){inset:1px;left:0;}'
+    )
+    expect(read({ lineHeight: side('2'), font: '10px serif' })).toBe(
+      '.c:dir(rtl){line-height:2;font:10px serif;}'
+    )
+    expect(read({ WebkitMarginStart: side('1px'), margin: 0 })).toBe(
+      '.c:dir(rtl){-webkit-margin-start:1px;margin:0;}'
+    )
+    expect(read({ '--edge': side('1px'), '--edge-top': '2px', color: 'red' } as never)).toBe(
+      '.c:dir(rtl){--edge:1px;}'
+    )
+    expect(read({ color: side('red'), all: 'unset' } as never)).toBe(
+      '.c:dir(rtl){color:red;all:unset;}'
+    )
+  })
+})
+
 describe('an animation under a cache with plugins', () => {
   it('is written as it is, and under another name for a condition whose steps differ; a class names each under its condition', () => {
     const slide = keyframes({ from: { marginLeft: 10, opacity: 0 } }, { label: 'slide' })

@@ -4,7 +4,7 @@
 
 The entry of `@umber-style/rtl`. `rtl(options?)` returns the plugin that the default style is configured
 with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type). The cache
-gives it each declaration it writes, as a property and a value; for a declaration of a property that has a
+gives it each declaration it writes, as a property and a value; for a declaration that differs for the other
 side, the plugin returns it twice: as it is written under `:where(:dir(ltr))`, and written for the other side under
 `:where(:dir(rtl))`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
 which the React Native binding calls (`nativeFlips.ts`), so the package knows no framework and has no peer: it depends on the core alone.
@@ -38,8 +38,8 @@ flowchart TD
   same --> urls
   urls -->|yes| address["flipUrls (urls.ts)"]
   urls -->|no| ruled
-  address --> ruled{"a ruled property, or the address changed?"}
-  ruled -->|yes| names{"changed, development, and the selector names a direction? [dir or :dir( in it"}
+  address --> ruled{"is the property or the text other than it was given?"}
+  ruled -->|yes| names{"development, and the selector names a direction? [dir or :dir( in it"}
   names -->|"yes, not told before"| warn["console.warn once for the selector"]
   names -->|no| both
   warn --> both["[property, value, :where(:dir(ltr))] and [flipped property, flipped value, :where(:dir(rtl))]"]
@@ -74,9 +74,14 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 ## What it guarantees
 
 - A side is flipped to the other physical side of the same property, never to a logical property.
-- Every declaration of a property of `RULES` (its switch on) is written under both directions, also when its
-  value is the same in both directions (`margin: 0`, `text-align: start`, `cursor: pointer`): two
-  declarations of one property in two classes then have the same specificity, and keep their order.
+- Only a declaration that differs for the other side is written under the directions. One of a property of
+  `RULES` with nothing to flip (`padding: 12px`, `margin: 0`, `text-align: start`, `cursor: pointer`) stays
+  in the class itself, in its place (#285, 2026-12-22).
+- The order of the declarations of a class holds in each direction: the core writes a declaration that
+  stays in the class under the conditions too, when they hold an earlier one of its family
+  (`packages/core/src/style/plugins.md`).
+- Two classes keep their order: the rules of a class are written together, and a direction rule is as
+  strong as the rule of its class (below), so the class written later wins, flipped or not.
 - A direction rule is never stronger than the rule it came from (#132): the conditions are `:where(:dir(ltr))` and
   `:where(:dir(rtl))`, and `:where()` has no specificity, so `.c:where(:dir(rtl))` is `.c` and
   `.c:hover:where(:dir(rtl))` is `.c:hover`. Turning the plugin on never changes which rule wins. The core places the condition
@@ -104,9 +109,8 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
   classes: the `dir` attribute is the only switch, at run time too, and server components need no context.
 - `:where()` around `:dir()` (0.11.1, #132; 0.11.0 and before wrote a bare `:dir()`): a bare `:dir()` made every direction
   rule one pseudo-class stronger than the rule it came from, so a group's `first-of-type` rule lost to a button's
-  `border-radius: 0` and an app's one-class rule lost to a component. Every declaration that has a side still gets
-  both conditions in every class, so the classes of one element keep their order among themselves, and cascade
-  layers order what comes from outside. A browser that reads `:where()` as a forgiving list and does not know
+  `border-radius: 0` and an app's one-class rule lost to a component. With no specificity added, the classes of
+  one element keep the order they are written in, and cascade layers order what comes from outside. A browser that reads `:where()` as a forgiving list and does not know
   `:dir()` matches neither condition, and the fallback applies, as before.
 - The fallback, `@supports not selector(:dir(ltr))`, gives a browser without `:dir()` the left-to-right
   declarations: a layout that is not mirrored, never a broken one.
@@ -124,6 +128,4 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
 - Only the properties of the table are read: not the `background` shorthand, `rotate()`, `skewX()`,
   `scroll-margin-*` or `scroll-padding-*`.
 - A value held in a token (`var(--shadow)`) is not seen: the plugin is given the reference.
-- A declaration of a ruled property in one class and one of the same property in a class with no direction
-  rule have the same specificity, so the later rule wins, as without the plugin: a property that is not in `RULES` (`inset-inline-start`) and one in it
-  (`left`) on one element are not ordered among themselves.
+- The rules of two classes have the same specificity, so the class written later wins, as without the plugin.

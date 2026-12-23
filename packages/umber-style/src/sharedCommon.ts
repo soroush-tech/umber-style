@@ -23,11 +23,14 @@ import type {
   KeyframesOptions,
   NestedKey,
   SchemeName,
+  SharedDeg,
+  SharedEm,
   SharedMs,
   SharedObjectSheet,
   SharedPercent,
   SharedPx,
   SharedRem,
+  SharedS,
   SharedSchemeKey,
   SharedSheetStyles,
   SharedStateKey,
@@ -35,6 +38,7 @@ import type {
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleValue,
+  SharedTurn,
   SharedLengthThemeKey,
   SharedTheme,
   SheetEntry,
@@ -65,8 +69,12 @@ import type {
   UmberCacheOptions,
   WrappedComponent,
 } from '@umber-style/react'
-import type { MediaQueryOptions } from '@umber-style/core/internal'
-import type { AnimatedDriver, NativeSheetEntry, StateProps } from '@umber-style/react-native'
+import type {
+  AnimatedDriver,
+  MediaQueryOptions,
+  NativeSheetEntry,
+  StateProps,
+} from '@umber-style/core/internal'
 
 /** The setter of `useStyleValue` in shared code: a new value of the kind the first one was, or a function of the value before. It renders nothing. */
 export type SharedStyleValueSetter<V extends number | SharedPercent = number | SharedPercent> = (
@@ -314,6 +322,8 @@ export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }
 export type {
   DefinedTheme,
+  SharedDeg,
+  SharedEm,
   SharedKey,
   SharedLengthThemeKey,
   SharedMs,
@@ -322,16 +332,19 @@ export type {
   SharedProperties,
   SharedPx,
   SharedRem,
+  SharedS,
   SharedSchemeKey,
   SharedSheetInput,
   SharedSheetStyles,
   SharedStateKey,
   SharedStateStyle,
   SharedStyleFunction,
+  SharedAnyStyleInput,
   SharedStyleInput,
   SharedStyleObject,
   SharedStyleResult,
   SharedStyleValue,
+  SharedTurn,
   SharedTheme,
   ThemeModes,
 } from '@umber-style/core'
@@ -357,7 +370,16 @@ export type {
   StyleTypeOptions,
   ThemedEntries,
 } from '@umber-style/core'
-export type { NestedKey, SchemeName, StateName, StateProps, ThemeKey, WebNested }
+export type {
+  AnimatedDriver,
+  NativeSheetEntry,
+  NestedKey,
+  SchemeName,
+  StateName,
+  StateProps,
+  ThemeKey,
+  WebNested,
+}
 export type { SchemeKey, StateKey, WebProperties, WebStyleObject } from '@umber-style/core'
 
 export declare const configure: (options: DefaultStyleOptions & MotionOptions) => void
@@ -464,31 +486,54 @@ export declare const asIs: typeof coreAsIs
 export declare const defineTheme: typeof coreDefineTheme
 /**
  * `value` times `factor`. A token is typed as the number it is on React Native; on the web it is a
- * `var(--x)` reference and the result is a CSS `calc()` that the browser computes. Percentages are the one
- * string that both platforms compute.
+ * `var(--x)` reference and the result is a CSS `calc()` that the browser computes. A percentage and the
+ * values of `rem()`, `em()`, `s()`, `deg()` and `turn()` keep their unit.
  */
 export declare function multiply(value: number, factor: number): number
 export declare function multiply(value: SharedPercent, factor: number): number | SharedPercent
 export declare function multiply(value: SharedRem, factor: number): number | SharedRem
+export declare function multiply(value: SharedEm, factor: number): SharedEm
+export declare function multiply(value: SharedS, factor: number): SharedS
+export declare function multiply(value: SharedDeg, factor: number): SharedDeg
+export declare function multiply(value: SharedTurn, factor: number): SharedTurn
 /** `value` divided by `divisor`; a `divisor` of 0 throws a `RangeError`. */
 export declare function divide(value: number, divisor: number): number
 export declare function divide(value: SharedPercent, divisor: number): number | SharedPercent
 export declare function divide(value: SharedRem, divisor: number): number | SharedRem
-/** The sum of `values`: all numbers, all percentages or all lengths in `rem`. */
+export declare function divide(value: SharedEm, divisor: number): SharedEm
+export declare function divide(value: SharedS, divisor: number): SharedS
+export declare function divide(value: SharedDeg, divisor: number): SharedDeg
+export declare function divide(value: SharedTurn, divisor: number): SharedTurn
+/** The sum of `values`, all of one unit: numbers, percentages, `rem`, `em`, seconds or angles (`deg()` with `turn()`). */
 export declare function add(...values: number[]): number
 export declare function add(...values: SharedPercent[]): number | SharedPercent
 export declare function add(...values: SharedRem[]): number | SharedRem
-/** `value` minus each of `values`: all numbers, all percentages or all lengths in `rem`. */
+export declare function add(...values: SharedEm[]): SharedEm
+export declare function add(...values: SharedS[]): SharedS
+export declare function add(...values: SharedTurn[]): SharedTurn
+export declare function add(...values: (SharedDeg | SharedTurn)[]): SharedDeg
+/** `value` minus each of `values`, all of one unit, as for `add`. */
 export declare function subtract(value: number, ...values: number[]): number
 export declare function subtract(
   value: SharedPercent,
   ...values: SharedPercent[]
 ): number | SharedPercent
 export declare function subtract(value: SharedRem, ...values: SharedRem[]): number | SharedRem
+export declare function subtract(value: SharedEm, ...values: SharedEm[]): SharedEm
+export declare function subtract(value: SharedS, ...values: SharedS[]): SharedS
+export declare function subtract(value: SharedTurn, ...values: SharedTurn[]): SharedTurn
+export declare function subtract(
+  value: SharedDeg | SharedTurn,
+  ...values: (SharedDeg | SharedTurn)[]
+): SharedDeg
 /** `value` times -1: a negative margin from a token. */
 export declare function negate(value: number): number
 export declare function negate(value: SharedPercent): number | SharedPercent
 export declare function negate(value: SharedRem): number | SharedRem
+export declare function negate(value: SharedEm): SharedEm
+export declare function negate(value: SharedS): SharedS
+export declare function negate(value: SharedDeg): SharedDeg
+export declare function negate(value: SharedTurn): SharedTurn
 /**
  * `value` as a length in `rem`, for a length key of a strict shared style: `rem(14)` is `'14rem'` on the web
  * and, on React Native, where the value is a number, 14 times the `remBase` of `configure` (16 by default).
@@ -520,3 +565,39 @@ export declare function ms<V extends [number, number, ...number[]]>(
   ...values: V
 ): { [I in keyof V]: SharedMs }
 export declare function ms(...values: number[]): SharedMs | SharedMs[]
+/**
+ * `value` as a length in `em`: `em(-0.05)` is `'-0.05em'` on both platforms; a React Native styled component reads it
+ * against the font size of its element, and a style sheet there leaves it out. Several values are an array in order. `SharedTheme` keeps it a `SharedEm`.
+ */
+export declare function em(value: number): SharedEm
+export declare function em<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedEm }
+export declare function em(...values: number[]): SharedEm | SharedEm[]
+/**
+ * `value` as a duration in seconds: `s(0.2)` is `'0.2s'` on the web and the number 200 (milliseconds) on React
+ * Native. Several values are an array in order. `SharedTheme` reads an `s()` value in a theme as a number.
+ */
+export declare function s(value: number): SharedS
+export declare function s<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedS }
+export declare function s(...values: number[]): SharedS | SharedS[]
+/**
+ * `value` as an angle in degrees: `deg(45)` is `'45deg'` on both platforms, which a rotation in a transform
+ * takes. Several values are an array in order.
+ */
+export declare function deg(value: number): SharedDeg
+export declare function deg<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedDeg }
+export declare function deg(...values: number[]): SharedDeg | SharedDeg[]
+/**
+ * `value` as an angle in turns: `turn(0.25)` is `'0.25turn'` on the web and `'90deg'` on React Native.
+ * Several values are an array in order. `SharedTheme` reads a `turn()` value in a theme as a `SharedDeg`.
+ */
+export declare function turn(value: number): SharedTurn
+export declare function turn<V extends [number, number, ...number[]]>(
+  ...values: V
+): { [I in keyof V]: SharedTurn }
+export declare function turn(...values: number[]): SharedTurn | SharedTurn[]

@@ -114,7 +114,9 @@ const CORE_EXPORTS = [
   'createStyleTag',
   'createTokens',
   'defineTheme',
+  'deg',
   'divide',
+  'em',
   'extractPageStyleParts',
   'extractPageStyles',
   'fallback',
@@ -138,10 +140,13 @@ const CORE_EXPORTS = [
   'readLabel',
   'readState',
   'rem',
+  's',
   'setNonceSource',
   'state',
   'subtract',
   'themeScript',
+  'turn',
+  'em',
   'val',
   'variable',
 ]
@@ -409,6 +414,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   '@umber-style/styled': ['default', 'styled'],
   '@umber-style/react-native': [
@@ -434,6 +443,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   '@umber-style/vue': [
     'createStyle',
@@ -459,6 +472,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
   'umber-style/react-hybrid': [
@@ -482,6 +499,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   'umber-style/react': [
     'createStyle',
@@ -504,6 +525,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   'umber-style/react-native': [
     'createStyle',
@@ -524,6 +549,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   'umber-style/vue': [
     'createStyle',
@@ -542,6 +571,10 @@ const ENTRIES = {
     'rem',
     'px',
     'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
   ],
   '@umber-style/react-native/animated': ['animated'],
   'umber-style/react-native/animated': ['animated'],
@@ -1520,7 +1553,9 @@ export const references: unknown[] = [
   // the web types of umber-style/react: that entry has no react-native condition.
   const nativeCondition = `
 import { createStyle as createHybrid } from 'umber-style/react-hybrid'
+import type { MotionOptions } from 'umber-style/react-hybrid'
 import { createStyle as createWeb, useStyleValue } from 'umber-style/react'
+import { configure as configureNative } from 'umber-style/react-native'
 
 const theme = { palette: { primary: '#1b5fd1' } }
 export const webBox = createWeb(theme).styled('div')({ '&:hover': { opacity: 0.8 }, display: 'grid' })
@@ -1529,6 +1564,17 @@ export const webValue: unknown = useStyleValue
 export const hybridGrid = createHybrid(theme).styled('div')({ display: 'grid' })
 // @ts-expect-error a nested selector at the top level is web only
 export const hybridSelector = createHybrid(theme).styled('div')({ '&:hover': { opacity: 0.8 } })
+// Under the react-native condition the entry loads the React Native binding, so the native part is checked.
+export const hybridNative = createHybrid(theme).styled('div')({ native: { opacity: 0.5 } })
+// @ts-expect-error not a style of the platform
+export const hybridBogus = createHybrid(theme).styled('div')({ native: { notAStyle: 1 } })
+// The animation driver of the hybrid entry is the binding's there (#290).
+type Driver = NonNullable<MotionOptions['animated']>
+declare const animated: Driver
+configureNative({ animated })
+export const driver = (motion: ReturnType<Driver['bind']>): Driver => ({
+  bind: (context) => ({ ...motion, reduce: (style) => (context.remBase ? style : motion.reduce(style)) }),
+})
 `
   const strict = `
 import styled from '@umber-style/styled'
@@ -2082,6 +2128,70 @@ if (!/class="[^"]*-box-root-\\w+/.test(html)) throw new Error('no class in ' + h
     )
     if (!vueRan.isOk) console.error(vueRan.out)
     check(!hasPackage(tool, vueApp.folder, 'react'), `${tool}: the Vue app has no react installed`)
+  }
+
+  // 5d2. A web app that has no `react-native` type-checks `umber-style/react-hybrid` with `skipLibCheck`
+  // off (#278): the declarations of the entry name the types it needs from the core, so they never load
+  // `@umber-style/react-native`, which imports the types of `react-native`. The native part takes any
+  // key there, because nothing fills it; the `react-native` condition (checked above) fills it.
+  const webTypes = prepareApp(
+    'pnpm',
+    'web-types',
+    {
+      ...reactApp,
+      typescript: readVersion('react', 'devDependencies', 'typescript'),
+      '@types/react': readVersion('react', 'devDependencies', '@types/react'),
+    },
+    ''
+  )
+  check(webTypes.installed.isOk, 'types: a web app with umber-style and no react-native installs')
+  if (webTypes.installed.isOk) {
+    check(
+      !hasPackage('pnpm', webTypes.folder, 'react-native'),
+      'types: the web app has no react-native installed'
+    )
+    mkdirSync(join(webTypes.folder, 'ts'))
+    writeFileSync(
+      join(webTypes.folder, 'ts', 'hybrid.ts'),
+      `import { createStyle, StyleSheet, styled } from 'umber-style/react-hybrid'
+import type { SharedEntry, StateProps } from 'umber-style/react-hybrid'
+
+const theme = { palette: { primary: '#1b5fd1' } }
+export const Box = createStyle(theme).styled('div')({ padding: 4, native: { elevation: 1 }, web: { display: 'grid' } })
+export const Plain = styled('div')({ color: 'red' })
+export const sheet = StyleSheet.create({ box: { padding: 4 } })
+export const entry: SharedEntry = sheet.box
+export const state: StateProps = { pressed: true }
+`
+    )
+    writeFileSync(
+      join(webTypes.folder, 'tsconfig.json'),
+      JSON.stringify(
+        {
+          compilerOptions: {
+            strict: true,
+            noEmit: true,
+            skipLibCheck: false,
+            module: 'esnext',
+            moduleResolution: 'bundler',
+            lib: ['ES2023', 'DOM'],
+            types: [],
+            jsx: 'react-jsx',
+          },
+          include: ['ts/hybrid.ts'],
+        },
+        null,
+        2
+      )
+    )
+    const typed = run('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], { cwd: webTypes.folder })
+    check(
+      typed.isOk,
+      'types: umber-style/react-hybrid type-checks in a web app with no react-native, skipLibCheck off'
+    )
+    if (!typed.isOk) console.error(typed.out)
+  } else {
+    console.error(webTypes.installed.out)
   }
 
   // 5e. The web half of `@umber-style/motion/react-hybrid` under a strict install (#273). It imports

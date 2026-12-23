@@ -2,15 +2,21 @@
 // `react-native` export condition (tsconfig.json and tsconfig.native.json), and both must pass.
 import { render } from '@testing-library/react'
 import type {
+  SharedDeg,
+  SharedEm,
   SharedLengthNumber,
   SharedMs,
   SharedPx,
+  SharedS,
   SharedStyleValue,
+  SharedTurn,
   WebProperties,
   WebStyleObject,
 } from '@umber-style/core'
 import type { NativeStyleObject } from '@umber-style/react-native'
-import type { ReactNode } from 'react'
+import type { MotionOptions } from 'umber-style/react-hybrid'
+import type { AnimatedDriver, configure as nativeConfigure } from 'umber-style/react-native'
+import type { ComponentProps, ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
 import {
   add,
@@ -20,8 +26,10 @@ import {
   createCache,
   createStyle,
   defineTheme,
+  deg,
   Direction,
   divide,
+  em,
   fallback,
   Global,
   globalStyles,
@@ -31,17 +39,21 @@ import {
   negate,
   px,
   rem,
+  s,
   StyleSheet,
   styled,
   subtract,
+  turn,
   useStyle,
   val,
   variable,
   type DefinedTheme,
   type DirectionProps,
   type GlobalStyles,
+  type SharedAnyStyleInput,
   type SharedEntry,
   type SharedStyled,
+  type SharedStyleFunction,
   type SharedStyleObject,
   type Theme,
   type ThemeModes,
@@ -152,13 +164,21 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf<SharedStyleObject['padding']>().toEqualTypeOf<
-      number | `${number}%` | SharedPx | `${number}rem` | null | SharedStyleValue | undefined
+      | number
+      | `${number}%`
+      | SharedPx
+      | `${number}rem`
+      | SharedEm
+      | null
+      | SharedStyleValue
+      | undefined
     >()
     expectTypeOf<SharedStyleObject['width']>().toEqualTypeOf<
       | number
       | `${number}%`
       | SharedPx
       | `${number}rem`
+      | SharedEm
       | 'auto'
       | null
       | SharedStyleValue
@@ -192,6 +212,15 @@ describe('what a style written for web and mobile accepts', () => {
     expectTypeOf(rem(1, 2, 3)).toEqualTypeOf<[`${number}rem`, `${number}rem`, `${number}rem`]>()
     expectTypeOf(ms(200)).toEqualTypeOf<SharedMs>()
     expectTypeOf(ms(100, 200)).toEqualTypeOf<[SharedMs, SharedMs]>()
+    expectTypeOf(s(0.2)).toEqualTypeOf<SharedS>()
+    expectTypeOf(s(0.1, 0.2)).toEqualTypeOf<[SharedS, SharedS]>()
+    expectTypeOf(deg(45)).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(turn(0.25)).toEqualTypeOf<SharedTurn>()
+    expectTypeOf(turn(0.25, 0.5)).toEqualTypeOf<[SharedTurn, SharedTurn]>()
+    expectTypeOf(deg(...([] as number[]))).toEqualTypeOf<SharedDeg | SharedDeg[]>()
+    // Each unit has its own mark: a duration in seconds is not one in ms, an angle in turns is not one in degrees.
+    expectTypeOf<SharedS>().not.toEqualTypeOf<SharedMs>()
+    expectTypeOf<SharedTurn>().not.toEqualTypeOf<SharedDeg>()
     expectTypeOf(px(...([] as number[]))).toEqualTypeOf<SharedPx | SharedPx[]>()
     // @ts-expect-error a px written by hand is not what px() makes
     styled(Host)({ padding: '10px' })
@@ -240,7 +269,7 @@ describe('what a style written for web and mobile accepts', () => {
     ]
     expectTypeOf(accepted).items.toBeFunction()
     expectTypeOf<SharedStyleObject['lineHeight']>().toEqualTypeOf<
-      SharedPx | `${number}rem` | SharedLengthNumber | SharedStyleValue | undefined
+      SharedPx | `${number}rem` | SharedEm | SharedLengthNumber | SharedStyleValue | undefined
     >()
     // @ts-expect-error a number is a factor on the web and points on React Native: write px(20) or rem(1.25)
     styled(Host)({ lineHeight: 20 })
@@ -503,5 +532,108 @@ describe('mapProps of styled from umber-style/react-hybrid', () => {
     // @ts-expect-error `tone` is a string, not a number
     styled('div', { mapProps: (props: TagProps): TagProps => ({ ...props, tone: 1 }) })<TagProps>()
     expect(Mapped).toBeDefined()
+  })
+})
+
+describe('SharedAnyStyleInput from umber-style/react-hybrid', () => {
+  const byNumber: SharedStyleFunction<Theme, { a: number }> = ({ a }) => ({ padding: a })
+  const byString: SharedStyleFunction<Theme, { b: string }> = ({ b }) => ({ web: { content: b } })
+  const list: SharedAnyStyleInput<Theme>[] = [byNumber, byString, { opacity: 1 }]
+
+  it('types a list of styles written for different props, with no cast', () => {
+    const Plain = styled(Host)(...list)
+    const Typed = styled(Host)<{ a: number; b: string }>(...list)
+    expect(Plain).toBeDefined()
+    expect(Typed).toBeDefined()
+  })
+
+  it('still checks a style object and what a style function returns', () => {
+    // @ts-expect-error `bogus` is not a key of a shared style
+    const objects: SharedAnyStyleInput<Theme>[] = [{ bogus: 1 }]
+    // @ts-expect-error `bogus` is not a key of a shared style
+    const functions: SharedAnyStyleInput<Theme>[] = [() => ({ bogus: 1 })]
+    expect(objects.length + functions.length).toBe(2)
+  })
+
+  it('does not widen the props of the component', () => {
+    const Typed = styled(Host)<{ a: number }>(...list)
+    expectTypeOf<ComponentProps<typeof Typed>>().toHaveProperty('a').toEqualTypeOf<number>()
+    expectTypeOf<ComponentProps<typeof Typed>>().not.toHaveProperty('other')
+    // @ts-expect-error `other` is not a prop of the component
+    render(<Typed a={1} other={2} />)
+  })
+})
+
+describe('a length written with em(), and the arithmetic that keeps a unit', () => {
+  it('takes em() where it takes a length, and on fontSize, letterSpacing and lineHeight', () => {
+    const accepted = [
+      styled(Host)({ padding: em(1), width: em(2), borderRadius: em(0.5), gap: em(1) }),
+      styled(Host)({ fontSize: em(1.5), letterSpacing: em(-0.05), lineHeight: em(1.5) }),
+    ]
+    expectTypeOf(accepted).items.toBeFunction()
+    expectTypeOf(em(1)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(em(1, 2)).toEqualTypeOf<[SharedEm, SharedEm]>()
+    expectTypeOf(em(...([] as number[]))).toEqualTypeOf<SharedEm | SharedEm[]>()
+    // @ts-expect-error fontSize takes em text only from em()
+    styled(Host)({ fontSize: '1.5em' })
+    // @ts-expect-error an em is not a number under a key that has no unit
+    styled(Host)({ opacity: em(1) })
+  })
+
+  it('keeps the unit of em(), s(), deg() and turn()', () => {
+    expectTypeOf(multiply(em(1), 2)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(divide(em(1), 2)).toEqualTypeOf<SharedEm>()
+    expectTypeOf(negate(em(1))).toEqualTypeOf<SharedEm>()
+    expectTypeOf(multiply(s(1), 2)).toEqualTypeOf<SharedS>()
+    expectTypeOf(divide(deg(90), 2)).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(negate(turn(1))).toEqualTypeOf<SharedTurn>()
+    expectTypeOf(add(em(1), em(2))).toEqualTypeOf<SharedEm>()
+    expectTypeOf(subtract(s(1), s(0.5))).toEqualTypeOf<SharedS>()
+    expectTypeOf(add(turn(1), turn(1))).toEqualTypeOf<SharedTurn>()
+    expectTypeOf(add(deg(1), turn(1))).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(subtract(turn(1), deg(1))).toEqualTypeOf<SharedDeg>()
+    expectTypeOf(multiply(multiply(em(1), 2), 2)).toEqualTypeOf<SharedEm>()
+  })
+
+  it('refuses a sum of two units', () => {
+    const rejected = [
+      // @ts-expect-error em and a number
+      () => add(em(1), 4),
+      // @ts-expect-error em and px
+      () => add(em(1), px(4)),
+      // @ts-expect-error em and rem
+      () => add(em(1), rem(1)),
+      // @ts-expect-error em and degrees
+      () => subtract(em(1), deg(1)),
+      // @ts-expect-error seconds and milliseconds
+      () => add(s(1), ms(200)),
+      // @ts-expect-error seconds and a turn
+      () => subtract(s(1), turn(1)),
+      // @ts-expect-error degrees and a percentage
+      () => add(deg(1), '5%'),
+    ]
+    expectTypeOf(rejected).items.toBeFunction()
+  })
+})
+
+describe('the animation driver of MotionOptions', () => {
+  type Driver = NonNullable<MotionOptions['animated']>
+
+  it("is the binding's in a program that loads the binding", () => {
+    type Configured = NonNullable<Parameters<typeof nativeConfigure>[0]['animated']>
+    expectTypeOf<Driver>().toEqualTypeOf<AnimatedDriver>()
+    expectTypeOf<Driver>().toEqualTypeOf<Configured>()
+  })
+
+  it('types the parameters of a driver that is written against it', () => {
+    const driver = (motion: ReturnType<Driver['bind']>): Driver => ({
+      bind: (context) => {
+        expectTypeOf(context.remBase).toEqualTypeOf<number>()
+        return motion
+      },
+    })
+    const still: ReturnType<Driver['bind']>['reduce'] = (style) => style
+    expectTypeOf(driver).returns.toEqualTypeOf<AnimatedDriver>()
+    expect(still({ opacity: 1 })).toEqual({ opacity: 1 })
   })
 })

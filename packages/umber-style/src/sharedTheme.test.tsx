@@ -1,16 +1,20 @@
 // The type tests of the theme that a style function of `umber-style/react-hybrid` gets, `SharedTheme<T>`.
 // `pnpm typecheck` compiles this file in the default program, the strict one and the native one, and all
 // must pass.
-import type { SharedLengthNumber, SharedTheme } from '@umber-style/core'
+import type { SharedDeg, SharedEm, SharedLengthNumber, SharedTheme } from '@umber-style/core'
 import type { NativeTheme } from '@umber-style/react-native'
 import { expectTypeOf } from 'vitest'
 import {
   createStyle,
+  deg,
+  em,
   ms,
   multiply,
   px,
   rem,
+  s,
   styled,
+  turn,
   type SharedStyleBase,
   type SharedStyled,
   type SharedStyleSheet,
@@ -96,6 +100,79 @@ describe('the theme of a style function written for web and mobile', () => {
       width: current.title,
     }))
     expectTypeOf(Box).toBeFunction()
+  })
+
+  it('maps what s() gives to a number of milliseconds and what turn() gives to degrees, under any key', () => {
+    const written = {
+      motion: { duration: { slow: s(0.4), steps: s(0.1, 0.2) } },
+      angles: { quarter: turn(0.25), right: deg(90), list: [turn(0.5), deg(10)] },
+      fontSizes: { tilt: turn(0.05) },
+    }
+    type Mapped = SharedTheme<typeof written>
+    expectTypeOf<Mapped['motion']>().toEqualTypeOf<{
+      duration: { slow: number; steps: [number, number] }
+    }>()
+    expectTypeOf<Mapped['angles']['quarter']>().toEqualTypeOf<SharedDeg>()
+    expectTypeOf<Mapped['angles']['right']>().toEqualTypeOf<SharedDeg>()
+    expectTypeOf<Mapped['angles']['list']>().toEqualTypeOf<SharedDeg[]>()
+    expectTypeOf<Mapped['fontSizes']['tilt']>().toEqualTypeOf<SharedDeg>()
+    const own = createStyle(written)
+    const Box = own.styled(Host)(({ theme: current }) => ({
+      transform: `rotate(${current.angles.quarter})`,
+      transitionDuration: current.motion.duration.slow,
+    }))
+    expectTypeOf(Box).toBeFunction()
+  })
+
+  it('keeps what em() gives as it is, under any key, so arithmetic on it is an error', () => {
+    const written = {
+      letterSpacings: { tight: em(-0.05) },
+      fontSizes: { title: em(1.2) },
+      scale: [em(1), em(2)],
+    }
+    type Mapped = SharedTheme<typeof written>
+    expectTypeOf<Mapped['letterSpacings']['tight']>().toEqualTypeOf<SharedEm>()
+    expectTypeOf<Mapped['fontSizes']['title']>().toEqualTypeOf<SharedEm>()
+    expectTypeOf<Mapped['scale']>().toEqualTypeOf<SharedEm[]>()
+    const own = createStyle(written)
+    const Box = own.styled(Host)(({ theme: current }) => ({
+      letterSpacing: current.letterSpacings.tight,
+      fontSize: current.fontSizes.title,
+      padding: multiply(current.scale[0], 2),
+      // @ts-expect-error an em token is text: the helpers compute it
+      margin: current.letterSpacings.tight * 2,
+    }))
+    expectTypeOf(Box).toBeFunction()
+  })
+
+  it('maps em text of a theme to SharedEm, as em() gives it, under any key and at any depth (#291)', () => {
+    interface EmTheme {
+      letterSpacings: { em: `${number}em`; px: `${number}px`; either: `${number}em` | '2px' }
+      deep: { list: { title: '-0.05em' }[] }
+      space: [`${number}em`, '4px']
+      name: string
+    }
+    type Mapped = SharedTheme<EmTheme>
+    expectTypeOf<Mapped['letterSpacings']['em']>().toEqualTypeOf<SharedEm>()
+    expectTypeOf<Mapped['letterSpacings']['either']>().toEqualTypeOf<
+      SharedEm | SharedLengthNumber
+    >()
+    expectTypeOf<Mapped['deep']['list'][number]['title']>().toEqualTypeOf<SharedEm>()
+    expectTypeOf<Mapped['space']>().toEqualTypeOf<[SharedEm, number]>()
+    expectTypeOf<Mapped['name']>().toEqualTypeOf<string>()
+    const literal = { letterSpacings: { tight: '-0.05em' as const } }
+    expectTypeOf<SharedTheme<typeof literal>['letterSpacings']['tight']>().toEqualTypeOf<SharedEm>()
+
+    const takes = (current: Mapped): SharedStyleObject[] => [
+      { letterSpacing: current.letterSpacings.em },
+      { letterSpacing: current.letterSpacings.either },
+      { lineHeight: current.letterSpacings.em, fontSize: current.letterSpacings.em },
+      { width: current.space[0], padding: current.deep.list[0].title },
+    ]
+    expectTypeOf(takes).toBeFunction()
+    // @ts-expect-error a plain string is no length
+    const refused: SharedStyleObject = { letterSpacing: '' as Mapped['name'] }
+    expectTypeOf(refused).not.toBeAny()
   })
 
   it('takes the keys of lengthKeys in a style function and a function sheet', () => {

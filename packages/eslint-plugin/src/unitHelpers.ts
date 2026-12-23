@@ -5,8 +5,8 @@ import { findVariable } from './findImport'
 import type { ImportedName } from './findImport'
 import { isUmberSource, listedSources } from './isUmberSource'
 
-/** The unit helpers of the engine: `px(4)`, `rem(1.5)`, `ms(150)`. */
-export type UnitHelper = 'px' | 'rem' | 'ms'
+/** The unit helpers a fix writes: `px(4)`, `rem(1.5)`, `em(-0.05)`, `ms(150)`, `s(0.2)`. */
+export type UnitHelper = 'px' | 'rem' | 'em' | 'ms' | 's'
 
 /** The helpers of the arithmetic of the engine: `multiply(theme.space[1], 2)`. */
 export type CalcHelper = 'add' | 'subtract' | 'multiply' | 'divide' | 'negate'
