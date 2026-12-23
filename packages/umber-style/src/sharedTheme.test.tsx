@@ -3,6 +3,7 @@
 // must pass.
 import type { SharedDeg, SharedEm, SharedLengthNumber, SharedTheme } from '@umber-style/core'
 import type { NativeTheme } from '@umber-style/react-native'
+import type { ComponentClass, ElementType, JSX, ReactElement, ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
 import {
   createStyle,
@@ -173,6 +174,49 @@ describe('the theme of a style function written for web and mobile', () => {
     // @ts-expect-error a plain string is no length
     const refused: SharedStyleObject = { letterSpacing: '' as Mapped['name'] }
     expectTypeOf(refused).not.toBeAny()
+  })
+
+  it('keeps constructors, classes, components and React values as they are (#294)', () => {
+    class Model {
+      static unit = 'px'
+      size = 1
+    }
+    interface Library {
+      components: {
+        Breadcrumbs: {
+          defaultProps: {
+            constructs: new () => object
+            abstracts: abstract new (size: number) => Model
+            model: typeof Model
+            classComponent: ComponentClass<{ id: string }>
+            as: ElementType
+            separator: ReactNode
+            icon: ReactElement
+            label: ReactElement<{ id: string }>
+            jsx: JSX.Element
+          }
+        }
+      }
+      space: typeof Model
+    }
+    type Props = Library['components']['Breadcrumbs']['defaultProps']
+    type Mapped = SharedTheme<Library>
+    type MappedProps = Mapped['components']['Breadcrumbs']['defaultProps']
+    expectTypeOf<MappedProps['constructs']>().toEqualTypeOf<Props['constructs']>()
+    expectTypeOf<MappedProps['abstracts']>().toEqualTypeOf<Props['abstracts']>()
+    expectTypeOf<MappedProps['model']>().toEqualTypeOf<typeof Model>()
+    expectTypeOf<MappedProps['classComponent']>().toEqualTypeOf<Props['classComponent']>()
+    expectTypeOf<MappedProps['as']>().toEqualTypeOf<ElementType>()
+    expectTypeOf<MappedProps['separator']>().toEqualTypeOf<ReactNode>()
+    expectTypeOf<MappedProps['icon']>().toEqualTypeOf<ReactElement>()
+    expectTypeOf<MappedProps['label']>().toEqualTypeOf<Props['label']>()
+    expectTypeOf<MappedProps['jsx']>().toEqualTypeOf<JSX.Element>()
+    // Under a length key too.
+    expectTypeOf<Mapped['space']>().toEqualTypeOf<typeof Model>()
+    // Nothing else here is mapped, so the theme of a style function is a theme again.
+    expectTypeOf<Mapped>().toExtend<Library>()
+    const back = (current: Mapped): Library => current
+    expectTypeOf(back).toBeFunction()
   })
 
   it('takes the keys of lengthKeys in a style function and a function sheet', () => {

@@ -20,11 +20,11 @@ the theme a shared function gets is therefore the native one. `@umber-style/reac
 
 ```mermaid
 flowchart TD
-  t["T, K"] --> unit["SharedUnitValue: a SharedMs or SharedS is a number, a SharedTurn or SharedDeg is a SharedDeg; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber; a SharedEm or `${number}em` is a SharedEm; any other string is kept; at any depth"]
+  t["T, K"] --> unit["SharedUnitValue: a SharedMs or SharedS is a number, a SharedTurn or SharedDeg is a SharedDeg; a SharedPx, `${number}px` or `${number}rem` is a SharedLengthNumber; a SharedEm or `${number}em` is a SharedEm; any other string, a function and a constructor are kept; at any depth"]
   unit --> key{"key is in K?"}
   key -->|"no"| same["the value as the unit pass leaves it"]
-  key -->|"yes"| shape{"scale: array, function or object?"}
-  shape -->|"function"| keep["kept"]
+  key -->|"yes"| shape{"scale: array, function, constructor or object?"}
+  shape -->|"function or constructor"| keep["kept"]
   shape -->|"array or object"| step["each item or member is a step"]
   shape -->|"a step itself"| step
   step --> kind{"the step"}
@@ -51,6 +51,10 @@ flowchart TD
   key and at any depth, since React Native reads it against a font size as it reads `em()` (#283). A strict
   shared style takes it wherever it takes `em()`. The literal is not kept: `'-0.05em'` is typed `SharedEm`. A
   plain `string` stays a `string`.
+- A function and a constructor are never entered (#294): a class, a component, an `ElementType` in a theme keep
+  their types, under the length keys too. A mapped type over a constructor drops its construct signature and
+  leaves `{}`, so the mapped theme was no longer assignable to `T`. With that, `ReactNode`, `ReactElement` and
+  `JSX.Element` come out as they were.
 - A px or rem value outside the length keys is a `SharedLengthNumber` (#215), `number & { mark }`: a number
   wherever a number is taken, and what a strict shared `lineHeight` accepts from a theme (`lineHeights: { body:
   px(20) }`), where a plain `number` is an error. Under `K` a step is a plain `number` as before, and a
@@ -69,6 +73,9 @@ flowchart TD
   `umber-style` (the two would drift), and `ThemeRefs` (the number-only keys reject a reference).
 - `K extends PropertyKey`, not `keyof T`: the default key list is not `keyof T` for a generic `T`, and a key
   that `T` lacks maps nothing.
+- No special case for React elements (#294). An element is a plain object and the React Native binding walks it
+  like one, so a length text in its declared props is mapped, as it is converted at run time. The core also
+  names no framework's types.
 - A key parameter, not a mergeable interface of length keys (a global declaration): each style keeps its keys
   local, and two libraries cannot disagree.
 - `useTheme`, `withTheme`, `ThemeContext`, `keyframes` and `Global` keep the raw `T`: only the theme of a style
