@@ -83,6 +83,19 @@ describe('createCache', () => {
     expect(() => createCache({ prefix: '1a' })).toThrow()
   })
 
+  it.each([':x', '.x', ' x', 'x y', 'a"b', 'a{b}', 'a\\b', 'a!'])(
+    'throws a TypeError for the suffix %j, which a selector could not hold as it is',
+    (suffix) => {
+      expect(() => createCache({ suffix })).toThrow(TypeError)
+      expect(() => createCache({ suffix })).toThrow(`Invalid cache suffix "${suffix}"`)
+    }
+  )
+
+  it.each(['', '-x', '_1', 'A', '-\u00e9', '-\u{1f600}'])('takes the suffix %j', (suffix) => {
+    const cache = createCache({ suffix, sheet: createMemorySheet() })
+    expect(cache.css({ color: 'red' }).endsWith(suffix)).toBe(true)
+  })
+
   it('inserts once under an id and says whether it did', () => {
     const sheet = createMemorySheet()
     const cache = createCache({ hasLayers: false, sheet })
