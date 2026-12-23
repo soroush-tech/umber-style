@@ -4,8 +4,14 @@
 
 `useSwitchName({ key, set, controlled })` is what a provider of the set calls to learn the name its switch holds. It
 subscribes to the in-memory store of the core (`themeSwitch`) under `key` and registers the switch (names and
-storage key) after the first commit, so `useSwitchTheme` can check a name. It returns the stored name when the
-set has it, else undefined.
+storage key, whether its default is `'system'` and whether it can follow the platform) after the first commit,
+so `useSwitchTheme` can check a name. It returns the stored name when the set has it, `'system'` while the
+switch follows the platform (also chosen under a named default: the provider then asks the platform), else
+undefined.
+
+`useDeviceScheme(isFollowing)` beside it gives the platform's color scheme to a provider that follows it, and
+renders it again when the scheme changes (`Appearance.addChangeListener`); one that does not follow adds no
+listener.
 
 ## Why it exists
 
@@ -19,9 +25,9 @@ flowchart TD
   invoke["useSwitchName"] --> key{"key given?"}
   key -->|no| none["no subscription, undefined"]
   key -->|yes| sub["subscribe to the store under key"]
-  sub --> reg["effect: register names, storageKey and controlled"]
+  sub --> reg["effect: register names, storageKey, isSystem and controlled"]
   sub --> read["stored name"]
-  read --> known{"one of the names of the set?"}
+  read --> known{"'system', or one of the names of the set?"}
   known -->|yes| name["the name"]
   known -->|no| undef["undefined"]
 ```

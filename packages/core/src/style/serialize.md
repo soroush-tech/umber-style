@@ -70,6 +70,9 @@ With a set:
   preference only for `'system'` and only where no marker and no attribute is above (the guard has both).
   For a default that is a name it writes no media rule: the page with no attribute shows the scheme of
   that name, written as a rule with the guard and no media.
+- Where an element can be marked `system` (`themeSet.follow`), a name or scheme condition also writes its
+  scope from `[attr="system"]` inside the media query of the preference that shows that name or scheme
+  (`compileMarked`).
 
 ## The data
 

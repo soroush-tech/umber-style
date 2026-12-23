@@ -11,7 +11,7 @@ declarations only; it is never loaded.
 
 A server component runs no hook and holds no context. At run time the entry is the server build of the
 web binding, whose `useTheme` returns the base theme and which has `readTheme`, the same function, and
-`ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme` as client references
+`ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery`, `useSwitchTheme` and `useSelectTheme` as client references
 (#200; declared in `sharedCommon.ts`, so both declarations carry them). The types must say that there is
 no `ThemeContext`: a context object is not a component or a hook. The `exports` map of `package.json` points the `types` condition at this file under
 `react-server` and at `shared.ts` otherwise. `sharedServerTypes.test.tsx` checks it, and `sharedNames.test.ts` that every name declared here is exported by the server build.

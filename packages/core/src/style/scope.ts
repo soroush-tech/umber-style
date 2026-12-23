@@ -27,6 +27,11 @@ export interface ThemeSetScope {
   readonly defaultName: string | undefined
   /** The names that `'system'` picks for a light and a dark preference; undefined when the default is a name. */
   readonly system: { readonly light: string; readonly dark: string } | undefined
+  /**
+   * The names that an element marked `system` shows for a light and a dark preference: under a named default
+   * whose set has both, where `system` can be chosen. Undefined where no element is marked.
+   */
+  readonly follow?: { readonly light: string; readonly dark: string }
 }
 
 /** The names a scope is written with: the prefix of the cache, whether `@scope` is used, and the theme set of the page. */

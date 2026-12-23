@@ -139,7 +139,7 @@ describe('the switch of the page', () => {
     expect(container.querySelector('output')?.textContent).toBe('dark #eeeeee')
   })
 
-  it('shows the default while nothing is chosen, and leaves <html> alone', () => {
+  it('shows the default while nothing is chosen, and writes it on <html>', () => {
     const { ThemeProvider, useTheme } = setup()
     const { Probe } = createProbe(useTheme)
     const { container } = render(
@@ -148,7 +148,7 @@ describe('the switch of the page', () => {
       </ThemeProvider>
     )
     expect(container.textContent).toBe('none #111111')
-    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
 
   it('sets the name: stores it, writes <html>, and renders no styled component again', () => {

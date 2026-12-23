@@ -26,8 +26,7 @@ describe('declareRootSet', () => {
     expect(id).toMatch(/^r-root-/)
     engine.css({ color: engine.refs.palette.primary })
     expect(rule('@layer r-theme{')).toBe(
-      '@layer r-theme{:where(:root){--r-palette-primary:#0000ff;color-scheme:light;}' +
-        ':root[data-theme="light"],:host([data-theme="light"]){--r-palette-primary:#0000ff;color-scheme:light;}' +
+      '@layer r-theme{:where(:root),:root[data-theme="light"],:host([data-theme="light"]){--r-palette-primary:#0000ff;color-scheme:light;}' +
         ':root[data-theme="dark"],:host([data-theme="dark"]){--r-palette-primary:#8888ff;color-scheme:dark;}' +
         ':root[data-theme="contrast"],:host([data-theme="contrast"]){--r-palette-primary:#000000;}}'
     )
@@ -60,10 +59,72 @@ describe('declareRootSet', () => {
     engine.declareRootSet(settings, { light, dark, contrast })
     engine.css({ color: engine.refs.palette.text })
     expect(rule('@layer r-theme{')).toContain(
-      ':where(:root){--r-palette-text:#111111;color-scheme:light;}'
+      ':where(:root),:root[data-theme="light"],:host([data-theme="light"]){--r-palette-text:#111111;color-scheme:light;}'
     )
     expect(rule('@layer r-theme{')).toContain(
       '@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){--r-palette-text:#eeeeee;color-scheme:dark;}}'
+    )
+  })
+})
+
+describe('the CSS of each set-up of a set', () => {
+  const pink = { palette: { primary: '#aa0055', text: '#aa0055' } }
+  const blue = { palette: { primary: '#0033aa', text: '#0033aa' } }
+  const lightValues = '{--r-palette-text:#111111;color-scheme:light;}'
+  const darkValues = '{--r-palette-text:#eeeeee;color-scheme:dark;}'
+  const named = (name: string) => `:root[data-theme="${name}"],:host([data-theme="${name}"])`
+  const first = (name: string) => `:where(:root),${named(name)}`
+  const prefers = (query: string, rule: string) => `@media ${query}{${rule}}`
+
+  /** The text of the rule of the root set that `props` and `themes` make. */
+  function write(props: ThemeSetProps, themes: Record<string, object> = { light, dark }) {
+    const { cache, settings, rule } = setup({ themes, defaultTheme: undefined, ...props })
+    const engine = createEngine(light, { cache })
+    engine.declareRootSet(settings, themes as Record<string, typeof light>)
+    engine.css({ color: engine.refs.palette.text })
+    return rule('@layer r-theme{')
+  }
+
+  const wrap = (...rules: string[]) => `@layer r-theme{${rules.join('')}}`
+
+  it('off, default light: the default and its name share a block', () => {
+    expect(write({})).toBe(wrap(`${first('light')}${lightValues}`, `${named('dark')}${darkValues}`))
+  })
+
+  it('off, default dark', () => {
+    expect(write({ defaultTheme: 'dark' })).toBe(
+      wrap(`${first('dark')}${darkValues}`, `${named('light')}${lightValues}`)
+    )
+  })
+
+  it('off, other names: the first is the default', () => {
+    expect(write({}, { pink, blue })).toBe(
+      wrap(
+        `${first('pink')}{--r-palette-text:#aa0055;}`,
+        `${named('blue')}{--r-palette-text:#0033aa;}`
+      )
+    )
+  })
+
+  it("on, a 'system' default: a media rule for the dark theme with no attribute", () => {
+    const text = wrap(
+      `${first('light')}${lightValues}`,
+      `${named('dark')}${darkValues}`,
+      prefers('(prefers-color-scheme: dark)', `:where(:root:not([data-theme]))${darkValues}`)
+    )
+    expect(write({ system: true })).toBe(text)
+    expect(write({ defaultTheme: 'system' })).toBe(text)
+  })
+
+  it('on, a named default: two media rules on the marker `system`', () => {
+    const marked = named('system')
+    expect(write({ system: true, defaultTheme: 'dark' })).toBe(
+      wrap(
+        `${first('dark')}${darkValues}`,
+        `${named('light')}${lightValues}`,
+        prefers('(prefers-color-scheme: dark)', `${marked}${darkValues}`),
+        prefers('not (prefers-color-scheme: dark)', `${marked}${lightValues}`)
+      )
     )
   })
 })

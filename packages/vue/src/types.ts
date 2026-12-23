@@ -335,7 +335,7 @@ export interface ThemeProviderProps<T> {
 export interface ThemeSetProviderProps<T> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   themes: Record<string, ThemeInput<T>>
-  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. Required on the outermost provider and on one with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
+  /** The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. The outermost provider may leave it out: `'system'` when `system` is given, else the first name. Required on a provider with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
   defaultTheme?: string
   /**
    * The name to show, which controls the provider: it follows this prop, not the switch. Without it the
@@ -349,8 +349,8 @@ export interface ThemeSetProviderProps<T> {
   switchKey?: string
   /** The color scheme of each name. By default `light` and `dark` (and the names `system` picks) have their own. */
   colorSchemes?: Record<string, ColorScheme>
-  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
-  system?: { light: string; dark: string }
+  /** Turns on following the device: `true` for `light` and `dark`, or the two names. Left out, only `defaultTheme: 'system'` follows it, and a follower takes that of the switch above. */
+  system?: boolean | { light: string; dark: string }
   /** The attribute of the element that holds the name. Default `data-theme`. */
   attribute?: `data-${string}`
   /** The `localStorage` key of the stored choice. Default `umber-theme`. */
@@ -367,7 +367,7 @@ export interface ThemeSet<T> {
   defaultTheme: string
   attribute: string
   storageKey: string
-  system: { light: string; dark: string }
+  system: { light: string; dark: string } | undefined // the device's two names; undefined when not followed
   colorSchemes: Record<string, ColorScheme>
   themes: Record<string, T>
 }

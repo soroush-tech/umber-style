@@ -155,6 +155,7 @@ const CORE_INTERNAL_EXPORTS = [
   'EMPTY_THEME',
   'PAGE_SWITCH_KEY',
   'ROOT_SELECTOR',
+  'SYSTEM_THEME',
   'addTarget',
   'applyEntries',
   'assertAlphaInput',
@@ -224,7 +225,9 @@ const CORE_INTERNAL_EXPORTS = [
   'readConfigurationOptions',
   'readConfigurationUse',
   'readDefaultName',
+  'readDeviceDark',
   'readEntrySource',
+  'readImplicitDefault',
   'readKeyframesSteps',
   'readKnownName',
   'readLiveNames',
@@ -251,6 +254,7 @@ const CORE_INTERNAL_EXPORTS = [
   'themeSwitchScript',
   'toDeclarationText',
   'toRgba',
+  'watchDeviceScheme',
   'withTagShorthands',
   'writeLiveValue',
 ]
@@ -394,6 +398,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'ThemeScript',
     'themeScript',
     'useCache',
@@ -428,6 +433,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'useTheme',
     'withTheme',
     'withStyle',
@@ -456,6 +462,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'ThemeScript',
     'themeScript',
     'useCache',
@@ -486,6 +493,7 @@ const ENTRIES = {
     'useStyleValue',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'StyleSheet',
     'withTheme',
     'withStyle',
@@ -511,6 +519,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'StyleSheet',
     'withTheme',
     'withStyle',
@@ -537,6 +546,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'useTheme',
     'withTheme',
     'withStyle',
@@ -561,6 +571,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'useTheme',
     'Global',
     'css',
@@ -1339,7 +1350,7 @@ if (expected === 'server') {
   for (const keys of [react, web, shared]) {
     if (!keys.includes('readTheme') || !keys.includes('useTheme') || keys.includes('ThemeContext')) throw new Error('not the server build: ' + keys)
     // The client references: loaded here with no bundler, with the server build of React.
-    for (const name of ['useMediaQuery', 'useSwitchTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
+    for (const name of ['useMediaQuery', 'useSwitchTheme', 'useSelectTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
       if (!keys.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + keys)
     }
   }
@@ -1372,7 +1383,7 @@ if (require('@umber-style/styled').default !== require('@umber-style/react').sty
 if (expected === 'server') {
   for (const names of [react, web, shared]) {
     if (!names.includes('readTheme') || !names.includes('useTheme') || names.includes('ThemeContext')) throw new Error('not the server build: ' + names)
-    for (const name of ['useMediaQuery', 'useSwitchTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
+    for (const name of ['useMediaQuery', 'useSwitchTheme', 'useSelectTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
       if (!names.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + names)
     }
   }
@@ -1551,8 +1562,8 @@ export const umbrellaContext = umbrella.ThemeContext
 export const ServerBox = styled.div({ padding: 4 })
 // The client references: in the declarations of the binding and of the hybrid entry.
 export const references: unknown[] = [
-  web.ThemeScope, web.useThemeClass, web.CacheProvider, web.useMediaQuery, web.useSwitchTheme,
-  umbrella.ThemeScope, hybrid.useThemeClass, hybrid.CacheProvider, hybrid.useMediaQuery, hybrid.useSwitchTheme,
+  web.ThemeScope, web.useThemeClass, web.CacheProvider, web.useMediaQuery, web.useSwitchTheme, web.useSelectTheme,
+  umbrella.ThemeScope, hybrid.useThemeClass, hybrid.CacheProvider, hybrid.useMediaQuery, hybrid.useSwitchTheme, hybrid.useSelectTheme,
 ]
 `
   // Under the react-native condition the compiler still reads the shared types of the hybrid entry, and

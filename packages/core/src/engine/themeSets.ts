@@ -68,6 +68,7 @@ export function createThemeSets<T extends object>({
       schemes,
       defaultName: isSystem ? undefined : defaultTheme,
       system: isSystem ? system : undefined,
+      follow: isSystem ? undefined : system,
     })
   }
 

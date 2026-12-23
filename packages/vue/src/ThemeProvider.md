@@ -60,14 +60,16 @@ flowchart TD
   held -->|no| follow["follower: class with :not attribute and scope rules, no store"]
   held -->|yes| ctl{"theme is a name?"}
   ctl -->|yes| name["current = that name; the store is ignored"]
-  ctl -->|no| mount["onMounted: register with the store, adopt the attribute of the element or of html, subscribe"]
-  mount --> cur["current = name in the store, undefined until mounted"]
-  name --> shown["shown = readShownName(current)"]
+  ctl -->|no| mount["onMounted: register with the store, adopt the stored choice (with a named default, the attribute), subscribe"]
+  mount --> cur["current = name in the store, 'system' while following, undefined until mounted or with nothing chosen"]
+  cur --> device["while 'system': watch the device's scheme"]
+  name --> shown["shown = readShownName(current, isDeviceDark)"]
   cur --> shown
+  device --> shown
   shown --> theme["useTheme reads mergedByName of shown; the view stays the default's"]
   cur --> attr{"nested?"}
   attr -->|yes| wrap["wrapper attribute = readSwitchAttribute, script first, data-allow-mismatch"]
-  attr -->|no| html["watch: write the name on html once there is one"]
+  attr -->|no| html["watch: write the chosen name on html, else the default; for 'system' remove it (system default) or write system"]
 ```
 
 - The server and the first client render use `current` undefined, so the markup is the server's; the script sets the stored
@@ -119,7 +121,7 @@ and does what the React provider does, with the whole theme of each name in a co
 the `set` key. Neither `theme` nor `themes` is a `TypeError`. The wrapper of a provider that stays on a name has
 the attribute, and `ThemeScope` repeats it.
 
-A follower given no `defaultTheme` takes the default of the set above (`inject(keys.set)`), which `readThemeSet` checks; the outermost provider and one with a `switchKey` need their own.
+A follower given no `defaultTheme` takes the default of the set above (`inject(keys.set)`), which `readThemeSet` checks; the outermost provider given none has the implicit one, and one with a `switchKey` needs its own. `followDevice` keeps `isDeviceDark` while the switch shows `'system'`, and `writePageAttribute` writes or removes the attribute of the page.
 On a server render Vue gives each render a context object (`renderToString(app, context)`, read here with `inject(ssrContextKey)`). The outermost provider records the id of the root it declared in it (`recordRenderedRoot` of the core), and `extractPageStyles(cache, html, { context })` holds exactly those roots: Vue renders no style element that would name the root in the markup, so pages rendered one after the other on one engine, with different outermost providers, each get their own. The root is declared as the app's, not `isRendered`, so without the context nothing changes: the root declared last is in every page. Only the first declaration of `setup` is recorded; a later change of the theme is a client matter.
 
 The outermost provider declares its set in `setup` (`engine.declareRootSet`, which also tells the cache the set for the

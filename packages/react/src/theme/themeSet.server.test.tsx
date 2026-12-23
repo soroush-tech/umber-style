@@ -111,7 +111,7 @@ describe('a server ThemeProvider with themes', () => {
     expect(propsOf(nested).theme?.className).not.toContain('ss-scheme')
   })
 
-  it('hands a follower with no defaultTheme to the browser part with the default open, and registers no set', async () => {
+  it('hands a provider with no defaultTheme to the browser part with the default open, and registers the implicit set', async () => {
     const engine = createEngine(theme, { prefix: 'ss' })
     const { ThemeProvider } = bindEngine(engine, requestCache)
     const register = vi.spyOn(engine, 'registerThemeSet')
@@ -125,7 +125,37 @@ describe('a server ThemeProvider with themes', () => {
     expect(described?.set?.plains).toEqual({ light, dark })
     // The first name stands in for the default's theme, which the browser reads from the plains.
     expect(given).toEqual(light)
-    expect(register).not.toHaveBeenCalled()
+    // The server cannot tell an outermost provider from a follower: it registers what an outermost one is.
+    expect(register).toHaveBeenCalledTimes(1)
+    expect(register.mock.calls[0][0].defaultTheme).toBe('light')
+  })
+
+  it('does not replace a set that was given its default with one that was given none', async () => {
+    // Each request has a memory of its own: `request` counts them.
+    let request = 0
+    const perRequest: CacheFunction = (make) => {
+      const made = new Map<number, ReturnType<typeof make>>()
+      return () => {
+        const value = made.get(request) ?? make()
+        made.set(request, value)
+        return value
+      }
+    }
+    const engine = createEngine(theme, { prefix: 'ss' })
+    const { ThemeProvider } = bindEngine(engine, perRequest)
+    const register = vi.spyOn(engine, 'registerThemeSet')
+    await resolveTree(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+        <b />
+      </ThemeProvider>
+    )
+    request++
+    await resolveTree(
+      <ThemeProvider themes={{ light, dark }}>
+        <b />
+      </ThemeProvider>
+    )
+    expect(register).toHaveBeenCalledTimes(1)
   })
 
   it('throws for a provider with a switchKey and no defaultTheme', async () => {
@@ -136,9 +166,7 @@ describe('a server ThemeProvider with themes', () => {
           <b />
         </ThemeProvider>
       )
-    ).rejects.toThrow(
-      /defaultTheme is required on the outermost provider and on one with a switchKey/
-    )
+    ).rejects.toThrow(/defaultTheme is required on a provider with a switchKey/)
   })
 
   it('hands the name of its theme prop to the browser part, which it controls', async () => {

@@ -4,7 +4,9 @@
 
 `useSwitchName({ key, set, controlled, element })`, the hook that both providers of the client build
 (`ThemeProvider` and the browser part of the server one, `ProviderScope`) call: the name that the switch of the
-provider shows, or undefined while none is chosen (the provider shows its default).
+provider shows, undefined while none is chosen (the provider shows its default), and `'system'` while the
+switch follows the device; and whether that device is dark, for `useTheme()` and the attribute
+(`useDeviceDark`: it listens only for a provider that follows).
 
 ## Why it exists
 
@@ -19,23 +21,27 @@ flowchart TD
   read --> controlled{"the theme prop gave a name?"}
   controlled -->|yes| name["that name"]
   controlled -->|no| name2["the stored name"]
-  mount["layout phase of the first commit"] --> register["register(key, names, storageKey, controlled)"]
+  mount["layout phase of the first commit"] --> register["register(key, names, storageKey, isSystem, canFollow, controlled)"]
   register --> adopt{"controlled?"}
-  adopt -->|no| take["adopt the stored choice, else the attribute of the element, or of <html> for the page"]
-  take --> changed{"the name changed?"}
+  adopt -->|no| take["adopt the stored choice, else, with a named default, the attribute of the element, or of <html> for the page"]
+  take --> changed{"the name is not what was rendered?"}
   changed -->|yes| again["render again now, in the same commit"]
   adopt -->|yes| none["nothing is taken"]
   name --> page{"the page's switch and a name?"}
   name2 --> page
-  page -->|yes| write["<html> attribute = name, in a layout effect"]
+  page -->|system, system default| remove["remove the <html> attribute, in a layout effect"]
+  page -->|system, named default| device["<html> attribute = system, which the CSS follows"]
+  page -->|a theme name, or nothing chosen under a named default| write["<html> attribute = the name, else the default, in a layout effect"]
   page -->|no| own["a nested provider renders its own attribute"]
 ```
 
 ## What it guarantees
 
 - The first render of a hydration agrees with the HTML: the store is read with `undefined` as the server snapshot.
-- The page's `<html>` is written only when a name is known: a page that has no script and nothing chosen keeps
-  what is there.
+- The page's `<html>` always holds a name once the provider has mounted: the chosen one, else the default,
+  read from the store after the registration and `adopt` of the same commit, so a stored choice that the script
+  wrote is not overwritten first. While a `'system'` default follows the device the attribute is removed,
+  whoever wrote it. Under a named default with `'system'` chosen it holds `system`, which the CSS follows.
 - A provider that holds no switch (`key` undefined) subscribes to nothing and registers nothing.
 
 ## Decisions
@@ -46,8 +52,9 @@ flowchart TD
   no frame of the default. The `<html>` attribute is written in a layout effect for the same reason.
 - **`rerender()` after `adopt`**: `useSyncExternalStore` subscribes in a passive effect, which for a render that
   is not a discrete event may run after the paint, so a name taken in the layout effect would still wait for it.
-  The hook renders again itself when `adopt` changed the name; that render is synchronous and still before the
-  paint. It does nothing when the name did not change, so a page with the script pays no extra render.
+  The hook renders again itself when registering or `adopt` changed the name from what was rendered (the value
+  read before `register`, which alone turns nothing into `'system'`); that render is synchronous and still
+  before the paint. It does nothing when the name did not change.
 - **A plain `useLayoutEffect`, not an isomorphic helper**: the repository has none, `ProviderScope` calls
   `React.useLayoutEffect` as well, and React 19 (the peer range) no longer warns about a layout effect in a server
   render, where it does not run.

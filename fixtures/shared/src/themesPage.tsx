@@ -188,7 +188,7 @@ function PageSwitch() {
   return (
     <Choices
       label="page"
-      names={['light', 'dark', 'contrast']}
+      names={['system', 'light', 'dark', 'contrast']}
       current={name}
       onChoose={setTheme}
     />

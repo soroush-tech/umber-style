@@ -1,14 +1,29 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
 import { PAGE_SWITCH_KEY, themeSwitch } from '@umber-style/core/internal'
 
 /** The names of `themes`, the object that a provider was given as `themes`. */
 export type SwitchThemeName<Themes> = keyof Themes & string
 
-/** What `useSwitchTheme` returns: a ref of the chosen name, and the function that chooses another. */
+/** What `useSwitchTheme` returns: a ref of the chosen name (`'system'` while the switch follows the device), and the function that chooses another. */
 export type SwitchThemeResult<Themes> = readonly [
-  name: Readonly<Ref<SwitchThemeName<Themes> | undefined>>,
-  setTheme: (name: SwitchThemeName<Themes>) => void,
+  name: Readonly<Ref<SwitchThemeName<Themes> | 'system' | undefined>>,
+  setTheme: (name: SwitchThemeName<Themes> | 'system') => void,
 ]
+
+/** What `useSelectTheme` returns: what `useSwitchTheme` does, and a ref of the names to choose from. */
+export type SelectThemeResult<Themes> = readonly [
+  current: Readonly<Ref<SwitchThemeName<Themes> | 'system' | undefined>>,
+  setTheme: (name: SwitchThemeName<Themes> | 'system') => void,
+  themes: Readonly<Ref<readonly (SwitchThemeName<Themes> | 'system')[]>>,
+]
+
+/** Calls `read` once the component is mounted and on each change of the switch `switchKey`, until it unmounts. Call it in `setup`. */
+function followSwitch(switchKey: string, read: () => void): void {
+  onMounted(() => {
+    read()
+    onBeforeUnmount(themeSwitch.subscribe(switchKey, read))
+  })
+}
 
 /**
  * The switch of a theme set: a ref of the name that is chosen, and `setTheme` to choose another. With a
@@ -17,24 +32,37 @@ export type SwitchThemeResult<Themes> = readonly [
  * only: it limits the names; without it any string is taken, and a name that the provider does not have is a
  * warning in development and is ignored.
  *
- * The ref is undefined on a server and until the component is mounted; after it the store holds the name
- * that the script put on the element before the first paint. `setTheme` stores the choice in
- * `localStorage` (when it can) and the provider writes the attribute: no styled component renders again.
- * Under a controlled provider (given `theme`) the ref is the `theme` prop (it follows the prop when it changes), and `setTheme` stores the choice
- * but does not change the shown name.
+ * The ref is undefined on a server and until the component is mounted; after it the store holds the stored
+ * choice. While nothing is chosen in a switch that follows the device (its default is `'system'`) it is
+ * `'system'`. `setTheme` stores the choice in `localStorage` (when it can) and the provider writes the
+ * attribute: no styled component renders again. `setTheme('system')` removes the stored choice and the
+ * attribute. Under a controlled provider (given `theme`) the ref is the `theme` prop (it follows the prop when
+ * it changes), and `setTheme` stores the choice but does not change the shown name.
  * Call it in `setup`.
  */
 export function useSwitchTheme<Themes extends object = Record<string, unknown>>(
   switchKey: string = PAGE_SWITCH_KEY
 ): SwitchThemeResult<Themes> {
   const name = ref<string | undefined>(undefined)
-  onMounted(() => {
+  followSwitch(switchKey, () => {
     name.value = themeSwitch.read(switchKey)
-    const unsubscribe = themeSwitch.subscribe(switchKey, () => {
-      name.value = themeSwitch.read(switchKey)
-    })
-    onBeforeUnmount(unsubscribe)
   })
   const setTheme = (next: string) => themeSwitch.set(switchKey, next)
   return [name, setTheme] as unknown as SwitchThemeResult<Themes>
+}
+
+/**
+ * `useSwitchTheme` for a picker: `[current, setTheme, themes]`, where `themes` is a ref of the names of the
+ * switch, and `'system'` last when it can follow the device. On a server and until the component is mounted
+ * `current` is undefined and `themes` is empty. Call it in `setup`.
+ */
+export function useSelectTheme<Themes extends object = Record<string, unknown>>(
+  switchKey: string = PAGE_SWITCH_KEY
+): SelectThemeResult<Themes> {
+  const [current, setTheme] = useSwitchTheme<Themes>(switchKey)
+  const themes = shallowRef<readonly string[]>([])
+  followSwitch(switchKey, () => {
+    themes.value = themeSwitch.readNames(switchKey)
+  })
+  return [current, setTheme, themes] as unknown as SelectThemeResult<Themes>
 }

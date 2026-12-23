@@ -246,13 +246,13 @@ export interface ThemeProviderProps<T> {
  * The props of a `ThemeProvider` that has several named themes: `themes` instead of `theme`. `N` is the
  * names of `themes`, inferred from the keys. On React Native there is no attribute or script: the
  * outermost provider shows the name chosen with `useSwitchTheme()`, else `defaultTheme` (for `'system'`, the
- * name that the platform's color scheme picks, read at each render); a nested one with a `switchKey` has a
- * switch of its own, and one without follows the provider above. The choice is kept in memory.
+ * name that the platform's color scheme picks, rendering again when the scheme changes); a nested one with a
+ * `switchKey` has a switch of its own, and one without follows the provider above. The choice is kept in memory.
  */
 export interface ThemeSetProviderProps<T, N extends string = string> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   readonly themes: { readonly [K in N]: K extends 'system' ? never : ThemeInput<T> }
-  /** The name shown, or `'system'` to follow the platform's color scheme. Required on the outermost provider and on one with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
+  /** The name shown, or `'system'` to follow the platform's color scheme. The outermost provider may leave it out: `'system'` when `system` is given, else the first name. Required on a provider with a `switchKey`; a nested provider that follows the switch above takes its default when it has none. */
   readonly defaultTheme?: NoInfer<N> | 'system'
   /** The name to show, which controls the provider: it ignores the switch. */
   readonly theme?: NoInfer<N>
@@ -260,8 +260,8 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   readonly switchKey?: string
   /** The color scheme of each name, for `whenScheme`. By default `light` and `dark` (and the names `system` picks) have their own. */
   readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
-  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
-  readonly system?: { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
+  /** Turns on following the platform: `true` for `light` and `dark`, or the two names. Left out, only `defaultTheme="system"` follows it, and a follower takes that of the provider above. */
+  readonly system?: boolean | { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
   /** Accepted and ignored: there is no element or storage on React Native, so one source runs on both. */
   readonly attribute?: `data-${string}`
   /** Accepted and ignored on React Native. */
@@ -280,7 +280,7 @@ export interface ThemeSet<T> {
   readonly defaultTheme: string
   readonly attribute: string
   readonly storageKey: string
-  readonly system: { readonly light: string; readonly dark: string }
+  readonly system: { readonly light: string; readonly dark: string } | undefined
   readonly colorSchemes: Readonly<Record<string, ColorScheme>>
   readonly themes: Readonly<Record<string, T>>
 }

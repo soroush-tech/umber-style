@@ -36,7 +36,8 @@ flowchart TD
 - Only the elements of React's precedence and of a `StyleRegistry` for the prefix are touched, never the
   browser's cache or a registry an app writes itself.
 - A root rule is recognised by the start of its text: `:where(:root)`, the root or a host with an attribute (a
-  set), or the media rule of the system's choice, with or without the theme layer.
+  set), or a media rule of the system's choice (on a root with no attribute or marked `system`), with or without
+  the theme layer.
 
 ## Limits
 

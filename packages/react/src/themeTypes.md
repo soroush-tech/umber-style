@@ -35,3 +35,8 @@ listed before the one for `theme` so that `createElement(ThemeProvider, { theme 
 name. `colorScheme` and `isRoot` are `never` there; `theme` is a name (`NoInfer<N>`), which controls the provider, and a
 theme object is a type error. `switchKey` is a string. `ThemeProviderProps` is unchanged. `ThemeSet<T>` is the
 set that the context holds, with the shape of the options of `themeScript`.
+
+`SwitchThemeResult<Themes>` is what `useSwitchTheme` returns and `SelectThemeResult<Themes>` what
+`useSelectTheme` does. Both take and report the names of `themes` and `'system'`: the type cannot tell whether
+the provider follows the device, which is a runtime prop, so it always has it. `system` of a set's props is
+`boolean` or the two names, and `ThemeSet.system` is undefined where the device is not followed.

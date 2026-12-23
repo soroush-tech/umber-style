@@ -264,6 +264,7 @@ export function createThemeProvider<T extends object>({
     const read = readThemeSet(props as ThemeSetProps, {
       isOutermost,
       inheritedDefault: outerSet?.defaultTheme,
+      inheritedSystem: outerSet?.system,
     })
     // The same settings stay the same object while their text does, so that what depends on it is not made again.
     const readKey = read && JSON.stringify(read)
@@ -273,13 +274,13 @@ export function createThemeProvider<T extends object>({
     if (isOutermost && set !== undefined) engine.registerThemeSet(set)
     // The switch this provider holds: the page's, its own, or none (it follows the switch above).
     const hasSwitch = holdsSwitch(set, isOutermost)
-    const current = useSwitchName({
+    const [current, isDeviceDark] = useSwitchName({
       key: readSwitchKey(hasSwitch, isOutermost, set?.switchKey),
       set,
       controlled: typeof theme === 'string' ? theme : undefined,
       element,
     })
-    const shown = set && readShownName(set, current)
+    const shown = set && readShownName(set, current, isDeviceDark)
     // What each name was given, resolved against the theme above (a function theme reads it).
     const givens = useMemo(
       () => resolveGivens(themes, theme, outer, baseEngine.guardTheme),

@@ -24,6 +24,9 @@ and an app never does:
   in a document (`./cache/cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
   nonce (`./server/extractStyles.ts`, `./server/nonceSource.ts`, `./theme/documentNonce.ts`), and the marker of a `Global`
   (`./server/scanHtml.ts`), and the root a server render records in its context (`./server/renderContext.ts`: `recordRenderedRoot`);
+- what a theme switch that follows the device needs in every binding: `SYSTEM_THEME` (`./theme/themeScript.ts`),
+  `readImplicitDefault` (`./theme/themeSet.ts`) and, on the web, `readDeviceDark` and `watchDeviceScheme`
+  (`./theme/deviceScheme.ts`);
 - `isMarkedValue` (`./style/markedValue.ts`), which React Native reads a `dir()` value with;
 - `orderBreakpoints` (`./style/breakpointOrder.ts`), the order of the width blocks of a style, which React Native applies to its media keys as the web compiler does;
 - what React Native shares: `toRgba` and `assertAlphaInput` (`./style/alpha.ts`), `readKeyframesSteps`

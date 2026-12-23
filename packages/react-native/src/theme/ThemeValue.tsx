@@ -1,37 +1,43 @@
 'use client'
 
 import { createContext, useContext, useMemo, type Context, type ReactNode } from 'react'
-import { type ColorScheme, type DeepPartial, type ThemeInput } from '@umber-style/core'
+import {
+  type ColorScheme,
+  type DeepPartial,
+  type SystemNames,
+  type ThemeInput,
+} from '@umber-style/core'
 import {
   mergeTheme,
   readSwitchKey,
   readThemeOrEmpty,
   readThemeSet,
   resolveThemeInput,
+  SYSTEM_THEME,
   type ThemeSetProps,
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { readSchemeName, type NativeCondition } from '../state'
-import { platformAppearance } from '../native'
 import { guardTheme } from '../window'
 import type { NativeTheme } from '../native'
 import type { ThemeSet } from '../types'
-import { useSwitchName } from './useSwitchName'
+import { useDeviceScheme, useSwitchName } from './useSwitchName'
 
 /**
- * The name that a provider with the set `set` shows: the one `chosen` (by its `theme` prop or its switch),
- * else the one the provider above shows (`aboveName`; none for a provider that holds a switch) when this set
- * has it, else its default (for `'system'`, the one that the platform's color scheme picks).
+ * The name that a provider with the set `set` shows whatever the device says: the one `chosen` (by its
+ * `theme` prop or its switch), else the one the provider above shows (`aboveName`; none for a provider that
+ * holds a switch) when this set has it, else its default. Undefined when the platform's color scheme decides:
+ * `'system'` chosen, or nothing chosen under a `'system'` default.
  */
-function readName(
+function readFixedName(
   set: ThemeSetSettings,
   chosen: string | undefined,
   aboveName: string | undefined
-): string {
+): string | undefined {
+  if (chosen === SYSTEM_THEME) return undefined
   if (chosen !== undefined) return chosen
   if (aboveName !== undefined && set.names.includes(aboveName)) return aboveName
-  if (set.defaultTheme !== 'system') return set.defaultTheme
-  return platformAppearance.getColorScheme() === 'dark' ? set.system.dark : set.system.light
+  return set.defaultTheme === SYSTEM_THEME ? undefined : set.defaultTheme
 }
 
 /**
@@ -106,6 +112,7 @@ export function createThemeValue<T extends object>(
     const read = readThemeSet(props, {
       isOutermost: above === undefined,
       inheritedDefault: outerSet?.defaultTheme,
+      inheritedSystem: outerSet?.system,
     })
     const readKey = read && JSON.stringify(read)
     const set = useMemo(() => read, [readKey]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -117,7 +124,13 @@ export function createThemeValue<T extends object>(
       set,
       controlled,
     })
-    const name = set && readName(set, controlled ?? stored, hasSwitch ? undefined : outerSet?.name)
+    const fixed =
+      set && readFixedName(set, controlled ?? stored, hasSwitch ? undefined : outerSet?.name)
+    // A provider that follows the device renders again when the platform's color scheme changes.
+    const deviceScheme = useDeviceScheme(set !== undefined && fixed === undefined)
+    // With no fixed name the set follows the device, so it has the names of `system`.
+    const name =
+      set && (fixed ?? (set.system as SystemNames)[deviceScheme === 'dark' ? 'dark' : 'light'])
     const givens = useMemo((): Record<string, DeepPartial<T>> => {
       const resolve = (input: ThemeInput<T> | undefined) =>
         resolveThemeInput(input as ThemeInput<T>, readThemeOrEmpty(outer), guardTheme)

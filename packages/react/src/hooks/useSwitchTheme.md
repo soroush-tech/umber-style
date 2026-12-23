@@ -4,7 +4,11 @@
 
 `useSwitchTheme<Themes>(switchKey?)` returns `[name, setTheme]` for one switch of the store of the core: the
 switch of the page (no key), or that of the nested provider given that `switchKey`. `Themes` is
-`typeof themes` and is type only: it limits `setTheme` to the names of `themes` and types `name`.
+`typeof themes` and is type only: it limits `setTheme` to the names of `themes` and `'system'`, and types
+`name`.
+
+`useSelectTheme<Themes>(switchKey?)` returns `[current, setTheme, themes]`: the same, and the names of the
+switch (`store.readNames`: its theme names, and `'system'` last when it can follow the device), for a picker.
 
 ## Why it exists
 
@@ -23,13 +27,17 @@ flowchart TD
   setter --> tuple
   setter --> check{"a provider holds the key and the name is one of its names?"}
   check -->|no| warn["warning in development, ignored"]
-  check -->|yes| write["localStorage, then the listeners: the provider writes the attribute"]
+  check -->|yes| write["localStorage (removed for 'system'), then the listeners: the provider writes or removes the attribute"]
+  select["useSelectTheme(key)"] --> use
+  select --> list["useSyncExternalStore: store.readNames(key), empty on the server"]
 ```
 
 ## What it guarantees
 
-- `name` is undefined in a server render and in a hydration render, then the name the script put on the
-  element; it is not the default while nothing is known.
+- `name` is undefined in a server render and in a hydration render, then the stored choice, or `'system'` while
+  the switch follows the device; with a named default and nothing chosen it stays undefined.
+- `themes` is empty in a server render and in a hydration render (the names are the mounted provider's), and
+  is the same array until the provider registers again.
 - Under a controlled provider `name` is its `theme` prop (after mount); `setTheme` stores the choice, but the
   shown name stays the prop's.
 - `setTheme` keeps its identity for a key, and a change renders only what reads the name and `useTheme()`

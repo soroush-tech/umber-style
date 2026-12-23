@@ -9,7 +9,7 @@ and exports its members: `configure`, `getEngine`, `styled`, `StyleSheet`, `useS
 `readTheme`, `ThemeProvider`, `apply`, `css`, `themeClass`, `when`, `whenScheme`, `keyframes`,
 `globalStyles`, `Global`, and `Direction`, made over its `styled` by the same `./styled/Direction.ts` as the client build. It re-exports the core's math helpers, `defineTheme` (with its types) and the four
 marks of a theme (`variable`, `fallback`, `val`, `asIs`), `createCache` of `@umber-style/cache`, `ThemeScript` (the same component as the client build, `./script/`, #180), `createStyle.server` and
-`defaultStyle.server`, and the types. It also exports five names as client references (#200): `useMediaQuery`, `useSwitchTheme`, `CacheProvider`,
+`defaultStyle.server`, and the types. It also exports six names as client references (#200): `useMediaQuery`, `useSwitchTheme`, `useSelectTheme`, `CacheProvider`,
 `ThemeScope` and `useThemeClass`, each from a `'use client'` module, so that a server component, and the shared declarations of `umber-style/react-hybrid`, can import them.
 
 ## Why it exists
@@ -27,7 +27,7 @@ flowchart LR
   make --> names["destructured named exports"]
   core["core: add, alpha, at, divide, multiply, negate, rem, px, ms, em, s, deg, turn, state, subtract, setNonceSource"] --> out["public API"]
   names --> out
-  refs["client references: useMediaQuery, useSwitchTheme, CacheProvider, ThemeScope, useThemeClass ('use client' modules)"] --> out
+  refs["client references: useMediaQuery, useSwitchTheme, useSelectTheme, CacheProvider, ThemeScope, useThemeClass ('use client' modules)"] --> out
   cs["./style/createStyle.server.ts, ./style/defaultStyle.server.ts, types.ts"] --> out
 ```
 

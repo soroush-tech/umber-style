@@ -178,6 +178,8 @@ export {
   type RegisteredSyntax,
   type ThemeInput,
   themeScript,
+  type SystemNames,
+  type SystemOption,
   type ThemeScriptOptions,
   type ThemeModes,
   type ThemePath,

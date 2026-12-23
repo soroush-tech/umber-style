@@ -2,14 +2,31 @@
 export interface ThemeScriptOptions {
   /** Every theme name the page can show. A stored choice is accepted only when it is one of these. */
   readonly names: readonly string[]
-  /** The name used when nothing valid is stored: one of `names`, or `'system'` to follow the system's colour scheme. */
-  readonly defaultTheme: string
+  /**
+   * The default of the provider: one of `names`, or `'system'` to follow the system's colour scheme. The
+   * script writes it when nothing valid is stored (not `'system'`, which the CSS follows). Left out it is
+   * `'system'` when `system` is given, else the first of `names`.
+   */
+  readonly defaultTheme?: string
   /** The attribute of `<html>` that gets the name. Default `data-theme`. Must be `data-` and lowercase letters, digits and hyphens. */
   readonly attribute?: string
   /** The `localStorage` key that holds the stored choice. Default `umber-theme`. */
   readonly storageKey?: string
-  /** The names that `'system'` picks, for a light and for a dark preference. Default `light` and `dark`; both must be in `names`. Used only with `defaultTheme: 'system'`. */
-  readonly system?: { readonly light: string; readonly dark: string }
+  /**
+   * Turns on following the device: `true` for the themes named `light` and `dark`, or the two names that a
+   * light and a dark preference pick; both must be in `names`. Left out (or `false`) the device is followed
+   * only with `defaultTheme: 'system'`.
+   */
+  readonly system?: SystemOption
+}
+
+/** What `system` takes: `true` for `light` and `dark`, or the two names. */
+export type SystemOption = boolean | SystemNames
+
+/** The two names that a light and a dark preference of the device pick. */
+export interface SystemNames {
+  readonly light: string
+  readonly dark: string
 }
 
 /** The attribute that `themeScript` sets when `attribute` is not given. */
@@ -25,13 +42,51 @@ export const SYSTEM_THEME = 'system'
 /** What a theme name must match: it goes into a CSS attribute selector. */
 export const THEME_NAME_PATTERN = /^[A-Za-z0-9_-]+$/
 
-// The script, with the one object of its settings in place of `$`. It sets the attribute in every case, even
-// when nothing is stored, and never throws: a blocked storage or a missing `matchMedia` leaves the default.
-const BODY =
-  '(function(c){var t=null;' +
-  'try{var s=localStorage.getItem(c.key);if(c.names.indexOf(s)>=0)t=s}catch(e){}' +
-  "if(t===null){t=c.base;if(t===null){t=c.light;try{if(matchMedia('(prefers-color-scheme: dark)').matches)t=c.dark}catch(e){}}}" +
-  'document.documentElement.setAttribute(c.attribute,t)}($))'
+/**
+ * The text of a script that puts a name on `element`, an expression of the page, with the one object of its
+ * settings in place of `$`: the stored value when it is one of `settings.names`, else `settings.base`, else
+ * nothing. It never throws: a blocked or missing storage is nothing stored.
+ */
+export function createChoiceScript(element: string): string {
+  return (
+    '(function(c){var s=null;try{s=localStorage.getItem(c.key)}catch(e){}' +
+    'if(c.names.indexOf(s)===-1)s=c.base;' +
+    'if(s)' +
+    element +
+    '.setAttribute(c.attribute,s)}($))'
+  )
+}
+
+const BODY = createChoiceScript('document.documentElement')
+
+/**
+ * The names the device's preferences pick when it is followed, else undefined: those of `system` (`light` and
+ * `dark` for `true`, and for `defaultTheme: 'system'` with no `system`).
+ */
+export function readSystemNames(
+  system: SystemOption | undefined,
+  defaultTheme: string | undefined
+): SystemNames | undefined {
+  if (typeof system === 'object') return system
+  return system || defaultTheme === SYSTEM_THEME ? { light: 'light', dark: 'dark' } : undefined
+}
+
+/** Whether `names` holds both names of `system`. */
+export function hasSystemNames(names: readonly string[], system: SystemNames): boolean {
+  return names.includes(system.light) && names.includes(system.dark)
+}
+
+/**
+ * The stored values a script writes: `names`, and `'system'` where it is a choice that the CSS follows, which
+ * is where the device is followed under a named default.
+ */
+export function readScriptNames(
+  names: readonly string[],
+  system: SystemNames | undefined,
+  defaultTheme: string
+): readonly string[] {
+  return system && defaultTheme !== SYSTEM_THEME ? [...names, SYSTEM_THEME] : names
+}
 
 /** Whether `value` is a theme name. */
 function isThemeName(value: unknown): value is string {
@@ -87,37 +142,44 @@ export function embedScriptSettings(body: string, settings: object): string {
   return body.replace('$', () => safe)
 }
 
-/**
- * The text of an inline script that puts the name of the theme on `<html>` before the first paint: the stored
- * choice when it is one of `names`, else the default, else (for `'system'`) the one that the system's colour
- * scheme picks. The attribute is always set, so a page styles the default theme with `:where(:root)` and each
- * other theme with `:root[data-theme="<name>"]`. The text holds no `<script>` tag and depends only on the
- * options, so a content security policy can allow it by hash. Throws a `TypeError` for options it cannot
- * embed safely.
- */
-export function themeScript(options: ThemeScriptOptions): string {
-  const {
-    names,
-    defaultTheme,
-    attribute = DEFAULT_THEME_ATTRIBUTE,
-    storageKey = DEFAULT_THEME_STORAGE_KEY,
-  } = options
-  const { light, dark } = options.system ?? { light: 'light', dark: 'dark' }
-  checkScriptOptions('themeScript', { names, attribute, storageKey })
-  const isSystem = defaultTheme === SYSTEM_THEME
-  if (!isSystem && !names.includes(defaultTheme)) {
+/** Checks the default and the names that following the device needs. */
+function checkScriptDefault(
+  names: readonly string[],
+  defaultTheme: string,
+  system: SystemNames | undefined
+): void {
+  if (defaultTheme !== SYSTEM_THEME && !names.includes(defaultTheme)) {
     throw new TypeError('themeScript: defaultTheme must be one of names, or "system".')
   }
-  if (isSystem && !(names.includes(light) && names.includes(dark))) {
+  if (system && !hasSystemNames(names, system)) {
     throw new TypeError(
       'themeScript: system must name two of the names, "light" and "dark" by default.'
     )
   }
-  return embedScriptSettings(BODY, {
+}
+
+/**
+ * The text of an inline script that puts the name of the theme on `<html>` before the first paint: the stored
+ * choice when it is one of `names` (or `'system'` chosen under a named default, which the CSS follows), else
+ * the default. For a `'system'` default it writes nothing then, and the CSS follows the system's colour scheme.
+ * A page styles the default theme with `:where(:root)` (for `'system'`, with a `prefers-color-scheme` rule for
+ * a root with no attribute) and each other theme with `:root[data-theme="<name>"]`. The text holds no
+ * `<script>` tag and depends only on the options, so a content security policy can allow it by hash. Throws a
+ * `TypeError` for options it cannot embed safely.
+ */
+export function themeScript(options: ThemeScriptOptions): string {
+  const {
     names,
-    base: isSystem ? null : defaultTheme,
-    light,
-    dark,
+    attribute = DEFAULT_THEME_ATTRIBUTE,
+    storageKey = DEFAULT_THEME_STORAGE_KEY,
+  } = options
+  checkScriptOptions('themeScript', { names, attribute, storageKey })
+  const defaultTheme = options.defaultTheme ?? (options.system ? SYSTEM_THEME : names[0])
+  const system = readSystemNames(options.system, defaultTheme)
+  checkScriptDefault(names, defaultTheme, system)
+  return embedScriptSettings(BODY, {
+    names: readScriptNames(names, system, defaultTheme),
+    base: defaultTheme === SYSTEM_THEME ? null : defaultTheme,
     key: storageKey,
     attribute,
   })

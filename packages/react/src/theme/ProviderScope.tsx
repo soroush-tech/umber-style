@@ -7,6 +7,7 @@ import * as React from 'react'
 import { type ColorScheme, type TokenOptions } from '@umber-style/core'
 import {
   mergeTheme,
+  readImplicitDefault,
   readSwitchKey,
   readShownName,
   readSwitchAttribute,
@@ -169,8 +170,16 @@ export function ProviderScope({
   }
   const { contexts, holder } = readPrefixStyle(prefix)
   const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
-  const inherit = isNested ? outerSet?.defaultTheme : undefined // what a follower with no default takes
-  const resolved = React.useMemo(() => theme && resolveScopeSet(theme, inherit), [theme, inherit])
+  // What a provider with no default takes: the one of the set above, and the outermost one the implicit one.
+  const draft = theme?.set?.settings
+  const inherit = isNested
+    ? outerSet?.defaultTheme
+    : draft && readImplicitDefault(draft.names, draft.system)
+  const inheritedSystem = isNested ? outerSet?.system : undefined
+  const resolved = React.useMemo(
+    () => theme && resolveScopeSet(theme, inherit, inheritedSystem),
+    [theme, inherit, inheritedSystem]
+  )
   const set = resolved?.set
   const settings = set?.settings
   const own = resolved?.theme ?? theme
@@ -178,7 +187,7 @@ export function ProviderScope({
   // The switch this provider holds: the page's (the outermost one with themes), its own, or none.
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
-  const current = useSwitchName({
+  const [current, isDeviceDark] = useSwitchName({
     key: readSwitchKey(hasSwitch, !isNested, settings?.switchKey),
     set: settings,
     controlled,
@@ -247,7 +256,7 @@ export function ProviderScope({
   }, [set, mergeOver, outerSet, outer])
   // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
   const readable = hasSwitch
-    ? (mergedByName as Record<string, object>)[readShownName(settings, current)]
+    ? (mergedByName as Record<string, object>)[readShownName(settings, current, isDeviceDark)]
     : merged
   // Every theme that the provider above can show, as the switch of this one never mixes with them.
   const inherited = React.useMemo(

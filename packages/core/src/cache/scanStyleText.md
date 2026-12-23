@@ -85,8 +85,8 @@ theme classes, are not put in `classes`.
 
 ## Theme sets
 
-`isRootRule` knows the first block of a set after the layer: `:where(:root)`, `:root[data-...]`,
+`isRootRule` knows the first block of a set after the layer: `:where(:root)` (alone or first in a list), `:root[data-...]`,
 `:host([data-...])`, or the media rule of the system's choice, so a set sent by a server is a root rule that the
 browser's cache removes when it declares its own. The rules of a nested set (`.class:not([data-...])`,
 `.class[data-...]`, in `@scope` or `@media`) are read as the rules of that theme class: they declare variables
-and use none.
+and use none. A rule that names its class twice (`.class[data-...],.class:not([data-...])`) is one class's.

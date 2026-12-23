@@ -18,20 +18,22 @@ break out of the script, and the text depends on the options only, so a policy c
 
 ```mermaid
 flowchart TD
-  options["names, attribute, storageKey"] --> checked{"valid?"}
+  options["names, attribute, storageKey, system, defaultTheme"] --> checked{"valid?"}
   checked -->|no| error["TypeError"]
   checked -->|yes| text["the fixed text with the settings as one escaped JSON object"]
   text --> run["runs in the page, as the first child of the element"]
   run --> read["localStorage.getItem(key) in a try"]
-  read --> known{"one of names?"}
-  known -->|yes| set["parentElement.setAttribute(attribute, name)"]
+  read --> known{"one of the names it writes?"}
+  known -->|yes| set["parentElement.setAttribute(attribute, stored)"]
   known -->|no| none["nothing is set: the server's default stays"]
 ```
 
 ## What it guarantees
 
-- It sets the attribute only when a known name is stored; the markup of the server (the default) stays
-  otherwise, and for `'system'` there is no attribute until a name is chosen.
+- It sets the attribute only when a choice is stored: a known name, or `'system'` where the device is followed
+  under a named default (the CSS of the marked element picks). The markup of the server (the default) stays
+  otherwise, and under a `'system'` default there is no attribute until a name is chosen.
+- It is the script of `themeScript` (`createChoiceScript`), on another element and with no default.
 - It never throws in the page: a blocked or missing storage does nothing.
 - The settings are validated at call time with the messages of `themeScript`, labelled `themeSwitchScript`.
 

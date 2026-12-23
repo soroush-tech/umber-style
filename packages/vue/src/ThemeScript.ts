@@ -11,14 +11,17 @@ export const ThemeScript = defineComponent({
   props: {
     /** Every theme name the page can show. */
     names: { type: Array as PropType<ThemeScriptOptions['names']>, required: true },
-    /** The name used when nothing valid is stored: one of `names`, or `'system'`. */
-    defaultTheme: { type: String, required: true },
+    /** The default of the provider: one of `names`, or `'system'`. Written when nothing valid is stored (`'system'` is left to the CSS). */
+    defaultTheme: { type: String, default: undefined },
     /** The attribute of `<html>` that gets the name. Default `data-theme`. */
     attribute: { type: String, default: undefined },
     /** The `localStorage` key of the stored choice. Default `umber-theme`. */
     storageKey: { type: String, default: undefined },
-    /** The names that `'system'` picks, for a light and for a dark preference. Default `light` and `dark`. */
-    system: { type: Object as PropType<ThemeScriptOptions['system']>, default: undefined },
+    /** Turns on following the device: `true` for `light` and `dark`, or the two names. */
+    system: {
+      type: [Boolean, Object] as PropType<ThemeScriptOptions['system']>,
+      default: undefined,
+    },
     /** The nonce of the request, when the policy allows scripts by nonce. */
     nonce: { type: String, default: undefined },
   },

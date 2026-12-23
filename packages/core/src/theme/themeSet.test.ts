@@ -1,10 +1,6 @@
-import type { ThemeBlock } from '../cacheTypes'
 import {
-  createNestedSetBlocks,
-  createRootSetBlocks,
-  createThemeSetRules,
-  hashThemeBlocks,
   readDefaultName,
+  readImplicitDefault,
   readKnownName,
   readShownName,
   readSwitchAttribute,
@@ -20,7 +16,7 @@ const nested = { isOutermost: false }
 
 /** The settings of a valid set, with `props` changed. */
 function read(props: ThemeSetProps = {}, isOutermost = true) {
-  return readThemeSet({ themes, defaultTheme: 'light', ...props }, { isOutermost })
+  return readThemeSet({ themes, defaultTheme: 'light', system: true, ...props }, { isOutermost })
 }
 
 describe('readThemeSet', () => {
@@ -37,12 +33,13 @@ describe('readThemeSet', () => {
   })
 
   it('reads the defaults of a set', () => {
-    expect(read()).toEqual({
+    expect(read({ system: undefined })).toEqual({
       names: ['light', 'dark', 'contrast'],
       defaultTheme: 'light',
       attribute: 'data-theme',
       storageKey: 'umber-theme',
-      system: { light: 'light', dark: 'dark' },
+      // Following the device is off until `system` or a `'system'` default turns it on.
+      system: undefined,
       colorSchemes: { light: 'light', dark: 'dark' },
       switchKey: undefined,
       hasColorSchemes: false,
@@ -93,7 +90,6 @@ describe('readThemeSet', () => {
     [{ themes: { 'a b': {} } }, /letters, digits/],
     [{ themes: { system: {}, light: {} } }, /keyword of defaultTheme/],
     [{ defaultTheme: 'nope' }, /defaultTheme must be one of/],
-    [{ defaultTheme: undefined }, /defaultTheme is required on the outermost provider/],
     [{ defaultTheme: 'system', themes: { light: {} } }, /needs both names of system/],
     [{ attribute: 'theme' }, /attribute must be/],
   ])('throws a TypeError for %j', (props, message) => {
@@ -129,15 +125,46 @@ describe('the default of a follower', () => {
     ).toBe('dark')
   })
 
-  it('throws where there is no default to take: the outermost provider, a switchKey, nothing above', () => {
-    expect(() => read({ defaultTheme: undefined })).toThrow(
-      /defaultTheme is required on the outermost/
+  it('throws where there is no default to take: a switchKey, and a follower with nothing above', () => {
+    expect(() => follow({ switchKey: 'panel' }, 'light')).toThrow(
+      /defaultTheme is required on a provider with a switchKey/
     )
-    expect(() =>
-      readThemeSet({ themes }, { isOutermost: true, inheritedDefault: 'light' })
-    ).toThrow(/defaultTheme is required on the outermost/)
-    expect(() => follow({ switchKey: 'panel' }, 'light')).toThrow(/with a switchKey/)
     expect(() => follow({})).toThrow(/no provider with themes is above/)
+  })
+
+  it('gives the outermost provider with none the implicit default: system when it follows the device, else the first', () => {
+    const implicit = (props: ThemeSetProps) =>
+      readThemeSet(props, { isOutermost: true, inheritedDefault: 'light' })?.defaultTheme
+    expect(implicit({ themes })).toBe('light')
+    expect(implicit({ themes, system: false })).toBe('light')
+    expect(implicit({ themes, system: true })).toBe('system')
+    expect(implicit({ themes: { pink: {}, blue: {} } })).toBe('pink')
+    expect(
+      implicit({ themes: { day: {}, night: {} }, system: { light: 'day', dark: 'night' } })
+    ).toBe('system')
+    expect(readImplicitDefault(['a'], undefined)).toBe('a')
+  })
+
+  it('follows the device only with `system` or a system default, and needs both of its names', () => {
+    const system = (props: ThemeSetProps) => readThemeSet(props, { isOutermost: true })?.system
+    const pair = { light: 'light', dark: 'dark' }
+    expect(system({ themes, defaultTheme: 'dark' })).toBeUndefined()
+    expect(system({ themes, defaultTheme: 'dark', system: false })).toBeUndefined()
+    expect(system({ themes, defaultTheme: 'dark', system: true })).toEqual(pair)
+    expect(system({ themes, defaultTheme: 'system' })).toEqual(pair)
+    expect(() => system({ themes: { pink: {} }, system: true })).toThrow(/system needs both names/)
+  })
+
+  it('gives a follower with no `system` the one of the switch above, when its themes have both', () => {
+    const inheritedSystem = { light: 'light', dark: 'dark' }
+    const follower = (props: ThemeSetProps, switchKey?: string) =>
+      readThemeSet(
+        { themes, ...props, switchKey },
+        { isOutermost: false, inheritedDefault: 'light', inheritedSystem }
+      )?.system
+    expect(follower({})).toBe(inheritedSystem)
+    expect(follower({ themes: { light: {} } })).toBeUndefined()
+    expect(follower({ defaultTheme: 'light' }, 'panel')).toBeUndefined()
   })
 
   it('checks the inherited default against its own names', () => {
@@ -153,12 +180,7 @@ describe('the default of a follower', () => {
   })
 })
 
-describe('the blocks of a set', () => {
-  const declared = {
-    light: { '--u-a': '1' },
-    dark: { '--u-a': '2' },
-    contrast: { '--u-a': '3' },
-  }
+describe('the names a set shows', () => {
   const settings = (props: ThemeSetProps = {}, isOutermost = true) =>
     read(props, isOutermost) as NonNullable<ReturnType<typeof read>>
 
@@ -168,13 +190,17 @@ describe('the blocks of a set', () => {
     expect(readDefaultName(settings({ defaultTheme: 'contrast' }))).toBe('contrast')
   })
 
-  it('reads the name a store holds against the names of the set', () => {
-    expect(readKnownName(settings(), 'dark')).toBe('dark')
-    expect(readKnownName(settings(), 'sepia')).toBeUndefined()
-    expect(readKnownName(settings(), undefined)).toBeUndefined()
-    expect(readShownName(settings({ defaultTheme: 'contrast' }), 'dark')).toBe('dark')
-    expect(readShownName(settings({ defaultTheme: 'contrast' }), 'sepia')).toBe('contrast')
-    expect(readShownName(settings({ defaultTheme: 'system' }), undefined)).toBe('light')
+  it('shows the dark choice of system while the switch follows a dark device, else the light one', () => {
+    const system = settings({ defaultTheme: 'system' })
+    expect(readShownName(system, 'system', true)).toBe('dark')
+    expect(readShownName(system, 'system', false)).toBe('light')
+    expect(readShownName(system, 'contrast', true)).toBe('contrast')
+    expect(readShownName(settings({ defaultTheme: 'dark' }), 'system')).toBe('light')
+  })
+
+  it('writes system itself under a named default, and nothing under a system one', () => {
+    expect(readSwitchAttribute(settings({ defaultTheme: 'contrast' }), 'system')).toBe('system')
+    expect(readSwitchAttribute(settings({ defaultTheme: 'system' }), 'system')).toBeUndefined()
   })
 
   it('renders the attribute of a switch: the chosen name, else the default, none for system', () => {
@@ -184,168 +210,12 @@ describe('the blocks of a set', () => {
     expect(readSwitchAttribute(settings({ defaultTheme: 'system' }), 'dark')).toBe('dark')
   })
 
-  it('writes the default on :where(:root) and each name on the root and on a shadow host', () => {
-    expect(createRootSetBlocks(settings(), declared)).toEqual([
-      { selector: ':where(:root)', wraps: [], declarations: declared.light, colorScheme: 'light' },
-      {
-        selector: ':root[data-theme="light"],:host([data-theme="light"])',
-        wraps: [],
-        declarations: declared.light,
-        colorScheme: 'light',
-      },
-      {
-        selector: ':root[data-theme="dark"],:host([data-theme="dark"])',
-        wraps: [],
-        declarations: declared.dark,
-        colorScheme: 'dark',
-      },
-      {
-        selector: ':root[data-theme="contrast"],:host([data-theme="contrast"])',
-        wraps: [],
-        declarations: declared.contrast,
-        colorScheme: undefined,
-      },
-    ])
-  })
-
-  it('adds the media rule of the dark choice for system', () => {
-    const blocks = createRootSetBlocks(settings({ defaultTheme: 'system' }), declared)
-    expect(blocks.at(-1)).toEqual({
-      selector: ':where(:root:not([data-theme]))',
-      wraps: ['@media (prefers-color-scheme: dark)'],
-      declarations: declared.dark,
-      colorScheme: 'dark',
-    })
-    expect(blocks[0].declarations).toBe(declared.light)
-  })
-
-  it('skips a name that has no declarations', () => {
-    expect(createRootSetBlocks(settings(), { light: declared.light })).toHaveLength(2)
-  })
-
-  it('writes a following provider on the class without the attribute, and a scope for each other name', () => {
-    const blocks = createNestedSetBlocks('u-theme-x', settings({}, false), declared, 'following')
-    expect(blocks.map(({ selector, wraps }) => [selector, wraps])).toEqual([
-      ['.u-theme-x:not([data-theme])', []],
-      ['.u-theme-x:not([data-theme])', ['@scope ([data-theme="dark"]) to ([data-theme])']],
-      ['.u-theme-x:not([data-theme])', ['@scope ([data-theme="contrast"]) to ([data-theme])']],
-    ])
-    expect(blocks.map((block) => block.colorScheme)).toEqual([undefined, undefined, undefined])
-  })
-
-  it('declares color schemes of a following provider only when colorSchemes was given', () => {
-    const blocks = createNestedSetBlocks(
-      'u-theme-x',
-      settings({ colorSchemes: { dark: 'dark' } }, false),
-      declared,
-      'following'
-    )
-    expect(blocks.map((block) => block.colorScheme)).toEqual(['light', 'dark', undefined])
-  })
-
-  it('adds the dark choice of system under a media rule and a scope of the root', () => {
-    const blocks = createNestedSetBlocks(
-      'u-theme-x',
-      settings({ defaultTheme: 'system' }, false),
-      declared,
-      'following'
-    )
-    expect(blocks.at(-1)).toEqual({
-      selector: '.u-theme-x:not([data-theme])',
-      wraps: [
-        '@media (prefers-color-scheme: dark)',
-        '@scope (:root:not([data-theme])) to ([data-theme])',
-      ],
-      declarations: declared.dark,
-      colorScheme: undefined,
-    })
-  })
-
-  describe('a nested provider with a switch', () => {
-    const own = settings({ switchKey: 'panel' }, false)
-    const whole = {
-      light: { '--u-a': '1', '--u-same': 'x', '--u-own': 'red' },
-      dark: { '--u-a': '2', '--u-same': 'x', '--u-own': 'red' },
-      contrast: { '--u-a': '3', '--u-same': 'x', '--u-own': 'red' },
-    }
-
-    it('writes a rule for each name, with the variables that are not the same in every name', () => {
-      const blocks = createNestedSetBlocks('u-theme-x', own, whole, 'switch', [
-        { '--u-a': '1', '--u-same': 'x', '--u-own': 'blue' },
-      ])
-      expect(blocks.map(({ selector }) => selector)).toEqual([
-        '.u-theme-x[data-theme="light"]',
-        '.u-theme-x[data-theme="dark"]',
-        '.u-theme-x[data-theme="contrast"]',
-      ])
-      expect(blocks[1]).toEqual({
-        selector: '.u-theme-x[data-theme="dark"]',
-        wraps: [],
-        declarations: { '--u-a': '2', '--u-own': 'red' },
-        colorScheme: 'dark',
-      })
-    })
-
-    it('leaves a variable that is the same in every name and every state above to the page', () => {
-      const blocks = createNestedSetBlocks('u-theme-x', own, whole, 'switch', [
-        { '--u-a': '1', '--u-same': 'x', '--u-own': 'red' },
-      ])
-      expect(blocks[0].declarations).toEqual({ '--u-a': '1' })
-    })
-
-    it('writes a variable that only some names have, and takes a name with no theme as empty', () => {
-      const blocks = createNestedSetBlocks('u-theme-x', own, { light: { '--u-a': '1' } }, 'switch')
-      expect(blocks.map(({ declarations }) => declarations)).toEqual([{ '--u-a': '1' }, {}, {}])
-    })
-
-    it('adds the light choice with no attribute, and the dark one under a media rule, for system', () => {
-      const system = settings({ switchKey: 'panel', defaultTheme: 'system' }, false)
-      const blocks = createNestedSetBlocks('u-theme-x', system, whole, 'switch')
-      expect(blocks.slice(-2)).toEqual([
-        {
-          selector: '.u-theme-x:not([data-theme])',
-          wraps: [],
-          declarations: { '--u-a': '1' },
-          colorScheme: 'light',
-        },
-        {
-          selector: '.u-theme-x:not([data-theme])',
-          wraps: ['@media (prefers-color-scheme: dark)'],
-          declarations: { '--u-a': '2' },
-          colorScheme: 'dark',
-        },
-      ])
-    })
-  })
-
-  it('names blocks by what they write', () => {
-    const blocks = createRootSetBlocks(settings(), declared)
-    expect(hashThemeBlocks(blocks)).toBe(hashThemeBlocks([...blocks]))
-    expect(hashThemeBlocks(blocks)).not.toBe(hashThemeBlocks(blocks.slice(1)))
-    expect(hashThemeBlocks([{ selector: 'a', declarations: {} }])).toEqual(expect.any(String))
-  })
-})
-
-describe('createThemeSetRules', () => {
-  const blocks: ThemeBlock[] = [
-    { selector: ':where(:root)', declarations: { '--u-a': '1' }, colorScheme: 'light' },
-    { selector: '.x', declarations: {} },
-    {
-      selector: '.y',
-      wraps: ['@media (a)', '@scope (b) to (c)'],
-      declarations: { '--u-a': '2', '--u-b': '3' },
-    },
-  ]
-
-  it('writes every block with something to declare, in one rule in the theme layer', () => {
-    expect(createThemeSetRules('u', true, blocks)).toEqual([
-      '@layer u-theme{:where(:root){--u-a:1;color-scheme:light;}' +
-        '@media (a){@scope (b) to (c){.y{--u-a:2;--u-b:3;}}}}',
-    ])
-  })
-
-  it('writes one rule for each block without layers, and none when nothing is declared', () => {
-    expect(createThemeSetRules('u', false, blocks)).toHaveLength(2)
-    expect(createThemeSetRules('u', true, [blocks[1]])).toEqual([])
+  it('reads the name a store holds against the names of the set', () => {
+    expect(readKnownName(settings(), 'dark')).toBe('dark')
+    expect(readKnownName(settings(), 'sepia')).toBeUndefined()
+    expect(readKnownName(settings(), undefined)).toBeUndefined()
+    expect(readShownName(settings({ defaultTheme: 'contrast' }), 'dark')).toBe('dark')
+    expect(readShownName(settings({ defaultTheme: 'contrast' }), 'sepia')).toBe('contrast')
+    expect(readShownName(settings({ defaultTheme: 'system' }), undefined)).toBe('light')
   })
 })

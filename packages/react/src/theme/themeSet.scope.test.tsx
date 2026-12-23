@@ -71,7 +71,9 @@ describe('the browser part of a provider with themes', () => {
     const [root] = texts()
     expect(root).toContain(`--${p}-palette-extra:#222222;`)
     expect(styleElements()).toHaveLength(1)
-    expect(root).toContain(`@layer ${p}-theme{:where(:root){--${p}-palette-primary:#0000ff;`)
+    expect(root).toContain(
+      `@layer ${p}-theme{:where(:root),:root[data-theme="light"],:host([data-theme="light"]){--${p}-palette-primary:#0000ff;`
+    )
     expect(root).toContain(
       `:root[data-theme="dark"],:host([data-theme="dark"]){--${p}-palette-primary:#8888ff;`
     )
@@ -208,14 +210,45 @@ describe('the browser part of a provider with themes', () => {
     expect(seen.at(-1)).toMatchObject({ palette: { primary: '#ff8888' } })
   })
 
-  it('throws for a provider with no defaultTheme where no provider with themes is above', () => {
+  it('gives the outermost provider with system and no defaultTheme the system, with its rules', () => {
+    const { request } = setup()
+    const { ThemeProvider } = request()
+    mount(
+      <ThemeProvider themes={{ light, dark }} system>
+        <i />
+      </ThemeProvider>
+    )
+    expect(texts()[0]).toContain(
+      '@media (prefers-color-scheme: dark){:where(:root:not([data-theme])){'
+    )
+  })
+
+  it('gives a follower with its own default the `system` of the page above, in rules of its own', () => {
+    const { request } = setup()
+    const { ThemeProvider } = request()
+    const area = (
+      <ThemeProvider themes={{ light: brand, dark: brandDark }} defaultTheme="light">
+        <i />
+      </ThemeProvider>
+    )
+    mount(
+      <ThemeProvider themes={{ light, dark }} defaultTheme="dark" system>
+        {area}
+      </ThemeProvider>
+    )
+    expect(texts().join('')).toContain('@scope ([data-theme="system"]) to ([data-theme])')
+  })
+
+  it('throws for a follower with no defaultTheme where no provider with themes is above', () => {
     const { request } = setup()
     const { ThemeProvider } = request()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(() =>
       mount(
-        <ThemeProvider themes={{ light, dark }}>
-          <i />
+        <ThemeProvider theme={light}>
+          <ThemeProvider themes={{ light, dark }}>
+            <i />
+          </ThemeProvider>
         </ThemeProvider>
       )
     ).toThrow(/no provider with themes is above/)
@@ -310,7 +343,7 @@ describe('the browser part of a provider with themes', () => {
       </ThemeProvider>
     )
     expect(texts()[0]).toContain(
-      `:where(:root){--${p}-palette-primary:#0000ff;--${p}-palette-text:#111111;color-scheme:light;}`
+      `:where(:root),:root[data-theme="light"],:host([data-theme="light"]){--${p}-palette-primary:#0000ff;--${p}-palette-text:#111111;color-scheme:light;}`
     )
   })
 

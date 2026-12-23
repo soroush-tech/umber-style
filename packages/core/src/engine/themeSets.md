@@ -4,7 +4,7 @@
 
 `createThemeSets({ cache, adoptTheme, readTokens })` gives the engine `declareRootSet`, `declareThemeSet` and `registerThemeSet`:
 the ways a provider with `themes` reaches the cache. Both declare every name through the tokens of the
-engine, build the blocks with `theme/themeSet.ts`, name them by their hash, and hand them to the cache.
+engine, build the blocks with `theme/themeSetBlocks.ts`, name them by their hash, and hand them to the cache.
 
 ## Logic
 
@@ -25,7 +25,7 @@ flowchart TD
 
 - `registerThemeSet(settings)` tells the cache the set of the page: its attribute, the `light` or `dark` of
   each name (a `'light dark'` or missing scheme is left out), the default name, or the two names that
-  `'system'` picks. The conditions compiled afterwards read it (`style/serialize.md`). `declareRootSet`
+  `'system'` picks; and, under a named default that follows the device, those two names as `follow`. The conditions compiled afterwards read it (`style/serialize.md`). `declareRootSet`
   calls it first; it is also on the engine because a provider that does not declare through the engine (the
   server build of the server components, which writes the rules itself) must register the set too, and a
   provider of the client build registers it during its render, before its effect declares the root rule, as

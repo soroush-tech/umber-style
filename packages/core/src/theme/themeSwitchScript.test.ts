@@ -26,6 +26,23 @@ describe('themeSwitchScript', () => {
     expect(run(text, 'dark')).toEqual([['data-theme', 'dark']])
   })
 
+  it('writes a stored system, which the CSS follows, unless the default is system', () => {
+    const named = themeSwitchScript({
+      names: ['light', 'dark'],
+      defaultTheme: 'dark',
+      system: true,
+      storageKey: 'umber-theme:panel',
+    })
+    expect(run(named, 'system')).toEqual([['data-theme', 'system']])
+    expect(run(text, 'system')).toEqual([])
+    const system = themeSwitchScript({
+      names: ['light', 'dark'],
+      defaultTheme: 'system',
+      storageKey: 'umber-theme:panel',
+    })
+    expect(run(system, 'system')).toEqual([])
+  })
+
   it('sets nothing when nothing, or something unknown, is stored', () => {
     expect(run(text, null)).toEqual([])
     expect(run(text, 'sepia')).toEqual([])

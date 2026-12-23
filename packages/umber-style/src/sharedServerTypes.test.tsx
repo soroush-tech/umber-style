@@ -18,6 +18,7 @@ import {
   CacheProvider,
   ThemeScope,
   useMediaQuery,
+  useSelectTheme,
   useSwitchTheme,
   useThemeClass,
   // @ts-expect-error the server build has no ThemeContext: a context object is not a client reference
@@ -42,7 +43,8 @@ describe('the types of the server build', () => {
     expectTypeOf(ThemeContext).toBeAny()
   })
 
-  it('has the five client references: ThemeScope, useThemeClass, CacheProvider, useMediaQuery and useSwitchTheme', () => {
+  it('has the six client references: ThemeScope, useThemeClass, CacheProvider, useMediaQuery, useSwitchTheme and useSelectTheme', () => {
+    expectTypeOf(useSelectTheme).toBeFunction()
     expectTypeOf(ThemeScope).toBeFunction()
     expectTypeOf(useThemeClass).returns.toEqualTypeOf<string | undefined>()
     expectTypeOf(CacheProvider).toBeFunction()

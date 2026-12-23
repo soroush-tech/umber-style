@@ -24,6 +24,7 @@ describe('the entry of @umber-style/vue', () => {
       'ThemeScript',
       'themeScript',
       'useSwitchTheme',
+      'useSelectTheme',
       'getEngine',
       'configure',
       'createStyle',

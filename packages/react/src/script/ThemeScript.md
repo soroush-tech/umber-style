@@ -32,7 +32,7 @@ flowchart LR
 - **A server render runs it; a client render does not.** The browser runs a script of the HTML it parses,
   and does not run one that a script inserts. A tree that only mounts on the client has to put the text in
   `index.html` itself (`themeScript` gives it). On hydration the markup matches, but the attribute the script
-  set on `<html>` is not in the server's HTML: put `suppressHydrationWarning` on `<html>`.
+  sets on `<html>` is not in the server's HTML: put `suppressHydrationWarning` on `<html>`.
 - **No nonce prop falls back to none.** The prop is the request's nonce; the component reads no context.
 
 ## Limits

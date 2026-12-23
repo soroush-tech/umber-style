@@ -5,7 +5,11 @@
 // `useSyncExternalStore`. So nothing here names a hook until it is called.
 import * as React from 'react'
 import { PAGE_SWITCH_KEY, themeSwitch } from '@umber-style/core/internal'
-import type { SwitchThemeResult } from '../themeTypes'
+import type { SelectThemeResult, SwitchThemeResult } from '../themeTypes'
+
+/** The names of a switch on a server and in the render of a hydration: none, the same array each time. */
+const noNames: readonly string[] = []
+const readNoNames = () => noNames
 
 /**
  * The switch of a theme set: the name that is chosen, and `setTheme` to choose another. With a `switchKey`
@@ -15,9 +19,10 @@ import type { SwitchThemeResult } from '../themeTypes'
  * warning in development and is ignored.
  *
  * The name is undefined in a server render and in the render of a hydration; after it the store holds the
- * name that the script put on the element before the first paint, and every reader gets it. `setTheme`
- * stores the choice in `localStorage` (when it can) and writes the attribute: no styled component renders
- * again, only what reads the name (and `useTheme()` under the provider). Under a controlled provider (given
+ * stored choice, and every reader gets it. While nothing is chosen in a switch that follows the device (its
+ * default is `'system'`) the name is `'system'`. `setTheme` stores the choice in `localStorage` (when it can)
+ * and writes the attribute: no styled component renders again, only what reads the name (and `useTheme()`
+ * under the provider). `setTheme('system')` removes the stored choice and the attribute. Under a controlled provider (given
  * `theme`) the name is the `theme` prop, and `setTheme` stores the choice but does not change the shown name. It uses a hook, so the
  * server-components build exports it as a client reference: a server component can render a client
  * component that calls it, and cannot call it.
@@ -39,4 +44,29 @@ export function useSwitchTheme<Themes extends object = Record<string, unknown>>(
     [switchKey]
   )
   return React.useMemo(() => [name, setTheme] as SwitchThemeResult<Themes>, [name, setTheme])
+}
+
+/**
+ * `useSwitchTheme` for a picker: `[current, setTheme, themes]`, where `themes` are the names of the switch,
+ * and `'system'` last when it can follow the device. `themes` is empty in a server render and in the render of
+ * a hydration, where `current` is undefined; both are filled once the provider has mounted. A client
+ * reference in the server-components build, as `useSwitchTheme` is.
+ */
+export function useSelectTheme<Themes extends object = Record<string, unknown>>(
+  switchKey: string = PAGE_SWITCH_KEY
+): SelectThemeResult<Themes> {
+  const [current, setTheme] = useSwitchTheme<Themes>(switchKey)
+  const subscribe = React.useCallback(
+    (listener: () => void) => themeSwitch.subscribe(switchKey, listener),
+    [switchKey]
+  )
+  const themes = React.useSyncExternalStore(
+    subscribe,
+    () => themeSwitch.readNames(switchKey),
+    readNoNames
+  )
+  return React.useMemo(
+    () => [current, setTheme, themes] as SelectThemeResult<Themes>,
+    [current, setTheme, themes]
+  )
 }
