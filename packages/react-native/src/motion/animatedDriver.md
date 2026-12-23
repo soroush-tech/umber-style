@@ -3,7 +3,8 @@
 ## What it does
 
 `createAnimatedDriver(library)` makes the `AnimatedDriver` of the entry over the functions it takes from
-the animation library (six with the shared value, below). `bind({ remBase, readTheme })` makes the `Motion` of one styling, with five members:
+the animation library (six with the shared value, below, and the list of its own animated components).
+`bind({ remBase, readTheme })` makes the `Motion` of one styling, with six members:
 
 - `translate(style, name)` turns, in place, the animation and transition keys of one level of a style into
   what the library takes: the shorthands expanded (`motionShorthand.ts`), a name of `keyframes` turned into a
@@ -11,6 +12,8 @@ the animation library (six with the shared value, below). `bind({ remBase, readT
   the properties of a transition named as the platform names them;
 - `reduce(style)` gives the style for a user who asked for less motion;
 - `wrap(component)` gives the animated form of a component, made once;
+- `isAnimated(component)` says whether `component` is one of the library's animated components, which take a
+  `layout` prop as they are;
 - `useValue(initial)` and `isValue(value)` are the library's `useSharedValue` and `isSharedValue`, passed on as they are: `useStyleValue` (`../styled/liveStyle.ts`) is made over the first, and a styled component finds a shared value in its `style` prop with the second, which reads a flag and never the number.
 
 ## Why it exists

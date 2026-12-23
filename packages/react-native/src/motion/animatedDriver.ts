@@ -32,6 +32,8 @@ type StepsPosition = 'jump-start' | 'jump-end' | 'jump-none' | 'jump-both' | 'st
 export interface AnimationLibrary {
   /** `createAnimatedComponent`: the animated form of a component, which runs the CSS animations and transitions of its style. */
   readonly createAnimatedComponent: (component: never) => unknown
+  /** The animated components the library exports (`Animated.View` and the others). */
+  readonly animatedComponents: readonly unknown[]
   /** `css.keyframes`: a keyframes rule of steps, compared by identity when a view's style changes. */
   readonly keyframes: (steps: LibrarySteps) => object
   /** `cubicBezier`: the easing object of a curve. */
@@ -333,6 +335,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         translate,
         reduce,
         wrap,
+        isAnimated: (component) => library.animatedComponents.includes(component),
         useValue: library.useSharedValue,
         isValue: library.isSharedValue,
       }

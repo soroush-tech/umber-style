@@ -3,7 +3,8 @@
 ## What it does
 
 The entry `@umber-style/react-native/animated`. It imports six functions of react-native-reanimated
-(`createAnimatedComponent`, `css.keyframes`, `cubicBezier`, `steps`, and `useSharedValue` and `isSharedValue`, for `useStyleValue`) and exports `animated`, the
+(`createAnimatedComponent`, `css.keyframes`, `cubicBezier`, `steps`, and `useSharedValue` and `isSharedValue`, for `useStyleValue`) and the default export's animated components
+(`Animated.View`, `Text`, `ScrollView`, `Image`, `FlatList`), and exports `animated`, the
 `AnimatedDriver` that `createAnimatedDriver` (`./motion/animatedDriver.ts`) makes over them. An app passes it on:
 `createStyle(theme, { animated })` or `configure({ animated })`.
 
@@ -31,6 +32,8 @@ flowchart TD
 
 - The six functions are the library's public API (`src/index.ts` of 4.8.0 exports
   `createAnimatedComponent`, `useSharedValue`, `isSharedValue` and, through `export * from './css'`, `css`, `cubicBezier` and `steps`).
+- The animated components are listed so that a styled component over one is not wrapped again for a
+  `layout` prop (`../styled/styled.ts`).
 - `animated` is one value for the program: the animated form of a component is made once, whatever styling
   binds it.
 - The library is a peer dependency of the package, optional, with its worklets runtime: `~4.7.0 || ~4.8.0`

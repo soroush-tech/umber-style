@@ -10,10 +10,13 @@ import {
   useTimelineProgress as useNativeTimelineProgress,
   type ScrollProgress,
 } from './nativeScroll'
+import { useLayoutTransition as useNativeLayoutTransition } from './nativeLayout'
 import type {
   HybridAnimate,
   HybridInView,
   HybridInViewOptions,
+  HybridLayoutTransitionOptions,
+  HybridLayoutTransitionProps,
   HybridPercent,
   HybridReadonlyValue,
   HybridScroll,
@@ -76,4 +79,11 @@ export function useTimelineProgress(
     scroll as unknown as ScrollProgress,
     range
   ) as unknown as HybridTimelineProgress
+}
+
+/** The props that animate a change of layout: `useLayoutTransition` of `@umber-style/motion/react-native`. */
+export function useLayoutTransition(
+  options: HybridLayoutTransitionOptions
+): HybridLayoutTransitionProps {
+  return useNativeLayoutTransition(options)
 }

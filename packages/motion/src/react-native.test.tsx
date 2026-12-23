@@ -8,10 +8,11 @@ vi.mock('react-native', () => ({}))
 vi.mock('react-native-worklets', () => ({}))
 
 describe('the entry of React Native', () => {
-  it('has the names of motion/react, and the two hooks of scrolling', () => {
+  it('has the names of motion/react, the two hooks of scrolling and the one of layout', () => {
     expect(Object.keys(native).sort()).toEqual([
       'useAnimate',
       'useInView',
+      'useLayoutTransition',
       'useMotionValue',
       'useScrollProgress',
       'useSpringValue',

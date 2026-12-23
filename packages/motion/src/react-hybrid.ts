@@ -15,6 +15,8 @@ import type {
   HybridInView,
   HybridInViewOptions,
   HybridInViewProps,
+  HybridLayoutTransitionOptions,
+  HybridLayoutTransitionProps,
   HybridPercent,
   HybridReadonlyValue,
   HybridSpringOptions,
@@ -128,4 +130,17 @@ export function useInView(options: HybridInViewOptions = {}): HybridInView {
     [isOn]
   )
   return { isInView, props }
+}
+
+/** No props: what `useLayoutTransition` gives on the web. */
+const NO_LAYOUT_PROPS: HybridLayoutTransitionProps = Object.freeze({})
+
+/**
+ * No props to spread on the web: a size that pushes content animates by the `transition` of its style
+ * there, and the options are not read.
+ */
+export function useLayoutTransition(
+  _options: HybridLayoutTransitionOptions
+): HybridLayoutTransitionProps {
+  return NO_LAYOUT_PROPS
 }

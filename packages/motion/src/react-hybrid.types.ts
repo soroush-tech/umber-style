@@ -132,6 +132,22 @@ export interface HybridInView {
   readonly props: HybridInViewProps
 }
 
+/** How a change of layout is animated on React Native. */
+export interface HybridLayoutTransitionOptions {
+  /** One change, in milliseconds. 0 or more. */
+  duration: number
+  /** A description or CSS text. Default `ease`, as `transition()` writes. */
+  easing?: Easing | string
+  /** Milliseconds before it starts. Default 0. */
+  delay?: number
+}
+
+/** The props of an element whose change of layout is animated: spread them on it, and never read them. None on the web. */
+export interface HybridLayoutTransitionProps {
+  // oxlint-disable-next-line typescript/no-explicit-any
+  readonly layout?: any
+}
+
 /** What `useTimelineProgress` gives. */
 export interface HybridTimelineProgress {
   /** How far the animation is, 0 to 1. */
@@ -182,3 +198,11 @@ export declare function useTimelineProgress(
   scroll: HybridScroll,
   range?: AnimationRange
 ): HybridTimelineProgress
+
+/**
+ * The props that animate a change of layout, for a size a style changes: spread them on each element
+ * whose frame changes. On React Native the options are read at the first render; the web reads none.
+ */
+export declare function useLayoutTransition(
+  options: HybridLayoutTransitionOptions
+): HybridLayoutTransitionProps

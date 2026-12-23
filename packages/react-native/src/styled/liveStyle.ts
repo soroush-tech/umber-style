@@ -1,6 +1,7 @@
-import { useReducer, useState } from 'react'
+import { type ElementType, useReducer, useState } from 'react'
 import type { Percent } from '../native'
 import type { Motion, NativeStyleValue, UseStyleValue } from '../types'
+import { warnAboutLayoutTransition } from '../window'
 
 /** A percentage as a style takes it: a number and `%`. */
 const PERCENT = /^-?(?:\d+(?:\.\d*)?|\.\d+)%$/
@@ -36,6 +37,42 @@ function holdsValue(style: unknown, isValue: (value: unknown) => boolean): boole
  */
 export function hasLiveValue(style: unknown, motion: Motion | undefined): boolean {
   return motion !== undefined && holdsValue(style, motion.isValue)
+}
+
+/** The mark `useLayoutTransition` of `@umber-style/motion` puts on its `layout`: the two share the key and no import. */
+const LAYOUT_TRANSITION = Symbol.for('umber-style.layout-transition')
+
+/**
+ * Whether `layout`, the prop of one render, is a transition of `useLayoutTransition`, so that the component
+ * renders the animated form of its component, which takes it. Without `motion` it is false, and in
+ * development a warning says once that the transition does not run.
+ */
+function hasLayoutTransition(layout: unknown, motion: Motion | undefined): boolean {
+  if (typeof layout !== 'object' || layout === null || !(LAYOUT_TRANSITION in layout)) return false
+  if (motion === undefined) warnAboutLayoutTransition()
+  return motion !== undefined
+}
+
+/**
+ * The component one render of `own` renders, and whether it moves. It renders the animated form that
+ * `motion` makes when the type is animated already (`isWrapped`), when `style` holds a shared value, or
+ * when `forwarded` has the `layout` of `useLayoutTransition`: per render, not per component. An animated
+ * component of the library takes `layout` itself, so it is not wrapped for that alone.
+ */
+export function chooseForm(
+  own: ElementType,
+  isWrapped: boolean,
+  style: unknown,
+  forwarded: Record<string, unknown>,
+  motion: Motion | undefined
+): { isMoving: boolean; component: ElementType } {
+  const isLive = isWrapped || hasLiveValue(style, motion)
+  const isTransitioning = hasLayoutTransition(forwarded.layout, motion)
+  const isWrapping = isLive || (isTransitioning && !(motion as Motion).isAnimated(own))
+  return {
+    isMoving: isLive || isTransitioning,
+    component: isWrapping ? (motion as Motion).wrap(own) : own,
+  }
 }
 
 /** Throws a `TypeError` unless `initial` is a finite number or a percentage. */

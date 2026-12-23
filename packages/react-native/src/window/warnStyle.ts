@@ -173,6 +173,15 @@ export function warnAboutDroppedKey(key: string, name: string | undefined): void
   )
 }
 
+/** In development, warns (once) that a component is given the `layout` of `useLayoutTransition` and the animated entry is not on. */
+export function warnAboutLayoutTransition(): void {
+  if (!isDevelopment()) return
+  warnOnce(
+    "the layout of useLayoutTransition() does not animate: the animated entry is not on, so a size changes at once. With react-native-reanimated installed, import { animated } from '@umber-style/react-native/animated' and pass it: createStyle(theme, { animated }) or configure({ animated }).",
+    undefined
+  )
+}
+
 /** What the state `name` is learned from, when the component keeps it. */
 const HELD_EVENTS = { hovered: 'onHoverIn and onHoverOut', focused: 'onFocus and onBlur' }
 

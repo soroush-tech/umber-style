@@ -367,6 +367,7 @@ const ENTRIES = {
   '@umber-style/motion/react-native': [
     'useAnimate',
     'useInView',
+    'useLayoutTransition',
     'useMotionValue',
     'useScrollProgress',
     'useSpringValue',
@@ -377,6 +378,7 @@ const ENTRIES = {
   '@umber-style/motion/react-hybrid': [
     'useAnimate',
     'useInView',
+    'useLayoutTransition',
     'useMotionValue',
     'useScrollProgress',
     'useSpringValue',
@@ -934,6 +936,8 @@ try {
       'exports.withDelay = (delay, animation) => animation',
       'exports.withSpring = (to) => to',
       'exports.withTiming = (to) => to',
+      'const transition = { duration: () => transition, easing: () => transition, delay: () => transition }',
+      'exports.LinearTransition = transition',
       '',
     ].join('\n')
   )
@@ -960,6 +964,8 @@ try {
       'export function withDelay<V>(delay: number, animation: V): V',
       'export function withSpring<V>(to: V, config?: object): V',
       'export function withTiming<V>(to: V, config?: object, callback?: (isFinished: boolean) => void): V',
+      'export interface LinearTransitionBuilder { duration(ms: number): LinearTransitionBuilder; easing(easing: (t: number) => number): LinearTransitionBuilder; delay(ms: number): LinearTransitionBuilder }',
+      'export const LinearTransition: LinearTransitionBuilder',
       '',
     ].join('\n')
   )

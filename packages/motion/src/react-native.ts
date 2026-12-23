@@ -29,6 +29,11 @@ export {
   type TimelineProgress,
 } from './nativeScroll'
 export type { NativeAmount } from './nativeTimeline'
+export {
+  useLayoutTransition,
+  type NativeLayoutTransitionOptions,
+  type NativeLayoutTransitionProps,
+} from './nativeLayout'
 
 /**
  * Whether it is on, a function that flips it, and the props that put it on an element: `data-on` while it

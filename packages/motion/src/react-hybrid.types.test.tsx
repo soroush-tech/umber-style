@@ -5,6 +5,7 @@ import { expectTypeOf } from 'vitest'
 import {
   useAnimate,
   useInView,
+  useLayoutTransition,
   useMotionValue,
   useScrollProgress,
   useSpringValue,
@@ -36,12 +37,14 @@ function Source() {
     end: 'cover 50%',
   })
   const style: Record<string, SharedStyleValue> = { left, opacity: doubled, width: progress }
+  const layout = useLayoutTransition({ duration: 200, easing: 'ease-in', delay: 10 })
   const controls = animate(opacity, 1, { duration: 200, delay: 10, easing: 'ease-out' })
   controls.stop()
   void controls.finished
   void [isOn, toggle, isInView, scroll.offset.get(), scroll.progress.get()]
   return (
     <div ref={scroll.ref} onScroll={scroll.onScroll}>
+      <div id="moving" {...layout} />
       <Host id="a" {...toggleProps} {...props} {...measured} />
       <i {...props} style={undefined} />
       <b id={String(Object.keys(style))} />
@@ -72,6 +75,8 @@ describe('the types of motion/react-hybrid', () => {
       void value.value
       // @ts-expect-error the margin is a number of pixels
       useInView({ margin: '10px 0px' })
+      // @ts-expect-error the duration is required
+      useLayoutTransition({ delay: 10 })
       // @ts-expect-error text that is not a percentage
       useMotionValue('10px')
       // @ts-expect-error all three options of the spring are required

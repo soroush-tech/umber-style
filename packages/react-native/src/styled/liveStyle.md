@@ -2,9 +2,11 @@
 
 ## What it does
 
-Three things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
+Four things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
 styling, `hasLiveValue(style, motion)`, which says whether the `style` prop of one render holds a shared
-value of the animation library, and `resolvePlainValues(style, motion)`, which swaps the plain values of the
+value of the animation library, `chooseForm(own, isWrapped, style, forwarded, motion)`, which says which
+component one render renders (the animated form for a shared value in `style` or for a `layout` of
+`useLayoutTransition`), and `resolvePlainValues(style, motion)`, which swaps the plain values of the
 fallback (below) for their numbers.
 
 `useStyleValue(initial)` returns `[value, setValue]`. `value` is the library's own shared value, made by
@@ -32,6 +34,10 @@ view on the UI thread with no render. So the names are the same on both platform
 pair), and what is behind them is the library's. The component that receives a shared value in its `style`
 must be an animated one, which is what `hasLiveValue` decides, for the render and not for the component.
 
+A `layout` transition needs an animated component too. `useLayoutTransition` of `@umber-style/motion` marks
+its builder with `Symbol.for('umber-style.layout-transition')`; only that mark counts, so a `layout` written
+by hand is left as it is. Without `motion` the transition cannot run, and a development warning says so once.
+
 ## The logic
 
 ```mermaid
@@ -53,6 +59,13 @@ flowchart TD
   shape -->|"an object"| keys["each top-level value: motion.isValue?"]
   keys --> tr{"the key transform, a list?"}
   tr -->|"yes"| items["each value of each item: motion.isValue?"]
+  form["chooseForm(own, isWrapped, style, forwarded, motion)"] --> layout["hasLayoutTransition(forwarded.layout, motion)"]
+  form --> walk
+  layout --> marked{"an object with the mark?"}
+  marked -->|"no"| no
+  marked -->|"yes"| entryQ{"motion given?"}
+  entryQ -->|"no"| warned["false, and a development warning once"]
+  entryQ -->|"yes"| yes["true"]
   resolve["resolvePlainValues(style, motion)"] --> made{"a plain value was ever made?"}
   made -->|"no"| same["the style as it is"]
   made -->|"yes"| walk2["the same places: lists, top-level keys, items of transform"]

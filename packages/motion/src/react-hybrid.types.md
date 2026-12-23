@@ -17,7 +17,7 @@ once against one declaration, and the implementation each platform loads (`react
   and not the others, the style value of the web the others and not the first, and a type that says
   neither keeps a source from reaching for what one platform lacks. `HybridReadonlyValue` is the same
   without `set`, for what is worked out.
-- **Opaque props.** `ref`, `onScroll` and the props of `useInView` are objects a source spreads or assigns
+- **Opaque props.** `ref`, `onScroll`, the `layout` of `useLayoutTransition` (none on the web) and the props of `useInView` are objects a source spreads or assigns
   and never reads: their types say what they are given to (`HybridRef`, `HybridScrollHandler` accept what
   an element takes), not what they hold.
 - **The core's types it names are re-exported** (`SharedPercent`, `SharedStyleValue`, and the three that

@@ -4,8 +4,9 @@
 
 The entry `@umber-style/motion/react-native`: the hooks of motion for React Native, with the names of
 `motion/react` (`useMotionValue`, `useSpringValue`, `useTransformValue`, `useInView`, `useToggle`,
-`useAnimate`) and two more for scrolling (`useScrollProgress`, `useTimelineProgress`). It holds
-`useToggle` and re-exports the rest from `nativeValues.ts` and `nativeScroll.ts`.
+`useAnimate`), two more for scrolling (`useScrollProgress`, `useTimelineProgress`) and one for a change of
+layout (`useLayoutTransition`). It holds `useToggle` and re-exports the rest from `nativeValues.ts`,
+`nativeScroll.ts` and `nativeLayout.ts`.
 
 ## The model
 
@@ -25,7 +26,9 @@ The entry `@umber-style/motion/react-native`: the hooks of motion for React Nati
 flowchart LR
   entry["motion/react-native"] --> values["nativeValues: useMotionValue, useSpringValue, useTransformValue, useAnimate"]
   entry --> scroll["nativeScroll: useScrollProgress, useInView, useTimelineProgress"]
+  entry --> layout["nativeLayout: useLayoutTransition"]
   entry --> toggle["useToggle: data-on while on"]
+  layout --> binding3["binding: a marked layout prop renders the animated form"]
   toggle --> binding["binding: &[data-on] is a state of the prop data-on"]
   scroll --> binding2["binding: &[data-umber-in-view] is a state of the prop of that name"]
 ```

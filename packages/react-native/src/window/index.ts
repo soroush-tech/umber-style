@@ -7,6 +7,7 @@ export {
   warnAboutSheetEm,
   warnAboutIgnoredOptions,
   warnAboutLateMotion,
+  warnAboutLayoutTransition,
   warnAboutMarked,
   warnAboutMotion,
   warnAboutStaleMemo,

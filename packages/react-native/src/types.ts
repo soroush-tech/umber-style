@@ -80,6 +80,8 @@ export interface Motion {
   reduce(style: NativeStyleObject): NativeStyleObject
   /** The animated form of `component` that the library makes, made once for each component. */
   wrap(component: ElementType): ElementType
+  /** Whether `component` is one of the library's own animated components, such as `Animated.View`. */
+  isAnimated(component: ElementType): boolean
   /** The library's hook of a shared value: `initial` is its first number, and the value is made once for the component. */
   useValue(initial: number | Percent): NativeStyleValue<number | Percent>
   /** Whether `value` is a shared value of the library (read without reading its number). */
