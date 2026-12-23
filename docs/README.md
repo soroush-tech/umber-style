@@ -58,7 +58,7 @@ These pages are the one set of documentation for every package below. A document
 | `@umber-style/rtl`           | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
 | `@umber-style/motion`        | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
 | `@umber-style/is-prop-valid` | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
-| `@umber-style/eslint-plugin` | Lint rules for ESLint and oxlint: the plugin, its `recommended` and `strict` configs and the oxlint preset                                                          |
+| `@umber-style/eslint-plugin` | Lint rules for ESLint and oxlint: the plugin, its `recommended` and `strict` configs, the oxlint preset, and `createPlugin` for a library's own plugin              |
 | `@umber-style/styled`        | Legacy: the `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                 |
 
 ## How these pages were checked

@@ -270,4 +270,48 @@ describe('oxlint', () => {
     expect(status).not.toBe(0)
     expect(output).toContain("Rule 'no-such-rule' not found in plugin 'umber-style'")
   })
+
+  it('loads a plugin a library made with createPlugin, through its own preset, with no settings', () => {
+    // What a library publishes: the plugin, and a preset that names it by its own package.
+    const library = join(project, 'node_modules', '@gild-ui', 'eslint-plugin')
+    mkdirSync(library, { recursive: true })
+    writeFileSync(
+      join(library, 'package.json'),
+      JSON.stringify({
+        name: '@gild-ui/eslint-plugin',
+        version: '1.0.0',
+        type: 'module',
+        exports: { '.': './index.js', './oxlint.json': './oxlint.json' },
+      })
+    )
+    // The entry and the script that writes the preset are the ones docs/linting.md shows.
+    const page = readFileSync(join(packageRoot, '../../docs/linting.md'), 'utf8')
+    for (const file of ['index.js', 'write-oxlint.js']) {
+      const code = page.split(`\`\`\`js\n// ${file}\n`)[1]!.split('\n```')[0]!
+      writeFileSync(join(library, file), `${code}\n`)
+    }
+    const written = spawnSync(process.execPath, ['write-oxlint.js'], {
+      cwd: library,
+      encoding: 'utf8',
+    })
+    expect(written.stderr).toBe('')
+    mkdirSync(join(project, 'library'))
+    writeFileSync(
+      join(project, 'library', 'both.ts'),
+      "import { keyframes } from '@gild-ui/react'\nimport { transition } from '@umber-style/motion'\nexport const slide = keyframes({ from: { left: 0 } })\nexport const grow = transition({ property: 'width' })\n"
+    )
+    writeFileSync(
+      join(project, '.oxlintrc.json'),
+      JSON.stringify({ extends: ['./node_modules/@gild-ui/eslint-plugin/oxlint.json'] })
+    )
+    const run = spawnSync(process.execPath, [oxlintBin, '--format', 'json', 'library'], {
+      cwd: project,
+      encoding: 'utf8',
+    })
+    const { diagnostics } = JSON.parse(run.stdout) as { diagnostics: { code: string }[] }
+    expect(diagnostics.map(({ code }) => code)).toEqual([
+      'gild(no-layout-animation)',
+      'gild(no-layout-animation)',
+    ])
+  })
 })

@@ -99,7 +99,7 @@ oxlint's JS plugins are in alpha and are not subject to semver: pin the `oxlint`
 
 ## Settings
 
-The rules match what is imported from `umber-style`, `umber-style/*` and `@umber-style/*`. A library that re-exports UmberStyle, or a module of your own that does, is not one of them, so a file that imports `styled` and `transition` from it gets no finding. The `sources` setting lists more modules to treat as UmberStyle, and every rule that reads an import (all but `no-deprecated-imports` and `no-inline-style`) sees an import from a listed one as it sees one from `@umber-style/*`:
+The rules match what is imported from `umber-style`, `umber-style/*` and `@umber-style/*`. A library that re-exports UmberStyle, or a module of your own that does, is not one of them, so a file that imports `styled` and `transition` from it gets no finding. The `sources` setting lists more modules to treat as UmberStyle, and every rule that reads an import (all but `no-deprecated-imports` and `no-inline-style`) sees an import from a listed one as it sees one from `@umber-style/*` (a library can build the list into [a plugin of its own](#a-plugin-for-a-library)):
 
 ```js
 // eslint.config.js
@@ -157,6 +157,66 @@ export default [
 ```
 
 The setting is an array of strings, each the name of a top-level part of the theme (`transitions` for `theme.transitions.fast`), and it goes in `settings` of `.oxlintrc.json` in oxlint, in the file oxlint is run with, as `sources` does. Another shape is ignored, with no error.
+
+## A plugin for a library
+
+A library that re-exports UmberStyle can publish these rules as its own plugin, so that its users list no `sources`. `createPlugin({ name, sources })` returns a plugin with the same rules and the two configs, under `name`, with `sources` built in. `sources` is written as the [`sources` setting](#settings) is. UmberStyle's own packages stay matched, so an app that imports from the library and from UmberStyle needs the library's plugin only.
+
+The library publishes a package of its own, which depends on `@umber-style/eslint-plugin`:
+
+```json
+{
+  "name": "@gild-ui/eslint-plugin",
+  "type": "module",
+  "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
+  "files": ["index.js", "oxlint.json"],
+  "dependencies": { "@umber-style/eslint-plugin": "^0.23.0" }
+}
+```
+
+Its entry is the plugin:
+
+```js
+// index.js
+import { createPlugin } from '@umber-style/eslint-plugin'
+
+export default createPlugin({ name: 'gild', sources: ['@gild-ui/**'] })
+```
+
+oxlint loads a plugin from a JSON preset that names the package, so the library ships one. `configs.recommended.rules` already holds the rules by `gild/<rule>`, so a script run before the package is published writes the preset, and no list of rules is kept by hand:
+
+```js
+// write-oxlint.js
+import { writeFileSync } from 'node:fs'
+import gild from './index.js'
+
+const preset = {
+  jsPlugins: [{ name: 'gild', specifier: '@gild-ui/eslint-plugin' }],
+  rules: gild.configs.recommended.rules,
+}
+writeFileSync(new URL('oxlint.json', import.meta.url), JSON.stringify(preset, null, 2))
+```
+
+A user of the library installs `@gild-ui/eslint-plugin` and writes no settings. In ESLint:
+
+```js
+// eslint.config.js
+import gild from '@gild-ui/eslint-plugin'
+
+export default [gild.configs.recommended]
+```
+
+In oxlint:
+
+```json
+{
+  "extends": ["./node_modules/@gild-ui/eslint-plugin/oxlint.json"]
+}
+```
+
+A rule is then `gild/<name>` in both tools, for example `gild/no-layout-animation`. `gild.configs.strict` adds `gild/prefer-style-value` and `gild/no-inline-style`; an app on oxlint adds those two to its own `rules`.
+
+Turn on one of the two plugins, not both: the library's plugin already matches what `umber-style` matches, so an app with both gets every finding twice. An app that had the `umber-style` preset replaces it with the library's. `settings['umber-style']` is still read by the library's plugin: its `sources` add to the built-in ones, and [`realParts`](#settings) works as it does here.
 
 ## The rules of the theme
 
@@ -529,7 +589,7 @@ export const slide = keyframes({
 
 <!-- readme:linting-limits end -->
 
-- Only imports from `umber-style`, `umber-style/*`, `@umber-style/*` and the modules listed in the `sources` setting are matched: a `styled` renamed through a wrapper of your own, or re-exported from another file, is not seen unless the module that holds the re-export is listed. A source is compared with the specifier as written in the import, so one local module imported by two paths needs a glob or two entries, and the rules do not follow the file's own re-exports.
+- Only imports from `umber-style`, `umber-style/*`, `@umber-style/*` and the modules listed in the `sources` setting (or built into a plugin of `createPlugin`) are matched: a `styled` renamed through a wrapper of your own, or re-exported from another file, is not seen unless the module that holds the re-export is listed. A source is compared with the specifier as written in the import, so one local module imported by two paths needs a glob or two entries, and the rules do not follow the file's own re-exports.
 - In oxlint, `settings` written in a config that the run reaches through `extends` does not reach the plugin (observed with oxlint 1.98 on 2026-12-21 and 1.99 on 2026-12-22, a shared config with `sources` against the same setting in the app's own file): write `sources` in the `.oxlintrc.json` oxlint runs with. A later oxlint may pass it on.
 - `prefer-style-value` reads the `style` of a styled component made in the same file, with an object written there; a component of another file may be anything, and a plain element's `style` is React's own. `no-live-value-on-plain-element` follows the variable of a `useStyleValue` of the same file, and judges a `css()` by where it lands: one kept in a variable is left alone.
 - `no-token-arithmetic` reads the theme through the parameter of a style function given to an UmberStyle call (`({ theme })` or `(props)` for `styled`, the first parameter for `StyleSheet.create`, `keyframes` and `globalStyles`). A function that is not given to one of them, or a theme read through another name, is not a style function to it.
