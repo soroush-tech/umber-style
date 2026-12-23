@@ -15,6 +15,8 @@ import type { StyleTypeOptions, WebNested, WebProperties, WebStyleObject } from 
  *     style: MyNativeStyle
  *     // What the `native` part takes, when an element takes more than a sheet does; else `style`.
  *     elementStyle: MyNativeElementStyle
+ *     // What `AnimatedDriver` is; else a driver of which nothing is known.
+ *     driver: MyAnimatedDriver
  *   }
  * }
  * ```
@@ -64,15 +66,17 @@ export interface StateProps {
   focused?: boolean
 }
 
-/**
- * What the shared types know of the animation driver that `createStyle(theme, { animated })` and
- * `configure({ animated })` take: that it is one, and nothing of how it works. The driver of
- * `@umber-style/react-native/animated` assigns to it.
- */
-export interface AnimatedDriver {
-  /** Makes the motion of one styling; the binding types its argument and its result. */
+/** The animation driver while no binding fills one: that it is a driver, and nothing of how it works. */
+interface OpaqueAnimatedDriver {
+  /** Makes the motion of one styling; a binding types its argument and its result. */
   bind(context: never): unknown
 }
+
+/**
+ * The animation driver that `createStyle(theme, { animated })` and `configure({ animated })` take: the
+ * `driver` a binding fills `NativeStyleTypes` with, else an opaque one.
+ */
+export type AnimatedDriver = NativeStyleTypes extends { driver: infer D } ? D : OpaqueAnimatedDriver
 
 /** A percentage: `'50%'`. */
 export type SharedPercent = `${number}%`

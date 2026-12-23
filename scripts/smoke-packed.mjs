@@ -1553,7 +1553,9 @@ export const references: unknown[] = [
   // the web types of umber-style/react: that entry has no react-native condition.
   const nativeCondition = `
 import { createStyle as createHybrid } from 'umber-style/react-hybrid'
+import type { MotionOptions } from 'umber-style/react-hybrid'
 import { createStyle as createWeb, useStyleValue } from 'umber-style/react'
+import { configure as configureNative } from 'umber-style/react-native'
 
 const theme = { palette: { primary: '#1b5fd1' } }
 export const webBox = createWeb(theme).styled('div')({ '&:hover': { opacity: 0.8 }, display: 'grid' })
@@ -1566,6 +1568,13 @@ export const hybridSelector = createHybrid(theme).styled('div')({ '&:hover': { o
 export const hybridNative = createHybrid(theme).styled('div')({ native: { opacity: 0.5 } })
 // @ts-expect-error not a style of the platform
 export const hybridBogus = createHybrid(theme).styled('div')({ native: { notAStyle: 1 } })
+// The animation driver of the hybrid entry is the binding's there (#290).
+type Driver = NonNullable<MotionOptions['animated']>
+declare const animated: Driver
+configureNative({ animated })
+export const driver = (motion: ReturnType<Driver['bind']>): Driver => ({
+  bind: (context) => ({ ...motion, reduce: (style) => (context.remBase ? style : motion.reduce(style)) }),
+})
 `
   const strict = `
 import styled from '@umber-style/styled'

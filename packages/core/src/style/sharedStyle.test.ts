@@ -15,6 +15,7 @@ import type {
   SharedStyleResult,
   SharedStyleValue,
 } from '../index'
+import type { AnimatedDriver } from '../internal'
 
 describe('SharedStyleObject without a native binding', () => {
   it('takes a shared key with a value that both platforms take', () => {
@@ -66,6 +67,13 @@ describe('SharedStyleObject without a native binding', () => {
     const left: SharedStyleValue<SharedPercent> = { get: () => '10%' }
     const style: SharedStyleObject = { left }
     expect(style.left).toBe(left)
+  })
+})
+
+describe('AnimatedDriver without a native binding', () => {
+  it('takes any driver, and knows nothing of its argument or its result', () => {
+    expectTypeOf<AnimatedDriver['bind']>().parameter(0).toBeNever()
+    expectTypeOf<AnimatedDriver['bind']>().returns.toBeUnknown()
   })
 })
 

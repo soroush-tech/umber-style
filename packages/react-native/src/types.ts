@@ -19,7 +19,7 @@ import type {
   ThemeKey,
   WrapperOwnStatics,
 } from '@umber-style/core'
-import type { AnimatedDriver as SharedAnimatedDriver, StateProps } from '@umber-style/core/internal'
+import type { StateProps } from '@umber-style/core/internal'
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import type {
   NativeElementStyle,
@@ -90,9 +90,17 @@ export interface Motion {
  * The value `animated` of `@umber-style/react-native/animated`, which `createStyle(theme, { animated })`
  * and `configure({ animated })` take. Its members are for the binding, not for an app.
  */
-export interface AnimatedDriver extends SharedAnimatedDriver {
+export interface AnimatedDriver {
   /** Makes the `Motion` of one styling. */
   bind(context: MotionContext): Motion
+}
+
+// Fills the driver of the shared types of `umber-style` in every program that loads this binding, beside
+// the styles that `./native/nativeStyle.ts` fills; a program without it keeps the core's opaque driver.
+declare module '@umber-style/core' {
+  interface NativeStyleTypes {
+    driver: AnimatedDriver
+  }
 }
 
 /**

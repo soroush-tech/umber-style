@@ -10,7 +10,8 @@ built from the style object: `SharedStyleResult`, `SharedStyleFunction`, `Shared
 interface that a React Native binding fills with its own style, and the three small types that the shared
 declarations of `umber-style` need from that binding and a web app must not have to load it for:
 `NativeSheetMark` and `NativeSheetEntry` (a registered native style: `NativeStyle & NativeSheetMark`),
-`StateProps` (`pressed`, `hovered`, `focused`) and `AnimatedDriver` (opaque: `bind(context: never): unknown`).
+`StateProps` (`pressed`, `hovered`, `focused`) and `AnimatedDriver` (the binding's, else opaque:
+`bind(context: never): unknown`).
 They are exported through `@umber-style/core/internal`, not the main entry (#278). It has no run-time code.
 
 ## Why it exists
@@ -75,9 +76,11 @@ flowchart TD
   imports and re-exports it, so an entry of its sheets is assignable to the `NativeSheetEntry` of the shared
   declarations. `NativeSheetEntry` reads `NativeStyle`, so it is the binding's `NativeStyleObject` with the
   mark once the binding is loaded, and any keys with the mark before.
-- `AnimatedDriver` is opaque on purpose: the shared declarations only pass the value on (`configure({ animated })`),
-  and the binding's own `AnimatedDriver` extends it with the typed `bind`, so a driver of
-  `@umber-style/react-native/animated` assigns to it (`never` as the parameter accepts any `bind`).
+- `AnimatedDriver` is a slot like `NativeStyle`: `NativeStyleTypes['driver']` where a binding filled it, else a
+  private opaque interface (`bind(context: never): unknown`, which any driver assigns to). The shared
+  declarations only pass the value on (`configure({ animated })`), but a program that loads the binding also
+  writes drivers against this name and hands the value back to the binding, so there it must be the binding's
+  own type (#290). The binding's `AnimatedDriver` extends nothing of the core: it would refer to itself.
 - These types were declared in `@umber-style/react-native`, whose declarations import `ViewStyle`, `TextStyle`
   and `ImageStyle` from `react-native`: the declarations of `umber-style/react-hybrid` loaded it, and a web app
   without `react-native` got TS2307 (#278). Here they name nothing outside the core.

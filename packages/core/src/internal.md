@@ -46,7 +46,8 @@ and an app never does:
   token options: `readThemeModes` (`./theme/tokenMode.ts`);
 - the types that React Native shares with the declarations of `umber-style` (#278): `NativeSheetMark`,
   `NativeSheetEntry`, `StateProps` and `AnimatedDriver` (`./style/sharedStyle.ts`), so those declarations
-  never load `@umber-style/react-native`, which the binding re-exports them from;
+  never load `@umber-style/react-native`. The binding re-exports the first three and fills the driver of
+  `AnimatedDriver` with its own (#290);
 - `readSharedState` (`./state/sharedState.ts`) and `hashString` (`./text/hash.ts`).
 
 ## Why it exists

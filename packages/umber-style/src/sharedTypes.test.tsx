@@ -14,6 +14,8 @@ import type {
   WebStyleObject,
 } from '@umber-style/core'
 import type { NativeStyleObject } from '@umber-style/react-native'
+import type { MotionOptions } from 'umber-style/react-hybrid'
+import type { AnimatedDriver, configure as nativeConfigure } from 'umber-style/react-native'
 import type { ComponentProps, ReactNode } from 'react'
 import { expectTypeOf } from 'vitest'
 import {
@@ -611,5 +613,27 @@ describe('a length written with em(), and the arithmetic that keeps a unit', () 
       () => add(deg(1), '5%'),
     ]
     expectTypeOf(rejected).items.toBeFunction()
+  })
+})
+
+describe('the animation driver of MotionOptions', () => {
+  type Driver = NonNullable<MotionOptions['animated']>
+
+  it("is the binding's in a program that loads the binding", () => {
+    type Configured = NonNullable<Parameters<typeof nativeConfigure>[0]['animated']>
+    expectTypeOf<Driver>().toEqualTypeOf<AnimatedDriver>()
+    expectTypeOf<Driver>().toEqualTypeOf<Configured>()
+  })
+
+  it('types the parameters of a driver that is written against it', () => {
+    const driver = (motion: ReturnType<Driver['bind']>): Driver => ({
+      bind: (context) => {
+        expectTypeOf(context.remBase).toEqualTypeOf<number>()
+        return motion
+      },
+    })
+    const still: ReturnType<Driver['bind']>['reduce'] = (style) => style
+    expectTypeOf(driver).returns.toEqualTypeOf<AnimatedDriver>()
+    expect(still({ opacity: 1 })).toEqual({ opacity: 1 })
   })
 })

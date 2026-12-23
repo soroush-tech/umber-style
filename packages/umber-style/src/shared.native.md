@@ -12,7 +12,8 @@ of the build has code).
 
 The `native` part of a shared style is checked against the platform's styles through a merge: the binding
 fills the core's `NativeStyleTypes` (`packages/react-native/src/native/nativeStyle.ts`) and a program that does
-not load the binding leaves it empty, so the part takes any key. The shared declarations used to import three
+not load the binding leaves it empty, so the part takes any key. The same merge gives `MotionOptions['animated']`
+the binding's `AnimatedDriver` (`packages/react-native/src/types.ts`, #290); without it the driver is opaque. The shared declarations used to import three
 types from the binding, which loaded it in every program, and a web app without `react-native` failed with
 TS2307 on its declarations (#278). They now import them from the core, so nothing loads the binding unless this
 file does; this file does it for an app compiled with `customConditions: ['react-native']`, whose `native`
@@ -33,6 +34,8 @@ flowchart TD
 
 - Under `react-native`, `native: { notAStyle: 1 }` is an error (checked by `tsconfig.native.json` and
   `tsconfig.strict.native.json` of the workspace, and by `pnpm smoke:packed` from the tarballs).
+- Under `react-native`, `MotionOptions['animated']` is the binding's `AnimatedDriver` (checked by
+  `sharedTypes.test.tsx` and by `pnpm smoke:packed`).
 - Under any other condition the declarations load no `react-native` types.
 
 ## Decisions
