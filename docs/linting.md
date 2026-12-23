@@ -482,11 +482,11 @@ In `recommended`.
 
 **Why.** The browser lays out and paints every frame of such an animation, and marks the accessibility tree changed; `transform` and `opacity` can run on the compositor. See [Motion](motion.md#transition-and-transitions) and [Animations and global styles](animations-and-global-styles.md).
 
-**Fix.** None: a layout animation and its `transform` form are not the same motion in every case. Animate `translate` or `scale` instead.
+**Fix.** None: a layout animation and its `transform` form are not the same motion in every case. Animate `translate` or `scale` instead. For a size that pushes content (a push sidebar, a collapse), which no `transform` changes, transition the grid tracks of the parent: `grid-template-columns`, or `grid-template-rows` from `0fr` to `1fr` (see [A size that pushes content](motion.md#a-size-that-pushes-content)). The rule does not report it.
 
 **On React Native.** In a file whose name has a `.native.` part (`Sidebar.native.tsx`) the message names the cost there: React Native lays out on every frame, and the fix is the same, a `transform`. Any other file gets the message of the web, which says the browser lays out and paints.
 
-**Option `allow`.** Some layout transitions have no `transform` form: a collapse animates its `height`, a push sidebar its `width`. A list of properties, in camelCase or in kebab-case, is not reported (`minWidth` and `min-width` are the same entry; `margin` does not allow `margin-left`):
+**Option `allow`.** For a layout transition that neither a `transform` nor the grid tracks can do. A list of properties, in camelCase or in kebab-case, is not reported (`minWidth` and `min-width` are the same entry; `margin` does not allow `margin-left`):
 
 ```js
 // eslint.config.js

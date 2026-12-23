@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, and the ones of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, and the ones of [A size that pushes content](#a-size-that-pushes-content) and [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -152,6 +152,57 @@ const list = transitions([
 ])
 // { transition: 'opacity 300ms ease, transform 200ms cubic-bezier(0, 0, 0.58, 1) 50ms' }
 ```
+
+## A size that pushes content
+
+A rail that narrows or a section that opens changes the space the content around it is laid out in. A `transform` can't do that: it moves and scales what is already laid out. Transition the grid tracks of the parent instead. The layout that changes each frame is the one inside the grid, and a track of `fr` is also how to animate to an `auto` size. The lint rule [`no-layout-animation`](linting.md#no-layout-animation) does not report it. It is a pattern of the web: React Native has no grid.
+
+A push sidebar changes `grid-template-columns`, and the content column takes the rest:
+
+```tsx
+const Shell = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: '240px 1fr',
+  ...transition({ property: 'grid-template-columns', duration: 200 }),
+  '&[data-collapsed]': { gridTemplateColumns: '64px 1fr' },
+})
+const Rail = styled('nav')({ overflow: 'hidden', whiteSpace: 'nowrap' })
+
+function PushSidebar({ isCollapsed = false }) {
+  return (
+    <Shell data-collapsed={isCollapsed || undefined}>
+      <Rail>Navigation</Rail>
+      <main>Content</main>
+    </Shell>
+  )
+}
+```
+
+A collapse goes from `0fr` to `1fr` in `grid-template-rows`, so the height of the content is not written anywhere. Its child clips what the track does not show (`overflow: hidden`, `min-height: 0`), and `inert` keeps a closed section out of the tab order and the accessibility tree:
+
+```tsx
+const Track = styled('div')({
+  display: 'grid',
+  gridTemplateRows: '0fr',
+  ...transition({ property: 'grid-template-rows', duration: 200 }),
+  '&[data-open]': { gridTemplateRows: '1fr' },
+})
+const Clip = styled('div')({ minHeight: 0, overflow: 'hidden' })
+
+function Collapse({ isOpen = false }) {
+  return (
+    <Track data-open={isOpen || undefined}>
+      <Clip inert={!isOpen}>Content of any height</Clip>
+    </Track>
+  )
+}
+```
+
+Limits of this pattern:
+
+- It still lays out and paints every frame, inside the grid. What can be done with a `transform` is cheaper.
+- A `padding` or a `border` on the clipped child stays visible at `0fr`: put them on an element inside it.
+- It was run in Chromium only (`packages/react/src/style/gridTracks.browser.test.tsx`). [Browser and platform support](browser-support.md) states no version for a transition of grid tracks.
 
 ## Timelines
 

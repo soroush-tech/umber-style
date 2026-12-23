@@ -470,6 +470,34 @@ describe('the set-up examples', () => {
   })
 })
 
+describe('the grid track examples of docs/motion.md', () => {
+  const motionPage = readFileSync(
+    fileURLToPath(new URL('../../../docs/motion.md', import.meta.url)),
+    'utf8'
+  )
+  const section = motionPage.split('## A size that pushes content\n')[1]!.split('\n## ')[0]!
+  // The page leaves imports out, and the rules only read what is imported from UmberStyle.
+  const files = [...section.matchAll(/^```tsx\n([\s\S]*?)^```$/gm)].map(
+    ([, body]) =>
+      `import { styled } from '@umber-style/react'\nimport { transition } from '@umber-style/motion'\n${body}`
+  )
+  const config = plugin.configs.strict
+
+  it('are a push sidebar and a collapse, and no rule reports them', () => {
+    expect(files).toHaveLength(2)
+    for (const code of files) expect(run(code, config).messages).toEqual([])
+  })
+
+  it('are read by the rule: a transition of a size in their place is reported', () => {
+    for (const code of files) {
+      const changed = code.replace(/property: 'grid-template-\w+'/, "property: 'width'")
+      expect(run(changed, config).messages.map((message) => message.messageId)).toEqual([
+        'layoutAnimation',
+      ])
+    }
+  })
+})
+
 describe('docs/linting.md', () => {
   const fences = [...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)].map(([, language, body]) => ({
     language: language!,

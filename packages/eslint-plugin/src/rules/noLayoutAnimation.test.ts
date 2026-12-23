@@ -9,7 +9,7 @@ const tester = new RuleTester({
 const react = "import { styled, css, keyframes, StyleSheet } from 'umber-style/react'\n"
 const motion = "import { transition, animation } from '@umber-style/motion'\n"
 const message = (property: string) =>
-  `Animating ${property} makes the browser lay out and paint every frame; animate transform (translate, scale) instead.`
+  `Animating ${property} makes the browser lay out and paint every frame; animate transform (translate, scale) instead. For a size that pushes content, transition the grid tracks of the parent (grid-template-columns, grid-template-rows).`
 
 tester.run('no-layout-animation', noLayoutAnimation, {
   valid: [
