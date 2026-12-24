@@ -3,7 +3,12 @@ import { renderHook } from '@testing-library/react'
 import { createConfiguration, readConfigurationUse } from '@umber-style/core/internal'
 import { resetForTests } from '@umber-style/core/testing'
 import { evaluate } from './evaluate'
-import { useLayoutTransition, type NativeLayoutTransitionOptions } from './nativeLayout'
+import {
+  useLayoutTransition,
+  type NativeLayoutTransition,
+  type NativeLayoutTransitionOptions,
+  type NativeLayoutTransitionProps,
+} from './nativeLayout'
 
 // The library is not needed: a module that imports it fails this file.
 vi.mock('react-native-reanimated', () => {
@@ -61,6 +66,14 @@ describe('useLayoutTransition with no driver configured', () => {
         "[umber-style] useLayoutTransition() does not animate: no animation driver is configured, so a size changes at once. With react-native-reanimated installed, import { animated } from '@umber-style/react-native/animated' and pass it: configure({ animated }) or createStyle(theme, { animated }).",
       ],
     ])
+  })
+})
+
+describe('the type of layout', () => {
+  it("is opaque, so that the declarations need no types of the animation library's", () => {
+    type Layout = NativeLayoutTransitionProps['layout']
+    expectTypeOf<Layout>().toEqualTypeOf<NativeLayoutTransition | undefined>()
+    expectTypeOf<object>().not.toExtend<NativeLayoutTransition>()
   })
 })
 

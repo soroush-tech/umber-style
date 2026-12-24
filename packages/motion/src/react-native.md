@@ -24,6 +24,9 @@ layout (`useLayoutTransition`). It holds `useToggle` and re-exports the rest fro
 - **The layout hook has a subpath of its own**, `@umber-style/motion/react-native/layout`
   (`nativeLayout.ts`), which imports neither: a library that needs only it does not make an app install
   the library.
+- **Two types of `layout`.** The subpath's declarations import nothing of the library, so it types `layout`
+  as the opaque `NativeLayoutTransition` (#315). This entry imports the library anyway, so it gives the same
+  function (no wrapper) with the library's type on `layout`, and the library's animated components take it.
 
 ```mermaid
 flowchart LR

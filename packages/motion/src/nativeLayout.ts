@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
 import { isDevelopment } from '@umber-style/core'
 import { readConfigurationOptions, readConfigurationUse } from '@umber-style/core/internal'
-// Types only: this module loads nothing of the animation library, which an app may not have.
-import type { LinearTransition } from 'react-native-reanimated'
+// Nothing here imports the animation library, in code or in types: an app may not have it.
 import type { Easing } from './easing'
 import { createEasingWorklet } from './nativeEasing'
 
@@ -27,10 +26,20 @@ export interface NativeLayoutTransitionOptions {
   isOptional?: boolean
 }
 
+declare const nativeLayoutTransition: unique symbol
+
+/**
+ * The layout transition of the animation library: opaque, so that the declarations load without the
+ * library. It is spread on an element and never read.
+ */
+export interface NativeLayoutTransition {
+  readonly [nativeLayoutTransition]: never
+}
+
 /** The props of an element whose change of layout is animated: spread them on it. */
 export interface NativeLayoutTransitionProps {
   /** The layout transition of the animation library; none when no animation driver is configured. */
-  readonly layout?: ReturnType<typeof LinearTransition.duration>
+  readonly layout?: NativeLayoutTransition
 }
 
 /** What the hook takes from the animation driver that `configure({ animated })` was given. */

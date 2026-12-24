@@ -26,7 +26,9 @@
 //   - the register chain of fixtures/register-bridge: its styling and design-system layers, built
 //     from the tarballs with no annotation, hand every API to an app that registers its themes, and to
 //     one that registers none;
-//   - every entry of every package exports each type of the core that its declarations name (#108).
+//   - every entry of every package exports each type of the core that its declarations name (#108);
+//   - the layout hook's subpaths of motion load, and their declarations type-check, with no animation
+//     library installed (#309, #315).
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -2293,7 +2295,12 @@ if (process.argv[2] === 'missing') {
         name: 'umber-smoke-layout',
         private: true,
         type: 'module',
-        dependencies: { '@umber-style/motion': tarballUrl('@umber-style/motion'), ...reactApp },
+        dependencies: {
+          '@umber-style/motion': tarballUrl('@umber-style/motion'),
+          ...reactApp,
+          typescript: readVersion('react', 'devDependencies', 'typescript'),
+          '@types/react': readVersion('react', 'devDependencies', '@types/react'),
+        },
         pnpm: {
           overrides: Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)])),
         },
@@ -2337,6 +2344,44 @@ for (const specifier of ['@umber-style/motion/react-native/layout', '@umber-styl
       `${condition}: useLayoutTransition loads and renders with no react-native-reanimated installed`
     )
     if (!ran.isOk) console.error(ran.out)
+  }
+  // Its declarations too (#315): they name no type of the animation library.
+  writeFileSync(
+    join(layoutApp, 'layout.ts'),
+    `import { useLayoutTransition } from '@umber-style/motion/react-native/layout'
+import { useLayoutTransition as useSharedLayoutTransition } from '@umber-style/motion/react-hybrid/layout'
+export const props = useLayoutTransition({ duration: 200 })
+export const shared = useSharedLayoutTransition({ duration: 200 })
+`
+  )
+  for (const [customConditions, condition] of [
+    [[], 'no condition'],
+    [['react-native'], 'the react-native condition'],
+  ]) {
+    writeFileSync(
+      join(layoutApp, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          strict: true,
+          noEmit: true,
+          skipLibCheck: false,
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          customConditions,
+          lib: ['ES2023', 'DOM'],
+          types: [],
+        },
+        files: ['layout.ts'],
+      })
+    )
+    const typed = layoutInstalled.isOk
+      ? run('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], { cwd: layoutApp })
+      : layoutInstalled
+    check(
+      typed.isOk,
+      `types, ${condition}: the layout subpaths type-check with no react-native-reanimated, skipLibCheck off`
+    )
+    if (!typed.isOk) console.error(typed.out)
   }
 
   // 6. An older patch of the same minor on the newly packed core (#116). From 0.11.3 the siblings are

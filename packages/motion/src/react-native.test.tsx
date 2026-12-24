@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
+import type { LinearTransition } from 'react-native-reanimated'
+import { useLayoutTransition as useSubpathLayoutTransition } from './nativeLayout'
 import * as native from './react-native'
 
 // The entry takes the animation library and the platform as peers: stand-ins, as for the hooks it exports.
@@ -20,6 +22,17 @@ describe('the entry of React Native', () => {
       'useToggle',
       'useTransformValue',
     ])
+  })
+})
+
+describe('the useLayoutTransition of the entry', () => {
+  it("is the hook of ./layout, with the library's type on layout", () => {
+    expect(native.useLayoutTransition).toBe(useSubpathLayoutTransition)
+    expectTypeOf<native.NativeLayoutTransitionProps['layout']>().toEqualTypeOf<
+      ReturnType<typeof LinearTransition.duration> | undefined
+    >()
+    type Props = ReturnType<typeof native.useLayoutTransition>
+    expectTypeOf<Props>().toEqualTypeOf<native.NativeLayoutTransitionProps>()
   })
 })
 

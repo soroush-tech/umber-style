@@ -28,8 +28,7 @@ the size at once, and the platform animates from the old frame to the new one.
   marked `layout`. The two share the key and no import. The mark is `false` with `isOptional`, and the
   binding then says nothing where it cannot run the transition.
 - **The library comes from the driver.** The module imports nothing of `react-native-reanimated` or
-  `react-native-worklets` at load (the library's name is in a type import only; the easing worklet is
-  plain code), so a library may call the hook in an app that has neither. The `react-native` and
+  `react-native-worklets`, in code or in types (the easing worklet is plain code), so a library may call the hook in an app that has neither. The `react-native` and
   `react-hybrid` entries still import the library for their other hooks, so the subpaths above are the
   ones that stay free of it.
 - **Where the driver is read.** First the `animated` of `configure`'s stored options
@@ -61,6 +60,9 @@ flowchart TD
   uses a stand-in driver), which runs no layout animation; a device did not.
 - A component that first renders before any driver is configured keeps no props until its options change
   or it mounts again.
-- The type of `layout` names the library's, so type-checking its declarations with `skipLibCheck` off
-  needs the library's types.
+- On `@umber-style/motion/react-native/layout` the type of `layout` is opaque (`NativeLayoutTransition`),
+  so that the declarations type-check with no library installed (#315; `smoke:packed` checks it with
+  `skipLibCheck` off). It is therefore not the library's builder type: from that subpath, TypeScript does not
+  take it as the `layout` of the library's own animated components, or of `styled` over one. The
+  `react-native` entry gives the same hook with the library's type (`react-native.md`).
 - Entering and exiting animations are not part of it.
