@@ -21,6 +21,9 @@ layout (`useLayoutTransition`). It holds `useToggle` and re-exports the rest fro
 - **Peers.** `react-native`, `react-native-reanimated` and `react-native-worklets`, all optional: the
   entry is the one place of this package that imports them, so an app that does not use it never loads
   them.
+- **The layout hook has a subpath of its own**, `@umber-style/motion/react-native/layout`
+  (`nativeLayout.ts`), which imports neither: a library that needs only it does not make an app install
+  the library.
 
 ```mermaid
 flowchart LR

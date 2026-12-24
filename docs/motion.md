@@ -208,6 +208,10 @@ Limits of this pattern:
 
 In a source for both, the `web` part of a style transitions the grid tracks and the `native` part writes the size, which changes at once. [`useLayoutTransition()`](#web-and-mobile-umber-stylemotionreact-hybrid) returns the props that make React Native animate that change of layout, with the duration and easing of motion's values; on the web it returns no props. The example leaves out its imports: `useLayoutTransition` comes from `@umber-style/motion/react-hybrid`, `transition` and `transitions` from `@umber-style/motion`, `styled` from `umber-style/react-hybrid`, and `Box` and `Label` are a `div` and a `span` on the web, a `View` and a `Text` on React Native. React Native needs the [animated entry](react-native.md#turning-it-on).
 
+The hook takes its layout transition from the animation driver the app configured, `configure({ animated })` or `createStyle(theme, { animated })` with `animated` of `@umber-style/react-native/animated`, and returns no props when there is none. Configure it before the first component that calls the hook renders.
+
+A library, or an app that may not have `react-native-reanimated`, imports the hook from its own subpath: `@umber-style/motion/react-hybrid/layout` (shared source) or `@umber-style/motion/react-native/layout`. Neither loads the animation library. The `react-hybrid` and `react-native` entries export the same hook, but their other hooks import `react-native-reanimated` and `react-native-worklets` at load, so those entries need both installed.
+
 ```tsx
 const DURATION = 200
 
@@ -284,7 +288,7 @@ Limits of `useLayoutTransition()`:
 - It was checked with the animation library's mock only, which runs no layout animation: it has not been seen on a device or a simulator.
 - It animates the position and size of the elements that get the props, and nothing else: not their children, which take their final layout at once (text wraps again immediately), and not colours or other properties. It animates any change of that frame (a rotation, the keyboard, new content), not only the one you toggle.
 - Entering and exiting animations are not part of it: an element that mounts or unmounts appears or goes at once.
-- It needs a styled component of a styling with the animated entry, or an animated component of the library. Without the entry the size changes at once, and a development warning says so once. A plain `View` or a sheet entry does nothing with the props, and a `shouldForwardProp` that drops `layout` (as that of `@umber-style/is-prop-valid/react-native` does) drops the transition.
+- It needs a styled component of a styling with the animated entry, or an animated component of the library. With no driver configured the hook returns no props, the size changes at once, and a development warning says so once; a component that first renders before the driver is configured gets none until it mounts again. A plain `View` or a sheet entry does nothing with the props, and a `shouldForwardProp` that drops `layout` (as that of `@umber-style/is-prop-valid/react-native` does) drops the transition.
 - `styled(Animated.View)` and the library's other animated components are given `layout` as they are; a component you made animated yourself is wrapped a second time.
 - The system's reduced motion setting is read when the app starts, so a change while it runs reaches this hook after a restart (read from the library's source, not seen on a device), where `animation` and `transition` follow it at once.
 
@@ -819,7 +823,7 @@ On React Native the engine hands the animation library the values, with the anim
 | `useScrollProgress({ axis? })`                         | `ref` and `onScroll` for an animated scroll view, and its `offset` (pixels) and `progress` (0 to 1) as shared values; they are 0 until it scrolls                                                                                                    |
 | `useInView({ scroll?, amount?, margin?, repeat? })`    | `{ isInView, props }`: whether the element is in view, and the props to put on it (`ref`, `onLayout`, and `data-umber-in-view` once it is, or, with `repeat`, while it is). `amount` is `'some'`, `'all'` or a share; `margin` is a number of pixels |
 | `useTimelineProgress(timeline, scroll, range?)`        | `{ progress, props }`: the progress of an animation over `scroll()` or `view()`, with the ranges of the web, as a shared value                                                                                                                       |
-| `useLayoutTransition({ duration, easing?, delay? })`   | `{ layout }`, the library's `LinearTransition` with that timing: spread it on each element whose frame changes ([A size that pushes content](#one-source-for-the-web-and-react-native))                                                              |
+| `useLayoutTransition({ duration, easing?, delay? })`   | `{ layout }`, the library's `LinearTransition` with that timing, from the configured driver (no props without one): spread it on each element whose frame changes ([A size that pushes content](#one-source-for-the-web-and-react-native))           |
 
 **The model.** The element is measured against its scroll view (or the window) each time it lays out, on the UI thread, and its place in the scrolled content is kept. After that a scroll frame reads the offset and subtracts it: nothing is measured on a scroll. The geometry is the web's: `cover`, `entry`, `exit`, `contain` and percentages (`entry-crossing` and `exit-crossing` are read as `entry` and `exit`), and a scroll timeline is the share of the scrollable length.
 
@@ -960,7 +964,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `scope`, `delay`, `pipe`, `snap`                                                                | One stop for everything made in a function, a frame-loop delay, composition, snapping                                                                    |
 | `useMotionValue`, `useSpringValue`, `useTransformValue`, `useInView`, `useToggle`, `useAnimate` | The hooks of `@umber-style/motion/react` and the composables of `@umber-style/motion/vue`                                                                |
 | `useScrollProgress`, `useTimelineProgress`                                                      | With the six above, the hooks of `@umber-style/motion/react-native` (see [React Native](#react-native))                                                  |
-| `useLayoutTransition`                                                                           | A change of layout animated on React Native, no props on the web: of `/react-native` and `/react-hybrid`                                                 |
+| `useLayoutTransition`                                                                           | A change of layout animated on React Native, no props on the web: of `/react-native`, `/react-hybrid` and their `/layout`                                |
 | The names of the three rows above                                                               | One shape of each for the web and React Native: `@umber-style/motion/react-hybrid` (see [Web and mobile](#web-and-mobile-umber-stylemotionreact-hybrid)) |
 
 <!-- readme:motion-api end -->

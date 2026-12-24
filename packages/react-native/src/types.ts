@@ -22,6 +22,7 @@ import type {
 import type { StateProps } from '@umber-style/core/internal'
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import type {
+  LayoutDriver,
   NativeElementStyle,
   NativeObjectSheet,
   NativeSheetEntry,
@@ -92,7 +93,7 @@ export interface Motion {
  * The value `animated` of `@umber-style/react-native/animated`, which `createStyle(theme, { animated })`
  * and `configure({ animated })` take. Its members are for the binding, not for an app.
  */
-export interface AnimatedDriver {
+export interface AnimatedDriver extends LayoutDriver {
   /** Makes the `Motion` of one styling. */
   bind(context: MotionContext): Motion
 }

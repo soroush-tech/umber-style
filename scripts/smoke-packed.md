@@ -49,7 +49,8 @@ flowchart TD
   s5b --> s5c["5c: a library of inferred types, installed by pnpm from the tarballs: tsc, its declarations name the binding and not the core"]
   s5c --> s5d["5d: a React app and a Vue app, each from the tarballs with npm and with pnpm: no vue and no next in the React app, no peer line in its install, entries render, umber-style/vue fails naming vue"]
   s5d --> s5e["5e: an app of @umber-style/motion and @umber-style/react from the tarballs with pnpm, no hoisting, no umbrella: react-hybrid renders a hook; without the binding it fails naming it"]
-  s5e --> s6["6: the previous patch of the same minor: none (x.y.0) skips; else its bindings, cache and server on the packed core, and two copies of the core in one app"]
+  s5e --> s5f["5f: an app of @umber-style/motion and react alone (pnpm, no hoisting): the layout hook's subpaths load and give no props, with and without the react-native condition, with no react-native-reanimated installed"]
+  s5f --> s6["6: the previous patch of the same minor: none (x.y.0) skips; else its bindings, cache and server on the packed core, and two copies of the core in one app"]
   s6 --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]

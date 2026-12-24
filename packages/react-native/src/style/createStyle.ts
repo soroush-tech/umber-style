@@ -51,6 +51,7 @@ import {
 import {
   createStyled,
   createUseStyleValue,
+  registerLayoutDriver,
   collectKeys,
   NO_KEYS,
   toNativeStyle,
@@ -257,6 +258,7 @@ export function bindHolder<T extends object>(
   warnAboutDeprecatedOptions(options)
   // Steps that are a function of the theme are resolved against the base theme as it was given.
   const motion = animated?.bind({ remBase, readTheme: () => readThemeOrEmpty(holder.baseTheme) })
+  registerLayoutDriver(animated)
   const base: SheetSettings = { remBase, motion, resolvesMarked: natives.length === 0 }
   const { ThemeContext, ThemeValueProvider, useTheme, useCondition } = createThemeValue(
     holder,

@@ -1,6 +1,7 @@
 import { type ElementType, useReducer, useState } from 'react'
+import { readSharedState } from '@umber-style/core/internal'
 import type { Percent } from '../native'
-import type { Motion, NativeStyleValue, UseStyleValue } from '../types'
+import type { AnimatedDriver, Motion, NativeStyleValue, UseStyleValue } from '../types'
 import { warnAboutLayoutTransition } from '../window'
 
 /** A percentage as a style takes it: a number and `%`. */
@@ -37,6 +38,19 @@ function holdsValue(style: unknown, isValue: (value: unknown) => boolean): boole
  */
 export function hasLiveValue(style: unknown, motion: Motion | undefined): boolean {
   return motion !== undefined && holdsValue(style, motion.isValue)
+}
+
+/**
+ * Gives `useLayoutTransition` of `@umber-style/motion` the driver a styling was given, which it takes its
+ * transition from: the two share the key and no import.
+ */
+export function registerLayoutDriver(driver: AnimatedDriver | undefined): void {
+  if (driver === undefined) return
+  const shared = readSharedState(
+    'motion.layout-transition@1',
+    (): { driver?: AnimatedDriver } => ({})
+  )
+  shared.driver = driver
 }
 
 /** The mark `useLayoutTransition` of `@umber-style/motion` puts on its `layout`: the two share the key and no import. */

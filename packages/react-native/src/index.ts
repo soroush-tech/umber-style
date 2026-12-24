@@ -74,6 +74,8 @@ export {
   type NativeSheetInput,
   type NativeSheetMark,
   type NativeSheetStyles,
+  type LayoutDriver,
+  type LayoutTransitionTiming,
   type NativeStyleFunction,
   type NativeStyleInput,
   type NativeStyleObject,

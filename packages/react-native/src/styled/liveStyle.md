@@ -36,7 +36,14 @@ must be an animated one, which is what `hasLiveValue` decides, for the render an
 
 A `layout` transition needs an animated component too. `useLayoutTransition` of `@umber-style/motion` marks
 its builder with `Symbol.for('umber-style.layout-transition')`; only that mark counts, so a `layout` written
-by hand is left as it is. Without `motion` the transition cannot run, and a development warning says so once.
+by hand is left as it is. Without `motion` the transition cannot run, and a development warning says so once:
+a styling with no driver given a transition that another styling's driver made.
+
+`registerLayoutDriver(driver)` puts the driver of `configure` or `createStyle` in the core's shared state
+(`motion.layout-transition@1`), where `useLayoutTransition` finds it: the hook imports nothing of the
+animation library, so the driver is where its transition comes from. `configure` registers at the call, not
+when the default style is made on first use, since a parent can call the hook before any styled component of
+that style renders. A styling given no driver leaves the one that is there.
 
 ## The logic
 

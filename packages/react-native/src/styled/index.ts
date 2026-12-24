@@ -1,6 +1,6 @@
 export { Direction, type DirectionProps } from './Direction'
 export { flattenStyled, registerStyled } from './flatStyled'
-export { createUseStyleValue } from './liveStyle'
+export { createUseStyleValue, registerLayoutDriver } from './liveStyle'
 export { assertNativeTag, createStyled } from './styled'
 export {
   collectKeys,

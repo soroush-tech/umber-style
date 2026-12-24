@@ -33,10 +33,16 @@
     "./react": "./src/react.ts",
     "./vue": "./src/vue.ts",
     "./react-native": "./src/react-native.ts",
+    "./react-native/layout": "./src/nativeLayout.ts",
     "./react-hybrid": {
       "types": "./src/react-hybrid.types.ts",
       "react-native": "./src/react-hybrid-native.ts",
       "default": "./src/react-hybrid.ts"
+    },
+    "./react-hybrid/layout": {
+      "types": "./src/react-hybrid-layout.ts",
+      "react-native": "./src/nativeLayout.ts",
+      "default": "./src/react-hybrid-layout.ts"
     }
   },
   "publishConfig": {
@@ -82,6 +88,16 @@
           "default": "./dist/react-native.cjs"
         }
       },
+      "./react-native/layout": {
+        "import": {
+          "types": "./dist/react-native-layout.d.mts",
+          "default": "./dist/react-native-layout.mjs"
+        },
+        "require": {
+          "types": "./dist/react-native-layout.d.cts",
+          "default": "./dist/react-native-layout.cjs"
+        }
+      },
       "./react-hybrid": {
         "react-native": {
           "import": {
@@ -100,6 +116,26 @@
         "require": {
           "types": "./dist/react-hybrid.types.d.cts",
           "default": "./dist/react-hybrid.cjs"
+        }
+      },
+      "./react-hybrid/layout": {
+        "react-native": {
+          "import": {
+            "types": "./dist/react-hybrid-layout.d.mts",
+            "default": "./dist/react-native-layout.mjs"
+          },
+          "require": {
+            "types": "./dist/react-hybrid-layout.d.cts",
+            "default": "./dist/react-native-layout.cjs"
+          }
+        },
+        "import": {
+          "types": "./dist/react-hybrid-layout.d.mts",
+          "default": "./dist/react-hybrid-layout.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid-layout.d.cts",
+          "default": "./dist/react-hybrid-layout.cjs"
         }
       }
     },

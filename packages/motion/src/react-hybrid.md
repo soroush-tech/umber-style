@@ -8,7 +8,8 @@ Entry: `@umber-style/motion/react-hybrid`, the default condition (the web). Star
 The web implementation of the hybrid hooks (`react-hybrid.types.ts` says what they are). Each is an adapter
 over `react.ts` (`useMotionValue`, `useSpringValue`, `useTransformValue`, `useAnimate`, `useToggle`) or
 over `inView` and `hybridScroll.ts` (`useInView`, `useScrollProgress`, `useTimelineProgress`).
-`useLayoutTransition` adapts nothing: it gives one frozen empty object. It imports nothing of React Native.
+`useLayoutTransition` is that of `react-hybrid-layout.ts`, re-exported: it gives one frozen empty object.
+It imports nothing of React Native.
 
 ## The model
 

@@ -15,7 +15,7 @@ import {
   DEFAULT_REM_BASE,
   warnAboutLateRemBase,
 } from '../native'
-import { assertNativeTag, flattenStyled, registerStyled } from '../styled'
+import { assertNativeTag, flattenStyled, registerLayoutDriver, registerStyled } from '../styled'
 import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
 import { useMediaMatch, warnAboutDeprecatedOptions, type MediaQueryOptions } from '../window'
 
@@ -67,6 +67,8 @@ export function createDefaultStyle() {
     warnAboutLateRemBase(options.remBase ?? DEFAULT_REM_BASE)
     warnAboutDeprecatedOptions(options)
     set(options)
+    // Now and not when the style is made: a component can call `useLayoutTransition` before that.
+    registerLayoutDriver(options.animated)
   }
 
   // `styled(tag)(...)` makes a stand-in, so a module can define components before `configure` is called:

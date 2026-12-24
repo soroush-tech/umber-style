@@ -4,6 +4,10 @@
 
 `createAnimatedDriver(library)` makes the `AnimatedDriver` of the entry over the functions it takes from
 the animation library (six with the shared value, below, and the list of its own animated components).
+The driver has `bind` and `layoutTransition({ duration, easing, delay })`: the library's
+`LinearTransition.duration(duration).easing(easing)`, with `.delay(delay)` above 0, for
+`useLayoutTransition` of `@umber-style/motion`. It needs no styling, so it is on the driver and not on a
+`Motion`: `configure` binds its styling on first use, which can be after the hook runs.
 `bind({ remBase, readTheme })` makes the `Motion` of one styling, with six members:
 
 - `translate(style, name)` turns, in place, the animation and transition keys of one level of a style into

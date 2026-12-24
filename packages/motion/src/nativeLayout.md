@@ -2,9 +2,10 @@
 
 ## What it does
 
-`useLayoutTransition({ duration, easing = 'ease', delay })` gives `{ layout }`: the `LinearTransition` of
-the animation library with that timing. It is exported by `@umber-style/motion/react-native`, and behind
-the same name of `@umber-style/motion/react-hybrid` on React Native.
+`useLayoutTransition({ duration, easing = 'ease', delay })` gives `{ layout }`: the layout transition that
+the configured animation driver makes with that timing, or no props without a driver. It is exported by
+`@umber-style/motion/react-native/layout`, on React Native by `@umber-style/motion/react-hybrid/layout`,
+and re-exported by the `react-native` and `react-hybrid` entries.
 
 ## Why it exists
 
@@ -22,22 +23,31 @@ the size at once, and the platform animates from the old frame to the new one.
 - **The mark.** The builder carries `Symbol.for('umber-style.layout-transition')`. The binding
   (`@umber-style/react-native`, `styled/liveStyle.ts`) renders the animated form of a component given a
   marked `layout`. The two share the key and no import.
-- **No driver.** The library is imported directly, as `nativeValues.ts` does.
+- **The library comes from the driver.** The module imports nothing of `react-native-reanimated` or
+  `react-native-worklets` at load (the library's name is in a type import only; the easing worklet is
+  plain code), so a library may call the hook in an app that has neither. The binding puts the driver of
+  `configure({ animated })` or `createStyle(theme, { animated })` in the core's shared state under
+  `motion.layout-transition@1`; the two packages share that key and no import. The `react-native` and
+  `react-hybrid` entries still import the library for their other hooks, so the subpaths above are the
+  ones that stay free of it.
+- **Without a driver** there are no props, and development warns once.
 - **Reduced motion** is the library's: a layout builder follows the system setting it read when the app
   started.
 
 ```mermaid
 flowchart TD
-  first["first render"] --> build["LinearTransition.duration().easing(worklet)"]
-  build --> late{"delay above 0?"}
-  late -->|"yes"| delayed[".delay(delay)"]
-  late -->|"no"| mark
-  delayed --> mark["marked: { layout }, kept for the life of the component"]
+  first["first render"] --> found{"a driver configured?"}
+  found -->|"no"| none["no props, warns once in development"]
+  found -->|"yes"| build["driver.layoutTransition({ duration, easing worklet, delay })"]
+  build --> mark["marked: { layout }, kept for the life of the component"]
   mark --> binding["binding: a marked layout prop renders the animated form"]
 ```
 
 ## Limits
 
-- Only a mock of the library ran it (`nativeLayout.test.tsx`, and the binding's `layoutTransition.test.tsx`),
-  which runs no layout animation; a device did not.
+- Only a mock of the library ran it (the binding's `layoutTransition.test.tsx`; `nativeLayout.test.tsx`
+  uses a stand-in driver), which runs no layout animation; a device did not.
+- A component that first renders before any driver is configured keeps no props until it mounts again.
+- The type of `layout` names the library's, so type-checking its declarations with `skipLibCheck` off
+  needs the library's types.
 - Entering and exiting animations are not part of it.

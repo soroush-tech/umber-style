@@ -1,6 +1,10 @@
 import type { SharedPercent, SharedStyleValue } from '@umber-style/core'
 import type { Easing } from './easing'
 import type { ToggleProps } from './hosted'
+import type {
+  HybridLayoutTransitionOptions,
+  HybridLayoutTransitionProps,
+} from './react-hybrid-layout'
 import type { AnimationRange, TimelineAxis } from './timeline'
 
 // The core's types that the declarations of this entry name, so a library that depends on this package
@@ -13,6 +17,11 @@ export type {
   SharedStyleValue,
 } from '@umber-style/core'
 export type { ToggleProps } from './hosted'
+// Declared by the layout subpath, so that its declarations name nothing of the core.
+export type {
+  HybridLayoutTransitionOptions,
+  HybridLayoutTransitionProps,
+} from './react-hybrid-layout'
 
 /** A percentage as text: the only text a hybrid value holds. */
 export type HybridPercent = SharedPercent
@@ -130,22 +139,6 @@ export interface HybridInView {
   readonly isInView: boolean
   /** Spread these on the element. */
   readonly props: HybridInViewProps
-}
-
-/** How a change of layout is animated on React Native. */
-export interface HybridLayoutTransitionOptions {
-  /** One change, in milliseconds. 0 or more. */
-  duration: number
-  /** A description or CSS text. Default `ease`, as `transition()` writes. */
-  easing?: Easing | string
-  /** Milliseconds before it starts. Default 0. */
-  delay?: number
-}
-
-/** The props of an element whose change of layout is animated: spread them on it, and never read them. None on the web. */
-export interface HybridLayoutTransitionProps {
-  // oxlint-disable-next-line typescript/no-explicit-any
-  readonly layout?: any
 }
 
 /** What `useTimelineProgress` gives. */

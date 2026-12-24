@@ -3,19 +3,40 @@ import { createElement } from 'react'
 import { Pressable } from 'react-native'
 import * as library from 'react-native-reanimated'
 import { at, state } from '@umber-style/core'
-import { useLayoutTransition } from '@umber-style/motion/react-native'
+import { readSharedState } from '@umber-style/core/internal'
+import { useLayoutTransition } from '@umber-style/motion/react-native/layout'
 import { platform } from '../../vitest.react-native'
 import { animated } from '../animated'
 import { createStyle } from '../style'
+import { createDefaultStyle } from '../style/defaultStyle'
 
 /** A stand-in for `Animated.View`, which the library's own entry exports as a property of its default. */
 const AnimatedView = vi.hoisted(() => (_props: Record<string, unknown>) => null)
+
+/** A layout transition that records what it is given: that of the library's mock records nothing. */
+const LinearTransition = vi.hoisted(() => ({
+  duration(duration: number) {
+    const made = {
+      given: { duration } as { duration: number; easing?: unknown; delay?: number },
+      easing(easing: (t: number) => number) {
+        made.given.easing = easing
+        return made
+      },
+      delay(delay: number) {
+        made.given.delay = delay
+        return made
+      },
+    }
+    return made
+  },
+}))
 
 // The library's official mock (see vitest.config.ts), with a spy on the function that wraps a component.
 vi.mock('react-native-reanimated', async (importOriginal) => {
   const mock = await importOriginal<typeof library>()
   return {
     ...mock,
+    LinearTransition,
     default: { View: AnimatedView },
     createAnimatedComponent: vi.fn(mock.createAnimatedComponent),
   }
@@ -43,10 +64,58 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// First: the warning is made once for the program.
-describe('the layout of useLayoutTransition without the animated entry', () => {
+/** What the binding puts the configured driver in, for the hook. */
+const readShared = () =>
+  readSharedState('motion.layout-transition@1', (): { driver?: unknown } => ({}))
+
+// First: no styling of this file has been given a driver yet.
+describe('useLayoutTransition before any styling has the animated entry', () => {
+  it('gives no props, so the component stays as it is', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { styled } = createStyle(theme)
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({ width: 64 })
+    let given: object = {}
+    function Screen() {
+      given = useLayoutTransition({ duration: 200 })
+      return <Box {...given} />
+    }
+    render(<Screen />)
+    expect(given).toEqual({})
+    expect(calls.at(-1)!.layout).toBeUndefined()
+    expect(createAnimatedComponent).not.toHaveBeenCalled()
+    expect(warn.mock.calls.flat()).toEqual([
+      expect.stringContaining('no animation driver is configured'),
+    ])
+  })
+
+  it('gets the driver from configure at once, before the default style is used', () => {
+    createDefaultStyle().configure({ animated })
+    expect(readShared().driver).toBe(animated)
+    let layout: unknown
+    function Screen() {
+      layout = useLayoutTransition({ duration: 200, delay: 50 }).layout
+      return null
+    }
+    render(<Screen />)
+    expect(layout).toMatchObject({
+      given: { duration: 200, delay: 50, easing: expect.any(Function) },
+    })
+  })
+
+  it('keeps the driver when a later styling is given none', () => {
+    createStyle(theme)
+    createDefaultStyle().configure({})
+    expect(readShared().driver).toBe(animated)
+  })
+})
+
+// The warning is made once for the program.
+describe('the layout of useLayoutTransition on a component of a styling without the animated entry', () => {
   it('leaves the component as it is, and warns once in development and not in production', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    createStyle(theme, { animated })
     const { styled } = createStyle(theme)
     const { View, calls } = createStandIn()
     const Box = styled(View)({ width: 64 })

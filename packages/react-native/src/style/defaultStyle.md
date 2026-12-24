@@ -77,6 +77,7 @@ so it can be exported before the style exists.
   base with the merged styles and options.
 - `configure` tells `warnAboutLateRemBase` (`../native/unitValues.ts`) the `remBase` it sets, before it keeps the options: a `rem()` call that ran earlier with another base is warned about once in development (#222).
 - `configure` calls `warnAboutDeprecatedOptions` (`../window/warnStyle.ts`) with its options, so `lengthKeys` is warned about at `configure`, before anything renders, and not first when `bindHolder` runs on first use (#235). `bindHolder` keeps its own call for `createStyle`; the message is kept in the `warned` set of `warnStyle.ts`, so it prints once in total.
+- `configure` registers its `animated` driver at the call (`registerLayoutDriver` of `../styled/liveStyle.ts`), so that `useLayoutTransition` finds it before the default style is made.
 - `keyframes` and `globalStyles` are the core's, so they work before `configure`.
 - `ThemeContext` is the same object before and after the style is made.
 - `useMediaQuery` reads `remBase` from the settings, or the default 16.

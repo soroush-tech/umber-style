@@ -632,6 +632,10 @@ describe('the animation driver of MotionOptions', () => {
         expectTypeOf(context.remBase).toEqualTypeOf<number>()
         return motion
       },
+      layoutTransition: (timing) => {
+        expectTypeOf(timing.duration).toEqualTypeOf<number>()
+        return {}
+      },
     })
     const still: ReturnType<Driver['bind']>['reduce'] = (style) => style
     expectTypeOf(driver).returns.toEqualTypeOf<AnimatedDriver>()

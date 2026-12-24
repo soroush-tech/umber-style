@@ -379,6 +379,7 @@ const ENTRIES = {
     'useToggle',
     'useTransformValue',
   ],
+  '@umber-style/motion/react-native/layout': ['useLayoutTransition'],
   '@umber-style/motion/react-hybrid': [
     'useAnimate',
     'useInView',
@@ -390,6 +391,7 @@ const ENTRIES = {
     'useToggle',
     'useTransformValue',
   ],
+  '@umber-style/motion/react-hybrid/layout': ['useLayoutTransition'],
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
@@ -1591,6 +1593,7 @@ declare const animated: Driver
 configureNative({ animated })
 export const driver = (motion: ReturnType<Driver['bind']>): Driver => ({
   bind: (context) => ({ ...motion, reduce: (style) => (context.remBase ? style : motion.reduce(style)) }),
+  layoutTransition: (timing) => timing,
 })
 `
   const strict = `
@@ -2275,6 +2278,64 @@ if (process.argv[2] === 'missing') {
       ? run('node', ['check.mjs', withBinding ? 'present' : 'missing'], { cwd: app.folder })
       : app.installed
     check(ran.isOk, `pnpm, strict install (no hoisting, no umbrella): ${what}`)
+    if (!ran.isOk) console.error(ran.out)
+  }
+
+  // 5f. The layout hook with no animation library installed (#309): its subpaths load, from import and
+  // from require, under the `react-native` condition and without it, and with no driver configured the
+  // hook gives no props.
+  const layoutApp = join(work, 'app-layout')
+  mkdirSync(layoutApp, { recursive: true })
+  writeFileSync(
+    join(layoutApp, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'umber-smoke-layout',
+        private: true,
+        type: 'module',
+        dependencies: { '@umber-style/motion': tarballUrl('@umber-style/motion'), ...reactApp },
+        pnpm: {
+          overrides: Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)])),
+        },
+      },
+      null,
+      2
+    )
+  )
+  writeFileSync(
+    join(layoutApp, '.npmrc'),
+    'node-linker=isolated\nhoist=false\npublic-hoist-pattern=\n'
+  )
+  writeFileSync(
+    join(layoutApp, 'check.mjs'),
+    `import { createRequire } from 'node:module'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+const require = createRequire(import.meta.url)
+for (const specifier of ['@umber-style/motion/react-native/layout', '@umber-style/motion/react-hybrid/layout']) {
+  for (const module of [await import(specifier), require(specifier)]) {
+    let props
+    renderToStaticMarkup(React.createElement(() => { props = module.useLayoutTransition({ duration: 200 }); return null }))
+    if (JSON.stringify(props) !== '{}') throw new Error(specifier + ' gave ' + JSON.stringify(props))
+  }
+}
+`
+  )
+  const layoutInstalled = installers.pnpm(layoutApp)
+  for (const peer of ['react-native-reanimated', 'react-native-worklets']) {
+    check(!hasPackage('pnpm', layoutApp, peer), `the layout hook's app has no ${peer} installed`)
+  }
+  for (const [flags, condition] of [
+    [[], 'no condition'],
+    [['--conditions=react-native'], 'the react-native condition'],
+  ]) {
+    const ran = layoutInstalled.isOk
+      ? run('node', [...flags, 'check.mjs'], { cwd: layoutApp })
+      : layoutInstalled
+    check(
+      ran.isOk,
+      `${condition}: useLayoutTransition loads and renders with no react-native-reanimated installed`
+    )
     if (!ran.isOk) console.error(ran.out)
   }
 

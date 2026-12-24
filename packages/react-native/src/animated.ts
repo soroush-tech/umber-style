@@ -7,6 +7,7 @@ import Animated, {
   cubicBezier,
   isSharedValue,
   linear,
+  LinearTransition,
   steps,
   useSharedValue,
 } from 'react-native-reanimated'
@@ -32,6 +33,7 @@ export const animated: AnimatedDriver = createAnimatedDriver({
   steps,
   useSharedValue,
   isSharedValue,
+  linearTransition: LinearTransition as unknown as AnimationLibrary['linearTransition'], // the library types `duration` as its base builder
 })
 
 export type { AnimatedDriver } from './types'
