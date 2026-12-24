@@ -126,6 +126,41 @@ export interface ProviderScopeProps {
 }
 
 /**
+ * The style elements of the rules of a provider: `<style href precedence>` elements, or, with `isInline`,
+ * one `NonceStyles` with their texts.
+ */
+function createStyleElements(
+  prefix: string,
+  texts: readonly StyleText[],
+  theme: ScopeTheme | undefined
+) {
+  if (theme?.isInline) {
+    return React.createElement(NonceStyles, {
+      key: 'nonce-styles',
+      prefix,
+      texts,
+      nonce: theme.nonce,
+    })
+  }
+  return texts.map(({ href, text }) =>
+    React.createElement('style', { key: href, href, precedence: prefix, nonce: theme?.nonce }, text)
+  )
+}
+
+/**
+ * The script of a provider with a switch, the first child of its wrapper, which sets the stored name on
+ * the wrapper before the first paint; the wrapper may differ from the server's markup in that attribute
+ * only. Undefined without a `switchKey`.
+ */
+function createSwitchScript(settings: ThemeSetSettings | undefined, nonce: string | undefined) {
+  if (settings?.switchKey === undefined) return undefined
+  return React.createElement('script', {
+    nonce,
+    dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
+  })
+}
+
+/**
  * The browser part of a provider of the server build, which renders it with the theme it was given, as
  * plain data, and the data of its rules. Whether a provider of the same engine is above is decided here,
  * in the tree as it is rendered: a server render of a part of the page (a client-side navigation renders
@@ -298,32 +333,11 @@ export function ProviderScope({
       )
     )
   )
-  // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
-  // before the first paint; the wrapper may differ from the server's markup in that attribute only.
-  const script =
-    settings?.switchKey === undefined
-      ? undefined
-      : React.createElement('script', {
-          nonce: theme?.nonce,
-          dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
-        })
+  const script = createSwitchScript(settings, theme?.nonce)
   return React.createElement(
     React.Fragment,
     null,
-    theme?.isInline
-      ? React.createElement(NonceStyles, {
-          key: 'nonce-styles',
-          prefix,
-          texts: styles.list,
-          nonce: theme.nonce,
-        })
-      : styles.list.map(({ href, text }) =>
-          React.createElement(
-            'style',
-            { key: href, href, precedence: prefix, nonce: theme?.nonce },
-            text
-          )
-        ),
+    createStyleElements(prefix, styles.list, theme),
     wrapper === undefined
       ? content
       : React.createElement(

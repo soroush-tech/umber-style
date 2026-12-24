@@ -102,6 +102,34 @@ function canFollowDevice(registration: SwitchRegistration | undefined): boolean 
   return Boolean(registration?.isSystem || registration?.canFollow)
 }
 
+/** Keeps a choice of `'system'` in the switch of `registration`. */
+function storeSystem({ isSystem, storageKey }: SwitchRegistration): void {
+  // Under a system default it is what nothing stored means; under a named one it has to be kept.
+  if (isSystem) removeStorage(storageKey)
+  else writeStorage(storageKey, SYSTEM_THEME)
+}
+
+/** Says in development that `name` was chosen for a switch that no provider holds. */
+function warnNoHolder(key: string, name: string): void {
+  if (!isDevelopment()) return
+  const holder =
+    key === PAGE_SWITCH_KEY
+      ? 'of the page (the outermost provider with themes)'
+      : `"${key}" (its switchKey)`
+  console.warn(
+    `[umber-style] useSwitchTheme: no ThemeProvider holds the switch ${holder}, so "${name}" was ignored.`
+  )
+}
+
+/** Says in development that `name` is none of the `names` of the switch of `key`. */
+function warnUnknownName(key: string, name: string, names: readonly string[]): void {
+  if (!isDevelopment()) return
+  const switchName = key === PAGE_SWITCH_KEY ? 'of the page' : `"${key}"`
+  console.warn(
+    `[umber-style] useSwitchTheme: "${name}" is not one of the names of the switch ${switchName} (${names.join(', ')}), so it was ignored.`
+  )
+}
+
 /** Makes a store with nothing chosen. */
 export function createThemeSwitchStore(): ThemeSwitchStore {
   const registrations = new Map<string, SwitchRegistration>()
@@ -180,34 +208,15 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
     set(key, name) {
       const registration = registrations.get(key)
       if (registration === undefined) {
-        if (isDevelopment()) {
-          const holder =
-            key === PAGE_SWITCH_KEY
-              ? 'of the page (the outermost provider with themes)'
-              : `"${key}" (its switchKey)`
-          console.warn(
-            `[umber-style] useSwitchTheme: no ThemeProvider holds the switch ${holder}, so "${name}" was ignored.`
-          )
-        }
+        warnNoHolder(key, name)
         return
       }
-      if (name === SYSTEM_THEME && canFollowDevice(registration)) {
-        // Under a system default it is what nothing stored means; under a named one it has to be kept.
-        if (registration.isSystem) removeStorage(registration.storageKey)
-        else writeStorage(registration.storageKey, name)
-        assign(key, name)
+      if (name === SYSTEM_THEME && canFollowDevice(registration)) storeSystem(registration)
+      else if (registration.names.includes(name)) writeStorage(registration.storageKey, name)
+      else {
+        warnUnknownName(key, name, registration.names)
         return
       }
-      if (!registration.names.includes(name)) {
-        if (isDevelopment()) {
-          const switchName = key === PAGE_SWITCH_KEY ? 'of the page' : `"${key}"`
-          console.warn(
-            `[umber-style] useSwitchTheme: "${name}" is not one of the names of the switch ${switchName} (${registration.names.join(', ')}), so it was ignored.`
-          )
-        }
-        return
-      }
-      writeStorage(registration.storageKey, name)
       assign(key, name)
     },
     adopt(key, element, attribute) {
