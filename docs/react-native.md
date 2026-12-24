@@ -604,6 +604,28 @@ Once for each distinct message, with the component's name, in development only:
 - a property in a step that the library does not animate: `Pulse: "boxSizing" in the step "100%" is not animated by the animation library on React Native; it is dropped from the step.`, and an animation key other than `animationTimingFunction` in a step (`animationComposition` too, for it has no composition there: `Pulse: "animationComposition" in the step "50%" is ignored: ...`);
 - a function style that starts an animation in a component whose object styles name none (see [Which components are wrapped](#which-components-are-wrapped)).
 
+### The driver interface
+
+`configure({ animated })` and `createStyle(theme, { animated })` take an `AnimatedDriver`. The `animated` of the entry is one, and an app needs nothing below: this is for a driver written by hand, such as a stand-in in tests. The types `AnimatedDriver`, `LayoutDriver`, `LayoutTransitionTiming`, `Motion`, `MotionContext` and `NativeStyleValue` are exported by `@umber-style/react-native`.
+
+The driver has two members:
+
+| `AnimatedDriver` member    | What it does                                                                                                                                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bind(context)`            | Makes the `Motion` of one styling. `context.remBase` is what `1rem` is, and `context.readTheme()` gives the base theme.                                                                                                                                                                                                              |
+| `layoutTransition(timing)` | Makes the layout transition for [`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native): `timing` is `{ duration, easing, delay }`, times in milliseconds and `easing` a worklet from the time passed (0 to 1) to the progress. It gives a new object each call, since the hook marks it. It is `LayoutDriver`. |
+
+The `Motion` that `bind` makes has six:
+
+| `Motion` member          | What it does                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `translate(style, name)` | Changes, in place, the animation and transition keys of one level of a style into what the library takes; `name` is the component's, for warnings. |
+| `reduce(style)`          | Gives the style for a user who asked for less motion.                                                                                              |
+| `wrap(component)`        | Gives the animated form of a component, the same one each time for the same component.                                                             |
+| `isAnimated(component)`  | Whether the component is animated already and takes a `layout` prop as it is, so that it is not wrapped for a layout transition alone.             |
+| `useValue(initial)`      | A hook: a shared value (`NativeStyleValue`) that starts at `initial`, a number or a percentage, made once for the component.                       |
+| `isValue(value)`         | Whether `value` is a shared value of the library, told without reading its number.                                                                 |
+
 ## A value that changes without a render
 
 A value that changes many times a second (a slider's thumb, a progress bar, a scroll position) is a shared value of react-native-reanimated: the library applies it to the view on the UI thread, and nothing renders. `useStyleValue` is the name the web bindings have for this, in the same form: `const [left, setLeft] = useStyleValue('10%')`, `{ left }` in a style, `setLeft('40%')`, `left.get()` ([Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), made over the library's own value. With the animated entry ([Turning it on](#turning-it-on)) it is the library's; without one (no driver configured) it still works, as a plain value that renders the component that called the hook once per set, and a shared component that holds geometry in a value needs no library (see the limits below). From `packages/react-native/src/styleValue.types.test.tsx`:
