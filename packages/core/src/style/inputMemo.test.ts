@@ -85,6 +85,34 @@ describe('createInputMemo', () => {
     expect(calls).toHaveBeenCalledTimes(4)
   })
 
+  it.each([
+    { order: [1, 2, 3], leaving: 1 },
+    { order: [3, 2, 1], leaving: 3 },
+    { order: [2, 3, 1], leaving: 2 },
+    { order: [2, 1, 1, 3, 2], leaving: 1 },
+  ])('drops the variant used least recently after hits in the order $order', (scenario) => {
+    const { order, leaving } = scenario
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { limit: 3 })
+    for (const tone of [1, 2, 3]) render({ tone })
+    for (const tone of order) render({ tone })
+    render({ tone: 4 })
+    expect(calls).toHaveBeenCalledTimes(4)
+    for (const tone of [1, 2, 3, 4]) if (tone !== leaving) render({ tone })
+    expect(calls).toHaveBeenCalledTimes(4)
+    render({ tone: leaving })
+    expect(calls).toHaveBeenCalledTimes(5)
+  })
+
+  it('keeps a variant that is hit between new ones, however many come', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { limit: 2 })
+    render({ tone: 0 })
+    for (let tone = 1; tone <= 5; tone++) {
+      render({ tone })
+      render({ tone: 0 })
+    }
+    expect(calls).toHaveBeenCalledTimes(6)
+  })
+
   it('keeps eight variants by default', () => {
     const { render, calls } = setup((props) => `tone-${props.tone}`)
     for (let tone = 0; tone < 8; tone++) render({ tone })
