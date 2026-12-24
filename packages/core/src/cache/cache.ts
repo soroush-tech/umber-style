@@ -32,6 +32,7 @@ import {
   type StyleObject,
   type WebStyleObject,
 } from '../style'
+import { isNameCode } from '../text'
 import { adoptPage, assertServerStamp, readPage } from './adoptPage'
 import { joinPageCheck, registerCache } from './cacheRegistry'
 import { type CacheState, type MergeMemo, RULE_LAYERS, type WrittenAs } from './cacheState'
@@ -43,6 +44,18 @@ import { createOwnSheet } from './sheets'
 import { createRuleWriter } from './writeRules'
 
 const PREFIX_PATTERN = /^[a-z][a-z0-9-]*$/
+
+/**
+ * Throws a TypeError for a suffix with a character that a class name cannot hold as it is: the selector of
+ * a rule is written with no escape, so `.a-1:x` would match no element of the class `a-1:x`.
+ */
+function assertSuffix(suffix: string): void {
+  if (![...suffix].every((character) => isNameCode(character.codePointAt(0) as number))) {
+    throw new TypeError(
+      `Invalid cache suffix "${suffix}": use letters, digits, hyphens, underscores and characters outside ASCII.`
+    )
+  }
+}
 
 /**
  * What asks for the development check of `page`: the check that every cache of `prefix` writing into
@@ -138,6 +151,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   if (!PREFIX_PATTERN.test(prefix)) {
     throw new Error(`Invalid cache prefix "${prefix}": use lowercase letters, digits and hyphens.`)
   }
+  assertSuffix(suffix)
   warnRenamedOption(prefix, options)
   const fingerprint = createFingerprint({
     prefix,

@@ -12,12 +12,14 @@ import {
   createThemeId,
   hashString,
   readDefaultName,
+  readImplicitDefault,
   readSwitchAttribute,
   readThemeModes,
   readThemeSetDraft,
   resolveThemeInput,
   type ThemeSetDraft,
   type ThemeSetProps,
+  type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import {
   isInlineMode,
@@ -225,6 +227,23 @@ export function createThemeProvider<T extends object>(
     }
   }
 
+  // Whether a set that was given its default is registered: it is not replaced by one that was given none.
+  let hasPageSet = false
+
+  /**
+   * Tells the engine the set of the page: `resolved`, the set with its default, else, while none is
+   * registered, `draft` with the implicit default of an outermost provider (which a provider given none may be).
+   */
+  const registerPageSet = (draft: ThemeSetDraft, resolved: ThemeSetSettings | undefined): void => {
+    if (resolved !== undefined) {
+      hasPageSet = true
+      engine.registerThemeSet(resolved)
+    } else if (!hasPageSet) {
+      const implicit = readImplicitDefault(draft.names, draft.system)
+      engine.registerThemeSet(completeThemeSet(draft, implicit))
+    }
+  }
+
   // What `describe` made, for each theme object and the props that change it, while the base theme is the same.
   const described = new WeakMap<
     object,
@@ -274,7 +293,7 @@ export function createThemeProvider<T extends object>(
       slot.current = given
     }
     // The first provider of a request is the page's: the conditions that this build compiles read its set.
-    if (resolved !== undefined && isFirst) engine.registerThemeSet(resolved)
+    if (settings !== undefined && isFirst) registerPageSet(settings, resolved)
     const stamped = isFirst ? [createStampElement(engine.cache)] : []
     const plain = readPlain(given)
     // A root provider renders no element: the app puts the class on an ancestor, and the rules it made are sent.

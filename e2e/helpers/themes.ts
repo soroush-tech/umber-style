@@ -295,8 +295,9 @@ export function defineThemesTests(): void {
       const page = await context.newPage()
       const watcher = collectConsoleProblems(page)
       await openScripted(page)
-      expect(await pageAttribute(page)).toBe(scheme)
-      await expect(page.getByTestId(`page-${scheme}`)).toHaveAttribute('aria-pressed', 'true')
+      // Nothing is chosen, so there is no attribute: the CSS follows the system.
+      expect(await pageAttribute(page)).toBeNull()
+      await expect(page.getByTestId('page-system')).toHaveAttribute('aria-pressed', 'true')
       expect(await schemeOf(page, 'case-1')).toBe(scheme)
       const shown = await backgroundOf(page, 'body')
       // The same page as the choice of the same name makes.
@@ -308,6 +309,30 @@ export function defineThemesTests(): void {
       await context.close()
     })
   }
+
+  test("themes: 'system' forgets the choice, and the page follows the scheme again, live", async ({
+    page,
+  }) => {
+    const stored = () => page.evaluate((key) => localStorage.getItem(key), PAGE_KEY)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await openScripted(page)
+    const lightBody = await backgroundOf(page, 'body')
+    await choosePage(page, 'dark')
+    expect(await stored()).toBe('dark')
+    await page.getByTestId('page-system').click()
+    await expect.poll(() => pageAttribute(page)).toBeNull()
+    await expect(page.getByTestId('page-system')).toHaveAttribute('aria-pressed', 'true')
+    expect(await stored()).toBeNull()
+    expect(await backgroundOf(page, 'body')).toBe(lightBody)
+
+    await page.reload()
+    await page.getByTestId('body').waitFor()
+    await waitForReadouts(page)
+    expect(await pageAttribute(page)).toBeNull()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect.poll(() => backgroundOf(page, 'body')).not.toBe(lightBody)
+    expect(await pageAttribute(page)).toBeNull()
+  })
 
   for (const scheme of ['dark', 'light'] as const) {
     test(`themes: with scripting off and the ${scheme} scheme, the page follows the system and the panel is dark`, async ({

@@ -26,7 +26,9 @@
 //   - the register chain of fixtures/register-bridge: its styling and design-system layers, built
 //     from the tarballs with no annotation, hand every API to an app that registers its themes, and to
 //     one that registers none;
-//   - every entry of every package exports each type of the core that its declarations name (#108).
+//   - every entry of every package exports each type of the core that its declarations name (#108);
+//   - the layout hook's subpaths of motion load, and their declarations type-check, with no animation
+//     library installed (#309, #315).
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -155,6 +157,7 @@ const CORE_INTERNAL_EXPORTS = [
   'EMPTY_THEME',
   'PAGE_SWITCH_KEY',
   'ROOT_SELECTOR',
+  'SYSTEM_THEME',
   'addTarget',
   'applyEntries',
   'assertAlphaInput',
@@ -224,7 +227,9 @@ const CORE_INTERNAL_EXPORTS = [
   'readConfigurationOptions',
   'readConfigurationUse',
   'readDefaultName',
+  'readDeviceDark',
   'readEntrySource',
+  'readImplicitDefault',
   'readKeyframesSteps',
   'readKnownName',
   'readLiveNames',
@@ -251,6 +256,7 @@ const CORE_INTERNAL_EXPORTS = [
   'themeSwitchScript',
   'toDeclarationText',
   'toRgba',
+  'watchDeviceScheme',
   'withTagShorthands',
   'writeLiveValue',
 ]
@@ -367,6 +373,7 @@ const ENTRIES = {
   '@umber-style/motion/react-native': [
     'useAnimate',
     'useInView',
+    'useLayoutTransition',
     'useMotionValue',
     'useScrollProgress',
     'useSpringValue',
@@ -374,9 +381,11 @@ const ENTRIES = {
     'useToggle',
     'useTransformValue',
   ],
+  '@umber-style/motion/react-native/layout': ['useLayoutTransition'],
   '@umber-style/motion/react-hybrid': [
     'useAnimate',
     'useInView',
+    'useLayoutTransition',
     'useMotionValue',
     'useScrollProgress',
     'useSpringValue',
@@ -384,6 +393,7 @@ const ENTRIES = {
     'useToggle',
     'useTransformValue',
   ],
+  '@umber-style/motion/react-hybrid/layout': ['useLayoutTransition'],
   '@umber-style/is-prop-valid/react': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
   '@umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
@@ -392,6 +402,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'ThemeScript',
     'themeScript',
     'useCache',
@@ -426,6 +437,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'useTheme',
     'withTheme',
     'withStyle',
@@ -454,6 +466,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'ThemeScript',
     'themeScript',
     'useCache',
@@ -484,6 +497,7 @@ const ENTRIES = {
     'useStyleValue',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'StyleSheet',
     'withTheme',
     'withStyle',
@@ -509,6 +523,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'StyleSheet',
     'withTheme',
     'withStyle',
@@ -535,6 +550,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'useTheme',
     'withTheme',
     'withStyle',
@@ -559,6 +575,7 @@ const ENTRIES = {
     'styled',
     'ThemeProvider',
     'useSwitchTheme',
+    'useSelectTheme',
     'useTheme',
     'Global',
     'css',
@@ -909,7 +926,7 @@ try {
     join(reanimated, 'package.json'),
     JSON.stringify({
       name: 'react-native-reanimated',
-      version: '4.8.0',
+      version: '4.9.0',
       main: 'index.js',
       types: 'index.d.ts',
     })
@@ -934,6 +951,8 @@ try {
       'exports.withDelay = (delay, animation) => animation',
       'exports.withSpring = (to) => to',
       'exports.withTiming = (to) => to',
+      'const transition = { duration: () => transition, easing: () => transition, delay: () => transition }',
+      'exports.LinearTransition = transition',
       '',
     ].join('\n')
   )
@@ -960,6 +979,8 @@ try {
       'export function withDelay<V>(delay: number, animation: V): V',
       'export function withSpring<V>(to: V, config?: object): V',
       'export function withTiming<V>(to: V, config?: object, callback?: (isFinished: boolean) => void): V',
+      'export interface LinearTransitionBuilder { duration(ms: number): LinearTransitionBuilder; easing(easing: (t: number) => number): LinearTransitionBuilder; delay(ms: number): LinearTransitionBuilder }',
+      'export const LinearTransition: LinearTransitionBuilder',
       '',
     ].join('\n')
   )
@@ -970,7 +991,7 @@ try {
     join(worklets, 'package.json'),
     JSON.stringify({
       name: 'react-native-worklets',
-      version: '0.14.1',
+      version: '0.15.0',
       main: 'index.js',
       types: 'index.d.ts',
     })
@@ -1333,7 +1354,7 @@ if (expected === 'server') {
   for (const keys of [react, web, shared]) {
     if (!keys.includes('readTheme') || !keys.includes('useTheme') || keys.includes('ThemeContext')) throw new Error('not the server build: ' + keys)
     // The client references: loaded here with no bundler, with the server build of React.
-    for (const name of ['useMediaQuery', 'useSwitchTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
+    for (const name of ['useMediaQuery', 'useSwitchTheme', 'useSelectTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
       if (!keys.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + keys)
     }
   }
@@ -1366,7 +1387,7 @@ if (require('@umber-style/styled').default !== require('@umber-style/react').sty
 if (expected === 'server') {
   for (const names of [react, web, shared]) {
     if (!names.includes('readTheme') || !names.includes('useTheme') || names.includes('ThemeContext')) throw new Error('not the server build: ' + names)
-    for (const name of ['useMediaQuery', 'useSwitchTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
+    for (const name of ['useMediaQuery', 'useSwitchTheme', 'useSelectTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
       if (!names.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + names)
     }
   }
@@ -1545,8 +1566,8 @@ export const umbrellaContext = umbrella.ThemeContext
 export const ServerBox = styled.div({ padding: 4 })
 // The client references: in the declarations of the binding and of the hybrid entry.
 export const references: unknown[] = [
-  web.ThemeScope, web.useThemeClass, web.CacheProvider, web.useMediaQuery, web.useSwitchTheme,
-  umbrella.ThemeScope, hybrid.useThemeClass, hybrid.CacheProvider, hybrid.useMediaQuery, hybrid.useSwitchTheme,
+  web.ThemeScope, web.useThemeClass, web.CacheProvider, web.useMediaQuery, web.useSwitchTheme, web.useSelectTheme,
+  umbrella.ThemeScope, hybrid.useThemeClass, hybrid.CacheProvider, hybrid.useMediaQuery, hybrid.useSwitchTheme, hybrid.useSelectTheme,
 ]
 `
   // Under the react-native condition the compiler still reads the shared types of the hybrid entry, and
@@ -1574,6 +1595,7 @@ declare const animated: Driver
 configureNative({ animated })
 export const driver = (motion: ReturnType<Driver['bind']>): Driver => ({
   bind: (context) => ({ ...motion, reduce: (style) => (context.remBase ? style : motion.reduce(style)) }),
+  layoutTransition: (timing) => timing,
 })
 `
   const strict = `
@@ -2259,6 +2281,107 @@ if (process.argv[2] === 'missing') {
       : app.installed
     check(ran.isOk, `pnpm, strict install (no hoisting, no umbrella): ${what}`)
     if (!ran.isOk) console.error(ran.out)
+  }
+
+  // 5f. The layout hook with no animation library installed (#309): its subpaths load, from import and
+  // from require, under the `react-native` condition and without it, and with no driver configured the
+  // hook gives no props.
+  const layoutApp = join(work, 'app-layout')
+  mkdirSync(layoutApp, { recursive: true })
+  writeFileSync(
+    join(layoutApp, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'umber-smoke-layout',
+        private: true,
+        type: 'module',
+        dependencies: {
+          '@umber-style/motion': tarballUrl('@umber-style/motion'),
+          ...reactApp,
+          typescript: readVersion('react', 'devDependencies', 'typescript'),
+          '@types/react': readVersion('react', 'devDependencies', '@types/react'),
+        },
+        pnpm: {
+          overrides: Object.fromEntries(Object.keys(files).map((name) => [name, tarballUrl(name)])),
+        },
+      },
+      null,
+      2
+    )
+  )
+  writeFileSync(
+    join(layoutApp, '.npmrc'),
+    'node-linker=isolated\nhoist=false\npublic-hoist-pattern=\n'
+  )
+  writeFileSync(
+    join(layoutApp, 'check.mjs'),
+    `import { createRequire } from 'node:module'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+const require = createRequire(import.meta.url)
+for (const specifier of ['@umber-style/motion/react-native/layout', '@umber-style/motion/react-hybrid/layout']) {
+  for (const module of [await import(specifier), require(specifier)]) {
+    let props
+    renderToStaticMarkup(React.createElement(() => { props = module.useLayoutTransition({ duration: 200 }); return null }))
+    if (JSON.stringify(props) !== '{}') throw new Error(specifier + ' gave ' + JSON.stringify(props))
+  }
+}
+`
+  )
+  const layoutInstalled = installers.pnpm(layoutApp)
+  for (const peer of ['react-native-reanimated', 'react-native-worklets']) {
+    check(!hasPackage('pnpm', layoutApp, peer), `the layout hook's app has no ${peer} installed`)
+  }
+  for (const [flags, condition] of [
+    [[], 'no condition'],
+    [['--conditions=react-native'], 'the react-native condition'],
+  ]) {
+    const ran = layoutInstalled.isOk
+      ? run('node', [...flags, 'check.mjs'], { cwd: layoutApp })
+      : layoutInstalled
+    check(
+      ran.isOk,
+      `${condition}: useLayoutTransition loads and renders with no react-native-reanimated installed`
+    )
+    if (!ran.isOk) console.error(ran.out)
+  }
+  // Its declarations too (#315): they name no type of the animation library.
+  writeFileSync(
+    join(layoutApp, 'layout.ts'),
+    `import { useLayoutTransition } from '@umber-style/motion/react-native/layout'
+import { useLayoutTransition as useSharedLayoutTransition } from '@umber-style/motion/react-hybrid/layout'
+export const props = useLayoutTransition({ duration: 200 })
+export const shared = useSharedLayoutTransition({ duration: 200 })
+`
+  )
+  for (const [customConditions, condition] of [
+    [[], 'no condition'],
+    [['react-native'], 'the react-native condition'],
+  ]) {
+    writeFileSync(
+      join(layoutApp, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          strict: true,
+          noEmit: true,
+          skipLibCheck: false,
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          customConditions,
+          lib: ['ES2023', 'DOM'],
+          types: [],
+        },
+        files: ['layout.ts'],
+      })
+    )
+    const typed = layoutInstalled.isOk
+      ? run('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], { cwd: layoutApp })
+      : layoutInstalled
+    check(
+      typed.isOk,
+      `types, ${condition}: the layout subpaths type-check with no react-native-reanimated, skipLibCheck off`
+    )
+    if (!typed.isOk) console.error(typed.out)
   }
 
   // 6. An older patch of the same minor on the newly packed core (#116). From 0.11.3 the siblings are

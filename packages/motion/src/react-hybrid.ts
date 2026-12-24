@@ -23,6 +23,7 @@ import type {
 import type { AnimateOptions } from './animateOptions'
 import type { StyleValue } from './styleValue'
 
+export { useLayoutTransition } from './react-hybrid-layout'
 export { useToggle } from './react'
 export {
   useWebScrollProgress as useScrollProgress,

@@ -30,11 +30,14 @@ export * from './sameView'
 export * from './theme'
 export * from './themeInput'
 export { type ThemeRefs } from './themeRefs'
+export { readDeviceDark, watchDeviceScheme } from './deviceScheme'
 export {
   DEFAULT_THEME_ATTRIBUTE,
   DEFAULT_THEME_STORAGE_KEY,
   SYSTEM_THEME,
   themeScript,
+  type SystemNames,
+  type SystemOption,
   type ThemeScriptOptions,
 } from './themeScript'
 export { themeSwitchScript, type ThemeSwitchScriptOptions } from './themeSwitchScript'
@@ -54,7 +57,11 @@ export {
   type DeclaredByName,
   hashThemeBlocks,
   type NestedKind,
+  wrapRule,
+} from './themeSetBlocks'
+export {
   readDefaultName,
+  readImplicitDefault,
   readKnownName,
   readShownName,
   readSwitchAttribute,
@@ -65,7 +72,6 @@ export {
   type ThemeSetDraft,
   type ThemeSetProps,
   type ThemeSetSettings,
-  wrapRule,
 } from './themeSet'
 export * from './tokenMarks'
 export { isModeName, MODES_KEY, readThemeModes } from './tokenMode'

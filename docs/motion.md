@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, and the ones of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, the shared one of [A size that pushes content](#a-size-that-pushes-content) from `packages/umber-style/src/motionHybrid.test.tsx`, and the other ones of that section and of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -152,6 +152,168 @@ const list = transitions([
 ])
 // { transition: 'opacity 300ms ease, transform 200ms cubic-bezier(0, 0, 0.58, 1) 50ms' }
 ```
+
+## A size that pushes content
+
+A rail that narrows or a section that opens changes the space the content around it is laid out in. A `transform` can't do that: it moves and scales what is already laid out. Transition the grid tracks of the parent instead. The layout that changes each frame is the one inside the grid, and a track of `fr` is also how to animate to an `auto` size. The lint rule [`no-layout-animation`](linting.md#no-layout-animation) does not report it. The tracks are a pattern of the web: React Native has no grid, and there the size changes at once while [the layout is animated](#one-source-for-the-web-and-react-native).
+
+A push sidebar changes `grid-template-columns`, and the content column takes the rest:
+
+```tsx
+const Shell = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: '240px 1fr',
+  ...transition({ property: 'grid-template-columns', duration: 200 }),
+  '&[data-collapsed]': { gridTemplateColumns: '64px 1fr' },
+})
+const Rail = styled('nav')({ overflow: 'hidden', whiteSpace: 'nowrap' })
+
+function PushSidebar({ isCollapsed = false }) {
+  return (
+    <Shell data-collapsed={isCollapsed || undefined}>
+      <Rail>Navigation</Rail>
+      <main>Content</main>
+    </Shell>
+  )
+}
+```
+
+A collapse goes from `0fr` to `1fr` in `grid-template-rows`, so the height of the content is not written anywhere. Its child clips what the track does not show (`overflow: hidden`, `min-height: 0`), and `inert` keeps a closed section out of the tab order and the accessibility tree:
+
+```tsx
+const Track = styled('div')({
+  display: 'grid',
+  gridTemplateRows: '0fr',
+  ...transition({ property: 'grid-template-rows', duration: 200 }),
+  '&[data-open]': { gridTemplateRows: '1fr' },
+})
+const Clip = styled('div')({ minHeight: 0, overflow: 'hidden' })
+
+function Collapse({ isOpen = false }) {
+  return (
+    <Track data-open={isOpen || undefined}>
+      <Clip inert={!isOpen}>Content of any height</Clip>
+    </Track>
+  )
+}
+```
+
+Limits of this pattern:
+
+- It still lays out and paints every frame, inside the grid. What can be done with a `transform` is cheaper.
+- A `padding` or a `border` on the clipped child stays visible at `0fr`: put them on an element inside it.
+- It was run in Chromium only (`packages/react/src/style/gridTracks.browser.test.tsx`). [Browser and platform support](browser-support.md) states no version for a transition of grid tracks.
+
+### One source for the web and React Native
+
+In a source for both, the `web` part of a style transitions the grid tracks and the `native` part writes the size, which changes at once. [`useLayoutTransition()`](#web-and-mobile-umber-stylemotionreact-hybrid) returns the props that make React Native animate that change of layout, with the duration and easing of motion's values; on the web it returns no props. The example leaves out its imports: `useLayoutTransition` comes from `@umber-style/motion/react-hybrid`, `transition` and `transitions` from `@umber-style/motion`, `styled` from `umber-style/react-hybrid`, and `Box` and `Label` are a `div` and a `span` on the web, a `View` and a `Text` on React Native. React Native needs the [animated entry](react-native.md#turning-it-on).
+
+The hook takes its layout transition from the animation driver the app configured, `configure({ animated })` or `createStyle(theme, { animated })` with `animated` of `@umber-style/react-native/animated`, and returns no props when there is none. Configure it before the first component that calls the hook renders.
+
+A library, or an app that may not have `react-native-reanimated`, imports the hook from its own subpath: `@umber-style/motion/react-hybrid/layout` (shared source) or `@umber-style/motion/react-native/layout`. Neither loads the animation library. The `react-hybrid` and `react-native` entries export the same hook, but their other hooks import `react-native-reanimated` and `react-native-worklets` at load, so those entries need both installed.
+
+```tsx
+const DURATION = 200
+
+const Shell = styled(Box)(({ isCollapsed }: { isCollapsed: boolean }) => ({
+  web: {
+    display: 'grid',
+    gridTemplateColumns: isCollapsed ? '64px 1fr' : '240px 1fr',
+    ...transition({ property: 'grid-template-columns', duration: DURATION }),
+  },
+  native: { flexDirection: 'row' },
+}))
+const Rail = styled(Box)(({ isCollapsed }: { isCollapsed: boolean }) => ({
+  overflow: 'hidden',
+  native: { width: isCollapsed ? 64 : 240 },
+}))
+const RailContent = styled(Box)({ web: { whiteSpace: 'nowrap' }, native: { width: 240 } })
+const Main = styled(Box)({ native: { flex: 1 } })
+
+function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
+  const layout = useLayoutTransition({ duration: DURATION })
+  return (
+    <Shell isCollapsed={isCollapsed}>
+      <Rail isCollapsed={isCollapsed} {...layout}>
+        <RailContent>
+          <Label>Navigation</Label>
+        </RailContent>
+      </Rail>
+      <Main {...layout}>
+        <Label>Content</Label>
+      </Main>
+    </Shell>
+  )
+}
+
+const Track = styled(Box)(({ isOpen }: { isOpen: boolean }) => ({
+  web: {
+    display: 'grid',
+    gridTemplateRows: isOpen ? '1fr' : '0fr',
+    visibility: isOpen ? 'visible' : 'hidden',
+    ...transitions([
+      transition({ property: 'grid-template-rows', duration: DURATION }),
+      transition({ property: 'visibility', duration: DURATION }),
+    ]),
+  },
+  native: { height: isOpen ? 'auto' : 0, overflow: 'hidden' },
+}))
+const Clip = styled(Box)({ web: { minHeight: 0, overflow: 'hidden' } })
+
+function Collapse({ isOpen }: { isOpen: boolean }) {
+  const layout = useLayoutTransition({ duration: DURATION })
+  return (
+    <>
+      <Track isOpen={isOpen} aria-hidden={!isOpen} {...layout}>
+        <Clip>
+          <Label>Content of any height</Label>
+        </Clip>
+      </Track>
+      <Box {...layout}>
+        <Label>What follows moves with it</Label>
+      </Box>
+    </>
+  )
+}
+```
+
+- **Put the props on every element whose frame changes**, not only on the one that gets the new size: the content beside a rail, what follows a collapse, and a parent that grows with it. An element without them jumps.
+- A collapse writes `height: 0` closed and `height: 'auto'` open, with `overflow: 'hidden'`. Nothing is measured.
+- On the web `visibility` keeps a closed section out of the tab order, as `inert`, which a `View` does not have, does above; on React Native `aria-hidden` hides it from a screen reader.
+- `easing` is any easing value or CSS text (default `ease`, as `transition()` writes), and a spring, bounce, wiggle or overshoot runs the web's curve over `duration`. A changed `duration`, `easing` or `delay` gives a new transition, which the library takes at that update; the same values give the same object, an `easing` object written again in a render included. The web reads none of the options, its timing is the `transition` of the style.
+- A component for which the animation is optional, such as one a library ships, passes `isOptional: true`: with no driver to run it, nothing is warned about, and the size changes at once. `useLayoutTransition({ duration: 200, isOptional: true })`.
+- A component with a `layout` prop of its own takes the value under another name, `prop: 'layoutTransition'`, and the element is still given it as `layout`. See below.
+- **Reduced motion** is left to the animation library: its layout transitions follow the system setting by default, and the hook changes nothing about it. In the source of react-native-reanimated 4.8.1 the setting is read once, when the library loads, and its `<ReducedMotionConfig>` can overwrite it while the app runs. A driver written by hand decides for itself. This was read in the source, not seen on a device or a simulator.
+
+#### A component with its own `layout` prop
+
+The hook returns `{ layout }`, which would replace a `layout` prop that means something else to a component, such as the frame of a page. With the option `prop` the value comes under that name instead. Here `Box` is a `div` on the web and a `View` on React Native:
+
+```tsx
+const Flex = styled(Box)(({ layout }: { layout?: 'page' }) => ({
+  native: { flex: layout === 'page' ? 1 : 0 },
+}))
+
+function Panel() {
+  const transition = useLayoutTransition({ duration: 200, prop: 'layoutTransition' })
+  return <Flex layout="page" {...transition} />
+}
+```
+
+- On React Native the styled component whose element is a built-in component (`View`, `Text`, `Pressable` and the rest) or an animated one of the library gives that element the value as `layout`. The `layout` prop is still what the styles read, and no `shouldForwardProp` has to let the new name through.
+- A styled component over a component of your own passes the value on under its name, so that component's `layout` prop arrives as it was. It animates when that component spreads the props it does not read onto a styled built-in component.
+- A third-party native component, and `SafeAreaView`, count as components of your own: under another name they are not animated. Give them the default name.
+- On the web the hook returns no props, under any name.
+
+Limits of `useLayoutTransition()`:
+
+- It was checked with the animation library's mock only, which runs no layout animation: it has not been seen on a device or a simulator.
+- It animates the position and size of the elements that get the props, and nothing else: not their children, which take their final layout at once (text wraps again immediately), and not colours or other properties. It animates any change of that frame (a rotation, the keyboard, new content), not only the one you toggle.
+- Entering and exiting animations are not part of it: an element that mounts or unmounts appears or goes at once.
+- It needs a styled component of a styling with the animated entry, or an animated component of the library. With no driver configured the hook returns no props, the size changes at once, and a development warning says so once (unless `isOptional`); a component that first renders before the driver is configured gets none until its options change or it mounts again. A plain `View` or a sheet entry does nothing with the props, and a `shouldForwardProp` that drops `layout` drops the transition (`@umber-style/is-prop-valid/react-native` keeps it).
+- `styled(Animated.View)` and the library's other animated components are given `layout` as they are; a component you made animated yourself is wrapped a second time.
+- A change of the system's reduced motion setting while the app runs reaches this hook after a restart (read from the library's source, not seen on a device), where `animation` and `transition` follow it at once.
+- The type of `layout` depends on where the hook comes from. `@umber-style/motion/react-native` gives the library's type, so its own animated components take it. `@umber-style/motion/react-native/layout` (`NativeLayoutTransition`) and both `react-hybrid` entries (`HybridLayoutTransition`) give an opaque type: it is spread on an element of the styling, and TypeScript does not take it as the `layout` of the library's own animated components, or of `styled` over one. The `/layout` subpaths type-check without the animation library.
 
 ## Timelines
 
@@ -674,16 +836,17 @@ On React Native the engine hands the animation library the values, with the anim
 
 `@umber-style/motion/react-native` is the entry of the hooks, with the names of [`motion/react`](#react-and-vue) over the shared values of the animation library (`react-native-reanimated` and `react-native-worklets`, optional peers, as the animated entry's are). There is no `useCache` and no hosted CSS variable: React Native has no CSS cache, so a value is a shared value made once for the component, and a style takes it as it is.
 
-| Name                                                   | What it gives                                                                                                                                                                                                                                        |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useMotionValue(initial)`                              | A shared value, made once. A number, or a percentage as text                                                                                                                                                                                         |
-| `useSpringValue(source, { stiffness, damping, mass })` | A shared value that follows `source` with the library's spring, which solves the same oscillator and keeps its speed when the target moves. There are no `restDelta` and `restSpeed`                                                                 |
-| `useTransformValue(compute)`                           | A derived value. `compute` runs on the UI thread, so it is a worklet (`'worklet'` as its first statement)                                                                                                                                            |
-| `useAnimate()`                                         | `animate(value, to, { duration, delay, easing })`, with the web's curve: `easing` is sampled once with `evaluate` and read on the UI thread. It returns `{ stop(), finished }` and stops what it started when the component unmounts                 |
-| `useToggle(isOn?)`                                     | `[isOn, toggle, props]`: `props` is `data-on` while on, so the block of `on('toggle')` applies                                                                                                                                                       |
-| `useScrollProgress({ axis? })`                         | `ref` and `onScroll` for an animated scroll view, and its `offset` (pixels) and `progress` (0 to 1) as shared values; they are 0 until it scrolls                                                                                                    |
-| `useInView({ scroll?, amount?, margin?, repeat? })`    | `{ isInView, props }`: whether the element is in view, and the props to put on it (`ref`, `onLayout`, and `data-umber-in-view` once it is, or, with `repeat`, while it is). `amount` is `'some'`, `'all'` or a share; `margin` is a number of pixels |
-| `useTimelineProgress(timeline, scroll, range?)`        | `{ progress, props }`: the progress of an animation over `scroll()` or `view()`, with the ranges of the web, as a shared value                                                                                                                       |
+| Name                                                                     | What it gives                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMotionValue(initial)`                                                | A shared value, made once. A number, or a percentage as text                                                                                                                                                                                                                          |
+| `useSpringValue(source, { stiffness, damping, mass })`                   | A shared value that follows `source` with the library's spring, which solves the same oscillator and keeps its speed when the target moves. There are no `restDelta` and `restSpeed`                                                                                                  |
+| `useTransformValue(compute)`                                             | A derived value. `compute` runs on the UI thread, so it is a worklet (`'worklet'` as its first statement)                                                                                                                                                                             |
+| `useAnimate()`                                                           | `animate(value, to, { duration, delay, easing })`, with the web's curve: `easing` is sampled once with `evaluate` and read on the UI thread. It returns `{ stop(), finished }` and stops what it started when the component unmounts                                                  |
+| `useToggle(isOn?)`                                                       | `[isOn, toggle, props]`: `props` is `data-on` while on, so the block of `on('toggle')` applies                                                                                                                                                                                        |
+| `useScrollProgress({ axis? })`                                           | `ref` and `onScroll` for an animated scroll view, and its `offset` (pixels) and `progress` (0 to 1) as shared values; they are 0 until it scrolls                                                                                                                                     |
+| `useInView({ scroll?, amount?, margin?, repeat? })`                      | `{ isInView, props }`: whether the element is in view, and the props to put on it (`ref`, `onLayout`, and `data-umber-in-view` once it is, or, with `repeat`, while it is). `amount` is `'some'`, `'all'` or a share; `margin` is a number of pixels                                  |
+| `useTimelineProgress(timeline, scroll, range?)`                          | `{ progress, props }`: the progress of an animation over `scroll()` or `view()`, with the ranges of the web, as a shared value                                                                                                                                                        |
+| `useLayoutTransition({ duration, easing?, delay?, isOptional?, prop? })` | `{ layout }` (or `prop`'s name), the library's `LinearTransition` with that timing (opaque from `/layout`), from the configured driver (no props without one): spread it on each element whose frame changes ([A size that pushes content](#one-source-for-the-web-and-react-native)) |
 
 **The model.** The element is measured against its scroll view (or the window) each time it lays out, on the UI thread, and its place in the scrolled content is kept. After that a scroll frame reads the offset and subtracts it: nothing is measured on a scroll. The geometry is the web's: `cover`, `entry`, `exit`, `contain` and percentages (`entry-crossing` and `exit-crossing` are read as `entry` and `exit`), and a scroll timeline is the share of the scrollable length.
 
@@ -742,6 +905,7 @@ The rule of the whole entry: **it accepts only what works on both platforms**. W
 | `useInView(options?)`                           | `{ isInView, props }`: spread `props` on the element. The options are `scroll`, `amount`, `margin` (a number of pixels) and `repeat`                                                                               |
 | `useScrollProgress(options?)`                   | The scroll position of a container: give its `ref` and `onScroll` to the container; `offset` and `progress` are values to read                                                                                     |
 | `useTimelineProgress(timeline, scroll, range?)` | `{ progress, props }` for a `scroll()` or `view()` timeline: a value to read, and the props to spread on the element of a `view()`                                                                                 |
+| `useLayoutTransition(options)`                  | Props to spread on each element whose frame changes: `options` is `{ duration, easing?, delay?, isOptional? }`. No props on the web ([A size that pushes content](#one-source-for-the-web-and-react-native))       |
 
 A value of this entry has `get()` and `set()` and nothing else: no `.value`, no `jump`, no `on`. Put it in the `style` of a styled component of `umber-style/react-hybrid`, where it is a property value, or read it with `get()`. That is how the types enforce the rule: a `.value` is a type error on both platforms.
 
@@ -823,7 +987,8 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 | `scope`, `delay`, `pipe`, `snap`                                                                | One stop for everything made in a function, a frame-loop delay, composition, snapping                                                                    |
 | `useMotionValue`, `useSpringValue`, `useTransformValue`, `useInView`, `useToggle`, `useAnimate` | The hooks of `@umber-style/motion/react` and the composables of `@umber-style/motion/vue`                                                                |
 | `useScrollProgress`, `useTimelineProgress`                                                      | With the six above, the hooks of `@umber-style/motion/react-native` (see [React Native](#react-native))                                                  |
-| The eight names of the two rows above                                                           | One shape of each for the web and React Native: `@umber-style/motion/react-hybrid` (see [Web and mobile](#web-and-mobile-umber-stylemotionreact-hybrid)) |
+| `useLayoutTransition`                                                                           | A change of layout animated on React Native, no props on the web: of `/react-native`, `/react-hybrid` and their `/layout`                                |
+| The names of the three rows above                                                               | One shape of each for the web and React Native: `@umber-style/motion/react-hybrid` (see [Web and mobile](#web-and-mobile-umber-stylemotionreact-hybrid)) |
 
 <!-- readme:motion-api end -->
 
@@ -835,6 +1000,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - A value that a plain element, `apply()`, a global style or keyframes read keeps its rule on `:root` in step on each `set`, which is the slower write (6.6 ms on a page of 12,000 elements, against 0.005 ms when only styled components read it): see [Writing styles](writing-styles.md#on-the-web).
 - The fallback of `on('enter')` restarts the animation each time the element enters again (with `repeat`), where the native trigger plays it backwards when the element leaves. A transition on the same element is left alone. Nested under a selector (`&:hover`), the fallback's rule names that selector too, so the observer finds the element only while it matches: use `enter` on the element's own rule.
 - The fallback finds its elements in the page's stylesheets, and a stylesheet of another origin cannot be read: an `enter` rule served from another origin's stylesheet is not found, and its element stays at its start in a browser without `timeline-trigger`.
+- `useLayoutTransition()` was checked with the animation library's mock only, not on a device or a simulator; its limits are under [A size that pushes content](#one-source-for-the-web-and-react-native).
 - On React Native, `on('enter')` plays again at each entry with `repeat` but does not play backwards when the element leaves; it needs `useInView` on the element, and it is told wrong where an element moves with no layout (a transform, a scroll view inside another). Timelines in a style, ranges in a style and named timelines are web only: `useTimelineProgress` gives a `scroll()` or `view()` timeline as a value, without the axis or inset of its text, the source of `scroll()`, or the difference between the crossing ranges and `entry` and `exit`. `useSpringValue` has no `restDelta` or `restSpeed`, and follows the library's spring, not `stepSpring`. None of this has run on a device.
 - React Native keeps one step for an offset, so two keyframe blocks at one offset reach it as one: the later easing applies to both. The web keeps each block's easing for its own properties.
 - A custom `timeKeys` is an option of the style, not of the theme, so it does not cross from a server component to the browser (see [What crosses to the browser](server-rendering.md#what-crosses-to-the-browser)).

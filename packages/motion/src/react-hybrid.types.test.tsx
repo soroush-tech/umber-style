@@ -5,12 +5,15 @@ import { expectTypeOf } from 'vitest'
 import {
   useAnimate,
   useInView,
+  useLayoutTransition,
   useMotionValue,
   useScrollProgress,
   useSpringValue,
   useTimelineProgress,
   useToggle,
   useTransformValue,
+  type HybridLayoutTransition,
+  type HybridLayoutTransitionProps,
   type HybridReadonlyValue,
   type HybridValue,
 } from '@umber-style/motion/react-hybrid'
@@ -36,12 +39,19 @@ function Source() {
     end: 'cover 50%',
   })
   const style: Record<string, SharedStyleValue> = { left, opacity: doubled, width: progress }
+  const layout = useLayoutTransition({
+    duration: 200,
+    easing: 'ease-in',
+    delay: 10,
+    isOptional: true,
+  })
   const controls = animate(opacity, 1, { duration: 200, delay: 10, easing: 'ease-out' })
   controls.stop()
   void controls.finished
   void [isOn, toggle, isInView, scroll.offset.get(), scroll.progress.get()]
   return (
     <div ref={scroll.ref} onScroll={scroll.onScroll}>
+      <div id="moving" {...layout} />
       <Host id="a" {...toggleProps} {...props} {...measured} />
       <i {...props} style={undefined} />
       <b id={String(Object.keys(style))} />
@@ -65,6 +75,16 @@ describe('the types of motion/react-hybrid', () => {
     expectTypeOf(Source).toBeFunction()
   })
 
+  it('names the layout transition, which shared code cannot read or make', () => {
+    type Layout = HybridLayoutTransitionProps['layout']
+    expectTypeOf<Layout>().not.toBeAny()
+    expectTypeOf<Layout>().toEqualTypeOf<HybridLayoutTransition | undefined>()
+    expectTypeOf<object>().not.toExtend<HybridLayoutTransition>()
+    type Named = HybridLayoutTransitionProps<'layoutTransition'>
+    expectTypeOf<Named['layoutTransition']>().toEqualTypeOf<HybridLayoutTransition | undefined>()
+    expectTypeOf<Named>().not.toHaveProperty('layout')
+  })
+
   it('has no .value, takes no CSS margin, and takes a percentage and no other text', () => {
     function misuse() {
       const value = useMotionValue(0)
@@ -72,6 +92,8 @@ describe('the types of motion/react-hybrid', () => {
       void value.value
       // @ts-expect-error the margin is a number of pixels
       useInView({ margin: '10px 0px' })
+      // @ts-expect-error the duration is required
+      useLayoutTransition({ delay: 10 })
       // @ts-expect-error text that is not a percentage
       useMotionValue('10px')
       // @ts-expect-error all three options of the spring are required

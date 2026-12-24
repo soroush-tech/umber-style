@@ -134,8 +134,8 @@ flowchart TD
   animatedYes --> renderNode["render"]
   flip --> renderNode
   keep --> renderNode
-  renderNode --> wrapQ{"isWrapped, or a shared value in the style prop of this render?"}
-  wrapQ -->|"yes"| wrapped["element: motion.wrap(as or Component), made once for each component"]
+  renderNode --> wrapQ{"isWrapped, a shared value in the style prop, or a marked layout prop?"}
+  wrapQ -->|"yes, and not an animated component of the library given only a layout"| wrapped["element: motion.wrap(as or Component), made once for each component"]
   wrapQ -->|"no"| plain["element: as or Component"]
   wrapped --> reducedQ{"the system asks for reduced motion?"}
   reducedQ -->|"yes"| reduced["each entry of the list through motion.reduce"]
@@ -215,6 +215,11 @@ entry leaves with its theme object, and a component has at most 16 for each them
   render (`motion` keeps one for each component), and its `useMediaKey` watches reduced motion, so that it
   renders again when the setting changes; while the setting is on, each entry of its list goes through
   `motion.reduce`.
+- A render given the `layout` of `useLayoutTransition` (the forwarded props, so a filter that drops it
+  wraps nothing) renders the animated form too and is treated as one that moves: a `Pressable` gets a list
+  and not a function of its press. An animated component of the library (`motion.isAnimated`,
+  `Animated.View` and the others) takes `layout` itself and is not wrapped for it alone. The hook gives
+  `layout` in every render, so the element type does not change between renders.
 - A component whose object styles animate and name `pressed` keeps the press with `onPressIn` and
   `onPressOut` (`../state/interaction.ts`) and is never given a function `style`: the animated component of the
   library reads the style of its props as a list, and a function there would hide the transition from it.
@@ -275,6 +280,8 @@ entry leaves with its theme object, and a component has at most 16 for each them
   while it animates, does not report its press to the binding: the press is kept as state only for a
   component whose object styles animate and name `pressed`, and an animated component is never given a
   function `style`. Its `pressed` follows the prop of that name.
+- A component an app made animated itself (`createAnimatedComponent`) is not known as one, and is wrapped a
+  second time when it is given a `layout`.
 - A sheet entry or an object with animation keys given through the `style` prop does not make a component
   animated: the component is wrapped only for its own styles.
 

@@ -51,8 +51,7 @@ describe('a classic server render of a set', () => {
   it('has one rule for the whole set in the CSS of the page, pruned to the page, and hydrates with no warning', async () => {
     const { html, page } = renderOnServer(false)
     expect(page.css).toContain(
-      '@layer rs-theme{:where(:root){--rs-palette-primary:#0000ff;--rs-palette-text:#111111;color-scheme:light;}' +
-        ':root[data-theme="light"],:host([data-theme="light"]){--rs-palette-primary:#0000ff;--rs-palette-text:#111111;color-scheme:light;}' +
+      '@layer rs-theme{:where(:root),:root[data-theme="light"],:host([data-theme="light"]){--rs-palette-primary:#0000ff;--rs-palette-text:#111111;color-scheme:light;}' +
         ':root[data-theme="dark"],:host([data-theme="dark"]){--rs-palette-primary:#8888ff;--rs-palette-text:#111111;color-scheme:dark;}}'
     )
     expect(page.ids[0]).toMatch(/^rs-root-/)
@@ -86,7 +85,7 @@ describe('a classic server render of a set', () => {
 describe('a server render of the client build with style elements', () => {
   it('sends one style element for the whole set, and hydrates with no warning and the same markup', async () => {
     const { html, page } = renderOnServer(true)
-    expect(html.match(/:where\(:root\)\{/g)).toHaveLength(1)
+    expect(html.match(/:where\(:root\),/g)).toHaveLength(1)
     expect(html.match(/rs-root-\w+/g)).toHaveLength(1)
     expect(html).toContain('data-theme="dark"')
     expect(page.css).not.toContain(':where(:root)')

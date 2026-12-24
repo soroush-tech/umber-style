@@ -14,6 +14,10 @@ function stubStorage(isBlocked = false) {
       if (isBlocked) throw new Error('blocked')
       return saved.get(key) ?? null
     },
+    removeItem(key: string) {
+      if (isBlocked) throw new Error('blocked')
+      saved.delete(key)
+    },
   })
   return saved
 }
@@ -167,8 +171,11 @@ describe('the theme switch store', () => {
       const listener = vi.fn()
       store.subscribe('panel', listener)
       const off = store.register('panel', { ...registration, controlled: 'dark' })
-      off()
       expect(listener).not.toHaveBeenCalled()
+      // Taking the last registration back changes the names (none), not the name.
+      off()
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(store.read('panel')).toBe('dark')
     })
 
     it('does not tell anyone when an earlier registration is taken back after a later one', () => {
@@ -252,6 +259,158 @@ describe('the theme switch store', () => {
       expect(store.read('panel')).toBeUndefined()
       expect(store.read('other')).toBeUndefined()
     })
+  })
+})
+
+describe('a switch that follows the device', () => {
+  const system = { ...registration, isSystem: true }
+  const element = (value: string | null) => ({ getAttribute: () => value })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('reads system while nothing is chosen, and lists it after its names', () => {
+    const store = createThemeSwitchStore()
+    expect(store.readNames('panel')).toEqual([])
+    store.register('panel', system)
+    expect(store.read('panel')).toBe('system')
+    expect(store.readNames('panel')).toEqual(['light', 'dark', 'system'])
+    expect(store.readNames('panel')).toBe(store.readNames('panel'))
+  })
+
+  it('lists only its names when it cannot follow the device', () => {
+    const store = createThemeSwitchStore()
+    const listener = vi.fn()
+    store.subscribe('panel', listener)
+    store.register('panel', registration)
+    // Nothing is chosen, but the names appeared: the readers are told.
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(store.readNames('panel')).toEqual(['light', 'dark'])
+  })
+
+  it('forgets the stored name on system, and tells the listeners', () => {
+    const saved = stubStorage()
+    const store = createThemeSwitchStore()
+    const listener = vi.fn()
+    store.register('panel', system)
+    store.set('panel', 'dark')
+    store.subscribe('panel', listener)
+    store.set('panel', 'system')
+    expect(store.read('panel')).toBe('system')
+    expect(saved.size).toBe(0)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes back to system also with a storage that throws or does not exist', () => {
+    stubStorage(true)
+    const store = createThemeSwitchStore()
+    store.register('panel', system)
+    store.set('panel', 'dark')
+    store.set('panel', 'system')
+    expect(store.read('panel')).toBe('system')
+    store.set('panel', 'dark')
+    vi.stubGlobal('localStorage', undefined)
+    store.set('panel', 'system')
+    expect(store.read('panel')).toBe('system')
+  })
+
+  it('reads a remembered system as nothing under a switch that cannot follow', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    const off = store.register('panel', system)
+    store.set('panel', 'system')
+    off()
+    expect(store.read('panel')).toBeUndefined()
+    store.register('panel', registration)
+    expect(store.read('panel')).toBeUndefined()
+  })
+
+  it('warns in development, and ignores system in a switch that cannot follow', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const saved = stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', registration)
+    store.set('panel', 'dark')
+    store.set('panel', 'system')
+    expect(store.read('panel')).toBe('dark')
+    expect(saved.get('umber-theme:panel')).toBe('dark')
+    expect(warn.mock.calls[0][0]).toContain('"system" is not one of the names')
+    vi.stubEnv('NODE_ENV', 'production')
+    store.set('panel', 'system')
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes a stored name, and never the attribute', () => {
+    const saved = stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', system)
+    store.adopt('panel', element('dark'), 'data-theme')
+    expect(store.read('panel')).toBe('system')
+    saved.set('umber-theme:panel', 'dark')
+    store.adopt('panel', element('light'), 'data-theme')
+    expect(store.read('panel')).toBe('dark')
+  })
+
+  it('shows the controlled name of its provider', () => {
+    const store = createThemeSwitchStore()
+    store.register('panel', { ...system, controlled: 'dark' })
+    expect(store.read('panel')).toBe('dark')
+  })
+})
+
+describe('a switch with a named default that can follow the device', () => {
+  const named = { ...registration, canFollow: true }
+  const element = (value: string | null) => ({ getAttribute: () => value })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('offers system, reads nothing until one is chosen, and stores it', () => {
+    const saved = stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    expect(store.read('panel')).toBeUndefined()
+    expect(store.readNames('panel')).toEqual(['light', 'dark', 'system'])
+    store.set('panel', 'system')
+    expect(store.read('panel')).toBe('system')
+    expect(saved.get('umber-theme:panel')).toBe('system')
+  })
+
+  it('takes a stored system, whatever the element holds', () => {
+    stubStorage().set('umber-theme:panel', 'system')
+    const store = createThemeSwitchStore()
+    const listener = vi.fn()
+    store.register('panel', named)
+    store.subscribe('panel', listener)
+    store.adopt('panel', element('dark'), 'data-theme')
+    store.adopt('panel', element('dark'), 'data-theme')
+    expect(store.read('panel')).toBe('system')
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes system from the element, and not under a switch that cannot follow', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.adopt('panel', element('system'), 'data-theme')
+    expect(store.read('panel')).toBe('system')
+    const other = createThemeSwitchStore()
+    other.register('panel', registration)
+    other.adopt('panel', element('system'), 'data-theme')
+    expect(other.read('panel')).toBeUndefined()
+  })
+
+  it('takes the attribute when nothing is stored or chosen, as any named default', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.adopt('panel', element('dark'), 'data-theme')
+    expect(store.read('panel')).toBe('dark')
   })
 })
 

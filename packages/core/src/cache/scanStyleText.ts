@@ -92,6 +92,8 @@ function skipString(text: string, index: number): number {
 function isRootPrelude(prelude: string): boolean {
   return (
     prelude === ROOT_SELECTOR ||
+    // The default theme of a set, with its own name in one rule.
+    prelude.startsWith(`${ROOT_SELECTOR},`) ||
     prelude.startsWith(':root[data-') ||
     prelude.startsWith(':host([data-') ||
     prelude.startsWith(':where(:root:not([data-')
@@ -109,8 +111,9 @@ function record(found: StyleFindings, prefix: string, prelude: string, body: str
   const themeStart = `${prefix}-theme-`
   const classes = readClasses(prelude, `${prefix}-`)
   // A theme class, or the rule of a theme set of a nested provider: the class with `:not([data-...])` or `[data-...]`.
+  // A switch's rule may name its class twice: the light choice of `'system'` with its own name.
   const isThemeRule =
-    classes.length === 1 &&
+    new Set(classes).size === 1 &&
     (prelude === `.${classes[0]}` ||
       prelude.startsWith(`.${classes[0]}:not([data-`) ||
       prelude.startsWith(`.${classes[0]}[data-`))
@@ -165,9 +168,12 @@ function isGlobalPrelude(prefix: string, prelude: string): boolean {
 /** What a rule of a theme set of the root starts with, after the layer when there is one: the rule of the default theme, a rule for an attribute, a rule for a shadow host, or the media rule of the system's choice. */
 const ROOT_STARTS = [
   `${ROOT_SELECTOR}{`,
+  `${ROOT_SELECTOR},`,
   ':root[data-',
   ':host([data-',
   '@media (prefers-color-scheme: dark){:where(:root:not([data-',
+  '@media (prefers-color-scheme: dark){:root[data-',
+  '@media not (prefers-color-scheme: dark){:root[data-',
 ]
 
 /** Whether the top-level rule `text` is the rule of a root theme or a root theme set, in the theme layer or in none. */

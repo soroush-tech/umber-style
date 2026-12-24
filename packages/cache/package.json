@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/cache",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "The UmberStyle cache with the members that server-rendering setups read: key, compat, insert, inserted, registered and sheet.",
   "keywords": [
     "styling",
@@ -66,7 +66,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }

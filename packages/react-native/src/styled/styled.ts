@@ -40,7 +40,7 @@ import {
 import { createThemedStyle, hasThemedEntry } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
 import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
-import { hasLiveValue, resolvePlainValues } from './liveStyle'
+import { chooseForm, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 import { createFunctionStyles } from './styleMemo'
@@ -379,9 +379,8 @@ export function createStyled<T>(
           isForwarded(name, hasStates, tested, replaces, shouldForward)
         )
         const own = replaces ? (props.as as ElementType) : tag
-        // The animated form too for a render whose `style` holds a shared value: per render, not per component.
-        const isMoving = isWrapped || hasLiveValue(props.style, motion)
-        const component = isMoving ? (motion as Motion).wrap(own) : own
+        // The animated form too for a render with a shared value in `style` or a `layout` transition.
+        const { isMoving, component } = chooseForm(own, isWrapped, props, forwarded, motion)
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE
         const hasChildren = isProvider && forwarded.children != null
         if (!hasStates) {

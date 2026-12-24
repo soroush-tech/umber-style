@@ -74,4 +74,6 @@ react-native-reanimated 4.8.0) that the library does not set to `false`.
 
 - The list follows 4.8.0; a key the library adds or drops later is not followed until the list is. 4.7
   does not animate five keys of it (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`,
-  `writingDirection`, `objectFit`) and drops them from a step without a word.
+  `writingDirection`, `objectFit`) and drops them from a step without a word. 4.9 adds nine keys, the logical
+  border colors and widths (`borderInlineColor` to `borderInlineEndWidth`), marked in its source as React
+  Native 0.90; the list does not have them, so a step drops them with the warning.

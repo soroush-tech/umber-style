@@ -75,8 +75,9 @@ keeps the one above), for `when(name)`; the resolved styles of `../styled/styled
 With `themes` the provider shows one name and no attribute exists. The name is, in order: its `theme` prop (a
 name, which controls it); the name its switch holds (`useSwitchName`: the page's switch for the outermost
 provider, its own for one with a `switchKey`); for a follower (no switch), the name of the provider above if it
-has it; else its default (a follower given none takes the one of the provider above, `inheritedDefault` of `readThemeSet`; for `'system'` the name that the platform's color scheme picks, read at each render,
-so it follows the platform only while nothing is chosen). The theme of that name is merged over the theme above
+has it; else its default (a follower given none takes the one of the provider above, `inheritedDefault` of `readThemeSet`; for `'system'` the name that the platform's color scheme picks, so it follows the
+platform while nothing is chosen under that default, or while `'system'` is chosen under any default, and renders again when the scheme changes: `readFixedName` is undefined
+then, and `useDeviceScheme` listens only then). The theme of that name is merged over the theme above
 (over that name's theme above, for a provider with a switch, so it never mixes with the page) and the condition's
 color scheme is that name's. `SetContext` holds the set and the name shown; it is internal, and a follower
 inside a panel reads the panel's name from it.
@@ -91,7 +92,7 @@ flowchart TD
   ctl -->|no| sw{"outermost, or has a switchKey?"}
   sw -->|yes| store{"store holds a name of the set?"}
   store -->|yes| name
-  store -->|no| dflt["default, or the platform's choice for system"]
+  store -->|no| dflt["default, or for system the platform's choice, listened to while it decides"]
   sw -->|no| above{"name above is one of the names?"}
   above -->|yes| name
   above -->|no| dflt

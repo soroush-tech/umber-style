@@ -1,6 +1,9 @@
-import { useReducer, useState } from 'react'
+import { type ElementType, useReducer, useState } from 'react'
+import { readConfigurationUse, readSharedState } from '@umber-style/core/internal'
+import { isPlatformElement } from './flatStyled'
 import type { Percent } from '../native'
-import type { Motion, NativeStyleValue, UseStyleValue } from '../types'
+import type { AnimatedDriver, Motion, NativeStyleValue, UseStyleValue } from '../types'
+import { warnAboutLayoutTransition } from '../window'
 
 /** A percentage as a style takes it: a number and `%`. */
 const PERCENT = /^-?(?:\d+(?:\.\d*)?|\.\d+)%$/
@@ -36,6 +39,87 @@ function holdsValue(style: unknown, isValue: (value: unknown) => boolean): boole
  */
 export function hasLiveValue(style: unknown, motion: Motion | undefined): boolean {
   return motion !== undefined && holdsValue(style, motion.isValue)
+}
+
+/**
+ * Notes the driver `createStyle` was given, for `useLayoutTransition` of `@umber-style/motion` to take
+ * its transition from where `configure` was given none: the two share the name `layoutDriver` and no
+ * import. `resetForTests` forgets it. `configure`'s own driver is not noted: the hook reads its options.
+ */
+export function registerLayoutDriver(driver: AnimatedDriver | undefined): void {
+  if (driver !== undefined) readConfigurationUse().layoutDriver = driver
+}
+
+/** The mark `useLayoutTransition` of `@umber-style/motion` puts on its `layout`: the two share the key and no import. */
+const LAYOUT_TRANSITION = Symbol.for('umber-style.layout-transition')
+
+/** Whether `value` is a transition of `useLayoutTransition`: it carries the mark. */
+function isLayoutTransition(value: unknown): value is { [LAYOUT_TRANSITION]: boolean } {
+  return typeof value === 'object' && value !== null && LAYOUT_TRANSITION in value
+}
+
+/**
+ * The names other than `layout` that `useLayoutTransition` returned a value under (its option `prop`): the
+ * two share the key and no import.
+ */
+const propNames = readSharedState('motion.layout-transition-props@1', () => new Set<string>())
+
+/**
+ * Gives the element a transition that came under another name than `layout`, as its `layout`. It is read
+ * from `received`, the props before the filter, so no filter has to let the name through. Only a built-in
+ * component of the platform and an animated one (`own`) take it: a component of the app is given it under
+ * the same name, so that its own `layout` prop is untouched and the element it renders takes it.
+ */
+function placeLayoutTransition(
+  own: ElementType,
+  received: Record<string, unknown>,
+  forwarded: Record<string, unknown>,
+  motion: Motion | undefined
+): void {
+  for (const name of propNames) {
+    const value = received[name]
+    if (!isLayoutTransition(value)) continue
+    if (isPlatformElement(own) || motion?.isAnimated(own)) {
+      delete forwarded[name]
+      forwarded.layout = value
+    } else forwarded[name] = value
+  }
+}
+
+/**
+ * Whether `layout`, the prop of one render, is a transition of `useLayoutTransition`, so that the component
+ * renders the animated form of its component, which takes it. Without `motion` it is false, and in
+ * development a warning says once that the transition does not run, unless the mark is `false`: the
+ * caller said the animation is optional.
+ */
+function hasLayoutTransition(layout: unknown, motion: Motion | undefined): boolean {
+  if (!isLayoutTransition(layout)) return false
+  if (motion === undefined && layout[LAYOUT_TRANSITION]) warnAboutLayoutTransition()
+  return motion !== undefined
+}
+
+/**
+ * The component one render of `own` renders, and whether it moves. It renders the animated form that
+ * `motion` makes when the type is animated already (`isWrapped`), when the `style` of `received` holds a
+ * shared value, or when the element is given the transition of `useLayoutTransition` (first put in
+ * `forwarded.layout`, whatever name it came under): per render, not per component. An animated component
+ * of the library takes `layout` itself, so it is not wrapped for that alone.
+ */
+export function chooseForm(
+  own: ElementType,
+  isWrapped: boolean,
+  received: Record<string, unknown>,
+  forwarded: Record<string, unknown>,
+  motion: Motion | undefined
+): { isMoving: boolean; component: ElementType } {
+  placeLayoutTransition(own, received, forwarded, motion)
+  const isLive = isWrapped || hasLiveValue(received.style, motion)
+  const isTransitioning = hasLayoutTransition(forwarded.layout, motion)
+  const isWrapping = isLive || (isTransitioning && !(motion as Motion).isAnimated(own))
+  return {
+    isMoving: isLive || isTransitioning,
+    component: isWrapping ? (motion as Motion).wrap(own) : own,
+  }
 }
 
 /** Throws a `TypeError` unless `initial` is a finite number or a percentage. */

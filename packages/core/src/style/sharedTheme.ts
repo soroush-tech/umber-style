@@ -22,6 +22,9 @@ export type SharedLengthStep<V> = V extends string
     ? number
     : V
 
+/** A function or a constructor (a class, a component): a value that the passes below never map into. */
+type Invocable = ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown)
+
 /**
  * A theme value under a length key as a shared style function reads it: each step of the scale (an array's
  * items, an object's members) is `SharedLengthStep`; a step that is an object is not entered. A value that
@@ -29,7 +32,7 @@ export type SharedLengthStep<V> = V extends string
  */
 export type SharedLength<V> = V extends readonly unknown[]
   ? { [I in keyof V]: SharedLengthStep<V[I]> }
-  : V extends (...args: never[]) => unknown
+  : V extends Invocable
     ? V
     : V extends string
       ? SharedLengthStep<V>
@@ -45,7 +48,7 @@ export type SharedLengthThemeKey = 'space' | 'sizes' | 'radii' | 'fontSizes' | '
  * `rem()` and `ms()` give (or a literal `'<number>px'` or `'<number>rem'`, which React Native converts
  * too) is a `number`, in an array or an object at any depth; what `em()` gives, or a literal or template
  * `'<number>em'`, is a `SharedEm`, as React Native reads that text too; the rest is as it is: any other
- * string and a function are not entered.
+ * string, a function and a constructor (a class) are not entered.
  */
 export type SharedUnitValue<V> = V extends SharedMs | SharedS
   ? number
@@ -59,7 +62,7 @@ export type SharedUnitValue<V> = V extends SharedMs | SharedS
           ? V
           : V extends readonly unknown[]
             ? { [I in keyof V]: SharedUnitValue<V[I]> }
-            : V extends (...args: never[]) => unknown
+            : V extends Invocable
               ? V
               : V extends object
                 ? { [P in keyof V]: SharedUnitValue<V[P]> }

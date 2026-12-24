@@ -2,9 +2,11 @@
 
 ## What it does
 
-Three things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
+Four things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
 styling, `hasLiveValue(style, motion)`, which says whether the `style` prop of one render holds a shared
-value of the animation library, and `resolvePlainValues(style, motion)`, which swaps the plain values of the
+value of the animation library, `chooseForm(own, isWrapped, received, forwarded, motion)`, which says which
+component one render renders (the animated form for a shared value in `style` or for a `layout` of
+`useLayoutTransition`), and `resolvePlainValues(style, motion)`, which swaps the plain values of the
 fallback (below) for their numbers.
 
 `useStyleValue(initial)` returns `[value, setValue]`. `value` is the library's own shared value, made by
@@ -32,6 +34,33 @@ view on the UI thread with no render. So the names are the same on both platform
 pair), and what is behind them is the library's. The component that receives a shared value in its `style`
 must be an animated one, which is what `hasLiveValue` decides, for the render and not for the component.
 
+A `layout` transition needs an animated component too. `useLayoutTransition` of `@umber-style/motion` marks
+its builder with `Symbol.for('umber-style.layout-transition')`; only that mark counts, so a `layout` written
+by hand is left as it is. Without `motion` the transition cannot run, and a development warning says so once:
+a styling with no driver given a transition that another styling's driver made. A mark of `false` (the
+hook's `isOptional`) says nothing.
+
+**Another name than `layout`** (#316). `useLayoutTransition({ prop })` returns the value under a name of the
+caller's, for a component that has a `layout` prop of its own, and adds the name to the core's shared state
+(`motion.layout-transition-props@1`). `chooseForm` looks under those names only, so a render costs one read
+for each name the program asked for and none when there is none. It reads `received`, the props before the
+filter, so no `shouldForwardProp` has to know the name. What it does with a marked value depends on `own`:
+
+- A built-in component of the platform (`isPlatformElement`) or an animated one (`motion.isAnimated`): the
+  element is given it as `layout`, and the name is taken off. The `layout` prop the caller gave is still what
+  the styles read; it does not reach that element.
+- Any other component: it is given the value under the same name, filtered or not, so that its `layout` prop
+  arrives as it was, and a styled built-in component inside it, which gets the rest of its props, takes it.
+  Decided for every render, by the component, so a tree never changes form because a `layout` came or went.
+  A third-party native component (and `SafeAreaView`) is one of these, so it needs the default name.
+
+`registerLayoutDriver(driver)` notes the driver of `createStyle` in the record beside `configure`'s options
+(`readConfigurationUse().layoutDriver`), where `useLayoutTransition` finds it: the hook imports nothing of the
+animation library, so the driver is where its transition comes from. `configure`'s driver is not noted: the
+hook reads it from the options, ahead of this one, so it is there before the default style is made and it
+follows a second call as every option does. A `createStyle` given no driver leaves the one that is there.
+`resetForTests` clears the record (#314).
+
 ## The logic
 
 ```mermaid
@@ -53,6 +82,17 @@ flowchart TD
   shape -->|"an object"| keys["each top-level value: motion.isValue?"]
   keys --> tr{"the key transform, a list?"}
   tr -->|"yes"| items["each value of each item: motion.isValue?"]
+  form["chooseForm(own, isWrapped, received, forwarded, motion)"] --> place{"a marked value under a noted name?"}
+  place -->|"yes, own is built in or animated"| moved["forwarded.layout = value, the name taken off"]
+  place -->|"yes, a component of the app"| kept["forwarded[name] = value"]
+  place --> layout["hasLayoutTransition(forwarded.layout, motion)"]
+  moved --> layout
+  form --> walk
+  layout --> marked{"an object with the mark?"}
+  marked -->|"no"| no
+  marked -->|"yes"| entryQ{"motion given?"}
+  entryQ -->|"no"| warned["false, and a development warning once"]
+  entryQ -->|"yes"| yes["true"]
   resolve["resolvePlainValues(style, motion)"] --> made{"a plain value was ever made?"}
   made -->|"no"| same["the style as it is"]
   made -->|"yes"| walk2["the same places: lists, top-level keys, items of transform"]

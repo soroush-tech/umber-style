@@ -26,9 +26,9 @@ export default defineConfig({
     'shared.server': 'src/shared.server.ts',
   },
   format: ['esm', 'cjs'],
-  dts: true,
+  dts: { cjsDefault: false },
   // The default export of `umber-style/is-prop-valid/*` stays `exports.default` in CommonJS, as in the
   // package and as its declarations say.
-  cjsDefault: false,
+  outputOptions: { exports: 'named' },
   clean: true,
 })

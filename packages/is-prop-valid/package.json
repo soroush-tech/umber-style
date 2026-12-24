@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/is-prop-valid",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Whether a prop is one that an element takes: the attributes of HTML and SVG under React's names or Vue's, and the props of React Native's built-in components.",
   "keywords": [
     "styling",
@@ -85,7 +85,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.99.0",
     "react-native": "^0.89.1",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.48"

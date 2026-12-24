@@ -6,7 +6,7 @@ Declares the types of `umber-style/react-hybrid` for the compiler under every co
 the styling that runs on the web and on React Native. It re-exports `sharedCommon.ts` and adds what the
 two client platforms have: `SharedStyle<T>` (the common styling plus `ThemeContext`, `ThemeScope` and
 `useThemeClass`), `MediaQueryOptions`, and the declarations `ThemeContext`, `createStyle` and
-`createDefaultStyle`. `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and `useSwitchTheme`
+`createDefaultStyle`. `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery`, `useSwitchTheme` and `useSelectTheme`
 are in `sharedCommon.ts` since #200: the server build exports them too, as client references. `createStyle<T, const K>`
 infers `K`, the length keys of its style (`SharedStyle<T, K>`), from the `lengthKeys` option, default the default keys
 (#195); `shared.server.ts` does the same. `K` can also be given explicitly with no `lengthKeys`

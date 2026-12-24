@@ -43,6 +43,29 @@ function readDefaultFallback(guarded: string[], isDefault: boolean): string[] {
 }
 
 /**
+ * The rules under an element marked `system` (chosen under a named default, where the device's scheme decides
+ * which theme shows): for each preference whose theme `isShown` takes, the rule of the elements below the
+ * mark, inside that media query. None where no element is marked.
+ */
+function compileMarked(
+  selector: string,
+  value: StyleObject,
+  context: CompileContext,
+  themeSet: ThemeSetScope | undefined,
+  isShown: (name: string) => boolean,
+  limit: string
+): string[] {
+  if (themeSet?.follow === undefined) return []
+  const { attribute, follow } = themeSet
+  const rules = compileScoped(selector, value, context, `[${attribute}="system"]`, limit).join('')
+  const queries = [
+    ...(isShown(follow.dark) ? ['(prefers-color-scheme: dark)'] : []),
+    ...(isShown(follow.light) ? ['not (prefers-color-scheme: dark)'] : []),
+  ]
+  return rules === '' ? [] : queries.map((query) => `@media ${query}{${rules}}`)
+}
+
+/**
  * The rules of "the nearest switch shows the theme `name`": the elements below the nearest element that
  * has the attribute with that name. With no attribute above, the page shows its default: the rule of the
  * name that the default is (or, for `'system'`, that the system's color scheme picks), when the page's
@@ -79,7 +102,15 @@ function compileName(
     system === undefined
       ? readDefaultFallback(guarded, name === defaultName)
       : queries.map((query) => `@media ${query}{${guarded.join('')}}`)
-  return guarded.length > 0 ? [...scoped, ...fallback] : scoped
+  const marked = compileMarked(
+    selector,
+    value,
+    context,
+    themeSet,
+    (shown) => shown === name,
+    `[${attribute}]`
+  )
+  return guarded.length > 0 ? [...scoped, ...fallback, ...marked] : scoped
 }
 
 /**
@@ -114,7 +145,15 @@ function compileScheme(
   if (themeSet.system !== undefined) return [...scoped, ...named, query]
   const isDefault =
     themeSet.defaultName !== undefined && themeSet.schemes[themeSet.defaultName] === scheme
-  return [...scoped, ...named, ...(isDefault ? guarded : [])]
+  const marked = compileMarked(
+    selector,
+    value,
+    context,
+    themeSet,
+    (name) => themeSet.schemes[name] === scheme,
+    limits.join(',')
+  )
+  return [...scoped, ...named, ...(isDefault ? guarded : []), ...marked]
 }
 
 /** The rules of a condition key: the style applies where the nearest theme, theme name or color scheme is the one named. */
@@ -163,15 +202,16 @@ function compileNested(
  */
 function toConditionalRules(
   selector: string,
-  conditional: ConditionalDeclarations,
+  byCondition: ReadonlyMap<string, string>,
+  handlers: readonly CachePlugin[],
   plugins: readonly CachePlugin[]
 ): string[] {
   const rules: string[] = []
-  for (const [condition, declarations] of conditional) {
+  for (const [condition, declarations] of byCondition) {
     rules.push(`${conditionSelector(selector, condition)}{${declarations}}`)
   }
-  for (const { conditions, fallback } of [...plugins, ...conditional.handlers]) {
-    const declarations = conditions && fallback ? conditional.get(conditions[0]) : undefined
+  for (const { conditions, fallback } of [...plugins, ...handlers]) {
+    const declarations = conditions && fallback ? byCondition.get(conditions[0]) : undefined
     if (declarations !== undefined) rules.push(`${fallback}{${selector}{${declarations}}}`)
   }
   return rules
@@ -197,11 +237,16 @@ export function compileStyle(
     } else declarations += toDeclarations(key, value, style, selector, context, conditional)
   }
 
-  if (conditional === undefined || conditional.size === 0) {
+  if (conditional?.declarations === undefined) {
     return declarations ? [`${selector}{${declarations}}`, ...nested] : nested
   }
   const own = declarations ? [`${selector}{${declarations}}`] : []
-  const rules = toConditionalRules(selector, conditional, plugins ?? [])
+  const rules = toConditionalRules(
+    selector,
+    conditional.declarations,
+    conditional.handlers,
+    plugins ?? []
+  )
   return [...own, ...rules, ...nested]
 }
 

@@ -87,7 +87,8 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     const hash = hashString(
       (hasLayers && layer === 'overrides' ? layer : '') + after + rules.join('')
     )
-    return [prefix, label, hash].filter(Boolean).join('-') + suffix
+    // Joined with no list made for the parts: the prefix is never empty (`createCache` checks it), the label may be.
+    return (label ? `${prefix}-${label}` : prefix) + `-${hash}${suffix}`
   }
 
   /** The merged style of `styles` (the label first) and the name of its class, compiled as `written` says; undefined when it has no rule. */
@@ -262,10 +263,7 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
 
   /** The rules of the page (the style elements of the engine) that name the class `className`, when there are `count` of them; else undefined. */
   const findPageRules = (className: string, count: number): CSSRule[] | undefined => {
-    const escaped = className.replaceAll(
-      /[^\w-]/g,
-      String.raw`\  return { nameClass, prepareClass, compileClass, cssWith, cssWithMemo }`
-    )
+    const escaped = className.replaceAll(/[^\w-]/g, String.raw`\$&`)
     const pattern = new RegExp(String.raw`\.${escaped}(?![\w-])`)
     const found: CSSRule[] = []
     for (const element of (page as Document).querySelectorAll<HTMLStyleElement>(

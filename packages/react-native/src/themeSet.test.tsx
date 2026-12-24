@@ -180,13 +180,15 @@ describe('the provider with themes on React Native', () => {
 
   it('takes the default of the page in a follower given none: fixed, and the platform choice for system', () => {
     const { ThemeProvider, Box, colors } = setup()
-    render(
+    // Unmounted before the next one: two mounted providers would hold the switch of the page.
+    const first = render(
       <ThemeProvider themes={{ light, dark, contrast }} defaultTheme="contrast">
         <ThemeProvider themes={{ light, contrast: dark }}>
           <Box />
         </ThemeProvider>
       </ThemeProvider>
     )
+    first.unmount()
     getScheme.mockReturnValue('dark')
     render(
       <ThemeProvider themes={{ light, dark }} defaultTheme="system">
@@ -223,12 +225,10 @@ describe('the provider with themes on React Native', () => {
     expect(sets.map((set) => set.defaultTheme)).toEqual(['dark', 'dark'])
   })
 
-  it('throws a TypeError for a missing defaultTheme on the outermost provider and on a switchKey', () => {
+  it('throws a TypeError for a missing defaultTheme on a switchKey only', () => {
     const { ThemeProvider } = setup()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    expect(() => render(<ThemeProvider themes={{ light, dark }} />)).toThrow(
-      /defaultTheme is required on the outermost provider/
-    )
+    expect(() => render(<ThemeProvider themes={{ light, dark }} />)).not.toThrow()
     expect(() =>
       render(
         <ThemeProvider themes={{ light, dark }} defaultTheme="light">

@@ -4,7 +4,6 @@ interface Page {
   stored?: string | null
   isDark?: boolean
   storage?: 'blocked' | 'missing'
-  media?: 'throws' | 'missing'
 }
 
 /** Runs the text of the script against stand-ins for the page, and gives what it set on `<html>`. */
@@ -23,14 +22,11 @@ function run(text: string, page: Page = {}): [string, string] | undefined {
       return key === 'umber-theme' || key === 'mine' ? (page.stored ?? null) : 'wrong key'
     },
   }
-  const media = (query: string) => {
-    if (page.media === 'throws') throw new Error('no media')
-    return { matches: query === '(prefers-color-scheme: dark)' && page.isDark === true }
-  }
+  const media = () => ({ matches: page.isDark === true })
   new Function('document', 'localStorage', 'matchMedia', text)(
     documentStandIn,
     page.storage === 'missing' ? undefined : storage,
-    page.media === 'missing' ? undefined : media
+    media
   )
   return set
 }
@@ -46,51 +42,58 @@ describe('themeScript', () => {
     expect(run(text, { stored: 'dark' })).toEqual(['data-theme', 'dark'])
   })
 
-  it('sets the default name when nothing is stored, or the stored name is not one of the names', () => {
+  it('sets the default when nothing is stored, or the stored name is not one of the names', () => {
     const text = themeScript(fixed)
     expect(run(text)).toEqual(['data-theme', 'light'])
     expect(run(text, { stored: 'sepia' })).toEqual(['data-theme', 'light'])
-    expect(run(text, { stored: '__proto__' })).toEqual(['data-theme', 'light'])
-    expect(run(themeScript({ ...fixed, defaultTheme: 'brand' }), { stored: 'nope' })).toEqual([
-      'data-theme',
-      'brand',
-    ])
+    expect(run(text, { stored: '__proto__', isDark: true })).toEqual(['data-theme', 'light'])
+    // With no default given and no `system`, the first name is it.
+    expect(run(themeScript({ names: ['pink', 'blue'] }))).toEqual(['data-theme', 'pink'])
   })
 
-  it('still sets the default when the storage throws or does not exist', () => {
+  it('sets nothing for a system default, given or implied by `system`: the CSS follows the system', () => {
+    for (const options of [system, { names: fixed.names, system: true }]) {
+      const text = themeScript(options)
+      expect(run(text, { isDark: true })).toBeUndefined()
+      expect(run(text, { stored: 'sepia' })).toBeUndefined()
+    }
+  })
+
+  it('sets the default when the storage throws or does not exist', () => {
     const text = themeScript(fixed)
     expect(run(text, { storage: 'blocked' })).toEqual(['data-theme', 'light'])
     expect(run(text, { storage: 'missing' })).toEqual(['data-theme', 'light'])
   })
 
-  it('follows the system with defaultTheme system when nothing valid is stored', () => {
-    const text = themeScript(system)
-    expect(run(text, { isDark: true })).toEqual(['data-theme', 'dark'])
-    expect(run(text, { isDark: false })).toEqual(['data-theme', 'light'])
-    expect(run(text, { isDark: true, stored: 'sepia' })).toEqual(['data-theme', 'dark'])
-  })
-
-  it('prefers a stored name to the system', () => {
+  it('sets a stored name whatever the system says', () => {
     expect(run(themeScript(system), { isDark: true, stored: 'light' })).toEqual([
       'data-theme',
       'light',
     ])
   })
 
-  it('takes the light choice of the system when matchMedia throws or does not exist', () => {
-    const text = themeScript(system)
-    expect(run(text, { media: 'throws' })).toEqual(['data-theme', 'light'])
-    expect(run(text, { media: 'missing' })).toEqual(['data-theme', 'light'])
+  it('takes the names of `system` that differ', () => {
+    const names = ['day', 'night']
+    const picked = { light: 'day', dark: 'night' }
+    const text = themeScript({ names, system: picked })
+    expect(run(text, { stored: 'night' })).toEqual(['data-theme', 'night'])
+    expect(run(text)).toBeUndefined()
+    expect(themeScript({ names, defaultTheme: 'system', system: picked })).toBe(text)
   })
 
-  it('maps the system to the names of `system`', () => {
-    const text = themeScript({
-      names: ['day', 'night'],
-      defaultTheme: 'system',
-      system: { light: 'day', dark: 'night' },
-    })
-    expect(run(text, { isDark: true })).toEqual(['data-theme', 'night'])
-    expect(run(text)).toEqual(['data-theme', 'day'])
+  it('writes a stored system under a named default that follows the device, for the CSS to follow', () => {
+    const text = themeScript({ ...fixed, system: true })
+    expect(run(text, { stored: 'system', isDark: true })).toEqual(['data-theme', 'system'])
+    expect(run(text)).toEqual(['data-theme', 'light'])
+  })
+
+  it('takes a stored system for nothing stored under a system default, or where the device is not followed', () => {
+    expect(run(themeScript(system), { stored: 'system' })).toBeUndefined()
+    expect(run(themeScript(fixed), { stored: 'system' })).toEqual(['data-theme', 'light'])
+    expect(run(themeScript({ ...fixed, system: false }), { stored: 'system' })).toEqual([
+      'data-theme',
+      'light',
+    ])
   })
 
   it('uses the attribute and the storage key it is given', () => {
@@ -112,11 +115,14 @@ describe('themeScript', () => {
     const text = themeScript({ ...fixed, storageKey })
     expect(text).not.toContain('<')
     for (const separator of separators) expect(text).not.toContain(separator)
+    // The storage of the stand-in answers for another key, which is no name: the default.
     expect(run(text, { stored: 'dark' })).toEqual(['data-theme', 'light'])
   })
 
   it('keeps a "$" of the storage key as it is', () => {
-    const text = themeScript({ ...fixed, storageKey: "$'$&" })
+    const storageKey = "$'$&"
+    const text = themeScript({ ...fixed, storageKey })
+    expect(text).toContain(JSON.stringify(storageKey))
     expect(run(text)).toEqual(['data-theme', 'light'])
   })
 
@@ -153,6 +159,12 @@ describe('themeScript', () => {
 
   it('rejects a default that is neither one of the names nor system', () => {
     expect(() => themeScript({ ...fixed, defaultTheme: 'sepia' })).toThrow('defaultTheme')
+  })
+
+  it('rejects `system` when the names it maps to are not in names, whatever the default', () => {
+    expect(() => themeScript({ names: ['a', 'b'], defaultTheme: 'a', system: true })).toThrow(
+      'system must name'
+    )
   })
 
   it('rejects system when the names it maps to are not in names', () => {

@@ -7,6 +7,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 | File                   | What it is for                                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `defineTheme.ts`       | `defineTheme`: makes the token modes of a theme part of it.                                        |
+| `deviceScheme.ts`      | Whether the device prefers dark, and when that changes.                                            |
 | `documentNonce.ts`     | The nonce of a page in the browser, read from a style or a script element.                         |
 | `isPlainObject.ts`     | Whether a value is a plain object: made by a literal, or with no prototype.                        |
 | `liveClass.ts`         | The live values a class reads: their names, attaching an element to them, recording unseen reads.  |
@@ -18,7 +19,8 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 | `sameView.ts`          | Whether two theme views hold the same thing.                                                       |
 | `theme.ts`             | Turns the variable declarations of a theme into theme classes, root rules and names.               |
 | `themeScript.ts`       | The text of the inline script that puts the stored theme name on `<html>` before the first paint.  |
-| `themeSet.ts`          | Reads the props of a provider with `themes` and writes the blocks of its CSS.                      |
+| `themeSet.ts`          | Reads the props of a provider with `themes`: its settings, and the name it shows.                  |
+| `themeSetBlocks.ts`    | The blocks of CSS of a theme set, at the root and for a nested provider.                           |
 | `themeSwitch.ts`       | The client-side store of the chosen name of each switch (the page's, or a provider's `switchKey`). |
 | `themeSwitchScript.ts` | The text of the inline script that sets the stored name on the element of a provider's own switch. |
 | `themeInput.ts`        | What a theme provider is given, and how it is resolved and merged over the theme above.            |

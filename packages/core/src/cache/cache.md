@@ -26,7 +26,9 @@ public members.
 flowchart TD
   opts["createCache(options)"] --> prefix{"prefix matches ^[a-z][a-z0-9-]*$?"}
   prefix -->|no| throwP["throw"]
-  prefix -->|yes| stamp["fingerprint of the options; with a page, assertServerStamp (adoptPage.ts)"]
+  prefix -->|yes| suffix{"every character of suffix a name of CSS can hold as it is (isNameCode)?"}
+  suffix -->|no| throwS["throw a TypeError"]
+  suffix -->|yes| stamp["fingerprint of the options; with a page, assertServerStamp (adoptPage.ts)"]
   stamp --> state["the state the parts share: sheet, maps, own style options (cacheState.ts types)"]
   state --> writer["createRuleWriter: layers, themes, root, @property, @keyframes, global rules (writeRules.ts)"]
   writer --> maker["createClassMaker: the class of the values given to css, held classes, entries (makeClass.ts)"]
@@ -87,6 +89,10 @@ share it.
   touches a browser global at module top level (`document` appears only as a default read when called).
 - A cache over a sheet in a style element is recorded in `cacheRegistry` for its prefix.
 - A prefix that does not match `^[a-z][a-z0-9-]*$` throws.
+- A suffix with a character outside `A-Z a-z 0-9 _ -` and the characters past ASCII throws a `TypeError`: a
+  rule's selector is written with no escape, so such a suffix would give selectors that match no element
+  (#300). The rule is wider than the prefix's (upper case, `_`, other alphabets, a hyphen first), since a
+  suffix follows the hash and only has to need no escape.
 
 ## Decisions
 

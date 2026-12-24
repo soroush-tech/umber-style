@@ -32,8 +32,7 @@ describe('an outermost ThemeProvider with themes', () => {
     )
     expect(root.children).toHaveLength(1)
     expect(set()).toEqual([
-      '@layer vs-theme{:where(:root){--vs-palette-primary:#0000ff;color-scheme:light;}' +
-        ':root[data-theme="light"],:host([data-theme="light"]){--vs-palette-primary:#0000ff;color-scheme:light;}' +
+      '@layer vs-theme{:where(:root),:root[data-theme="light"],:host([data-theme="light"]){--vs-palette-primary:#0000ff;color-scheme:light;}' +
         ':root[data-theme="dark"],:host([data-theme="dark"]){--vs-palette-primary:#8888ff;color-scheme:dark;}}',
     ])
   })
@@ -207,7 +206,7 @@ describe('a nested ThemeProvider with themes and no defaultTheme', () => {
     )
   })
 
-  it('throws a TypeError for the outermost provider and for one with a switchKey', () => {
+  it('throws a TypeError for a provider with a switchKey, not for the outermost one', () => {
     const { ThemeProvider } = setup()
     const mountTree = (tree: () => unknown) => {
       const app = createApp(tree as never)
@@ -216,7 +215,7 @@ describe('a nested ThemeProvider with themes and no defaultTheme', () => {
     }
     expect(
       mountTree(() => h(ThemeProvider, { themes: { light, dark } } as never, () => h('i')))
-    ).toThrow(/defaultTheme is required on the outermost provider/)
+    ).not.toThrow()
     expect(
       mountTree(() =>
         h(ThemeProvider, { themes: { light, dark }, defaultTheme: 'light' }, () =>
@@ -310,7 +309,8 @@ describe('the set that a provider gives below it', () => {
       defaultTheme: 'dark',
       attribute: 'data-theme',
       storageKey: 'mine',
-      system: { light: 'light', dark: 'dark' },
+      // Not followed: no `system` was given.
+      system: undefined,
       colorSchemes: { light: 'light', dark: 'dark' },
       themes: { dark: { palette: { primary: '#8888ff', text: '#111111' } } },
     })

@@ -8,6 +8,7 @@ import type * as hybrid from './react-hybrid.types'
 import {
   useAnimate,
   useInView,
+  useLayoutTransition,
   useMotionValue,
   useScrollProgress,
   useSpringValue,
@@ -62,6 +63,7 @@ describe('the entry for the web', () => {
     expect(Object.keys(web).sort()).toEqual([
       'useAnimate',
       'useInView',
+      'useLayoutTransition',
       'useMotionValue',
       'useScrollProgress',
       'useSpringValue',
@@ -362,6 +364,33 @@ function size(
     Object.defineProperty(element, key, { value, configurable: true })
   }
 }
+
+describe('useLayoutTransition', () => {
+  it('gives no props on the web, the same frozen object for any options', () => {
+    const results: hybrid.HybridLayoutTransitionProps[] = []
+    function Probe({ duration }: { duration: number }) {
+      results.push(useLayoutTransition({ duration, easing: 'linear', delay: 10 }))
+      return null
+    }
+    const { rerender } = render(<Probe duration={200} />)
+    rerender(<Probe duration={300} />)
+    expect(results[0]).toEqual({})
+    expect(Object.isFrozen(results[0])).toBe(true)
+    expect(results[1]).toBe(results[0])
+  })
+
+  it('gives no props under another name either', () => {
+    let given: object | undefined
+    function Probe() {
+      const props = useLayoutTransition({ duration: 200, prop: 'layoutTransition' })
+      expectTypeOf(props).toEqualTypeOf<hybrid.HybridLayoutTransitionProps<'layoutTransition'>>()
+      given = props
+      return null
+    }
+    render(<Probe />)
+    expect(given).toEqual({})
+  })
+})
 
 describe('useScrollProgress', () => {
   function Scroller(props: {

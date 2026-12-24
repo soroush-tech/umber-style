@@ -3,8 +3,8 @@ import { defineConfig } from 'tsdown'
 export default defineConfig({
   entry: { createInstance: 'src/createInstance.ts' },
   format: ['esm', 'cjs'],
-  dts: true,
+  dts: { cjsDefault: false },
   // The default export stays `default` in the CommonJS build too, as its declarations say.
-  cjsDefault: false,
+  outputOptions: { exports: 'named' },
   clean: true,
 })

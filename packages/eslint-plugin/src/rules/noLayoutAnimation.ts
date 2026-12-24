@@ -127,7 +127,7 @@ export const noLayoutAnimation = createRule({
     ],
     messages: {
       layoutAnimation:
-        'Animating {{property}} makes the browser lay out and paint every frame; animate transform (translate, scale) instead.',
+        'Animating {{property}} makes the browser lay out and paint every frame; animate transform (translate, scale) instead. For a size that pushes content, transition the grid tracks of the parent (grid-template-columns, grid-template-rows).',
       layoutAnimationNative:
         'Animating {{property}} makes React Native lay out on every frame; animate transform (translate, scale) instead.',
     },

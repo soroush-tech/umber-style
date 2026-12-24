@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { Linter } from 'eslint'
-import plugin from './index'
+import plugin, { createPlugin } from './index'
+import pkg from '../package.json'
 
 // The examples of docs/linting.md. Each one is run by the rules here, and the page is checked
 // against this file: every fenced example of the page must be one of these, character for
@@ -277,6 +278,48 @@ export default [
 ]`
 // endregion: eslint-allow
 
+// region: library-package
+const libraryPackage = `{
+  "name": "@gild-ui/eslint-plugin",
+  "type": "module",
+  "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
+  "files": ["index.js", "oxlint.json"],
+  "dependencies": { "@umber-style/eslint-plugin": "^0.23.0" }
+}`
+// endregion: library-package
+
+// region: library-plugin
+const libraryPlugin = `// index.js
+import { createPlugin } from '@umber-style/eslint-plugin'
+
+export default createPlugin({ name: 'gild', sources: ['@gild-ui/**'] })`
+// endregion: library-plugin
+
+// region: library-preset
+const libraryPreset = `// write-oxlint.js
+import { writeFileSync } from 'node:fs'
+import gild from './index.js'
+
+const preset = {
+  jsPlugins: [{ name: 'gild', specifier: '@gild-ui/eslint-plugin' }],
+  rules: gild.configs.recommended.rules,
+}
+writeFileSync(new URL('oxlint.json', import.meta.url), JSON.stringify(preset, null, 2))`
+// endregion: library-preset
+
+// region: library-user-eslint
+const libraryUserEslint = `// eslint.config.js
+import gild from '@gild-ui/eslint-plugin'
+
+export default [gild.configs.recommended]`
+// endregion: library-user-eslint
+
+// region: library-user-oxlint
+const libraryUserOxlint = `{
+  "extends": ["./node_modules/@gild-ui/eslint-plugin/oxlint.json"]
+}`
+// endregion: library-user-oxlint
+
 const linter = new Linter()
 const languageOptions = {
   ecmaVersion: 'latest',
@@ -430,6 +473,33 @@ describe('the settings and the options', () => {
   })
 })
 
+describe('a plugin for a library', () => {
+  const name = /name: '([^']*)'/.exec(libraryPlugin)![1]!
+  const made = createPlugin({ name, sources: listOf(libraryPlugin, 'sources') })
+
+  it('reports an import of the library, and of UmberStyle, with the config its users name', () => {
+    expect(libraryUserEslint).toContain(`export default [${name}.configs.recommended]`)
+    for (const source of ['@gild-ui/react', '@gild-ui/react/motion', 'umber-style/react']) {
+      const code = `import { transition } from '${source}'\ntransition({ property: 'height' })`
+      const messages = linter.verify(code, [{ languageOptions }, made.configs.recommended])
+      expect(messages.map((message) => message.ruleId)).toEqual([`${name}/no-layout-animation`])
+    }
+  })
+
+  it('publishes the package that its preset names, with the preset that its users extend', () => {
+    const published = JSON.parse(libraryPackage) as {
+      name: string
+      exports: Record<string, string>
+      dependencies: Record<string, string>
+    }
+    expect(libraryPreset).toContain(`name: '${name}', specifier: '${published.name}'`)
+    expect(published.dependencies).toEqual({ [pkg.name]: `^${pkg.version}` })
+    const [path] = (JSON.parse(libraryUserOxlint) as { extends: string[] }).extends
+    expect(path).toBe(`./node_modules/${published.name}/oxlint.json`)
+    expect(published.exports).toHaveProperty(['./oxlint.json'], './oxlint.json')
+  })
+})
+
 describe('the set-up examples', () => {
   it('turns every rule of the page on in strict, and the same but two in recommended', () => {
     expect(Object.keys(examples).sort()).toEqual(Object.keys(plugin.rules).sort())
@@ -470,6 +540,43 @@ describe('the set-up examples', () => {
   })
 })
 
+describe('the grid track examples of docs/motion.md', () => {
+  const motionPage = readFileSync(
+    fileURLToPath(new URL('../../../docs/motion.md', import.meta.url)),
+    'utf8'
+  )
+  const section = motionPage.split('## A size that pushes content\n')[1]!.split('\n## ')[0]!
+  // The section has other examples too: those of the grid tracks are the ones that name a track.
+  const examplesOfTracks = [...section.matchAll(/^```tsx\n([\s\S]*?)^```$/gm)].filter(([, body]) =>
+    body!.includes('grid-template-')
+  )
+  // The page leaves imports out, and the rules only read what is imported from UmberStyle. The last
+  // example is the source shared by the web and React Native.
+  const files = examplesOfTracks.map(([, body]) => {
+    const styled = body!.includes('useLayoutTransition(')
+      ? "import { styled } from 'umber-style/react-hybrid'\nimport { useLayoutTransition } from '@umber-style/motion/react-hybrid'"
+      : "import { styled } from '@umber-style/react'"
+    // The linter here reads JavaScript: the types of the props are cut.
+    const code = body!.replace(/\}: \{ \w+: boolean \}/g, '}')
+    return `${styled}\nimport { transition, transitions } from '@umber-style/motion'\n${code}`
+  })
+  const config = plugin.configs.strict
+
+  it('are a push sidebar, a collapse and both in one source, and no rule reports them', () => {
+    expect(files).toHaveLength(3)
+    for (const code of files) expect(run(code, config).messages).toEqual([])
+  })
+
+  it('are read by the rule: a transition of a size in their place is reported', () => {
+    for (const code of files) {
+      const changed = code.replace(/property: 'grid-template-\w+'/, "property: 'width'")
+      expect(run(changed, config).messages.map((message) => message.messageId)).toEqual([
+        'layoutAnimation',
+      ])
+    }
+  })
+})
+
 describe('docs/linting.md', () => {
   const fences = [...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)].map(([, language, body]) => ({
     language: language!,
@@ -486,6 +593,11 @@ describe('docs/linting.md', () => {
     eslintLocalSource,
     eslintRealParts,
     eslintAllow,
+    libraryPackage,
+    libraryPlugin,
+    libraryPreset,
+    libraryUserEslint,
+    libraryUserOxlint,
     "// eslint.config.js\nimport umberStyle from '@umber-style/eslint-plugin'\n\nexport default [umberStyle.configs.recommended]",
   ])
 

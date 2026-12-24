@@ -4,8 +4,8 @@ Entry: `@umber-style/motion/react-hybrid` under the `react-native` condition.
 
 ## What it does
 
-The React Native implementation of the hybrid hooks: each is `nativeValues.ts` or `nativeScroll.ts`
-returning what it returns, typed as the hybrid shape (`react-hybrid.types.ts`). `useToggle` is the one of
+The React Native implementation of the hybrid hooks: each is `nativeValues.ts`, `nativeScroll.ts` or
+`nativeLayout.ts` returning what it returns, typed as the hybrid shape (`react-hybrid.types.ts`). `useToggle` is the one of
 `react-native.ts`. It imports nothing of the web (`useCache`, `@umber-style/react`).
 
 ## The model
@@ -21,5 +21,6 @@ returning what it returns, typed as the hybrid shape (`react-hybrid.types.ts`). 
 flowchart LR
   hybrid["react-hybrid-native.ts"] --> values["nativeValues.ts"]
   hybrid --> scroll["nativeScroll.ts"]
+  hybrid --> layout["nativeLayout.ts"]
   hybrid --> toggle["react-native.ts: useToggle"]
 ```

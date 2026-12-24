@@ -20,6 +20,9 @@ function isPlainStyle(value: unknown): boolean {
   return typeof value === 'object' && value !== null && !isSheetEntry(value)
 }
 
+/** What `style` and `className` add to the class of a render that has neither: nothing, one list for all of them. */
+const NO_EXTRA: readonly never[] = []
+
 /** What both builds of `styled` share: the styler, and the element and props that a component renders. */
 export function prepareStyled<T>(
   engine: Engine<T>,
@@ -53,10 +56,14 @@ export function prepareStyled<T>(
     // No style attribute is ever rendered.
     // A handle of a sheet is resolved with the theme of the component, which writes to `cache`; what is
     // left of a style passed from a server component is warned about in development.
-    const extra = [
-      ...flattenStyle(props.style, undefined, cache ?? engine.cache),
-      props.className as string | undefined,
-    ]
+    // Most renders have neither, and make no list.
+    const hasExtra = props.style !== undefined || props.className !== undefined
+    const extra = hasExtra
+      ? [
+          ...flattenStyle(props.style, undefined, cache ?? engine.cache),
+          props.className as string | undefined,
+        ]
+      : NO_EXTRA
     const isHeld = extra.some(isPlainStyle)
     const held = canHold && isHeld ? own.getHeldClass(props, extra, theme) : undefined
     const className = addTarget(

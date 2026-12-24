@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "UmberStyle in one package: the engine at the root, and the React, React Native and Vue bindings as subpaths.",
   "keywords": [
     "styling",
@@ -239,8 +239,8 @@
     "next": "^16.3.0",
     "react": "^19.0.0",
     "react-native": ">=0.76.0",
-    "react-native-reanimated": "~4.7.0 || ~4.8.0",
-    "react-native-worklets": "~0.13.0 || ~0.14.0",
+    "react-native-reanimated": "~4.7.0 || ~4.8.0 || ~4.9.0",
+    "react-native-worklets": "~0.13.0 || ~0.14.0 || ~0.15.0",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
@@ -282,7 +282,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-native": "^0.89.1",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.48"

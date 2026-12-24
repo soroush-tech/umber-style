@@ -18,16 +18,16 @@ server build (`vitest.providerScope.ts`) plays, so one place owns the outcome.
 flowchart TD
   theme["ScopeTheme"] --> has{"theme.set?"}
   has -->|no| none["undefined: a provider with one theme"]
-  has -->|yes| complete["completeThemeSet(settings, inheritedDefault): TypeError if no default can be had"]
-  complete --> given{"default given by the server?"}
+  has -->|yes| complete["completeThemeSet(settings, inheritedDefault, inheritedSystem): TypeError if no default can be had"]
+  complete --> given{"default and system as the server sent them?"}
   given -->|yes| same["the theme as sent"]
-  given -->|no| rename["class id + hash of the default, className renamed to it, given = plains of the default name"]
+  given -->|no| rename["class id + hash of the default and system, className renamed to it; given = plains of the default name where it was open"]
 ```
 
 ## Decisions
 
-- A follower whose default was inherited gets a class id named by that default too. The rules of a class depend on
-  the default (which name has the plain `:not([attr])` block), and a `<style href>` is told by its id: the same props
+- A follower whose default or `system` was inherited gets a class id named by them too. The rules of a class depend
+  on them (which name has the plain `:not([attr])` block, and whether the device is followed), and a `<style href>` is told by its id: the same props
   under a page and under a switch area with other defaults would otherwise share one element, and one of them
   would show the other's rules.
 - The server sends the first name's plain theme as `given` for such a provider; the default's is read here from

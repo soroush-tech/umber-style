@@ -73,14 +73,14 @@ function createProbe(useTheme: () => { value: typeof light }, key?: string) {
 }
 
 describe('the switch of the page', () => {
-  it('shows the default while nothing is chosen, and leaves <html> alone', () => {
+  it('shows the default while nothing is chosen, and writes it on <html>', () => {
     const { ThemeProvider, useTheme } = setup()
     const { Probe } = createProbe(useTheme)
     const { element } = mount(() =>
       h(ThemeProvider, { themes, defaultTheme: 'light' }, () => h(Probe))
     )
     expect(element.textContent).toBe('none #111111')
-    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
 
   it('takes the name that a script put on <html>, and shows its theme', async () => {

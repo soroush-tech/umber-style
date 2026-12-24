@@ -125,8 +125,10 @@ nested one gets the class of its set (`engine.declareThemeSet`): following the p
 switch of its own, whose wrapper renders the attribute of the shown name (`ThemeScopeValue.attributes`), a ref,
 `suppressHydrationWarning` for that attribute and the inline script (`themeSwitchScript`, with the nonce of the cache)
 as its first child. The shown name comes from `useSwitchName` (the `theme` prop, else the store) for the outermost
-provider and one with a switch; the outermost one writes it on `<html>`. `ThemeContext` has the theme of the shown
-name for such a provider, so `useTheme()` readers render again; `ViewContext` has the default's, so no styled
+provider and one with a switch; the outermost one writes it, else the default, on `<html>`, and removes the
+attribute while a `'system'` default follows the device. A follower given no `system` takes that of the set above
+(`inheritedSystem`). `ThemeContext` has the theme of the shown name for such a provider (for `'system'` the choice of the
+device, `useDeviceDark`), so `useTheme()` readers render again; `ViewContext` has the default's, so no styled
 component does. `SetContext` has the set with the whole merged theme of each name. A follower given no `defaultTheme` takes the
 default of `SetContext` above it (`readThemeSet`'s `inheritedDefault`): the page's, or a switch area's, since a
 provider's own set carries the default it resolved. A provider given `theme` (an

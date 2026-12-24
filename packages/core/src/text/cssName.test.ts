@@ -110,4 +110,11 @@ describe('toLabelPart', () => {
   it('gives hyphens for a label made only of characters that are not kept', () => {
     expect(toLabelPart('.:#')).toBe('---')
   })
+
+  it('gives the same part after more labels than it keeps', () => {
+    expect(toLabelPart('a.first')).toBe('a-first')
+    for (let index = 0; index < 1001; index++) expect(toLabelPart(`l ${index}`)).toBe(`l-${index}`)
+    expect(toLabelPart('a.first')).toBe('a-first')
+    expect(toLabelPart('a.first')).toBe('a-first')
+  })
 })

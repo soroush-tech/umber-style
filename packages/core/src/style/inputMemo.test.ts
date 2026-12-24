@@ -159,6 +159,61 @@ describe('createInputMemo', () => {
     expect(calls).toHaveBeenCalledTimes(2)
   })
 
+  describe('after several calls in a row that nothing kept answered', () => {
+    /** Renders `count` inputs that were not seen, from `tone` on. */
+    const renderNew = (render: ReturnType<typeof setup>['render'], count: number, tone: number) => {
+      for (let index = 0; index < count; index++) render({ tone: tone + index })
+    }
+
+    it('stops keeping results, at twice the limit', () => {
+      const { render, calls } = setup((props) => `tone-${props.tone}`)
+      renderNew(render, 16, 0)
+      // The last of them was not kept, nor is anything kept before or after.
+      expect(render({ tone: 15 })).toBe('tone-15')
+      expect(render({ tone: 15 })).toBe('tone-15')
+      expect(render({ tone: 14 })).toBe('tone-14')
+      expect(calls).toHaveBeenCalledTimes(19)
+    })
+
+    it('gives the argument of the functions unwrapped once stopped', () => {
+      const memo = createInputMemo<boolean>({ limit: 1 })
+      const argument = { tone: 1 }
+      const isUnwrapped = () => memo.record({}, THEME, (watch) => watch(argument) === argument)
+      expect([isUnwrapped(), isUnwrapped(), isUnwrapped()]).toEqual([false, false, true])
+    })
+
+    it('counts again from nothing after a hit', () => {
+      const { render, calls } = setup((props) => `tone-${props.tone}`)
+      renderNew(render, 15, 0)
+      render({ tone: 14 })
+      renderNew(render, 15, 15)
+      render({ tone: 29 })
+      render({ tone: 29 })
+      expect(calls).toHaveBeenCalledTimes(30)
+    })
+
+    it('counts the calls it could not keep', () => {
+      const { render, calls } = setup((props) => String(props.tone), { limit: 1 })
+      render({ tone: {} })
+      render({ tone: {} })
+      render({ tone: 1 })
+      render({ tone: 1 })
+      expect(calls).toHaveBeenCalledTimes(4)
+    })
+
+    it('counts an input that repeats in development as a hit, so it goes on comparing', () => {
+      const onStale = vi.fn()
+      let outside = 'a'
+      const { render } = setup((props) => `${props.tone}${outside}`, { onStale, limit: 1 })
+      render({ tone: 1 })
+      render({ tone: 1 })
+      render({ tone: 1 })
+      outside = 'b'
+      render({ tone: 1 })
+      expect(onStale).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('in development', () => {
     it('never returns a hit, and says nothing while what the function gives stays the same', () => {
       const onStale = vi.fn()

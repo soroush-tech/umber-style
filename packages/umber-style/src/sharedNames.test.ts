@@ -62,6 +62,7 @@ const commonNames = [
   'ThemeScope',
   'useMediaQuery',
   'useSwitchTheme',
+  'useSelectTheme',
   'useThemeClass',
 ] as const
 

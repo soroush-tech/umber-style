@@ -1,6 +1,10 @@
 import type { SharedPercent, SharedStyleValue } from '@umber-style/core'
 import type { Easing } from './easing'
 import type { ToggleProps } from './hosted'
+import type {
+  HybridLayoutTransitionOptions,
+  HybridLayoutTransitionProps,
+} from './react-hybrid-layout'
 import type { AnimationRange, TimelineAxis } from './timeline'
 
 // The core's types that the declarations of this entry name, so a library that depends on this package
@@ -13,6 +17,12 @@ export type {
   SharedStyleValue,
 } from '@umber-style/core'
 export type { ToggleProps } from './hosted'
+// Declared by the layout subpath, so that its declarations name nothing of the core.
+export type {
+  HybridLayoutTransition,
+  HybridLayoutTransitionOptions,
+  HybridLayoutTransitionProps,
+} from './react-hybrid-layout'
 
 /** A percentage as text: the only text a hybrid value holds. */
 export type HybridPercent = SharedPercent
@@ -182,3 +192,11 @@ export declare function useTimelineProgress(
   scroll: HybridScroll,
   range?: AnimationRange
 ): HybridTimelineProgress
+
+/**
+ * The props that animate a change of layout, for a size a style changes: spread them on each element
+ * whose frame changes. On React Native changed options give a new transition; the web reads none.
+ */
+export declare function useLayoutTransition<Name extends string = 'layout'>(
+  options: HybridLayoutTransitionOptions<Name>
+): HybridLayoutTransitionProps<NoInfer<Name>>

@@ -5,7 +5,10 @@
 `no-layout-animation` reports an animation or a transition of a property that changes layout: `top`, `left`,
 `right`, `bottom`, `inset` and `inset-*`, `width`, `height`, `min-*`, `max-*`, `margin` and `margin-*`,
 `padding` and `padding-*`, in camelCase or kebab-case. The browser lays out and paints every frame, and marks
-the accessibility tree changed. Animate `transform` (`translate`, `scale`) instead. In `recommended` and
+the accessibility tree changed. Animate `transform` (`translate`, `scale`) instead. A size that pushes
+content, which no `transform` changes, has a pattern of its own: a transition of the parent's grid tracks
+(`grid-template-columns`, `grid-template-rows` from `0fr` to `1fr`). Grid properties are not in the list, so it
+is not reported, and the web message names it (#293); React Native has no grid, so its message does not. In `recommended` and
 `strict`, and in the oxlint preset. No fix: a layout animation and its `transform` form are not the same
 motion in every case.
 
@@ -41,8 +44,8 @@ A transition with a zero duration (below) is dropped before the words reach the 
 ## Options and variants (#261)
 
 - **`allow`**: a list of properties, camelCase or kebab-case (both are matched, as kebab-case). An exact
-  match: `margin` does not allow `margin-left`. The way out for a layout transition with no `transform`
-  form (a collapse's `height`, a push sidebar's `width`), instead of a disable comment.
+  match: `margin` does not allow `margin-left`. The way out for a layout transition that neither a
+  `transform` nor the grid tracks can do, instead of a disable comment.
 - **Zero duration**: a transition that lasts nothing animates nothing. `duration: 0`, `'0s'` or `'0ms'` in
   `transition()`; a `transitionDuration` of zeros in the same style object (every entry of a list) drops
   the `transition` and `transitionProperty` keys of that object; in `transition` text each entry (split on

@@ -16,13 +16,22 @@ import {
   type PropType,
   type Ref,
 } from 'vue'
-import { type ColorScheme, type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
+import {
+  type ColorScheme,
+  type DeepPartial,
+  type Engine,
+  type SystemOption,
+  type ThemeInput,
+} from '@umber-style/core'
 import {
   createScopeClassName,
   mergeTheme,
   PAGE_SWITCH_KEY,
   readSwitchKey,
   readDefaultName,
+  readDeviceDark,
+  watchDeviceScheme,
+  SYSTEM_THEME,
   readShownName,
   readSwitchAttribute,
   readThemeOrEmpty,
@@ -111,8 +120,54 @@ interface SwitchParts {
   current: ComputedRef<string | undefined>
   /** The name in the store. */
   stored: Ref<string | undefined>
+  /** Whether the device prefers dark, written while the switch follows it. */
+  isDeviceDark: Ref<boolean>
   /** The wrapper element of a nested provider. */
   element: Ref<Element | null>
+}
+
+/** Keeps `isDeviceDark` while the switch shows `'system'`; returns what stops it. */
+function followDevice({ current, isDeviceDark }: SwitchParts): () => void {
+  let unwatchDevice: (() => void) | undefined
+  const release = () => {
+    unwatchDevice?.()
+    unwatchDevice = undefined
+  }
+  const read = () => {
+    isDeviceDark.value = readDeviceDark()
+  }
+  const stop = watch(
+    current,
+    (name) => {
+      release()
+      if (name !== SYSTEM_THEME) return
+      read()
+      unwatchDevice = watchDeviceScheme(read)
+    },
+    { immediate: true }
+  )
+  return () => {
+    stop()
+    release()
+  }
+}
+
+/**
+ * Writes the name of the page's switch on `<html>`: the chosen one, else the default. While the page follows
+ * the device it takes the attribute off (a `'system'` default) or writes `system`, which the CSS follows (a
+ * named default).
+ */
+function writePageAttribute(set: ThemeSetSettings, current: SwitchParts['current']): () => void {
+  return watch(
+    current,
+    (name) => {
+      const root = document.documentElement
+      const written = readSwitchAttribute(set, name)
+      if (written === undefined) root.removeAttribute(set.attribute)
+      else root.setAttribute(set.attribute, written)
+    },
+    { immediate: true }
+  )
 }
 
 /**
@@ -120,16 +175,15 @@ interface SwitchParts {
  * controlling name changes (when there is none any more it takes the stored choice, as on mount); returns
  * what undoes it on unmount.
  */
-function startSwitch(
-  switchKey: string,
-  set: ThemeSetSettings,
-  { controlled, current, stored, element }: SwitchParts
-): () => void {
+function startSwitch(switchKey: string, set: ThemeSetSettings, parts: SwitchParts): () => void {
+  const { controlled, stored, element } = parts
   const register = () => {
     const name = controlled.value
     const taken = themeSwitch.register(switchKey, {
       names: set.names,
       storageKey: set.storageKey,
+      isSystem: set.defaultTheme === SYSTEM_THEME,
+      canFollow: set.system !== undefined,
       ...(name !== undefined && { controlled: name }),
     })
     if (name === undefined) {
@@ -147,19 +201,12 @@ function startSwitch(
   const unsubscribe = themeSwitch.subscribe(switchKey, () => {
     stored.value = themeSwitch.read(switchKey)
   })
-  // The switch of the page writes the name on `<html>`, once there is one; a nested provider renders its own attribute.
-  const stop =
-    switchKey === PAGE_SWITCH_KEY
-      ? watch(
-          current,
-          (name) => {
-            if (name !== undefined) document.documentElement.setAttribute(set.attribute, name)
-          },
-          { immediate: true }
-        )
-      : undefined
+  // A nested provider renders its own attribute.
+  const stop = switchKey === PAGE_SWITCH_KEY ? writePageAttribute(set, parts.current) : undefined
+  const leaveDevice = followDevice(parts)
   return () => {
     stop?.()
+    leaveDevice()
     follow()
     unsubscribe()
     off()
@@ -218,7 +265,11 @@ export function createThemeProvider<T extends object>(
       defaultTheme: { type: String, default: undefined },
       switchKey: { type: String, default: undefined },
       colorSchemes: { type: Object as PropType<Record<string, ColorScheme>>, default: undefined },
-      system: { type: Object as PropType<{ light: string; dark: string }>, default: undefined },
+      // `Boolean` first, so that `<ThemeProvider system>` in a template is true; left out stays undefined.
+      system: {
+        type: [Boolean, Object] as PropType<SystemOption>,
+        default: undefined,
+      },
       attribute: { type: String, default: undefined },
       storageKey: { type: String, default: undefined },
     },
@@ -237,6 +288,7 @@ export function createThemeProvider<T extends object>(
         isOutermost: scope === null && !props.isRoot,
         isRequired: true,
         inheritedDefault: outerSet.value?.defaultTheme,
+        inheritedSystem: outerSet.value?.system,
       })
       const defaultName = set && readDefaultName(set)
       const isOutermost = scope === null && !props.isRoot
@@ -249,6 +301,7 @@ export function createThemeProvider<T extends object>(
       // The name in the store: undefined on a server and until the provider is mounted, so the markup is the server's.
       const stored = ref<string | undefined>(undefined)
       const current = computed(() => controlled.value ?? stored.value)
+      const isDeviceDark = ref(false)
       const element = ref<Element | null>(null)
       const readOuter = () => outer?.value ?? engine.givenTheme
       const givens = computed((): Record<string, DeepPartial<T>> => {
@@ -283,7 +336,9 @@ export function createThemeProvider<T extends object>(
       })
       // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
       const readable = computed(() =>
-        hasSwitch ? mergedByName.value[readShownName(set, current.value)] : merged.value
+        hasSwitch
+          ? mergedByName.value[readShownName(set, current.value, isDeviceDark.value)]
+          : merged.value
       )
       // Every theme that the provider above can show, as the switch of this one never mixes with them.
       const inherited = computed((): T[] =>
@@ -348,7 +403,9 @@ export function createThemeProvider<T extends object>(
       }
       onMounted(() => {
         if (switchKey === undefined || set === undefined) return
-        onBeforeUnmount(startSwitch(switchKey, set, { controlled, current, stored, element }))
+        onBeforeUnmount(
+          startSwitch(switchKey, set, { controlled, current, stored, isDeviceDark, element })
+        )
       })
       // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
       // before the first paint; the wrapper may differ from the server's markup in that attribute only.

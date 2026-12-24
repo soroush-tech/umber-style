@@ -7,6 +7,9 @@
 provider that was given that key; with none, the switch of the page (the outermost provider that has `themes`).
 It has the same name and tuple as the hook of the React binding; the name is a ref here.
 
+`useSelectTheme(switchKey?)` returns `[current, setTheme, themes]`: the same, and a ref of the names of the
+switch (`store.readNames`: its theme names, and `'system'` last when it can follow the device), for a picker.
+
 ## Why it exists
 
 A switch is a small store in the core (`themeSwitch`), keyed by switch key, so that the reader, the setter and the
@@ -25,13 +28,15 @@ flowchart TD
   set --> known{"a provider holds the key, and next is one of its names?"}
   known -->|yes| save["remember it, write localStorage when it can, tell the listeners"]
   known -->|no| warn["warning in development, ignored"]
-  save --> prov["the provider's watcher or render writes the attribute"]
+  save --> prov["the provider's watcher or render writes the attribute, or removes it for 'system'"]
+  select["useSelectTheme(key)"] --> hook
+  select --> list["themes: ref, filled and followed from onMounted"]
 ```
 
 ## What it guarantees
 
 - The ref is `undefined` on a server and until the component is mounted, so a server render and the first client
-  render agree; after mount it holds the name that the script put on the element before the first paint.
+  render agree; after mount it holds the stored choice, or `'system'` while the switch follows the device.
 - `setTheme` changes the store, `localStorage` and the attribute, and no styled component renders again: they read
   the view of the default theme, which does not change with the name.
 - Under a controlled provider the ref is its `theme` prop, and follows it when it changes; `setTheme`

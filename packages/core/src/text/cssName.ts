@@ -84,15 +84,26 @@ function isLabelCode(code: number): boolean {
   )
 }
 
+/** How many labels keep their part; the oldest leaves first. A program has a few hundred, unless it makes labels from data. */
+const LABEL_LIMIT = 1000
+
+/** The part of each label that was asked for. */
+const labelParts = new Map<string, string>()
+
 /**
  * The part of a class name that `label` becomes: white space at its start and end is trimmed, then each
  * code point that is not `a-z`, `A-Z`, `0-9`, `_` or `-` becomes `-`, one for one. A label that is empty
  * once trimmed is ''. A class name made this way needs no escape in a selector, an attribute or a reader.
+ * A class is named on every render of its component, so the part of a label is worked out once.
  */
 export function toLabelPart(label: string): string {
-  let part = ''
+  let part = labelParts.get(label)
+  if (part !== undefined) return part
+  part = ''
   for (const character of label.trim()) {
     part += isLabelCode(codeAt(character, 0)) ? character : '-'
   }
+  if (labelParts.size === LABEL_LIMIT) labelParts.delete(labelParts.keys().next().value as string)
+  labelParts.set(label, part)
   return part
 }

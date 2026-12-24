@@ -81,12 +81,13 @@ Twelve rules: ten in `recommended` (and so in `strict`), and `prefer-style-value
 
 ## API at a glance
 
-| Export                                                        | What it is                                                                                        |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `default`, `plugin`                                           | The plugin: `meta`, `rules` and `configs`                                                         |
-| `configs.recommended`, `configs.strict`                       | Flat configs that register the plugin as `umber-style` and turn rules on                          |
-| `@umber-style/eslint-plugin/oxlint.json` (`dist/oxlint.json`) | The oxlint preset: `jsPlugins` and the rules of `recommended`                                     |
-| `createRule`, `isUmberSource`                                 | What the rules are written with: the link to the docs of a rule, and the test of an import source |
+| Export                                                        | What it is                                                                                                                                                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default`, `plugin`                                           | The plugin: `meta`, `rules` and `configs`                                                                                                                                 |
+| `configs.recommended`, `configs.strict`                       | Flat configs that register the plugin as `umber-style` and turn rules on                                                                                                  |
+| `@umber-style/eslint-plugin/oxlint.json` (`dist/oxlint.json`) | The oxlint preset: `jsPlugins` and the rules of `recommended`                                                                                                             |
+| `createPlugin({ name, sources })`                             | The same rules as a library's own plugin, with its modules built in ([how](https://github.com/soroush-tech/umber-style/blob/main/docs/linting.md#a-plugin-for-a-library)) |
+| `createRule`, `isUmberSource`                                 | What the rules are written with: the link to the docs of a rule, and the test of an import source                                                                         |
 
 ## Limits
 

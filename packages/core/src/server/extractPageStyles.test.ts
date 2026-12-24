@@ -469,7 +469,7 @@ describe('extractPageStyles with the context of the render', () => {
     recordRenderedRoot(context, 'u-root-unknown')
     const { css, ids } = extractPageStyles(cache, '<p></p>', { context })
     expect(css).toContain(SET_RULE)
-    expect(css).toContain(':where(:root){')
+    expect(css).toContain(':where(:root)')
     expect(ids).toHaveLength(2)
   })
 

@@ -34,11 +34,24 @@ export interface InputMemo<Result> {
    * argument of the style functions to `watch`, and uses what comes back in their place. Nothing is
    * remembered when `compute` reads the props as a whole (a spread, `Object.keys`, `in`) or a prop that is
    * an object or a function, because what it did not read, or what can change inside, cannot be compared.
+   * After several calls in a row that no kept result answered (twice `limit`) the memo stops: it forgets
+   * what it kept, and `compute` gets back the argument it gives to `watch`, unwrapped.
    */
   record(props: Record<string, unknown>, theme: unknown, compute: (watch: Watch) => Result): Result
 }
 
 const DEFAULT_LIMIT = 8
+
+/**
+ * The memo stops after this many calls in a row, for each entry it may keep, that no kept entry answered.
+ * Twice the limit: a component whose every variant is new, on its first render or under a new theme,
+ * misses once for each, so it stays well below; inputs that do not repeat, or more variants than are
+ * kept, reach it and would pay for the tracking for good.
+ */
+const MISSES_FOR_EACH_ENTRY = 2
+
+/** The `watch` of a memo that stopped: the argument as it is. */
+const unwatched: Watch = (argument) => argument
 
 /** Whether `value` is something that can change inside, which a comparison by identity does not see. */
 function isReference(value: unknown): boolean {
@@ -63,6 +76,9 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
   const { limit = DEFAULT_LIMIT, isValid, onStale, isSame = Object.is } = options
   // The least recently used first.
   const entries: Entry<Result>[] = []
+  const missLimit = limit * MISSES_FOR_EACH_ENTRY
+  // The calls in a row that no kept entry answered; at `missLimit` the memo has stopped, for good.
+  let misses = 0
 
   const find = (props: Record<string, unknown>, theme: unknown): Entry<Result> | undefined => {
     for (let index = entries.length - 1; index >= 0; index--) {
@@ -89,9 +105,11 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
         return undefined
       }
       remember(entry, entry)
+      misses = 0
       return entry.result
     },
     record(props, theme, compute) {
+      if (misses === missLimit) return compute(unwatched)
       const keys: PropertyKey[] = []
       const values: unknown[] = []
       let isMemoisable = true
@@ -123,7 +141,10 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
       const remembered = onStale === undefined ? undefined : find(props, theme)
       const result = compute(watch)
       if (remembered !== undefined && !isSame(remembered.result, result)) (onStale as () => void)()
-      if (isMemoisable) remember({ keys, values, theme, result }, remembered)
+      // A kept entry that matched is a hit, in the development mode too.
+      misses = remembered === undefined ? misses + 1 : 0
+      if (misses === missLimit) entries.length = 0
+      else if (isMemoisable) remember({ keys, values, theme, result }, remembered)
       return result
     },
   }

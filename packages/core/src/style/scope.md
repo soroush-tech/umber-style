@@ -54,9 +54,9 @@ attribute selector, and `readCondition` returns `undefined` for such a key writt
 
 `Condition` is `{ kind: 'theme', id }`, `{ kind: 'name', name }` or `{ kind: 'scheme', scheme }`. `Scoping` is
 `{ prefix, hasScope }` and, once a provider with `themes` has declared its set, `themeSet`: a `ThemeSetScope`,
-`{ attribute, schemes, defaultName, system }` (the attribute of the name on `<html>`, the light or dark scheme
+`{ attribute, schemes, defaultName, system, follow }` (the attribute of the name on `<html>`, the light or dark scheme
 of each name that has one, and what the page shows with no attribute: a name, or the two names that `'system'`
-picks). `DEFAULT_SCOPING` is `{ prefix: 'css', hasScope: true }` with no set. Examples from `scope.test.ts`:
+picks; `follow`, the two names an element marked `system` shows, under a named default). `DEFAULT_SCOPING` is `{ prefix: 'css', hasScope: true }` with no set. Examples from `scope.test.ts`:
 `createThemeClassName('u', 'u-theme-a', 'dark')` is `'u-theme-a u-boundary u-scheme-dark'`;
 `createScopeRule('.a', '.b', ['.c{x:y;}', '.d{x:z;}'])` is `'@scope (.a) to (.b){.c{x:y;}.d{x:z;}}'`;
 `createNoSchemeGuard('u')` is

@@ -5,7 +5,8 @@ const dark = { palette: { primary: '#8888ff' } }
 const { ThemeProvider } = createStyle(light, { prefix: 'tt' })
 const t = { light, dark }
 
-import { useSwitchTheme } from '../hooks'
+import { expectTypeOf } from 'vitest'
+import { useSelectTheme, useSwitchTheme } from '../hooks'
 
 // These are checks of the types: the elements are never rendered.
 describe('the types of a ThemeProvider with themes', () => {
@@ -64,13 +65,26 @@ describe('the types of useSwitchTheme', () => {
   it('limits setTheme to the names of the themes with the generic', () => {
     const useCheck = () => {
       const [name, setTheme] = useSwitchTheme<typeof t>('panel')
-      const typed: 'light' | 'dark' | undefined = name
+      const typed: 'light' | 'dark' | 'system' | undefined = name
       // @ts-expect-error a name that is not in themes
       const wrong: 'contrast' | undefined = name
       setTheme('dark')
+      setTheme('system')
       // @ts-expect-error a name that is not in themes
       setTheme('contrast')
       return [typed, wrong]
+    }
+    expect(useCheck).toBeTypeOf('function')
+  })
+
+  it('gives useSelectTheme the names of the themes and system', () => {
+    const useCheck = () => {
+      const [current, setTheme, themes] = useSelectTheme<typeof t>()
+      expectTypeOf(current).toEqualTypeOf<'light' | 'dark' | 'system' | undefined>()
+      expectTypeOf(themes).toEqualTypeOf<readonly ('light' | 'dark' | 'system')[]>()
+      themes.forEach(setTheme)
+      // @ts-expect-error a name that is not in themes
+      setTheme('contrast')
     }
     expect(useCheck).toBeTypeOf('function')
   })

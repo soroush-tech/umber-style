@@ -4,6 +4,7 @@ import {
   readDefaultName,
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
+import type { SystemNames } from '@umber-style/core'
 import type { ScopeTheme } from './ProviderScope'
 
 /** A `ScopeSet` whose default is known: what the browser makes the rules of. */
@@ -23,17 +24,21 @@ export interface ResolvedSet {
  */
 export function resolveScopeSet(
   theme: ScopeTheme,
-  inheritedDefault: string | undefined
+  inheritedDefault: string | undefined,
+  inheritedSystem?: SystemNames
 ): { theme: ScopeTheme; set: ResolvedSet; given: object | undefined } | undefined {
   const draft = theme.set
   if (draft === undefined) return undefined
-  const settings = completeThemeSet(draft.settings, inheritedDefault)
+  const settings = completeThemeSet(draft.settings, inheritedDefault, inheritedSystem)
   const set = { settings, plains: draft.plains }
-  if (draft.settings.defaultTheme !== undefined) return { theme, set, given: undefined }
-  const classId = `${theme.classId}-${hashString(settings.defaultTheme)}`
+  const { defaultTheme, system } = draft.settings
+  if (defaultTheme !== undefined && settings.system === system) {
+    return { theme, set, given: undefined }
+  }
+  const classId = `${theme.classId}-${hashString(JSON.stringify([settings.defaultTheme, settings.system]))}`
   return {
     theme: { ...theme, classId, className: classId + theme.className.slice(theme.classId.length) },
     set,
-    given: draft.plains[readDefaultName(settings)],
+    given: defaultTheme === undefined ? draft.plains[readDefaultName(settings)] : undefined,
   }
 }

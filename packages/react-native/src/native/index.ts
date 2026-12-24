@@ -1,6 +1,7 @@
 export * from './alpha'
 export * from './calc'
 export { isEmStyle, mapEms, markEms, resolveEms, takesEm, type ReadEm } from './em'
+export type { LayoutDriver, LayoutTransitionTiming } from './layoutDriver'
 export * from './nativeStyle'
 export {
   DEFAULT_LENGTH_KEYS,

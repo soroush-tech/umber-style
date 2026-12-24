@@ -32,6 +32,8 @@ type StepsPosition = 'jump-start' | 'jump-end' | 'jump-none' | 'jump-both' | 'st
 export interface AnimationLibrary {
   /** `createAnimatedComponent`: the animated form of a component, which runs the CSS animations and transitions of its style. */
   readonly createAnimatedComponent: (component: never) => unknown
+  /** The animated components the library exports (`Animated.View` and the others). */
+  readonly animatedComponents: readonly unknown[]
   /** `css.keyframes`: a keyframes rule of steps, compared by identity when a view's style changes. */
   readonly keyframes: (steps: LibrarySteps) => object
   /** `cubicBezier`: the easing object of a curve. */
@@ -44,6 +46,14 @@ export interface AnimationLibrary {
   readonly useSharedValue: (initial: number | Percent) => NativeStyleValue<number | Percent>
   /** `isSharedValue`: whether a value is a shared value, read without reading its number. */
   readonly isSharedValue: (value: unknown) => boolean
+  /** `LinearTransition`: the builder of a layout transition. */
+  readonly linearTransition: { duration(ms: number): LayoutBuilder }
+}
+
+/** The calls of a layout transition builder that the driver makes. */
+interface LayoutBuilder {
+  easing(easing: (t: number) => number): LayoutBuilder
+  delay(ms: number): LayoutBuilder
 }
 
 /** The keys of timelines and ranges, which the web runs and the library does not. */
@@ -144,6 +154,10 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
   const stepsByRule = new WeakMap<object, LibrarySteps>()
 
   return {
+    layoutTransition({ duration, easing, delay }) {
+      const timed = library.linearTransition.duration(duration).easing(easing)
+      return delay > 0 ? timed.delay(delay) : timed
+    },
     bind({ remBase, readTheme }: MotionContext): Motion {
       // One rule for each name, so that the library meets the same rule each time a style names it; the
       // rules of steps that are a function of the theme are kept for each theme object.
@@ -333,6 +347,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         translate,
         reduce,
         wrap,
+        isAnimated: (component) => library.animatedComponents.includes(component),
         useValue: library.useSharedValue,
         isValue: library.isSharedValue,
       }

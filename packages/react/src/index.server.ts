@@ -64,7 +64,12 @@ export { ThemeScript, type ThemeScriptProps } from './script/index.server'
 // Client references: each is a `'use client'` module, so a server component that imports one gets a
 // reference to it, not its code.
 export { CacheProvider } from './cache/index.server'
-export { useMediaQuery, useSwitchTheme, type MediaQueryOptions } from './hooks/index.server'
+export {
+  useMediaQuery,
+  useSelectTheme,
+  useSwitchTheme,
+  type MediaQueryOptions,
+} from './hooks/index.server'
 export { ThemeScope, useThemeClass } from './theme/index.server'
 export * from './style/index.server'
 export * from './types'

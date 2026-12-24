@@ -230,3 +230,38 @@ describe('compileRules with a scheme condition in a page with a theme set', () =
     expect(compileRules('.c', { [dark]: {} }, true, set)).toEqual([])
   })
 })
+
+describe('compileRules with a condition in a page that marks elements `system`', () => {
+  const scoping = { prefix: 'u', hasScope: true }
+  const themeSet: ThemeSetScope = {
+    attribute: 'data-theme',
+    schemes: { light: 'light', dark: 'dark' },
+    defaultName: 'light',
+    system: undefined,
+    follow: { light: 'light', dark: 'dark' },
+  }
+  const set = { ...scoping, themeSet }
+  const marked = (query: string) =>
+    `@media ${query}{@scope ([data-theme="system"]) to ([data-theme]){.c{opacity:1;}}}`
+
+  it('applies when(name) under the mark for the preference that shows the name', () => {
+    const rules = (name: string) =>
+      compileRules('.c', { [createThemeNameKey(name)]: { opacity: 1 } }, true, set)
+    expect(rules('dark')).toContain(marked('(prefers-color-scheme: dark)'))
+    expect(rules('light')).toContain(marked('not (prefers-color-scheme: dark)'))
+    expect(rules('contrast').join('')).not.toContain('system')
+  })
+
+  it('applies whenScheme under the mark for the preference that shows that scheme', () => {
+    const rules = compileRules('.c', { [createSchemeKey('dark')]: { opacity: 1 } }, true, set)
+    expect(rules.at(-1)).toContain(
+      '@media (prefers-color-scheme: dark){@scope ([data-theme="system"])'
+    )
+    expect(rules.join('')).not.toContain('not (prefers-color-scheme: dark){@scope')
+  })
+
+  it('writes nothing under the mark for a selector that takes no scope guard', () => {
+    const rules = compileRules('.c', { [createThemeNameKey('dark')]: {} }, true, set)
+    expect(rules.join('')).not.toContain('@media')
+  })
+})

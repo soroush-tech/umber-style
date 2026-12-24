@@ -82,7 +82,7 @@ describe('the server build', () => {
     ])
   })
 
-  it('reaches seven client modules, by reference: the browser parts of Global, of ThemeProvider and of the styles of a request under a nonce source, and the five hooks and components the build exports as client references', () => {
+  it('reaches seven client modules, by reference: the browser parts of Global, of ThemeProvider and of the styles of a request under a nonce source, and the six hooks and components the build exports as client references', () => {
     expect([...references.keys()].map(nameOf).sort()).toEqual([
       'cache/CacheProvider.tsx',
       'global/GlobalRelease.ts',

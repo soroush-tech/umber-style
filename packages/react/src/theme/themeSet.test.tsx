@@ -31,8 +31,7 @@ describe('an outermost ThemeProvider with themes', () => {
       </ThemeProvider>
     )
     expect(set()).toEqual([
-      '@layer ts-theme{:where(:root){--ts-palette-primary:#0000ff;--ts-palette-text:#111111;color-scheme:light;}' +
-        ':root[data-theme="light"],:host([data-theme="light"]){--ts-palette-primary:#0000ff;--ts-palette-text:#111111;color-scheme:light;}' +
+      '@layer ts-theme{:where(:root),:root[data-theme="light"],:host([data-theme="light"]){--ts-palette-primary:#0000ff;--ts-palette-text:#111111;color-scheme:light;}' +
         ':root[data-theme="dark"],:host([data-theme="dark"]){--ts-palette-primary:#8888ff;--ts-palette-text:#111111;color-scheme:dark;}' +
         ':root[data-theme="contrast"],:host([data-theme="contrast"]){--ts-palette-primary:#000000;--ts-palette-text:#ffffff;}}',
     ])
@@ -225,7 +224,8 @@ describe('a nested ThemeProvider with themes', () => {
       defaultTheme: 'dark',
       attribute: 'data-theme',
       storageKey: 'mine',
-      system: { light: 'light', dark: 'dark' },
+      // Not followed: no `system` was given.
+      system: undefined,
       colorSchemes: { light: 'light', dark: 'dark' },
       themes: { dark: { palette: { primary: '#8888ff', text: '#111111' } } },
     })
@@ -314,7 +314,7 @@ describe('a nested ThemeProvider with themes and no defaultTheme', () => {
     const rule = readRule(container, sheet.rules)
     expect(rule).toContain(':not([data-theme]){--ts-palette-primary:#ff0000;}')
     expect(rule).toContain(
-      '@media (prefers-color-scheme: dark){@scope (:root:not([data-theme])) to ([data-theme]){'
+      '@media (prefers-color-scheme: dark){@scope (:root:not([data-theme]),[data-theme="system"]) to ([data-theme]){'
     )
   })
 
@@ -352,13 +352,6 @@ describe('a nested ThemeProvider with themes and no defaultTheme', () => {
 
   it.each([
     [
-      'the outermost provider',
-      (ThemeProvider: ReturnType<typeof setup>['ThemeProvider']) => (
-        <ThemeProvider themes={{ light, dark }}>x</ThemeProvider>
-      ),
-      /defaultTheme is required on the outermost provider and on one with a switchKey/,
-    ],
-    [
       'a provider with a switchKey',
       (ThemeProvider: ReturnType<typeof setup>['ThemeProvider']) => (
         <ThemeProvider themes={{ light, dark }} defaultTheme="light">
@@ -367,7 +360,7 @@ describe('a nested ThemeProvider with themes and no defaultTheme', () => {
           </ThemeProvider>
         </ThemeProvider>
       ),
-      /defaultTheme is required on the outermost provider and on one with a switchKey/,
+      /defaultTheme is required on a provider with a switchKey/,
     ],
     [
       'a follower under a provider with no themes',

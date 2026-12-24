@@ -62,11 +62,19 @@ export {
   setNonceSource,
   themeScript,
   type NonceSource,
+  type SystemNames,
+  type SystemOption,
   type ThemeScriptOptions,
 } from '@umber-style/core'
 export { CacheProvider } from './CacheProvider'
 export * from './createStyle'
 export * from './defaultStyle'
 export { ThemeScript } from './ThemeScript'
-export { useSwitchTheme, type SwitchThemeName, type SwitchThemeResult } from './useSwitchTheme'
+export {
+  useSelectTheme,
+  useSwitchTheme,
+  type SelectThemeResult,
+  type SwitchThemeName,
+  type SwitchThemeResult,
+} from './useSwitchTheme'
 export * from './types'

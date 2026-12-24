@@ -3,12 +3,12 @@
 ## What it does
 
 The client-side store of the chosen theme name of every switch: `createThemeSwitchStore()` makes one,
-`themeSwitch` is the one every copy of the packages shares (under the key `core.theme-switch@1`), and
+`themeSwitch` is the one every copy of the packages shares (under the key `core.theme-switch@2`), and
 `PAGE_SWITCH_KEY` (`''`) is the key of the switch of the page. A switch is one `themes` set that a person
 chooses a name of: the page's (the outermost provider, whose attribute is on `<html>`) or a nested provider's
 that was given a `switchKey`. `readSwitchKey(hasSwitch, isPage, switchKey)` names the key a provider holds (the page's, its own, or none),
 so that the bindings do not each spell the same nested choice. The bindings read the store with `useSyncExternalStore` (React), a reactive ref
-(Vue) or the same hook with no attribute (React Native); `useSwitchTheme(key)` is their view of it.
+(Vue) or the same hook with no attribute (React Native); `useSwitchTheme(key)` and `useSelectTheme(key)` are their view of it.
 
 ## Why it exists
 
@@ -21,37 +21,51 @@ write to `localStorage`, so that the bindings are thin hooks over it and cannot 
 
 ```mermaid
 flowchart TD
-  mount["a provider mounts"] --> register["register(key, names, storageKey, controlled?)"]
-  register --> shown{"the name read() gives changed?"}
+  mount["a provider mounts"] --> register["register(key, names, storageKey, controlled?, isSystem?, canFollow?)"]
+  register --> shown{"what read() or readNames() gives changed?"}
   shown -->|yes| tell["tell the listeners"]
-  register --> adopt["adopt(key, element, attribute): the stored name, else the one the script put there"]
+  register --> adopt["adopt(key, element, attribute): the stored name or 'system', else, with a named default, the element's attribute"]
   adopt --> known{"a name of the key?"}
   known -->|no| keep["nothing changes"]
   known -->|yes| assign["remember it, tell the listeners"]
   invoke["setTheme(name) in a component"] --> reg{"a provider holds the key?"}
   reg -->|no| warnKey["warn in development, ignore"]
-  reg -->|yes| okName{"name is one of its names?"}
+  reg -->|yes| system{"'system', and the switch follows the device?"}
+  system -->|yes| which{"system default?"}
+  which -->|yes| forget["remove the stored name in a try"]
+  which -->|no| store
+  forget --> assign
+  system -->|no| okName{"name is one of its names?"}
   okName -->|no| warnName["warn in development, ignore"]
   okName -->|yes| store["write localStorage in a try"]
   store --> assign
   tell --> render
-  assign --> render["listeners read the name: the provider writes the attribute"]
+  assign --> render["listeners read: the provider writes the attribute; for 'system' under a system default it removes it"]
 ```
 
 ## What it guarantees
 
 - **`read` is what the switch shows.** The controlled name of the provider that holds the key (its `theme` prop,
   given in the registration), else the chosen one. `register` and the call it returns tell the listeners when
-  that name changes, so a hook that read before the provider registered, or after its prop changed, follows.
-  `set` under a controlled provider still stores the choice and tells the listeners, but `read` keeps
-  returning the controlled name; when the provider stops being controlled, `read` gives the chosen one.
-- **Nothing is chosen until something is.** `read` is undefined at first. A server render, and the render of a
-  hydration, read `undefined` (the bindings pass it as the server snapshot), so the markup is the one the server
-  sent; the name the pre-hydration script put on the element comes in with `adopt`, after the first commit.
+  that name, or the list of `readNames`, changes, so a hook that read before the provider registered, or after
+  its prop changed, follows. `set` under a controlled provider still stores the choice and tells the listeners,
+  but `read` keeps returning the controlled name; when the provider stops being controlled, `read` gives the
+  chosen one.
+- **A switch can follow the device** when its provider does (`canFollow`: `system` or a `'system'` default):
+  `readNames` lists `'system'` after its names and `setTheme('system')` is taken. With a `'system'` default
+  (`isSystem`) it reads `'system'` while nothing is chosen, and going back removes the stored name. With a named
+  default `'system'` is a choice like a name: stored, and written as the attribute, which the CSS follows.
+  Either way it is remembered, so a blocked storage keeps it for the page. A remembered `'system'` under a
+  switch that cannot follow reads as nothing.
+- **Nothing is chosen until something is.** `read` is undefined before a provider registers. A server render, and
+  the render of a hydration, read `undefined` (the bindings pass it as the server snapshot), so the markup is the
+  one the server sent; the stored choice comes in with `adopt`, after the first commit.
+- **`readNames` gives the same array** until the key is registered again, as a `useSyncExternalStore` snapshot
+  must.
 - **A name is checked against the provider that holds the key.** An unknown key or name is a warning in
   development and is ignored in production; nothing is stored, nothing is told.
 - **A blocked or missing `localStorage` never throws.** The choice stays in memory for the page.
-- **`adopt` stores nothing.** It takes the stored name (read from `localStorage` in a try, so a page with no script restores its choice after mount), else the attribute the script wrote; it writes nothing back.
+- **`adopt` stores nothing.** It takes the stored name (read from `localStorage` in a try, so a page with no script restores its choice after mount), else, only for a switch with a named default, the attribute of the element; it writes nothing back. Under a system default an attribute is not a choice.
 - **A later registration of a key wins**, and the earlier one's take-back does not remove it.
 - **The store outlives its providers.** A provider that mounts again starts from the name the store holds.
   `clear()` is for tests (`resetForTests` calls it).

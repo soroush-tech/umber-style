@@ -51,6 +51,7 @@ import {
 import {
   createStyled,
   createUseStyleValue,
+  registerLayoutDriver,
   collectKeys,
   NO_KEYS,
   toNativeStyle,
@@ -372,5 +373,6 @@ export function createStyle<T extends object>(
   theme: T,
   options: StyleOptions<T> = {}
 ): NativeStyle<T> {
+  registerLayoutDriver(options.animated)
   return bindHolder({ baseTheme: theme }, undefined, options)
 }

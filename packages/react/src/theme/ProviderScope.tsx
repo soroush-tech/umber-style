@@ -7,6 +7,7 @@ import * as React from 'react'
 import { type ColorScheme, type TokenOptions } from '@umber-style/core'
 import {
   mergeTheme,
+  readImplicitDefault,
   readSwitchKey,
   readShownName,
   readSwitchAttribute,
@@ -125,6 +126,41 @@ export interface ProviderScopeProps {
 }
 
 /**
+ * The style elements of the rules of a provider: `<style href precedence>` elements, or, with `isInline`,
+ * one `NonceStyles` with their texts.
+ */
+function createStyleElements(
+  prefix: string,
+  texts: readonly StyleText[],
+  theme: ScopeTheme | undefined
+) {
+  if (theme?.isInline) {
+    return React.createElement(NonceStyles, {
+      key: 'nonce-styles',
+      prefix,
+      texts,
+      nonce: theme.nonce,
+    })
+  }
+  return texts.map(({ href, text }) =>
+    React.createElement('style', { key: href, href, precedence: prefix, nonce: theme?.nonce }, text)
+  )
+}
+
+/**
+ * The script of a provider with a switch, the first child of its wrapper, which sets the stored name on
+ * the wrapper before the first paint; the wrapper may differ from the server's markup in that attribute
+ * only. Undefined without a `switchKey`.
+ */
+function createSwitchScript(settings: ThemeSetSettings | undefined, nonce: string | undefined) {
+  if (settings?.switchKey === undefined) return undefined
+  return React.createElement('script', {
+    nonce,
+    dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
+  })
+}
+
+/**
  * The browser part of a provider of the server build, which renders it with the theme it was given, as
  * plain data, and the data of its rules. Whether a provider of the same engine is above is decided here,
  * in the tree as it is rendered: a server render of a part of the page (a client-side navigation renders
@@ -169,8 +205,16 @@ export function ProviderScope({
   }
   const { contexts, holder } = readPrefixStyle(prefix)
   const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
-  const inherit = isNested ? outerSet?.defaultTheme : undefined // what a follower with no default takes
-  const resolved = React.useMemo(() => theme && resolveScopeSet(theme, inherit), [theme, inherit])
+  // What a provider with no default takes: the one of the set above, and the outermost one the implicit one.
+  const draft = theme?.set?.settings
+  const inherit = isNested
+    ? outerSet?.defaultTheme
+    : draft && readImplicitDefault(draft.names, draft.system)
+  const inheritedSystem = isNested ? outerSet?.system : undefined
+  const resolved = React.useMemo(
+    () => theme && resolveScopeSet(theme, inherit, inheritedSystem),
+    [theme, inherit, inheritedSystem]
+  )
   const set = resolved?.set
   const settings = set?.settings
   const own = resolved?.theme ?? theme
@@ -178,7 +222,7 @@ export function ProviderScope({
   // The switch this provider holds: the page's (the outermost one with themes), its own, or none.
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
-  const current = useSwitchName({
+  const [current, isDeviceDark] = useSwitchName({
     key: readSwitchKey(hasSwitch, !isNested, settings?.switchKey),
     set: settings,
     controlled,
@@ -247,7 +291,7 @@ export function ProviderScope({
   }, [set, mergeOver, outerSet, outer])
   // The theme that `useTheme()` reads below: that of the name a switch shows, where this provider holds one.
   const readable = hasSwitch
-    ? (mergedByName as Record<string, object>)[readShownName(settings, current)]
+    ? (mergedByName as Record<string, object>)[readShownName(settings, current, isDeviceDark)]
     : merged
   // Every theme that the provider above can show, as the switch of this one never mixes with them.
   const inherited = React.useMemo(
@@ -289,32 +333,11 @@ export function ProviderScope({
       )
     )
   )
-  // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
-  // before the first paint; the wrapper may differ from the server's markup in that attribute only.
-  const script =
-    settings?.switchKey === undefined
-      ? undefined
-      : React.createElement('script', {
-          nonce: theme?.nonce,
-          dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
-        })
+  const script = createSwitchScript(settings, theme?.nonce)
   return React.createElement(
     React.Fragment,
     null,
-    theme?.isInline
-      ? React.createElement(NonceStyles, {
-          key: 'nonce-styles',
-          prefix,
-          texts: styles.list,
-          nonce: theme.nonce,
-        })
-      : styles.list.map(({ href, text }) =>
-          React.createElement(
-            'style',
-            { key: href, href, precedence: prefix, nonce: theme?.nonce },
-            text
-          )
-        ),
+    createStyleElements(prefix, styles.list, theme),
     wrapper === undefined
       ? content
       : React.createElement(

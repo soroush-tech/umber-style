@@ -15,7 +15,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup(options: { hasLayers?: boolean; sheet?: Sheet } = {}) {
+function setup(options: { hasLayers?: boolean; sheet?: Sheet; suffix?: string } = {}) {
   const sheet = options.sheet ?? createMemorySheet()
   const cache = createCache({ prefix: 'u', hasLayers: false, ...options, sheet })
   /** A class held for `width`, as a styled component given `{ width }` makes it. */
@@ -293,6 +293,21 @@ describe('a held class on a page that a server rendered', () => {
       `@layer u-overrides{.${className}{width:9px;}}`,
       `@layer u-overrides{.${className}:hover{width:10px;}}`,
     ])
+  })
+
+  it('is removed from the page when a suffix puts a letter outside ASCII in its name', () => {
+    const options = { suffix: '-é', hasLayers: false }
+    const server = createCache({ prefix: 'u', ...options, sheet: createMemorySheet() })
+    const className = server.css(style)
+    document.head.innerHTML = createStyleTag(server)
+    const { cache } = setup(options)
+    const held = cache.cssHeld({}, style)
+    expect(held.className).toBe(className)
+    expect(className).toMatch(/-é$/)
+    expect(pageRules()).toHaveLength(2)
+    ;(held.hold as () => () => void)()()
+    wait()
+    expect(pageRules()).toEqual([])
   })
 
   it('stays on the page, for good, when its rules cannot all be found there', () => {

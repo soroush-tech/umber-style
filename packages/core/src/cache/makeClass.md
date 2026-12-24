@@ -50,7 +50,8 @@ flowchart TD
   written again) or removed makes the entry stale, and it is made again. At most `MERGE_LIMIT` (1000) entries;
   the oldest leaves first. Measured: about 450 KB for 1000 entries, the same after 10,000 distinct merges of
   10,000 classes (measured with `--expose-gc` on the build, for issue 10).
-- Class name: `[prefix, label, hash].join('-') + suffix`; the hash is of the rules, plus the layer when it is
+- Class name: `prefix-label-hash` with the suffix after it, or `prefix-hash` with no label (the prefix is never
+  empty), joined as one string with no list made for the parts; the hash is of the rules, plus the layer when it is
   `overrides` and layers are on, plus `after`. The label is `toLabelPart(readLabel(merged))` (`../text/cssName.ts`):
   `a-z`, `A-Z`, `0-9`, `_` and `-` are kept, white space at its ends is trimmed and every other code point
   becomes `-`, so a class name never needs an escape (a space would split the class attribute, a `.` or `:`

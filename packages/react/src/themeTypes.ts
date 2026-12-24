@@ -76,10 +76,10 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   /** One theme for each name, each merged over the theme above as `theme` is. */
   readonly themes: { readonly [K in N]: K extends 'system' ? never : ProviderThemeInput<T> }
   /**
-   * The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme.
-   * Required on the outermost provider and on one with a `switchKey` (a `TypeError` at run time without it). A
-   * nested provider that follows the switch above may leave it out: it takes that switch's default, the page's
-   * or the nearest `switchKey` provider's, `'system'` included.
+   * The name shown while nothing else is chosen, or `'system'` to follow the system's colour scheme. The
+   * outermost provider may leave it out: it is `'system'` when `system` is given, else the first name. Required on a provider with a `switchKey` (a `TypeError` at
+   * run time without it). A nested provider that follows the switch above may leave it out: it takes that
+   * switch's default, the page's or the nearest `switchKey` provider's, `'system'` included.
    */
   readonly defaultTheme?: NoInfer<N> | 'system'
   /**
@@ -95,8 +95,13 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   readonly switchKey?: string
   /** Web only: the color scheme of each name. By default `light` and `dark` (and the names `system` picks) have their own. */
   readonly colorSchemes?: { readonly [K in NoInfer<N>]?: ColorScheme }
-  /** The names that `'system'` picks for a light and a dark preference. Default `light` and `dark`. */
-  readonly system?: { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
+  /**
+   * Turns on following the device: `true` for the themes named `light` and `dark`, or the two names that a
+   * light and a dark preference pick. Left out, the device is followed only with `defaultTheme="system"`,
+   * and a follower takes that of the switch above. Without it the CSS has no `prefers-color-scheme` rule,
+   * `'system'` cannot be chosen, and the attribute always holds a name.
+   */
+  readonly system?: boolean | { readonly light: NoInfer<N>; readonly dark: NoInfer<N> }
   /** The attribute of the element that holds the name. Default `data-theme`. */
   readonly attribute?: `data-${string}`
   /** The `localStorage` key of the stored choice. Default `umber-theme`. */
@@ -119,7 +124,8 @@ export interface ThemeSet<T> {
   readonly defaultTheme: string
   readonly attribute: string
   readonly storageKey: string
-  readonly system: { readonly light: string; readonly dark: string }
+  /** The names the device's preferences pick; undefined where the device is not followed. */
+  readonly system: { readonly light: string; readonly dark: string } | undefined
   /** The color scheme of each name that has one. */
   readonly colorSchemes: Readonly<Record<string, ColorScheme>>
   /** The theme of each name, merged over the theme above. */
@@ -129,10 +135,17 @@ export interface ThemeSet<T> {
 /** The names of `themes`, the object that a provider was given as `themes`. */
 export type SwitchThemeName<Themes> = keyof Themes & string
 
-/** What `useSwitchTheme` returns: the chosen name, and the function that chooses another. */
+/** What `useSwitchTheme` returns: the chosen name (`'system'` while the switch follows the device), and the function that chooses another. */
 export type SwitchThemeResult<Themes> = readonly [
-  name: SwitchThemeName<Themes> | undefined,
-  setTheme: (name: SwitchThemeName<Themes>) => void,
+  name: SwitchThemeName<Themes> | 'system' | undefined,
+  setTheme: (name: SwitchThemeName<Themes> | 'system') => void,
+]
+
+/** What `useSelectTheme` returns: what `useSwitchTheme` does, and the names to choose from. */
+export type SelectThemeResult<Themes> = readonly [
+  current: SwitchThemeName<Themes> | 'system' | undefined,
+  setTheme: (name: SwitchThemeName<Themes> | 'system') => void,
+  themes: readonly (SwitchThemeName<Themes> | 'system')[],
 ]
 
 /** The props of `ThemeScope`. */

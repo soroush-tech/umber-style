@@ -1,8 +1,8 @@
 // What the types of `umber-style/react-hybrid` share under every export condition: the styling that runs on the
 // web and on React Native, `useTheme` with it, and in server components (`shared.server.ts` adds
 // `readTheme`, `shared.ts` the context; `ThemeScope`, `useThemeClass`, `CacheProvider`, `useMediaQuery` and
-// `useSwitchTheme` are here too, client references in server components). This file holds types and declarations
-// only: it is never loaded.
+// `useSwitchTheme` and `useSelectTheme` are here too, client references in server components). This file holds
+// types and declarations only: it is never loaded.
 import type {
   ComponentProps,
   ComponentType,
@@ -62,6 +62,7 @@ import type {
   ThemeProviderProps,
   ThemeScopeProps,
   CacheProviderProps,
+  SelectThemeResult,
   SwitchThemeResult,
   ThemeScriptProps,
   ThemeSetProviderProps,
@@ -317,7 +318,13 @@ export type {
   ThemeSetProviderProps,
 }
 export type { PropsTaking, StyleWrapper, WrappedComponent }
-export type { CacheProviderProps, MediaQueryOptions, SwitchThemeResult, ThemeScopeProps }
+export type {
+  CacheProviderProps,
+  MediaQueryOptions,
+  SelectThemeResult,
+  SwitchThemeResult,
+  ThemeScopeProps,
+}
 export type { StyleOptions } from '@umber-style/react'
 export type { SheetEntry, Theme, ThemedEntry }
 export type {
@@ -422,6 +429,10 @@ export declare function useMediaQuery(query: string, options?: MediaQueryOptions
 export declare function useSwitchTheme<Themes extends object = Record<string, unknown>>(
   switchKey?: string
 ): SwitchThemeResult<Themes>
+/** `useSwitchTheme` for a picker: `[current, setTheme, themes]`, where `themes` are the names of the switch, and `'system'` when it can follow the device. A hook: in server components it is a client reference. */
+export declare function useSelectTheme<Themes extends object = Record<string, unknown>>(
+  switchKey?: string
+): SelectThemeResult<Themes>
 export declare const apply: SharedApply
 export declare const css: SharedCss
 export declare const themeClass: SharedStyleBase<Theme>['themeClass']

@@ -2,20 +2,18 @@
 
 ## What it does
 
-The entry of `@umber-style/eslint-plugin`: the plugin object, and nothing else. It is the default export
+The entry of `@umber-style/eslint-plugin`: the plugin object and the exports beside it. The plugin is the default export
 and the named export `plugin`, and it is the one file that both tools load: ESLint takes it as a
 flat-config plugin (`plugins: { 'umber-style': plugin }`), and oxlint takes it through `jsPlugins`, by
 the package name. It has no dependency and no type information: a rule reads the syntax tree of one file.
 
-- `meta` names the plugin as the package, at the version of `package.json` (read at build time: the JSON
-  is bundled, so the shipped file has no `import` of it).
-- `rules` is the table of the rules, by name. Each rule is one file, made
-  with `createRule`, and added here (and to a config, if it has one).
-- `configs` has `recommended` and `strict`, flat configs that register the plugin under `umber-style` and turn
-  on rules as `umber-style/<rule>`. `strict` holds every rule of `recommended`, then its own (`prefer-style-value`, `no-inline-style`).
+The table of the rules, the two configs and `createPlugin` are in `createPlugin.ts` (`createPlugin.md`). The
+default plugin is `assemblePlugin` with `meta.name` the package, at the version of `package.json` (read at build
+time: the JSON is bundled, so the shipped file has no `import` of it), the prefix `umber-style`, and the rules
+as they are written.
 
-It also re-exports `createRule` and `isUmberSource`, the helpers the rules are written with, so a
-third-party rule can follow the same conventions.
+It also re-exports `createPlugin` (and its types), and `createRule` and `isUmberSource`, the helpers the rules are
+written with, so a third-party rule can follow the same conventions.
 
 ## Why it exists
 
@@ -34,7 +32,8 @@ the preset by the package name, on one fixture for each rule (the report ids, an
 
 ```mermaid
 flowchart TD
-  rules["rules: one file for each, made with createRule"] --> plugin["plugin: meta, rules, configs"]
+  rules["rules: one file for each, made with createRule"] --> plugin["plugin: assemblePlugin - meta, rules, configs"]
+  rules --> created["createPlugin: the same rules under a library's name"]
   plugin --> recommended["configs.recommended: plugins + rules"]
   recommended --> strict["configs.strict: recommended's rules + its own"]
   plugin --> eslint["ESLint: plugins umber-style"]

@@ -13,6 +13,9 @@ export default defineConfig({
     'react-hybrid': 'src/react-hybrid.ts',
     'react-hybrid-native': 'src/react-hybrid-native.ts',
     'react-hybrid.types': 'src/react-hybrid.types.ts',
+    // The layout hook alone: neither reaches the animation library.
+    'react-native-layout': 'src/nativeLayout.ts',
+    'react-hybrid-layout': 'src/react-hybrid-layout.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

@@ -44,6 +44,7 @@ import {
   styled,
   subtract,
   turn,
+  useSelectTheme,
   useStyle,
   val,
   variable,
@@ -631,9 +632,28 @@ describe('the animation driver of MotionOptions', () => {
         expectTypeOf(context.remBase).toEqualTypeOf<number>()
         return motion
       },
+      layoutTransition: (timing) => {
+        expectTypeOf(timing.duration).toEqualTypeOf<number>()
+        return {}
+      },
     })
     const still: ReturnType<Driver['bind']>['reduce'] = (style) => style
     expectTypeOf(driver).returns.toEqualTypeOf<AnimatedDriver>()
     expect(still({ opacity: 1 })).toEqual({ opacity: 1 })
+  })
+})
+
+describe('the switch of a theme set from umber-style/react-hybrid', () => {
+  it('gives useSelectTheme the names of the themes and system', () => {
+    const set = { light: {}, dark: {} }
+    const useCheck = () => {
+      const [current, setTheme, names] = useSelectTheme<typeof set>()
+      expectTypeOf(current).toEqualTypeOf<'light' | 'dark' | 'system' | undefined>()
+      expectTypeOf(names).toEqualTypeOf<readonly ('light' | 'dark' | 'system')[]>()
+      setTheme('system')
+      // @ts-expect-error a name that is not in themes
+      setTheme('contrast')
+    }
+    expect(useCheck).toBeTypeOf('function')
   })
 })

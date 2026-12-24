@@ -3,9 +3,10 @@
 ## What it does
 
 `themeScript(options)` returns the text of an inline script, with no `<script>` tag around it. Run in the
-head, before the body is parsed, it puts the name of the theme to show on `<html>` as an attribute
-(`data-theme` by default), so the first paint already has it. The React and Vue bindings render it as
-`ThemeScript`; a page that is not built by either puts the text in a `<script>` itself.
+head, before the body is parsed, it puts the name of the theme on `<html>` as an attribute
+(`data-theme` by default), so the first paint already has it: the stored choice, else the default. The React
+and Vue bindings render it as `ThemeScript`; a page that is not built by either puts the text in a `<script>`
+itself.
 
 ## Why it exists
 
@@ -24,38 +25,37 @@ flowchart TD
   embed --> text["the fixed script text with the settings in it"]
   text --> run["in the page"]
   run --> read["read localStorage[storageKey] in a try"]
-  read --> known{"one of names?"}
+  read --> known{"one of the names it writes?"}
   known -->|yes| set["set the attribute to it"]
-  known -->|no| base{"defaultTheme is system?"}
-  base -->|no| fixed["the attribute gets defaultTheme"]
-  base -->|yes| media["matchMedia dark? in a try"]
-  media -->|dark| dark["the attribute gets system.dark"]
-  media -->|light, throws or missing| light["the attribute gets system.light"]
+  known -->|no| base{"a named default?"}
+  base -->|yes| written["set the attribute to the default"]
+  base -->|no| nothing["no attribute: a 'system' default, which the CSS follows"]
 ```
 
 ## What it guarantees
 
-- **The attribute is always set**, to a name from `names`: the stored one, else the default, else the one
-  the system picks. A page therefore styles the default theme with `:where(:root)` (specificity 0) and every
-  other theme with `:root[data-theme="<name>"]`; the rule of a non-default theme wins by specificity, and the
-  default's own name never needs a rule. Before the script runs, or with scripting off, the attribute is
-  absent and the page shows the default of `:where(:root)`.
-- **It never throws in the page.** A blocked or missing storage, and a missing or throwing `matchMedia`,
-  fall back to the default (the light name for `'system'`).
+- **The attribute holds a name whenever the default is one**: the stored choice, else the default. Under a
+  `'system'` default it is set for a stored choice only, and with none the CSS follows the system, live.
+- **The names it writes** (`readScriptNames`) are `names`, and `'system'` where the device is followed
+  (`system`) under a named default: the CSS of the marked element then picks by media query. No script resolves
+  a name or reads `matchMedia`.
+- **It never throws in the page.** A blocked or missing storage is nothing stored.
 - **The text depends only on the options**, so a content security policy can allow it by hash, and the
   hash is stable between builds and requests.
 - **No option can break out of the script.** Options are validated, embedded with `JSON.stringify` as one
   object, `<` becomes `<` (so `</script>` cannot occur) and the line separators `U+2028` and `U+2029`
   are escaped. The settings are put into the template with a replacement function, so a `$` in a name is
-  never read as a replacement pattern.
+  never read as a replacement pattern. The body holds no `<` of its own.
 
 ## Decisions
 
 - **The checks and the escaping are exported** (`checkScriptOptions`, `embedScriptSettings`) for `themeSwitchScript`,
   the script of a nested provider's own switch, which must embed names and keys the same way.
-- **`'system'` is a `defaultTheme` and maps through `system`**, `{ light, dark }`, default `light` and
-  `dark`, both required to be in `names`. Rejected: guessing from `names`, and a third stored value
-  `'system'` that follows the system on every load (a choice the provider of #179 can add).
+- **Following the device is opt-in** (#305): `system` (`true` or the two names) or `defaultTheme: 'system'`
+  (`readSystemNames`); left out, `defaultTheme` is `'system'` with `system`, else the first name. A followed pair
+  must be in `names`, whatever the default.
+- **The text of the body** is made by `createChoiceScript(element)`, which `themeSwitchScript` uses too, with no
+  default: the element of a provider holds it in its markup.
 - **`system` is not a name**: it is the keyword of `defaultTheme`, so a name `system` is rejected.
 - **A name is letters, digits, underscores and hyphens** (`/^[A-Za-z0-9_-]+$/`), because a page writes it into a CSS attribute selector, `:root[data-theme="<name>"]`.
 - **The defaults, the attribute pattern, the name pattern and the `'system'` keyword are named exports of the module** (not of the package entry), for the provider to share.
@@ -67,6 +67,6 @@ flowchart TD
 ## Limits
 
 - The stored value is read as plain text; a JSON-encoded value is not a name.
-- With `'system'`, a later change of the system preference is not followed: the script runs once.
+- A page styled by hand, with no provider, has to write the `prefers-color-scheme` rule for `'system'` itself.
 - Whether the script runs before the first paint depends on where it is placed (in the head, not
   `async` or `defer`); the function cannot check it.

@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => ({
   inView: vi.fn((options: unknown) => ({ kind: 'inView', options })),
   scroll: vi.fn((options: unknown) => ({ kind: 'scroll', options })),
   timeline: vi.fn((...args: unknown[]) => ({ kind: 'timeline', args })),
+  layout: vi.fn((options: unknown) => ({ kind: 'layout', options })),
 }))
 
 vi.mock('./nativeValues', () => ({
@@ -21,6 +22,7 @@ vi.mock('./nativeValues', () => ({
   useTransformValue: fake.transform,
   useAnimate: fake.animate,
 }))
+vi.mock('./nativeLayout', () => ({ useLayoutTransition: fake.layout }))
 vi.mock('./nativeScroll', () => ({
   useInView: fake.inView,
   useScrollProgress: fake.scroll,
@@ -35,6 +37,7 @@ describe('the entry for React Native', () => {
     expect(Object.keys(native).sort()).toEqual([
       'useAnimate',
       'useInView',
+      'useLayoutTransition',
       'useMotionValue',
       'useScrollProgress',
       'useSpringValue',
@@ -50,6 +53,7 @@ describe('the entry for React Native', () => {
     expectTypeOf(native.useInView).toEqualTypeOf<typeof hybrid.useInView>()
     expectTypeOf(native.useScrollProgress).toEqualTypeOf<typeof hybrid.useScrollProgress>()
     expectTypeOf(native.useTimelineProgress).toEqualTypeOf<typeof hybrid.useTimelineProgress>()
+    expectTypeOf(native.useLayoutTransition).toEqualTypeOf<typeof hybrid.useLayoutTransition>()
   })
 
   it('gives the shared values of the platform as they are', () => {
@@ -89,6 +93,14 @@ describe('the entry for React Native', () => {
     expect(
       renderHook(() => native.useTimelineProgress('view()', scroll, range)).result.current
     ).toEqual({ kind: 'timeline', args: ['view()', scroll, range] })
+  })
+
+  it('gives the layout hook of the platform its options, and what it gives back', () => {
+    const options = { duration: 200 }
+    expect(renderHook(() => native.useLayoutTransition(options)).result.current).toEqual({
+      kind: 'layout',
+      options,
+    })
   })
 
   it('has the toggle of motion/react-native', () => {

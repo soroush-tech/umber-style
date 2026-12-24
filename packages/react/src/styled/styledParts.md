@@ -36,7 +36,10 @@ flowchart TD
   own -->|yes| other["styler of engine.withCache(cache), made once"]
   own -->|no| main["the styler"]
   other --> flatten
-  main --> flatten["flattenStyle(style, undefined, cache or engine.cache)"]
+  main --> neither{"style and className both undefined?"}
+  neither -->|yes| none["no extras: one empty list for every render"]
+  none --> cls
+  neither -->|no| flatten["flattenStyle(style, undefined, cache or engine.cache)"]
   flatten --> handle["a handle: useStyle(sheet)[key] of this render"]
   flatten --> leftover["what a server component passed: a development warning, no CSS"]
   handle --> cls["class from props and style prop entries"]

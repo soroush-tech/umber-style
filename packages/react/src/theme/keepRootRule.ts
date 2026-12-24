@@ -19,7 +19,7 @@ export function keepRootRule(prefix: string, rootId: string, rule: string, page:
   if (own === undefined) return
   // The rule of a root theme, or of a theme set: its first block is on `:where(:root)`, on the root or a host with the attribute, or the media rule of the system's choice.
   const pattern = new RegExp(
-    String.raw`^(@layer ${prefix}-theme\s*\{\s*)?(:where\(:root\)|:root\[data-|:host\(\[data-|@media \(prefers-color-scheme: dark\)\s*\{\s*:where\(:root:not\(\[data-)`
+    String.raw`^(@layer ${prefix}-theme\s*\{\s*)?(:where\(:root\)|:root\[data-|:host\(\[data-|@media [^{]*\(prefers-color-scheme: dark\)\s*\{\s*(:where\(:root:not\(\[data-|:root\[data-))`
   )
   for (const element of elements) {
     const { sheet } = element

@@ -53,10 +53,11 @@ describe('the server entry of @umber-style/react', () => {
     expect(entry.readTheme).toBe(entry.useTheme)
   })
 
-  it('exports the five hooks and components that need the client as client modules, loaded here with the server build of React', () => {
+  it('exports the six hooks and components that need the client as client modules, loaded here with the server build of React', () => {
     for (const name of [
       'useMediaQuery',
       'useSwitchTheme',
+      'useSelectTheme',
       'CacheProvider',
       'ThemeScope',
       'useThemeClass',
