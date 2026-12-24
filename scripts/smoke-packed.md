@@ -135,7 +135,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 - The ESM and the CJS builds export the same names and render the same HTML.
 - A library whose CommonJS build reaches an entry through the Node interop gets the function by name.
   The interop gives the whole `module.exports` as the default, an object, for as long as the CommonJS
-  files keep `{ __esModule: true, default }` (`cjsDefault: false`); step 3b fails if a default becomes a
+  files keep `{ __esModule: true, default }` (`exports: 'named'`, `dts.cjsDefault: false`); step 3b fails if a default becomes a
   function that way, because that is a change of what every existing `require` gets, to be made on
   purpose and said in the release notes.
 - Output of a command is shown only when it fails.

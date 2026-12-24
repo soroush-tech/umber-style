@@ -153,7 +153,8 @@ publishable package has:
   `shared.server`), because its code and its types come from different files. `react` and
   `react-native` build unbundled so the `'use client'` directive of the module that holds the theme
   context stays on that module.
-- An entry whose API is a default export sets **`cjsDefault: false`** (`cache`, `server`, `css`, `is-prop-valid`): the
+- An entry whose API is a default export sets **`outputOptions: { exports: 'named' }`** and **`dts: { cjsDefault: false }`** (`cache`,
+  `server`, `css`, `is-prop-valid`): the
   CommonJS build then keeps it as `exports.default`, as its declarations (`export default`) say,
   where the default would make the function `module.exports` itself and a typed `require` would not
   match it. `pnpm smoke:packed` checks `default` from `require` and the types under `node16` from a

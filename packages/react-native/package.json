@@ -86,8 +86,8 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-native": ">=0.76.0",
-    "react-native-reanimated": "~4.7.0 || ~4.8.0",
-    "react-native-worklets": "~0.13.0 || ~0.14.0"
+    "react-native-reanimated": "~4.7.0 || ~4.8.0 || ~4.9.0",
+    "react-native-worklets": "~0.13.0 || ~0.14.0 || ~0.15.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -121,9 +121,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-native": "^0.89.1",
-    "react-native-reanimated": "4.8.1",
-    "react-native-worklets": "0.14.3",
-    "tsdown": "^0.23.11",
+    "react-native-reanimated": "4.9.0",
+    "react-native-worklets": "0.15.0",
+    "tsdown": "^0.23.12",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }

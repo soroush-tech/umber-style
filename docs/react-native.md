@@ -2,7 +2,7 @@
 
 After this page you can use the React Native binding: styled native components, sheets, the real theme values, and the parts of the API that work differently because there are no classes.
 
-`@umber-style/react-native` needs `react` `^19.0.0` and `react-native` `>=0.76.0`; its animated entry needs react-native-reanimated 4.7 or 4.8, which need React Native 0.86 to 0.88 and 0.87 to 0.89 (see [Animations](#animations)). It has the same names as the React binding, over the real theme values. React Native has no CSS, so there are no variables, no classes, no cascade layers and no style element: a style is an object of the platform's own keys, and a theme value in a style function is the value itself.
+`@umber-style/react-native` needs `react` `^19.0.0` and `react-native` `>=0.76.0`; its animated entry needs react-native-reanimated 4.7, 4.8 or 4.9, which need React Native 0.86 to 0.88 (4.7) and 0.87 to 0.89 (4.8 and 4.9) (see [Animations](#animations)). It has the same names as the React binding, over the real theme values. React Native has no CSS, so there are no variables, no classes, no cascade layers and no style element: a style is an object of the platform's own keys, and a theme value in a style function is the value itself.
 
 ## An example
 
@@ -436,17 +436,18 @@ The typed builders of `@umber-style/motion` (`animation()`, `transition()`, `on(
 
 ```sh
 npx expo install react-native-reanimated react-native-worklets   # in an Expo app
-npm install react-native-reanimated@~4.8.0 react-native-worklets@~0.14.0   # elsewhere (or ~4.7.0 and ~0.13.0)
+npm install react-native-reanimated@~4.9.0 react-native-worklets@~0.15.0   # elsewhere (or ~4.8.0 and ~0.14.0, or ~4.7.0 and ~0.13.0)
 ```
 
-The library and its worklets runtime are optional peer dependencies of `@umber-style/react-native`: `react-native-reanimated` `~4.7.0 || ~4.8.0` and `react-native-worklets` `~0.13.0 || ~0.14.0`. Each release of the library goes with one minor of the runtime and three minors of React Native, from its own `package.json`:
+The library and its worklets runtime are optional peer dependencies of `@umber-style/react-native`: `react-native-reanimated` `~4.7.0 || ~4.8.0 || ~4.9.0` and `react-native-worklets` `~0.13.0 || ~0.14.0 || ~0.15.0`. Each release of the library goes with one minor of the runtime and three minors of React Native, from its own `package.json`:
 
 | react-native-reanimated | react-native-worklets  | React Native |
 | ----------------------- | ---------------------- | ------------ |
 | 4.7.x (4.7.1 tested)    | 0.13.x (0.13.0 tested) | 0.86 to 0.88 |
 | 4.8.x (4.8.1 tested)    | 0.14.x (0.14.1 tested) | 0.87 to 0.89 |
+| 4.9.x (4.9.0 tested)    | 0.15.x (0.15.0 tested) | 0.87 to 0.89 |
 
-The binding without the entry keeps its own range, `react-native` `>=0.76.0`. Set up the library as its documentation says (the Babel plugin of the worklets runtime; Expo's preset adds it). Expo Go for SDK 58 carries 4.7.1 and 0.13.0, which is what `npx expo install` chooses there, inside the range. The whole test set of the binding passed against 4.7.1 and 0.13.0 as it does against 4.8.1 and 0.14.1; the repository's tests run against 4.8.1.
+The binding without the entry keeps its own range, `react-native` `>=0.76.0`. Set up the library as its documentation says (the Babel plugin of the worklets runtime; Expo's preset adds it). Expo Go for SDK 58 carries 4.7.1 and 0.13.0, which is what `npx expo install` chooses there, inside the range. The whole test set of the binding passed against 4.7.1 and 0.13.0 as it does against 4.8.1 and 0.14.1; the repository's tests run against 4.9.0 and 0.15.0.
 
 ### Turning it on
 
@@ -824,12 +825,12 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - A theme is converted once for each theme object: a `theme` object re-created on every render is converted every time. A bare string with no unit is converted under the keys of `lengthKeys` only (deprecated); `NativeTheme<T>` types the default ones and every `px()`, `rem()` and `ms()` value, so with another `lengthKeys` the types of this binding do not follow (the hybrid `createStyle` of `umber-style/react-hybrid` does: `SharedTheme<T, K>`).
 - A unitless `lineHeight` is a factor on the web and a number of points on React Native; `lineHeight: '1.5'` becomes `1.5`, which is not what the web shows. In code shared with the web write the unit, `lineHeight: px(20)` or `lineHeight: rem(1.25)`: both draw 20 points here and `20px` or `1.25rem` there, and with the strict switch a bare number in a shared style is a type error (see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)). Without the switch the number compiles and nothing warns, since the shared source cannot tell a factor from points at run time.
 - **The animated entry was seen on an iPhone only.** In the example app (Expo SDK 58, in Expo Go, with react-native-reanimated 4.7.1 and react-native-worklets 0.13.0), two skeleton bars with `keyframes` and an infinite `animation` pulsed; a button with `state('pressed')` and a transition on opacity faded while held and came back on release; with the system's reduced motion on, nothing animated. Android was bundled (`npx expo export`, exit code 0), not run on a device. The tests run the entry over the library's official mock (`react-native-reanimated/mock`), whose `createAnimatedComponent` returns the component itself and which runs no animation, so they check what the entry gives the library, not what the library draws.
-- The repository's tests run against react-native-reanimated 4.8.1 and react-native-worklets 0.14.3; the run against 4.7.1 and 0.13.0 was made once, by installing them in place of the newer ones. 4.7 does not animate five properties that 4.8 does (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`, `writingDirection`, `objectFit`): with 4.7 they are dropped from a step by the library without a warning.
+- The repository's tests run against react-native-reanimated 4.9.0 and react-native-worklets 0.15.0; the run against 4.7.1 and 0.13.0 was made once, by installing them in place of the newer ones. 4.7 does not animate five properties that 4.8 does (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`, `writingDirection`, `objectFit`): with 4.7 they are dropped from a step by the library without a warning.
 - Steps given to `keyframes` as a function of the theme are resolved against the base theme of the styling, once: a provider does not change them, as the raw values of steps on the web come from the base theme.
 - Only a styled component is wrapped and watches reduced motion. A sheet entry with animation keys (`useStyle`, `StyleSheet.create`) is translated, but it animates only on a component the library animates, and reduced motion is not applied to it.
 - A component that starts animating only through a function style mounts again once, when it starts; a `Pressable` that animates only through a function style, or that is given a function `style` prop while it animates, does not report its press to the binding (its `pressed` follows the prop).
 - A `linear(...)` easing with an input below 0% or above 100% is not read (dropped with a warning). `animation-timeline` and `animation-range` are web-only as keys. `none` in a list of animation names is left out, so the other lists no longer line up with the names after it.
-- The list of properties the library animates (`ANIMATED_KEYS` in `packages/react-native/src/motion/motionSteps.ts`) is copied from 4.8.0; a property it adds later is dropped from a step until the list follows.
+- The list of properties the library animates (`ANIMATED_KEYS` in `packages/react-native/src/motion/motionSteps.ts`) is copied from 4.8.0; a property it adds later is dropped from a step until the list follows. 4.9 adds nine logical border colors and widths that its source marks as React Native 0.90; they are dropped from a step, with the warning.
 - A transform written as text is checked in a step only: in the plain style of a component that animates it is passed as it is, and 4.7 throws for text it cannot read.
 - **The state keys were seen on an iPhone for `pressed` and `disabled` only.** In the example app in Expo Go, a button built on `Pressable` faded while held and a disabled one stayed faint. The tests use a stand-in `Pressable` with the contract of `Pressable.js` of React Native 0.88.1 (its state, `shouldUpdatePressed`, the function `style`, `memo`), which does not model Pressability's timing (the 130 ms, the press area). Android, hover with the pointer-event flag on, focus with a hardware keyboard on Android, and full keyboard access on iOS were not observed.
 - `hovered` does nothing on a default iOS or Android build: React Native does not call `onHoverIn` there (`Pressability.js`: the mouse handlers are `null` on both, and the pointer-event path is behind a flag that is off by default). It applies where the platform reports hover: a desktop or web target, or an app that turns the flag on.

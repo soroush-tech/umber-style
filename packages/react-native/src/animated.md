@@ -36,10 +36,10 @@ flowchart TD
   `layout` prop (`../styled/styled.ts`).
 - `animated` is one value for the program: the animated form of a component is made once, whatever styling
   binds it.
-- The library is a peer dependency of the package, optional, with its worklets runtime: `~4.7.0 || ~4.8.0`
-  and `~0.13.0 || ~0.14.0`. The functions are the same in 4.7.1 (`src/index.ts`, `src/css/index.ts` and
+- The library is a peer dependency of the package, optional, with its worklets runtime: `~4.7.0 || ~4.8.0 || ~4.9.0`
+  and `~0.13.0 || ~0.14.0 || ~0.15.0`. The functions are the same in 4.7.1 (`src/index.ts`, `src/css/index.ts` and
   `src/css/easing/index.ts` of both), and the tests passed against 4.7.1 and 0.13.0 as against 4.8.0 and
-  0.14.0, the versions the repository keeps. The binding without this entry keeps its
+  0.14.0. The repository keeps 4.9.0 and 0.15.0. The binding without this entry keeps its
   own range of React Native.
 
 ## Decisions

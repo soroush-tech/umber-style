@@ -924,7 +924,7 @@ try {
     join(reanimated, 'package.json'),
     JSON.stringify({
       name: 'react-native-reanimated',
-      version: '4.8.0',
+      version: '4.9.0',
       main: 'index.js',
       types: 'index.d.ts',
     })
@@ -989,7 +989,7 @@ try {
     join(worklets, 'package.json'),
     JSON.stringify({
       name: 'react-native-worklets',
-      version: '0.14.1',
+      version: '0.15.0',
       main: 'index.js',
       types: 'index.d.ts',
     })
