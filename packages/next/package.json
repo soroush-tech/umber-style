@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/next",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "StyleRegistry of UmberStyle for the Next.js App Router: writes the styles of a request into the stream of the first HTML, so a page has them with no script.",
   "keywords": [
     "styling",
