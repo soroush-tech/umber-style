@@ -66,6 +66,8 @@ describe('scrollTo in a real browser', () => {
     const velocity = scrollVelocityValue({ cache })
     window.scrollTo({ top: 100, behavior: 'instant' })
     window.dispatchEvent(new Event('scroll'))
+    clock.advance(16) // the first scroll's frame reads where to measure from
+    window.scrollTo({ top: 200, behavior: 'instant' })
     clock.advance(16)
     expect(velocity.get()).toBeGreaterThan(1000)
     for (let frames = 0; frames < 80; frames += 1) clock.advance(16)

@@ -23,19 +23,26 @@ export interface ScrollVelocityValueOptions extends StyleValueCacheOption {
  * `read` step, works the velocity out of the distance and the frame's time, and writes it in the
  * `render` step. When the position stops changing the velocity halves every 50 ms, and below 1 px/s it
  * is 0 and sampling stops, so a page at rest costs nothing. It starts at 0; where there is no window (a
- * server) it stays there. `destroy()` removes the listener and the value.
+ * server) it stays there. Setting it up reads no position, which would force a layout: the frame of
+ * the first scroll reads where to measure from and leaves the value at 0. `destroy()` removes the
+ * listener and the value.
  */
 export function scrollVelocityValue(options: ScrollVelocityValueOptions = {}): StyleValue {
   const { container, axis = 'y', cache } = options
   const value = styleValue(0, { cache })
   if (!hasWindow()) return value
   const scroller = container ?? window
-  let last = readScroll(container, axis)
+  // The position of the frame before: none until the first frame has read it.
+  let last: number | undefined
   let velocity = 0
   let isSampling = false
   const write = () => value.set(velocity)
   const sample = ({ delta }: Readonly<FrameData>) => {
     const position = readScroll(container, axis)
+    if (last === undefined) {
+      last = position
+      return
+    }
     // Two frames can carry one timestamp: a delta of at least a millisecond keeps the division finite.
     velocity =
       position === last
