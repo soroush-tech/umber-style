@@ -62,6 +62,8 @@ theme.
 `readConfigurationUse()` (#222) is a record next to the options, cleared with them by `resetConfiguration`,
 that a helper with no style to ask writes what it did into: `rem()` of React Native keeps the base of its first
 call there, so that `configure` can say it came too late. It is shared by every copy, as the options are.
+`createStyle` of React Native also notes its animation driver there (`layoutDriver`, #314), which
+`useLayoutTransition` of motion reads when the options have no `animated`, so that a test reset forgets it.
 
 ## What it guarantees
 

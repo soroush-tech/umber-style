@@ -29,11 +29,15 @@ the size at once, and the platform animates from the old frame to the new one.
   binding then says nothing where it cannot run the transition.
 - **The library comes from the driver.** The module imports nothing of `react-native-reanimated` or
   `react-native-worklets` at load (the library's name is in a type import only; the easing worklet is
-  plain code), so a library may call the hook in an app that has neither. The binding puts the driver of
-  `configure({ animated })` or `createStyle(theme, { animated })` in the core's shared state under
-  `motion.layout-transition@1`; the two packages share that key and no import. The `react-native` and
+  plain code), so a library may call the hook in an app that has neither. The `react-native` and
   `react-hybrid` entries still import the library for their other hooks, so the subpaths above are the
   ones that stay free of it.
+- **Where the driver is read.** First the `animated` of `configure`'s stored options
+  (`readConfigurationOptions`), so it follows them: there at the call, before the default style is made;
+  unchanged by a second call that is ignored; gone when one that replaces them gives none. Else the one a
+  `createStyle(theme, { animated })` noted in the record beside them (`readConfigurationUse().layoutDriver`,
+  a name shared with `@umber-style/react-native` and no import), so a `configure` with no `animated` does not
+  switch off another styling's driver. `resetForTests` clears both (#314).
 - **Without a driver** there are no props, and development warns once. `isOptional` is for a caller to whom
   that is no mistake, such as a library whose component an app uses with no driver on purpose.
 - **Reduced motion** is the library's: a layout builder defaults to the system setting
@@ -42,7 +46,9 @@ the size at once, and the platform animates from the old frame to the new one.
 
 ```mermaid
 flowchart TD
-  render["a render with new options"] --> found{"a driver configured?"}
+  render["a render with new options"] --> configured{"animated in configure's options?"}
+  configured -->|"yes"| build
+  configured -->|"no"| found{"a driver noted by createStyle?"}
   found -->|"no"| none["no props; development warns once unless isOptional"]
   found -->|"yes"| build["driver.layoutTransition({ duration, easing worklet, delay })"]
   build --> mark["marked: { layout }, kept while the options are the same"]

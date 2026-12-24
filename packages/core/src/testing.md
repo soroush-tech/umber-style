@@ -28,6 +28,8 @@ flowchart TD
 
 - After it, `configure` is accepted again, and a default style binds again at its first use with the options
   then held. A definition made before it (`styled(...)(...)`) is made again for the new binding.
+- The record beside the options goes with them (`readConfigurationUse`), so `useLayoutTransition` finds no
+  animation driver afterwards, from `configure` or from an earlier `createStyle`, until one is given again.
 - It forgets the names that the theme switches hold (`themeSwitch.clear()`), so a test does not meet the choice of the one before.
 - A cache that the test holds across it (made with `createCache` and given to `configure` again) has no root theme or theme set afterwards, in its page and, where its sheet can remove a rule, in its sheet: a page rendered after the reset with no root provider holds no `:root` rule of the test before. The cache forgets them lazily, the next time it inserts a root, marks a variable or extracts a page.
 - It throws where `process.env.NODE_ENV` is `production`: it is not an API of an app.

@@ -1,5 +1,5 @@
 import { type ElementType, useReducer, useState } from 'react'
-import { readSharedState } from '@umber-style/core/internal'
+import { readConfigurationUse } from '@umber-style/core/internal'
 import type { Percent } from '../native'
 import type { AnimatedDriver, Motion, NativeStyleValue, UseStyleValue } from '../types'
 import { warnAboutLayoutTransition } from '../window'
@@ -41,16 +41,12 @@ export function hasLiveValue(style: unknown, motion: Motion | undefined): boolea
 }
 
 /**
- * Gives `useLayoutTransition` of `@umber-style/motion` the driver a styling was given, which it takes its
- * transition from: the two share the key and no import.
+ * Notes the driver `createStyle` was given, for `useLayoutTransition` of `@umber-style/motion` to take
+ * its transition from where `configure` was given none: the two share the name `layoutDriver` and no
+ * import. `resetForTests` forgets it. `configure`'s own driver is not noted: the hook reads its options.
  */
 export function registerLayoutDriver(driver: AnimatedDriver | undefined): void {
-  if (driver === undefined) return
-  const shared = readSharedState(
-    'motion.layout-transition@1',
-    (): { driver?: AnimatedDriver } => ({})
-  )
-  shared.driver = driver
+  if (driver !== undefined) readConfigurationUse().layoutDriver = driver
 }
 
 /** The mark `useLayoutTransition` of `@umber-style/motion` puts on its `layout`: the two share the key and no import. */

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
-import { readSharedState } from '@umber-style/core/internal'
+import { createConfiguration, readConfigurationUse } from '@umber-style/core/internal'
+import { resetForTests } from '@umber-style/core/testing'
 import { evaluate } from './evaluate'
 import { useLayoutTransition, type NativeLayoutTransitionOptions } from './nativeLayout'
 
@@ -8,10 +9,6 @@ import { useLayoutTransition, type NativeLayoutTransitionOptions } from './nativ
 vi.mock('react-native-reanimated', () => {
   throw new Error('react-native-reanimated was imported')
 })
-
-/** What the binding puts the configured driver in: read in a test, so that the hook makes it first. */
-const readShared = () =>
-  readSharedState('motion.layout-transition@1', (): { driver?: object } => ({}))
 
 /** The timings a driver was asked for. */
 const timings: { duration: number; easing: (t: number) => number; delay: number }[] = []
@@ -32,8 +29,12 @@ beforeEach(() => {
   timings.length = 0
 })
 
+/** Gives `configure` of a default style the options, as a binding's does. */
+const configure = (options: object) =>
+  createConfiguration({ isBound: () => false, replace: () => {} }).set(options)
+
 afterEach(() => {
-  readShared().driver = undefined
+  resetForTests()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -63,9 +64,33 @@ describe('useLayoutTransition with no driver configured', () => {
   })
 })
 
+describe('the driver useLayoutTransition reads', () => {
+  const configured = { layoutTransition: () => ({ from: 'configure' }) }
+  const layoutNow = () => render({ duration: 200, isOptional: true }).result.current.layout
+
+  it("is the animated of configure's options, ahead of the one createStyle noted", () => {
+    readConfigurationUse().layoutDriver = driver
+    configure({ animated: configured })
+    expect(layoutNow()).toMatchObject({ from: 'configure' })
+  })
+
+  it('is the one createStyle noted where configure was given no animated', () => {
+    readConfigurationUse().layoutDriver = driver
+    configure({})
+    expect(layoutNow()).toMatchObject({ made: 1 })
+  })
+
+  it('is none after resetForTests', () => {
+    readConfigurationUse().layoutDriver = driver
+    configure({ animated: configured })
+    resetForTests()
+    expect(layoutNow()).toBeUndefined()
+  })
+})
+
 describe('useLayoutTransition with a driver', () => {
   beforeEach(() => {
-    readShared().driver = driver
+    readConfigurationUse().layoutDriver = driver
   })
 
   it('asks it for the duration and the curve of ease, with no delay, and marks what it makes', () => {

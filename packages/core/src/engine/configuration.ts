@@ -132,9 +132,10 @@ function readConfiguration(): SharedConfiguration {
 }
 
 /**
- * A record that a helper with no style to ask writes what it did into, so that `configure` can tell it
- * came too late (`rem()` of React Native notes its base): it is shared by every copy of the packages and
- * cleared with the options by `resetConfiguration`.
+ * A record beside the options, for what is noted without `configure`: what a helper with no style to ask
+ * did, so that `configure` can tell it came too late (`rem()` of React Native notes its base), and the
+ * animation driver of a `createStyle` of React Native, which `useLayoutTransition` reads. It is shared by
+ * every copy of the packages and cleared with the options by `resetConfiguration`.
  */
 export function readConfigurationUse(): Record<string, unknown> {
   return readConfiguration().use

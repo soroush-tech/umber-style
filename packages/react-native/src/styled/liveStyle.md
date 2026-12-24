@@ -40,11 +40,12 @@ by hand is left as it is. Without `motion` the transition cannot run, and a deve
 a styling with no driver given a transition that another styling's driver made. A mark of `false` (the
 hook's `isOptional`) says nothing.
 
-`registerLayoutDriver(driver)` puts the driver of `configure` or `createStyle` in the core's shared state
-(`motion.layout-transition@1`), where `useLayoutTransition` finds it: the hook imports nothing of the
-animation library, so the driver is where its transition comes from. `configure` registers at the call, not
-when the default style is made on first use, since a parent can call the hook before any styled component of
-that style renders. A styling given no driver leaves the one that is there.
+`registerLayoutDriver(driver)` notes the driver of `createStyle` in the record beside `configure`'s options
+(`readConfigurationUse().layoutDriver`), where `useLayoutTransition` finds it: the hook imports nothing of the
+animation library, so the driver is where its transition comes from. `configure`'s driver is not noted: the
+hook reads it from the options, ahead of this one, so it is there before the default style is made and it
+follows a second call as every option does. A `createStyle` given no driver leaves the one that is there.
+`resetForTests` clears the record (#314).
 
 ## The logic
 

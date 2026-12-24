@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { isDevelopment } from '@umber-style/core'
-import { readSharedState } from '@umber-style/core/internal'
+import { readConfigurationOptions, readConfigurationUse } from '@umber-style/core/internal'
 // Types only: this module loads nothing of the animation library, which an app may not have.
 import type { LinearTransition } from 'react-native-reanimated'
 import type { Easing } from './easing'
@@ -75,11 +75,11 @@ type ReadOptions = [duration: number, easing: Easing | string, delay: number, is
 /** The props for one set of options, made by the configured driver. */
 function createLayoutTransition(...options: ReadOptions): NativeLayoutTransitionProps {
   const [duration, easing, delay, isOptional] = options
-  // The binding puts the driver here when `configure` or `createStyle` is given one.
-  const { driver } = readSharedState(
-    'motion.layout-transition@1',
-    (): { driver?: LayoutDriver } => ({})
-  )
+  // The driver of `configure`, read from its options so that it follows them; else the one a styling of
+  // `createStyle` noted. `resetForTests` forgets both.
+  const driver = (readConfigurationOptions().animated ?? readConfigurationUse().layoutDriver) as
+    | LayoutDriver
+    | undefined
   if (driver === undefined) {
     if (!isOptional) warnWithoutDriver()
     return NO_PROPS

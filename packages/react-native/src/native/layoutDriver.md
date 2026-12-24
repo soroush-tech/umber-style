@@ -14,7 +14,9 @@ and not on the `Motion` a styling binds: `configure` binds on first use, which c
 
 ```mermaid
 flowchart LR
-  option["configure({ animated })"] --> shared["shared state motion.layout-transition@1"]
-  shared --> hook["useLayoutTransition: easing as a worklet"]
+  option["configure({ animated })"] --> options["the stored options"]
+  own["createStyle(theme, { animated })"] --> noted["layoutDriver, beside the options"]
+  options --> hook["useLayoutTransition: easing as a worklet"]
+  noted -->|"configure gave none"| hook
   hook --> make["driver.layoutTransition(timing)"]
 ```

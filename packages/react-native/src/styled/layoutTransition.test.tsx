@@ -3,12 +3,13 @@ import { createElement } from 'react'
 import { Pressable } from 'react-native'
 import * as library from 'react-native-reanimated'
 import { at, state } from '@umber-style/core'
-import { readSharedState } from '@umber-style/core/internal'
+import { resetForTests } from '@umber-style/core/testing'
 import { useLayoutTransition } from '@umber-style/motion/react-native/layout'
 import { platform } from '../../vitest.react-native'
 import { animated } from '../animated'
 import { createStyle } from '../style'
 import { createDefaultStyle } from '../style/defaultStyle'
+import type { AnimatedDriver } from '../types'
 
 /** A stand-in for `Animated.View`, which the library's own entry exports as a property of its default. */
 const AnimatedView = vi.hoisted(() => (_props: Record<string, unknown>) => null)
@@ -64,13 +65,26 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** What the binding puts the configured driver in, for the hook. */
-const readShared = () =>
-  readSharedState('motion.layout-transition@1', (): { driver?: unknown } => ({}))
+/** The `layout` the hook gives now. Optional, so that where there is none it warns about nothing. */
+function readLayout() {
+  let layout: unknown
+  function Screen() {
+    layout = useLayoutTransition({ duration: 200, delay: 50, isOptional: true }).layout
+    return null
+  }
+  render(<Screen />)
+  return layout
+}
 
-// First: no styling of this file has been given a driver yet.
-describe('useLayoutTransition before any styling has the animated entry', () => {
-  it('gives no props, so the component stays as it is', () => {
+/** A second driver, told from `animated` by what its transition says. */
+const otherDriver: AnimatedDriver = {
+  ...animated,
+  layoutTransition: () => ({ from: 'other' }),
+}
+
+// Every test starts after `resetForTests` (vitest.setup.ts), so none sees a driver of another.
+describe('the driver of useLayoutTransition', () => {
+  it('is none before any styling has the animated entry, so the component stays as it is', () => {
     vi.stubEnv('NODE_ENV', 'development')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { styled } = createStyle(theme)
@@ -90,24 +104,51 @@ describe('useLayoutTransition before any styling has the animated entry', () => 
     ])
   })
 
-  it('gets the driver from configure at once, before the default style is used', () => {
+  it('comes from configure at once, before the default style is used', () => {
     createDefaultStyle().configure({ animated })
-    expect(readShared().driver).toBe(animated)
-    let layout: unknown
-    function Screen() {
-      layout = useLayoutTransition({ duration: 200, delay: 50 }).layout
-      return null
-    }
-    render(<Screen />)
-    expect(layout).toMatchObject({
+    expect(readLayout()).toMatchObject({
       given: { duration: 200, delay: 50, easing: expect.any(Function) },
     })
   })
 
-  it('keeps the driver when a later styling is given none', () => {
+  it('comes from createStyle where configure gave none, which does not switch it off', () => {
+    createStyle(theme, { animated: otherDriver })
+    createDefaultStyle().configure({ remBase: 10 })
     createStyle(theme)
+    expect(readLayout()).toMatchObject({ from: 'other' })
+  })
+
+  it('is that of configure where createStyle was given another', () => {
+    const style = createDefaultStyle()
+    style.configure({ animated: otherDriver })
+    createStyle(theme, { animated })
+    expect(readLayout()).toMatchObject({ from: 'other' })
+  })
+
+  it('is forgotten by resetForTests, from configure and from createStyle', () => {
+    createStyle(theme, { animated })
+    createDefaultStyle().configure({ animated })
+    resetForTests()
+    expect(readLayout()).toBeUndefined()
     createDefaultStyle().configure({})
-    expect(readShared().driver).toBe(animated)
+    expect(readLayout()).toBeUndefined()
+  })
+
+  it('goes with the options that a second configure replaces in development', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const style = createDefaultStyle()
+    style.configure({ animated })
+    style.configure({})
+    expect(readLayout()).toBeUndefined()
+  })
+
+  it('does not come from a second configure that production ignores', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const style = createDefaultStyle()
+    style.configure({})
+    style.configure({ animated })
+    expect(readLayout()).toBeUndefined()
   })
 })
 
