@@ -6,7 +6,9 @@
 //   reads all props  a function that takes the rest of its props with a spread: the input memo cannot
 //                    remember it, so it stops, and the call should cost what it costs with the memo off
 // "One input" is the same values in each call, "8 inputs" one of eight values of `tone`, in order: as many
-// as the input memo keeps. The props are a new object each call, as in a render.
+// as the input memo keeps. "8 inputs, then the last" is the eight once, then the eighth in every call: a
+// component that showed its variants and renders the last one again. The props are a new object each
+// call, as in a render.
 //   memos off      the default
 //   style memo     the cache has `hasStyleMemo`: the class is found by the contents of the style
 //   input memo     the styler has `inputMemo`: the class is found by the props the function read
@@ -47,6 +49,7 @@ const allPropsStyles: StyleInput[] = [
 
 const createOneInput = () => ({ tone: 2 })
 const createToneInput = (count: number) => ({ tone: count % 8 })
+const createLastInput = (count: number) => ({ tone: Math.min(count, 7) })
 const createWideInput = (count: number) => ({
   tone: count % 8,
   size: 3,
@@ -89,6 +92,11 @@ export default {
     'function, 8 inputs, style memo': createCase(toneStyles, createToneInput, styleMemo),
     'function, one input, input memo': createCase(toneStyles, createOneInput, inputMemo),
     'function, 8 inputs, input memo': createCase(toneStyles, createToneInput, inputMemo),
+    'function, 8 inputs, then the last, input memo': createCase(
+      toneStyles,
+      createLastInput,
+      inputMemo
+    ),
     'reads 4 props, 8 inputs, input memo': createCase(fourPropsStyles, createWideInput, inputMemo),
     'reads all props, one input, memos off': createCase(allPropsStyles, createOneInput),
     'reads all props, one input, input memo': createCase(allPropsStyles, createOneInput, inputMemo),

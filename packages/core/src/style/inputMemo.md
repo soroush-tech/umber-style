@@ -27,7 +27,7 @@ flowchart TD
   stopped{"record: stopped?"} -->|"yes"| plain["compute with watch giving the argument back: nothing is read or kept"]
   start["recall(props, theme)"] --> dev{"onStale given? (development)"}
   dev -->|"yes"| miss["undefined: the caller runs record"]
-  dev -->|"no"| find["the first entry with the same theme and the same value for every key it read (Object.is)"]
+  dev -->|"no"| find["the entry used last, else the first entry, with the same theme and the same value for every key it read (Object.is)"]
   find -->|"none"| miss
   find -->|"found"| valid{"isValid(result)?"}
   valid -->|"no"| drop["the entry leaves; undefined"]
@@ -57,6 +57,9 @@ flowchart TD
   order. The memo counts its uses (a hit, or a new entry), and each entry holds the count of its last one: a
   hit writes the new count and moves nothing, and a new entry in a full list takes the place of the one with
   the lowest count, found by a scan on that miss only.
+- The entry that answered or was kept last is asked before the scan, so the same input again is one
+  comparison wherever its entry is in the list. It is forgotten when its entry leaves: a result that no longer
+  stands, or the memo stopping; a new entry that takes a place is itself the one used last.
 - The scan stops at the first entry that matches. A function of its props and the theme alone reads the same
   keys for the same values, so it never leaves two entries that match the same props; which of two answers for
   a function that reads something else is not defined, as its result already is not.

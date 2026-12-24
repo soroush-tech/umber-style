@@ -82,9 +82,12 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
   const missLimit = limit * MISSES_FOR_EACH_ENTRY
   // The calls in a row that no kept entry answered; at `missLimit` the memo has stopped, for good.
   let misses = 0
+  // The entry that answered or was kept last, asked first: the same input again is one comparison.
+  let last: Entry<Result> | undefined
 
-  /** The first entry that matches: a function of its props and the theme alone never leaves two. */
+  /** The entry used last when it matches, else the first that does: a function of its props and the theme alone never leaves two. */
   const find = (props: Record<string, unknown>, theme: unknown): Entry<Result> | undefined => {
+    if (last !== undefined && isMatch(last, props, theme)) return last
     for (let index = 0; index < entries.length; index++) {
       const entry = entries[index]
       if (isMatch(entry, props, theme)) return entry
@@ -110,9 +113,11 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
       if (entry === undefined) return undefined
       if (isValid !== undefined && !isValid(entry.result)) {
         entries.splice(entries.indexOf(entry), 1)
+        last = undefined
         return undefined
       }
       entry.usedAt = ++uses
+      last = entry
       misses = 0
       return entry.result
     },
@@ -151,9 +156,12 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
       if (remembered !== undefined && !isSame(remembered.result, result)) (onStale as () => void)()
       // A kept entry that matched is a hit, in the development mode too.
       misses = remembered === undefined ? misses + 1 : 0
-      if (misses === missLimit) entries.length = 0
-      else if (isMemoisable) {
-        entries[findPlace(remembered)] = { keys, values, theme, result, usedAt: ++uses }
+      if (misses === missLimit) {
+        entries.length = 0
+        last = undefined
+      } else if (isMemoisable) {
+        last = { keys, values, theme, result, usedAt: ++uses }
+        entries[findPlace(remembered)] = last
       }
       return result
     },
