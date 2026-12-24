@@ -40,6 +40,13 @@ afterEach(() => {
 
 // First: the warning is made once for the program.
 describe('useLayoutTransition with no driver configured', () => {
+  it('says nothing where the animation is optional', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubEnv('NODE_ENV', 'development')
+    expect(render({ duration: 200, isOptional: true }).result.current).toEqual({})
+    expect(warn).not.toHaveBeenCalled()
+  })
+
   it('gives no props, and warns once in development and not in production', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubEnv('NODE_ENV', 'production')
@@ -77,11 +84,41 @@ describe('useLayoutTransition with a driver', () => {
     expect(timings[0].easing(0.25)).toBeCloseTo(0.25)
   })
 
-  it('is made of the options of the first render, and is the same object after', () => {
-    const { result, rerender } = render({ duration: 200 })
+  it('is the same object while the options are, an easing object written again included', () => {
+    const options = () => ({
+      duration: 200,
+      easing: { kind: 'bounce', bounces: 2, damping: 20, mass: 1 } as const,
+    })
+    const { result, rerender } = render(options())
     const first = result.current
-    rerender({ duration: 900 })
+    rerender(options())
     expect(result.current).toBe(first)
     expect(timings).toHaveLength(1)
+  })
+
+  it('follows a changed duration, easing or delay with a new transition', () => {
+    const { result, rerender } = render({ duration: 200 })
+    const seen = [result.current]
+    for (const options of [
+      { duration: 900 },
+      { duration: 900, easing: 'linear' },
+      { duration: 900, easing: 'linear', delay: 5 },
+    ]) {
+      rerender(options)
+      seen.push(result.current)
+    }
+    expect(new Set(seen).size).toBe(4)
+    expect(timings.map(({ duration, delay }) => [duration, delay])).toEqual([
+      [200, 0],
+      [900, 0],
+      [900, 0],
+      [900, 5],
+    ])
+    expect(timings[2].easing(0.25)).toBeCloseTo(0.25)
+  })
+
+  it('marks what it makes as false where the animation is optional', () => {
+    const { result } = render({ duration: 200, isOptional: true })
+    expect(result.current.layout).toMatchObject({ [MARK]: false })
   })
 })

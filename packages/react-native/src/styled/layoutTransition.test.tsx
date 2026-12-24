@@ -113,6 +113,20 @@ describe('useLayoutTransition before any styling has the animated entry', () => 
 
 // The warning is made once for the program.
 describe('the layout of useLayoutTransition on a component of a styling without the animated entry', () => {
+  it('says nothing where the animation is optional', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    createStyle(theme, { animated })
+    const { styled } = createStyle(theme)
+    const { View } = createStandIn()
+    const Box = styled(View)({ width: 64 })
+    function Screen() {
+      return <Box {...useLayoutTransition({ duration: 200, isOptional: true })} />
+    }
+    render(<Screen />)
+    expect(warn).not.toHaveBeenCalled()
+    expect(createAnimatedComponent).not.toHaveBeenCalled()
+  })
+
   it('leaves the component as it is, and warns once in development and not in production', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     createStyle(theme, { animated })

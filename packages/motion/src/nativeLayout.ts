@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
 import { isDevelopment } from '@umber-style/core'
 import { readSharedState } from '@umber-style/core/internal'
 // Types only: this module loads nothing of the animation library, which an app may not have.
@@ -20,6 +20,11 @@ export interface NativeLayoutTransitionOptions {
   easing?: Easing | string
   /** Milliseconds before it starts. Default 0. */
   delay?: number
+  /**
+   * Whether the animation may be missing: no development warning where no driver runs it, as for a
+   * library's component in an app that configured none. Default false.
+   */
+  isOptional?: boolean
 }
 
 /** The props of an element whose change of layout is animated: spread them on it. */
@@ -64,19 +69,19 @@ function warnWithoutDriver(): void {
   )
 }
 
-/** The props of one component, made of the options of its first render by the configured driver. */
-function createLayoutTransition({
-  duration,
-  easing = 'ease',
-  delay = 0,
-}: NativeLayoutTransitionOptions): NativeLayoutTransitionProps {
+/** The options as the hook passes them on, each default written in. */
+type ReadOptions = [duration: number, easing: Easing | string, delay: number, isOptional: boolean]
+
+/** The props for one set of options, made by the configured driver. */
+function createLayoutTransition(...options: ReadOptions): NativeLayoutTransitionProps {
+  const [duration, easing, delay, isOptional] = options
   // The binding puts the driver here when `configure` or `createStyle` is given one.
   const { driver } = readSharedState(
     'motion.layout-transition@1',
     (): { driver?: LayoutDriver } => ({})
   )
   if (driver === undefined) {
-    warnWithoutDriver()
+    if (!isOptional) warnWithoutDriver()
     return NO_PROPS
   }
   const layout = driver.layoutTransition({
@@ -86,7 +91,8 @@ function createLayoutTransition({
   })
   return {
     layout: Object.assign(layout, {
-      [LAYOUT_TRANSITION]: true,
+      // False where the animation is optional: the binding then says nothing when it cannot run it.
+      [LAYOUT_TRANSITION]: !isOptional,
     }) as unknown as NativeLayoutTransitionProps['layout'],
   }
 }
@@ -95,12 +101,16 @@ function createLayoutTransition({
  * The props that make the platform animate a change of layout, for a size that a style changes at once:
  * spread them on each element whose frame changes, the one that gets the new size and the ones it moves.
  * The transition comes from the driver given to `configure({ animated })` or `createStyle`; without one
- * there are no props. The options are read at the first render only, and the same object is given in every
- * render.
+ * there are no props. The same object is given while the options are the same; changed options give a new
+ * one.
  */
-export function useLayoutTransition(
-  options: NativeLayoutTransitionOptions
-): NativeLayoutTransitionProps {
-  const [props] = useState(() => createLayoutTransition(options))
-  return props
+export function useLayoutTransition({
+  duration,
+  easing = 'ease',
+  delay = 0,
+  isOptional = false,
+}: NativeLayoutTransitionOptions): NativeLayoutTransitionProps {
+  // The options as text: an easing written as an object is a new object in every render.
+  const key = JSON.stringify([duration, easing, delay, isOptional])
+  return useMemo(() => createLayoutTransition(...(JSON.parse(key) as ReadOptions)), [key])
 }

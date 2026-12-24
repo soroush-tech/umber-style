@@ -19,6 +19,7 @@ export type {
 export type { ToggleProps } from './hosted'
 // Declared by the layout subpath, so that its declarations name nothing of the core.
 export type {
+  HybridLayoutTransition,
   HybridLayoutTransitionOptions,
   HybridLayoutTransitionProps,
 } from './react-hybrid-layout'
@@ -194,7 +195,7 @@ export declare function useTimelineProgress(
 
 /**
  * The props that animate a change of layout, for a size a style changes: spread them on each element
- * whose frame changes. On React Native the options are read at the first render; the web reads none.
+ * whose frame changes. On React Native changed options give a new transition; the web reads none.
  */
 export declare function useLayoutTransition(
   options: HybridLayoutTransitionOptions

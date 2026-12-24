@@ -2,7 +2,7 @@
 
 ## What it does
 
-`useLayoutTransition({ duration, easing = 'ease', delay })` gives `{ layout }`: the layout transition that
+`useLayoutTransition({ duration, easing = 'ease', delay, isOptional })` gives `{ layout }`: the layout transition that
 the configured animation driver makes with that timing, or no props without a driver. It is exported by
 `@umber-style/motion/react-native/layout`, on React Native by `@umber-style/motion/react-hybrid/layout`,
 and re-exported by the `react-native` and `react-hybrid` entries.
@@ -15,14 +15,18 @@ the size at once, and the platform animates from the old frame to the new one.
 
 ## The model
 
-- **The builder is made once**, from the options of the first render (`useState`), so `layout` keeps its
-  identity and the element keeps its type. One result may be spread on several elements.
+- **One builder for one set of options.** `useMemo` is keyed by the options as JSON text, with the defaults
+  written in, so an `easing` object written again in each render is the same key, and `layout` keeps its
+  identity while the options do. Changed options make a new builder; the library registers it in
+  `getSnapshotBeforeUpdate` when the identity changes (`AnimatedComponent.native.tsx` of 4.8.1), so it runs
+  for that update. One result may be spread on several elements.
 - **The easing is motion's.** `createEasingWorklet` (`nativeEasing.ts`) samples `evaluate`, so a spring or a
   bounce runs the web's curve over `duration`. The library's `springify()` is not used: it picks its own
   time, so the two platforms would differ.
 - **The mark.** The builder carries `Symbol.for('umber-style.layout-transition')`. The binding
   (`@umber-style/react-native`, `styled/liveStyle.ts`) renders the animated form of a component given a
-  marked `layout`. The two share the key and no import.
+  marked `layout`. The two share the key and no import. The mark is `false` with `isOptional`, and the
+  binding then says nothing where it cannot run the transition.
 - **The library comes from the driver.** The module imports nothing of `react-native-reanimated` or
   `react-native-worklets` at load (the library's name is in a type import only; the easing worklet is
   plain code), so a library may call the hook in an app that has neither. The binding puts the driver of
@@ -30,16 +34,18 @@ the size at once, and the platform animates from the old frame to the new one.
   `motion.layout-transition@1`; the two packages share that key and no import. The `react-native` and
   `react-hybrid` entries still import the library for their other hooks, so the subpaths above are the
   ones that stay free of it.
-- **Without a driver** there are no props, and development warns once.
-- **Reduced motion** is the library's: a layout builder follows the system setting it read when the app
-  started.
+- **Without a driver** there are no props, and development warns once. `isOptional` is for a caller to whom
+  that is no mistake, such as a library whose component an app uses with no driver on purpose.
+- **Reduced motion** is the library's: a layout builder defaults to the system setting
+  (`ReduceMotion.System`), which 4.8.1 reads once as it loads (`ReducedMotion.native.ts`) and
+  `<ReducedMotionConfig>` can overwrite. The hook sets nothing. Read in the source, not seen on a device.
 
 ```mermaid
 flowchart TD
-  first["first render"] --> found{"a driver configured?"}
-  found -->|"no"| none["no props, warns once in development"]
+  render["a render with new options"] --> found{"a driver configured?"}
+  found -->|"no"| none["no props; development warns once unless isOptional"]
   found -->|"yes"| build["driver.layoutTransition({ duration, easing worklet, delay })"]
-  build --> mark["marked: { layout }, kept for the life of the component"]
+  build --> mark["marked: { layout }, kept while the options are the same"]
   mark --> binding["binding: a marked layout prop renders the animated form"]
 ```
 
@@ -47,7 +53,8 @@ flowchart TD
 
 - Only a mock of the library ran it (the binding's `layoutTransition.test.tsx`; `nativeLayout.test.tsx`
   uses a stand-in driver), which runs no layout animation; a device did not.
-- A component that first renders before any driver is configured keeps no props until it mounts again.
+- A component that first renders before any driver is configured keeps no props until its options change
+  or it mounts again.
 - The type of `layout` names the library's, so type-checking its declarations with `skipLibCheck` off
   needs the library's types.
 - Entering and exiting animations are not part of it.

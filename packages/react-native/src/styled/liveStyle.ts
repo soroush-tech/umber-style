@@ -59,11 +59,12 @@ const LAYOUT_TRANSITION = Symbol.for('umber-style.layout-transition')
 /**
  * Whether `layout`, the prop of one render, is a transition of `useLayoutTransition`, so that the component
  * renders the animated form of its component, which takes it. Without `motion` it is false, and in
- * development a warning says once that the transition does not run.
+ * development a warning says once that the transition does not run, unless the mark is `false`: the
+ * caller said the animation is optional.
  */
 function hasLayoutTransition(layout: unknown, motion: Motion | undefined): boolean {
   if (typeof layout !== 'object' || layout === null || !(LAYOUT_TRANSITION in layout)) return false
-  if (motion === undefined) warnAboutLayoutTransition()
+  if (motion === undefined && layout[LAYOUT_TRANSITION]) warnAboutLayoutTransition()
   return motion !== undefined
 }
 

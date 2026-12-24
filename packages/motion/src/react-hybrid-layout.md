@@ -14,7 +14,8 @@ The other hooks of `@umber-style/motion/react-hybrid` import the animation libra
 load. A library that needs only the layout transition imports it from here, and an app without
 `react-native-reanimated` still bundles. `react-hybrid.ts` re-exports the web hook from this file.
 
-It declares `HybridLayoutTransitionOptions` and `HybridLayoutTransitionProps`, which
+It declares `HybridLayoutTransition` (the opaque type of `layout`: a shared source spreads it and never
+reads it), `HybridLayoutTransitionOptions` and `HybridLayoutTransitionProps`, which
 `react-hybrid.types.ts` takes from here, so that the declarations of this subpath name nothing of the core.
 
 It has no `'use client'` directive: it calls no hook of React.

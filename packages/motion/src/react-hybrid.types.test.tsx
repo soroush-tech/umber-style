@@ -12,6 +12,8 @@ import {
   useTimelineProgress,
   useToggle,
   useTransformValue,
+  type HybridLayoutTransition,
+  type HybridLayoutTransitionProps,
   type HybridReadonlyValue,
   type HybridValue,
 } from '@umber-style/motion/react-hybrid'
@@ -37,7 +39,12 @@ function Source() {
     end: 'cover 50%',
   })
   const style: Record<string, SharedStyleValue> = { left, opacity: doubled, width: progress }
-  const layout = useLayoutTransition({ duration: 200, easing: 'ease-in', delay: 10 })
+  const layout = useLayoutTransition({
+    duration: 200,
+    easing: 'ease-in',
+    delay: 10,
+    isOptional: true,
+  })
   const controls = animate(opacity, 1, { duration: 200, delay: 10, easing: 'ease-out' })
   controls.stop()
   void controls.finished
@@ -66,6 +73,13 @@ describe('the types of motion/react-hybrid', () => {
     expectTypeOf<HybridValue<number>>().toExtend<SharedStyleValue>()
     expectTypeOf<HybridReadonlyValue<number>>().toExtend<SharedStyleValue>()
     expectTypeOf(Source).toBeFunction()
+  })
+
+  it('names the layout transition, which shared code cannot read or make', () => {
+    type Layout = HybridLayoutTransitionProps['layout']
+    expectTypeOf<Layout>().not.toBeAny()
+    expectTypeOf<Layout>().toEqualTypeOf<HybridLayoutTransition | undefined>()
+    expectTypeOf<object>().not.toExtend<HybridLayoutTransition>()
   })
 
   it('has no .value, takes no CSS margin, and takes a percentage and no other text', () => {

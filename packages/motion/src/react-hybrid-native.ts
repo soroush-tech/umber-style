@@ -85,5 +85,5 @@ export function useTimelineProgress(
 export function useLayoutTransition(
   options: HybridLayoutTransitionOptions
 ): HybridLayoutTransitionProps {
-  return useNativeLayoutTransition(options)
+  return useNativeLayoutTransition(options) as unknown as HybridLayoutTransitionProps
 }
