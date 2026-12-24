@@ -4,7 +4,8 @@ import { createPropFilter } from './propFilter'
 // ScrollView, FlatList, SectionList, VirtualizedList, Pressable, Button, Switch, Modal,
 // ActivityIndicator, KeyboardAvoidingView, SafeAreaView, RefreshControl, StatusBar and the
 // TouchableOpacity, TouchableHighlight and TouchableWithoutFeedback touchables; with `testID`,
-// `nativeID`, `style`, `children`, `ref` and `key`. Written in groups (`expandNames`).
+// `nativeID`, `style`, `children`, `ref` and `key`; and `layout`, which the animated components take
+// and `useLayoutTransition()` returns. Written in groups (`expandNames`).
 const NATIVE_NAMES =
   'CellRendererComponent ItemSeparatorComponent ListEmptyComponent ListFooterComponent ' +
   'ListFooterComponentStyle ListHeaderComponent ListHeaderComponentStyle ListItemComponent ' +
@@ -30,7 +31,8 @@ const NATIVE_NAMES =
   'input:AccessoryViewButtonLabel,AccessoryViewID,Mode internal_analyticTag invertStickyHeaders ' +
   'inverted ios_backgroundColor key:,Extractor ' +
   'keyboard:Appearance,DismissMode,ShouldPersistTaps,Type,VerticalOffset ' +
-  'line:Break,BreakModeIOS,BreakStrategyIOS loadingIndicatorSource maintainVisibleContentPosition ' +
+  'layout line:Break,BreakModeIOS,BreakStrategyIOS loadingIndicatorSource ' +
+  'maintainVisibleContentPosition ' +
   'max:FontSizeMultiplier,Length,ToRenderPerBatch maximumZoomScale minimum:FontScale,ZoomScale ' +
   'modalRef multiline native:BackgroundAndroid,ForegroundAndroid,ID navigationBarTranslucent ' +
   'needsOffscreenAlphaCompositing nestedScrollEnabled ' +
@@ -60,9 +62,9 @@ const PREFIXED = /^(?:aria-|accessibility[A-Z]|on[A-Z])/
 /**
  * Whether `prop` is a prop that one of React Native's built-in components takes (`testID`,
  * `numberOfLines`, `hitSlop`, `source`, `keyboardType`), an `aria-*` or `accessibility*` prop, a
- * handler (`onPress`), or `style`, `children`, `ref` and `key`. False for `as`, `theme` and any
- * other name. A native component that is not built in takes the props it declares, which this does not
- * know.
+ * handler (`onPress`), the `layout` of an animated component, or `style`, `children`, `ref` and
+ * `key`. False for `as`, `theme` and any other name. A native component that is not built in takes
+ * the props it declares, which this does not know.
  */
 export const isPropValid = createPropFilter(NATIVE_NAMES, PREFIXED)
 

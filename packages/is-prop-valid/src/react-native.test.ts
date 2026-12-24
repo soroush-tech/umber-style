@@ -38,6 +38,10 @@ describe('isPropValid of the React Native entry', () => {
     ).toEqual([])
   })
 
+  it('is true for layout, which useLayoutTransition returns for an animated component', () => {
+    expect(isPropValid('layout')).toBe(true)
+  })
+
   it('is true for aria-, for accessibility and an upper-case letter, and for a handler', () => {
     expect(
       findOther(
