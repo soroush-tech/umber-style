@@ -82,8 +82,8 @@ export function useTimelineProgress(
 }
 
 /** The props that animate a change of layout: `useLayoutTransition` of `@umber-style/motion/react-native`. */
-export function useLayoutTransition(
-  options: HybridLayoutTransitionOptions
-): HybridLayoutTransitionProps {
-  return useNativeLayoutTransition(options) as unknown as HybridLayoutTransitionProps
+export function useLayoutTransition<Name extends string = 'layout'>(
+  options: HybridLayoutTransitionOptions<Name>
+): HybridLayoutTransitionProps<NoInfer<Name>> {
+  return useNativeLayoutTransition(options) as unknown as HybridLayoutTransitionProps<Name>
 }

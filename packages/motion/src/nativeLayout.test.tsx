@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
-import { createConfiguration, readConfigurationUse } from '@umber-style/core/internal'
+import {
+  createConfiguration,
+  readConfigurationUse,
+  readSharedState,
+} from '@umber-style/core/internal'
 import { resetForTests } from '@umber-style/core/testing'
 import { evaluate } from './evaluate'
 import {
@@ -153,6 +157,29 @@ describe('useLayoutTransition with a driver', () => {
       [900, 5],
     ])
     expect(timings[2].easing(0.25)).toBeCloseTo(0.25)
+  })
+
+  it('gives it under the name of prop, which it notes for the binding, and follows a changed one', () => {
+    const names = () => readSharedState('motion.layout-transition-props@1', () => new Set<string>())
+    const { result, rerender } = renderHook(
+      (prop: string) => useLayoutTransition({ duration: 200, prop }),
+      { initialProps: 'layoutTransition' }
+    )
+    expect(Object.keys(result.current)).toEqual(['layoutTransition'])
+    expect(result.current.layoutTransition).toMatchObject({ made: 1, [MARK]: true })
+    rerender('motion')
+    expect(Object.keys(result.current)).toEqual(['motion'])
+    render({ duration: 200 })
+    expect([...names()]).toEqual(['layoutTransition', 'motion'])
+  })
+
+  it('names the prop in its type', () => {
+    const options = { duration: 200, prop: 'layoutTransition' as const }
+    const { result } = renderHook(() => useLayoutTransition(options))
+    expectTypeOf(result.current).toEqualTypeOf<NativeLayoutTransitionProps<'layoutTransition'>>()
+    expectTypeOf(result.current).not.toHaveProperty('layout')
+    const plain = renderHook(() => useLayoutTransition({ duration: 200 })).result.current
+    expectTypeOf(plain).toEqualTypeOf<NativeLayoutTransitionProps<'layout'>>()
   })
 
   it('marks what it makes as false where the animation is optional', () => {

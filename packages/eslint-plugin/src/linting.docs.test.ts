@@ -546,9 +546,13 @@ describe('the grid track examples of docs/motion.md', () => {
     'utf8'
   )
   const section = motionPage.split('## A size that pushes content\n')[1]!.split('\n## ')[0]!
+  // The section has other examples too: those of the grid tracks are the ones that name a track.
+  const examplesOfTracks = [...section.matchAll(/^```tsx\n([\s\S]*?)^```$/gm)].filter(([, body]) =>
+    body!.includes('grid-template-')
+  )
   // The page leaves imports out, and the rules only read what is imported from UmberStyle. The last
   // example is the source shared by the web and React Native.
-  const files = [...section.matchAll(/^```tsx\n([\s\S]*?)^```$/gm)].map(([, body]) => {
+  const files = examplesOfTracks.map(([, body]) => {
     const styled = body!.includes('useLayoutTransition(')
       ? "import { styled } from 'umber-style/react-hybrid'\nimport { useLayoutTransition } from '@umber-style/motion/react-hybrid'"
       : "import { styled } from '@umber-style/react'"

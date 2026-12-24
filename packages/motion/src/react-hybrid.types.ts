@@ -197,6 +197,6 @@ export declare function useTimelineProgress(
  * The props that animate a change of layout, for a size a style changes: spread them on each element
  * whose frame changes. On React Native changed options give a new transition; the web reads none.
  */
-export declare function useLayoutTransition(
-  options: HybridLayoutTransitionOptions
-): HybridLayoutTransitionProps
+export declare function useLayoutTransition<Name extends string = 'layout'>(
+  options: HybridLayoutTransitionOptions<Name>
+): HybridLayoutTransitionProps<NoInfer<Name>>

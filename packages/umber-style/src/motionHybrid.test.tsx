@@ -1,6 +1,8 @@
 import { act, render } from '@testing-library/react'
 import { expectTypeOf } from 'vitest'
 import { createElement, type ReactNode } from 'react'
+import { View } from 'react-native'
+import { createAnimatedComponent } from 'react-native-reanimated'
 import { createCache } from '@umber-style/core'
 import { transition, transitions } from '@umber-style/motion'
 import { CacheProvider } from '@umber-style/react'
@@ -16,6 +18,12 @@ import type { SharedStyleObject, styled as sharedStyled } from 'umber-style/reac
 // condition (the types of both are the shared ones); at run time it is rendered once on the web binding and
 // once on the React Native binding, each with the entry of its own platform. The region `shared-size` is
 // the Sidebar and Collapse of docs/motion.md#a-size-that-pushes-content, copied into the page as it is.
+
+// The library's official mock (see vitest.config.ts), with a spy on the function that wraps a component.
+vi.mock('react-native-reanimated', async (importOriginal) => {
+  const mock = await importOriginal<{ createAnimatedComponent: (component: never) => unknown }>()
+  return { ...mock, createAnimatedComponent: vi.fn(mock.createAnimatedComponent) }
+})
 
 type Hooks = typeof motion
 
@@ -130,6 +138,25 @@ function createSizes(
   }
   // endregion: shared-size
   return { Sidebar, Collapse }
+}
+
+/** A component with a `layout` prop of its own, animated: given what each platform provides. */
+function createPanel(
+  styled: typeof sharedStyled,
+  Box: typeof Placeholder,
+  useLayoutTransition: Hooks['useLayoutTransition']
+) {
+  // region: layout-prop
+  const Flex = styled(Box)(({ layout }: { layout?: 'page' }) => ({
+    native: { flex: layout === 'page' ? 1 : 0 },
+  }))
+
+  function Panel() {
+    const transition = useLayoutTransition({ duration: 200, prop: 'layoutTransition' })
+    return <Flex layout="page" {...transition} />
+  }
+  // endregion: layout-prop
+  return Panel
 }
 
 const theme = { palette: { text: '#111111' } }
@@ -260,6 +287,21 @@ describe('one Sidebar and Collapse on React Native', () => {
       [{ height: 'auto', overflow: 'hidden' }],
       [],
     ])
+  })
+})
+
+describe('the layout transition under another name, from one source on React Native', () => {
+  it('animates a component that has a layout prop of its own, which its styles still read', () => {
+    const native = createNativeStyle(theme, { animated })
+    const Panel = createPanel(
+      native.styled as unknown as typeof sharedStyled,
+      native.styled(View)() as unknown as typeof Placeholder,
+      motionNative.useLayoutTransition
+    )
+    vi.mocked(createAnimatedComponent).mockClear()
+    const { container } = render(<Panel />)
+    expect(vi.mocked(createAnimatedComponent).mock.calls).toEqual([[View]])
+    expect(container.querySelector('view')!.getAttribute('data-style')).toBe('[{"flex":1}]')
   })
 })
 

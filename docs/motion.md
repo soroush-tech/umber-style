@@ -282,7 +282,28 @@ function Collapse({ isOpen }: { isOpen: boolean }) {
 - On the web `visibility` keeps a closed section out of the tab order, as `inert`, which a `View` does not have, does above; on React Native `aria-hidden` hides it from a screen reader.
 - `easing` is any easing value or CSS text (default `ease`, as `transition()` writes), and a spring, bounce, wiggle or overshoot runs the web's curve over `duration`. A changed `duration`, `easing` or `delay` gives a new transition, which the library takes at that update; the same values give the same object, an `easing` object written again in a render included. The web reads none of the options, its timing is the `transition` of the style.
 - A component for which the animation is optional, such as one a library ships, passes `isOptional: true`: with no driver to run it, nothing is warned about, and the size changes at once. `useLayoutTransition({ duration: 200, isOptional: true })`.
+- A component with a `layout` prop of its own takes the value under another name, `prop: 'layoutTransition'`, and the element is still given it as `layout`. See below.
 - **Reduced motion** is left to the animation library: its layout transitions follow the system setting by default, and the hook changes nothing about it. In the source of react-native-reanimated 4.8.1 the setting is read once, when the library loads, and its `<ReducedMotionConfig>` can overwrite it while the app runs. A driver written by hand decides for itself. This was read in the source, not seen on a device or a simulator.
+
+#### A component with its own `layout` prop
+
+The hook returns `{ layout }`, which would replace a `layout` prop that means something else to a component, such as the frame of a page. With the option `prop` the value comes under that name instead. Here `Box` is a `div` on the web and a `View` on React Native:
+
+```tsx
+const Flex = styled(Box)(({ layout }: { layout?: 'page' }) => ({
+  native: { flex: layout === 'page' ? 1 : 0 },
+}))
+
+function Panel() {
+  const transition = useLayoutTransition({ duration: 200, prop: 'layoutTransition' })
+  return <Flex layout="page" {...transition} />
+}
+```
+
+- On React Native the styled component whose element is a built-in component (`View`, `Text`, `Pressable` and the rest) or an animated one of the library gives that element the value as `layout`. The `layout` prop is still what the styles read, and no `shouldForwardProp` has to let the new name through.
+- A styled component over a component of your own passes the value on under its name, so that component's `layout` prop arrives as it was. It animates when that component spreads the props it does not read onto a styled built-in component.
+- A third-party native component, and `SafeAreaView`, count as components of your own: under another name they are not animated. Give them the default name.
+- On the web the hook returns no props, under any name.
 
 Limits of `useLayoutTransition()`:
 
@@ -815,17 +836,17 @@ On React Native the engine hands the animation library the values, with the anim
 
 `@umber-style/motion/react-native` is the entry of the hooks, with the names of [`motion/react`](#react-and-vue) over the shared values of the animation library (`react-native-reanimated` and `react-native-worklets`, optional peers, as the animated entry's are). There is no `useCache` and no hosted CSS variable: React Native has no CSS cache, so a value is a shared value made once for the component, and a style takes it as it is.
 
-| Name                                                              | What it gives                                                                                                                                                                                                                                                      |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `useMotionValue(initial)`                                         | A shared value, made once. A number, or a percentage as text                                                                                                                                                                                                       |
-| `useSpringValue(source, { stiffness, damping, mass })`            | A shared value that follows `source` with the library's spring, which solves the same oscillator and keeps its speed when the target moves. There are no `restDelta` and `restSpeed`                                                                               |
-| `useTransformValue(compute)`                                      | A derived value. `compute` runs on the UI thread, so it is a worklet (`'worklet'` as its first statement)                                                                                                                                                          |
-| `useAnimate()`                                                    | `animate(value, to, { duration, delay, easing })`, with the web's curve: `easing` is sampled once with `evaluate` and read on the UI thread. It returns `{ stop(), finished }` and stops what it started when the component unmounts                               |
-| `useToggle(isOn?)`                                                | `[isOn, toggle, props]`: `props` is `data-on` while on, so the block of `on('toggle')` applies                                                                                                                                                                     |
-| `useScrollProgress({ axis? })`                                    | `ref` and `onScroll` for an animated scroll view, and its `offset` (pixels) and `progress` (0 to 1) as shared values; they are 0 until it scrolls                                                                                                                  |
-| `useInView({ scroll?, amount?, margin?, repeat? })`               | `{ isInView, props }`: whether the element is in view, and the props to put on it (`ref`, `onLayout`, and `data-umber-in-view` once it is, or, with `repeat`, while it is). `amount` is `'some'`, `'all'` or a share; `margin` is a number of pixels               |
-| `useTimelineProgress(timeline, scroll, range?)`                   | `{ progress, props }`: the progress of an animation over `scroll()` or `view()`, with the ranges of the web, as a shared value                                                                                                                                     |
-| `useLayoutTransition({ duration, easing?, delay?, isOptional? })` | `{ layout }`, the library's `LinearTransition` with that timing (opaque from `/layout`), from the configured driver (no props without one): spread it on each element whose frame changes ([A size that pushes content](#one-source-for-the-web-and-react-native)) |
+| Name                                                                     | What it gives                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMotionValue(initial)`                                                | A shared value, made once. A number, or a percentage as text                                                                                                                                                                                                                          |
+| `useSpringValue(source, { stiffness, damping, mass })`                   | A shared value that follows `source` with the library's spring, which solves the same oscillator and keeps its speed when the target moves. There are no `restDelta` and `restSpeed`                                                                                                  |
+| `useTransformValue(compute)`                                             | A derived value. `compute` runs on the UI thread, so it is a worklet (`'worklet'` as its first statement)                                                                                                                                                                             |
+| `useAnimate()`                                                           | `animate(value, to, { duration, delay, easing })`, with the web's curve: `easing` is sampled once with `evaluate` and read on the UI thread. It returns `{ stop(), finished }` and stops what it started when the component unmounts                                                  |
+| `useToggle(isOn?)`                                                       | `[isOn, toggle, props]`: `props` is `data-on` while on, so the block of `on('toggle')` applies                                                                                                                                                                                        |
+| `useScrollProgress({ axis? })`                                           | `ref` and `onScroll` for an animated scroll view, and its `offset` (pixels) and `progress` (0 to 1) as shared values; they are 0 until it scrolls                                                                                                                                     |
+| `useInView({ scroll?, amount?, margin?, repeat? })`                      | `{ isInView, props }`: whether the element is in view, and the props to put on it (`ref`, `onLayout`, and `data-umber-in-view` once it is, or, with `repeat`, while it is). `amount` is `'some'`, `'all'` or a share; `margin` is a number of pixels                                  |
+| `useTimelineProgress(timeline, scroll, range?)`                          | `{ progress, props }`: the progress of an animation over `scroll()` or `view()`, with the ranges of the web, as a shared value                                                                                                                                                        |
+| `useLayoutTransition({ duration, easing?, delay?, isOptional?, prop? })` | `{ layout }` (or `prop`'s name), the library's `LinearTransition` with that timing (opaque from `/layout`), from the configured driver (no props without one): spread it on each element whose frame changes ([A size that pushes content](#one-source-for-the-web-and-react-native)) |
 
 **The model.** The element is measured against its scroll view (or the window) each time it lays out, on the UI thread, and its place in the scrolled content is kept. After that a scroll frame reads the offset and subtracts it: nothing is measured on a scroll. The geometry is the web's: `cover`, `entry`, `exit`, `contain` and percentages (`entry-crossing` and `exit-crossing` are read as `entry` and `exit`), and a scroll timeline is the share of the scrollable length.
 

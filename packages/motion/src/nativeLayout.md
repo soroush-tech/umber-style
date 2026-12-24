@@ -2,7 +2,7 @@
 
 ## What it does
 
-`useLayoutTransition({ duration, easing = 'ease', delay, isOptional })` gives `{ layout }`: the layout transition that
+`useLayoutTransition({ duration, easing = 'ease', delay, isOptional, prop = 'layout' })` gives `{ [prop]: value }`: the layout transition that
 the configured animation driver makes with that timing, or no props without a driver. It is exported by
 `@umber-style/motion/react-native/layout`, on React Native by `@umber-style/motion/react-hybrid/layout`,
 and re-exported by the `react-native` and `react-hybrid` entries.
@@ -27,10 +27,15 @@ the size at once, and the platform animates from the old frame to the new one.
   (`@umber-style/react-native`, `styled/liveStyle.ts`) renders the animated form of a component given a
   marked `layout`. The two share the key and no import. The mark is `false` with `isOptional`, and the
   binding then says nothing where it cannot run the transition.
+- **The name** (#316). `prop` is the name of the returned prop, for a component whose own `layout` prop means
+  something else. A name other than `layout` is added to the core's shared state
+  (`motion.layout-transition-props@1`), where the binding reads which props to look at besides `layout`:
+  never every prop. The type follows the name (`NativeLayoutTransitionProps<Name>`); `NoInfer` on the return
+  keeps TypeScript from taking the name from the element the value is spread on.
 - **The library comes from the driver.** The module imports nothing of `react-native-reanimated` or
-  `react-native-worklets`, in code or in types (the easing worklet is plain code), so a library may call the hook in an app that has neither. The `react-native` and
-  `react-hybrid` entries still import the library for their other hooks, so the subpaths above are the
-  ones that stay free of it.
+  `react-native-worklets`, in code or in types (the easing worklet is plain code), so a library may call the hook
+  in an app that has neither. The `react-native` and `react-hybrid` entries still import the library for
+  their other hooks, so the subpaths above are the ones that stay free of it.
 - **Where the driver is read.** First the `animated` of `configure`'s stored options
   (`readConfigurationOptions`), so it follows them: there at the call, before the default style is made;
   unchanged by a second call that is ignored; gone when one that replaces them gives none. Else the one a

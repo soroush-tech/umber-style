@@ -378,6 +378,18 @@ describe('useLayoutTransition', () => {
     expect(Object.isFrozen(results[0])).toBe(true)
     expect(results[1]).toBe(results[0])
   })
+
+  it('gives no props under another name either', () => {
+    let given: object | undefined
+    function Probe() {
+      const props = useLayoutTransition({ duration: 200, prop: 'layoutTransition' })
+      expectTypeOf(props).toEqualTypeOf<hybrid.HybridLayoutTransitionProps<'layoutTransition'>>()
+      given = props
+      return null
+    }
+    render(<Probe />)
+    expect(given).toEqual({})
+  })
 })
 
 describe('useScrollProgress', () => {

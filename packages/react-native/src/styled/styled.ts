@@ -380,7 +380,7 @@ export function createStyled<T>(
         )
         const own = replaces ? (props.as as ElementType) : tag
         // The animated form too for a render with a shared value in `style` or a `layout` transition.
-        const { isMoving, component } = chooseForm(own, isWrapped, props.style, forwarded, motion)
+        const { isMoving, component } = chooseForm(own, isWrapped, props, forwarded, motion)
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE
         const hasChildren = isProvider && forwarded.children != null
         if (!hasStates) {

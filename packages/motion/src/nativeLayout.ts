@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { isDevelopment } from '@umber-style/core'
-import { readConfigurationOptions, readConfigurationUse } from '@umber-style/core/internal'
+import {
+  readConfigurationOptions,
+  readConfigurationUse,
+  readSharedState,
+} from '@umber-style/core/internal'
 // Nothing here imports the animation library, in code or in types: an app may not have it.
 import type { Easing } from './easing'
 import { createEasingWorklet } from './nativeEasing'
@@ -12,7 +16,12 @@ import { createEasingWorklet } from './nativeEasing'
 const LAYOUT_TRANSITION = Symbol.for('umber-style.layout-transition')
 
 /** How a change of layout is animated. */
-export interface NativeLayoutTransitionOptions {
+export interface NativeLayoutTransitionOptions<Name extends string = 'layout'> {
+  /**
+   * The name the hook returns its value under, for a component that has a `layout` prop of its own. Default
+   * `layout`. The React Native binding gives the value to the element as `layout` either way.
+   */
+  prop?: Name
   /** One change, in milliseconds. 0 or more. */
   duration: number
   /** A description or CSS text: the curve is the one the web runs. Default `ease`, as `transition()` writes. */
@@ -36,10 +45,13 @@ export interface NativeLayoutTransition {
   readonly [nativeLayoutTransition]: never
 }
 
-/** The props of an element whose change of layout is animated: spread them on it. */
-export interface NativeLayoutTransitionProps {
-  /** The layout transition of the animation library; none when no animation driver is configured. */
-  readonly layout?: NativeLayoutTransition
+/**
+ * The props of an element whose change of layout is animated: spread them on it. One prop, named `layout`
+ * or as the option `prop` says: the layout transition of the animation library, or none when no animation
+ * driver is configured.
+ */
+export type NativeLayoutTransitionProps<Name extends string = 'layout'> = {
+  readonly [Key in Name]?: NativeLayoutTransition
 }
 
 /** What the hook takes from the animation driver that `configure({ animated })` was given. */
@@ -79,11 +91,27 @@ function warnWithoutDriver(): void {
 }
 
 /** The options as the hook passes them on, each default written in. */
-type ReadOptions = [duration: number, easing: Easing | string, delay: number, isOptional: boolean]
+type ReadOptions = [
+  duration: number,
+  easing: Easing | string,
+  delay: number,
+  isOptional: boolean,
+  prop: string,
+]
+
+/**
+ * Notes a name other than `layout` that a value is returned under: the React Native binding looks for the
+ * mark under `layout` and these names only, never through every prop. The two packages share the key and no
+ * import.
+ */
+function notePropName(prop: string): void {
+  if (prop === 'layout') return
+  readSharedState('motion.layout-transition-props@1', () => new Set<string>()).add(prop)
+}
 
 /** The props for one set of options, made by the configured driver. */
-function createLayoutTransition(...options: ReadOptions): NativeLayoutTransitionProps {
-  const [duration, easing, delay, isOptional] = options
+function createLayoutTransition(...options: ReadOptions): NativeLayoutTransitionProps<string> {
+  const [duration, easing, delay, isOptional, prop] = options
   // The driver of `configure`, read from its options so that it follows them; else the one a styling of
   // `createStyle` noted. `resetForTests` forgets both.
   const driver = (readConfigurationOptions().animated ?? readConfigurationUse().layoutDriver) as
@@ -98,11 +126,12 @@ function createLayoutTransition(...options: ReadOptions): NativeLayoutTransition
     easing: createEasingWorklet(easing),
     delay,
   })
+  notePropName(prop)
   return {
-    layout: Object.assign(layout, {
+    [prop]: Object.assign(layout, {
       // False where the animation is optional: the binding then says nothing when it cannot run it.
       [LAYOUT_TRANSITION]: !isOptional,
-    }) as unknown as NativeLayoutTransitionProps['layout'],
+    }) as unknown as NativeLayoutTransition,
   }
 }
 
@@ -113,13 +142,17 @@ function createLayoutTransition(...options: ReadOptions): NativeLayoutTransition
  * there are no props. The same object is given while the options are the same; changed options give a new
  * one.
  */
-export function useLayoutTransition({
+export function useLayoutTransition<Name extends string = 'layout'>({
   duration,
   easing = 'ease',
   delay = 0,
   isOptional = false,
-}: NativeLayoutTransitionOptions): NativeLayoutTransitionProps {
+  prop = 'layout' as Name,
+}: NativeLayoutTransitionOptions<Name>): NativeLayoutTransitionProps<NoInfer<Name>> {
   // The options as text: an easing written as an object is a new object in every render.
-  const key = JSON.stringify([duration, easing, delay, isOptional])
-  return useMemo(() => createLayoutTransition(...(JSON.parse(key) as ReadOptions)), [key])
+  const key = JSON.stringify([duration, easing, delay, isOptional, prop])
+  return useMemo(
+    () => createLayoutTransition(...(JSON.parse(key) as ReadOptions)),
+    [key]
+  ) as NativeLayoutTransitionProps<Name>
 }

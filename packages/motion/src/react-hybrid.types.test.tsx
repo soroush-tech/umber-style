@@ -80,6 +80,9 @@ describe('the types of motion/react-hybrid', () => {
     expectTypeOf<Layout>().not.toBeAny()
     expectTypeOf<Layout>().toEqualTypeOf<HybridLayoutTransition | undefined>()
     expectTypeOf<object>().not.toExtend<HybridLayoutTransition>()
+    type Named = HybridLayoutTransitionProps<'layoutTransition'>
+    expectTypeOf<Named['layoutTransition']>().toEqualTypeOf<HybridLayoutTransition | undefined>()
+    expectTypeOf<Named>().not.toHaveProperty('layout')
   })
 
   it('has no .value, takes no CSS margin, and takes a percentage and no other text', () => {

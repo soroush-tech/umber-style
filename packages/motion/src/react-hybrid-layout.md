@@ -17,6 +17,8 @@ load. A library that needs only the layout transition imports it from here, and 
 It declares `HybridLayoutTransition` (the opaque type of `layout`: a shared source spreads it and never
 reads it), `HybridLayoutTransitionOptions` and `HybridLayoutTransitionProps`, which
 `react-hybrid.types.ts` takes from here, so that the declarations of this subpath name nothing of the core.
+The option `prop` names the returned prop (#316), and the props type follows the name; the web returns
+nothing under any name.
 
 It has no `'use client'` directive: it calls no hook of React.
 

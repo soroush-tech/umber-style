@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { createElement } from 'react'
-import { Pressable } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import isPropValid from '@umber-style/is-prop-valid/react-native'
 import * as library from 'react-native-reanimated'
 import { at, state } from '@umber-style/core'
 import { resetForTests } from '@umber-style/core/testing'
@@ -12,7 +13,16 @@ import { createDefaultStyle } from '../style/defaultStyle'
 import type { AnimatedDriver } from '../types'
 
 /** A stand-in for `Animated.View`, which the library's own entry exports as a property of its default. */
-const AnimatedView = vi.hoisted(() => (_props: Record<string, unknown>) => null)
+const AnimatedView = vi.hoisted(() => {
+  const calls: Record<string, unknown>[] = []
+  return Object.assign(
+    (props: Record<string, unknown>) => {
+      calls.push(props)
+      return null
+    },
+    { calls }
+  )
+})
 
 /** A layout transition that records what it is given: that of the library's mock records nothing. */
 const LinearTransition = vi.hoisted(() => ({
@@ -251,6 +261,98 @@ describe('a styled component given the layout of useLayoutTransition', () => {
     render(<Screen />)
     expect(createAnimatedComponent).not.toHaveBeenCalled()
     expect(calls.at(-1)!.layout).toBeUndefined()
+  })
+
+  describe('under another name (the option prop)', () => {
+    /** What `createAnimatedComponent` makes of the next component it is given: it records the props. */
+    function recordAnimated() {
+      const calls: Props[] = []
+      createAnimatedComponent.mockImplementationOnce((() => (props: Props) => {
+        calls.push(props)
+        return null
+      }) as never)
+      return calls
+    }
+
+    function useTransition() {
+      return useLayoutTransition({ duration: 200, prop: 'layoutTransition' })
+    }
+
+    it('gives a built-in component the value as layout, and its styles keep its own layout prop', () => {
+      const { styled } = createStyle(theme, { animated })
+      const calls = recordAnimated()
+      // The binding reads the value before the filter, so no filter has to let the name through.
+      const Frame = styled(View, { shouldForwardProp: isPropValid })(
+        ({ layout }: { layout?: string }) => ({ width: layout === 'page' ? 240 : 64 })
+      )
+      let value: unknown
+      function Screen() {
+        const props = useTransition()
+        value = props.layoutTransition
+        return <Frame layout="page" {...props} />
+      }
+      render(<Screen />)
+      expect(createAnimatedComponent.mock.calls).toEqual([[View]])
+      expect(calls[0].layout).toBe(value)
+      expect(calls[0].style).toEqual([{ width: 240 }])
+      expect(calls[0]).not.toHaveProperty('layoutTransition')
+    })
+
+    it('passes it on under its name through a component of the app, which keeps its layout prop', () => {
+      const { styled } = createStyle(theme, { animated })
+      const calls = recordAnimated()
+      // `Text`, not `View`: the driver keeps the animated form it made of a component for the program.
+      const Box = styled(Text)({ flex: 1 })
+      const given: Props[] = []
+      function Card(props: Props) {
+        given.push(props)
+        const { layout: _layout, ...rest } = props
+        return <Box {...rest} />
+      }
+      const Page = styled(Card, { shouldForwardProp: isPropValid })({ width: 64 })
+      let value: unknown
+      function Screen() {
+        const props = useTransition()
+        value = props.layoutTransition
+        return <Page layout="page" {...props} />
+      }
+      render(<Screen />)
+      expect(given[0].layout).toBe('page')
+      expect(given[0].layoutTransition).toBe(value)
+      // Only the built-in component inside is wrapped.
+      expect(createAnimatedComponent.mock.calls).toEqual([[Text]])
+      expect(calls[0].layout).toBe(value)
+      expect(calls[0]).not.toHaveProperty('layoutTransition')
+    })
+
+    it('gives an animated component of the library the value as layout, with no wrapper', () => {
+      const { styled } = createStyle(theme, { animated })
+      const Box = styled(AnimatedView)({ width: 64 })
+      let value: unknown
+      function Screen() {
+        const props = useTransition()
+        value = props.layoutTransition
+        return <Box {...props} />
+      }
+      AnimatedView.calls.length = 0
+      render(<Screen />)
+      expect(createAnimatedComponent).not.toHaveBeenCalled()
+      expect(AnimatedView.calls[0].layout).toBe(value)
+      expect(AnimatedView.calls[0]).not.toHaveProperty('layoutTransition')
+    })
+
+    it('leaves the name to a component of the app in a styling without the animated entry', () => {
+      createStyle(theme, { animated })
+      const { styled } = createStyle(theme)
+      const { View: Card, calls } = createStandIn()
+      const Box = styled(Card)({ width: 64 })
+      function Screen() {
+        return <Box layout="page" {...useTransition()} />
+      }
+      render(<Screen />)
+      expect(calls[0].layout).toBe('page')
+      expect(calls[0].layoutTransition).toHaveProperty('given')
+    })
   })
 
   it('does not wrap an animated component of the library again', () => {

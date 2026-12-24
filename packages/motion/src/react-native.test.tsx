@@ -31,8 +31,11 @@ describe('the useLayoutTransition of the entry', () => {
     expectTypeOf<native.NativeLayoutTransitionProps['layout']>().toEqualTypeOf<
       ReturnType<typeof LinearTransition.duration> | undefined
     >()
-    type Props = ReturnType<typeof native.useLayoutTransition>
-    expectTypeOf<Props>().toEqualTypeOf<native.NativeLayoutTransitionProps>()
+    type Props = ReturnType<typeof native.useLayoutTransition<'layoutTransition'>>
+    expectTypeOf<Props>().toEqualTypeOf<native.NativeLayoutTransitionProps<'layoutTransition'>>()
+    expectTypeOf<Props['layoutTransition']>().toEqualTypeOf<
+      ReturnType<typeof LinearTransition.duration> | undefined
+    >()
   })
 })
 
