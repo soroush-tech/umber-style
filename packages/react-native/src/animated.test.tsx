@@ -440,6 +440,39 @@ describe('the steps', () => {
     ])
   })
 
+  it('hand the driver the logical border keys of 4.9, their widths as numbers', () => {
+    // The platform's style types do not have these keys yet, so the steps are not typed by them.
+    const to: Record<string, string> = {
+      borderInlineColor: 'red',
+      borderInlineStartColor: 'blue',
+      borderInlineEndColor: 'green',
+      borderBlockWidth: '2px',
+      borderBlockStartWidth: '1rem',
+      borderBlockEndWidth: '3',
+      borderInlineWidth: '2px',
+      borderInlineStartWidth: '1em',
+      borderInlineEndWidth: '4px',
+    }
+    const borders = keyframes({ to }, { label: 'borders' })
+    const rule = translate({ animationName: borders }).animationName as library.CSSKeyframesRule
+    expect(rule.cssRules).toEqual({
+      '100%': {
+        borderInlineColor: 'red',
+        borderInlineStartColor: 'blue',
+        borderInlineEndColor: 'green',
+        borderBlockWidth: 2,
+        borderBlockStartWidth: 16,
+        borderBlockEndWidth: 3,
+        borderInlineWidth: 2,
+        borderInlineStartWidth: 16,
+        borderInlineEndWidth: 4,
+      },
+    })
+    expect(readWarnings(warn)).toEqual([
+      'Pulse: "borderInlineStartWidth: 1em" has no fontSize on its element or above it, so it is read against the base size 16 (remBase). Give the text a fontSize.',
+    ])
+  })
+
   it('take the array of blocks, keep two blocks of one offset as the one step the library keeps, and ignore a composition with a warning', () => {
     const blocks = keyframes(
       [

@@ -1,10 +1,8 @@
 import { tidy } from './calc'
-import { LENGTH_KEYS } from './units'
+import { LENGTH_KEY_SET } from './units'
 
 /** A number and `em`, once the white space around it is cut: what `em()` writes, and the same written by hand. */
 const EM_PATTERN = /^\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)em\s*$/i
-
-const LENGTH_KEY_SET = new Set<string>(LENGTH_KEYS)
 
 /** The keys whose value is an offset: its `width` and `height` are lengths. */
 const OFFSET_KEYS = new Set(['shadowOffset', 'textShadowOffset'])

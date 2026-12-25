@@ -124,7 +124,22 @@ export const NUMBER_KEYS = [
   'aspectRatio',
 ] as const
 
-const LENGTH_KEY_SET = new Set<string>(LENGTH_KEYS)
+/**
+ * The logical border widths that the animation library animates and the platform's style types do not have
+ * yet (React Native 0.90). They are lengths; the type test fails once the types have them, and they move
+ * into `LENGTH_KEYS`.
+ */
+const UNTYPED_LENGTH_KEYS = [
+  'borderBlockWidth',
+  'borderBlockStartWidth',
+  'borderBlockEndWidth',
+  'borderInlineWidth',
+  'borderInlineStartWidth',
+  'borderInlineEndWidth',
+] as const
+
+/** Every key whose string value is a length. */
+export const LENGTH_KEY_SET: ReadonlySet<string> = new Set([...LENGTH_KEYS, ...UNTYPED_LENGTH_KEYS])
 const NUMBER_KEY_SET = new Set<string>(NUMBER_KEYS)
 
 /** The string `value` of `key` as React Native takes it: a number for a key that takes one and a value it can read, else `value` itself. */
