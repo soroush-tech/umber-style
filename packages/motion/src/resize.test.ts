@@ -98,3 +98,11 @@ describe('resize of an element', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 })
+
+describe('the types of resize', () => {
+  it('give fn the type of the element', () => {
+    resize(document.createElement('canvas'), (_size, element) => {
+      expectTypeOf(element).toEqualTypeOf<HTMLCanvasElement>()
+    })()
+  })
+})

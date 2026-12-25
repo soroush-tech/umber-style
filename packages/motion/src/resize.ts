@@ -20,9 +20,9 @@ export function resize(fn: (size: ResizeInfo) => void): () => void
  * it: once when it starts (that is how a `ResizeObserver` begins), then on each change. Returns what
  * stops it. Where there is no `ResizeObserver` it listens to nothing.
  */
-export function resize(
-  element: Element,
-  fn: (size: ResizeInfo, element: Element) => void
+export function resize<Target extends Element>(
+  element: Target,
+  fn: (size: ResizeInfo, element: Target) => void
 ): () => void
 export function resize(
   target: Element | ((size: ResizeInfo) => void),

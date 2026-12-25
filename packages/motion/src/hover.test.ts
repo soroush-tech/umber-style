@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { hover } from './hover'
+import { hover, type HoverStart } from './hover'
 import { scope } from './scope'
 
 /** A pointer event of `type` from a pointer of `pointerType`. */
@@ -61,5 +61,23 @@ describe('hover', () => {
     stopScope()
     element.dispatchEvent(pointer('pointerenter', 'mouse'))
     expect(start).not.toHaveBeenCalled()
+  })
+})
+
+describe('the types of hover', () => {
+  it('give the functions the type of the element', () => {
+    const card = document.createElement('div')
+    const stop = hover(card, (element) => {
+      expectTypeOf(element).toEqualTypeOf<HTMLDivElement>()
+      return (left) => expectTypeOf(left).toEqualTypeOf<HTMLDivElement>()
+    })
+    const loose: HoverStart = (element) => {
+      expectTypeOf(element).toEqualTypeOf<Element>()
+    }
+    hover(card, loose)()
+    const narrow: HoverStart<HTMLInputElement> = () => {}
+    // @ts-expect-error: a div is not the input that the function takes
+    hover(card, narrow)()
+    stop()
   })
 })

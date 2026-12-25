@@ -582,6 +582,8 @@ const stopLog = logEffect(written, { size: styleValue(3, { cache }), kind: 'dot'
 // attrEffect(bar, { style: 'color: red' }) and { onclick: '...' } are a TypeError
 ```
 
+The element that the functions of `hover`, `press`, `inView` and `resize` receive has the type of the element you give: with a `HTMLDivElement`, `element.dataset` is typed.
+
 **`hover(element, start)`** calls `start(element, event)` when a mouse or a pen enters the element, and the function it returns, if any, when it leaves. A touch pointer is ignored: a tap is not a hover.
 
 **`press(element, start, { hold?, count? })`** calls `start(element, event)` when the element is pressed, and the function it returns, if any, as `end(element, event, { isCancelled })` when the press ends. A press is the primary pointer going down on the element, or Enter or Space going down while the element has focus (a held key that repeats is one press). A pointer press ends when that pointer goes up or is cancelled, anywhere on the page, and `isCancelled` is true when it was released outside the element's box or cancelled by the browser; a key press ends on the key going up, and is cancelled if the element loses focus first. `hold` is milliseconds on the frame loop: `start` waits that long, and a press released sooner calls nothing, not even `end`. `count` is how many presses make one: with `count: 2` only the second press calls `start`, and each press must begin within 300 ms of the one before, or the count starts over. There is one press at a time.

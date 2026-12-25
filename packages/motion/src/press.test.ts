@@ -230,3 +230,13 @@ describe('cleanup and options', () => {
     }
   })
 })
+
+describe('the types of press', () => {
+  it('give the functions the type of the element', () => {
+    const card = document.createElement('div')
+    press(card, (element) => {
+      expectTypeOf(element).toEqualTypeOf<HTMLDivElement>()
+      return (released) => expectTypeOf(released).toEqualTypeOf<HTMLDivElement>()
+    })()
+  })
+})

@@ -12,7 +12,7 @@ element.
   size already, and the caller can read it.
 - **Element.** A `ResizeObserver`, which already reports once per frame at most and once at the start (how
   it begins). The size is `contentRect.width` and `height`, the content box, with the element as the
-  second argument. One call per entry.
+  second argument, typed as the element given. One call per entry.
 - The two forms share one name and are told apart by the first argument being a function.
 - No window, or no `ResizeObserver` for an element: nothing is listened to. Cleanup removes the event
   listener and cancels a queued call, or disconnects the observer.
