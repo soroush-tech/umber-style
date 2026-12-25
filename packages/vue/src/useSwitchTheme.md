@@ -36,7 +36,8 @@ flowchart TD
 ## What it guarantees
 
 - The ref is `undefined` on a server and until the component is mounted, so a server render and the first client
-  render agree; after mount it holds the stored choice, or `'system'` while the switch follows the device.
+  render agree; after mount it holds the stored choice, else the default's name (`'system'` while the switch
+  follows the device).
 - `setTheme` changes the store, `localStorage` and the attribute, and no styled component renders again: they read
   the view of the default theme, which does not change with the name.
 - Under a controlled provider the ref is its `theme` prop, and follows it when it changes; `setTheme`

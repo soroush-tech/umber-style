@@ -91,7 +91,7 @@ describe('a switch that follows the color scheme of the platform', () => {
       </ThemeProvider>
     )
     expect(picker.themes).toEqual(['light', 'dark', 'system'])
-    expect(picker.current).toBeUndefined()
+    expect(picker.current).toBe('dark')
     expect(calls.at(-1)).toBe('#8888ff')
     expect(platform.countListeners()).toBe(before)
     act(() => picker.set?.('system'))
@@ -113,7 +113,7 @@ describe('a switch that follows the color scheme of the platform', () => {
       </ThemeProvider>
     )
     expect(picker.themes).toEqual(['pink', 'blue'])
-    expect(picker.current).toBeUndefined()
+    expect(picker.current).toBe('pink')
     expect(platform.countListeners()).toBe(before)
   })
 })

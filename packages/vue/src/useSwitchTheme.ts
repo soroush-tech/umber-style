@@ -33,8 +33,8 @@ function followSwitch(switchKey: string, read: () => void): void {
  * warning in development and is ignored.
  *
  * The ref is undefined on a server and until the component is mounted; after it the store holds the stored
- * choice. While nothing is chosen in a switch that follows the device (its default is `'system'`) it is
- * `'system'`. `setTheme` stores the choice in `localStorage` (when it can) and the provider writes the
+ * choice. While nothing is chosen it is the default's name (`'system'` for a switch that follows the device
+ * by default). `setTheme` stores the choice in `localStorage` (when it can) and the provider writes the
  * attribute: no styled component renders again. `setTheme('system')` removes the stored choice and the
  * attribute. Under a controlled provider (given `theme`) the ref is the `theme` prop (it follows the prop when
  * it changes), and `setTheme` stores the choice but does not change the shown name.

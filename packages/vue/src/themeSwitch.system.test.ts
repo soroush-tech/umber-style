@@ -121,7 +121,7 @@ describe('a switch of the page that follows the device', () => {
     )
     const root = document.documentElement
     await nextTick()
-    expect(element.textContent).toBe('none #eeeeee light,dark,system')
+    expect(element.textContent).toBe('dark #eeeeee light,dark,system')
     expect(listeners.size).toBe(0)
     setters[0]('system')
     await nextTick()
@@ -162,7 +162,7 @@ describe('a switch of the page that follows the device', () => {
       h(ThemeProvider, { themes: { pink: light, blue: dark } }, () => h(Probe))
     )
     await nextTick()
-    expect(element.textContent).toBe('none #111111 pink,blue')
+    expect(element.textContent).toBe('pink #111111 pink,blue')
     const other = setup()
     mount(() => h(other.ThemeProvider, { themes, system: true, switchKey: undefined }))
     expect(listeners.size).toBe(1)

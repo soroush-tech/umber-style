@@ -147,8 +147,23 @@ describe('the switch of the page', () => {
         <Probe />
       </ThemeProvider>
     )
-    expect(container.textContent).toBe('none #111111')
+    expect(container.textContent).toBe('light #111111')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('reports the default of a page that no script ran for, and follows the defaultTheme prop', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const app = (name: string) => (
+      <ThemeProvider themes={themes} defaultTheme={name as 'light'}>
+        <Probe />
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(app('dark'))
+    expect(container.textContent).toBe('dark #eeeeee')
+    rerender(app('light'))
+    expect(container.textContent).toBe('light #111111')
+    expect(stored.size).toBe(0)
   })
 
   it('sets the name: stores it, writes <html>, and renders no styled component again', () => {
@@ -195,7 +210,7 @@ describe('the switch of the page', () => {
       </ThemeProvider>
     )
     act(() => setters[0]('sepia'))
-    expect(container.textContent).toBe('none #111111')
+    expect(container.textContent).toBe('light #111111')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"sepia" is not one of the names'))
     vi.unstubAllEnvs()
   })

@@ -73,14 +73,25 @@ function createProbe(useTheme: () => { value: typeof light }, key?: string) {
 }
 
 describe('the switch of the page', () => {
-  it('shows the default while nothing is chosen, and writes it on <html>', () => {
+  it('shows the default while nothing is chosen, and writes it on <html>', async () => {
     const { ThemeProvider, useTheme } = setup()
     const { Probe } = createProbe(useTheme)
     const { element } = mount(() =>
       h(ThemeProvider, { themes, defaultTheme: 'light' }, () => h(Probe))
     )
-    expect(element.textContent).toBe('none #111111')
+    await nextTick()
+    expect(element.textContent).toBe('light #111111')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('gives a client-only mount the name of the default while nothing is chosen', async () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const { element } = mount(() =>
+      h(ThemeProvider, { themes, defaultTheme: 'dark' }, () => h(Probe))
+    )
+    await nextTick()
+    expect(element.textContent).toBe('dark #eeeeee')
   })
 
   it('takes the name that a script put on <html>, and shows its theme', async () => {
@@ -132,7 +143,7 @@ describe('the switch of the page', () => {
     )
     setters[0]('sepia')
     await nextTick()
-    expect(element.textContent).toBe('none #111111')
+    expect(element.textContent).toBe('light #111111')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"sepia" is not one of the names'))
   })
 

@@ -183,6 +183,7 @@ function startSwitch(switchKey: string, set: ThemeSetSettings, parts: SwitchPart
       names: set.names,
       storageKey: set.storageKey,
       isSystem: set.defaultTheme === SYSTEM_THEME,
+      defaultName: set.defaultTheme,
       canFollow: set.system !== undefined,
       ...(name !== undefined && { controlled: name }),
     })
@@ -190,7 +191,7 @@ function startSwitch(switchKey: string, set: ThemeSetSettings, parts: SwitchPart
       const target = switchKey === PAGE_SWITCH_KEY ? document.documentElement : element.value
       themeSwitch.adopt(switchKey, target, set.attribute)
     }
-    stored.value = themeSwitch.read(switchKey)
+    stored.value = themeSwitch.readChosen(switchKey)
     return taken
   }
   let off = register()
@@ -199,7 +200,7 @@ function startSwitch(switchKey: string, set: ThemeSetSettings, parts: SwitchPart
     off = register()
   })
   const unsubscribe = themeSwitch.subscribe(switchKey, () => {
-    stored.value = themeSwitch.read(switchKey)
+    stored.value = themeSwitch.readChosen(switchKey)
   })
   // A nested provider renders its own attribute.
   const stop = switchKey === PAGE_SWITCH_KEY ? writePageAttribute(set, parts.current) : undefined
