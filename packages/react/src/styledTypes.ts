@@ -1,4 +1,12 @@
-import type { ComponentProps, CSSProperties, ElementType, FunctionComponent, JSX } from 'react'
+import type {
+  ComponentProps,
+  CSSProperties,
+  ElementType,
+  FunctionComponent,
+  JSX,
+  JSXElementConstructor,
+  ReactNode,
+} from 'react'
 import type {
   ComponentSelector,
   CssArgument,
@@ -122,8 +130,41 @@ type OwnProps<P extends object> = 'style' extends keyof P ? Omit<P, 'style'> : P
 // nothing. They are written in place, not as an alias of their own: the compiler did more work with one.
 
 /**
+ * The props of what is given to `as`: of a tag, those of its element; of a component, the ones it
+ * declares. Written as a conditional, not as `ComponentProps<As>`, so it is not computed for an element
+ * that gives no `as`: the compiler then checked the props of every tag there.
+ */
+type AsTargetProps<As> = As extends keyof JSX.IntrinsicElements
+  ? JSX.IntrinsicElements[As]
+  : As extends JSXElementConstructor<infer Props>
+    ? Props
+    : object
+
+/**
+ * The call of a styled component with `as`: the props of what `as` names, the component's own `P` over
+ * them, and `style`. The props of the tag the component was made from are not part of it: merged in,
+ * they cost the checker more than the type-cost budget, and an event handler would get the element of
+ * both tags. Where the props do not fit this form, the next one is tried: the props of the tag.
+ */
+type CallWithAs<P extends object> = <As extends ElementType>(
+  props: { as: As; style?: StyleProp } & OwnProps<P> &
+    Omit<AsTargetProps<As>, keyof P | 'as' | 'style'>
+) => ReactNode
+
+/** The props that a styled component takes with the props of its tag. */
+type TagProps<P extends object, Base extends object> = ([keyof P] extends [never]
+  ? Omit<Base, 'as' | 'style'>
+  : [Record<never, never>] extends [Record<keyof P, unknown>]
+    ? Omit<Base, keyof P | 'as' | 'style'>
+    : [keyof P] extends [Exclude<keyof P, keyof Base>]
+      ? Omit<Base, 'as' | 'style'>
+      : Omit<Base, keyof P | 'as' | 'style'>) &
+  OwnProps<P> & { as?: AsProp<Base>; style?: StyleProp }
+
+/**
  * A component made by `styled`: it takes the props of the tag (`Base`: all of them, unless a
- * `shouldForwardProp` type guard named some), its own props `P`, `as` and `style`. As text it is a
+ * `shouldForwardProp` type guard named some), its own props `P`, `as` and `style`. With `as`, it also
+ * takes the props of the tag or component given, unless `Base` has an `as` of its own. As text it is a
  * selector: `.` and a class that every element of it has (its `target`, else its class when none of its
  * styles is a function).
  */
@@ -131,16 +172,9 @@ export type StyledComponent<
   C extends ElementType,
   P extends object,
   Base extends object = ComponentProps<C>,
-> = FunctionComponent<
-  ([keyof P] extends [never]
-    ? Omit<Base, 'as' | 'style'>
-    : [Record<never, never>] extends [Record<keyof P, unknown>]
-      ? Omit<Base, keyof P | 'as' | 'style'>
-      : [keyof P] extends [Exclude<keyof P, keyof Base>]
-        ? Omit<Base, 'as' | 'style'>
-        : Omit<Base, keyof P | 'as' | 'style'>) &
-    OwnProps<P> & { as?: AsProp<Base>; style?: StyleProp }
-> &
+> = (ElementType extends AsProp<Base> ? CallWithAs<P> : unknown) &
+  // Last, so `ComponentProps` of a styled component reads the props of its tag.
+  FunctionComponent<TagProps<P, Base>> &
   StyledStatics
 
 /**

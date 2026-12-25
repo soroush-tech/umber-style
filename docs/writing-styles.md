@@ -350,6 +350,20 @@ const Table = styled(TableElement, {
 
 In React, `as` of a component that is not made by `styled` is typed by the component's own `as` when it has one (`'span' | 'a'` for `Typography`); otherwise, and made from a tag or a styled component, it is any element type.
 
+Where `as` can be any element type, a React styled component also accepts, with `as`, the props of the tag or component given, along with the props of its own type argument, and types a handler and `ref` by it. From `packages/react/src/styled/asProps.types.test.tsx`:
+
+```tsx
+const Toned = styled('button')<{ tone?: 'quiet' | 'loud' }>({ padding: 8 })
+
+const link = (
+  <Toned as="a" href="/api" tone="quiet">
+    API
+  </Toned>
+)
+```
+
+The props of the tag the component was made from stay accepted with `as`, as before (`<Button as="a" type="button">`), but not together with a prop that only the new element takes: see [Limits](#limits).
+
 ## Wrapping a styled component
 
 `styled(Button)(more)` does not render a `Button` inside a new element. It makes one component with the styles of `Button` first and yours after, rendered as the same element with one class. In the example, `WideButton` is one `button` with `background-color`, `color` and `width`. Its label is its own, the last of the chain: `wide-button-root`, not `button-root-wide-button-root` (0.11.1; earlier versions joined the labels of the chain, inner first). `shouldForwardProp` is inherited from the wrapped component unless you give one.
@@ -707,6 +721,7 @@ Use a plain object in `style` for a value that changes now and then (a size from
 - A wrapper writes the base of the wrapped component again under its own label, or none: one more rule of the same declarations for each such wrapper, unless the wrapped component has no label either, when they share the base.
 - A class merged through `className` is one class for each distinct joined label: the same styles given to two roots (`Typography-Link`, `Button-Link`) are two rules of the same declarations, one for each pair that meets. A class named by a chain of `styled` components carries the label of the last one only; a class that came in through `className` adds its labels after it.
 - A label that is a whole run of the `-`-separated parts of the labels before it is not written again: a component labelled `root` that wraps one labelled `button-root` adds nothing. Labels are not checked for this when they are given.
+- The types of a React styled component take `as` in one of two forms: the props of what `as` names with the component's own, or the props of the tag it was made from. They are not merged, which would cost the type checker more than its budget. So `href` of `as="a"` next to a prop that only the tag or component it was made from takes (`type` of a button, a prop of a wrapped component that is not a type argument) is a type error: declare that prop in the type argument (`styled(Card)<{ elevation?: number }>`). The types also do not see `shouldForwardProp`: for a component that is given `as` as a prop, the props of what `as` names are accepted although the component may not render it. React Native, Vue and `umber-style/react-hybrid` keep the props of what the component was made from.
 - `as` always replaces a string tag, also when a `shouldForwardProp` given for it returns `true` for `as`: there the one-line rule would forward `as` as an attribute and keep the tag.
 - `as` of a component that is not made by `styled` is that component's prop, unless the filter keeps it off: the styled component does not check it, and a component that ignores it renders what it always renders. A filter is asked about `as` once, when the styled component is made. React Native keeps its own rule: there `styled` takes components only, and `as` replaces the component (see [React Native](react-native.md)). In Vue, `shouldForwardProp` is used for a string tag only, so `as` always reaches such a component. With `hasLayers: false`, an element that is given something in `style` or an engine class in `className` has one merged class and not the component's class: use a `target`.
 - Only a width block with one condition is ordered: a lower or an upper bound, in `px`, `em` or `rem` (`em` and `rem` as 16 pixels, whatever the root font size). A query with two conditions, a range (`600px <= width < 840px`), `height`, `orientation`, a `calc()` or `var()` length, any other unit, or a media type other than `screen` or `all` is not ordered: it keeps its place, and so wins or loses by where you wrote it.
