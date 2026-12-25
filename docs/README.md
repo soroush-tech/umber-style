@@ -6,6 +6,8 @@ UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript
 
 These pages are the one set of documentation for every package below. A documentation site will be built from them later; until then they are read in this folder.
 
+One page with the web scenarios of `styled` and motion, running in an app: [the showcase example](../examples/showcase/README.md).
+
 ## Pages
 
 | Page                                                            | What you can do after reading it                                                                                                                                                   |

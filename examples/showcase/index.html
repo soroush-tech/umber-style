@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UmberStyle showcase</title>
+    <link rel="icon" href="data:," />
+    <!-- The text of themeScript(): the stored theme is on <html> before the first paint. -->
+    <script>
+      ;(function (c) {
+        var s = null
+        try {
+          s = localStorage.getItem(c.key)
+        } catch (e) {}
+        if (c.names.indexOf(s) === -1) s = c.base
+        if (s) document.documentElement.setAttribute(c.attribute, s)
+      })({
+        names: ['light', 'dark', 'ocean', 'berry'],
+        base: null,
+        key: 'umber-theme',
+        attribute: 'data-theme',
+      })
+    </script>
+    <!-- Unlayered CSS on purpose (cascade layers section): it beats every layer of the engine. -->
+    <style>
+      button.unlayered {
+        background-color: seagreen;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
