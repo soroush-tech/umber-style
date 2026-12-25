@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from 'react'
+import { cancelFrame, frame } from './frame'
 import { useMotionValue } from './react'
 import {
   readAxisEdges,
@@ -100,23 +101,32 @@ export function useWebTimelineProgress(
   const { start = 'normal', end = 'normal' } = range ?? {}
   const native = useMemo(() => readNativeRange({ start, end }), [start, end])
   useEffect(() => {
-    const update = () => {
-      if (kind === 'scroll') {
-        progress.set(readScrollProgress(share.get(), native))
-        return
-      }
-      if (subject === null) return
-      const box = toBox(subject)
+    /** The progress now. For `view()` it reads the layout. */
+    const measure = (): number => {
+      if (kind === 'scroll') return readScrollProgress(share.get(), native)
+      const box = toBox(subject as Element)
       const scroller = element === null ? undefined : toBox(element)
       const window = { width: globalThis.innerWidth, height: globalThis.innerHeight }
       const edges = readAxisEdges(box, scroller, window, axis)
-      progress.set(
-        edges.viewport === 0 ? 0 : readViewProgress(edges.start, edges.size, edges.viewport, native)
-      )
+      return edges.viewport === 0
+        ? 0
+        : readViewProgress(edges.start, edges.size, edges.viewport, native)
     }
-    update()
+    if (kind === 'view' && subject === null) return
+    const update = () => progress.set(measure())
+    let first = 0
+    const writeFirst = () => progress.set(first)
+    // The first measurement of an element waits for a frame, so that set-up forces no layout, and its
+    // write for the render step, so that several elements are measured in one layout.
+    const readFirst = () => {
+      first = measure()
+      frame.render(writeFirst, false, true)
+    }
+    if (kind === 'scroll') update()
+    else frame.read(readFirst)
     listeners.add(update)
     return () => {
+      cancelFrame(readFirst)
       listeners.delete(update)
     }
   }, [kind, native, subject, element, axis, share, listeners, progress])
