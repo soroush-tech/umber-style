@@ -100,4 +100,40 @@ describe('findVersionProblems', () => {
     manifests[0].dependencies.p = '^1.0.0'
     assert.deepEqual(findVersionProblems(manifests, source), [])
   })
+
+  const example = (manifest) => [{ file: 'examples/e/package.json', manifest }]
+
+  it('finds nothing in an example that names the version of the family', () => {
+    const examples = example({
+      dependencies: { '@umber-style/react': '1.2.0', react: '~19.3.0' },
+      devDependencies: { 'umber-style': '1.2.0' },
+    })
+    assert.deepEqual(findVersionProblems(family(), source, examples), [])
+  })
+
+  it('names the file and the dependency of an example that is one version behind', () => {
+    const examples = example({
+      dependencies: { '@umber-style/css': '1.2.0', '@umber-style/react': '1.1.0' },
+    })
+    assert.deepEqual(findVersionProblems(family(), source, examples), [
+      'examples/e/package.json declares @umber-style/react as 1.1.0 in dependencies, not 1.2.0',
+    ])
+  })
+
+  it('refuses a range and workspace:* in an example, in each dependency field', () => {
+    const examples = example({
+      dependencies: { '@umber-style/react': '^1.2.0' },
+      devDependencies: { '@umber-style/css': 'workspace:*' },
+      peerDependencies: { 'umber-style': '~1.2.0' },
+    })
+    assert.deepEqual(findVersionProblems(family(), source, examples), [
+      'examples/e/package.json declares @umber-style/react as ^1.2.0 in dependencies, not 1.2.0',
+      'examples/e/package.json declares umber-style as ~1.2.0 in peerDependencies, not 1.2.0',
+      'examples/e/package.json declares @umber-style/css as workspace:* in devDependencies, not 1.2.0',
+    ])
+  })
+
+  it('finds nothing without examples', () => {
+    assert.deepEqual(findVersionProblems(family(), source, []), [])
+  })
 })

@@ -1,6 +1,7 @@
 import { inView } from '@umber-style/motion'
 import { Global, globalStyles, styled, ThemeProvider } from '@umber-style/react'
 import { useEffect, useState } from 'react'
+import manifest from '../package.json'
 import { AnimationSection, Transitions } from './sections/Animations'
 import { Basics, Extending, Selectors, Variants } from './sections/Basics'
 import { Easings } from './sections/Easings'
@@ -19,6 +20,9 @@ import { CssSection, Sheets } from './sections/Sheets'
 import { ThemePicker, Themes } from './sections/Themes'
 import { LiveValues, Tokens } from './sections/Tokens'
 import { colorSchemes, themes } from './theme'
+
+// Read from the manifest, so the page states the version it was installed with.
+const version = manifest.dependencies['@umber-style/react']
 
 const base = globalStyles((theme) => ({
   '*, *::before, *::after': { boxSizing: 'border-box' },
@@ -197,7 +201,7 @@ export function App() {
           <Layout />
           <Sequence />
           <NotShown />
-          <Footer>@umber-style/react, motion, rtl, css 0.23.0 - React 19.3 - Vite 8</Footer>
+          <Footer>@umber-style/react, motion, rtl, css {version} - React 19.3 - Vite 8</Footer>
         </Main>
       </Shell>
     </ThemeProvider>

@@ -10,10 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@umber-style/css": "0.23.0",
-    "@umber-style/motion": "0.23.0",
-    "@umber-style/react": "0.23.0",
-    "@umber-style/rtl": "0.23.0",
+    "@umber-style/css": "0.24.0",
+    "@umber-style/motion": "0.24.0",
+    "@umber-style/react": "0.24.0",
+    "@umber-style/rtl": "0.24.0",
     "react": "~19.3.0",
     "react-dom": "~19.3.0"
   },

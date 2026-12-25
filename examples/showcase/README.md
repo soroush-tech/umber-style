@@ -1,11 +1,11 @@
 # UmberStyle showcase
 
-One page with every web scenario of the `styled` and motion docs of UmberStyle 0.23.0. React 19.3 - Vite 8,
+One page with every web scenario of the `styled` and motion docs of UmberStyle. React 19.3 - Vite 8,
 TypeScript, no CSS files, no hand-written `style` attribute.
 
 ## Run
 
-It installs the published `@umber-style/*` 0.23.0 packages from npm, as an app does: it is not part of the
+It installs the published `@umber-style/*` packages from npm, as an app does: it is not part of the
 pnpm workspace of this repository. In this folder:
 
 ```sh

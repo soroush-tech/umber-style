@@ -1,5 +1,6 @@
 // The pure part of scripts/check-versions.mjs: whether the publishable packages carry one version,
-// whether CORE_VERSION names it, and whether the siblings are declared the way the standard says.
+// whether CORE_VERSION names it, whether the siblings are declared the way the standard says, and
+// whether the examples install that version.
 // No file, no process: the CLI reads the manifests and the source.
 
 const CORE_MARKER = "export const CORE_VERSION = '"
@@ -76,15 +77,39 @@ function findWrongRanges(packages) {
   return lines
 }
 
+/** Whether a dependency of this name is a package of the family, as an app installs it. */
+function isFamilyName(name) {
+  return name === 'umber-style' || name.startsWith('@umber-style/')
+}
+
+/** One line for each family dependency of an example that is not the version of the family, exactly. */
+function findExampleMismatches(packages, examples) {
+  const versions = [...new Set(packages.map(({ version }) => version))]
+  const lines = []
+  for (const { file, manifest } of examples) {
+    for (const [field] of EXPECTED_RANGE) {
+      for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
+        if (isFamilyName(dependency) && !versions.includes(range))
+          lines.push(
+            `${file} declares ${dependency} as ${range} in ${field}, not ${versions.join(' or ')}`
+          )
+      }
+    }
+  }
+  return lines
+}
+
 /**
  * Every problem with the versions of the family, one line each; empty when there is none.
  * `manifests` are the parsed package.json files of the folders under packages/, private ones too.
+ * `examples` holds `{ file, manifest }` for each folder under examples/ with a package.json.
  */
-export function findVersionProblems(manifests, coreSource) {
+export function findVersionProblems(manifests, coreSource, examples = []) {
   const packages = selectPublishable(manifests)
   return [
     ...findSplitVersions(packages),
     ...findCoreMismatch(packages, readCoreVersion(coreSource)),
     ...findWrongRanges(packages),
+    ...findExampleMismatches(packages, examples),
   ]
 }
