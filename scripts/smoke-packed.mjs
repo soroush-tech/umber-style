@@ -33,10 +33,10 @@
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
 // part), so a stand-in package with the four functions the entry calls takes its place too, at the
-// newest version inside the entry's peer range (4.8.0): the entry is loaded, its subpath of the
+// newest version inside the entry's peer range (4.9.0): the entry is loaded, its subpath of the
 // umbrella is the same value, and it translates an animation.
 // `next`, the peer of `@umber-style/next`, is a stand-in too, at the newest version inside
-// the peer range (16.4.6), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
+// the peer range (16.5.3), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
 // hook the package imports. Node loads that package and its subpath of the umbrella, `umber-style/react/next`,
 // with `require` only: an ES module cannot import `next/navigation` in Node, as the package has no exports
 // map; inside Next.js its bundler resolves it.
@@ -866,7 +866,7 @@ try {
     join(stub, 'package.json'),
     JSON.stringify({
       name: 'react-native',
-      version: '0.88.1',
+      version: '0.89.1',
       main: 'index.js',
       types: 'index.d.ts',
     })
@@ -908,7 +908,7 @@ try {
   mkdirSync(nextStub)
   writeFileSync(
     join(nextStub, 'package.json'),
-    JSON.stringify({ name: 'next', version: '16.4.6', main: 'index.js' })
+    JSON.stringify({ name: 'next', version: '16.5.3', main: 'index.js' })
   )
   writeFileSync(join(nextStub, 'index.js'), '')
   writeFileSync(
