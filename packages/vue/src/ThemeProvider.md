@@ -61,7 +61,7 @@ flowchart TD
   held -->|yes| ctl{"theme is a name?"}
   ctl -->|yes| name["current = that name; the store is ignored"]
   ctl -->|no| mount["onMounted: register with the store, adopt the stored choice (with a named default, the attribute), subscribe"]
-  mount --> cur["current = name in the store, 'system' while following, undefined until mounted or with nothing chosen"]
+  mount --> cur["current = the store's readChosen(key), 'system' while following, undefined until mounted or with nothing chosen"]
   cur --> device["while 'system': watch the device's scheme"]
   name --> shown["shown = readShownName(current, isDeviceDark)"]
   cur --> shown

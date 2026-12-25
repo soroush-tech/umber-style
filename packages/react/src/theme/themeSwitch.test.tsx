@@ -147,8 +147,23 @@ describe('the switch of the page', () => {
         <Probe />
       </ThemeProvider>
     )
-    expect(container.textContent).toBe('none #111111')
+    expect(container.textContent).toBe('light #111111')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('reports the default of a page that no script ran for, and follows the defaultTheme prop', () => {
+    const { ThemeProvider, useTheme } = setup()
+    const { Probe } = createProbe(useTheme)
+    const app = (name: string) => (
+      <ThemeProvider themes={themes} defaultTheme={name as 'light'}>
+        <Probe />
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(app('dark'))
+    expect(container.textContent).toBe('dark #eeeeee')
+    rerender(app('light'))
+    expect(container.textContent).toBe('light #111111')
+    expect(stored.size).toBe(0)
   })
 
   it('sets the name: stores it, writes <html>, and renders no styled component again', () => {
@@ -195,7 +210,7 @@ describe('the switch of the page', () => {
       </ThemeProvider>
     )
     act(() => setters[0]('sepia'))
-    expect(container.textContent).toBe('none #111111')
+    expect(container.textContent).toBe('light #111111')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"sepia" is not one of the names'))
     vi.unstubAllEnvs()
   })
@@ -278,7 +293,7 @@ describe('the switch of the page', () => {
 describe('the switch of a nested provider', () => {
   const panel = { light: { palette: { text: '#aa0000' } }, dark: { palette: { text: '#00aaaa' } } }
 
-  it('renders its default on its wrapper, with the script first, and sets a name on the wrapper', () => {
+  it('renders its default on its wrapper, with no script in the browser, and sets a name on the wrapper', () => {
     const { ThemeProvider, useTheme, Box, counter } = setup()
     const { Probe, setters } = createProbe(useTheme, 'panel')
     const { container } = render(
@@ -291,7 +306,7 @@ describe('the switch of a nested provider', () => {
     )
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.getAttribute('data-theme')).toBe('light')
-    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
+    expect(wrapper.querySelector('script')).toBeNull()
     expect(container.querySelector('output')?.textContent).toBe('light #aa0000')
     const before = counter.renders
     act(() => setters[0]('dark'))

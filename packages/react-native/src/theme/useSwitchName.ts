@@ -44,11 +44,12 @@ export function useSwitchName({ key, set, controlled }: SwitchName): string | un
     (listener: () => void) => (key === undefined ? none() : themeSwitch.subscribe(key, listener)),
     [key]
   )
-  const read = () => (key === undefined ? undefined : themeSwitch.read(key))
+  const read = () => (key === undefined ? undefined : themeSwitch.readChosen(key))
   const stored = useSyncExternalStore(subscribe, read, read)
   const names = set?.names
   const storageKey = set?.storageKey
-  const isSystem = set?.defaultTheme === SYSTEM_THEME
+  const defaultName = set?.defaultTheme
+  const isSystem = defaultName === SYSTEM_THEME
   const canFollow = set?.system !== undefined
   useEffect(() => {
     if (key === undefined || names === undefined) return
@@ -56,10 +57,11 @@ export function useSwitchName({ key, set, controlled }: SwitchName): string | un
       names,
       storageKey: storageKey as string,
       isSystem,
+      defaultName,
       canFollow,
       ...(controlled !== undefined && { controlled }),
     })
-  }, [key, names, storageKey, isSystem, canFollow, controlled])
+  }, [key, names, storageKey, isSystem, defaultName, canFollow, controlled])
   if (set === undefined || stored === undefined) return undefined
   return stored === SYSTEM_THEME || set.names.includes(stored) ? stored : undefined
 }

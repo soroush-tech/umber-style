@@ -45,6 +45,22 @@ function createProbe(key?: string) {
 }
 
 describe('the switch of the page', () => {
+  it('reports the name of a named default while nothing is chosen, on a panel too', () => {
+    const { ThemeProvider } = setup()
+    const page = createProbe()
+    const own = createProbe('panel')
+    render(
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <page.Probe />
+        <ThemeProvider themes={panel} defaultTheme="dark" switchKey="panel">
+          <own.Probe />
+        </ThemeProvider>
+      </ThemeProvider>
+    )
+    expect(page.names.at(-1)).toBe('light')
+    expect(own.names.at(-1)).toBe('dark')
+  })
+
   it('shows the chosen name, renders what reads the theme again, and reports the name', () => {
     const { ThemeProvider, Box, calls } = setup()
     const { Probe, setters, names } = createProbe()
@@ -54,7 +70,7 @@ describe('the switch of the page', () => {
         <Probe />
       </ThemeProvider>
     )
-    expect(names.at(-1)).toBeUndefined()
+    expect(names.at(-1)).toBe('light')
     act(() => setters[0]('dark'))
     expect(names.at(-1)).toBe('dark')
     // The theme reaches a styled component through context, so it renders again with the new values.
@@ -109,7 +125,7 @@ describe('the switch of the page', () => {
       </ThemeProvider>
     )
     act(() => setters[0]('sepia'))
-    expect(names.at(-1)).toBeUndefined()
+    expect(names.at(-1)).toBe('light')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"sepia" is not one of the names'))
     warn.mockRestore()
   })
@@ -168,7 +184,7 @@ describe('the switch of a nested provider', () => {
     expect(calls.at(-1)).toBe('#0000ff')
     act(() => own.setters[0]('dark'))
     expect(calls.at(-1)).toBe('#8888ff')
-    expect(page.names.at(-1)).toBeUndefined()
+    expect(page.names.at(-1)).toBe('light')
     act(() => page.setters[0]('dark'))
     expect(own.names.at(-1)).toBe('dark')
     expect(page.names.at(-1)).toBe('dark')

@@ -22,6 +22,7 @@ import { addMark, completeTheme, getMarksContext, readPrefixStyle, unbased } fro
 import { keepRootRule } from './keepRootRule'
 import { resolveScopeSet } from './resolveScopeSet'
 import { createScopeStyles } from './setStyles'
+import { useIsServerHtml } from './useIsServerHtml'
 import { useSwitchName } from './useSwitchName'
 
 export {
@@ -150,10 +151,15 @@ function createStyleElements(
 /**
  * The script of a provider with a switch, the first child of its wrapper, which sets the stored name on
  * the wrapper before the first paint; the wrapper may differ from the server's markup in that attribute
- * only. Undefined without a `switchKey`.
+ * only. Undefined without a `switchKey`, and in a provider that the browser rendered first, where a script
+ * does not run.
  */
-function createSwitchScript(settings: ThemeSetSettings | undefined, nonce: string | undefined) {
-  if (settings?.switchKey === undefined) return undefined
+function createSwitchScript(
+  settings: ThemeSetSettings | undefined,
+  nonce: string | undefined,
+  isServerHtml: boolean
+) {
+  if (settings?.switchKey === undefined || !isServerHtml) return undefined
   return React.createElement('script', {
     nonce,
     dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
@@ -222,6 +228,7 @@ export function ProviderScope({
   // The switch this provider holds: the page's (the outermost one with themes), its own, or none.
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
+  const isServerHtml = useIsServerHtml()
   const [current, isDeviceDark] = useSwitchName({
     key: readSwitchKey(hasSwitch, !isNested, settings?.switchKey),
     set: settings,
@@ -333,7 +340,7 @@ export function ProviderScope({
       )
     )
   )
-  const script = createSwitchScript(settings, theme?.nonce)
+  const script = createSwitchScript(settings, theme?.nonce, isServerHtml)
   return React.createElement(
     React.Fragment,
     null,

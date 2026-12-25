@@ -37,6 +37,33 @@ function scrollPageTo(y: number): void {
 }
 
 describe('scrollInfo', () => {
+  it('reads no position and no size until the first scroll', () => {
+    const read = vi.fn(() => 0)
+    const spy = (target: object, names: readonly string[]) => {
+      for (const name of names) {
+        Object.defineProperty(target, name, { configurable: true, get: read })
+      }
+    }
+    const sizes = ['scrollTop', 'scrollLeft', 'scrollWidth', 'scrollHeight']
+    const clients = ['clientWidth', 'clientHeight']
+    const container = document.createElement('div')
+    spy(window, ['scrollX', 'scrollY', 'innerWidth', 'innerHeight'])
+    spy(container, [...sizes, ...clients])
+    const root = document.createElement('div')
+    spy(root, [...sizes, ...clients])
+    const rootSpy = vi.spyOn(document, 'documentElement', 'get').mockReturnValue(root)
+    scrollInfo(() => undefined)
+    scrollInfo(() => undefined, { container })
+    clock.advance(16)
+    expect(read).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('scroll'))
+    container.dispatchEvent(new Event('scroll'))
+    expect(read).not.toHaveBeenCalled()
+    clock.advance(16)
+    expect(read).toHaveBeenCalled()
+    rootSpy.mockRestore()
+  })
+
   it('reports both axes once per frame while the page scrolls, then once at rest', () => {
     const infos: ScrollInfo[] = []
     scrollInfo((info) => infos.push(info))
@@ -48,7 +75,8 @@ describe('scrollInfo', () => {
     expect(infos).toHaveLength(1)
     expect(infos[0]).toEqual({
       x: { current: 0, progress: 0, scrollLength: 0, velocity: 0 },
-      y: { current: 600, progress: 0.3, scrollLength: 2000, velocity: 36000 },
+      // No position was read before this frame: the velocity starts with the next one.
+      y: { current: 600, progress: 0.3, scrollLength: 2000, velocity: 0 },
       time: 36,
     })
     pageY = 800
@@ -60,6 +88,19 @@ describe('scrollInfo', () => {
     expect(infos[2].y).toEqual({ current: 800, progress: 0.4, scrollLength: 2000, velocity: 0 })
     clock.advance(20)
     expect(infos).toHaveLength(3)
+  })
+
+  it('reports a single jump once, and once more at rest', () => {
+    const infos: ScrollInfo[] = []
+    scrollInfo((info) => infos.push(info))
+    scrollPageTo(500)
+    clock.advance(16)
+    clock.advance(16)
+    clock.advance(16)
+    expect(infos.map((info) => [info.y.current, info.y.velocity])).toEqual([
+      [500, 0],
+      [500, 0],
+    ])
   })
 
   it('holds the progress between 0 and 1 and starts again on the next scroll', () => {

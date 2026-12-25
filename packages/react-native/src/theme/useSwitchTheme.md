@@ -13,7 +13,7 @@ platform, empty until the provider has mounted.
 ```mermaid
 flowchart TD
   use["useSwitchTheme(key)"] --> sub["useSyncExternalStore on the store under key"]
-  sub --> name["name; until one is chosen 'system' for a system default, else undefined"]
+  sub --> name["name; until one is chosen the default's ('system' for a system default)"]
   use --> set["setTheme(name)"]
   set --> store["themeSwitch.set: checks the registered names"]
   store -->|known| change["name kept, listeners told, providers render again"]

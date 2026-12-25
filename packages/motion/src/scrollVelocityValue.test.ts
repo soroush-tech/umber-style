@@ -26,13 +26,28 @@ function scrollPageTo(to: number): void {
 }
 
 describe('scrollVelocityValue', () => {
+  it('reads no position until the first scroll', () => {
+    const read = vi.fn(() => 0)
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: read })
+    const container = document.createElement('div')
+    Object.defineProperty(container, 'scrollTop', { configurable: true, get: read })
+    scrollVelocityValue({ cache: nextCache() })
+    scrollVelocityValue({ container, cache: nextCache() })
+    clock.advance(16)
+    expect(read).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('scroll'))
+    container.dispatchEvent(new Event('scroll'))
+    expect(read).not.toHaveBeenCalled()
+    clock.advance(16)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
   it('measures the pixels a second of the page, and falls to 0 when it stops', () => {
     const value = scrollVelocityValue({ cache: nextCache() })
     scrollPageTo(16)
-    expect(value.get()).toBe(0)
     clock.advance(16)
-    // The first frame counts as one of 1000/60 ms.
-    expect(value.get()).toBeCloseTo(960, 5)
+    // The first frame reads where to measure from: there is no velocity yet.
+    expect(value.get()).toBe(0)
     scrollPageTo(48)
     clock.advance(16)
     expect(value.get()).toBeCloseTo(2000, 5)
@@ -52,6 +67,8 @@ describe('scrollVelocityValue', () => {
     const value = scrollVelocityValue({ cache: nextCache() })
     scrollPageTo(268)
     clock.advance(16)
+    scrollPageTo(236)
+    clock.advance(16)
     expect(value.get()).toBeLessThan(0)
     for (let frames = 0; frames < 60; frames += 1) clock.advance(16)
     expect(value.get()).toBe(0)
@@ -64,6 +81,7 @@ describe('scrollVelocityValue', () => {
     const value = scrollVelocityValue({ cache: nextCache() })
     scrollPageTo(0)
     scrollPageTo(0)
+    clock.advance(16)
     clock.advance(16)
     expect(value.get()).toBe(0)
     scrollPageTo(10)
@@ -78,10 +96,14 @@ describe('scrollVelocityValue', () => {
     container.scrollLeft = 8
     container.dispatchEvent(new Event('scroll'))
     clock.advance(16)
-    expect(value.get()).toBeCloseTo(480, 5)
+    container.scrollLeft = 16
+    clock.advance(16)
+    expect(value.get()).toBeCloseTo(500, 5)
     const down = scrollVelocityValue({ container, cache: nextCache() })
     container.scrollTop = 4
     container.dispatchEvent(new Event('scroll'))
+    clock.advance(16)
+    container.scrollTop = 8
     clock.advance(16)
     expect(down.get()).toBeCloseTo(250, 5)
   })
@@ -98,6 +120,8 @@ describe('scrollVelocityValue', () => {
   it('listens no more after destroy', () => {
     const value = scrollVelocityValue({ cache: nextCache() })
     scrollPageTo(16)
+    clock.advance(16)
+    scrollPageTo(32)
     value.destroy()
     clock.advance(16)
     scrollPageTo(64)

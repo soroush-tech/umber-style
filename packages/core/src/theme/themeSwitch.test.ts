@@ -42,6 +42,37 @@ describe('the theme switch store', () => {
     expect(PAGE_SWITCH_KEY).toBe('')
   })
 
+  it('shows the default name of the registration while nothing is chosen, and never stores it', () => {
+    const saved = stubStorage()
+    const store = createThemeSwitchStore()
+    const off = store.register('panel', { ...registration, defaultName: 'dark' })
+    expect(store.read('panel')).toBe('dark')
+    // A provider shows its own default: the one here may be another provider's.
+    expect(store.readChosen('panel')).toBeUndefined()
+    expect(saved.size).toBe(0)
+    store.set('panel', 'light')
+    expect(store.read('panel')).toBe('light')
+    off()
+    store.clear()
+    expect(store.read('panel')).toBeUndefined()
+  })
+
+  it('takes no attribute that holds a default of the switch, the one now or an earlier one', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    const holds = (name: string) => ({ getAttribute: () => name })
+    const off = store.register('panel', { ...registration, defaultName: 'dark' })
+    store.adopt('panel', holds('dark'), 'data-theme')
+    off()
+    store.register('panel', { ...registration, defaultName: 'light' })
+    store.adopt('panel', holds('dark'), 'data-theme')
+    expect(store.read('panel')).toBe('light')
+    store.clear()
+    store.register('panel', { ...registration, defaultName: 'light' })
+    store.adopt('panel', holds('dark'), 'data-theme')
+    expect(store.readChosen('panel')).toBe('dark')
+  })
+
   it('chooses a name: remembers it, stores it and tells the listeners of that key only', () => {
     const saved = stubStorage()
     const store = createThemeSwitchStore()

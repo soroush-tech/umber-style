@@ -29,6 +29,15 @@ describe('the prop filter of the React Native entry, given as shouldForwardProp'
     expect(calls.map((props) => Object.keys(props).sort())).toEqual([['style', 'testID']])
   })
 
+  it('keeps dataSet, which the web build writes as data-* attributes', () => {
+    const { View, calls } = createView()
+    const Card = createStyle(theme).styled(View, { shouldForwardProp: isPropValid })({
+      padding: 16,
+    })
+    render(<Card dataSet={{ component: 'card' }} />)
+    expect(calls[0].dataSet).toEqual({ component: 'card' })
+  })
+
   it('is not the default: without it, the component gets every prop', () => {
     const { View, calls } = createView()
     const Card = createStyle(theme).styled(View)<{ elevated?: boolean }>({ padding: 16 })

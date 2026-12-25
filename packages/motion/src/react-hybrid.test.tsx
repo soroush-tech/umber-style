@@ -526,8 +526,97 @@ describe('useTimelineProgress', () => {
       return <p {...seen.timeline.props} />
     }
     render(wrap(<Probe />))
+    run(1)
     expect(rect).toHaveBeenCalled()
     expect(seen.timeline?.progress.get()).toBeCloseTo(60 / 120, 5)
+  })
+
+  /** A page with one view() timeline in the window, whose element is at `top` of a window of 100. */
+  const renderViewAt = (top: number) => {
+    const getters = {
+      rect: vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(() => box(top, 20)),
+      width: vi.spyOn(globalThis, 'innerWidth', 'get').mockReturnValue(100),
+      height: vi.spyOn(globalThis, 'innerHeight', 'get').mockReturnValue(100),
+    }
+    const seen: { timeline?: hybrid.HybridTimelineProgress } = {}
+    function Probe() {
+      seen.timeline = useTimelineProgress('view()', useScrollProgress(), {
+        start: 'cover 0%',
+        end: 'cover 100%',
+      })
+      return <p {...seen.timeline.props} />
+    }
+    return { getters, seen, ...render(wrap(<Probe />)) }
+  }
+
+  it.each([
+    ['in view', 40, 0.5],
+    ['above the viewport', -50, 1],
+    ['below the viewport', 200, 0],
+  ])(
+    'reads no layout when it is set up, and has the progress of an element %s after the first frame',
+    (_place, top, expected) => {
+      const { getters, seen } = renderViewAt(top)
+      expect(getters.rect).not.toHaveBeenCalled()
+      expect(getters.width).not.toHaveBeenCalled()
+      expect(getters.height).not.toHaveBeenCalled()
+      expect(seen.timeline?.progress.get()).toBe(0)
+      run(1)
+      expect(getters.rect).toHaveBeenCalledOnce()
+      expect(seen.timeline?.progress.get()).toBeCloseTo(expected, 5)
+    }
+  )
+
+  it('measures every new element before it writes the progress of any', () => {
+    const timelines: hybrid.HybridTimelineProgress[] = []
+    const written: number[][] = []
+    vi.spyOn(HTMLParagraphElement.prototype, 'getBoundingClientRect').mockImplementation(() => {
+      written.push(timelines.map((timeline) => timeline.progress.get()))
+      return box(-50, 20)
+    })
+    function Probe() {
+      const scroll = useScrollProgress()
+      timelines[0] = useTimelineProgress('view()', scroll)
+      timelines[1] = useTimelineProgress('view()', scroll)
+      return (
+        <>
+          <p {...timelines[0].props} />
+          <p {...timelines[1].props} />
+        </>
+      )
+    }
+    render(wrap(<Probe />))
+    run(1)
+    expect(written).toEqual([
+      [0, 0],
+      [0, 0],
+    ])
+    expect(timelines.map((timeline) => timeline.progress.get())).toEqual([1, 1])
+  })
+
+  it('is 0 for view() in a container that has no size', () => {
+    const seen: { timeline?: hybrid.HybridTimelineProgress } = {}
+    function Probe() {
+      const scroll = useScrollProgress()
+      seen.timeline = useTimelineProgress('view()', scroll)
+      return (
+        <div ref={scroll.ref} onScroll={scroll.onScroll}>
+          <p {...seen.timeline.props} />
+        </div>
+      )
+    }
+    render(wrap(<Probe />))
+    run(1)
+    expect(seen.timeline?.progress.get()).toBe(0)
+  })
+
+  it('measures nothing when it unmounts before the first frame', () => {
+    const { getters, unmount } = renderViewAt(40)
+    unmount()
+    run(1)
+    expect(getters.rect).not.toHaveBeenCalled()
   })
 
   it('throws a TypeError for a named timeline, and stops listening when it unmounts', () => {

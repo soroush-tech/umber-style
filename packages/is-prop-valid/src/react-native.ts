@@ -5,7 +5,8 @@ import { createPropFilter } from './propFilter'
 // ActivityIndicator, KeyboardAvoidingView, SafeAreaView, RefreshControl, StatusBar and the
 // TouchableOpacity, TouchableHighlight and TouchableWithoutFeedback touchables; with `testID`,
 // `nativeID`, `style`, `children`, `ref` and `key`; and `layout`, which the animated components take
-// and `useLayoutTransition()` returns. Written in groups (`expandNames`).
+// and `useLayoutTransition()` returns; and `dataSet`, which the web build of a React Native app writes
+// as `data-*` attributes on the element and a native view ignores. Written in groups (`expandNames`).
 const NATIVE_NAMES =
   'CellRendererComponent ItemSeparatorComponent ListEmptyComponent ListFooterComponent ' +
   'ListFooterComponentStyle ListHeaderComponent ListHeaderComponentStyle ListItemComponent ' +
@@ -18,7 +19,7 @@ const NATIVE_NAMES =
   'canCancelContentTouches cancelable capInsets caretHidden centerContent children ' +
   'clear:ButtonMode,TextOnFocus collapsable:,Children color colors columnWrapperStyle ' +
   'content:ContainerStyle,Inset,InsetAdjustmentBehavior,Offset contextMenuHidden crossOrigin ' +
-  'cursorColor data:,DetectorType,DetectorTypes debug decelerationRate default:Source,Value ' +
+  'cursorColor data:,DetectorType,DetectorTypes,Set debug decelerationRate default:Source,Value ' +
   'delay:HoverIn,HoverOut,LongPress,PressIn,PressOut directionalLockEnabled ' +
   'disable:FullscreenUI,IntervalMomentum,KeyboardShortcuts,ScrollViewPanResponder,Virtualization ' +
   'disabled dynamicTypeRamp editable ellipsizeMode enabled enablesReturnKeyAutomatically ' +
@@ -62,9 +63,9 @@ const PREFIXED = /^(?:aria-|accessibility[A-Z]|on[A-Z])/
 /**
  * Whether `prop` is a prop that one of React Native's built-in components takes (`testID`,
  * `numberOfLines`, `hitSlop`, `source`, `keyboardType`), an `aria-*` or `accessibility*` prop, a
- * handler (`onPress`), the `layout` of an animated component, or `style`, `children`, `ref` and
- * `key`. False for `as`, `theme` and any other name. A native component that is not built in takes
- * the props it declares, which this does not know.
+ * handler (`onPress`), the `layout` of an animated component, `dataSet` (`data-*` attributes on the
+ * web build), or `style`, `children`, `ref` and `key`. False for `as`, `theme` and any other name. A
+ * native component that is not built in takes the props it declares, which this does not know.
  */
 export const isPropValid = createPropFilter(NATIVE_NAMES, PREFIXED)
 

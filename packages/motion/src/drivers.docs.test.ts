@@ -64,8 +64,10 @@ describe('the examples of the drivers', () => {
     // endregion: velocity
     pageY = 32
     window.dispatchEvent(new Event('scroll'))
+    clock.advance(16) // the first scroll's frame reads where to measure from
+    pageY = 64
     clock.advance(16)
-    expect(velocity.get()).toBeCloseTo(1920, 3)
+    expect(velocity.get()).toBeCloseTo(2000, 3)
     clock.advance(16)
     expect(skew.get()).toBeGreaterThan(0)
     expect(skew.get()).toBeLessThanOrEqual(10)

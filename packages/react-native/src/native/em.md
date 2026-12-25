@@ -35,7 +35,7 @@ flowchart TD
 
 ## The data
 
-The styles that take an em are the keys of `LENGTH_KEYS` (`units.ts`), whose value is the text, then
+The styles that take an em are the keys of `LENGTH_KEY_SET` (`units.ts`), whose value is the text, then
 `shadowOffset` and `textShadowOffset`, whose `width` and `height` are, and `transform`, a list whose items'
 members are. The marked styles are held in a module `WeakSet`, so an entry leaves with its style.
 

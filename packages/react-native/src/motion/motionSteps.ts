@@ -9,10 +9,11 @@ export type LibrarySteps = Record<string, Record<string, unknown>>
 
 /**
  * The style properties that the animation library animates on React Native: the keys of its
- * `STYLE_PROPERTIES_CONFIG` (`src/common/style/config.ts` of react-native-reanimated 4.8.0) that it does
+ * `STYLE_PROPERTIES_CONFIG` (`src/common/style/config.ts` of react-native-reanimated 4.9.0) that it does
  * not set to `false`. Its props builder drops every other key of a step without a word
- * (`src/common/style/createPropsBuilder.ts`, 89-95). `shadowOffset`, `shadowOpacity` and `shadowRadius`
- * are not animated on Android, and `elevation` and `overlayColor` only there.
+ * (`src/common/style/createPropsBuilder.ts`, 89-95), which is what 4.7 and 4.8 do with the nine logical
+ * border keys 4.9 added. `shadowOffset`, `shadowOpacity` and `shadowRadius` are not animated on Android,
+ * and `elevation` and `overlayColor` only there.
  */
 export const ANIMATED_KEYS: ReadonlySet<string> = new Set([
   'flex',
@@ -97,6 +98,9 @@ export const ANIMATED_KEYS: ReadonlySet<string> = new Set([
   'borderLeftColor',
   'borderStartColor',
   'borderBlockColor',
+  'borderInlineColor',
+  'borderInlineStartColor',
+  'borderInlineEndColor',
   'outlineColor',
   'shadowColor',
   'overlayColor',
@@ -128,6 +132,12 @@ export const ANIMATED_KEYS: ReadonlySet<string> = new Set([
   'borderEndWidth',
   'borderLeftWidth',
   'borderRightWidth',
+  'borderBlockWidth',
+  'borderBlockStartWidth',
+  'borderBlockEndWidth',
+  'borderInlineWidth',
+  'borderInlineStartWidth',
+  'borderInlineEndWidth',
   'borderCurve',
   'borderStyle',
   'outlineOffset',

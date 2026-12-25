@@ -146,7 +146,7 @@ describe('a nested ThemeProvider with themes', () => {
     )
   })
 
-  it('has a switch: its wrapper has the attribute of its default, a script first, and a rule for each name', () => {
+  it('has a switch: its wrapper has the attribute of its default, no script in the browser, and a rule for each name', () => {
     const { ThemeProvider, Box, sheet } = setup()
     const { container } = render(
       <ThemeProvider themes={{ light, dark }} defaultTheme="light">
@@ -163,8 +163,7 @@ describe('a nested ThemeProvider with themes', () => {
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.tagName).toBe('SECTION')
     expect(wrapper.getAttribute('data-theme')).toBe('dark')
-    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
-    expect(wrapper.firstElementChild?.textContent).toContain('"key":"umber-theme:panel"')
+    expect(wrapper.querySelector('script')).toBeNull()
     const id = wrapper.className.split(' ')[0]
     const text = sheet.rules.find((rule) => rule.includes(`.${id}[data-theme="dark"]`))
     // The text is the same in both names and in the page: the page gives it.

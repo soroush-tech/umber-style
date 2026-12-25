@@ -116,7 +116,7 @@ describe('a switch of the page that follows the device', () => {
       </ThemeProvider>
     )
     const root = document.documentElement
-    expect(container.textContent).toBe('none #eeeeee light,dark,system')
+    expect(container.textContent).toBe('dark #eeeeee light,dark,system')
     expect(listeners.size).toBe(0)
     act(() => setters.at(-1)?.('system'))
     expect(container.textContent).toBe('system #111111 light,dark,system')
@@ -152,7 +152,7 @@ describe('a switch of the page that follows the device', () => {
         <Probe />
       </ThemeProvider>
     )
-    expect(container.textContent).toBe('none #111111 pink,blue')
+    expect(container.textContent).toBe('pink #111111 pink,blue')
   })
 
   it('hydrates the server markup with no mismatch, then reports system and the names', async () => {

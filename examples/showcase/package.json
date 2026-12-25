@@ -1,0 +1,28 @@
+{
+  "name": "umber-style-showcase",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@umber-style/css": "0.23.0",
+    "@umber-style/motion": "0.23.0",
+    "@umber-style/react": "0.23.0",
+    "@umber-style/rtl": "0.23.0",
+    "react": "~19.3.0",
+    "react-dom": "~19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.0.0"
+  }
+}

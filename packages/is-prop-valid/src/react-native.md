@@ -4,7 +4,7 @@
 
 Exports `isPropValid(prop)` (named and default): true when `prop` is a prop that one of React Native's
 built-in components takes (`testID`, `numberOfLines`, `hitSlop`, `source`, `keyboardType`), an `aria-*` or
-`accessibility*` prop, a handler (`onPress`), `layout`, or `style`, `children`, `ref` and `key`. False for `as`,
+`accessibility*` prop, a handler (`onPress`), `layout`, `dataSet`, or `style`, `children`, `ref` and `key`. False for `as`,
 `theme` and any other name. The entry of the package at `@umber-style/is-prop-valid/react-native`.
 
 ## Why it exists
@@ -52,6 +52,10 @@ three touchables; plus `testID`, `nativeID`, `style`, `children`, `ref` and `key
 - `layout` is in the list though no built-in component declares it: an animated component takes it, and it
   is what `useLayoutTransition()` of `@umber-style/motion` returns. Without it a component that filters with
   this entry never gave the transition to the binding.
+- `dataSet` is in the list though it is not a prop of React Native's own built-in components: the web
+  build of a React Native app writes it as `data-*` attributes on the element, and a native view ignores
+  it. Without it those attributes reach no element. The types of React Native do not declare it, so the
+  keys test does not list it.
 - The named export is kept because a CommonJS build that imports this entry reads it.
 - A prop that a later React Native removes stays in the list while the peer range still takes a version
   that has it: `blurOnSubmit` and `hasTVPreferredFocus`, gone from the types of 0.89, are still forwarded

@@ -85,6 +85,34 @@ describe('createInputMemo', () => {
     expect(calls).toHaveBeenCalledTimes(4)
   })
 
+  it.each([
+    { order: [1, 2, 3], leaving: 1 },
+    { order: [3, 2, 1], leaving: 3 },
+    { order: [2, 3, 1], leaving: 2 },
+    { order: [2, 1, 1, 3, 2], leaving: 1 },
+  ])('drops the variant used least recently after hits in the order $order', (scenario) => {
+    const { order, leaving } = scenario
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { limit: 3 })
+    for (const tone of [1, 2, 3]) render({ tone })
+    for (const tone of order) render({ tone })
+    render({ tone: 4 })
+    expect(calls).toHaveBeenCalledTimes(4)
+    for (const tone of [1, 2, 3, 4]) if (tone !== leaving) render({ tone })
+    expect(calls).toHaveBeenCalledTimes(4)
+    render({ tone: leaving })
+    expect(calls).toHaveBeenCalledTimes(5)
+  })
+
+  it('keeps a variant that is hit between new ones, however many come', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { limit: 2 })
+    render({ tone: 0 })
+    for (let tone = 1; tone <= 5; tone++) {
+      render({ tone })
+      render({ tone: 0 })
+    }
+    expect(calls).toHaveBeenCalledTimes(6)
+  })
+
   it('keeps eight variants by default', () => {
     const { render, calls } = setup((props) => `tone-${props.tone}`)
     for (let tone = 0; tone < 8; tone++) render({ tone })
@@ -142,6 +170,39 @@ describe('createInputMemo', () => {
     expect(calls).toHaveBeenCalledTimes(2)
   })
 
+  it('answers the input of the last call again, after as many variants as it keeps', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`)
+    for (let tone = 0; tone < 8; tone++) render({ tone })
+    expect(render({ tone: 7 })).toBe('tone-7')
+    expect(render({ tone: 7 })).toBe('tone-7')
+    expect(calls).toHaveBeenCalledTimes(8)
+  })
+
+  it('does not answer with the entry used last once it has left for a new one', () => {
+    const { render, calls } = setup((props) => `tone-${props.tone}`, { limit: 1 })
+    render({ tone: 1 })
+    render({ tone: 2 })
+    expect(render({ tone: 1 })).toBe('tone-1')
+    expect(calls).toHaveBeenCalledTimes(3)
+  })
+
+  it('drops only the entry whose result does not stand, when it was the one used last', () => {
+    let fallen = ''
+    const { render, calls } = setup((props) => `tone-${props.tone}`, {
+      isValid: (result) => result !== fallen,
+    })
+    render({ tone: 1 })
+    render({ tone: 2 })
+    render({ tone: 1 })
+    fallen = 'tone-1'
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(3)
+    fallen = ''
+    render({ tone: 2 })
+    render({ tone: 1 })
+    expect(calls).toHaveBeenCalledTimes(3)
+  })
+
   it('asks whether a remembered result still stands', () => {
     let isStanding = true
     const isValid = vi.fn(() => isStanding)
@@ -164,6 +225,14 @@ describe('createInputMemo', () => {
     const renderNew = (render: ReturnType<typeof setup>['render'], count: number, tone: number) => {
       for (let index = 0; index < count; index++) render({ tone: tone + index })
     }
+
+    it('forgets the entry used last when it stops', () => {
+      const { render, calls } = setup((props) => `tone-${props.tone}`)
+      renderNew(render, 16, 0)
+      // The fifteenth was kept, and was the one used last until the memo stopped.
+      render({ tone: 14 })
+      expect(calls).toHaveBeenCalledTimes(17)
+    })
 
     it('stops keeping results, at twice the limit', () => {
       const { render, calls } = setup((props) => `tone-${props.tone}`)

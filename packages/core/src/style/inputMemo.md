@@ -27,18 +27,18 @@ flowchart TD
   stopped{"record: stopped?"} -->|"yes"| plain["compute with watch giving the argument back: nothing is read or kept"]
   start["recall(props, theme)"] --> dev{"onStale given? (development)"}
   dev -->|"yes"| miss["undefined: the caller runs record"]
-  dev -->|"no"| find["the newest entry with the same theme and the same value for every key it read (Object.is)"]
+  dev -->|"no"| find["the entry used last, else the first entry, with the same theme and the same value for every key it read (Object.is)"]
   find -->|"none"| miss
   find -->|"found"| valid{"isValid(result)?"}
   valid -->|"no"| drop["the entry leaves; undefined"]
-  valid -->|"yes"| hit["the entry becomes the newest; its result"]
+  valid -->|"yes"| hit["the entry notes the new use count; its result"]
   miss --> record["record(props, theme, compute)"]
   record --> stopped
   stopped -->|"no"| run["compute(watch): the functions read the watched argument"]
   run --> reads{"what did they read?"}
   reads -->|"has, ownKeys or a descriptor: the props as a whole"| skip["the result is returned, nothing is kept"]
   reads -->|"a prop that is an object or a function"| skip
-  reads -->|"props that are primitives, and the theme"| keep["an entry: keys, values, theme, result; the oldest leaves past the limit"]
+  reads -->|"props that are primitives, and the theme"| keep["an entry: keys, values, theme, result, use count; at the limit it takes the place of the one with the lowest count"]
   record --> verify{"onStale given and an entry matched?"}
   verify -->|"the result is not the same as the kept one"| stale["onStale() - the function read something besides its props and the theme"]
   verify -->|"same"| keep
@@ -46,14 +46,23 @@ flowchart TD
 
 ## The data
 
-- An entry is `{ keys, values, theme, result }`: the keys read, the values they had (primitives only), the
-  theme as the caller gave it (compared by identity, so a theme view is part of the input), and the result.
+- An entry is `{ keys, values, theme, result, usedAt }`: the keys read, the values they had (primitives only), the
+  theme as the caller gave it (compared by identity, so a theme view is part of the input), the result,
+  and the count of its last use.
 - `watch(argument)` is a `Proxy` over the argument of the functions. Its `get` notes each key once, with the
   value it returned; the key `theme` is not noted, because the theme is compared as given. Its `has`,
   `ownKeys` and `getOwnPropertyDescriptor` make the call unmemoisable: a spread, `Object.keys` and `in` read
   what they did not name, so there is no set of keys to compare.
-- The list holds `limit` entries (default 8, the variants of a component: `tone` 0 to 4, a size, a state), the one
-  used least recently first. A hit moves its entry to the end.
+- The list holds `limit` entries (default 8, the variants of a component: `tone` 0 to 4, a size, a state), in no
+  order. The memo counts its uses (a hit, or a new entry), and each entry holds the count of its last one: a
+  hit writes the new count and moves nothing, and a new entry in a full list takes the place of the one with
+  the lowest count, found by a scan on that miss only.
+- The entry that answered or was kept last is asked before the scan, so the same input again is one
+  comparison wherever its entry is in the list. It is forgotten when its entry leaves: a result that no longer
+  stands, or the memo stopping; a new entry that takes a place is itself the one used last.
+- The scan stops at the first entry that matches. A function of its props and the theme alone reads the same
+  keys for the same values, so it never leaves two entries that match the same props; which of two answers for
+  a function that reads something else is not defined, as its result already is not.
 
 ## When it stops
 
@@ -98,6 +107,8 @@ result differs, which finds such a function once the same input has come twice. 
 - The memo is in the core and the callers are thin, so that the web and React Native share the key and the
   proxy; the result and the validity are the caller's.
 - The wrapper is made only on a miss, and a hit calls no function and builds no argument.
+- A use count on the entry, not a list kept in order: a hit that moved its entry cost 88 ns for one input and 155 ns for
+  8 inputs in turn, and 53 and 91 ns without the move (`styler-lookup.bench.ts` in the sandbox, #319).
 - Rejected: a hook in each binding (a ref of the last props), which costs a hook on every render, holds one
   entry for each instance, and has to be written again for each framework.
 - Rejected: comparing in development by running the function and trusting the memo's answer: the answer

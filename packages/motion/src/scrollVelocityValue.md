@@ -14,8 +14,11 @@ per second.
   Rejected: sampling every frame for good (a frame per page, forever) and setting 0 at the first quiet
   frame (a scroll event and a frame do not line up, so the value would flicker to 0 in mid-scroll).
 - **The velocity is measured from the scroll position, not from events.** Events arrive when the browser
-  chooses; positions are what moved. The baseline is read when the driver is made and kept after each
-  sample.
+  chooses; positions are what moved. The baseline is read in the first sampled frame, which leaves the
+  value at 0 and keeps sampling, and is kept after each sample, also across rests. Nothing is read when
+  the driver is made: a position read right after elements and rules were inserted (a mount effect)
+  makes the browser lay the page out inside that task. A jump by the very first scroll is therefore not
+  a velocity.
 - **The frame's delta is at least 1 ms** so two frames with one timestamp do not divide by 0.
 - **Read, then write.** The position is read in the `read` step and the value is set in the `render` step
   of the same frame (`isImmediate`).
@@ -27,7 +30,9 @@ flowchart TD
   on -->|yes| nothing["nothing"]
   on -->|no| ka["frame.read(sample, kept alive)"]
   ka --> s["sample: read the position"]
-  s --> ch{"position changed?"}
+  s --> fi{"first frame ever?"}
+  fi -->|yes| base["keep the position, keep sampling"]
+  fi -->|no| ch{"position changed?"}
   ch -->|yes| v["velocity = distance / delta"]
   ch -->|no| h["velocity halves per 50 ms"]
   v --> rest{"under 1 px/s?"}

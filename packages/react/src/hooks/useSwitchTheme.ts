@@ -19,8 +19,8 @@ const readNoNames = () => noNames
  * warning in development and is ignored.
  *
  * The name is undefined in a server render and in the render of a hydration; after it the store holds the
- * stored choice, and every reader gets it. While nothing is chosen in a switch that follows the device (its
- * default is `'system'`) the name is `'system'`. `setTheme` stores the choice in `localStorage` (when it can)
+ * stored choice, and every reader gets it. While nothing is chosen the name is the default's (`'system'` for
+ * a switch that follows the device by default). `setTheme` stores the choice in `localStorage` (when it can)
  * and writes the attribute: no styled component renders again, only what reads the name (and `useTheme()`
  * under the provider). `setTheme('system')` removes the stored choice and the attribute. Under a controlled provider (given
  * `theme`) the name is the `theme` prop, and `setTheme` stores the choice but does not change the shown name. It uses a hook, so the

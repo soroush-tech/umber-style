@@ -19,7 +19,10 @@ export interface InViewOptions {
 export type InViewLeave = (entry: IntersectionObserverEntry) => void
 
 /** What runs when the element enters the view, with the observer's entry; it may return what runs when it leaves. */
-export type InViewEnter = (element: Element, entry: IntersectionObserverEntry) => InViewLeave | void
+export type InViewEnter<Target extends Element = Element> = (
+  element: Target,
+  entry: IntersectionObserverEntry
+) => InViewLeave | void
 
 /** One observer for one set of options, and who listens to each element it watches. */
 interface SharedObserver {
@@ -103,9 +106,9 @@ function subscribe(
  * no window or no `IntersectionObserver` it listens to nothing. A `RangeError` for an `amount` outside 0
  * to 1. An element larger than the root is never in view with `'all'`.
  */
-export function inView(
-  element: Element,
-  enter: InViewEnter,
+export function inView<Target extends Element>(
+  element: Target,
+  enter: InViewEnter<Target>,
   options: InViewOptions = {}
 ): () => void {
   const threshold = readThreshold(options.amount ?? 'some')

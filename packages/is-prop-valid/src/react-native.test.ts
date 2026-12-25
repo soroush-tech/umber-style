@@ -42,6 +42,10 @@ describe('isPropValid of the React Native entry', () => {
     expect(isPropValid('layout')).toBe(true)
   })
 
+  it('is true for dataSet, which the web build writes as data-* attributes', () => {
+    expect(isPropValid('dataSet')).toBe(true)
+  })
+
   it('is true for aria-, for accessibility and an upper-case letter, and for a handler', () => {
     expect(
       findOther(

@@ -28,6 +28,8 @@ export interface SwitchRegistration {
   readonly controlled?: string
   /** Whether the default of the switch is `'system'`: it follows the device while nothing is chosen. */
   readonly isSystem?: boolean
+  /** The default name of the switch, which it shows while nothing is chosen. It is never stored. */
+  readonly defaultName?: string
   /** Whether the switch can follow the device under a named default too: `'system'` is then a choice it stores. */
   readonly canFollow?: boolean
 }
@@ -42,11 +44,17 @@ export interface ThemeSwitchStore {
   /** Tells the store that a provider holds the switch `key`, with these names; returns the call that takes it back. */
   register(key: string, registration: SwitchRegistration): () => void
   /**
-   * The name the switch of `key` shows: the controlled name of its provider, else the chosen one, `'system'`
-   * included for a switch that can follow the device. With none chosen it is `'system'` for a switch whose
-   * default is that, else undefined until one is adopted.
+   * The name the switch of `key` is at, for who asks about the switch: `readChosen`, else, under a named
+   * default, the default name of its registration. Undefined while no provider holds the key and nothing
+   * is chosen.
    */
   read(key: string): string | undefined
+  /**
+   * What a provider of `key` shows by it: the controlled name of the provider that holds the key, else the
+   * chosen one, `'system'` included for a switch that can follow the device. With none chosen it is
+   * `'system'` for a switch whose default is that, else undefined: each provider then shows its own default.
+   */
+  readChosen(key: string): string | undefined
   /**
    * The names that can be chosen in the switch of `key`, and `'system'` last when it can follow the device;
    * empty while no provider holds it. The same array until a provider registers the key again.
@@ -63,7 +71,8 @@ export interface ThemeSwitchStore {
   set(key: string, name: string): void
   /**
    * Takes the stored name of `key` when it is one of its names (or `'system'` under a named default), else,
-   * for a switch with a named default, the one that the attribute `attribute` of `element` holds.
+   * for a switch with a named default, the one that the attribute `attribute` of `element` holds. An
+   * attribute that holds a default of the switch, the one now or an earlier one, is no choice.
    */
   adopt(key: string, element: SwitchElement | null, attribute: string): void
   /** Forgets every registration, name and listener: for tests, which start from nothing. */
@@ -136,6 +145,8 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
   const chosen = new Map<string, string>()
   const listeners = new Map<string, Set<() => void>>()
   const duplicated = new Set<string>()
+  // Every default name that each key was registered with: what an element's attribute may hold unchosen.
+  const defaults = new Map<string, Set<string>>()
 
   // What `readNames` gives for each registration: made once, so that a reader gets the same array.
   const namesByRegistration = new WeakMap<SwitchRegistration, readonly string[]>()
@@ -150,7 +161,7 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
     tell(key)
   }
 
-  const read = (key: string): string | undefined => {
+  const readChosen = (key: string): string | undefined => {
     const registration = registrations.get(key)
     const name = registration?.controlled ?? chosen.get(key)
     if (name === undefined) return registration?.isSystem ? SYSTEM_THEME : undefined
@@ -159,6 +170,9 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
     return canFollowDevice(registration) ? name : undefined
   }
 
+  const read = (key: string): string | undefined =>
+    readChosen(key) ?? registrations.get(key)?.defaultName
+
   const readNames = (key: string): readonly string[] => {
     const registration = registrations.get(key)
     if (registration === undefined) return none
@@ -166,7 +180,8 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
   }
 
   /** What a reader of `key` can see, as text. */
-  const describe = (key: string): string => JSON.stringify([read(key), readNames(key)])
+  const describe = (key: string): string =>
+    JSON.stringify([read(key), readChosen(key), readNames(key)])
 
   const notifyIfChanged = (key: string, before: string): void => {
     if (describe(key) !== before) tell(key)
@@ -186,6 +201,10 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
       const offered = canFollowDevice(registration) ? [...names, SYSTEM_THEME] : names
       namesByRegistration.set(registration, offered)
       registrations.set(key, registration)
+      const { defaultName } = registration
+      if (defaultName !== undefined) {
+        defaults.set(key, (defaults.get(key) ?? new Set()).add(defaultName))
+      }
       notifyIfChanged(key, before)
       return () => {
         // A provider that registered the key later has it now.
@@ -196,6 +215,7 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
       }
     },
     read,
+    readChosen,
     readNames,
     subscribe(key, listener) {
       const set = listeners.get(key) ?? new Set()
@@ -228,7 +248,9 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
       const offered = isSystem ? names : readNames(key)
       // The stored choice wins: where the script ran, the two are the same.
       const stored = readStorage(storageKey)
-      const written = isSystem ? undefined : element?.getAttribute(attribute)
+      let written = isSystem ? undefined : element?.getAttribute(attribute)
+      // A default in the attribute was written, not chosen: `read` gives the default of now by itself.
+      if (written != null && defaults.get(key)?.has(written)) written = undefined
       const name = stored !== null && offered.includes(stored) ? stored : written
       if (name == null || chosen.get(key) === name) return
       if (offered.includes(name)) assign(key, name)
@@ -238,9 +260,10 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
       chosen.clear()
       listeners.clear()
       duplicated.clear()
+      defaults.clear()
     },
   }
 }
 
 /** The store of every copy of the packages in the program: one switch for each key, however many copies are loaded. */
-export const themeSwitch = readSharedState('core.theme-switch@2', createThemeSwitchStore)
+export const themeSwitch = readSharedState('core.theme-switch@3', createThemeSwitchStore)

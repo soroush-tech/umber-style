@@ -33,6 +33,8 @@ element, into a start function and an end function that is told whether the pres
   not called. It is registered with the scope.
 - A `hold` that is not 0 or more and a `count` that is not a whole number from 1 are a `RangeError` when
   `press` is called. No window, no listeners.
+- **The type of the element** is that of the one given: `PressStart<Target>` and `PressEnd<Target>` take
+  it as a parameter (`Element` by default).
 
 ```mermaid
 flowchart TD

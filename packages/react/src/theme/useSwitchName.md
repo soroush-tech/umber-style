@@ -17,11 +17,11 @@ and write the attribute of the page. Two providers do it; one hook keeps them eq
 
 ```mermaid
 flowchart TD
-  render["render"] --> read["useSyncExternalStore: the store's name of the key; undefined on the server and in a hydration render"]
+  render["render"] --> read["useSyncExternalStore: the store's chosen name of the key (readChosen); undefined on the server and in a hydration render"]
   read --> controlled{"the theme prop gave a name?"}
   controlled -->|yes| name["that name"]
   controlled -->|no| name2["the stored name"]
-  mount["layout phase of the first commit"] --> register["register(key, names, storageKey, isSystem, canFollow, controlled)"]
+  mount["layout phase of the first commit"] --> register["register(key, names, storageKey, isSystem, defaultName, canFollow, controlled)"]
   register --> adopt{"controlled?"}
   adopt -->|no| take["adopt the stored choice, else, with a named default, the attribute of the element, or of <html> for the page"]
   take --> changed{"the name is not what was rendered?"}
@@ -43,6 +43,8 @@ flowchart TD
   wrote is not overwritten first. While a `'system'` default follows the device the attribute is removed,
   whoever wrote it. Under a named default with `'system'` chosen it holds `system`, which the CSS follows.
 - A provider that holds no switch (`key` undefined) subscribes to nothing and registers nothing.
+- A provider reads `readChosen`, never `read`: with nothing chosen it shows its own default, whatever another
+  provider of the same key registered. The default it registers is for `useSwitchTheme` and `useSelectTheme`.
 
 ## Decisions
 

@@ -16,6 +16,8 @@ returned when the pointer leaves.
   run code after the owner said it is done. A scope that ends while hovering leaves the hover's changes
   where they are.
 - Where there is no window, nothing is listened to.
+- **The type of the element** is that of the one given: `HoverStart<Target>` and `HoverEnd<Target>` take
+  it as a parameter (`Element` by default).
 
 ```mermaid
 flowchart TD

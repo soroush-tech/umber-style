@@ -4,7 +4,8 @@
 
 Reads numbers and lengths out of strings, and turns the strings of a native style that are lengths or plain
 numbers into numbers. It exports the default `rem` base (16), `readNumber`, `toLength`, `convertValues`, and
-two key lists: `LENGTH_KEYS` and `NUMBER_KEYS`.
+two key lists, `LENGTH_KEYS` and `NUMBER_KEYS`, and `LENGTH_KEY_SET`, every key whose string is a length
+(`em.ts` reads it too).
 
 ## Why it exists
 
@@ -17,7 +18,7 @@ conversion. `../styled/toNativeStyle.ts` calls `convertValues`, `nativeTheme.ts`
 
 ```mermaid
 flowchart TD
-  v["string value of a key"] --> kl{"key in LENGTH_KEYS?"}
+  v["string value of a key"] --> kl{"key in LENGTH_KEY_SET?"}
   kl -->|"yes"| tl["toLength(value, remBase)"]
   tl --> ok{"number, px or rem?"}
   ok -->|"yes"| num["number; rem times remBase"]
@@ -65,9 +66,13 @@ and `'3..5'` does not.
 - Two lists, not one: lengths accept `px` and `rem`, plain numbers accept no unit. The comment above
   `LENGTH_KEYS` says the lists are the keys of the platform styles that take any number, apart from colors,
   and that type tests check them against the platform types.
+- The six logical border widths that the animation library 4.9 animates (`borderBlockWidth` and
+  `borderInlineWidth`, each also with `Start` and `End`) are lengths too, though the platform types (0.89)
+  do not have them: a step hands them to the driver, which takes a number. They are a list of their own, so
+  that the type test still says `LENGTH_KEYS` is exactly what the types have, and fails once they have these.
 - `rem` is `remBase` times the number, with `remBase` set by the app (default 16, `DEFAULT_REM_BASE`).
 
 ## Limits
 
 - `em`, viewport units and the other CSS units are not converted here; `../window/warnStyle.ts` warns about them.
-- Only keys in the two lists are converted; a custom key with `'8px'` stays a string.
+- Only keys in `LENGTH_KEY_SET` and `NUMBER_KEYS` are converted; a custom key with `'8px'` stays a string.

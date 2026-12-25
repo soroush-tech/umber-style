@@ -24,9 +24,8 @@ export type SelectThemeResult<Themes> = readonly [
  * it is the switch of the nested provider that was given that key; with none, the switch of the page (the
  * outermost provider that has `themes`). `Themes` is type only: it limits the names; without it any string
  * is taken, and a name that the provider does not have is a warning in development and is ignored. The
- * choice is kept in memory: nothing is stored. Until one is chosen the name is `'system'` for a switch that
- * follows the device (its default is `'system'`), else undefined; `setTheme('system')` goes back to the
- * device. Under a controlled provider (given `theme`) the name is the `theme` prop, and `setTheme` does not
+ * choice is kept in memory: nothing is stored. Until one is chosen the name is the default's (`'system'` for
+ * a switch that follows the device by default); `setTheme('system')` goes back to the device. Under a controlled provider (given `theme`) the name is the `theme` prop, and `setTheme` does not
  * change the shown name.
  */
 export function useSwitchTheme<Themes extends object = Record<string, unknown>>(

@@ -185,3 +185,11 @@ describe('inView', () => {
     expect(() => inView(document.createElement('div'), enter)()).not.toThrow()
   })
 })
+
+describe('the types of inView', () => {
+  it('give enter the type of the element', () => {
+    inView(document.createElement('video'), (element) => {
+      expectTypeOf(element).toEqualTypeOf<HTMLVideoElement>()
+    })()
+  })
+})

@@ -20,10 +20,17 @@ export interface PressEndInfo {
 }
 
 /** What runs when a press ends: the element, the event that ended it, and how it ended. */
-export type PressEnd = (element: Element, event: PressEvent, info: PressEndInfo) => void
+export type PressEnd<Target extends Element = Element> = (
+  element: Target,
+  event: PressEvent,
+  info: PressEndInfo
+) => void
 
 /** What runs when a press starts: the element and the event that started it; it may return what runs when the press ends. */
-export type PressStart = (element: Element, event: PressEvent) => PressEnd | void
+export type PressStart<Target extends Element = Element> = (
+  element: Target,
+  event: PressEvent
+) => PressEnd<Target> | void
 
 /** The options of `press`. */
 export interface PressOptions {
@@ -53,7 +60,11 @@ function isInside(element: Element, event: PointerEvent): boolean {
  * nothing. A `RangeError` for a `hold` that is not 0 or more and a `count` that is not a whole number
  * from 1.
  */
-export function press(element: Element, start: PressStart, options: PressOptions = {}): () => void {
+export function press<Target extends Element>(
+  element: Target,
+  start: PressStart<Target>,
+  options: PressOptions = {}
+): () => void {
   const { hold = 0, count = 1 } = options
   if (!Number.isFinite(hold) || hold < 0) {
     throw new RangeError('press(): hold must be a number of milliseconds, 0 or more.')
@@ -77,7 +88,7 @@ export function press(element: Element, start: PressStart, options: PressOptions
     lastAt = now
     if (streak < count) return
     streak = 0
-    let end: PressEnd | undefined
+    let end: PressEnd<Target> | undefined
     let isStarted = false
     const begin = () => {
       isStarted = true

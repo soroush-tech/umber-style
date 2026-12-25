@@ -65,23 +65,25 @@ export function useSwitchName({
   )
   const stored = React.useSyncExternalStore(
     subscribe,
-    () => (key === undefined ? undefined : themeSwitch.read(key)),
+    () => (key === undefined ? undefined : themeSwitch.readChosen(key)),
     () => undefined
   )
   const [, rerender] = React.useReducer(tick, 0)
   const attribute = set?.attribute
   const names = set?.names
   const storageKey = set?.storageKey
-  const isSystem = set?.defaultTheme === SYSTEM_THEME
+  const defaultName = set?.defaultTheme
+  const isSystem = defaultName === SYSTEM_THEME
   const canFollow = set?.system !== undefined
   React.useLayoutEffect(() => {
     if (key === undefined || names === undefined) return
     // What was rendered: registering a switch that follows the device already changes it to `'system'`.
-    const before = themeSwitch.read(key)
+    const before = themeSwitch.readChosen(key)
     const off = themeSwitch.register(key, {
       names,
       storageKey: storageKey as string,
       isSystem,
+      defaultName,
       canFollow,
       ...(controlled !== undefined && { controlled }),
     })
@@ -90,10 +92,21 @@ export function useSwitchName({
       themeSwitch.adopt(key, target, attribute as string)
       // `useSyncExternalStore` subscribes in a passive effect, which may run after the paint: this renders
       // the name that was just taken now, in the same commit.
-      if (themeSwitch.read(key) !== before) rerender()
+      if (themeSwitch.readChosen(key) !== before) rerender()
     }
     return off
-  }, [key, names, storageKey, isSystem, canFollow, attribute, controlled, element, rerender])
+  }, [
+    key,
+    names,
+    storageKey,
+    isSystem,
+    defaultName,
+    canFollow,
+    attribute,
+    controlled,
+    element,
+    rerender,
+  ])
   const name = controlled ?? stored
   const isDeviceDark = useDeviceDark(name === SYSTEM_THEME)
   // `<html>` always holds a name, the chosen one else the default, but while a system default follows the
@@ -101,7 +114,7 @@ export function useSwitchName({
   React.useLayoutEffect(() => {
     if (key !== PAGE_SWITCH_KEY) return
     const root = document.documentElement
-    const written = readSwitchAttribute(set as ThemeSetSettings, themeSwitch.read(key))
+    const written = readSwitchAttribute(set as ThemeSetSettings, themeSwitch.readChosen(key))
     if (written === undefined) root.removeAttribute(attribute as string)
     else root.setAttribute(attribute as string, written)
   }, [key, name, set, attribute])

@@ -47,7 +47,11 @@ name, readEasing }`: the base of `rem`, the component for the warnings, and the 
 A length in `em` of a step is read against the step's own `fontSize`, else `remBase` with a warning (#283,
 `../native/em.md`): a step has no element.
 `ANIMATED_KEYS` is the list of the keys of `STYLE_PROPERTIES_CONFIG` (`src/common/style/config.ts` of
-react-native-reanimated 4.8.0) that the library does not set to `false`.
+react-native-reanimated 4.9.0) that the library does not set to `false`. It holds the nine logical border
+keys 4.9 added (`borderInlineColor`, `borderInlineStartColor`, `borderInlineEndColor` and the `Width`,
+`StartWidth` and `EndWidth` of `borderBlock` and `borderInline`). The platform's style types (0.89) do not have
+them, so TypeScript does not offer them in a native style; the widths are lengths all the same
+(`../native/units.md`).
 
 ## What it guarantees
 
@@ -72,8 +76,8 @@ react-native-reanimated 4.8.0) that the library does not set to `false`.
 
 ## Limits
 
-- The list follows 4.8.0; a key the library adds or drops later is not followed until the list is. 4.7
-  does not animate five keys of it (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`,
-  `writingDirection`, `objectFit`) and drops them from a step without a word. 4.9 adds nine keys, the logical
-  border colors and widths (`borderInlineColor` to `borderInlineEndWidth`), marked in its source as React
-  Native 0.90; the list does not have them, so a step drops them with the warning.
+- The list follows 4.9.0; a key the library adds or drops later is not followed until the list is. An older
+  version in the peer range drops a key it does not animate from a step without a word: 4.7 five keys
+  (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`, `writingDirection`, `objectFit`), and 4.7
+  and 4.8 the nine logical border keys of 4.9. The library's source marks those nine as React Native 0.90;
+  none of them was seen on a device.

@@ -24,6 +24,8 @@ share state.
   browser tests do).
 - No window or no `IntersectionObserver`: it listens to nothing. The check follows the validation of
   `amount`, so a wrong amount is an error on a server too.
+- **The type of the element** is that of the one given: `InViewEnter<Target>` takes it as a parameter
+  (`Element` by default).
 
 ```mermaid
 flowchart TD
