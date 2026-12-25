@@ -30,6 +30,7 @@ import { useProvidedCache } from '../cache'
 import { addMark, completeTheme, getMarksContext } from './providerState'
 import { createRootMarkerElement, useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
+import { useIsServerHtml } from './useIsServerHtml'
 import { useSwitchName } from './useSwitchName'
 import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
 
@@ -150,12 +151,16 @@ function createSetValue<T>(
   return { names, defaultTheme, attribute, storageKey, system, colorSchemes, themes }
 }
 
-/** The script that sets the stored name on the wrapper of a provider with a switch, before the first paint; none without one. */
+/**
+ * The script that sets the stored name on the wrapper of a provider with a switch, before the first paint;
+ * none without one, and none where it cannot run: in a provider that the browser rendered first.
+ */
 function createSwitchScript(
   set: ThemeSetSettings | undefined,
-  nonce: string | undefined
+  nonce: string | undefined,
+  isServerHtml: boolean
 ): ReactElement | undefined {
-  if (set?.switchKey === undefined) return undefined
+  if (set?.switchKey === undefined || !isServerHtml) return undefined
   return createElement('script', {
     nonce,
     dangerouslySetInnerHTML: { __html: themeSwitchScript(set) },
@@ -258,6 +263,7 @@ export function createThemeProvider<T extends object>({
       completeTheme(useContext(ThemeContext), engine, engine.cache.prefix) ?? engine.givenTheme
     const outerSet = useContext(SetContext)
     const element = useRef<Element | null>(null)
+    const isServerHtml = useIsServerHtml()
     const { isOutermost, isNested } = readPlace(above !== undefined, isRoot)
     // Every build throws for a set that cannot be one; a provider given `theme` alone gets undefined. A
     // follower given no `defaultTheme` takes the default of the set above (the page's, or a switch area's).
@@ -377,7 +383,7 @@ export function createThemeProvider<T extends object>({
     )
     // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
     // before the first paint; the wrapper may differ from the server's markup in that attribute only.
-    const script = createSwitchScript(set, engine.cache.nonce)
+    const script = createSwitchScript(set, engine.cache.nonce, isServerHtml)
     const wrapped =
       wrapper &&
       createElement(

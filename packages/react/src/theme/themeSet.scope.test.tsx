@@ -114,7 +114,7 @@ describe('the browser part of a provider with themes', () => {
     )
   })
 
-  it('renders a nested provider with a switch: the attribute of its default, a script first, and a rule for each name', () => {
+  it('renders a nested provider with a switch: the attribute of its default, no script in the browser, and a rule for each name', () => {
     const { request } = setup()
     const { ThemeProvider } = request()
     const container = mount(
@@ -126,7 +126,7 @@ describe('the browser part of a provider with themes', () => {
     )
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.getAttribute('data-theme')).toBe('dark')
-    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
+    expect(wrapper.querySelector('script')).toBeNull()
     const id = wrapper.className.split(' ')[0]
     const own = texts().find((text) => text.includes(`.${id}[data-theme="dark"]`)) as string
     expect(own).toContain(

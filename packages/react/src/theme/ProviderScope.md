@@ -166,5 +166,6 @@ A provider that holds a switch (the page's, or a nested one with a `switchKey`) 
 is then the merged theme of the shown name (the device's choice while it follows the device, `useDeviceDark`); `ViewContext` stays undefined. The wrapper of a switch has the
 attribute of the shown name (the default at the first render), `suppressHydrationWarning` for that attribute
 only, a ref for the store to read the attribute the script set, and the inline script as its first child
-(`themeSwitchScript`, with the nonce of the theme). Its class is made from every name's whole merged theme and the
+(`themeSwitchScript`, with the nonce of the theme), which is there only in a server render and in the hydration of
+one (`useIsServerHtml`): a provider mounted by a client-side navigation has none. Its class is made from every name's whole merged theme and the
 themes the provider above can show (`createNestedSetStyles`).

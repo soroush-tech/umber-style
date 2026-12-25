@@ -278,7 +278,7 @@ describe('the switch of the page', () => {
 describe('the switch of a nested provider', () => {
   const panel = { light: { palette: { text: '#aa0000' } }, dark: { palette: { text: '#00aaaa' } } }
 
-  it('renders its default on its wrapper, with the script first, and sets a name on the wrapper', () => {
+  it('renders its default on its wrapper, with no script in the browser, and sets a name on the wrapper', () => {
     const { ThemeProvider, useTheme, Box, counter } = setup()
     const { Probe, setters } = createProbe(useTheme, 'panel')
     const { container } = render(
@@ -291,7 +291,7 @@ describe('the switch of a nested provider', () => {
     )
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.getAttribute('data-theme')).toBe('light')
-    expect(wrapper.firstElementChild?.tagName).toBe('SCRIPT')
+    expect(wrapper.querySelector('script')).toBeNull()
     expect(container.querySelector('output')?.textContent).toBe('light #aa0000')
     const before = counter.renders
     act(() => setters[0]('dark'))

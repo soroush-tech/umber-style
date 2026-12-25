@@ -8,6 +8,7 @@ The providers of a theme: the `ThemeProvider` of the client build and its server
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `providerState.ts`        | What every provider shares: the marks, the contexts of a prefix, `completeTheme`.                            |
 | `ProviderScope.tsx`       | The browser part of a server provider (re-exports what `providerState.ts` holds).                            |
+| `useIsServerHtml.ts`      | Whether a provider is in the HTML a server sent, so whether its inline script can run.                       |
 | `useSwitchName.ts`        | The name that the switch of a provider shows, and what the provider does to hold the switch.                 |
 | `keepRootRule.ts`         | Leaves one root rule of a prefix in the style elements React keeps.                                          |
 | `ThemeProvider.server.ts` | `ThemeProvider` of the server build: no hook, no context, a theme that crosses to client components as data. |
