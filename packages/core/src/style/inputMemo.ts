@@ -88,8 +88,7 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
   /** The entry used last when it matches, else the first that does: a function of its props and the theme alone never leaves two. */
   const find = (props: Record<string, unknown>, theme: unknown): Entry<Result> | undefined => {
     if (last !== undefined && isMatch(last, props, theme)) return last
-    for (let index = 0; index < entries.length; index++) {
-      const entry = entries[index]
+    for (const entry of entries) {
       if (isMatch(entry, props, theme)) return entry
     }
     return undefined
