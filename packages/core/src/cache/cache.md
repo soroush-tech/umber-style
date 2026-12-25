@@ -47,8 +47,17 @@ The members that compile a style (`css`, `cssIn`, `cssWith`, `cssHeld`, `createE
 `compileGlobal`, `insertKeyframes`, `insertGlobal`) are made for a set of style options (`WrittenAs`): the
 cache's own, and one for each view that `withStyleOptions` is asked for. A view is `{ ...self, ...compilers }`
 over the same state, so it shares the sheet, the classes, the themes and the global rules, and the same
-options give the same object. The compilers choose `cssWithMemo` or `cssWith` once, when they are made, so
-without `hasStyleMemo` the path is the one before the memo, with no check added.
+options give the same object.
+
+**The memo of contents.** It is the one setting of a cache that changes after the cache is made:
+`setStyleMemo` writes one variable that the compilers of the cache and of every view read at each call, so
+the views have no setting of their own (the memo changes neither a class nor a rule, so a view has nothing to
+differ in) and the stamp does not hold it. Off, a call takes `cssWith`, the path without the memo, after one
+check of the variable. On, without the development checks, it takes `cssWithMemo`; the memo of a set of
+style options (`WrittenAs.contents`) is made with the set when the setting is on then, else at its first
+call with it on. Turned off, a memo is kept: what it holds stays true, and `registerValues` empties it with
+value repair whether it is read or not. Rejected: a second view of the cache for the other setting, and
+swapping the members of the cache, which a caller that holds `css` would not see.
 
 **Plugins.** `createCache` is `createPluginCache(options, [])`. `createPluginCache` is not public: the engine
 of the default style calls it with the plugins of `configure` (`../engine/deferredStyle.ts`), and their names

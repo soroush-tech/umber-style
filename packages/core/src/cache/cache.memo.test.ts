@@ -626,3 +626,116 @@ describe('the memo of contents (hasStyleMemo)', () => {
     })
   })
 })
+
+describe('the memo turned on and off after the cache is made (setStyleMemo)', () => {
+  /** The values of the tokens that value repair reads, changed in the middle of a sequence. */
+  const DECLARED: Record<string, string>[] = [{ '--n': '2' }, { '--n': '4px' }, {}]
+
+  it('gives the classes and rules of no memo on generated styles, switched mid-sequence', () => {
+    vi.mocked(contentMemo.readStableStyle).mockClear()
+    for (const options of [{}, { hasLayers: false, hasLabels: false }, { hasValueRepair: true }]) {
+      const random = createRandom(29)
+      const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]
+      const pair = createPair(options)
+      const plain = pair.off
+      const switched = createPair(options).off
+      const viewOf = (cache: Cache) => cache.withStyleOptions({ hasVendorPrefixes: false })
+      const styles = [
+        ...Array.from({ length: 40 }, () => createStyle(random)),
+        { width: 'var(--n)px' },
+        { '&:hover': { margin: '-var(--n)px' } },
+      ]
+      for (let step = 0; step < 1500; step++) {
+        const roll = random()
+        // The setting is asked of the cache or of a view of it: it is the one setting.
+        if (roll < 0.05) {
+          const asked = random() < 0.5 ? switched.cache : viewOf(switched.cache)
+          asked.setStyleMemo(random() < 0.5)
+        } else if (roll < 0.07) {
+          const declared = pick(DECLARED)
+          for (const { cache } of [plain, switched]) cache.registerValues(() => declared)
+        }
+        const style = pick(styles)
+        const layer = pick(['components', 'overrides'] as const)
+        const label = pick([undefined, 'Box'])
+        const after = pick([undefined, 'm-a'])
+        const isView = random() < 0.3
+        const [expected, actual] = [plain, switched].map(({ cache }) =>
+          (isView ? viewOf(cache) : cache).cssWith({ layer, label, after }, raw({ ...style }))
+        )
+        expect(actual).toBe(expected)
+      }
+      expect(readState(switched)).toEqual(readState(plain))
+    }
+    // Without this the comparisons could pass with a memo that was never turned on.
+    expect(contentMemo.readStableStyle).toHaveBeenCalled()
+  })
+
+  it('makes its memo at the first call after it is turned on, and reads none while it is off', () => {
+    vi.mocked(contentMemo.createContentMemo).mockClear()
+    const cache = createCache({ prefix: 'm', sheet: createMemorySheet() })
+    cache.css({ color: 'red' })
+    cache.setStyleMemo(true)
+    expect(contentMemo.createContentMemo).not.toHaveBeenCalled()
+    cache.css({ color: 'red' })
+    cache.css({ color: 'red' })
+    expect(contentMemo.createContentMemo).toHaveBeenCalledTimes(1)
+    cache.setStyleMemo(false)
+    vi.mocked(contentMemo.readStableStyle).mockClear()
+    cache.css({ color: 'blue' })
+    cache.css({ color: 'blue' })
+    expect(contentMemo.readStableStyle).not.toHaveBeenCalled()
+  })
+
+  it('is one setting for a cache and its views, those made before and after', () => {
+    const cache = createCache({ prefix: 'm', sheet: createMemorySheet() })
+    const before = cache.withStyleOptions({ hasVendorPrefixes: false })
+    before.setStyleMemo(true)
+    const views = [cache, before, cache.withStyleOptions({ hasColorFallbacks: false })]
+    for (const view of views) {
+      vi.mocked(contentMemo.readStableStyle).mockClear()
+      view.css({ top: 1 })
+      view.css({ top: 1 })
+      expect(contentMemo.readStableStyle).toHaveBeenCalled()
+    }
+    cache.setStyleMemo(false)
+    vi.mocked(contentMemo.readStableStyle).mockClear()
+    for (const view of views) view.css({ top: 1 })
+    expect(contentMemo.readStableStyle).not.toHaveBeenCalled()
+  })
+
+  it('forgets a class named with old declared values, also when they changed while it was off', () => {
+    const cache = createCache({
+      prefix: 'm',
+      sheet: createMemorySheet(),
+      hasValueRepair: true,
+      hasStyleMemo: true,
+    })
+    cache.registerValues(() => ({ '--n': '2' }))
+    const before = [1, 2, 3].map(() => cache.css({ width: 'var(--n)px' }))[2]
+    cache.setStyleMemo(false)
+    cache.registerValues(() => ({ '--n': '4px' }))
+    cache.setStyleMemo(true)
+    const after = cache.css({ width: 'var(--n)px' })
+    expect(after).not.toBe(before)
+    expect(cache.getRules(after)).toEqual([`@layer m-components{.${after}{width:var(--n);}}`])
+  })
+
+  it('makes no memo with the development checks', () => {
+    vi.mocked(contentMemo.createContentMemo).mockClear()
+    const cache = createCache({ prefix: 'm', sheet: createMemorySheet(), hasDevChecks: true })
+    cache.setStyleMemo(true)
+    cache.css({ color: 'red' })
+    cache.css({ color: 'red' })
+    expect(contentMemo.createContentMemo).not.toHaveBeenCalled()
+  })
+
+  it('is not part of the stamp of the options, so a server and a browser may differ in it', () => {
+    const [off, on] = [false, true].map((hasStyleMemo) =>
+      createCache({ prefix: 'm', sheet: createMemorySheet(), hasStyleMemo })
+    )
+    expect(on.fingerprint).toBe(off.fingerprint)
+    off.setStyleMemo(true)
+    expect(off.fingerprint).toBe(on.fingerprint)
+  })
+})

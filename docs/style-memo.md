@@ -37,7 +37,7 @@ A found class is not a shortcut past the rest of the call. The merge runs, the c
 
 ## How to turn it on
 
-The option goes where the cache is made. Each line below is copied from a test that passes with it.
+The option goes where the cache is made, and a cache that exists takes `setStyleMemo`. Each line below is copied from a test that passes with it.
 
 | Where                             | How                                                                            | Test                                                                                                                         |
 | --------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -48,14 +48,18 @@ The option goes where the cache is made. Each line below is copied from a test t
 | A cache of `@umber-style/cache`   | `createCache({ key: 'page', hasStyleMemo: true })`                             | `index.node.test.ts` of `@umber-style/cache`: "takes the memo of contents, hasStyleMemo, and names what it names without it" |
 | An instance of `@umber-style/css` | `createInstance({ key: 'title', hasStyleMemo: true })`                         | `createInstance.memo.test.ts`: "names a style with a condition as without the memo"                                          |
 
-Under a `CacheProvider` the cache of the provider decides, for its subtree. Here the default style has no memo, and the subtree has one:
+| A cache that exists | `cache.setStyleMemo(true)` | `packages/react/src/style/styleMemo.docs.test.tsx`: "by setStyleMemo on the cache of a CacheProvider" |
+| An engine over a given cache | `createStyle(theme, { cache, hasStyleMemo: true })` | `packages/react/src/style/styleMemo.docs.test.tsx`: "by createStyle over a cache it is given, which the option sets" |
+
+Under a `CacheProvider` the cache of the provider decides, for its subtree, and the option of the style does not reach it. A library that holds such a cache turns its memo on with the choice of its app. Here the default style has no memo, and the subtree gets one:
 
 ```tsx
-const cache = createCache({ prefix: 'page', hasStyleMemo: true })
+const cache = createCache({ prefix: 'page' })
 const wrap = (node: ReactNode) => <CacheProvider value={cache}>{node}</CacheProvider>
+cache.setStyleMemo(true)
 ```
 
-The other way round holds too: an engine given a `cache` uses that cache's memo, or none. `createStyle(theme, { cache: without, hasStyleMemo: true })`, over a cache made without the option, has no memo (`packages/react/src/style/styleMemo.docs.test.tsx`, "by the cache of a CacheProvider, which decides for its subtree"; see [Options reference](options.md), where `hasStyleMemo` is one of the options that are the cache's).
+An engine given a `cache` directly is the other case: its `hasStyleMemo` is set on that cache, and without it the cache's own choice stands (see [Options reference](options.md#hasstylememo)).
 
 Vue's `createStyle` and `configure` pass their options to the engine in the same way. React Native has no class cache: there the option is accepted so that one call runs on both platforms, does nothing, and is named in a warning in development.
 

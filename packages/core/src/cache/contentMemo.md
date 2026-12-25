@@ -52,7 +52,8 @@ comes again costs a failed walk and no remembering.
   style with no rule).
 - `roots`: layer -> `after` -> the root node of that pair. `steps`: the number of nodes made.
 - A memo is made for each set of style options of a cache (`WrittenAs.contents`, so `withStyleOptions`
-  views have their own), and only when `hasStyleMemo` is on and the development checks are not.
+  views have their own), and only when the memo of the cache is on (`hasStyleMemo`, `setStyleMemo`) and
+  the development checks are not; `cache.md` has how it is turned on and off.
 
 What the class of a call depends on, and how each is part of the key: the merged style (its keys in
 order and their values, nested styles, the label, which `mergeStyles` makes from the `label` option and

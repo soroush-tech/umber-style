@@ -88,7 +88,6 @@ function readFamilyTokens<T extends object>(
 
 /** What the development guard of the theme names a function of a sheet and of global styles by. */
 const SHEET_LABEL = 'StyleSheet'
-
 const GLOBAL_LABEL = 'Global'
 
 /** A short text for the token options of an engine, or '' when it has none of its own: they are part of what the server and the browser must agree on. */
@@ -100,9 +99,9 @@ function createTokenSignature(values: readonly unknown[]): string {
 }
 
 /**
- * The cache of an engine with the prefix `prefix`: over a cache it was given, that cache with the options
- * that describe how the engine's styles are written (`withStyleOptions`), and the plugins of its family;
- * else one made from `options`, with those plugins.
+ * The cache of an engine with the prefix `prefix`: over a cache it was given, that cache with the engine's
+ * style options (`withStyleOptions`), its `hasStyleMemo` (a cache of an older copy has no `setStyleMemo`)
+ * and the plugins of its family; else one made from `options`, with those plugins.
  */
 function selectCache(
   options: EngineOptions,
@@ -111,6 +110,7 @@ function selectCache(
 ): Cache {
   const { cache: given, hasColorFallbacks, hasValueRepair, hasVendorPrefixes } = options
   if (given) {
+    if (options.hasStyleMemo !== undefined) given.setStyleMemo?.(options.hasStyleMemo)
     const styleOptions = { hasColorFallbacks, hasValueRepair, hasVendorPrefixes }
     return plugins.length > 0
       ? withPlugins(given, styleOptions, plugins)

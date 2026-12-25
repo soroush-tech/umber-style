@@ -105,10 +105,27 @@ describe('the memo of contents, turned on', () => {
     const on = renderTitles(typed, wrap)
     expect(on.classes[0]).toMatch(/^page-/)
     expect(on.reads).toBeLessThan(off.reads)
-    const without = createCache({ prefix: 'other' })
-    const under = renderTitles(
-      createStyle(theme, { cache: without, hasStyleMemo: true, hasInputMemo: false })
-    )
-    expect(under.reads).toBe(off.reads)
+  })
+
+  it('by setStyleMemo on the cache of a CacheProvider, which a library calls with the choice of its app', () => {
+    const style = createDefaultStyle()
+    style.configure({ prefix: 'app', hasInputMemo: false })
+    const typed = style as unknown as WebStyle<typeof theme>
+    const off = renderTitles(typed)
+    const cache = createCache({ prefix: 'page' })
+    const wrap = (node: ReactNode) => <CacheProvider value={cache}>{node}</CacheProvider>
+    const before = renderTitles(typed, wrap)
+    expect(before.reads).toBe(off.reads)
+    cache.setStyleMemo(true)
+    const after = renderTitles(typed, wrap)
+    expect(after.classes).toEqual(before.classes)
+    expect(after.reads).toBeLessThan(off.reads)
+  })
+
+  it('by createStyle over a cache it is given, which the option sets', () => {
+    const off = renderTitles(createStyle(theme, { prefix: 'off', hasInputMemo: false }))
+    const cache = createCache({ prefix: 'other' })
+    const on = renderTitles(createStyle(theme, { cache, hasStyleMemo: true, hasInputMemo: false }))
+    expect(on.reads).toBeLessThan(off.reads)
   })
 })

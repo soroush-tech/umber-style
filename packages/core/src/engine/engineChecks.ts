@@ -52,14 +52,17 @@ const CACHE_OPTIONS = [
   'hasLayers',
   'hasPruning',
   'hasScope',
-  'hasStyleMemo',
   'speedy',
   'nonce',
 ] as const
 
 /** Warns, once for each message, about the options of `CACHE_OPTIONS` given to an engine that was given a cache too. */
 function warnIgnoredOptions(options: EngineOptions, warn: (key: string, message: string) => void) {
-  const ignored = CACHE_OPTIONS.filter((name) => options[name] !== undefined)
+  const ignored: string[] = CACHE_OPTIONS.filter((name) => options[name] !== undefined)
+  // The engine sets `hasStyleMemo` on the cache it is given: only a cache with no `setStyleMemo` ignores it.
+  if (options.hasStyleMemo !== undefined && options.cache?.setStyleMemo === undefined) {
+    ignored.push('hasStyleMemo')
+  }
   if (ignored.length === 0) return
   const message = `The engine was given a cache and the options ${ignored.join(', ')}, which the cache decides: they are ignored. Give them to createCache, or leave out the cache.`
   warn(message, message)
