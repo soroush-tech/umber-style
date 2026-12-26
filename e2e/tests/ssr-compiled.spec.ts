@@ -187,6 +187,43 @@ test('the base classes come from the files, and the props classes of the server 
   }
 })
 
+for (const name of PAGES) {
+  test(`the ${name} page has the first color and width of its props in its HTML, and the browser changes them`, async ({
+    browser,
+    page,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const still = await context.newPage()
+    for (const base of [PLAIN, COMPILED]) {
+      await still.goto(base + name)
+      await page.goto(base + name)
+      await waitForMark(page, 'lazy')
+      for (const shown of [still, page]) {
+        await expect(shown.getByRole('button', { name: 'Variant' })).toHaveCSS(
+          'background-color',
+          'rgb(0, 0, 0)'
+        )
+        await expect(shown.getByText('Box', { exact: true })).toHaveCSS('width', '200px')
+      }
+      await page.getByRole('button', { name: 'Variant' }).click()
+      await page.getByLabel('Width').fill('320')
+      await expect(page.getByRole('button', { name: 'Variant' })).toHaveCSS(
+        'background-color',
+        'rgb(99, 81, 71)'
+      )
+      await expect(page.getByText('Box', { exact: true })).toHaveCSS('width', '320px')
+    }
+    await context.close()
+    const { files, adopted } = await readRuleNames(page)
+    for (const label of ['variant-button', 'width-box']) {
+      const listRules = (rules: string[]) =>
+        rules.filter((rule) => rule.startsWith(`.umber-${label}-`))
+      expect(listRules(files.flat()), 'the base').toHaveLength(1)
+      expect(listRules(adopted), 'the value of the server and that of the browser').toHaveLength(2)
+    }
+  })
+}
+
 test('a chunk that only the browser renders has the variables of its theme, on a page whose server used none of them', async ({
   page,
 }) => {

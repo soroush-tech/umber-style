@@ -1,6 +1,16 @@
 import { ThemeProvider } from '@umber-style/react'
 import { lazy, StrictMode, Suspense, use, useEffect, useState } from 'react'
-import { Button, Chip, LargeTitle, Late, Panel, Pulse, Title } from './components'
+import {
+  Button,
+  Chip,
+  LargeTitle,
+  Late,
+  Panel,
+  Pulse,
+  Title,
+  VariantButton,
+  WidthBox,
+} from './components'
 import { mark } from './marks'
 
 const LazyCard = lazy(() => import('./LazyCard'))
@@ -20,6 +30,8 @@ function LatePart({ delay, isChanged }: { delay?: Promise<void>; isChanged: bool
 export function App({ delay }: { delay?: Promise<void> }) {
   const [isChanged, setChanged] = useState(false)
   const [isOpen, setOpen] = useState(false)
+  const [isUmber, setIsUmber] = useState(false)
+  const [width, setWidth] = useState('200')
   useEffect(() => mark('app'), [])
   const tone = isChanged ? '#fbdcdc' : '#d7f5dd'
   const extra = <Suspense fallback={null}>{isOpen ? <Extra /> : null}</Suspense>
@@ -40,6 +52,19 @@ export function App({ delay }: { delay?: Promise<void> }) {
           <Chip data-hover tone={tone}>
             Chip
           </Chip>
+          <VariantButton variant={isUmber} onClick={() => setIsUmber(!isUmber)}>
+            Variant
+          </VariantButton>
+          <label>
+            Width{' '}
+            <input
+              type="number"
+              min={0}
+              value={width}
+              onChange={(event) => setWidth(event.target.value)}
+            />
+          </label>
+          <WidthBox width={Number(width)}>Box</WidthBox>
           <LargeTitle size={isChanged ? 40 : 36}>Large</LargeTitle>
           <Pulse>Pulse</Pulse>
           <Panel>Root theme</Panel>

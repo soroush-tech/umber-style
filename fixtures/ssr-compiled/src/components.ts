@@ -47,6 +47,18 @@ export const Pulse = styled('div', { name: 'Pulse' })({
   animation: `${pulse} 1s linear infinite alternate`,
 })
 
+/** A static base, and a color that a prop picks: the base is in the CSS file, each color is a class of the run time. */
+export const VariantButton = styled('button', { name: 'VariantButton' })<{ variant?: boolean }>(
+  { color: '#ffffff', padding: '8px 16px', border: 0, borderRadius: 6, cursor: 'pointer' },
+  ({ variant }) => ({ background: variant ? '#635147' : '#000000' })
+)
+
+/** A static base, and a value that comes from a prop as it is: each width is a class of the run time. */
+export const WidthBox = styled('div', { name: 'WidthBox' })<{ width: number }>(
+  { color: '#ffffff', background: '#635147', padding: 8, borderRadius: 6 },
+  ({ width }) => ({ width })
+)
+
 /** Rendered only in the boundary that the server holds back. */
 export const Late = styled('p', { name: 'Late' })<{ gap?: number }>(
   { padding: 3, borderBottom: '2px solid #999999' },
