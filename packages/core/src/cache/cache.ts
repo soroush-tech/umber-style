@@ -30,6 +30,7 @@ import {
   readPluginConditions,
   type Scoping,
   type StyleObject,
+  type ThemeSetScope,
   type WebStyleObject,
 } from '../style'
 import { isNameCode } from '../text'
@@ -182,6 +183,17 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   const pendingValues: (() => Readonly<Record<string, string>>)[] = []
   const repairMemo = new Map<string, string>()
   const repairingMemos: { clear(): void }[] = []
+  // The memos of classes, emptied when the theme set that the conditions read is another one.
+  const classMemos: { clear(): void }[] = []
+  let themeSetText: string | undefined
+  const registerThemeSet = (scope: ThemeSetScope): void => {
+    scoping.themeSet = scope
+    // A provider declares its set at every render: the same set compiles the same.
+    const text = JSON.stringify(scope)
+    if (text === themeSetText) return
+    themeSetText = text
+    for (const memo of classMemos) memo.clear()
+  }
   const registerValues = (read: () => Readonly<Record<string, string>>): void => {
     pendingValues.push(read)
     repairMemo.clear()
@@ -218,9 +230,10 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     }
     plain.readAnimation = (value) => toAnimationValues(value, readNames)
   }
-  /** A memo of contents for the style options of `written`, emptied with the declared values when its compile reads them. */
+  /** A memo of contents for the style options of `written`, emptied with another theme set, and with the declared values when its compile reads them. */
   const makeContents = ({ hasValueRepair }: Required<StyleOptions>) => {
     const contents = createContentMemo()
+    classMemos.push(contents)
     if (hasValueRepair) repairingMemos.push(contents)
     return contents
   }
@@ -239,6 +252,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     // Made here when the memo is on already, else at the first call after `setStyleMemo(true)`.
     const contents = isStyleMemo && !warnValue ? makeContents(styleOptions) : undefined
     const merges = new Map<string, MergeMemo>()
+    classMemos.push(merges)
     if (styleOptions.hasValueRepair) repairingMemos.push(merges)
     const written: WrittenAs = {
       ...styleOptions,
@@ -374,9 +388,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     insertRoot: writer.insertRoot,
     insertRootSet: writer.insertRootSet,
     insertThemeSet: writer.insertThemeSet,
-    registerThemeSet: (scope) => {
-      scoping.themeSet = scope
-    },
+    registerThemeSet,
     registerProperties: writer.registerProperties,
     registerValues,
     setStyleMemo: (hasStyleMemo) => {

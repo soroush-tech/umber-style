@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { alpha } from '../style'
+import { alpha, createSchemeKey, createThemeNameKey, type ThemeSetScope } from '../style'
 import { createCache } from './cache'
 import { createMemorySheet } from './sheets'
 import { type Cache, type CacheOptions, type ClassValue } from '../cacheTypes'
@@ -627,6 +627,72 @@ describe('the memo of contents (hasStyleMemo)', () => {
   })
 })
 
+/** A theme set whose default is `defaultName`, as a provider declares it. */
+const themeSetOf = (defaultName: string): ThemeSetScope => ({
+  attribute: 'data-theme',
+  schemes: { day: 'light', night: 'dark' },
+  defaultName,
+  system: undefined,
+})
+
+/** Styles whose conditions read the theme set of the page. */
+const CONDITIONAL_STYLES = [
+  { [createSchemeKey('dark')]: { color: 'red' } },
+  { margin: 0, [createThemeNameKey('night')]: { color: 'blue' } },
+]
+
+describe('registering a theme set, which the conditions read', () => {
+  it('names after another set what it names without the memo', () => {
+    const pair = createPair()
+    const calls = callsOf(CONDITIONAL_STYLES)
+    const register = (scope: ThemeSetScope) => (cache: Cache) => cache.registerThemeSet(scope)
+    expectSame(pair, [
+      ...calls,
+      register(themeSetOf('day')),
+      ...calls,
+      register(themeSetOf('night')),
+      ...calls,
+    ])
+  })
+
+  it('merges class names again after another set, with the memo and without it', () => {
+    for (const hasStyleMemo of [false, true]) {
+      const make = () =>
+        createCache({
+          prefix: 'm',
+          sheet: createMemorySheet(),
+          hasStyleMemo,
+          hasDevChecks: false,
+        })
+      const namesOn = (cache: Cache) => CONDITIONAL_STYLES.map((style) => cache.css(raw(style)))
+      // One cache merges the names before the set and after it; the other only after it.
+      const late = make()
+      const names = namesOn(late)
+      const before = late.css(...names)
+      late.registerThemeSet(themeSetOf('day'))
+      const fresh = make()
+      expect(namesOn(fresh)).toEqual(names)
+      fresh.registerThemeSet(themeSetOf('day'))
+      const after = late.css(...names)
+      expect(after).not.toBe(before)
+      expect(after).toBe(fresh.css(...names))
+      expect(late.getRules(after)).toEqual(fresh.getRules(after))
+    }
+  })
+
+  it('keeps what the memo holds when the same set is registered again, as at each render', () => {
+    const cache = createCache({ prefix: 'm', sheet: createMemorySheet(), hasStyleMemo: true })
+    cache.registerThemeSet(themeSetOf('day'))
+    cache.css({ top: 1 })
+    cache.css({ top: 1 })
+    cache.registerThemeSet(themeSetOf('day'))
+    vi.mocked(contentMemo.readStableStyle).mockClear()
+    const find = cache.css({ top: 1 })
+    expect(contentMemo.readStableStyle).not.toHaveBeenCalled()
+    expect(cache.getRules(find)).not.toEqual([])
+  })
+})
+
 describe('the memo turned on and off after the cache is made (setStyleMemo)', () => {
   /** The values of the tokens that value repair reads, changed in the middle of a sequence. */
   const DECLARED: Record<string, string>[] = [{ '--n': '2' }, { '--n': '4px' }, {}]
@@ -644,6 +710,7 @@ describe('the memo turned on and off after the cache is made (setStyleMemo)', ()
         ...Array.from({ length: 40 }, () => createStyle(random)),
         { width: 'var(--n)px' },
         { '&:hover': { margin: '-var(--n)px' } },
+        ...CONDITIONAL_STYLES,
       ]
       for (let step = 0; step < 1500; step++) {
         const roll = random()
@@ -654,6 +721,9 @@ describe('the memo turned on and off after the cache is made (setStyleMemo)', ()
         } else if (roll < 0.07) {
           const declared = pick(DECLARED)
           for (const { cache } of [plain, switched]) cache.registerValues(() => declared)
+        } else if (roll < 0.09) {
+          const scope = themeSetOf(pick(['day', 'night']))
+          for (const { cache } of [plain, switched]) cache.registerThemeSet(scope)
         }
         const style = pick(styles)
         const layer = pick(['components', 'overrides'] as const)

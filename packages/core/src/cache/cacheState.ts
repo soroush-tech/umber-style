@@ -87,8 +87,8 @@ export interface WrittenAs extends Required<StyleOptions> {
    * The class of each merged style made of style objects alone, by its layer, `after` and contents (see
    * `contentMemo.ts`). Made when the memo of the cache is on, at the start or at the first call after
    * `setStyleMemo(true)`, and kept when it is turned off; none with the development checks, which check
-   * every call. With value repair, whose compile reads the declared values of the tokens too,
-   * `registerValues` empties it.
+   * every call. `registerThemeSet` with another set empties it, as it does `merges`; with value repair,
+   * whose compile reads the declared values of the tokens too, `registerValues` empties it.
    */
   contents: ContentMemo | undefined
 }
