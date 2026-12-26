@@ -5,6 +5,10 @@ import { readSharedState } from '../state'
 import type { CachePlugin } from '../style'
 import { findPageNonce } from '../theme'
 
+// `Node.DOCUMENT_POSITION_FOLLOWING`, the bit of `compareDocumentPosition` for a node that comes after:
+// the value, as the core reads no DOM global when it loads.
+export const DOCUMENT_POSITION_FOLLOWING = 4
+
 /** A sheet that keeps its rules in memory, for a server render or a test. */
 export function createMemorySheet(): Sheet {
   const rules: string[] = []
@@ -60,15 +64,22 @@ const writtenText = readSharedState('core.written-text@1', () => new WeakSet<Nod
 /**
  * The style element `data-style="<key>"` of `owner` that a sheet written as `mode` may use: for text, an
  * empty one that no sheet uses (an element a server filled is left to the server's rules, and an element
- * of another sheet to that sheet); for `insertRule`, any that is not written by text.
+ * of another sheet to that sheet); for `insertRule`, any that is not written by text. With `last`, only
+ * that element or one after it.
  */
 function findSheetElement(
   owner: Document,
   key: string,
-  mode: 'text' | 'rules'
+  mode: 'text' | 'rules',
+  last?: Element
 ): HTMLStyleElement | undefined {
+  const isInPlace = (element: Element): boolean =>
+    last === undefined ||
+    element === last ||
+    (last.compareDocumentPosition(element) & DOCUMENT_POSITION_FOLLOWING) !== 0
   return [...owner.querySelectorAll<HTMLStyleElement>(`style[data-style="${key}"]`)].find(
     (element) => {
+      if (!isInPlace(element)) return false
       const used = elementModes.get(element)
       if (mode === 'rules') return used !== 'text'
       return used === undefined && element.childNodes.length === 0
@@ -235,14 +246,18 @@ function watchRefusal(
 /**
  * `createDomSheet`, with the nonce of the elements it makes given by `readNonce`, called once, when the
  * sheet makes its first element (the options' `nonce` is not read). With `onRefuse`, it is called with
- * that nonce when a content security policy refused the first element the sheet made.
+ * that nonce when a content security policy refused the first element the sheet made. With `readLast`,
+ * called when the first rule is written, the rules go after the element it gives: into one of the key that
+ * is there, else into one made at the end of the body, or, when a policy refuses that, into one of the key
+ * in front of it.
  */
 function openDomSheet(
   key: string,
   container: Node,
   options: DomSheetOptions,
   readNonce: () => string | undefined,
-  onRefuse?: (nonce: string | undefined) => void
+  onRefuse?: (nonce: string | undefined) => void,
+  readLast?: () => Element | undefined
 ): Sheet {
   warnRenamedOption(key, options)
   const { speedy = isProduction(), onReject } = options
@@ -259,11 +274,18 @@ function openDomSheet(
   // nothing to the document, so a style made with no nonce leaves no element for a cache that has one.
   let made: HTMLStyleElement | undefined
   const claim = (): HTMLStyleElement => {
-    let element = findSheetElement(owner, key, mode)
+    const last = readLast?.()
+    let element = findSheetElement(owner, key, mode, last)
     if (!element) {
+      const earlier = last && findSheetElement(owner, key, mode)
       element = createStyleElement(owner, key, readElementNonce())
-      container.appendChild(element)
-      made = element
+      ;(last ? owner.body : container).appendChild(element)
+      if (earlier && element.sheet === null) {
+        // A policy refused it, as one that allows the styles of the page by their hash does: an element that
+        // the page let in takes rules still, and a rule in front of the server's is better than none.
+        element.remove()
+        element = earlier
+      } else made = element
     }
     elementModes.set(element, mode)
     return element
@@ -291,8 +313,9 @@ export function createStyleSelector(prefix: string): string {
 
 /**
  * The sheet of a cache that is given none: with a page, the first one that a plugin gives
- * (`CachePlugin.createSheet`), else one in the head of the page; without a page, one in memory. A rule
- * the browser rejects is told to `warn`. The elements of the one in the head carry `nonce`, else the nonce
+ * (`CachePlugin.createSheet`), else one in the head of the page, or at the end of its body when a server
+ * sent style elements there: a rule of the browser has to come after those of the server, as a props class
+ * after its base class; without a page, one in memory. A rule the browser rejects is told to `warn`. The elements of the one in the head carry `nonce`, else the nonce
  * of the page (`findPageNonce`), read when the first one is made: a policy with a nonce for each request
  * refuses an element without it, and that nonce cannot be given to a bundle made once for every request.
  * When the policy refused the first one, `warn` is told why: no nonce anywhere, a nonce given to the cache
@@ -330,7 +353,9 @@ export function createOwnSheet(
     isFromScript = found?.from === 'script'
     return found?.nonce
   }
-  return openDomSheet(prefix, page.head, { speedy, onReject }, readNonce, onRefuse)
+  const readLast = () =>
+    [...page.querySelectorAll(`body :is(${createStyleSelector(prefix)})`)].at(-1)
+  return openDomSheet(prefix, page.head, { speedy, onReject }, readNonce, onRefuse, readLast)
 }
 
 /**

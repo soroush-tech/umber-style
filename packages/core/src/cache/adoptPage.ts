@@ -4,12 +4,13 @@ import { hashString } from '../text'
 import type { CacheState } from './cacheState'
 import { describeFingerprintDifferences } from './fingerprint'
 import { listComponentRules, scanStyleText, type StyleFindings } from './scanStyleText'
-import { createStyleSelector, deleteCssRule, elementModes } from './sheets'
+import {
+  createStyleSelector,
+  deleteCssRule,
+  DOCUMENT_POSITION_FOLLOWING,
+  elementModes,
+} from './sheets'
 import type { createRuleWriter } from './writeRules'
-
-// `Node.DOCUMENT_POSITION_FOLLOWING`, the bit of `compareDocumentPosition` for a node that comes after:
-// the value, as the core reads no DOM global when it loads.
-const DOCUMENT_POSITION_FOLLOWING = 4
 
 /** The document a cache serves: that of its sheet, else the global one where there is one. */
 export function readPage(options: CacheOptions): Document | undefined {

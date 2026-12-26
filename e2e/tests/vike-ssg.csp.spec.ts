@@ -156,10 +156,18 @@ test('a static page with a nonce injected, continuing as an app: a new tone, a p
   for (const name of Object.keys(plainSteps)) {
     expectSameStyles(steps[name], plainSteps[name], `the live page, ${name}, under the policy`)
   }
-  const cacheElements = await page.evaluate(
-    () => document.querySelectorAll('style[data-style="umber"]').length
+  const cacheElements = await page.evaluate(() =>
+    [...document.querySelectorAll('style[data-style="umber"]')].map((element) => ({
+      isLast: element === [...document.querySelectorAll('style')].at(-1),
+      parent: element.parentElement?.tagName,
+      isApplied: (element as HTMLStyleElement).sheet !== null,
+    }))
   )
-  expect(cacheElements, "the cache's element: the one of the static HTML").toBe(1)
+  // The static HTML has style elements in the body too, and the rules of the browser come after them (#306).
+  expect(cacheElements, 'the element of the static HTML, and the one of the cache').toEqual([
+    { isLast: false, parent: 'HEAD', isApplied: true },
+    { isLast: true, parent: 'BODY', isApplied: true },
+  ])
   const nonces = await readStyleNonces(page)
   expect(nonces, 'the nonce of every style element').toEqual(nonces.map(() => nonce))
   expect(reports, 'what the policy refused').toEqual({ violations: [], refused: [] })
