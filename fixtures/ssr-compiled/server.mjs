@@ -19,7 +19,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 const client = join(dist, name, 'client')
 const manifest = JSON.parse(await readFile(join(client, '.vite/manifest.json'), 'utf8'))
-const { streamApp } = await import(`./dist/${name}/server/entry-server.js`)
+const { leaveOut, streamApp } = await import(`./dist/${name}/server/entry-server.js`)
 
 /** The files that the chunk of `entry` needs in the page: its script, and the CSS of what it imports. */
 function readAssets(entry) {
@@ -34,6 +34,13 @@ function readAssets(entry) {
 }
 
 const assets = readAssets('src/entry-streamed.tsx')
+if (isMain) {
+  const styles = JSON.parse(await readFile(join(client, '.vite/umber.json'), 'utf8'))
+  leaveOut(
+    styles,
+    assets.css.map((href) => href.slice(1))
+  )
+}
 
 createServer(async (request, response) => {
   const { pathname, searchParams } = new URL(request.url, 'http://localhost')

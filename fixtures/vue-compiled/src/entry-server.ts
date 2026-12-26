@@ -5,6 +5,9 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import App from './App.vue'
 
+// For `prerender.mjs`: the bundle of the server has its own copy of the run time.
+export { leaveOut } from '@umber-style/vite-vue/runtime'
+
 /**
  * `template`, the built HTML file, with the app and the style element of its CSS in it. Vite put the links of
  * the CSS files at the end of the head, and the style element goes after them: the other way round, a base in

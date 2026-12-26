@@ -3,6 +3,7 @@ import {
   expectSameSteps,
   holdScripts,
   readRuleNames,
+  readSentClasses,
   readStates,
   type Steps,
   waitForFiles,
@@ -89,6 +90,20 @@ for (const name of SENT) {
     await context.close()
   })
 }
+
+test('the HTML has no static style of the file it links where the server calls leaveOut, and has them where it does not', async ({
+  page,
+}) => {
+  const left = await readSentClasses(page, `${COMPILED}prerendered`)
+  const whole = await readSentClasses(page, `${COMPILED}server`)
+  expect(left.linked).toContainEqual(expect.stringMatching(/^\.umber-button-root-/))
+  expect(whole.linked).toEqual(left.linked)
+  expect(whole.sent).toEqual(expect.arrayContaining(left.linked))
+  expect(left.sent).toEqual(whole.sent.filter((className) => !left.linked.includes(className)))
+  expect(left.sent, 'the base of the lazy chunk, whose file is not linked').toContainEqual(
+    expect.stringMatching(/^\.umber-card-root-/)
+  )
+})
 
 test('the base classes come from the files, and the props classes are written by the run time', async ({
   page,

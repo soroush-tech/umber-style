@@ -286,9 +286,9 @@ const ENTRIES = {
   '@umber-style/css/create-instance': ['default', 'createInstance'],
   '@umber-style/rtl': ['rtl', 'dir'],
   '@umber-style/vite-react': ['umber'],
-  '@umber-style/vite-react/runtime': ['compiled', 'registerCompiled', 'withPlan'],
+  '@umber-style/vite-react/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
   '@umber-style/vite-vue': ['umber'],
-  '@umber-style/vite-vue/runtime': ['compiled', 'registerCompiled', 'withPlan'],
+  '@umber-style/vite-vue/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
   '@umber-style/eslint-plugin': ['default', 'plugin', 'createRule', 'isUmberSource'],
   '@umber-style/motion': [
     'animation',

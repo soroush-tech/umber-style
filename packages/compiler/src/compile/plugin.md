@@ -14,6 +14,7 @@ flowchart TD
   load --> shake["the bundler drops what is not used, and Vite its CSS"]
   shake --> render["renderChunk: the placeholder becomes the rendered exports"]
   render --> check["generateBundle: every registered name is in a CSS file that loads with its chunk, or the build fails"]
+  check --> json[".vite/umber.json: what each CSS file holds, for leaveOut on a server"]
 ```
 
 ## The invariant
@@ -22,6 +23,10 @@ flowchart TD
 
 1. The CSS file of a component has `cssScopeTo` its export, and Vite leaves it out when the export is not rendered in any chunk. `renderChunk` asks the same question of the same data (`renderedExports`). Vite writes CSS files for ES module output only, so another format registers nothing.
 2. `generateBundle` runs after the other plugins and looks for each registered name in the CSS files that load with the chunk that registers it: those that Vite records for the chunk (`viteMetadata.importedCss`) and for the chunks it imports, read from the bundle. One that is missing fails the build. A file of a lazy chunk does not count, as it may never load. Two chunks with the same CSS share one file, which Vite records for both. Without `cssCodeSplit` there is one CSS file and Vite records none, so all the CSS is read.
+
+## What each file holds
+
+`generateBundle` also writes `.vite/umber.json`: for each CSS file, the classes, the animations and the variables of the bases it holds, in the shape that `registerCompiled` takes. A server gives it to `leaveOut` (`runtime.ts`). A base counts for a file when all its names are found in the text of that file (`findMissing`), the test that the invariant above rests on, so a server cannot leave out a rule that the file does not have. A base may be in two files. The file is written also when it is empty, so that a server can always read it, and it stands beside the manifest of Vite, but does not depend on `build.manifest`.
 
 ## The plans
 

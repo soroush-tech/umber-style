@@ -2,6 +2,7 @@ import path from 'node:path'
 import { isStyledTag } from '@umber-style/core/internal'
 import { MagicString } from 'magic-string'
 import { type ESTree, normalizePath, type Plugin, type ResolvedConfig, type Rolldown } from 'vite'
+import type { CompiledStyles } from '../runtime'
 import { findEnvironmentRead, readDependencies } from './environment'
 import { type CompiledBase, createBaseExtractor } from './extractBase'
 import { findComponent } from './findComponent'
@@ -12,6 +13,7 @@ import {
   createRegistration,
   findMissing,
   findRegistrations,
+  joinBases,
   toArguments,
   WITH_PLAN,
 } from './registration'
@@ -32,6 +34,9 @@ const SKIPPED_ID = /(?:^\0)|\?|\/node_modules\//
 const VIRTUAL = 'virtual:umber-style/'
 
 const RUNTIME_ID = `${VIRTUAL}runtime`
+
+/** The file that says what each CSS file holds, beside the manifest of Vite: `leaveOut` of the run time takes it. */
+const STYLES_FILE = '.vite/umber.json'
 
 /**
  * The CSS files that are there when `chunk` runs: its own, and those of the chunks it imports. A file of a
@@ -61,6 +66,18 @@ function readCss(bundle: Rolldown.OutputBundle, names?: ReadonlySet<string>): st
         : ''
     )
     .join('\n')
+}
+
+/** What each CSS file of `bundle` holds of `bases`, by its name. A file that holds none is left out. */
+function listStyles(bundle: Rolldown.OutputBundle, bases: readonly CompiledBase[]): CompiledStyles {
+  const names = Object.keys(bundle).filter((name) => name.endsWith('.css'))
+  return Object.fromEntries(
+    names.flatMap((name) => {
+      const css = readCss(bundle, new Set([name]))
+      const held = bases.filter((base) => findMissing([base], css).length === 0)
+      return held.length > 0 ? [[name, joinBases(held)]] : []
+    })
+  )
 }
 
 /** The plugin of one environment of the build, whose hooks share the state of that build. */
@@ -214,12 +231,18 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
             readCss(bundle, cssCodeSplit ? listCss(bundle, chunk) : undefined)
           )
         })
+        const bases = [...registered.values()].flat()
         registered.clear()
         if (missing.length > 0) {
           this.error(
             `the code registers ${missing.join(', ')} as compiled, but no CSS file that loads with it has the rules: an element would have no style.`
           )
         }
+        this.emitFile({
+          type: 'asset',
+          fileName: STYLES_FILE,
+          source: JSON.stringify(listStyles(bundle, bases)),
+        })
       },
     },
 

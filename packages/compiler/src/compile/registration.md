@@ -6,8 +6,9 @@ The text side of a registration, with no state and no Vite. A module that has co
 flowchart LR
   transform["createRegistration: imports and a placeholder"] --> chunk["the rendered chunk"]
   chunk --> find["findRegistrations: where, and which module"]
-  find --> fill["toArguments: the lists of the exports that are rendered"]
+  find --> fill["toArguments: the lists of the exports that are rendered (joinBases)"]
   fill --> css["findMissing: the registered names with no rule in the CSS"]
+  css --> file["joinBases: the same lists for each CSS file, for .vite/umber.json"]
 ```
 
 ## Decided

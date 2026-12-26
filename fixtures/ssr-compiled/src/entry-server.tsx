@@ -4,6 +4,9 @@ import { prerenderToNodeStream } from 'react-dom/static'
 import { App } from './App'
 import { Document } from './Document'
 
+// For the scripts beside this app: the bundle of the server has its own copy of the run time.
+export { leaveOut } from '@umber-style/vite-react/runtime'
+
 /** The markup of the page, with every boundary done: its style elements are in front of it. */
 export async function prerenderApp(): Promise<string> {
   const { prelude } = await prerenderToNodeStream(<App />)

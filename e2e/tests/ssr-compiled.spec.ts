@@ -3,6 +3,7 @@ import {
   expectSameSteps,
   holdScripts,
   readRuleNames,
+  readSentClasses,
   readStates,
   type Steps,
   waitForFiles,
@@ -115,6 +116,27 @@ for (const isRendered of [false, true]) {
       await page.mouse.move(0, 0)
     }
     expectSameSteps(steps[COMPILED], steps[PLAIN])
+  })
+}
+
+for (const name of PAGES) {
+  test(`the HTML of the ${name} page has no static style of the file it links, and has every other`, async ({
+    page,
+  }) => {
+    const { sent, linked } = await readSentClasses(page, COMPILED + name)
+    const plain = await readSentClasses(page, PLAIN + name)
+    expect(linked).toContainEqual(expect.stringMatching(/^\.umber-button-root-/))
+    expect(plain.linked).toEqual([])
+    expect(plain.sent, 'the engine alone sends them').toEqual(expect.arrayContaining(linked))
+    const rest = plain.sent.filter((className) => !linked.includes(className))
+    // The theme class may declare more variables, and its name is made of them.
+    const isTheme = (className: string) => className.startsWith('.umber-theme-')
+    expect(sent.filter((className) => !isTheme(className))).toEqual(
+      rest.filter((className) => !isTheme(className))
+    )
+    expect(sent, 'the base of the lazy chunk, whose file is not linked').toContainEqual(
+      expect.stringMatching(/^\.umber-card-root-/)
+    )
   })
 }
 

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, type InlineConfig, type Plugin, type Rolldown } from 'vite'
+import type { CompiledStyles } from './runtime'
 import { createUmber } from './vite'
 
 const source = (file: string): string => fileURLToPath(new URL(file, import.meta.url))
@@ -24,6 +25,8 @@ export interface BuiltApp {
   /** The JavaScript of every chunk, joined. */
   js: string
   chunks: Rolldown.OutputChunk[]
+  /** What `.vite/umber.json` holds, by the name of each CSS file with no hash. */
+  styles: CompiledStyles
   /** What the plugin warned about. */
   warnings: string[]
 }
@@ -46,6 +49,10 @@ export function writeApp(files: Record<string, string>): string {
   }
   return root
 }
+
+/** The name of a CSS file with no folder and no hash. */
+const readName = (fileName: string): string =>
+  path.basename(fileName).replace(/-[\w-]{8}\.css$/, '.css')
 
 /** Builds the app in `root` with the plugin, not minified, and with `more` over the config. */
 export async function buildApp(
@@ -83,12 +90,16 @@ export async function buildApp(
   const { output } = (Array.isArray(result) ? result[0] : result) as Rolldown.RolldownOutput
   const chunks = output.filter((file) => file.type === 'chunk')
   const css: Record<string, string> = {}
+  let styles: CompiledStyles = {}
   for (const file of output) {
-    if (file.type === 'asset' && file.fileName.endsWith('.css')) {
-      css[path.basename(file.fileName).replace(/-[\w-]{8}\.css$/, '.css')] = String(file.source)
+    if (file.type !== 'asset') continue
+    if (file.fileName.endsWith('.css')) css[readName(file.fileName)] = String(file.source)
+    if (file.fileName === '.vite/umber.json') {
+      const held = Object.entries(JSON.parse(String(file.source)) as CompiledStyles)
+      styles = Object.fromEntries(held.map(([name, module]) => [readName(name), module]))
     }
   }
-  return { css, js: chunks.map(({ code }) => code).join('\n'), chunks, warnings }
+  return { css, js: chunks.map(({ code }) => code).join('\n'), chunks, styles, warnings }
 }
 
 /** Removes the folder of an app. */

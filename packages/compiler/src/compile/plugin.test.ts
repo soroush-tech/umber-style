@@ -148,6 +148,38 @@ describe('the CSS of a component', () => {
   })
 })
 
+describe('.vite/umber.json', () => {
+  const page = (name: string) =>
+    `${IMPORT}export const ${name} = styled('div', { name: '${name}' })({ padding: 4 })\n`
+
+  it('says what each CSS file holds: the classes, the animations and the variables that its chunk registers', async () => {
+    const { js, styles } = await buildFiles({
+      'main.ts': `${MAIN}import './plain.css'\nimport('./one').then(({ One }) => String(One))\n`,
+      'one.ts': page('One'),
+      'plain.css': 'b { top: 0 }',
+    })
+    const lists = Object.values(styles).map(({ classes, keyframes, variables }) => [
+      classes,
+      keyframes,
+      variables,
+    ])
+    expect(Object.keys(styles).sort()).toEqual(['index.css', 'one.css'])
+    expect(lists).toHaveLength(2)
+    expect(readRegistered(js)).toEqual(expect.arrayContaining(lists))
+    expect(styles['index.css'].variables).toEqual(['--app-palette-primary'])
+    expect(styles['one.css'].classes).toEqual([expect.stringMatching('^app-one-root-')])
+  })
+
+  it('has no file that holds no base, and is there also when no file does', async () => {
+    const { css, styles } = await buildFiles({
+      'main.ts': `import './setup'\nimport './plain.css'\n`,
+      'plain.css': 'b { top: 0 }',
+    })
+    expect(Object.keys(css)).toEqual(['index.css'])
+    expect(styles).toEqual({})
+  })
+})
+
 /** The calls of `withPlan` in `js`: the start of the component, and the class names with what is after them. */
 function readPlans(js: string): string[] {
   return [...js.matchAll(/withPlan\((.*?), "\w+", "([^"]*)"(, \d+)?\)/gs)].map(

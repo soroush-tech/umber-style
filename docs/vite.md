@@ -181,7 +181,7 @@ import { Button } from './Button'
 
 ## Pages rendered on a server
 
-The plugin works on a page that is prerendered, rendered for each request or streamed. The server needs nothing of its own: the setup module runs there too, with `compiled()` in its plugins, and the server sends the whole CSS of the page in style elements, as it does without the plugin (see [Server rendering](server-rendering.md)). The build of the server is not changed.
+The plugin works on a page that is prerendered, rendered for each request or streamed. The server needs nothing of its own: the setup module runs there too, with `compiled()` in its plugins, and the server sends the whole CSS of the page in style elements, as it does without the plugin (see [Server rendering](server-rendering.md)), unless you tell it which files the page links ([Send the static styles once](#send-the-static-styles-once)). The build of the server is not changed.
 
 One thing is yours: **the CSS files of the build stand before the style elements of the server.** Both hold the base classes, in one cascade layer, so the later one wins. A file that stands after the style elements puts a base after the class made from props, and the page has the wrong style until its script has run, and always with scripts off. How to get the order depends on where the style elements are:
 
@@ -217,6 +217,33 @@ One thing is yours: **the CSS files of the build stand before the style elements
 In the browser the order is no longer yours to keep. `compiled()` copies the rules of the `components` layer that the server sent into an adopted style sheet, those of a boundary that is streamed later too, except the classes that a CSS file holds. So the file of a lazy chunk, which arrives after everything else, does not win over a class that the server made from props. The style elements stay as they are: React owns them. The copy stands before the rules that the run time writes.
 
 A page hydrates with the class names the server sent, and every theme gets the variables that the CSS files read, also those that the server left out because the page did not use them.
+
+### Send the static styles once
+
+The server sends every style in the HTML, so a base is there twice: in the HTML and in the CSS file that the page links. `leaveOut` of the `/runtime` entry leaves the styles of the files you name out of the HTML. It is for the code of a server, or of a script that prerenders pages, and it is optional: without it a page looks the same and its HTML is larger.
+
+`vite build` writes `.vite/umber.json` beside the CSS files of the browser build. It says which classes, animations and variables each file holds. Give it to `leaveOut` with the names of the CSS files, once, when the server starts:
+
+```ts
+// The entry of the server
+import './setup'
+import { readFileSync } from 'node:fs'
+import { leaveOut } from '@umber-style/vite-react/runtime'
+
+if (import.meta.env.PROD) {
+  const read = (file: string) => JSON.parse(readFileSync(`dist/client/.vite/${file}`, 'utf8'))
+  // The manifest needs `build: { manifest: true }` in vite.config.ts.
+  leaveOut(read('umber.json'), read('manifest.json')['index.html'].css)
+}
+```
+
+- **Name only the files that every page links.** A component has no static style on a page that does not link its file, until the script has run, and never with scripts off. The file of a lazy chunk is not one of them: Vite links it from the script, so its styles have to stay in the HTML.
+- The names are those of the manifest: `assets/index-C5dYwqkH.css`, with no slash in front. A name that `umber.json` does not have changes nothing.
+- Call it in the code that the build of the server bundles, as above. A script beside that bundle may load another copy of the `/runtime` entry, which knows nothing of the cache of the app; export `leaveOut` from the entry for such a script, as `fixtures/ssr-compiled` does.
+- What stays in the HTML: the classes made from props, the theme classes with every variable that the files read, and each base that is in none of the files.
+- It leaves styles out of the default style only, not out of the cache of a `CacheProvider`.
+
+On the pages of the fixtures (2026-12-26) the HTML went from 8,759 to 6,526 bytes for the prerendered page of React (gzip: 1,827 to 1,576), from 11,289 to 9,056 for the streamed one (2,971 to 2,725), and from 6,153 to 4,784 for the prerendered page of Vue (1,742 to 1,530).
 
 ### Vike
 
@@ -276,12 +303,13 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 <!-- readme:vite-api start -->
 
-| Export                                     | What it is                                                                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `umber()`                                  | The Vite plugin. It has no options: it finds the module of the app that uses `compiled()`                                                              |
-| `compiled()` of the `/runtime` entry       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
-| `registerCompiled` of the `/runtime` entry | Internal to the build: the generated code calls it. An app does not                                                                                    |
-| `withPlan` of the `/runtime` entry         | Internal to the build: the generated code calls it. An app does not                                                                                    |
+| Export                                            | What it is                                                                                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `umber()`                                         | The Vite plugin. It has no options: it finds the module of the app that uses `compiled()`                                                              |
+| `compiled()` of the `/runtime` entry              | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
+| `leaveOut(styles, files)` of the `/runtime` entry | For a server: leaves the static styles of the CSS files `files` out of the HTML. `styles` is the content of `.vite/umber.json`                         |
+| `registerCompiled` of the `/runtime` entry        | Internal to the build: the generated code calls it. An app does not                                                                                    |
+| `withPlan` of the `/runtime` entry                | Internal to the build: the generated code calls it. An app does not                                                                                    |
 
 <!-- readme:vite-api end -->
 
@@ -302,7 +330,7 @@ The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-
 
 <!-- readme:vite-limits start -->
 
-- On a page rendered on a server, the CSS files of the build have to stand before the style elements of the server, or the page has the wrong style until its script has run. The CSS of a base is sent twice: in the HTML and in the file.
+- On a page rendered on a server, the CSS files of the build have to stand before the style elements of the server, or the page has the wrong style until its script has run. The CSS of a base is sent twice, in the HTML and in the file, unless the server calls `leaveOut`.
 - The order of the files needs constructed style sheets (`adoptedStyleSheets`). In a browser with cascade layers and without them, the base of a lazy chunk can win over a props class.
 - `hasLayers: false` stops the build. Server components (the App Router of Next.js) are not covered: the plugin is for Vite.
 

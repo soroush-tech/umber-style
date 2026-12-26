@@ -74,6 +74,20 @@ export async function readRuleNames(page: Page) {
   })
 }
 
+/**
+ * The classes that the HTML at `url` has a rule for in its style elements, before any script, and those that
+ * the CSS files it links have one for.
+ */
+export async function readSentClasses(page: Page, url: string) {
+  const listClasses = (css: string) => [...new Set(css.match(/\.umber-[\w-]+(?=[^{}]*{)/g))]
+  const read = async (address: string) => (await page.request.get(address)).text()
+  const html = await read(url)
+  const links = [...html.matchAll(/<link[^>]*href="([^"]+\.css)"/g)].map(([, href]) => href)
+  const files = await Promise.all(links.map((href) => read(new URL(href, url).href)))
+  const styles = [...html.matchAll(/<style[^>]*>([^<]*)/g)].map(([, css]) => css)
+  return { sent: listClasses(styles.join('')), linked: listClasses(files.join('')) }
+}
+
 /** A promise, and what fulfils it. */
 function createGate() {
   let open = () => {}

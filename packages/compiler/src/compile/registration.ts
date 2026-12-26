@@ -1,3 +1,4 @@
+import type { CompiledModule } from '../runtime'
 import type { CompiledBase } from './extractBase'
 
 /** An export of a module that has a static base, with the id of its CSS file. */
@@ -48,12 +49,16 @@ export function findRegistrations(code: string): FoundRegistration[] {
   }))
 }
 
-/** The arguments of `registerCompiled` for `bases`: the classes, the animations and the variables, each once. */
+/** The classes, the animations and the variables of `bases`, each once. */
+export function joinBases(bases: readonly CompiledBase[]): CompiledModule {
+  const list = (key: keyof CompiledModule) => [...new Set(bases.flatMap((base) => base[key]))]
+  return { classes: list('classes'), keyframes: list('keyframes'), variables: list('variables') }
+}
+
+/** The arguments of `registerCompiled` for `bases`. */
 export function toArguments(bases: readonly CompiledBase[]): string {
-  const lists = (['classes', 'keyframes', 'variables'] as const).map((key) => [
-    ...new Set(bases.flatMap((base) => base[key])),
-  ])
-  return lists.map((list) => JSON.stringify(list)).join(',')
+  const { classes, keyframes, variables } = joinBases(bases)
+  return [classes, keyframes, variables].map((list) => JSON.stringify(list)).join(',')
 }
 
 /** The classes and the animations of `bases` that `css`, the text of the CSS files, has no rule for. */

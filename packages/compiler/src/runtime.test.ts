@@ -99,9 +99,53 @@ describe('registerCompiled', () => {
     const before = setup(compiled)
     const className = before.css({ margin: 1 })
     registerCompiled([className], [], [])
+    vi.unstubAllGlobals()
+    registerCompiled([className], [], [])
+    vi.stubGlobal('document', undefined)
     const { css, cache } = setup(compiled)
     css({ margin: 1 })
-    expect(cache.getRules(className)).toEqual([`@layer app-components{.${className}{margin:1px;}}`])
+    expect(cache.getRules(className), 'also in a process that has a page').toEqual([
+      `@layer app-components{.${className}{margin:1px;}}`,
+    ])
+  })
+})
+
+describe('leaveOut', () => {
+  const THEMED = { ...STYLE, animation: 'fade 1s' }
+
+  it('leaves the styles of the files named out of what a server writes, called before the cache is made or after', async () => {
+    vi.stubGlobal('document', undefined)
+    for (const isBefore of [true, false]) {
+      const { compiled, leaveOut } = await load()
+      const names = createConfiguredEngine({ prefix: 'app' })
+      const [held, other] = [names.css(THEMED), names.css({ margin: 1 })]
+      const styles = {
+        'a.css': { classes: [held], keyframes: ['fade'], variables: ['--app-palette-primary'] },
+        'b.css': { classes: [other], keyframes: [], variables: [] },
+      }
+      if (isBefore) leaveOut(styles, ['a.css', 'none.css'])
+      const { cache, css, themeClass } = setup(compiled)
+      if (!isBefore) leaveOut(styles, ['a.css', 'none.css'])
+      expect([css(THEMED), css({ margin: 1 })]).toEqual([held, other])
+      themeClass({ palette: { primary: 'red' } })
+      cache.insertOnce('@keyframes:fade', ['@keyframes fade{}'])
+      const text = cache.extract().css
+      expect(text).not.toContain(held)
+      expect(text).not.toContain('@keyframes')
+      expect(text, 'a file that was not named').toContain(other)
+      expect(text, 'the theme has the variables that the file reads').toContain(
+        '--app-palette-primary:red;'
+      )
+    }
+  })
+
+  it('does nothing in a browser, where the code of the build registers the files', async () => {
+    const { compiled, leaveOut } = await load()
+    const { cache, css } = setup(compiled)
+    const className = setup(compiled).css({ margin: 1 })
+    leaveOut({ 'a.css': { classes: [className], keyframes: [], variables: [] } }, ['a.css'])
+    css({ margin: 1 })
+    expect(cache.getRules(className)).toHaveLength(1)
   })
 })
 
