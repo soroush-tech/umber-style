@@ -1,0 +1,96 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build, type InlineConfig, type Plugin, type Rolldown } from 'vite'
+import { umber } from './index'
+
+const source = (file: string): string => fileURLToPath(new URL(file, import.meta.url))
+
+/** The setup module of the test apps. */
+export const SETUP = `import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/vite-react/runtime'
+configure({
+  prefix: 'app',
+  serverTheme: { palette: { primary: 'teal' }, space: [0, 4, 8] },
+  plugins: [compiled()],
+})
+`
+
+/** What a build of a test app gave. */
+export interface BuiltApp {
+  /** The text of each CSS file, by its name with no hash (`main.css`). */
+  css: Record<string, string>
+  /** The JavaScript of every chunk, joined. */
+  js: string
+  chunks: Rolldown.OutputChunk[]
+  /** What the plugin warned about. */
+  warnings: string[]
+}
+
+/** Writes `files` into a folder of their own and returns it. */
+export function writeApp(files: Record<string, string>): string {
+  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'umber-vite-')))
+  const page =
+    '<!doctype html><html><head></head><body><script type="module" src="/main.ts"></script></body></html>'
+  for (const [name, text] of Object.entries({
+    'index.html': page,
+    'setup.ts': SETUP,
+    'package.json': '{}',
+    ...files,
+  })) {
+    const file = path.join(root, name)
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, text)
+  }
+  return root
+}
+
+/** Builds the app in `root` with the plugin, not minified, and with `more` over the config. */
+export async function buildApp(
+  root: string,
+  more: InlineConfig = {},
+  plugins: Plugin[] = []
+): Promise<BuiltApp> {
+  const warnings: string[] = []
+  const { build: moreBuild, ...rest } = more
+  const result = await build({
+    root,
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [umber({ setup: 'setup.ts' }), ...plugins],
+    resolve: {
+      alias: {
+        '@umber-style/react': source('../../react/src/index.ts'),
+        '@umber-style/vite-react/runtime': source('./runtime.ts'),
+      },
+    },
+    ...rest,
+    build: {
+      write: false,
+      minify: false,
+      cssMinify: false,
+      ...moreBuild,
+      rolldownOptions: {
+        onLog: (_level, log) => {
+          if (log.plugin === 'umber-style:react') warnings.push(log.message)
+        },
+        ...moreBuild?.rolldownOptions,
+      },
+    },
+  })
+  const { output } = (Array.isArray(result) ? result[0] : result) as Rolldown.RolldownOutput
+  const chunks = output.filter((file) => file.type === 'chunk')
+  const css: Record<string, string> = {}
+  for (const file of output) {
+    if (file.type === 'asset' && file.fileName.endsWith('.css')) {
+      css[path.basename(file.fileName).replace(/-[\w-]{8}\.css$/, '.css')] = String(file.source)
+    }
+  }
+  return { css, js: chunks.map(({ code }) => code).join('\n'), chunks, warnings }
+}
+
+/** Removes the folder of an app. */
+export function removeApp(root: string): void {
+  rmSync(root, { recursive: true, force: true })
+}

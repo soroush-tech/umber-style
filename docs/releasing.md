@@ -2,7 +2,7 @@
 
 After this page you can publish the packages to npm, try a change in a real app before it reaches everyone, install a prerelease as a consumer, and check that what npm holds is what you meant to ship.
 
-The packages are `@umber-style/core`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl`, `@umber-style/motion`, `@umber-style/is-prop-valid`, `@umber-style/react`, `@umber-style/next`, `@umber-style/react-native`, `@umber-style/vue`, `@umber-style/styled`, `@umber-style/eslint-plugin` and `umber-style`: every folder of `packages/` that is not private. They are published by one workflow, by hand, never from a push or a merge.
+The packages are `@umber-style/core`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl`, `@umber-style/motion`, `@umber-style/is-prop-valid`, `@umber-style/react`, `@umber-style/next`, `@umber-style/vite-react`, `@umber-style/react-native`, `@umber-style/vue`, `@umber-style/styled`, `@umber-style/eslint-plugin` and `umber-style`: every folder of `packages/` that is not private. They are published by one workflow, by hand, never from a push or a merge.
 
 ## Channels
 
@@ -38,9 +38,9 @@ The packages depend on each other:
 1. `@umber-style/core`, `@umber-style/is-prop-valid` and `@umber-style/eslint-plugin`, which depend on no other package of the family (the plugin has `eslint` and `oxlint` as optional peers)
 2. `@umber-style/cache`, `@umber-style/server`, `@umber-style/css`, `@umber-style/rtl` and `@umber-style/motion`, which depend on the core alone (`@umber-style/motion` also has optional peers on `react`, `vue` and the two bindings, for its `react` and `vue` entries: they are `workspace:*` and published as the exact version, and a package manager does not install them for it)
 3. `@umber-style/react-native` and `@umber-style/vue`, which depend on the core and `@umber-style/cache` (the `createCache` they re-export), and `@umber-style/react`, which depends on the core, `@umber-style/cache` and `@umber-style/is-prop-valid`
-4. `@umber-style/styled`, which depends on `@umber-style/react` alone, `@umber-style/next`, which depends on the core and `@umber-style/react` (and has `next` as a peer), and `umber-style`, which depends on the core, the three bindings and `@umber-style/next`
+4. `@umber-style/styled`, which depends on `@umber-style/react` alone, `@umber-style/next`, which depends on the core and `@umber-style/react` (and has `next` as a peer), `@umber-style/vite-react`, which depends on the same two (and has `vite` as a peer), and `umber-style`, which depends on the core, the three bindings and `@umber-style/next`
 
-The server, css, rtl and motion packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
+The server, css, rtl, motion and vite-react packages are not in `umber-style`, and `@umber-style/cache` reaches it through the bindings: `@umber-style/server` uses `@umber-style/cache` in its tests only (a `devDependency`), so the two can go out in either order.
 
 A run publishes each package in a job of its own. An alpha or an rc publishes them all at once: each depends on the exact version of its siblings, all the same version. A stable run publishes `@umber-style/core` first and the others at once when it is on npm, so the exact version of the core that they depend on can be installed. With a named package, publish its dependencies first: a prerelease run points each dependency that is not in the run at its newest version on the same channel, and stops with a message to publish that dependency first when there is none. A stable run stops the same way when the version of a dependency is not on npm.
 
@@ -104,6 +104,7 @@ If a broken version went out, it cannot be overwritten: bump, publish again, the
 - The bindings and the umbrella share one copy of `@umber-style/core`, and only one is installed.
 - `@umber-style/css` makes a class whose rule is in its cache, and its `create-instance` makes a class with its own key.
 - The default style configured with the plugin of `@umber-style/rtl` writes both directions of a class under `:where(:dir())`, with the fallback rule for a browser without it.
+- `vite build` with the packed `@umber-style/vite-react` in the config of a small app writes the class of a styled component to its CSS file and registers it, and TypeScript compiles that config.
 - A styled component renders on the server with a class, and the cache holds its CSS.
 - A styled component over a cache of `@umber-style/cache` renders, and `renderStylesToString` of `@umber-style/server` puts its `<style data-umber>` elements first.
 - TypeScript resolves the declarations of every entry under `moduleResolution` `bundler` and `node16`, with `skipLibCheck` off, including a styled component with a typed theme.

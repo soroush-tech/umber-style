@@ -1,0 +1,97 @@
+{
+  "name": "@umber-style/vite-react",
+  "version": "0.25.0",
+  "description": "The Vite plugin of UmberStyle for React: vite build writes the static base class of each exported styled component to a CSS file, and the run time does not write it again.",
+  "keywords": [
+    "styling",
+    "vite",
+    "vite-plugin",
+    "css",
+    "static-extraction",
+    "react",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Masoud Soroush <masoud@soroush.tech>",
+  "homepage": "https://github.com/soroush-tech/umber-style/blob/main/docs/README.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soroush-tech/umber-style.git",
+    "directory": "packages/vite-react"
+  },
+  "bugs": {
+    "url": "https://github.com/soroush-tech/umber-style/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "release-notes"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime": "./src/runtime.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/index.d.mts",
+          "default": "./dist/index.mjs"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
+      },
+      "./runtime": {
+        "import": {
+          "types": "./dist/runtime.d.mts",
+          "default": "./dist/runtime.mjs"
+        },
+        "require": {
+          "types": "./dist/runtime.d.cts",
+          "default": "./dist/runtime.cjs"
+        }
+      }
+    },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.mts"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
+  },
+  "dependencies": {
+    "@umber-style/core": "workspace:*",
+    "@umber-style/react": "workspace:*",
+    "magic-string": "^1.5.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "vite": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@umber-style/eslint-config": "workspace:*",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.99.0",
+    "playwright": "1.66.1",
+    "react": "^19.3.1",
+    "tsdown": "^0.23.12",
+    "typescript": "~7.1.2",
+    "vite": "8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

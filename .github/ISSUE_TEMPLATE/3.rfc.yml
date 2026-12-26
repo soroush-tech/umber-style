@@ -25,6 +25,7 @@ body:
         - server
         - styled
         - umber-style
+        - vite-react
         - vue
         # gen:issue-areas end
     validations:

@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { createConfiguredEngine } from '@umber-style/core/internal'
+import type { compiled as Compiled } from './runtime'
+
+/** The run time as a page loads it: nothing registered, no cache connected. */
+async function load() {
+  vi.resetModules()
+  return import('./runtime')
+}
+
+/** The engine of a default style configured with the plugin, over one token. */
+function setup(compiled: typeof Compiled) {
+  return createConfiguredEngine({
+    prefix: 'app',
+    serverTheme: { palette: { primary: 'teal' } },
+    plugins: [compiled()],
+  })
+}
+
+const STYLE = { color: 'var(--app-palette-primary)' }
+
+beforeEach(() => {
+  vi.stubEnv('NODE_ENV', 'production')
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+  document.adoptedStyleSheets = []
+  document.head.innerHTML = ''
+})
+
+describe('registerCompiled', () => {
+  it('leaves the rules of a registered class out, whether it registers before the cache is made or after', async () => {
+    const { compiled, registerCompiled } = await load()
+    const className = setup(compiled).css(STYLE)
+    const { compiled: next, registerCompiled: register } = await load()
+    for (const isBefore of [true, false]) {
+      if (isBefore) register([className], [], [])
+      const { css, cache } = setup(next)
+      if (!isBefore) register([className], [], [])
+      expect(css(STYLE)).toBe(className)
+      expect(cache.getRules(className)).toEqual([])
+      expect(cache.extract().css).toBe('')
+      expect(cache.registered.has(className)).toBe(true)
+    }
+    expect(registerCompiled).not.toBe(register)
+  })
+
+  it('marks the animations as written, so that another class with one writes no @keyframes rule', async () => {
+    const { compiled, registerCompiled } = await load()
+    const engine = setup(compiled)
+    const name = engine.keyframes({ from: { opacity: 0 } })
+    registerCompiled([], [String(name)], [])
+    engine.css({ animation: `${name} 1s` })
+    expect(engine.cache.extract().css).not.toContain('@keyframes')
+  })
+
+  it('marks the variables as used, so that a theme class declares them', async () => {
+    const { compiled, registerCompiled } = await load()
+    const engine = setup(compiled)
+    engine.themeClass({ palette: { primary: 'red' } })
+    expect(engine.cache.extract().css).not.toContain('--app-palette-primary')
+    registerCompiled([], [], ['--app-palette-primary'])
+    expect(engine.cache.extract().css).toContain('--app-palette-primary:red;')
+  })
+
+  it('does nothing on a server, where the cache writes every rule', async () => {
+    vi.stubGlobal('document', undefined)
+    const { compiled, registerCompiled } = await load()
+    const before = setup(compiled)
+    const className = before.css({ margin: 1 })
+    registerCompiled([className], [], [])
+    const { css, cache } = setup(compiled)
+    css({ margin: 1 })
+    expect(cache.getRules(className)).toEqual([`@layer app-components{.${className}{margin:1px;}}`])
+  })
+})
+
+describe('the sheet of compiled()', () => {
+  const OPTIONS = { prefix: 'app', nonce: undefined, onReject: undefined }
+  const ask = async (page = document) => (await load()).compiled().createSheet?.(page, OPTIONS)
+
+  it('is an adopted one in a production build', async () => {
+    expect((await ask())?.document).toBe(document)
+  })
+
+  it('is left to the engine where the page has no adopted style sheets', async () => {
+    expect(await ask({} as Document)).toBeUndefined()
+  })
+
+  it('is left to the engine in development, and where nothing says which build it is', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    expect(await ask()).toBeUndefined()
+    const { compiled } = await load()
+    vi.stubGlobal('process', undefined)
+    const sheet = compiled().createSheet?.(document, OPTIONS)
+    vi.unstubAllGlobals()
+    expect(sheet).toBeUndefined()
+  })
+
+  it('changes no declaration', async () => {
+    const { compiled } = await load()
+    expect(compiled().declaration('margin-left', '4px', '.a')).toBeUndefined()
+  })
+})

@@ -70,7 +70,10 @@ function, that the bindings and the umbrella hand out the very functions of one 
 that each prop filter answers for its platform, that `@umber-style/is-prop-valid` has no root entry, that
 `css` writes its rule into its cache, that the engine of the default style configured with the plugin of
 `@umber-style/rtl` writes both directions of a class under `:dir()` with the fallback rule, that a styled React component renders to a class with its CSS and no
-`style=`, and that `@umber-style/server` puts `<style data-umber>` elements first. Step 3b runs
+`style=`, and that `@umber-style/server` puts `<style data-umber>` elements first. Step 3a3 writes
+`vite-app/` and runs `vite build` on it with the packed `@umber-style/vite-react` in its config: the class of its
+component is in a CSS file and in the code that registers it, and `tsc` compiles the config (with `skipLibCheck`, as
+the declarations of Vite name optional packages). Step 3b runs
 `interop.cjs` once for each entry of `NAMED_DEFAULTS`: it loads the entry as the helper of a bundler does
 for an ES module package's CommonJS build (`__toESM(require(id), 1)`: the default is the whole
 `module.exports`, the other exports read through by name), asserts that the default it gets is not a
@@ -108,7 +111,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 
 ## The data
 
-- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, styled,
+- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, vite-react, styled,
   react-native, vue, umber-style).
 - `ENTRIES`: specifier -> the names that entry must export (`'@umber-style/react': ['createStyle',
   'styled', ...]`, `'@umber-style/css/create-instance': []`). For the two entries of the core the names

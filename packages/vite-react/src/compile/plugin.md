@@ -1,0 +1,32 @@
+# compile/plugin.ts
+
+The Vite plugin. The outer plugin only decides where it works: in `vite build`, for an environment of the browser, in production. For each of those it returns a new plugin with its own state, so two environments of one build do not mix.
+
+```mermaid
+flowchart TD
+  start["buildStart: the module graph opens; an error stops the build"] --> transform
+  transform{"transform: a module of the app that calls styled?"} -->|no| same["unchanged"]
+  transform -->|yes| run["run in Node, the base of each exported component"]
+  run -->|"throws"| warn["warning; stays at run time"]
+  run --> added["its CSS files imported, a placeholder registered"]
+  added --> load["load: the CSS, scoped to its export"]
+  load --> shake["the bundler drops what is not used, and Vite its CSS"]
+  shake --> render["renderChunk: the placeholder becomes the rendered exports"]
+  render --> check["generateBundle: every registered name is in a CSS file that loads with its chunk, or the build fails"]
+```
+
+## The invariant
+
+**A class is registered only if its CSS is in the files.** The run time writes no rule for a registered class, so a mistake here is an element with no style. Two things hold it:
+
+1. The CSS file of a component has `cssScopeTo` its export, and Vite leaves it out when the export is not rendered in any chunk. `renderChunk` asks the same question of the same data (`renderedExports`). Vite writes CSS files for ES module output only, so another format registers nothing.
+2. `generateBundle` runs after the other plugins and looks for each registered name in the CSS files that load with the chunk that registers it: those that Vite records for the chunk (`viteMetadata.importedCss`) and for the chunks it imports, read from the bundle. One that is missing fails the build. A file of a lazy chunk does not count, as it may never load. Two chunks with the same CSS share one file, which Vite records for both. Without `cssCodeSplit` there is one CSS file and Vite records none, so all the CSS is read.
+
+## Decided
+
+- `enforce: 'post'`: the code it sees is the code that is bundled, after TypeScript and JSX.
+- A module is a candidate when its code calls `styled`. The test is a plain expression: a false match costs a run in Node and finds no component, and a missed one stays at run time, which works.
+- One CSS file for each component and not for each module, because the unit that the bundler drops is the export.
+- `modules` and `files` are kept between the builds of a watch: a module that did not change is not transformed again, and its placeholder still has its number.
+- Both changes of code have a source map. The class that edits the text is imported by name: the default export of its package is not the class in the CommonJS build of this package, which a `vite.config.ts` in a CommonJS folder loads.
+- The graph closes in `buildEnd`, which also runs for a build that failed. Everything that needs it is done in `transform`.

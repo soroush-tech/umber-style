@@ -28,6 +28,7 @@ coverage:
           - server
           - styled
           - umber-style
+          - vite-react
           - vue
           # gen:codecov-patch-flags end
 
@@ -81,6 +82,9 @@ flag_management:
     - name: umber-style
       paths:
         - packages/umber-style/
+    - name: vite-react
+      paths:
+        - packages/vite-react/
     - name: vue
       paths:
         - packages/vue/
@@ -151,6 +155,10 @@ component_management:
       name: umber-style
       paths:
         - packages/umber-style/**
+    - component_id: vite-react
+      name: vite-react
+      paths:
+        - packages/vite-react/**
     - component_id: vue
       name: vue
       paths:
