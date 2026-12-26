@@ -124,6 +124,42 @@ test('a base that is another one in Node has the class that the browser makes', 
   await expect(sided).toHaveCSS('text-indent', '12px')
 })
 
+test('a prop that changes picks another color, and the base stays the class of the CSS file', async ({
+  page,
+}) => {
+  for (const base of [PLAIN, COMPILED]) {
+    await visitPages(page, base, ['home'])
+    const button = page.getByRole('button', { name: 'Variant' })
+    await expect(button, base).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+    await button.click()
+    await expect(button, base).toHaveCSS('background-color', 'rgb(99, 81, 71)')
+    await button.click()
+    await expect(button, base).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  }
+  const { files, adopted } = await readRuleNames(page)
+  const listRules = (rules: string[]) =>
+    rules.filter((rule) => rule.startsWith('.umber-variant-button-'))
+  expect(listRules(files.flat()), 'the base').toHaveLength(1)
+  expect(listRules(adopted), 'the two colors').toHaveLength(2)
+})
+
+test('a value that is typed reaches the style through a prop, and the base stays the class of the CSS file', async ({
+  page,
+}) => {
+  for (const base of [PLAIN, COMPILED]) {
+    await visitPages(page, base, ['home'])
+    const box = page.getByText('Box', { exact: true })
+    await expect(box, base).toHaveCSS('width', '200px')
+    await page.getByLabel('Width').fill('320')
+    await expect(box, base).toHaveCSS('width', '320px')
+  }
+  const { files, adopted } = await readRuleNames(page)
+  const listRules = (rules: string[]) =>
+    rules.filter((rule) => rule.startsWith('.umber-width-box-'))
+  expect(listRules(files.flat()), 'the base').toHaveLength(1)
+  expect(listRules(adopted), 'the two widths').toHaveLength(2)
+})
+
 test('a base with a rule for a theme or a color scheme follows the theme set of the page', async ({
   page,
 }) => {

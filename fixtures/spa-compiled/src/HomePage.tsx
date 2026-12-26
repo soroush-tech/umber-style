@@ -1,4 +1,5 @@
 import { ThemeProvider } from '@umber-style/react'
+import { useState } from 'react'
 import {
   Button,
   Chip,
@@ -8,13 +9,17 @@ import {
   Pulse,
   Tag,
   Title,
+  VariantButton,
   WideButton,
+  WidthBox,
 } from './components'
 import { Named, Schemed } from './schemed'
 import { Sided } from './sided'
 import { Viewport } from './viewport'
 
 export function HomePage() {
+  const [isUmber, setIsUmber] = useState(false)
+  const [width, setWidth] = useState('200')
   return (
     <>
       <Title>Home</Title>
@@ -34,6 +39,19 @@ export function HomePage() {
       <Chip data-hover tone="#fbdcdc">
         Chip
       </Chip>
+      <VariantButton variant={isUmber} onClick={() => setIsUmber(!isUmber)}>
+        Variant
+      </VariantButton>
+      <label>
+        Width{' '}
+        <input
+          type="number"
+          min={0}
+          value={width}
+          onChange={(event) => setWidth(event.target.value)}
+        />
+      </label>
+      <WidthBox width={Number(width)}>Box</WidthBox>
       <LargeTitle size={36}>Large</LargeTitle>
       <Counted>Counted</Counted>
       <Counted gap={9}>Counted with a gap</Counted>
