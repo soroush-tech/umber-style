@@ -58,7 +58,7 @@ flowchart TD
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
 `/src/` in the manifest; `LICENSE` and `README.md` present, and no relative link in the README (it would break on npm); no `workspace:` left; each sibling published
-as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `release-notes`, `package.json`; `release-notes/<version>.md` of its target present (an alpha or rc ships the notes of its target: `0.21.0-alpha.0` has `0.21.0.md`); no `devDependencies` in the packed manifest and no private workspace package named in it (#263); no `.mjs`, `.cjs`, `.d.mts` or `.d.cts` file of `dist` naming one either, as the code of a private package is bundled (#364: `vite-react` and `compiler`); and no `.mjs` file under
+as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `release-notes`, `package.json`; `release-notes/<version>.md` of its target present (an alpha or rc ships the notes of its target: `0.21.0-alpha.0` has `0.21.0.md`); no `devDependencies` in the packed manifest and no private workspace package named in it (#263); no `.mjs`, `.cjs`, `.d.mts` or `.d.cts` file of `dist` naming one either, as the code of a private package is bundled (#364: `vite-react`, `vite-vue` and `compiler`); and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
@@ -70,7 +70,8 @@ that each prop filter answers for its platform, that `@umber-style/is-prop-valid
 `css` writes its rule into its cache, that the engine of the default style configured with the plugin of
 `@umber-style/rtl` writes both directions of a class under `:dir()` with the fallback rule, that a styled React component renders to a class with its CSS and no
 `style=`, and that `@umber-style/server` puts `<style data-umber>` elements first. Step 3a3 writes
-`vite-app/` and runs `vite build` on it with the packed `@umber-style/vite-react` in its config: the class of its
+`vite-react-app/` and `vite-vue-app/` and runs `vite build` on each with the packed `@umber-style/vite-react` or
+`@umber-style/vite-vue` in its config: the class of its
 component is in a CSS file and in the code that registers it, and `tsc` compiles the config (with `skipLibCheck`, as
 the declarations of Vite name optional packages). Step 3b runs
 `interop.cjs` once for each entry of `NAMED_DEFAULTS`: it loads the entry as the helper of a bundler does
@@ -110,7 +111,7 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 
 ## The data
 
-- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, vite-react, styled,
+- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, vite-react, vite-vue, styled,
   react-native, vue, umber-style).
 - `ENTRIES`: specifier -> the names that entry must export (`'@umber-style/react': ['createStyle',
   'styled', ...]`, `'@umber-style/css/create-instance': []`). For the two entries of the core the names

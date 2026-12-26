@@ -277,6 +277,8 @@
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
     "@umber-style/vite-react": "workspace:*",
+    "@umber-style/vite-vue": "workspace:*",
+    "@vitejs/plugin-vue": "6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",

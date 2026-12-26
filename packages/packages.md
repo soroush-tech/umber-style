@@ -7,7 +7,7 @@ Conventions for everything under `packages/` - the workspace's code. UmberStyle 
 `server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
 class under `:dir()`) and `motion` (easing values and the builders of animations, transitions, timelines and triggers). `is-prop-valid` depends on nothing: one prop filter for each
 platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`: its home, and the one package with `next` as a peer (`@umber-style/react/next` holds a component that throws and names it). `styled` is a legacy entry for React that gives the
-`styled` of `react` as a default export. `vite-react` is the Vite plugin that writes the static classes of styled components to CSS files, built on `compiler`, the private package that holds what knows no framework. `eslint-plugin` is the published lint plugin for apps that use UmberStyle (ESLint and oxlint). `eslint-config` is the private lint config they share. Each
+`styled` of `react` as a default export. `vite-react` and `vite-vue` are the Vite plugins that write the static classes of styled components to CSS files, built on `compiler`, the private package that holds what knows no framework. `eslint-plugin` is the published lint plugin for apps that use UmberStyle (ESLint and oxlint). `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
 other packages via `workspace:*`.
 
@@ -28,7 +28,7 @@ published on its own. Until then, keep the code where it is used - don't pre-ext
 ## Folder structure
 
 The folder is the package name without the `@umber-style/` scope: `core`, `cache`, `server`, `css`,
-`rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `react-native`, `vue`, `styled`, `eslint-plugin`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
+`rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `react-native`, `vue`, `styled`, `eslint-plugin`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
 follows the same rule (`@umber-style/eslint-config` is `packages/eslint-config`, `@umber-style/compiler` is
 `packages/compiler`).
 
@@ -136,7 +136,7 @@ fails the check until the entry is removed, so the list only shrinks.
 ## Publishing
 
 Every package but `compiler` and `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`,
-`next`, `vite-react`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`); `compiler` and `eslint-config` stay `"private": true` and are never built by themselves. Internal-only packages consume source directly. A publishable package that uses the code of a private one lists it as a `devDependency`, so its build bundles it, and lists what that code imports among its own `dependencies` and peers (`vite-react` with `compiler`). A
+`next`, `vite-react`, `vite-vue`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`); `compiler` and `eslint-config` stay `"private": true` and are never built by themselves. Internal-only packages consume source directly. A publishable package that uses the code of a private one lists it as a `devDependency`, so its build bundles it, and lists what that code imports among its own `dependencies` and peers (`vite-react` and `vite-vue` with `compiler`). A
 publishable package has:
 
 - No `private`; a `description`, `keywords`, `files: ["dist", "release-notes"]`, `license`, `author`, `homepage`,

@@ -14,6 +14,8 @@ const runtime = "import { compiled } from '@umber-style/vite-react/runtime'\n"
 const client = "import { createRoot, hydrateRoot } from 'react-dom/client'\n"
 const configure = 'configure({ plugins: [compiled()] })\n'
 const report = { messageId: 'ownFile' }
+const vueRuntime = "import { compiled } from '@umber-style/vite-vue/runtime'\n"
+const vue = "import { createApp, createSSRApp } from 'vue'\n"
 
 tester.run('configure-in-own-file', configureInOwnFile, {
   valid: [
@@ -38,6 +40,12 @@ tester.run('configure-in-own-file', configureInOwnFile, {
     `${runtime}import { version } from 'react-dom/client'\n${configure}version()`,
     `${runtime}import * as Client from 'react-dom/client'\n${configure}Client.other()\nClient['createRoot'](root)\nClient()`,
     `${runtime}${client}${configure}createRoot.call(null, root)\nmake().createRoot(root)`,
+    // a Vue app that is made and not mounted, and a `mount` of something else
+    `${vueRuntime}${vue}${configure}export const app = createSSRApp(App)`,
+    `${vueRuntime}${vue}${configure}wrapper.mount('#root')\nthis.app.mount('#root')\nmake().mount('#root')\nlet app\napp.mount('#root')`,
+    `${vueRuntime}${vue}${configure}const app = other()\napp.mount('#root')\ncreateApp(App)['mount']('#root')`,
+    `${vueRuntime}import { createApp } from 'other'\n${configure}createApp(App).mount('#root')`,
+    `${vueRuntime}function mount(app) { app.mount('#root') }\n${configure}`,
   ],
   invalid: [
     {
@@ -68,6 +76,21 @@ tester.run('configure-in-own-file', configureInOwnFile, {
     {
       name: 'a default import of react-dom/client',
       code: `${runtime}import ReactDOM from 'react-dom/client'\n${configure}ReactDOM.createRoot(root)`,
+      errors: [report],
+    },
+    {
+      name: 'a Vue app, mounted at once',
+      code: `${vueRuntime}${vue}${configure}createApp(App).mount('#root')`,
+      errors: [{ ...report, line: 3 }],
+    },
+    {
+      name: 'a Vue app of a server page, with plugins, in a variable',
+      code: `${vueRuntime}${vue}${configure}const app = createSSRApp(App).use(router)\napp.mount('#root')`,
+      errors: [report],
+    },
+    {
+      name: 'a namespace import of vue',
+      code: `${vueRuntime}import * as Vue from 'vue'\n${configure}Vue.createApp(App).mount('#root')`,
       errors: [report],
     },
     {

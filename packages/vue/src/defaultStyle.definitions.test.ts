@@ -1,6 +1,10 @@
 import { createApp, defineComponent, h, type Component } from 'vue'
 import { createCache, createMemorySheet, px } from '@umber-style/core'
-import { readThemedSource } from '@umber-style/core/internal'
+import {
+  readStyledDefinition,
+  readThemedSource,
+  type StyledDefinition,
+} from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
 import { createStyle } from './createStyle'
 import { resetForTests } from './testing'
@@ -174,6 +178,24 @@ describe('configure once, in Vue', () => {
     style.configure(options('hot-b'))
     expect(warn).toHaveBeenCalledTimes(1)
     expect(mount(() => h(Box)).querySelector('div')?.className).toMatch(/^hot-b-box-/)
+  })
+})
+
+describe('the options in the definition of a component, in Vue', () => {
+  it('are those that the real component is made with, also when it is made again', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const style = createDefaultStyle()
+    const Box = style.styled('div', { name: 'Box' })({ color: 'red' })
+    const definition = readStyledDefinition(Box) as StyledDefinition
+    // A key of another package, which nothing here knows.
+    definition.options = { ...definition.options, label: 'Other', [Symbol('own')]: 'mine' }
+    for (const prefix of ['made-a', 'made-b']) {
+      style.configure(options(prefix))
+      const element = mount(() => h(Box)).firstElementChild as Element
+      expect(element.className).toMatch(new RegExp(`^${prefix}-Other-\\w+$`))
+      expect(element.getAttributeNames()).toEqual(['class'])
+    }
   })
 })
 

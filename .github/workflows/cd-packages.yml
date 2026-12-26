@@ -47,6 +47,7 @@ on:
           - styled
           - umber-style
           - vite-react
+          - vite-vue
           - vue
         # gen:publish-options end
       channel:

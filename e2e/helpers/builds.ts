@@ -1,6 +1,15 @@
 import type { Page } from '@playwright/test'
+import { expect } from './test'
 
-// Compares an app built with the plugin of `@umber-style/vite-react` with the same app built without it.
+// Compares an app built with the plugin of `@umber-style/vite-react` or `@umber-style/vite-vue` with the same
+// app built without it.
+
+declare global {
+  interface Window {
+    /** What has hydrated so far, for the tests to wait for. */
+    marks?: string[]
+  }
+}
 
 /** The class and each computed property of each element, as text, by element and property. */
 export type ElementStyles = Record<string, string>
@@ -63,4 +72,50 @@ export async function readRuleNames(page: Page) {
       styleElements: document.querySelectorAll('style').length,
     }
   })
+}
+
+/** A promise, and what fulfils it. */
+function createGate() {
+  let open = () => {}
+  const opened = new Promise<void>((resolve) => {
+    open = resolve
+  })
+  return { opened, open }
+}
+
+/** Holds back the scripts of `page` whose path matches `pattern`, until the gate returned is opened. */
+export async function holdScripts(page: Page, pattern: RegExp) {
+  const gate = createGate()
+  await page.route(pattern, async (route) => {
+    await gate.opened
+    await route.continue()
+  })
+  return gate
+}
+
+/** Waits until `name` has hydrated. */
+export const waitForMark = (page: Page, name: string) =>
+  page.waitForFunction((wanted) => window.marks?.includes(wanted), name)
+
+/** How many CSS files the page has loaded. */
+export const waitForFiles = (page: Page, count: number) =>
+  page.waitForFunction(
+    (wanted) => [...document.styleSheets].filter(({ href }) => href !== null).length === wanted,
+    count
+  )
+
+/** The styles of a page at each step of its life. */
+export type Steps = Record<string, ElementStyles[]>
+
+/** Expects each step of `compiled` to have the classes and the computed styles of `plain`. */
+export function expectSameSteps(compiled: Steps, plain: Steps): void {
+  expect(Object.keys(compiled)).toEqual(Object.keys(plain))
+  for (const [step, states] of Object.entries(plain)) {
+    expect(states.length, 'a state for each element that is hovered').toBeGreaterThan(3)
+    const distinct = new Set(states.map((state) => JSON.stringify(state)))
+    expect(distinct.size, 'each hover changes a style').toBe(states.length)
+    expect(compiled[step]).toHaveLength(states.length)
+    const differences = states.map((state, index) => listDifferences(state, compiled[step][index]))
+    expect.soft(differences, step).toEqual(states.map(() => []))
+  }
 }

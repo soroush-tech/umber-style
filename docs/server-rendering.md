@@ -147,7 +147,7 @@ const styleTag = extractPageStyles(cache, html, { context }).tag
 
 Without a `document`, the cache keeps its rules in memory (`createMemorySheet`), and `extract()` returns them. With a `document` it writes to a real style element, and `extract()` still returns the same text. `extractPageStyles` does not change the cache, so one cache can serve many requests, at the same time.
 
-With the CSS files of `@umber-style/vite-react`, the files stand before the style elements of the server: see [Pages rendered on a server](vite.md#pages-rendered-on-a-server).
+With the CSS files of `@umber-style/vite-react` or `@umber-style/vite-vue`, the files stand before the style elements of the server (in a Vue app, the tag of `extractPageStyles` goes after the links of the files): see [Pages rendered on a server](vite.md#pages-rendered-on-a-server).
 
 ### Vike
 

@@ -74,7 +74,7 @@ export async function buildApp(
       ...moreBuild,
       rolldownOptions: {
         onLog: (_level, log) => {
-          if (log.plugin === 'umber-style:react') warnings.push(log.message)
+          if (log.plugin?.startsWith('umber-style:')) warnings.push(log.message)
         },
         ...moreBuild?.rolldownOptions,
       },
@@ -94,4 +94,15 @@ export async function buildApp(
 /** Removes the folder of an app. */
 export function removeApp(root: string): void {
   rmSync(root, { recursive: true, force: true })
+}
+
+/** The fenced blocks of a page of `docs/`, or of a part of one: the language, the file named on the first line, the text. */
+export function readBlocks(page: string): { language: string; name?: string; text: string }[] {
+  const fences = /^```(\w+)\n(?:(?:\/\/|<!--) (\S+)(?: -->)?\n)?([^]*?)^```$/gm
+  return [...page.matchAll(fences)].map(([, language, name, text]) => ({ language, name, text }))
+}
+
+/** CSS with no white space and no last semicolon of a rule: a page shows it as the formatter leaves it. */
+export function compactCss(css: string): string {
+  return css.replaceAll(/\s+|;(?=\s*})/g, '')
 }

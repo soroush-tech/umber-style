@@ -29,7 +29,7 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 | [`hybrid-transform`](#hybrid-transform)                             | The function of `useTransformValue` from `@umber-style/motion/react-hybrid` with no `'worklet'` directive (the fix adds it), a `.value` read in it, or a call in it that is not `get()`, `Math.*` or a worklet of the file | `recommended` |
 | [`no-token-arithmetic`](#no-token-arithmetic)                       | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`), which is `NaN` on the web; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()`                    | `recommended` |
 | [`no-em-in-native-sheet`](#no-em-in-native-sheet)                   | A length in `em` (`em()` or `'1em'`) in a style sheet of React Native or of the hybrid entry, where there is no font size to read it against                                                                               | `recommended` |
-| [`configure-in-own-file`](#configure-in-own-file)                   | `compiled()` of `@umber-style/vite-react/runtime` in a file that calls `createRoot` or `hydrateRoot`, which stops `vite build`                                                                                             | `recommended` |
+| [`configure-in-own-file`](#configure-in-own-file)                   | `compiled()` of `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime` in a file that mounts the app, which stops `vite build`                                                                               | `recommended` |
 | [`no-styled-in-render`](#no-styled-in-render)                       | `styled`, `css`, `keyframes` or `StyleSheet.create` called inside a component or a hook (`useMemo` is allowed)                                                                                                             | `recommended` |
 | [`no-live-value-on-plain-element`](#no-live-value-on-plain-element) | A `useStyleValue` value read in `apply()` or in the `css()` class of a plain element                                                                                                                                       | `recommended` |
 | [`no-layout-animation`](#no-layout-animation)                       | `keyframes`, `transition({ property })` or a `transition` of a style that animates `top`, `left`, `width`, `margin`, `padding` and the other layout properties                                                             | `recommended` |
@@ -413,9 +413,9 @@ export function useDouble(source) {
 
 In `recommended`.
 
-**Catches** a file that calls `compiled()` of `@umber-style/vite-react/runtime` and also calls `createRoot` or `hydrateRoot` of `react-dom/client`, in any order. The report is at `compiled()`, once for the file.
+**Catches** a file that calls `compiled()` of `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime` and also mounts the app, in any order: `createRoot` or `hydrateRoot` of `react-dom/client`, or `mount` of an app of `createApp` or `createSSRApp` of `vue`. The report is at `compiled()`, once for the file.
 
-**Why.** `umber()` of the [Vite plugin](vite.md) runs the module that uses `compiled()` in Node during `vite build`. Node has no `document`, so a module that also mounts or hydrates the app stops the build.
+**Why.** `umber()` of the [Vite plugins](vite.md) runs the module that uses `compiled()` in Node during `vite build`. Node has no `document`, so a module that also mounts or hydrates the app stops the build.
 
 **Fix.** None: move `configure` to a file of its own, and import that file first in this one.
 

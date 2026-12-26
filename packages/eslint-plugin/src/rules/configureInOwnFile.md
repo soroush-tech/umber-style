@@ -2,22 +2,23 @@
 
 ## What it does
 
-`configure-in-own-file` reports a file that calls `compiled` of `@umber-style/vite-react/runtime` and also
-calls `createRoot` or `hydrateRoot` of `react-dom/client`. The report is at the first call of `compiled()`,
+`configure-in-own-file` reports a file that calls `compiled` of `@umber-style/vite-react/runtime` or
+`@umber-style/vite-vue/runtime` and also mounts the app: it calls `createRoot` or `hydrateRoot` of
+`react-dom/client`, or `mount` on an app of `createApp` or `createSSRApp` of `vue`. The report is at the first call of `compiled()`,
 once for the file, and says to move `configure` to a file of its own and import it first in this one. In
 `recommended` and `strict`, and in the oxlint preset.
 
 ## Why it exists
 
-`umber()` of `@umber-style/vite-react` runs the module that uses `compiled()` in Node during `vite build`.
+`umber()` of `@umber-style/vite-react` and of `@umber-style/vite-vue` runs the module that uses `compiled()` in Node during `vite build`.
 Node has no `document`, so a module that also mounts or hydrates the app stops the build. The rule says so
 where the code is written.
 
 ```mermaid
 flowchart TD
-  callNode["each call"] --> runtime{"compiled from @umber-style/vite-react/runtime?"}
+  callNode["each call"] --> runtime{"compiled from the /runtime entry of a plugin?"}
   runtime -->|yes| first["keep the first such call"]
-  callNode --> root{"createRoot or hydrateRoot from react-dom/client?"}
+  callNode --> root{"createRoot, hydrateRoot, or mount of a Vue app?"}
   root -->|yes| flag["the file has a root"]
   first --> exit["end of the file"]
   flag --> exit
@@ -31,6 +32,9 @@ flowchart TD
 - **At `compiled()`, not at the root.** `configure` is what has to move, and one report is enough for a file
   with several roots.
 - **Judged at the end of the file** (`Program:exit`), so the order of the two calls does not matter.
+- **For Vue, `mount` and not `createApp`.** `createApp` and `createSSRApp` run in Node; a module that only
+  makes the app and exports it, as for a server, builds. The app is followed through a chain of methods and
+  a variable that is initialised with it, not through an assignment or a function.
 - **The bindings decide, not the names.** A named import (renamed too), a namespace import, and for
   `react-dom/client` a default import (`ReactDOM.createRoot`) are read; a local function of the same name is
   not one of them. `compiled` is matched through `findImport`; `react-dom/client` is not an UmberStyle

@@ -117,10 +117,10 @@ the fix turns out to move something that was being relied on.
   `@umber-style/next` holds `StyleRegistry`, the one component that imports `next`, over `@umber-style/react` (the store of the
   registry comes through its `./internal` entry, for sibling packages only) and takes `next` as a peer.
   `@umber-style/react/next` holds no registry: its `StyleRegistry` throws when it renders and names `@umber-style/next`; the binding has no peer on `next`.
-  `@umber-style/vite-react` is the one published package that imports `vite` (a peer): `umber()` writes the static base class of each exported styled component to CSS in
-  `vite build`, and `compiled()` of its `/runtime` entry tells the cache of the default style that they are written. What knows no framework is in `@umber-style/compiler`,
+  `@umber-style/vite-react` and `@umber-style/vite-vue` are the published packages that import `vite` (a peer): `umber()` of each writes the static base class of each exported styled component to CSS in
+  `vite build`, and `compiled()` of their `/runtime` entry tells the cache of the default style that they are written. What knows no framework is in `@umber-style/compiler`,
   an internal package that is never published: its entry `.` imports no value from `vite`, `./vite` is the plugin of a binding and `./runtime` the half that is in the app.
-  `vite-react` takes it as a `devDependency` and its build bundles it.
+  `vite-react` and `vite-vue` take it as a `devDependency` and their builds bundle it.
   `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
@@ -165,7 +165,7 @@ the fix turns out to move something that was being relied on.
 - **Packages:** everything under `packages/` is a workspace package. `packages/packages.md` is the
   **standard** for packages - read it first, and follow it when creating or changing any package
   (structure, exports, publishing, registration chores). Every package but `compiler` and `eslint-config` is publishable
-  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`) and built with
+  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`) and built with
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
@@ -207,8 +207,8 @@ the fix turns out to move something that was being relied on.
 | Engine           | `packages/core`                                           | Tokens, class cache, theme classes, style serialization. No framework                                                                                                                              |
 | Bindings         | `packages/react`, `packages/react-native`, `packages/vue` | `styled`, `ThemeProvider`, theme hooks, sheets for one platform; thin over core                                                                                                                    |
 | Next.js registry | `packages/next`                                           | `StyleRegistry` of the App Router: the one package that imports `next`; over `@umber-style/react`                                                                                                  |
-| Vite plugin      | `packages/vite-react`                                     | `umber()`: the static base classes of styled components in the CSS files of `vite build`; `/runtime`: `compiled()`, the plugin of `configure` that takes them as written                           |
-| Compiler         | `packages/compiler`                                       | Private: what `vite-react` is built on. The static base of a component, the Vite plugin of a binding and its run time; bundled by the package that uses it                                         |
+| Vite plugins     | `packages/vite-react`, `packages/vite-vue`                | `umber()`: the static base classes of styled components in the CSS files of `vite build`; `/runtime`: `compiled()`, the plugin of `configure` that takes them as written                           |
+| Compiler         | `packages/compiler`                                       | Private: what `vite-react` and `vite-vue` are built on. The static base of a component, the Vite plugin of a binding and its run time; bundled by the package that uses it                         |
 | Umbrella         | `packages/umber-style`                                    | Re-exports core and the bindings as subpaths (`umber-style/react` is the web; `umber-style/react-hybrid` is one source for the web and React Native). Its tests prove one source runs on every one |
 | Lint plugin      | `packages/eslint-plugin`                                  | Lint rules for ESLint and oxlint (one plugin, with the configs `recommended` and `strict` and an oxlint preset); matches imports from `umber-style` and `@umber-style/*` only; no dependency       |
 | Plain layer      | `packages/css`                                            | `css`, `cx`, `keyframes`, `injectGlobal`: class names with no theme and no framework                                                                                                               |

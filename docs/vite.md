@@ -2,7 +2,7 @@
 
 After this page you can have `vite build` write the static CSS of your styled components to CSS files, so that the browser does not make those rules at run time, and know what stays at run time.
 
-A styled component is usually a base that never changes and a few styles that read props. The engine already gives the two a class each. `@umber-style/vite-react` writes the class of the base to a CSS file when the app is built, and tells the component its name. The browser then never works that class out: it does not merge its styles, compile them or name them, and only the styles that read props run there. The class names, the rules and the components are the same. Development is not changed: the plugin does nothing in `vite dev`.
+A styled component is usually a base that never changes and a few styles that read props. The engine already gives the two a class each. `@umber-style/vite-react`, for React, and `@umber-style/vite-vue`, for Vue, write the class of the base to a CSS file when the app is built, and tell the component its name. The browser then never works that class out: it does not merge its styles, compile them or name them, and only the styles that read props run there. The class names, the rules and the components are the same. Development is not changed: the plugin does nothing in `vite dev`. The two packages do the same; the page is written for React, and [Vue](#vue) has what differs.
 
 ```sh
 pnpm add -D @umber-style/vite-react
@@ -10,7 +10,7 @@ pnpm add -D @umber-style/vite-react
 
 It needs Vite 8 and `@umber-style/react`.
 
-The files of the example below are built by `packages/vite-react/src/docs.test.ts`, which compares the CSS file with the one on this page.
+The files of the React example below are built by `packages/vite-react/src/docs.test.ts`, which compares the CSS file with the one on this page.
 
 ## Set-up
 
@@ -104,11 +104,80 @@ The third reads `size`: the browser makes its class when the button renders, as 
 - **Only what is used is written.** An export that the build drops has no CSS, and a component of a lazy module has its CSS in the file of that chunk.
 - **The base is what the engine says it is**: the styles before the first one that reads a prop. Put the styles that read props last, and more of the component is in the file.
 - **The class is known to the component.** The build puts the name of the base in the code, next to the component, so the browser reads none of the styles of the base when the component renders. A nested theme that changes only tokens uses the same class, because a token is a variable in the rule. When something needs the styles themselves, for example a `className` that is merged into another component, they are read then, once.
-- **An unused component leaves the JavaScript too.** The build marks a call of `styled` from `@umber-style/react` or `umber-style/react` as free of effects, so a bundler can drop it. A function of your own called `styled` is left as it is.
+- **An unused component leaves the JavaScript too.** The build marks a call of `styled` from the binding (`@umber-style/react`, `@umber-style/vue`) or its entry of `umber-style` as free of effects, so a bundler can drop it. A function of your own called `styled` is left as it is.
 - **The animations of a base** are written with it.
 - **A class is never registered without its CSS.** The build fails when a class that the code registers is in no CSS file that loads with that code, for example because another plugin removed the file.
 
 In a production build in a browser, `compiled()` also puts the rules that the run time writes into an adopted style sheet, which stands after every CSS file, whenever that file arrives. So a class made from props wins over the base of a chunk that loads later.
+
+## Vue
+
+Install the plugin of Vue instead:
+
+```sh
+pnpm add -D @umber-style/vite-vue
+```
+
+It needs Vite 8 and `@umber-style/vue`. Everything on this page holds with `vue` where it says `react`. The files below are built by `packages/vite-vue/src/docs.test.ts`, which compares the CSS file with the one in [What the build writes](#what-the-build-writes): it is the same.
+
+```ts
+// vite.config.ts
+import { umber } from '@umber-style/vite-vue'
+import vue from '@vitejs/plugin-vue'
+
+export default {
+  plugins: [vue(), umber()],
+}
+```
+
+```ts
+// src/setup.ts
+import { configure } from '@umber-style/vue'
+import { compiled } from '@umber-style/vite-vue/runtime'
+
+const theme = { palette: { primary: 'teal' } }
+type AppTheme = typeof theme
+
+declare module '@umber-style/vue' {
+  interface Theme extends AppTheme {}
+}
+
+configure({ prefix: 'app', serverTheme: theme, plugins: [compiled()] })
+```
+
+```ts
+// src/main.ts
+import './setup'
+import { createApp } from 'vue'
+import App from './App.vue'
+
+createApp(App).mount('#root')
+```
+
+```ts
+// src/Button.ts
+import { styled } from '@umber-style/vue'
+
+export const Button = styled('button', { name: 'Button' })(
+  ({ theme }) => ({ color: theme.palette.primary, border: 0 }),
+  { '&:hover': { opacity: 0.8 } },
+  ({ size }) => ({ padding: (size as number) * 4 })
+)
+```
+
+```vue
+<!-- src/App.vue -->
+<script setup lang="ts">
+import { Button } from './Button'
+</script>
+
+<template>
+  <Button :size="2">Save</Button>
+</template>
+```
+
+- **Export the components from a `.ts` file.** A template that uses one gets the compiled class. A component that `styled` makes inside `<script setup>` is made again for each instance, so it stays at run time: its styles are written when it renders.
+- **A page rendered on a server** has one style element, which your app takes from `extractPageStyles`. It has to stand after the links of the CSS files: see [Pages rendered on a server](#pages-rendered-on-a-server).
 
 ## Pages rendered on a server
 
@@ -117,7 +186,7 @@ The plugin works on a page that is prerendered, rendered for each request or str
 One thing is yours: **the CSS files of the build stand before the style elements of the server.** Both hold the base classes, in one cascade layer, so the later one wins. A file that stands after the style elements puts a base after the class made from props, and the page has the wrong style until its script has run, and always with scripts off. How to get the order depends on where the style elements are:
 
 - **In the markup of the root** (`renderToString`, or `prerender`, of an app that is put into an HTML file; the default). The style elements are in the body and Vite links the files in the head: nothing to do.
-- **In the head, with `extractPageStyles(...).tag`.** Vite adds its links at the end of the head of the HTML file, so a placeholder in that head is too early. Put the tag at the end of the built file's head:
+- **In the head, with `extractPageStyles(...).tag`**, which is what a Vue app always does. Vite adds its links at the end of the head of the HTML file, so a placeholder in that head is too early. Put the tag at the end of the built file's head:
 
   ```js
   const page = template.replace('</head>', () => `${tag}</head>`)
@@ -179,6 +248,7 @@ These work as they do without the plugin:
 
 - A component that is not exported, or that is made in a call other than `styled`.
 - A component whose first style reads a prop: it has no base.
+- A component that is made inside `<script setup>` of a Vue file.
 - A module that cannot run in Node, for example one that reads `window` when it is imported, or that imports a CSS module (`*.module.css`). The build warns and names the module and the reason.
 - A component whose styles throw with no props before a base was found, and one with a `url()` or `image-set()` that a CSS file would change (a relative or root address). The build warns and names the component.
 - A base under a nested theme that changes a value written into a rule, as a breakpoint is: it has another class name, which the run time makes.
@@ -206,14 +276,16 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 <!-- readme:vite-api start -->
 
-| Export                                                  | What it is                                                                                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `umber()`                                               | The Vite plugin. It has no options: it finds the module of the app that uses `compiled()`                                                              |
-| `compiled()` of `@umber-style/vite-react/runtime`       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
-| `registerCompiled` of `@umber-style/vite-react/runtime` | Internal to the build: the generated code calls it. An app does not                                                                                    |
-| `withPlan` of `@umber-style/vite-react/runtime`         | Internal to the build: the generated code calls it. An app does not                                                                                    |
+| Export                                     | What it is                                                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `umber()`                                  | The Vite plugin. It has no options: it finds the module of the app that uses `compiled()`                                                              |
+| `compiled()` of the `/runtime` entry       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
+| `registerCompiled` of the `/runtime` entry | Internal to the build: the generated code calls it. An app does not                                                                                    |
+| `withPlan` of the `/runtime` entry         | Internal to the build: the generated code calls it. An app does not                                                                                    |
 
 <!-- readme:vite-api end -->
+
+The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime`, the one of the package the app installs.
 
 ## Errors of the build
 
@@ -221,7 +293,7 @@ The same happens in the browser, with no message, under a nested theme that chan
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | no module uses `compiled()`                       | Add `compiled()` to the plugins of `configure`, and import that module from the entry. The error names what could not be read on the way; with Vike, see [Vike](#vike) |
 | more than one module uses `compiled()`            | Call `configure` in one module, and import that one                                                                                                                    |
-| the setup module cannot run in Node               | Move `configure` to a file of its own, away from `createRoot` and anything else that needs a browser                                                                   |
+| the setup module cannot run in Node               | Move `configure` to a file of its own, away from `createRoot` (or `mount`) and anything else that needs a browser                                                      |
 | importing it does not configure the default style | Call your `setup()` at the end of its own file, or `configure` at the top level, and give it no `engine` or `cache` of your own                                        |
 | `hasLayers: false`, which is not supported        | Remove the option: without cascade layers the order of the files would decide which style wins                                                                         |
 | registers a class, but no CSS file has the rules  | Find the plugin that removes or renames the CSS of the build                                                                                                           |
@@ -232,7 +304,7 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 - On a page rendered on a server, the CSS files of the build have to stand before the style elements of the server, or the page has the wrong style until its script has run. The CSS of a base is sent twice: in the HTML and in the file.
 - The order of the files needs constructed style sheets (`adoptedStyleSheets`). In a browser with cascade layers and without them, the base of a lazy chunk can win over a props class.
-- `hasLayers: false` stops the build. Server components (the App Router of Next.js) are not covered: the plugin is for Vite. React only: there is no plugin for Vue yet.
+- `hasLayers: false` stops the build. Server components (the App Router of Next.js) are not covered: the plugin is for Vite.
 
 <!-- readme:vite-limits end -->
 
@@ -254,7 +326,7 @@ The same happens in the browser, with no message, under a nested theme that chan
 - An exported component of a style of its own (`createStyle`) is written to the CSS files as one of the default style, under a class that no element has. It works as without the plugin.
 - With an entry that is not an HTML file, link the CSS files of the build yourself, as with any CSS that Vite writes.
 - `speedy` has no effect on the adopted style sheet: the rules are always inserted, not text in the page.
-- Checked with Vite 8.0.0 and 8.4.5, in Chromium only. The fixture `fixtures/spa-compiled` is built with the plugin and without it, and so is `fixtures/ssr-compiled`, for a prerendered and a streamed page; end-to-end tests compare the classes and the computed styles (see [Testing](testing.md#tier-3-the-fixture-apps)).
+- Checked with Vite 8.0.0 and 8.4.5, in Chromium only. The fixture `fixtures/spa-compiled` is built with the plugin and without it, and so is `fixtures/ssr-compiled`, for a prerendered and a streamed page, and `fixtures/vue-compiled`, for a browser-only, a prerendered and a server-rendered page; end-to-end tests compare the classes and the computed styles (see [Testing](testing.md#tier-3-the-fixture-apps)).
 - A small app gains little. Measured once on one machine (2026-12-23, Chromium, a local server, production builds, median of 30 loads of each build in turn), a generated page of 300 components, each with 12 declarations and its own class, under one `ThemeProvider`:
 
   | 300 components                 | Build              | First render | Render again, same props | Render again, new props | JavaScript, gzip | CSS, gzip |

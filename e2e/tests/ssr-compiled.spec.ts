@@ -1,5 +1,13 @@
 import type { Browser, Page } from '@playwright/test'
-import { type ElementStyles, listDifferences, readRuleNames, readStates } from '../helpers/builds'
+import {
+  expectSameSteps,
+  holdScripts,
+  readRuleNames,
+  readStates,
+  type Steps,
+  waitForFiles,
+  waitForMark,
+} from '../helpers/builds'
 import { createPolicy, injectNonce } from '../helpers/staticNonce'
 import { collectConsoleProblems, expect, test } from '../helpers/test'
 
@@ -12,48 +20,11 @@ const PAGES = ['prerendered', 'streamed'] as const
 /** The two sides of the breakpoint of the theme (800px), both above that of the nested one (500px). */
 const WIDTHS = [1000, 640]
 
-/** A promise, and what fulfils it. */
-function createGate() {
-  let open = () => {}
-  const opened = new Promise<void>((resolve) => {
-    open = resolve
-  })
-  return { opened, open }
-}
-
-/** Holds back the scripts of `page` whose path matches `pattern`, until the gate returned is opened. */
-async function holdScripts(page: Page, pattern: RegExp) {
-  const gate = createGate()
-  await page.route(pattern, async (route) => {
-    await gate.opened
-    await route.continue()
-  })
-  return gate
-}
-
-const waitForMark = (page: Page, name: string) =>
-  page.waitForFunction((wanted) => window.marks?.includes(wanted), name)
-
-declare global {
-  interface Window {
-    marks?: string[]
-  }
-}
-
 /** The text that is there once the last boundary is. */
 const waitForWhole = async (page: Page) => {
   await expect(page.getByText('Late with a gap')).toBeVisible()
   await expect(page.getByText('Card with props')).toBeVisible()
 }
-
-/** How many CSS files the page has loaded. */
-const waitForFiles = (page: Page, count: number) =>
-  page.waitForFunction(
-    (wanted) => [...document.styleSheets].filter(({ href }) => href !== null).length === wanted,
-    count
-  )
-
-type Steps = Record<string, ElementStyles[]>
 
 /** The styles of the page at `base + name` at each step of its life. */
 async function walkPage(page: Page, base: string, name: string): Promise<Steps> {
@@ -87,19 +58,6 @@ async function walkPage(page: Page, base: string, name: string): Promise<Steps> 
   await waitForFiles(page, isCompiled ? 3 : 0)
   await read('after a chunk that only the browser renders')
   return steps
-}
-
-/** Expects each step of `compiled` to have the classes and the computed styles of `plain`. */
-function expectSameSteps(compiled: Steps, plain: Steps): void {
-  expect(Object.keys(compiled)).toEqual(Object.keys(plain))
-  for (const [step, states] of Object.entries(plain)) {
-    expect(states.length, 'a state for each element that is hovered').toBeGreaterThan(3)
-    const distinct = new Set(states.map((state) => JSON.stringify(state)))
-    expect(distinct.size, 'each hover changes a style').toBe(states.length)
-    expect(compiled[step]).toHaveLength(states.length)
-    const differences = states.map((state, index) => listDifferences(state, compiled[step][index]))
-    expect.soft(differences, step).toEqual(states.map(() => []))
-  }
 }
 
 for (const name of PAGES) {

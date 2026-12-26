@@ -184,6 +184,21 @@ export const fixtures: readonly FixtureConfig[] = [
     isolated: true,
   },
   {
+    // The same for the plugin of `@umber-style/vite-vue`: one Vue app as a browser-only page, a prerendered
+    // page and a server-rendered page. The build without the plugin is on the next port.
+    name: 'vue-compiled',
+    port: 4112,
+    filter: '@umber-fixtures/vue-compiled',
+    routes: { home: '/prerendered', catalog: '/server', settings: '/browser' },
+    hasHtml: true,
+    hasClientNavigation: false,
+    sharesProcess: true,
+    scenarios: [],
+    known: {},
+    only: 'vue-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
     name: 'vue-ssr',
     port: 4105,
     filter: '@umber-fixtures/vue-ssr',

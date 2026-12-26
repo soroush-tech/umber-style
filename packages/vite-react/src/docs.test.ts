@@ -1,14 +1,15 @@
 import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { compactCss, readBlocks } from '../../compiler/src/vitest.app'
 import { buildApp, removeApp, writeApp } from './vitest.app'
 
 const PAGE = readFileSync(new URL('../../../docs/vite.md', import.meta.url), 'utf8')
 
-/** The fenced blocks of the page: the files, by the name on their first line, and the CSS. */
-const blocks = [...PAGE.matchAll(/^```(\w+)\n(?:\/\/ (\S+)\n)?([^]*?)^```$/gm)]
+/** The fenced blocks of the page, but those of its Vue part: the files of the example, and the CSS. */
+const blocks = readBlocks(PAGE.replace(/^## Vue$[^]*?(?=^## )/m, ''))
 const files = Object.fromEntries(
-  blocks.filter(([, , name]) => name).map(([, , name, text]) => [name, text])
+  blocks.filter(({ name }) => name).map(({ name, text }) => [name, text])
 )
 
 afterEach(() => {
@@ -31,11 +32,10 @@ describe('docs/vite.md', () => {
       const { css, warnings } = await buildApp(root, {
         build: { rolldownOptions: { external: [/^react(-dom)?(\/|$)/] } },
       })
-      const [, , , expected] = blocks.find(([, language]) => language === 'css') ?? []
+      const expected = blocks.find(({ language }) => language === 'css')?.text ?? ''
       const text = css['index.css'].replaceAll(/(?<=app-button-root-)\w+/g, 'HASH')
       // The page shows it with line breaks, which the formatter of the repository adds.
-      const compact = (value: string) => value.replaceAll(/\s+|;(?=\s*})/g, '')
-      expect(compact(text)).toBe(compact(expected))
+      expect(compactCss(text)).toBe(compactCss(expected))
       expect(warnings).toEqual([])
     } finally {
       removeApp(root)

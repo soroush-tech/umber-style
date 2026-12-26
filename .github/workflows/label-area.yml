@@ -36,6 +36,7 @@ jobs:
             styled
             umber-style
             vite-react
+            vite-vue
             vue
             # gen:issue-areas end
         with:

@@ -1,6 +1,6 @@
 # runtime.ts
 
-The half of a compiler that is in the app: `compiled()`, which goes in `configure({ plugins })`, and `registerCompiled` and `withPlan`, which only the generated code calls. The package of each binding gives the three from its own `/runtime` entry (`packages/vite-react/src/runtime.ts`), which its app and the generated code import.
+The half of a compiler that is in the app: `compiled()`, which goes in `configure({ plugins })`, and `registerCompiled` and `withPlan`, which only the generated code calls. The package of each binding gives the three from its own `/runtime` entry (`packages/vite-react/src/runtime.ts`, `packages/vite-vue/src/runtime.ts`), which its app and the generated code import.
 
 ## The model
 

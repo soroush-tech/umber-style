@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
 import { createCache } from '@umber-style/core'
-import { createConfiguredEngine } from '@umber-style/core/internal'
 import {
   CacheProvider,
   configure,
@@ -12,28 +11,13 @@ import {
 } from '@umber-style/react'
 import { resetForTests } from '@umber-style/react/testing'
 import type { ReactNode } from 'react'
-import { createBaseExtractor } from '@umber-style/compiler'
-import { compiled, registerCompiled, withPlan } from './runtime'
+import { createCompile } from '../../compiler/src/vitest.plan'
+import { compiled } from './runtime'
 
 const theme = { palette: { primary: 'teal' }, breakpoints: { md: '600px' } }
 
 /** How often a style of a base was read. */
 let reads = 0
-
-/** What stands around a component in the code of a build with `options`: it finds the plan and gives it, and registers the classes. */
-function createCompile(options: object) {
-  // A build has no page: its cache writes every rule, also one that this page was told of.
-  vi.stubGlobal('document', undefined)
-  const extractBase = createBaseExtractor(createConfiguredEngine<object>(options))
-  vi.unstubAllGlobals()
-  return <C,>(component: C): C => {
-    const base = extractBase(component as never)
-    if (base === undefined || typeof base.plan === 'string') throw new Error(String(base?.plan))
-    const { stamp, leading, propsFrom } = base.plan
-    registerCompiled(base.classes, base.keyframes, base.variables)
-    return withPlan(component, stamp, leading, propsFrom)
-  }
-}
 
 /** The components of one app, defined anew for each configuration; `plan` stands around each, as in the code of a build. */
 function define(plan: <C>(component: C) => C) {
