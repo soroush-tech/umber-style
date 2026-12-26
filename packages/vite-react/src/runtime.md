@@ -1,10 +1,10 @@
 # runtime.ts
 
-The half of the package that is in the app: `compiled()`, which goes in `configure({ plugins })`, and `registerCompiled`, which only the generated code calls.
+The half of the package that is in the app: `compiled()`, which goes in `configure({ plugins })`, and `registerCompiled` and `withPlan`, which only the generated code calls.
 
 ## The model
 
-A cache writes the rules of an id once. `cache.insertOnce(id, [])` marks an id as written with no rule, so a class that a CSS file holds is never written again, and `getClassName` still gives its name. That is all a registration is: ids (class names, and `@keyframes:<name>` for the animations) and the CSS variables their rules read. The variables count because a theme class declares only the variables that some rule reads: without `markUsed`, a color that only a compiled class uses would be missing from every theme. A registered component that is never rendered has its variables declared too.
+A cache writes the rules of an id once. `cache.insertOnce(id, [])` marks an id as written with no rule, so a class that a CSS file holds is never written again, and `getClassName` still gives its name. A class is marked with `markCompiled` of the core, which also notes that a CSS file holds it: only then may a component use the plan of the build. So a registration is class names, animations (`@keyframes:<name>`) and the CSS variables their rules read. The variables count because a theme class declares only the variables that some rule reads: without `markUsed`, a color that only a compiled class uses would be missing from every theme. A registered component that is never rendered has its variables declared too.
 
 The two halves meet in either order. A module of components may run before `configure` makes the cache, and a lazy chunk registers long after. So both sides are kept, in two lists of the module that only grow: `caches` and `modules`.
 
@@ -17,6 +17,12 @@ flowchart TD
   dom2 -->|no| nothing
   dom2 -->|yes| keepCache["kept in caches"] --> marked["every kept module marked in it"]
 ```
+
+## The plan
+
+`withPlan(component, stamp, leading, propsFrom)` stands around the component in its module. It gives the component what the build worked out and returns it, so the browser does not merge, compile or name the base ([the core's `knownPlan.md`](../../core/src/engine/knownPlan.md) says when the engine believes it). It is separate from `registerCompiled` because it must go away with the component: a registration that named the components would keep all of them in the bundle.
+
+`modules` stays the one list of what the CSS files hold.
 
 ## The sheet
 

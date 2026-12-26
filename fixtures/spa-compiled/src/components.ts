@@ -1,4 +1,5 @@
 import { keyframes, styled } from '@umber-style/react'
+import { reads } from './reads'
 
 /** A static base, with `:hover`, and a function of props over it. */
 export const Button = styled('button', { name: 'Button' })<{ tone?: string }>(
@@ -35,5 +36,35 @@ export const Pulse = styled('div', { name: 'Pulse' })({
 /** The style of `Tag` in `LazyPage.tsx` too, so the same class is in the files of both chunks. */
 export const Tag = styled('span', { name: 'Tag' })<{ gap?: number }>(
   { display: 'inline-block', padding: 6, backgroundColor: '#ffe9b0' },
+  ({ gap }) => ({ padding: gap })
+)
+
+/** A `:hover` rule in the base, and a function of props that sets the same property. */
+export const Chip = styled('span', { name: 'Chip' })<{ tone?: string }>(
+  {
+    display: 'inline-block',
+    backgroundColor: '#dddddd',
+    '&:hover': { backgroundColor: '#8ab4f8' },
+  },
+  ({ tone }) => ({ backgroundColor: tone })
+)
+
+/** A function of the props alone over a static component: its element has the class of each. */
+export const LargeTitle = styled(Title, { name: 'LargeTitle' })<{ size?: number }>(({ size }) => ({
+  fontSize: size,
+}))
+
+/** A base of an object and a function of the theme that count each time they are read. */
+export const Counted = styled('p', { name: 'Counted' })<{ gap?: number }>(
+  {
+    get letterSpacing() {
+      reads.count++
+      return 1
+    },
+  },
+  ({ theme }) => {
+    reads.count++
+    return { color: theme.palette.primary }
+  },
   ({ gap }) => ({ padding: gap })
 )

@@ -148,6 +148,123 @@ describe('the CSS of a component', () => {
   })
 })
 
+/** The calls of `withPlan` in `js`: the start of the component, and the class names with what is after them. */
+function readPlans(js: string): string[] {
+  return [...js.matchAll(/withPlan\((.*?), "\w+", "([^"]*)"(, \d+)?\)/gs)].map(
+    ([, , names, propsFrom = '']) => names.replaceAll(/-\w{5,}(?= |$)/g, '') + propsFrom
+  )
+}
+
+describe('the plan of a component', () => {
+  /** Builds `kit`, whose exports are all used by an entry that takes them by name. */
+  const buildKit = (kit: string, names: string, files: Record<string, string> = {}) =>
+    buildFiles({
+      'kit.ts': kit,
+      'main.ts': `import './setup'\nimport ${names} from './kit'\ndocument.title = String([${names.replaceAll(/[{}]/g, '')}])\n`,
+      ...files,
+    })
+  const CARD = `styled('i', { name: 'Card' })({ top: 1 }, ({ size }) => ({ left: size }))`
+
+  it('is given to it in the code, with the index of the first style that reads props', async () => {
+    const { js, warnings } = await buildFiles({})
+    expect(readPlans(js)).toEqual(['app-button-root, 3'])
+    expect(warnings).toEqual([])
+  })
+
+  it('goes with every way to export a const, and a const with two names has one', async () => {
+    const { js } = await buildKit(
+      `${IMPORT}export const One = styled.i({ top: 1 })
+const Two = styled('i', { name: 'Two' })({ top: 2 })
+const Three = styled('i', { name: 'Three' })({ top: 3 })
+export { Two, Three as Drei, Three as Trois }
+export default styled('i', { name: 'Four' })({ top: 4 })\n`,
+      'Four, { One, Two, Drei, Trois }'
+    )
+    expect(readPlans(js)).toEqual(['app', 'app-two-root', 'app-three-root', 'app-four-root'])
+  })
+
+  it('does not keep a component that nothing uses, in the code or in the CSS', async () => {
+    const { css, js } = await buildFiles({})
+    expect(js).toContain('"Button"')
+    expect(js).not.toContain('Unused')
+    expect(css['index.css']).not.toContain('unused')
+  })
+
+  it('keeps a call of another function named styled, which may do something else', async () => {
+    const { js } = await buildFiles({
+      'own.ts': `import { styled as make } from '@umber-style/react'
+export const tags = []
+export function styled(tag) { tags.push(tag); return make(tag, { name: 'Own' })({ top: 1 }) }\n`,
+      'local.ts': `import { styled } from './own'\nexport const Mine = styled('u')\n`,
+      'main.ts': `${MAIN}import './local'\nimport { tags } from './own'\ndocument.title = tags.join()\n`,
+    })
+    expect(js).toMatch(/^\s*styled\("u"\);$/m)
+    expect(js).not.toContain('Unused')
+  })
+
+  it('stays with a component of a set-up that asks for the window', async () => {
+    const setup = `const nonce = typeof window === 'undefined' ? undefined : window.name\n${SETUP}`
+    const { js, warnings } = await buildFiles({ 'setup.ts': setup })
+    expect(readPlans(js)).toHaveLength(1)
+    expect(warnings).toEqual([])
+  })
+
+  it('stays with a component beside code of its module that asks for the window', async () => {
+    const { js, warnings } = await buildKit(
+      `${IMPORT}export const Card = ${CARD}\nexport const open = () => typeof window !== 'undefined' && window.open()\n`,
+      '{ Card, open }'
+    )
+    expect(readPlans(js)).toEqual(['app-card-root, 2'])
+    expect(warnings).toEqual([])
+  })
+
+  it('is left out where the base could differ in a browser, with one line that says so for the build', async () => {
+    const { css, js, warnings } = await buildKit(
+      `${IMPORT}import { isWide } from './window'
+export const Card = ${CARD}
+export let Tag = styled('i', { name: 'Tag' })({ top: isWide ? 1 : 2 })\n`,
+      '{ Card, Tag, Mode, Named, Later }',
+      {
+        'window.ts': `export * from './deep'\n`,
+        'deep.ts': `export const isWide = typeof window !== 'undefined'\n`,
+        'main.ts': `import './setup'
+import { Card, Tag } from './kit'
+import { Mode, Named, Later, Hot } from './more'
+import { Host } from './host'
+import { Far } from './far'
+document.title = String([Card, Tag, Mode, Named, Later, Hot, Host, Far])\n`,
+        'host.ts': `${IMPORT}import os from 'node:os'
+export const Host = styled('i', { name: 'Host' })({ top: os.EOL ? 1 : 2 })\n`,
+        'place.ts': `export const place = import.meta.url.length\n`,
+        'far.ts': `${IMPORT}import { place } from './place'
+export const Far = styled('i', { name: 'Far' })({ top: place })\n`,
+        'more.ts': `${IMPORT}export const Mode = styled('i', { name: 'Mode' })({ top: import.meta.env.SSR ? 1 : 2 })
+export const Named = styled('i')('own', { top: 3 })
+export const Hot = styled('i', { name: 'Hot' })({ top: import.meta.hot ? 1 : 2 })
+export let Later = styled('i')({ top: 4 })\n`,
+      }
+    )
+    expect(readPlans(js)).toEqual([])
+    expect(css['index.css']).toContain('.app-card-root-')
+    expect(warnings).toEqual([
+      expect.stringContaining(
+        'the browser still works out the class of 8 compiled export(s), whose CSS is in a file: '
+      ),
+    ])
+    for (const text of [
+      'Card of kit.ts (it depends on typeof window in deep.ts)',
+      'Host of host.ts (it depends on the Node module os)',
+      'Mode of more.ts (it depends on env.SSR)',
+      'Hot of more.ts (it depends on import.meta.hot)',
+      'Far of far.ts (it depends on import.meta.url in place.ts)',
+      'Named of more.ts (its styles hold a class name)',
+      'Later of more.ts (it is not a const of its module)',
+    ]) {
+      expect(warnings[0]).toContain(text)
+    }
+  })
+})
+
 describe('what stays at run time', () => {
   it('is a module that cannot run in Node, with a warning that names it', async () => {
     const { css, js, warnings } = await buildFiles({ 'kit.ts': `${KIT}\nwindow.scrollTo(0, 0)\n` })

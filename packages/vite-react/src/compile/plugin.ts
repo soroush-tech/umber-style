@@ -1,8 +1,10 @@
 import path from 'node:path'
 import { isStyledTag } from '@umber-style/core/internal'
 import { MagicString } from 'magic-string'
-import { normalizePath, type Plugin, type ResolvedConfig, type Rolldown } from 'vite'
+import { type ESTree, normalizePath, type Plugin, type ResolvedConfig, type Rolldown } from 'vite'
+import { findEnvironmentRead, readDependencies } from './environment'
 import { type CompiledBase, createBaseExtractor } from './extractBase'
+import { findComponent } from './findComponent'
 import { type GraphOptions, type ModuleGraph, openModuleGraph, readMessage } from './moduleGraph'
 import {
   type CompiledExport,
@@ -10,6 +12,7 @@ import {
   findMissing,
   findRegistrations,
   toArguments,
+  WITH_PLAN,
 } from './registration'
 
 /** What a package of one binding gives the plugin. */
@@ -69,6 +72,9 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
   const files = new Map<string, { css: string; scope: [id: string, name: string] }>()
   /** What the chunks rendered so far register, by the id of the module that does. */
   const registered = new Map<string, readonly CompiledBase[]>()
+  /** The exports that have a base and no plan, each with why. */
+  const unplanned: string[] = []
+  const bindings = [options.binding, ...options.umbrellas]
 
   /** The compiled exports of the module `id`; `report` is told of what stays at run time, and why. */
   const compileModule = async (
@@ -86,7 +92,7 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
     return Object.entries(found).flatMap(([name, value]) => {
       if (!isStyledTag(value)) return []
       try {
-        const base = extractBase(value._styles)
+        const base = extractBase(value)
         if (base === undefined) return []
         return [{ name, cssId: `${VIRTUAL}${file}/${name}.css`, base }]
       } catch (error) {
@@ -94,6 +100,40 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
         return []
       }
     })
+  }
+
+  /** Puts the plan of each of `exports` around what makes its component in `text`, the module `id` with the code `code`. */
+  const writePlans = (
+    text: MagicString,
+    code: string,
+    id: string,
+    program: ESTree.Program,
+    exports: readonly CompiledExport[]
+  ): void => {
+    const importedRead = graph.findImportedRead(id)
+    // One component may have two names.
+    const written = new Set<number>()
+    for (const { name, base } of exports) {
+      const { plan } = base
+      const found = findComponent(program, name, bindings)
+      const read =
+        importedRead ?? (found && findEnvironmentRead(readDependencies(code, program, found.local)))
+      if (typeof plan === 'string' || found === undefined || read !== undefined) {
+        const file = normalizePath(path.relative(config.root, id))
+        const problem = typeof plan === 'string' ? plan : 'it is not a const of its module'
+        unplanned.push(`${name} of ${file} (${read ? `it depends on ${read}` : problem})`)
+        continue
+      }
+      const { start, end, isStyledCall } = found
+      if (written.has(start)) continue
+      written.add(start)
+      const { stamp, leading, propsFrom } = plan
+      const values = [stamp, leading, propsFrom].filter((value) => value !== undefined)
+      // Both calls only make a component, so the bundler drops them with an export that nothing uses.
+      const pure = isStyledCall ? '/* @__PURE__ */ ' : ''
+      text.appendRight(start, `/* @__PURE__ */ ${WITH_PLAN}(${pure}`)
+      text.appendLeft(end, `, ${values.map((value) => JSON.stringify(value)).join(', ')})`)
+    }
   }
 
   return {
@@ -132,7 +172,9 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
         files.set(cssId, { css: base.css, scope: [id, name] })
       }
       const index = modules.push({ id, exports }) - 1
-      const text = new MagicString(code).append(createRegistration(exports, RUNTIME_ID, index))
+      const text = new MagicString(code)
+      writePlans(text, code, id, this.parse(code), exports)
+      text.append(createRegistration(exports, RUNTIME_ID, index))
       return { code: text.toString(), map: text.generateMap({ hires: 'boundary' }) }
     },
 
@@ -178,6 +220,11 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
 
     // A failed build ends here too, where the graph may not have opened.
     async buildEnd() {
+      if (unplanned.length > 0) {
+        this.info(
+          `the browser still works out the class of ${unplanned.length} compiled export(s), whose CSS is in a file: ${unplanned.splice(0).join(', ')}.`
+        )
+      }
       await graph?.close()
     },
   }

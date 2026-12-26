@@ -7,6 +7,9 @@ export interface CompiledExport {
   readonly base: CompiledBase
 }
 
+/** The name that `withPlan` of the run time has in a module of the app. */
+export const WITH_PLAN = '__umberPlan'
+
 /** The text that stands for the arguments of a registration until the chunk is rendered. */
 const PLACEHOLDER = /(["'`])__umber_compiled_(\d+)__\1/g
 
@@ -23,7 +26,7 @@ export function createRegistration(
   return [
     '',
     ...imports,
-    `import { registerCompiled as __umberRegister } from ${JSON.stringify(runtimeId)};`,
+    `import { registerCompiled as __umberRegister, withPlan as ${WITH_PLAN} } from ${JSON.stringify(runtimeId)};`,
     `__umberRegister("__umber_compiled_${index}__");`,
     '',
   ].join('\n')

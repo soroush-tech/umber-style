@@ -1,7 +1,13 @@
 import { createRegistration, findMissing, findRegistrations, toArguments } from './registration'
 
-const button = { classes: ['a-1', 'a-2'], keyframes: ['fade'], variables: ['--x'], css: '' }
-const card = { classes: ['a-2'], keyframes: [], variables: ['--x', '--y'], css: '' }
+const button = {
+  classes: ['a-1', 'a-2'],
+  keyframes: ['fade'],
+  variables: ['--x'],
+  css: '',
+  plan: '',
+}
+const card = { classes: ['a-2'], keyframes: [], variables: ['--x', '--y'], css: '', plan: '' }
 
 describe('createRegistration and findRegistrations', () => {
   it('imports each CSS file and registers with a placeholder that is found again', () => {
@@ -13,7 +19,7 @@ describe('createRegistration and findRegistrations', () => {
     expect(code).toBe(`
 import "v/Button.css";
 import "v/Card.css";
-import { registerCompiled as __umberRegister } from "v/runtime";
+import { registerCompiled as __umberRegister, withPlan as __umberPlan } from "v/runtime";
 __umberRegister("__umber_compiled_12__");
 `)
     const [{ start, end, index }] = findRegistrations(code)

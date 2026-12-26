@@ -8,7 +8,8 @@ flowchart TD
   transform{"transform: a module of the app that calls styled?"} -->|no| same["unchanged"]
   transform -->|yes| run["run in Node, the base of each exported component"]
   run -->|"throws"| warn["warning; stays at run time"]
-  run --> added["its CSS files imported, a placeholder registered"]
+  run --> plans["withPlan around each component that can have a plan; the others are noted"]
+  plans --> added["its CSS files imported, a placeholder registered"]
   added --> load["load: the CSS, scoped to its export"]
   load --> shake["the bundler drops what is not used, and Vite its CSS"]
   shake --> render["renderChunk: the placeholder becomes the rendered exports"]
@@ -21,6 +22,12 @@ flowchart TD
 
 1. The CSS file of a component has `cssScopeTo` its export, and Vite leaves it out when the export is not rendered in any chunk. `renderChunk` asks the same question of the same data (`renderedExports`). Vite writes CSS files for ES module output only, so another format registers nothing.
 2. `generateBundle` runs after the other plugins and looks for each registered name in the CSS files that load with the chunk that registers it: those that Vite records for the chunk (`viteMetadata.importedCss`) and for the chunks it imports, read from the bundle. One that is missing fails the build. A file of a lazy chunk does not count, as it may never load. Two chunks with the same CSS share one file, which Vite records for both. Without `cssCodeSplit` there is one CSS file and Vite records none, so all the CSS is read.
+
+## The plans
+
+`writePlans` puts `withPlan(...)` around what makes each component (`findComponent.ts`), so that the browser gets the class with the component. A component stays without one when `extractBase.ts` gives a reason, when its declaration is not a `const`, or when its module, or one it imports, reads where it runs (`environment.ts`). Those are told in one line at the end of the build (`this.info`): nothing is wrong with them, they only are as fast as before.
+
+Both calls are marked as pure, `withPlan` always and the call inside only when it is the binding's own `styled`. A bundler keeps a call it knows nothing about, so before this an unused component stayed in the JavaScript although its CSS was left out. A plan needs no placeholder: when the component is not rendered the plan goes with it, and when its CSS is in no file the class is not registered and the engine does not believe the plan.
 
 ## Decided
 

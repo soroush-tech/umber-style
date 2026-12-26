@@ -1,12 +1,13 @@
 import type { Cache, CachePlugin } from '@umber-style/core'
+import { markCompiled, withKnownPlan } from '@umber-style/core/internal'
 import { createAdoptedSheet } from './adoptedSheet'
 
 export type { CachePlugin } from '@umber-style/core'
 
 /** What one module of the app has in the CSS files, as a cache takes it. */
 interface CompiledModule {
-  /** The ids that the cache keeps its written rules under: the classes, and `@keyframes:<name>`. */
-  readonly ids: readonly string[]
+  readonly classes: readonly string[]
+  readonly keyframes: readonly string[]
   readonly variables: readonly string[]
 }
 
@@ -15,8 +16,9 @@ const caches: Cache[] = []
 const modules: CompiledModule[] = []
 
 /** Tells `cache` that the rules of `module` are written, and which variables they read. */
-function markWritten(cache: Cache, { ids, variables }: CompiledModule): void {
-  for (const id of ids) cache.insertOnce(id, [])
+function markWritten(cache: Cache, { classes, keyframes, variables }: CompiledModule): void {
+  markCompiled(cache, classes)
+  for (const name of keyframes) cache.insertOnce(`@keyframes:${name}`, [])
   cache.markUsed(variables)
 }
 
@@ -66,7 +68,15 @@ export function registerCompiled(
   variables: readonly string[]
 ): void {
   if (typeof document === 'undefined') return
-  const module = { ids: [...classes, ...keyframes.map((name) => `@keyframes:${name}`)], variables }
+  const module = { classes, keyframes, variables }
   modules.push(module)
   for (const cache of caches) markWritten(cache, module)
+}
+
+/**
+ * Internal to the build: the code that `umber()` generates calls it, an app does not. Tells `component`,
+ * made by `styled`, which class its base has and where its styles that read props start, and returns it.
+ */
+export function withPlan<C>(component: C, stamp: string, leading: string, propsFrom?: number): C {
+  return withKnownPlan(component, { stamp, leading, propsFrom })
 }

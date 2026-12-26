@@ -68,6 +68,7 @@ From the passing test [`vite-react.test.ts`](https://github.com/soroush-tech/umb
 | `UmberOptions`                                          | The type of the argument of `umber`                                                                                     |
 | `compiled()` of `@umber-style/vite-react/runtime`       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and writes after those files     |
 | `registerCompiled` of `@umber-style/vite-react/runtime` | Internal to the build: the generated code calls it. An app does not                                                     |
+| `withPlan` of `@umber-style/vite-react/runtime`         | Internal to the build: the generated code calls it. An app does not                                                     |
 
 <!-- gen:readme end -->
 

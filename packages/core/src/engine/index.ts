@@ -17,12 +17,17 @@ export type {
   ThemeScopeValue,
   ThemeText,
 } from './engineTypes'
+export { createPlanStamp, type KnownPlan, markCompiled, readPlanBase } from './knownPlan'
 export {
   createDeferredThemedSheet,
   createLazyFunction,
   createLazyStyled,
   defineLazyStatics,
   type LazyFunction,
+  readPlannedOptions,
+  readStyledDefinition,
+  type StyledDefinition,
+  withKnownPlan,
 } from './lazyComponent'
 export * from './lazyRecord'
 export * from './styledParts'

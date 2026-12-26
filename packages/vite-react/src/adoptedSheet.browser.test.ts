@@ -1,4 +1,4 @@
-import { createConfiguredEngine } from '@umber-style/core/internal'
+import { createConfiguredEngine, createPlanStamp } from '@umber-style/core/internal'
 import { compiled, registerCompiled } from './runtime'
 
 /** `text` as a CSS file that arrives now: the last style sheet of the head. */
@@ -80,5 +80,48 @@ describe('the order of the CSS files and the adopted style sheet', () => {
     it.fails('KNOWN: beats the props class that the server sent', () => {
       expect(getComputedStyle(element).color).toBe('rgb(0, 128, 0)')
     })
+  })
+})
+
+describe('a compiled component over a static one that is not compiled and has rendered', () => {
+  const INNER = [
+    { color: 'rgb(255, 0, 0)', padding: 4, '@media (min-width: 1px)': { margin: 3 } },
+  ] as never
+  const own = { color: 'rgb(0, 0, 255)', '@media (min-width: 1px)': { margin: 6 } }
+  const readPadding = ({ padding }: { padding?: number }) => ({ padding })
+
+  it.each([
+    ['only props', [readPadding], 2, ['rgb(255, 0, 0)', '9px', '3px']],
+    ['a style', [own], undefined, ['rgb(0, 0, 255)', '4px', '6px']],
+    ['a style and props', [own, readPadding], 3, ['rgb(0, 0, 255)', '9px', '6px']],
+  ])('has the styles of the wrapper, which adds %s', (_name, styles, propsFrom, expected) => {
+    const options = {
+      prefix: `over${styles.length}${propsFrom}`,
+      serverTheme: {},
+      plugins: [compiled()],
+    }
+    const wrap = (engine: ReturnType<typeof createConfiguredEngine>, more: object = {}) =>
+      engine
+        .createStyler({ name: 'Outer', ...more }, styles as never, INNER)
+        .getClassName({ padding: 9 })
+    const build = createConfiguredEngine(options)
+    const names = wrap(build).split(' ')
+    const leading = propsFrom === undefined ? names : names.slice(0, -1)
+    const file = leading.flatMap((name) => build.cache.getRules(name)).join('')
+    document.adoptedStyleSheets = []
+
+    // The run time writes the class of the inner component, then the wrapper arrives with its file.
+    const engine = createConfiguredEngine(options)
+    const inner = engine.createStyler({ name: 'Inner' }, INNER).getClassName({})
+    expect(engine.cache.getRules(inner)).not.toEqual([])
+    registerCompiled(leading, [], [])
+    addFile(engine.cache.layerOrder + file)
+    const stamp = createPlanStamp(engine.cache)
+    const className = wrap(engine, {
+      knownPlan: { stamp, leading: leading.join(' '), propsFrom },
+    })
+    expect(className).toBe(names.join(' '))
+    const { color, paddingTop, marginTop } = getComputedStyle(addElement(className))
+    expect([color, paddingTop, marginTop]).toEqual(expected)
   })
 })

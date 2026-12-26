@@ -1,5 +1,16 @@
 import { ThemeProvider } from '@umber-style/react'
-import { Button, Panel, Pulse, Tag, Title, WideButton } from './components'
+import {
+  Button,
+  Chip,
+  Counted,
+  LargeTitle,
+  Panel,
+  Pulse,
+  Tag,
+  Title,
+  WideButton,
+} from './components'
+import { Sided } from './sided'
 import { Viewport } from './viewport'
 
 export function HomePage() {
@@ -19,6 +30,13 @@ export function HomePage() {
       <Tag>Tag</Tag>
       <Tag gap={14}>Tag with a gap</Tag>
       <Pulse>Pulse</Pulse>
+      <Chip data-hover tone="#fbdcdc">
+        Chip
+      </Chip>
+      <LargeTitle size={36}>Large</LargeTitle>
+      <Counted>Counted</Counted>
+      <Counted gap={9}>Counted with a gap</Counted>
+      <Sided>Sided</Sided>
       <Viewport>Viewport</Viewport>
       <Panel>Root theme</Panel>
       <ThemeProvider theme={{ palette: { primary: '#b3261e' } }}>

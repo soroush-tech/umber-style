@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { createConfiguredEngine } from '@umber-style/core/internal'
+import {
+  createConfiguredEngine,
+  createLazyStyled,
+  readStyledDefinition,
+} from '@umber-style/core/internal'
 import type { compiled as Compiled } from './runtime'
 
 /** The run time as a page loads it: nothing registered, no cache connected. */
@@ -74,6 +78,19 @@ describe('registerCompiled', () => {
     const { css, cache } = setup(compiled)
     css({ margin: 1 })
     expect(cache.getRules(className)).toEqual([`@layer app-components{.${className}{margin:1px;}}`])
+  })
+})
+
+describe('withPlan', () => {
+  it('gives the component the plan, which its styler reads, and returns it', async () => {
+    const { withPlan } = await load()
+    const Card = createLazyStyled(() => () => null, { tag: 'i', args: [{ top: 1 }] })
+    expect(withPlan(Card, 'stamp', 'app-root-1', 1)).toBe(Card)
+    expect(readStyledDefinition(Card)?.plan).toEqual({
+      stamp: 'stamp',
+      leading: 'app-root-1',
+      propsFrom: 1,
+    })
   })
 })
 

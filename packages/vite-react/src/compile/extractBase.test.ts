@@ -1,5 +1,5 @@
 import { type StyleInput, type StylerOptions } from '@umber-style/core'
-import { createConfiguredEngine } from '@umber-style/core/internal'
+import { createConfiguredEngine, createLazyStyled } from '@umber-style/core/internal'
 import { compiled } from '../runtime'
 import { createBaseExtractor } from './extractBase'
 
@@ -16,16 +16,19 @@ const createEngine = (options: object = {}) =>
     ...options,
   })
 
+/** What `styled('i', options)(...args)` of a binding gives. */
+const define = (args: unknown[], options: StylerOptions = {}, tag: unknown = 'i') =>
+  createLazyStyled(() => () => null, { tag, options, args }) as never
+
 /** The base of a component with `styles`, and the classes and rules the run time has for it with the props `props`. */
 function extract(styles: unknown[], props: object, options: object = {}, own: StylerOptions = {}) {
   const engine = createEngine(options)
-  const list = engine.createStyler(own, styles as StyleInput[]).styles
   const runTime = createEngine(options)
   const className = runTime
     .createStyler(own, styles as StyleInput[])
     .getClassName(props as Record<string, unknown>)
   return {
-    base: createBaseExtractor(engine)(list),
+    base: createBaseExtractor(engine)(define(styles, own)),
     names: className.split(' '),
     cache: runTime.cache,
   }
@@ -44,6 +47,7 @@ describe('createBaseExtractor', () => {
       keyframes: [],
       variables: [],
       css: cache.layerOrder + cache.getRules(names[0]).join(''),
+      plan: { stamp: expect.any(String), leading: names[0], propsFrom: undefined },
     })
   })
 
@@ -91,7 +95,7 @@ describe('createBaseExtractor', () => {
       throw new Error('no window')
     }
     const engine = createEngine()
-    expect(() => createBaseExtractor(engine)([failing])).toThrow('no window')
+    expect(() => createBaseExtractor(engine)(define([failing]))).toThrow('no window')
   })
 
   it('throws for an address that a CSS file would change, and takes one it would not', () => {
@@ -107,5 +111,55 @@ describe('createBaseExtractor', () => {
     for (const image of ['url(data:image/png;base64,AA)', 'url("https://a.b/c.png")', 'url(#a)']) {
       expect(extractImage(image)()).toBeDefined()
     }
+  })
+})
+
+describe('the plan', () => {
+  const plan = (component: never, options: object = {}) =>
+    createBaseExtractor(createEngine(options))(component)?.plan
+
+  it('says where the props part starts in the list, behind the styles and the label', () => {
+    expect(
+      plan(define([{ padding: 4 }, readsTheme, readsProps, { top: 0 }], { name: 'Box' }))
+    ).toEqual({
+      stamp: expect.any(String),
+      leading: expect.stringMatching(/^app-box-root-\w+$/),
+      propsFrom: 3,
+    })
+    expect(plan(define([readsTheme]))).toMatchObject({ propsFrom: undefined })
+  })
+
+  it('has the class of a static component in front of a wrapper that adds only props, with its CSS', () => {
+    const inner = define([{ padding: 4 }], { name: 'Inner' })
+    const base = createBaseExtractor(createEngine())(define([readsProps], { name: 'Outer' }, inner))
+    expect(base?.plan).toMatchObject({
+      leading: expect.stringMatching(/^app-inner-root-\w+ app-outer-root-\w+$/),
+      propsFrom: 2,
+    })
+    expect(base?.css).toMatch(/\.app-inner-root-.*\.app-outer-root-/)
+  })
+
+  it('has another stamp for another base theme when the base reads the theme, and for other options', () => {
+    const stamp = (component: never, options: object = {}) => {
+      const made = plan(component, options)
+      return typeof made === 'object' ? made.stamp : made
+    }
+    const other = { serverTheme: { palette: { primary: 'teal' }, breakpoints: { md: '1px' } } }
+    expect(stamp(define([readsTheme]), other)).not.toBe(stamp(define([readsTheme])))
+    expect(stamp(define([{ top: 0 }]), other)).toBe(stamp(define([{ top: 0 }])))
+    expect(stamp(define([{ top: 0 }]), { suffix: '-x' })).not.toBe(stamp(define([{ top: 0 }])))
+  })
+
+  it('is none, with the reason, where the browser could make another class', () => {
+    expect(plan(define(['own', { padding: 4 }]))).toBe('its styles hold a class name')
+    expect(plan(define([{ left: 'var(--app-value-m1, 0)' }]))).toBe('its base reads a live value')
+    const copy = Object.assign(() => null, { _styles: [{ padding: 4 }], _tag: 'i' })
+    expect(plan(copy as never)).toBe('it is not what styled() returned')
+    const palette: Record<string, unknown> = { primary: 'teal' }
+    const breakpoints: Record<string, unknown> = { md: '1px' }
+    breakpoints.self = breakpoints
+    expect(plan(define([readsTheme]), { serverTheme: { palette, breakpoints } })).toBe(
+      'the theme cannot be written as text'
+    )
   })
 })

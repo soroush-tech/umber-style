@@ -155,3 +155,33 @@ test('the build without the plugin has no CSS file', async ({ page }) => {
   await visitPages(page, PLAIN, ['home', 'lazy'])
   expect((await readRuleNames(page)).files).toEqual([])
 })
+
+/** How often the page has read the styles of the base of `Counted`. */
+async function readCount(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { reads: { count: number } }).reads.count)
+}
+
+test('the browser does not work out a compiled base again: it reads none of its styles', async ({
+  page,
+}) => {
+  await visitPages(page, PLAIN, ['home'])
+  expect(await readCount(page), 'the build without the plugin reads them').toBeGreaterThan(0)
+  await visitPages(page, COMPILED, ['home', 'lazy', 'home'])
+  await expect(page.getByText('Counted', { exact: true })).toHaveClass(/^umber-counted-root-\w+$/)
+  expect(await readCount(page)).toBe(0)
+})
+
+test('a base that is another one in Node has the class that the browser makes', async ({
+  page,
+}) => {
+  await visitPages(page, COMPILED, ['home'])
+  const { files, adopted } = await readRuleNames(page)
+  const [inFile] = files.flat().filter((rule) => rule.startsWith('.umber-sided-root-'))
+  const [written] = adopted.filter((rule) => rule.startsWith('.umber-sided-root-'))
+  expect(inFile).toBeDefined()
+  expect(written).toBeDefined()
+  expect(written).not.toBe(inFile)
+  const sided = page.getByText('Sided', { exact: true })
+  await expect(sided).toHaveClass(written.slice(1))
+  await expect(sided).toHaveCSS('text-indent', '12px')
+})

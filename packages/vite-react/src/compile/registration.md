@@ -1,6 +1,6 @@
 # compile/registration.ts
 
-The text side of a registration, with no state and no Vite. A module that has compiled components gets a few lines at its end: an import of the CSS file of each, and one call of `registerCompiled`. What the call registers is not known when the module is transformed, because the build has not decided which exports it keeps. So the argument is a placeholder with the number of the module, and it is replaced when the chunk is rendered.
+The text side of a registration, with no state and no Vite. A module that has compiled components gets a few lines at its end: an import of the CSS file of each, and one call of `registerCompiled`. The same import brings `withPlan`, under the name (`WITH_PLAN`) that `plugin.ts` writes around the components. What the call registers is not known when the module is transformed, because the build has not decided which exports it keeps. So the argument is a placeholder with the number of the module, and it is replaced when the chunk is rendered.
 
 ```mermaid
 flowchart LR

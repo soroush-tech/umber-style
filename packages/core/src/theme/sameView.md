@@ -16,8 +16,8 @@ it returns, and objects of equal content would still be told apart if the engine
 `../engine/createEngine.ts` keeps the last few views (`recentViews`, 8) and uses `isSameView` to hand back the earlier
 one, so that two themes that differ only in variable values share one view, one base class and one rule
 (`../engine/createEngine.base.test.ts`, `shares one base class and one rule between views that differ only in token
-values`). It is its own file because it is a pure comparison with no engine state; only `../engine/createEngine.ts`
-imports it.
+values`). It is its own file because it is a pure comparison with no engine state. `../engine/engineStyler.ts` asks it too,
+once for a view, whether the plan of a build, made for the base theme, holds for that view.
 
 ## The logic
 

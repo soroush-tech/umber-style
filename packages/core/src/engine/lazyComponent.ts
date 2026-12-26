@@ -1,6 +1,7 @@
 import { createComponentSelector, readStyleArguments } from './css'
 import { createStyleList, createThemedSheet, type ThemedSheetOptions } from '../sheet'
 import { composeMapProps, isStyledTag, joinTargets, type MapProps } from './styledParts'
+import type { KnownPlan, PlannedOptions } from './knownPlan'
 import type { StyleInput, StylerOptions } from '../types'
 
 /** A function that stands for the one a maker returns, and the way to read that one. */
@@ -88,6 +89,29 @@ export interface StyledDefinition {
     mapProps?: MapProps
   }
   args: readonly unknown[]
+  /** What a build worked out about the component (`withKnownPlan`). */
+  plan?: KnownPlan
+}
+
+/** The definition of the stand-in `component`; undefined for anything `createLazyStyled` did not make. */
+export function readStyledDefinition(component: unknown): StyledDefinition | undefined {
+  return (component as { _definition?: StyledDefinition } | undefined)?._definition
+}
+
+/** Gives the stand-in `component`, which has not rendered yet, the plan that a build made for it, and returns it; anything else is returned as it is. */
+export function withKnownPlan<C>(component: C, plan: KnownPlan): C {
+  const definition = readStyledDefinition(component)
+  if (definition) definition.plan = plan
+  return component
+}
+
+/** The options of `definition` for the real component: those given, with the plan of a build when there is one. */
+export function readPlannedOptions<O extends object>(
+  options: O | undefined,
+  { plan }: StyledDefinition
+): O | undefined {
+  if (plan === undefined) return options
+  return { ...options, knownPlan: plan } satisfies PlannedOptions as unknown as O
 }
 
 /** The statics of a styled component that other components read to style it again. */
@@ -139,6 +163,7 @@ export function createLazyStyled<A extends unknown[], R>(
   const { standIn, read } = createLazyFunction(make, readVersion, length)
   let defined: StyledStatics | undefined
   defineLazyStatics(standIn, () => (defined ??= readDefinedStatics(definition)), STYLED_STATICS)
+  Object.defineProperty(standIn, '_definition', { value: definition })
   const { target } = definition.options ?? {}
   const toTargetSelector = target ? createComponentSelector(target) : undefined
   Object.defineProperty(standIn, 'toString', {

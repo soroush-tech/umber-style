@@ -22,6 +22,8 @@ flowchart TD
   def["createLazyFunction(make, readVersion, length)"] --> stand["standIn(...args) = read()(...args)"]
   stand --> read["read(): make when never made, or when readVersion() changed"]
   styled["createLazyStyled(make, definition, readVersion, length)"] --> def
+  build["withKnownPlan(standIn, plan): before the first render"] -.-> definition["_definition.plan, which make reads"]
+  styled --> definition
   styled --> statics["defineLazyStatics: _styles, _tag, _shouldForwardProp, _target, _mapProps as getters of the definition"]
   statics --> defined["readDefinedStatics(tag, options, args), once: no engine"]
   styled --> ts{"options.target?"}
@@ -46,6 +48,11 @@ the engine reads them (`createStyleList` of `../sheet/styleList.ts`). A componen
 A `LazyFunction` is `{ standIn, read }`. The stand-in has the `length` it was asked for: Vue gives a
 functional component its context only when it declares two parameters. `readVersion` is a counter that a
 default style raises when it binds again (development): the real function is made again for the new engine.
+
+The definition is also on the stand-in (`_definition`, not enumerable), which `readStyledDefinition` reads: a build
+finds in it what the component was made from. `withKnownPlan` puts the plan of a build on it before the first render, and
+`readPlannedOptions` gives a binding the options with that plan for the real component (`knownPlan.md`). A component
+that wraps the stand-in reads the statics alone, so it does not take the plan.
 
 ## What it guarantees
 

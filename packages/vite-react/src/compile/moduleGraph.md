@@ -10,7 +10,7 @@ flowchart TD
   isolated --> engine["getEngine() of the binding"]
   engine --> checks{"compiled() among its plugins, and layers on?"}
   checks -->|no| error["closed, and an error that says what to change"]
-  checks -->|yes| moduleGraph["{ engine, setupId, run, close }"]
+  checks -->|yes| moduleGraph["{ engine, setupId, run, findImportedRead, close }"]
 ```
 
 ## Decided
@@ -20,4 +20,5 @@ flowchart TD
 - **The registry is set aside.** Copies of the engine share their state through a symbol on `globalThis`, which each copy reads once, when it is first used. The import of the setup module and of the binding runs with that place empty, and it is put back afterwards. So a process that builds an app and then renders pages, or builds two apps, keeps the styles apart. The imports take turns (`lastRun`), as there is one place.
 - **`compiled()` is found in `cache.fingerprint`**, which lists the plugins by name. That is the cache that is really in use, so it also catches a `configure` with an engine or a cache of its own, which ignores `plugins`.
 - **The binding is resolved from the run time entry**, which depends on it: an app that uses the umbrella package may not be able to resolve the binding itself.
+- **`findImportedRead(id)`** follows the imports that the graph recorded when it ran the module, and asks `environment.ts` about each module it meets. A module of Node (`node:os`) counts as a read by itself, as a browser has nothing like it. It leaves out `node_modules`, and the modules of the engine and the binding, which ask for a document everywhere (`family`: what the run time entry and the binding import). The setup module is read only when a module of components imports it: what it decides is in the stamp of each plan.
 - The environment is closed when a check fails. Otherwise the caller closes it.

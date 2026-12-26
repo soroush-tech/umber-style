@@ -16,6 +16,7 @@ export function umber({ setup }: UmberOptions): Plugin {
   return createCompilePlugin({
     name: 'umber-style:react',
     binding: '@umber-style/react',
+    umbrellas: ['umber-style/react'],
     runtime: '@umber-style/vite-react/runtime',
     setup,
   })

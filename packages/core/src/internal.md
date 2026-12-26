@@ -51,6 +51,9 @@ and an app never does:
   `NativeSheetEntry`, `StateProps` and `AnimatedDriver` (`./style/sharedStyle.ts`), so those declarations
   never load `@umber-style/react-native`. The binding re-exports the first three and fills the driver of
   `AnimatedDriver` with its own (#290);
+- what a build and its run time need to give a component its plan: `createPlanStamp`, `markCompiled`, `readPlanBase`
+  and the type `KnownPlan` (`./engine/knownPlan.ts`), `readStyledDefinition`, `withKnownPlan`, `readPlannedOptions` and
+  the type `StyledDefinition` (`./engine/lazyComponent.ts`), and `splitLeading` (`./sheet/styleBase.ts`);
 - `readSharedState` (`./state/sharedState.ts`) and `hashString` (`./text/hash.ts`).
 
 ## Why it exists

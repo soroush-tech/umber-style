@@ -1,5 +1,10 @@
 import type { ElementType } from 'react'
-import { createLazyStyled, withTagShorthands } from '@umber-style/core/internal'
+import {
+  createLazyStyled,
+  readPlannedOptions,
+  type StyledDefinition,
+  withTagShorthands,
+} from '@umber-style/core/internal'
 import type { Styled, StyledOptions, Theme, ThemeRefs } from '../types'
 
 /**
@@ -15,14 +20,15 @@ export function createDefaultStyled(
 ): Styled<ThemeRefs<Theme>> {
   const styled =
     (tag: ElementType, options?: StyledOptions) =>
-    (...args: unknown[]) =>
-      createLazyStyled(
-        () =>
-          (readStyled()(tag, options) as (...styles: unknown[]) => (props: object) => unknown)(
-            ...args
-          ),
-        { tag, options, args },
-        readVersion
-      )
+    (...args: unknown[]) => {
+      const definition: StyledDefinition = { tag, options, args }
+      const make = () =>
+        (
+          readStyled()(tag, readPlannedOptions(options, definition)) as (
+            ...styles: unknown[]
+          ) => (props: object) => unknown
+        )(...args)
+      return createLazyStyled(make, definition, readVersion)
+    }
   return withTagShorthands(styled) as unknown as Styled<ThemeRefs<Theme>>
 }

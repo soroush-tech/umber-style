@@ -11,10 +11,17 @@ import {
   splitLeading,
 } from '../sheet'
 import { createInputMemo, joinLabels, type Watch, type WebStyleObject } from '../style'
-import type { StyleFunction, StyleInput, StylerOptions, StyleResult } from '../types'
-import { readAsAttached } from '../theme'
+import type { StyleFunction, StyleInput, StyleResult } from '../types'
+import { isSameView, readAsAttached } from '../theme'
 import { checkStyleResult } from './engineChecks'
 import type { Styler } from './engineTypes'
+import {
+  createPlanStamp,
+  isCompiled,
+  type PlannedOptions,
+  readPlanBase,
+  registerLater,
+} from './knownPlan'
 
 /** Whether `value`, given to a styled component from outside, is a plain style object: not a sheet entry, not a class name. */
 function isPlainStyle(value: ClassValue): boolean {
@@ -41,8 +48,25 @@ interface StylerContext {
 /** The `createStyler` of an engine. */
 export function createStylerFactory(context: StylerContext) {
   const { cache, isChecked, isBaseSplit, hasInputMemo, guardView, readTokens, warn } = context
+  // The stamp that the plan of a build must have: one for the bases that read no theme, and one for each view.
+  let plainStamp: string | undefined
+  const viewStamps = new WeakMap<object, { stamp: string | undefined }>()
+  const readStamp = (view: object | undefined): string | undefined => {
+    if (view === undefined) return (plainStamp ??= createPlanStamp(cache))
+    let known = viewStamps.get(view)
+    if (known === undefined) {
+      // A build knows the base theme alone; a view of other token values is the same view.
+      const readRefs = () => {
+        const { refs } = readTokens()
+        return isSameView(view, refs) ? refs : undefined
+      }
+      known = { stamp: createPlanStamp(cache, readRefs) }
+      viewStamps.set(view, known)
+    }
+    return known.stamp
+  }
   return (
-    stylerOptions: StylerOptions,
+    stylerOptions: PlannedOptions,
     styles: readonly StyleInput[],
     inherited: readonly StyleInput[] = []
   ): Styler => {
@@ -111,10 +135,39 @@ export function createStylerFactory(context: StylerContext) {
       propsStyles: readonly StyleInput[]
     }
 
+    /**
+     * The plan that a build made for the component, when it is the one `getFixed` or `makePlan` would make: the
+     * engine and what the base reads of `view` are those of the build, and the CSS files hold its classes.
+     * With the checks there is none, as they read every style.
+     */
+    const { knownPlan } = stylerOptions
+    const findKnownPlan = (view?: object): Plan | undefined => {
+      if (knownPlan === undefined || isChecked) return undefined
+      const { stamp, leading, propsFrom } = knownPlan
+      const { styles: base, isThemed } = readPlanBase(list, propsFrom)
+      if (stamp !== readStamp(isThemed ? view : undefined)) return undefined
+      const classes = leading.split(' ')
+      if (!isCompiled(cache, classes)) return undefined
+      const baseClass = classes.at(-1) as string
+      registerLater(cache, baseClass, () =>
+        cache.css(
+          ...(resolveAll(base, {}, view) as WebStyleObject[]),
+          ...(hasFunction ? labels : [])
+        )
+      )
+      if (classes.length > 1) {
+        registerLater(cache, classes[0], () => cache.css(...(inherited as WebStyleObject[])))
+      }
+      const propsStyles = propsFrom === undefined ? [] : [...labels, ...list.slice(propsFrom)]
+      return { baseClass, leading, propsStyles }
+    }
+
     // Without `hasBaseClass`, or without any function, the split does not depend on the theme: the whole
     // list is the base when it has no function, and the props part when it has one.
     let fixed: Plan | undefined
     const getFixed = (): Plan => {
+      if (fixed) return fixed
+      fixed = hasFunction ? undefined : findKnownPlan()
       if (fixed) return fixed
       const baseClass = hasFunction ? '' : cache.css(...(list as WebStyleObject[]))
       fixed = { baseClass, leading: baseClass, propsStyles: hasFunction ? list : [] }
@@ -163,7 +216,7 @@ export function createStylerFactory(context: StylerContext) {
       const view = (theme ?? readTokens().refs) as object
       let plan = plans.get(view)
       if (plan === undefined) {
-        plan = makePlan(props, view)
+        plan = findKnownPlan(view) ?? makePlan(props, view)
         plans.set(view, plan)
       }
       return plan

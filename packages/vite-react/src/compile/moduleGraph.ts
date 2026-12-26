@@ -7,11 +7,14 @@ import {
   type ResolvedConfig,
   resolveConfig,
 } from 'vite'
+import { findEnvironmentRead } from './environment'
 
 /** What the module graph needs to know of the app and of the binding it uses. */
 export interface GraphOptions {
   /** The package of the binding, whose `getEngine()` is the engine of the default style. */
   binding: string
+  /** The other entries that an app may import `styled` of the binding from. */
+  umbrellas: readonly string[]
   /** The entry that `compiled` and `registerCompiled` are in. */
   runtime: string
   /** The module of the app that calls `configure`, relative to the root of Vite. */
@@ -26,6 +29,11 @@ export interface ModuleGraph {
   readonly setupId: string
   /** Runs the module `id`, once for the graph, and gives its exports. */
   run(id: string): Promise<Record<string, unknown>>
+  /**
+   * What the modules of the app that the module `id` imports, and those that they import, read of where or
+   * when they run, with the name of the module; undefined when nothing. Packages are not read.
+   */
+  findImportedRead(id: string): string | undefined
   close(): Promise<void>
 }
 
@@ -97,6 +105,16 @@ export async function openModuleGraph(
     }
     const setupPath = normalizePath(path.resolve(config.root, setup))
     const setupId = await find(setupPath, `the setup module "${setup}"`)
+    /** The modules that are run for `id`, without those of `known`. */
+    const listModules = (id: string, known = new Set<string>()): Set<string> => {
+      const ids = new Set([id])
+      for (const next of ids) {
+        const found = runner.evaluatedModules.getModuleById(next)?.imports ?? []
+        for (const imported of found) if (!known.has(imported)) ids.add(imported)
+      }
+      return ids
+    }
+    let family = new Set<string>()
     const engine = await runIsolated(async () => {
       await runner.import(setupId).catch((error: unknown) => {
         throw new Error(`the setup module "${setup}" cannot run in Node: ${readMessage(error)}`)
@@ -104,7 +122,9 @@ export async function openModuleGraph(
       // Found from the runtime entry, which depends on the binding: an app may have it only through the umbrella.
       const entry = await find(runtime, runtime, setupId)
       const bindingId = await find(binding, binding, entry)
-      return (await runner.import<{ getEngine(): Engine<object> }>(bindingId)).getEngine()
+      const { getEngine } = await runner.import<{ getEngine(): Engine<object> }>(bindingId)
+      family = new Set([...listModules(entry), ...listModules(bindingId)])
+      return getEngine()
     })
     if (!readPluginNames(engine).includes('compiled')) {
       throw new Error(
@@ -120,6 +140,17 @@ export async function openModuleGraph(
       engine,
       setupId,
       run: (id) => runner.import(id),
+      findImportedRead(id) {
+        for (const imported of listModules(id, family)) {
+          if (imported === id || imported.includes('/node_modules/')) continue
+          const code = environment.moduleGraph.getModuleById(imported)?.transformResult?.code
+          // Only a module of Node has no code here; a browser has another thing in its place, or nothing.
+          if (code === undefined) return `the Node module ${imported}`
+          const read = findEnvironmentRead(code)
+          if (read) return `${read} in ${normalizePath(path.relative(config.root, imported))}`
+        }
+        return undefined
+      },
       close: () => environment.close(),
     }
   } catch (error) {
