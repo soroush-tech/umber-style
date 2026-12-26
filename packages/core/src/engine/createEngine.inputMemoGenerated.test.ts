@@ -279,5 +279,6 @@ describe('the input memo against generated props', () => {
       saved += run(shapes, pair + 100, 5)
     }
     expect(saved).toBeGreaterThan(0)
-  })
+    // 200 pairs take about 2.5 s alone and came to 5.3 s in a full run: the default limit of 5 s is too near.
+  }, 30_000)
 })
