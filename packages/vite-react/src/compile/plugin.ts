@@ -5,7 +5,8 @@ import { type ESTree, normalizePath, type Plugin, type ResolvedConfig, type Roll
 import { findEnvironmentRead, readDependencies } from './environment'
 import { type CompiledBase, createBaseExtractor } from './extractBase'
 import { findComponent } from './findComponent'
-import { type GraphOptions, type ModuleGraph, openModuleGraph, readMessage } from './moduleGraph'
+import { readMessage } from './findSetup'
+import { type GraphOptions, type ModuleGraph, openModuleGraph } from './moduleGraph'
 import {
   type CompiledExport,
   createRegistration,
@@ -139,9 +140,12 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
   return {
     name: options.name,
 
-    async buildStart() {
+    async buildStart({ input }) {
       try {
-        graph = await openModuleGraph(config, options)
+        graph = await openModuleGraph(config, options, {
+          entries: Object.values(input),
+          parse: (code) => this.parse(code),
+        })
       } catch (error) {
         this.error(readMessage(error))
       }
@@ -149,7 +153,7 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
     },
 
     resolveId(id) {
-      if (id === RUNTIME_ID) return this.resolve(options.runtime, graph.setupId)
+      if (id === RUNTIME_ID) return this.resolve(options.runtime, graph.runtimeImporter)
       return files.has(id) ? `\0${id}` : undefined
     },
 

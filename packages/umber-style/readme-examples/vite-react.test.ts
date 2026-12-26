@@ -4,7 +4,7 @@
 import { umber } from '@umber-style/vite-react'
 
 export default {
-  plugins: [umber({ setup: 'src/setup.ts' })],
+  plugins: [umber()],
 }
 // readme:config end
 
@@ -23,7 +23,7 @@ import { getEngine } from '@umber-style/react'
 const { cache } = getEngine()
 
 it('gives a plugin that runs in a build only', () => {
-  expect(umber({ setup: 'src/setup.ts' })).toMatchObject({
+  expect(umber()).toMatchObject({
     name: 'umber-style:react',
     apply: 'build',
   })

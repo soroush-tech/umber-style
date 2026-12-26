@@ -6,15 +6,18 @@ Runs the modules of the app in Node, as Vite would for a server in development, 
 flowchart TD
   open["openModuleGraph(config)"] --> resolve["the user's config resolved for serve, in production"]
   resolve --> environment["a runnable environment"]
-  environment --> isolated["with no registry of the engine on globalThis: import setup, then the binding"]
+  environment --> find["findSetup: the module that uses compiled()"]
+  find --> isolated["with no registry of the engine on globalThis: import setup, then the binding"]
   isolated --> engine["getEngine() of the binding"]
   engine --> checks{"compiled() among its plugins, and layers on?"}
   checks -->|no| error["closed, and an error that says what to change"]
-  checks -->|yes| moduleGraph["{ engine, setupId, run, findImportedRead, close }"]
+  checks -->|yes| moduleGraph["{ engine, runtimeImporter, run, findImportedRead, close }"]
 ```
 
 ## Decided
 
+- **The setup module is found, not named** (`findSetup.ts`), before anything runs.
+- **It has to configure when it is imported.** The build runs that one module, and not what calls it: the caller is the entry, which needs a browser, or a hook that only a framework calls. A `setup()` function that nothing calls in the file is an error that says to call it there. The call in the entry can stay: in production the first `configure` wins, and in development the same options change nothing.
 - **The config is resolved for `serve`.** A build config has no module runner. For `serve` Vite leaves out the plugins with `apply: 'build'`, this one among them, so the graph does not start another build of itself.
 - **The engine is not external.** Loaded by Node it would be one copy for the process, and a second build would find the style of the first. `noExternal` for `@umber-style/*` and `umber-style` makes it a module of the graph.
 - **The registry is set aside.** Copies of the engine share their state through a symbol on `globalThis`, which each copy reads once, when it is first used. The import of the setup module and of the binding runs with that place empty, and it is put back afterwards. So a process that builds an app and then renders pages, or builds two apps, keeps the styles apart. The imports take turns (`lastRun`), as there is one place.

@@ -58,7 +58,7 @@ export async function buildApp(
     root,
     configFile: false,
     logLevel: 'silent',
-    plugins: [umber({ setup: 'setup.ts' }), ...plugins],
+    plugins: [umber(), ...plugins],
     resolve: {
       alias: {
         '@umber-style/react': source('../../react/src/index.ts'),

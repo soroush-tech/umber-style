@@ -7,7 +7,7 @@ import { defineConfig } from 'vite'
 export default defineConfig(({ mode, isSsrBuild }) => {
   const isPlain = mode === 'plain'
   return {
-    plugins: [react(), ...(isPlain ? [] : [umber({ setup: 'src/setup.ts' })])],
+    plugins: [react(), ...(isPlain ? [] : [umber()])],
     // The packages of the workspace are their sources, which Node does not load.
     ssr: { noExternal: [/^@umber-style\//] },
     build: {

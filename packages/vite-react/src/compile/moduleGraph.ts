@@ -6,8 +6,11 @@ import {
   normalizePath,
   type ResolvedConfig,
   resolveConfig,
+  type Rolldown,
 } from 'vite'
+import type { EvaluatedModuleNode } from 'vite/module-runner'
 import { findEnvironmentRead } from './environment'
+import { type BuildInput, createSourceRecorder, findSetup, readMessage } from './findSetup'
 
 /** What the module graph needs to know of the app and of the binding it uses. */
 export interface GraphOptions {
@@ -17,16 +20,14 @@ export interface GraphOptions {
   umbrellas: readonly string[]
   /** The entry that `compiled` and `registerCompiled` are in. */
   runtime: string
-  /** The module of the app that calls `configure`, relative to the root of Vite. */
-  setup: string
 }
 
 /** The modules of the app, run in Node. */
 export interface ModuleGraph {
   /** The engine of the default style, as the setup module configured it. */
   readonly engine: Engine<object>
-  /** The file of the setup module. */
-  readonly setupId: string
+  /** A module of the app that can import the entry of the run time by its name. */
+  readonly runtimeImporter: string
   /** Runs the module `id`, once for the graph, and gives its exports. */
   run(id: string): Promise<Record<string, unknown>>
   /**
@@ -35,11 +36,6 @@ export interface ModuleGraph {
    */
   findImportedRead(id: string): string | undefined
   close(): Promise<void>
-}
-
-/** The text of what was thrown. */
-export function readMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /** Where the copies of the engine in a program keep the state they share (`docs/how-it-works.md`). */
@@ -74,16 +70,20 @@ function readPluginNames({ cache }: Engine<object>): readonly string[] {
 }
 
 /**
- * Opens the module graph of the app of `config` and runs its setup module: Vite's module runner, with the
- * config of the user as the development server has it, where a plugin with `apply: 'build'` is left out.
- * Throws when the setup module is missing or fails, and when the style it configures cannot be compiled.
+ * Opens the module graph of the app of `config`, finds its setup module from the entries of `input` and runs
+ * it: Vite's module runner, with the config of the user as the development server has it, where a plugin with
+ * `apply: 'build'` is left out. Throws when the setup module is not found or fails, and when the style it
+ * configures cannot be compiled.
  */
 export async function openModuleGraph(
   config: ResolvedConfig,
-  { binding, runtime, setup }: GraphOptions
+  { binding, runtime }: GraphOptions,
+  input: BuildInput
 ): Promise<ModuleGraph> {
+  const { plugin, sources } = createSourceRecorder()
   const resolved = await resolveConfig(
     mergeConfig(config.inlineConfig, {
+      plugins: [plugin],
       // The engine runs in the graph too: loaded by Node it would be one for the whole process.
       environments: { ssr: { resolve: { noExternal: [/^@umber-style\//, 'umber-style'] } } },
     }),
@@ -98,47 +98,52 @@ export async function openModuleGraph(
   try {
     await environment.init()
     const { pluginContainer, runner } = environment
-    const find = async (id: string, name: string, importer?: string): Promise<string> => {
-      const found = await pluginContainer.resolveId(id, importer)
-      if (!found) throw new Error(`${name} was not found from ${importer ?? config.root}.`)
-      return found.id
-    }
-    const setupPath = normalizePath(path.resolve(config.root, setup))
-    const setupId = await find(setupPath, `the setup module "${setup}"`)
+    const { setupId, runtimeId, runtimeImporter } = await findSetup(
+      environment,
+      sources,
+      runtime,
+      input
+    )
+    sources.clear()
+    const setup = `the setup module "${normalizePath(path.relative(config.root, setupId))}"`
     /** The modules that are run for `id`, without those of `known`. */
     const listModules = (id: string, known = new Set<string>()): Set<string> => {
       const ids = new Set([id])
       for (const next of ids) {
-        const found = runner.evaluatedModules.getModuleById(next)?.imports ?? []
-        for (const imported of found) if (!known.has(imported)) ids.add(imported)
+        const { imports } = runner.evaluatedModules.getModuleById(next) as EvaluatedModuleNode
+        for (const imported of imports) if (!known.has(imported)) ids.add(imported)
       }
       return ids
     }
     let family = new Set<string>()
     const engine = await runIsolated(async () => {
       await runner.import(setupId).catch((error: unknown) => {
-        throw new Error(`the setup module "${setup}" cannot run in Node: ${readMessage(error)}`)
+        throw new Error(
+          `${setup} cannot run in Node: ${readMessage(error)}. If the file also has code that needs a browser, such as createRoot, move configure({ plugins: [compiled()] }) to a file of its own and import that file first.`
+        )
       })
       // Found from the runtime entry, which depends on the binding: an app may have it only through the umbrella.
-      const entry = await find(runtime, runtime, setupId)
-      const bindingId = await find(binding, binding, entry)
+      const { id: bindingId } = (await pluginContainer.resolveId(
+        binding,
+        runtimeId
+      )) as Rolldown.PartialResolvedId
       const { getEngine } = await runner.import<{ getEngine(): Engine<object> }>(bindingId)
-      family = new Set([...listModules(entry), ...listModules(bindingId)])
+      family = new Set([...listModules(runtimeId), ...listModules(bindingId)])
       return getEngine()
     })
     if (!readPluginNames(engine).includes('compiled')) {
       throw new Error(
-        `the setup module "${setup}" must call configure({ plugins: [compiled()] }) when it is imported, with compiled from "${runtime}" and with no engine or cache of its own.`
+        `${setup} uses compiled(), but importing it does not configure the default style with it. When configure is in a function, as in export function setup() { configure(...) }, call that function at the end of the same file: setup(). Otherwise call configure({ plugins: [compiled()] }) at the top level, with no engine or cache of its own.`
       )
     }
     if (!engine.cache.hasLayers) {
       throw new Error(
-        `the setup module "${setup}" configures hasLayers: false, which is not supported: a compiled class needs its cascade layer.`
+        `${setup} configures hasLayers: false, which is not supported: a compiled class needs its cascade layer.`
       )
     }
     return {
       engine,
-      setupId,
+      runtimeImporter,
       run: (id) => runner.import(id),
       findImportedRead(id) {
         for (const imported of listModules(id, family)) {

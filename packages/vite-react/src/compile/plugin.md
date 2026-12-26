@@ -4,7 +4,7 @@ The Vite plugin. The outer plugin only decides where it works: in `vite build`, 
 
 ```mermaid
 flowchart TD
-  start["buildStart: the module graph opens; an error stops the build"] --> transform
+  start["buildStart: the module graph opens and finds the setup module from the entries; an error stops the build"] --> transform
   transform{"transform: a module of the app that calls styled?"} -->|no| same["unchanged"]
   transform -->|yes| run["run in Node, the base of each exported component"]
   run -->|"throws"| warn["warning; stays at run time"]

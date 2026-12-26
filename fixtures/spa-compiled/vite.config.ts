@@ -7,5 +7,5 @@ import { defineConfig } from 'vite'
 export default defineConfig(({ mode }) =>
   mode === 'plain'
     ? { plugins: [react()], base: '/plain/', build: { outDir: 'dist/plain' } }
-    : { plugins: [react(), umber({ setup: 'src/setup.ts' })] }
+    : { plugins: [react(), umber()] }
 )

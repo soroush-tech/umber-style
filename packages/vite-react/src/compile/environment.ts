@@ -15,7 +15,7 @@ export function findEnvironmentRead(code: string): string | undefined {
 }
 
 /** The words of `code`, those in a string or a comment too: every name it uses is among them. */
-function readWords(code: string): string[] {
+export function readWords(code: string): string[] {
   return [...code.matchAll(/[\w$]+/g)].map(([word]) => word)
 }
 

@@ -14,18 +14,18 @@ The files of the example below are built by `packages/vite-react/src/docs.test.t
 
 ## Set-up
 
-Add the plugin, and name the module that configures the default style:
+Add the plugin. It has no options:
 
 ```ts
 // vite.config.ts
 import { umber } from '@umber-style/vite-react'
 
 export default {
-  plugins: [umber({ setup: 'src/setup.ts' })],
+  plugins: [umber()],
 }
 ```
 
-The path is relative to the root of Vite. The module calls `configure` when it is imported, with `compiled()` in its plugins:
+Add `compiled()` to the plugins of `configure`:
 
 ```ts
 // src/setup.ts
@@ -42,7 +42,7 @@ declare module '@umber-style/react' {
 configure({ prefix: 'app', serverTheme: theme, plugins: [compiled()] })
 ```
 
-If your app has a `setup()` function that calls `configure`, name a small module that imports and calls it. Import the module first in the entry:
+Import that module first in the entry:
 
 ```tsx
 // src/main.tsx
@@ -52,6 +52,22 @@ import { Button } from './Button'
 
 createRoot(document.getElementById('root')!).render(<Button size={2}>Save</Button>)
 ```
+
+The build finds the module that uses `compiled()`: it follows the imports, static and dynamic, from the entries of the build (`index.html`, or `build.rolldownOptions.input`), with your aliases and plugins, and not into `node_modules`. Then it runs that module in Node. So:
+
+- **Keep `configure` in a file of its own.** A file that also has `createRoot(document.getElementById('root')!)` cannot run in Node, and the build stops.
+- **Use `compiled()` in one module.** Two are an error that names both.
+- **The module calls `configure` when it is imported.** If it exports a `setup()` function that others call, call it at the end of the same file too:
+
+  ```ts
+  export function setup() {
+    configure({ prefix: 'app', serverTheme: theme, plugins: [compiled()] })
+  }
+
+  setup()
+  ```
+
+  The other calls can stay: in production the first `configure` wins, and in development a second one with the same options changes nothing.
 
 ## What the build writes
 
@@ -135,18 +151,11 @@ A page hydrates with the class names the server sent, and every theme gets the v
 
 ### Vike
 
-Vike puts the CSS files first in the head, so its pages have the right order with every set-up of [Server rendering](server-rendering.md#vike). Two things need configuration:
+Vike puts the CSS files first in the head, so its pages have the right order with every set-up of [Server rendering](server-rendering.md#vike). Three things need configuration:
 
-- The setup module has to call `configure` when it is imported. Next to the `setup()` that `+onCreateGlobalContext.ts` calls, add a module that calls it, and name that one:
-
-  ```ts
-  // src/configured.ts, for umber({ setup: 'src/configured.ts' })
-  import { setup } from './setup'
-
-  setup()
-  ```
-
-- `umber()` runs your modules in Node with your Vite config, resolved as for a development server in production mode, and Vike 0.5 refuses to be resolved for both in one process. Leave its plugin out of that config:
+- The setup module has to call `configure` when it is imported. Call the `setup()` that `+onCreateGlobalContext.ts` calls at the end of its own file too, as in [Set-up](#set-up).
+- `umber()` runs your modules in Node with your Vite config, resolved as for a development server in production mode, and Vike 0.5 refuses to be resolved for both in one process. Leave its plugin out of that config.
+- The entries of Vike are modules that only its plugin knows, so `umber()` cannot follow them. Add the setup module to the entries of the browser build. Vike keeps its own, and the setup module becomes a chunk of its own.
 
   ```ts
   // The vite.config.ts of a Vike app
@@ -154,10 +163,15 @@ Vike puts the CSS files first in the head, so its pages have the right order wit
     // How umber() resolves this config to run the modules of the app.
     const isCompiling = command === 'serve' && mode === 'production' && !isPreview
     return {
-      plugins: [react(), ...(isCompiling ? [] : [vike()]), umber({ setup: 'src/configured.ts' })],
+      plugins: [react(), ...(isCompiling ? [] : [vike()]), umber()],
+      environments: {
+        client: { build: { rolldownOptions: { input: { setup: 'src/setup.ts' } } } },
+      },
     }
   })
   ```
+
+Tried by hand with Vike 0.5.1 on a copy of `fixtures/vike-ssg` (2026-12-26): the build, the prerendered page of the default style after hydration in Chromium, and the same page on the development server. No test in the repository covers it.
 
 ## What stays at run time
 
@@ -194,8 +208,7 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 | Export                                                  | What it is                                                                                                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `umber({ setup })`                                      | The Vite plugin. `setup` is the module of the app that calls `configure`, relative to the root of Vite: the only option                                |
-| `UmberOptions`                                          | The type of the argument of `umber`                                                                                                                    |
+| `umber()`                                               | The Vite plugin. It has no options: it finds the module of the app that uses `compiled()`                                                              |
 | `compiled()` of `@umber-style/vite-react/runtime`       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
 | `registerCompiled` of `@umber-style/vite-react/runtime` | Internal to the build: the generated code calls it. An app does not                                                                                    |
 | `withPlan` of `@umber-style/vite-react/runtime`         | Internal to the build: the generated code calls it. An app does not                                                                                    |
@@ -204,13 +217,14 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 ## Errors of the build
 
-| The build says                                   | What to do                                                                                                        |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| the setup module was not found                   | Give the path from the root of Vite, with its folder                                                              |
-| the setup module cannot run in Node              | Move what needs a browser out of it, or behind `typeof window !== 'undefined'`                                    |
-| must call `configure({ plugins: [compiled()] })` | Add `compiled()`, call `configure` at the top level of the module, and give it no `engine` or `cache` of your own |
-| `hasLayers: false`, which is not supported       | Remove the option: without cascade layers the order of the files would decide which style wins                    |
-| registers a class, but no CSS file has the rules | Find the plugin that removes or renames the CSS of the build                                                      |
+| The build says                                    | What to do                                                                                                                                                             |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| no module uses `compiled()`                       | Add `compiled()` to the plugins of `configure`, and import that module from the entry. The error names what could not be read on the way; with Vike, see [Vike](#vike) |
+| more than one module uses `compiled()`            | Call `configure` in one module, and import that one                                                                                                                    |
+| the setup module cannot run in Node               | Move `configure` to a file of its own, away from `createRoot` and anything else that needs a browser                                                                   |
+| importing it does not configure the default style | Call your `setup()` at the end of its own file, or `configure` at the top level, and give it no `engine` or `cache` of your own                                        |
+| `hasLayers: false`, which is not supported        | Remove the option: without cascade layers the order of the files would decide which style wins                                                                         |
+| registers a class, but no CSS file has the rules  | Find the plugin that removes or renames the CSS of the build                                                                                                           |
 
 ## Limits
 
@@ -231,6 +245,8 @@ The same happens in the browser, with no message, under a nested theme that chan
 - A component that adds only props to a static component (`styled(Title)(({ size }) => ...)`) has the class of that component in its CSS as well, so the same rule may be written twice.
 - A theme class declares the variables of every component whose code has loaded, also of one that is not rendered.
 - Two components with rules of the same strength on one element are ordered by the CSS file, which may differ from the order in which they render.
+- The setup module is not found through a script that a plugin adds to `index.html`, in an inline script, or when `compiled` comes from `await import(...)`.
+- To find the setup module the build reads every module of your app once more, so it takes longer. On one machine (2026-12-26) an app with 1000 small modules took about 0.7 s with the plugin and 0.2 s without it.
 - `import './setup'` uses nothing of the module, so a bundler drops it in a package whose `package.json` says `"sideEffects": false`: `configure` then does not run in the browser. List the module in `sideEffects`.
 - A content security policy has to allow the CSS files, as any file (`style-src 'self'` next to a nonce for the style elements). The adopted style sheets need no nonce, and a style element that the policy refused is not copied. Checked with a nonce on a prerendered page only.
 - Copying the rules of a server takes time once, when the page starts: about 2 ms for 300 rules (measured on one machine, 2026-12-24, Chromium). A class that a CSS file holds is not copied.

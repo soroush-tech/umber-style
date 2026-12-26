@@ -11,7 +11,7 @@ export interface FoundComponent {
 }
 
 /** The name of an export or import, written as a name or as text. */
-function readName(node: ESTree.ModuleExportName): string {
+export function readName(node: ESTree.ModuleExportName): string {
   return node.type === 'Literal' ? node.value : node.name
 }
 

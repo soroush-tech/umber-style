@@ -376,22 +376,28 @@ describe('the source maps', () => {
 describe('what stops the build', () => {
   const failing = (setup: string) => buildFiles({ 'setup.ts': setup })
 
-  it('is a setup module that is not there, or that fails', async () => {
-    const root = writeApp({ 'main.ts': MAIN, 'kit.ts': KIT })
-    roots.push(root)
-    const { umber } = await import('../index')
-    await expect(buildApp(root, { plugins: [umber({ setup: 'missing.ts' })] })).rejects.toThrow(
-      'the setup module "missing.ts" was not found from'
-    )
+  it('is a setup module that cannot run in Node, with what to do', async () => {
     await expect(failing(`${SETUP}window.name`)).rejects.toThrow(
-      'the setup module "setup.ts" cannot run in Node: window is not defined'
+      'the setup module "setup.ts" cannot run in Node: window is not defined. If the file also has code that needs a browser, such as createRoot, move configure({ plugins: [compiled()] }) to a file of its own'
     )
   })
 
-  it('is a configure without compiled(), or none, or one over an engine of its own', async () => {
-    const message = 'must call configure({ plugins: [compiled()] }) when it is imported'
-    await expect(failing(SETUP.replace('compiled()', ''))).rejects.toThrow(message)
-    await expect(failing('export const setup = () => undefined')).rejects.toThrow(message)
+  it('is a configure in a function that the setup module does not call, and it works when it does', async () => {
+    const setup = `${SETUP.replace('configure({', 'export function setup() { configure({')}}\n`
+    const files = { 'main.ts': `import { setup } from './setup'\nsetup()\n${MAIN}` }
+    await expect(buildFiles({ ...files, 'setup.ts': setup })).rejects.toThrow(
+      'the setup module "setup.ts" uses compiled(), but importing it does not configure the default style with it. When configure is in a function, as in export function setup() { configure(...) }, call that function at the end of the same file: setup().'
+    )
+    const { css, js } = await buildFiles({ ...files, 'setup.ts': `${setup}setup()\n` })
+    expect(css['index.css']).toContain('.app-button-root-')
+    expect(readRegistered(js)).toHaveLength(1)
+  })
+
+  it('is a configure over an engine of its own, which ignores compiled()', async () => {
+    const setup = SETUP.replace('configure,', 'configure, createStyle,')
+      .replace('import { configure }', 'import { configure, createStyle }')
+      .replace('prefix:', `engine: createStyle({ prefix: 'own' }).engine, prefix:`)
+    await expect(failing(setup)).rejects.toThrow('with no engine or cache of its own')
   })
 
   it('is hasLayers: false', async () => {

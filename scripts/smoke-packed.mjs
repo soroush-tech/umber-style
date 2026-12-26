@@ -1308,7 +1308,7 @@ if (require.resolve('@umber-style/eslint-plugin/oxlint.json') !== require('node:
     'index.html': '<script type="module" src="/main.js"></script>',
     'vite.config.ts': `import { defineConfig } from 'vite'
 import { umber } from '@umber-style/vite-react'
-export default defineConfig({ plugins: [umber({ setup: 'setup.js' })] })
+export default defineConfig({ plugins: [umber()] })
 `,
     'setup.js': `import { configure } from '@umber-style/react'
 import { compiled } from '@umber-style/vite-react/runtime'
