@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.24.1",
+  "version": "0.25.0",
   "description": "UmberStyle in one package: the engine at the root, and the React, React Native and Vue bindings as subpaths.",
   "keywords": [
     "styling",
@@ -276,6 +276,7 @@
     "@umber-style/motion": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
+    "@umber-style/vite-react": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",

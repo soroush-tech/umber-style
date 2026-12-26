@@ -1,18 +1,15 @@
-'use client'
-
 import { createElement, useState, type ReactElement, type ReactNode } from 'react'
 import { useServerInsertedHTML } from 'next/navigation'
 import type { UmberCache } from '@umber-style/core'
-import { CacheProvider } from '../cache'
+import { CacheProvider } from '@umber-style/react'
 import {
   createRegistryStore,
   getRegistryContext,
   markRegistryRendered,
-  renderRegistered,
-  watchCache,
-} from '../server'
+} from '@umber-style/react/internal'
+import { renderRegistered, watchCache } from './storeWriters'
 
-/** The cache that `StyleRegistry` takes: a library that hands on `StyleRegistry` names it through this entry (#108). */
+/** The cache that `StyleRegistry` takes: a library that hands on `StyleRegistry` names it through this package (#108). */
 export type { UmberCache }
 
 /** The props of `StyleRegistry`. */

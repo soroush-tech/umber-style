@@ -23,6 +23,8 @@ export {
   createLazyStyled,
   defineLazyStatics,
   type LazyFunction,
+  readStyledDefinition,
+  type StyledDefinition,
 } from './lazyComponent'
 export * from './lazyRecord'
 export * from './styledParts'

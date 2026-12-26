@@ -1,3 +1,4 @@
+import type { PluginServerRule } from '../style'
 import { readName, scanVariables } from '../text'
 import { ROOT_SELECTOR } from '../theme'
 
@@ -246,4 +247,11 @@ export function scanStyleText(
     index++
   }
   return found
+}
+
+/** The rules of `found` that are in the `components` layer of `prefix`, in order, each with the classes that it names. */
+export function listComponentRules(prefix: string, found: StyleFindings): PluginServerRule[] {
+  return found.classRules
+    .filter(([, text]) => text.startsWith(`${LAYER_AT_RULE} ${prefix}-components{`))
+    .map(([, text]) => ({ text, classes: readClasses(text, `${prefix}-`) }))
 }

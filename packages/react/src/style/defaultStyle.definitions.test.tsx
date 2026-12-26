@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { createCache, createMemorySheet, px } from '@umber-style/core'
+import { readStyledDefinition, type StyledDefinition } from '@umber-style/core/internal'
 import { createDefaultStyle } from './defaultStyle'
 import { createStyle } from './createStyle'
 import { readPrefixStyle } from '../theme/ProviderScope'
@@ -262,6 +263,26 @@ describe('configure once', () => {
     expect(style.getEngine() === before).toBe(false)
     render(<Box data-testid="again" />)
     expect(screen.getByTestId('again').className).toMatch(/^hot-b-box-/)
+  })
+})
+
+describe('the options in the definition of a component', () => {
+  it('are those that the real component is made with, also when it is made again', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const style = createDefaultStyle()
+    const Box = style.styled('div', { name: 'Box' })({ color: 'red' })
+    const definition = readStyledDefinition(Box) as StyledDefinition
+    // A key of another package, which nothing here knows.
+    definition.options = { ...definition.options, label: 'Other', [Symbol('own')]: 'mine' }
+    for (const prefix of ['made-a', 'made-b']) {
+      style.configure(options(prefix))
+      const { container, unmount } = render(<Box />)
+      const [element] = container.children
+      expect(element.className).toMatch(new RegExp(`^${prefix}-Other-\\w+$`))
+      expect(element.getAttributeNames()).toEqual(['class'])
+      unmount()
+    }
   })
 })
 

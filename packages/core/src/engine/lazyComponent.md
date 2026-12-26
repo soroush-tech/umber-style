@@ -22,6 +22,7 @@ flowchart TD
   def["createLazyFunction(make, readVersion, length)"] --> stand["standIn(...args) = read()(...args)"]
   stand --> read["read(): make when never made, or when readVersion() changed"]
   styled["createLazyStyled(make, definition, readVersion, length)"] --> def
+  styled --> definition["_definition: tag, options, args, read by readStyledDefinition"]
   styled --> statics["defineLazyStatics: _styles, _tag, _shouldForwardProp, _target, _mapProps as getters of the definition"]
   statics --> defined["readDefinedStatics(tag, options, args), once: no engine"]
   styled --> ts{"options.target?"}
@@ -46,6 +47,13 @@ the engine reads them (`createStyleList` of `../sheet/styleList.ts`). A componen
 A `LazyFunction` is `{ standIn, read }`. The stand-in has the `length` it was asked for: Vue gives a
 functional component its context only when it declares two parameters. `readVersion` is a counter that a
 default style raises when it binds again (development): the real function is made again for the new engine.
+
+The definition is also on the stand-in (`_definition`, not enumerable), which `readStyledDefinition` reads: a tool
+finds in it what the component was made from. The object is not frozen. A tool may replace its `options` before the
+first render, with a copy that has a key of its own: a binding that reads them from the definition when it makes the
+real component (React does, `defaultStyled.ts`) gives that copy to the engine, and a plugin finds the key there
+(`PluginBaseRequest.options`). The engine reads no key that it does not know. A component that wraps the stand-in
+reads the statics alone, so it does not take the key.
 
 ## What it guarantees
 

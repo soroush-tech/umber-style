@@ -446,7 +446,7 @@ export interface Cache {
    * of the themes too, and the variables marked with `markUsed`) and its color-scheme; the global rules of
    * the page, in the order they were inserted: every set held for the app, and a set that a component
    * rendered when the page carries it or names it in `options.rendered`; and the rules of the classes, in
-   * an order that depends on the classes only: a props class after its base class, the rest by name.
+   * an order that depends on the classes only: by name, the props classes after all others.
    * Names the cache made no rules for are ignored. It reads the cache and changes nothing, so pages
    * rendered at once, or in any order, get the same CSS.
    */

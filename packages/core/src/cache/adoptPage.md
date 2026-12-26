@@ -5,7 +5,7 @@
 Reads what a server wrote into the page, and keeps reading as more arrives. `readPage(options)` is the
 document a cache serves (that of its sheet, else the global one, none on a server). `assertServerStamp`
 compares the stamp of the options that the server wrote with the cache's own and throws on a difference.
-`adoptPage(state, page, markUsed)` scans the style elements of the cache's prefix once (`scanStyleText`),
+`adoptPage(state, page, markUsed, plugins)` scans the style elements of the cache's prefix once (`scanStyleText`),
 then every one that arrives later (a `MutationObserver` on `head` and `body`), and marks what it finds as
 inserted, so nothing from a server render is written again.
 
@@ -20,7 +20,7 @@ framework fetching a route), so it is watched.
 
 ```mermaid
 flowchart TD
-  start["adoptPage(state, page, markUsed)"] --> first["scan each element of the selector"]
+  start["adoptPage(state, page, markUsed, plugins)"] --> first["scan each element of the selector"]
   first --> watch["observe head and body (or the root, until there is a body)"]
   watch --> arrive["a style element arrives"]
   arrive --> scan["scan(element)"]
@@ -34,6 +34,9 @@ flowchart TD
   roots -->|yes| del["delete them now: they would win with the server's values"]
   del --> copies
   wait --> copies["deleteOwnCopies: rules this cache wrote itself and keeps, when its own elements come after"]
+  copies --> taker{"has a plugin takeServerRules, and does the element have a sheet?"}
+  taker -->|yes| give["listComponentRules (scanStyleText.ts): each such plugin gets the rules of the components layer, with the sheet of the cache"]
+  taker -->|no| done["done"]
 ```
 
 ## The data
@@ -61,6 +64,11 @@ has not reported yet, for `insertGlobal`.
   (`cache.copies.test.ts`). Only a rule with the very text the cache wrote is touched; the layer order
   statement, the other rules of the element and its text stay. An element left with no rule stays in the
   document: React and `NonceStyles` keep it as the element of its `href`.
+- An element that a content security policy refused has no sheet. Its rules are not given to a plugin, which
+  could apply them past the policy.
+- `takeServerRules` of a plugin (`../style/plugins.md`) is called once for each element that is read, in the order
+  of the page at the start and in the order of arrival after that, also with an empty list. Whether a plugin has
+  the member is looked up once for the cache; with none the rules are not listed.
 - Before it reads the page, `createCache` compares the options stamp of the server with its own and throws on
   a difference.
 

@@ -8,8 +8,12 @@ export { type CompileContext } from './declarations'
 export { isMarkedValue, markValue, type MarkedValue } from './markedValue'
 export {
   type CachePlugin,
+  type PluginBase,
+  type PluginBaseRequest,
   type PluginDeclaration,
   type PluginResult,
+  type PluginServerRule,
+  type PluginSheetOptions,
   readPluginConditions,
 } from './plugins'
 export {

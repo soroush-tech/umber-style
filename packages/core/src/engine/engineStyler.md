@@ -2,7 +2,7 @@
 
 ## What it does
 
-`createStylerFactory(context)` gives the `createStyler` of an engine. `createStyler(options, styles,
+`createStylerFactory(context, plugins)` gives the `createStyler` of an engine. `createStyler(options, styles,
 inherited)` makes, for one styled component, its label (`name-slot`, or the given `label`), the style list
 (inherited without its label, own label, styles), and the two functions a render uses:
 `getClassName(props, extra, theme)` and `getHeldClass(props, extra, theme)`.
@@ -20,7 +20,9 @@ flowchart TD
   gc["styler.getClassName(props, extra, theme)"] --> extras{"anything comes in from outside?"}
   extras -->|"yes, and no layers"| merged["cache.css of all resolved styles and extras: one class"]
   extras -->|otherwise| plan["getPlan: base class and props styles for this theme view"]
-  plan --> split{"base split on and the list has a function?"}
+  plan --> asked{"a plugin gives the base class?"}
+  asked -->|"yes: no base is made"| own
+  asked -->|no| split{"base split on and the list has a function?"}
   split -->|no| fixed["fixed plan: list is the base, or the props part"]
   split -->|yes| lead["splitLeading: run of plain styles and functions that read only theme"]
   lead --> own["own classes: base class, then cssWith({ after: base }) of the props styles"]
@@ -40,6 +42,25 @@ kept; the render that plans the base for a view makes one more, behind the track
 the development checks the argument is frozen, each call goes through `callCheckedStyle` (a write into the
 argument throws, naming the component), and each result is checked (`checkStyleResult`, `engineChecks.md`).
 Without them a function is called with the argument as it is, which is all the work there is.
+
+## A base class from a plugin
+
+A plugin with `findBase` (`../style/plugins.md`) may give the base class. `getFixed` and `getPlan` ask first, once for
+the component or once for each view, and make a plan only when every plugin passes. The answer names the base class,
+the classes in front of the props class and where the props styles start; `findPlan` turns it into a `Plan`, whose
+props styles are listed as those of the engine's own (`listPropsStyles`). What a render does after that is the same
+code either way, so the props class, the override class and the memo do not know where the base came from.
+
+- Whether a plugin has the member is looked up once for the engine (`isBaseAsked`), in the plugins of its family: so
+  also for an engine over a cache that it was given, or over that of a provider. Without one, `findPlan` is undefined
+  and a component makes nothing for it.
+- With the development checks no plugin is asked, as the checks read every style. Without the base split
+  (`hasBaseClass`), a list with a function never asks.
+- The request is made when the plugins are asked, with functions for what costs something: `makeBase` and
+  `makeInherited` make the classes as the engine does, and `readBaseRefs` compares the view with the base one
+  (`isSameView`), which is the same for every view whose values differ only in tokens that are variables.
+- The engine believes the answer. It does not look whether the classes are registered or have rules: that is the
+  plugin's part.
 
 ## The input memo
 

@@ -51,6 +51,8 @@ and an app never does:
   `NativeSheetEntry`, `StateProps` and `AnimatedDriver` (`./style/sharedStyle.ts`), so those declarations
   never load `@umber-style/react-native`. The binding re-exports the first three and fills the driver of
   `AnimatedDriver` with its own (#290);
+- what a tool that reads the definition of a component needs: `readStyledDefinition` with the type
+  `StyledDefinition` (`./engine/lazyComponent.ts`), and `splitLeading` (`./sheet/styleBase.ts`);
 - `readSharedState` (`./state/sharedState.ts`) and `hashString` (`./text/hash.ts`).
 
 ## Why it exists

@@ -1,6 +1,6 @@
 # Linting
 
-After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the twelve rules reports, why, and what to write instead.
+After this page you can lint an app that uses UmberStyle with ESLint or oxlint, choose between the `recommended` and `strict` configs, and know what each of the thirteen rules reports, why, and what to write instead.
 
 The engine warns in development about a few mistakes (a number with no unit in a theme, the deprecated `lengthKeys` and `timeKeys`), and the pages of these docs call a few patterns costly (a `styled` component made in a render, a live value read where the engine cannot see the element, a layout property in an animation). Those warnings are text in a console, and those pages are read once. `@umber-style/eslint-plugin` says the same where the code is written: in the editor, and in CI before a build that runs no development check.
 
@@ -16,7 +16,7 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 
 ## The two configs
 
-`recommended` has the ten rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
+`recommended` has the eleven rules that are right for almost every app: the rules of the theme, of cost at run time and of correctness. `strict` is `recommended` and two rules that cost more attention, because each has a place where the code they report is right: `prefer-style-value` and `no-inline-style`.
 
 <!-- readme:linting-rules start -->
 
@@ -29,6 +29,7 @@ Every example on this page is a string of `packages/eslint-plugin/src/linting.do
 | [`hybrid-transform`](#hybrid-transform)                             | The function of `useTransformValue` from `@umber-style/motion/react-hybrid` with no `'worklet'` directive (the fix adds it), a `.value` read in it, or a call in it that is not `get()`, `Math.*` or a worklet of the file | `recommended` |
 | [`no-token-arithmetic`](#no-token-arithmetic)                       | Arithmetic on a theme token in a style function (`theme.space[1] * 2`, `-theme.space[2]`), which is `NaN` on the web; a suggestion writes `multiply()`, `divide()`, `subtract()`, `add()` or `negate()`                    | `recommended` |
 | [`no-em-in-native-sheet`](#no-em-in-native-sheet)                   | A length in `em` (`em()` or `'1em'`) in a style sheet of React Native or of the hybrid entry, where there is no font size to read it against                                                                               | `recommended` |
+| [`configure-in-own-file`](#configure-in-own-file)                   | `compiled()` of `@umber-style/vite-react/runtime` in a file that calls `createRoot` or `hydrateRoot`, which stops `vite build`                                                                                             | `recommended` |
 | [`no-styled-in-render`](#no-styled-in-render)                       | `styled`, `css`, `keyframes` or `StyleSheet.create` called inside a component or a hook (`useMemo` is allowed)                                                                                                             | `recommended` |
 | [`no-live-value-on-plain-element`](#no-live-value-on-plain-element) | A `useStyleValue` value read in `apply()` or in the `css()` class of a plain element                                                                                                                                       | `recommended` |
 | [`no-layout-animation`](#no-layout-animation)                       | `keyframes`, `transition({ property })` or a `transition` of a style that animates `top`, `left`, `width`, `margin`, `padding` and the other layout properties                                                             | `recommended` |
@@ -170,7 +171,7 @@ The library publishes a package of its own, which depends on `@umber-style/eslin
   "type": "module",
   "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
   "files": ["index.js", "oxlint.json"],
-  "dependencies": { "@umber-style/eslint-plugin": "^0.24.1" }
+  "dependencies": { "@umber-style/eslint-plugin": "^0.25.0" }
 }
 ```
 
@@ -361,7 +362,7 @@ In `recommended`.
 
 **Catches** a module source that is a deprecated entry: `@umber-style/react/next`, in an `import` (also `import type`), an `export { } from`, an `export * from` and a dynamic `import('...')` with a string literal. The message names the entry, the release that removes it (1.0) and the replacement, `@umber-style/next`. `umber-style/react/next`, the subpath of the umbrella, is not deprecated and is left alone.
 
-**Why.** The entry keeps working until 1.0, and warns once in development. The rule says it in the editor and in CI, so the move is made before the entry goes.
+**Why.** The entry holds no registry any more: rendering its `StyleRegistry` throws, and 1.0 removes the entry. The rule says it in the editor and in CI, before a page renders it.
 
 **Fix.** The source is replaced by the replacement, in the same quotes.
 
@@ -406,6 +407,46 @@ export function useDouble(source) {
     return source.get() * 2
   })
 }
+```
+
+### `configure-in-own-file`
+
+In `recommended`.
+
+**Catches** a file that calls `compiled()` of `@umber-style/vite-react/runtime` and also calls `createRoot` or `hydrateRoot` of `react-dom/client`, in any order. The report is at `compiled()`, once for the file.
+
+**Why.** `umber()` of the [Vite plugin](vite.md) runs the module that uses `compiled()` in Node during `vite build`. Node has no `document`, so a module that also mounts or hydrates the app stops the build.
+
+**Fix.** None: move `configure` to a file of its own, and import that file first in this one.
+
+```jsx
+// src/main.jsx
+import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/vite-react/runtime'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+
+configure({ prefix: 'app', plugins: [compiled()] })
+createRoot(document.getElementById('root')).render(<App />)
+```
+
+In two files:
+
+```js
+// src/setup.js
+import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/vite-react/runtime'
+
+configure({ prefix: 'app', plugins: [compiled()] })
+```
+
+```jsx
+// src/main.jsx
+import './setup'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+
+createRoot(document.getElementById('root')).render(<App />)
 ```
 
 ### `no-inline-style`
@@ -597,4 +638,5 @@ export const slide = keyframes({
 - `hybrid-transform` reads the function written in place as the argument of `useTransformValue`, not one passed by name, and a worklet of the same file by the name it is called with: a function from another file is not known to be a worklet, so a call to it is reported. A hybrid value is told from another object by name only: any `.value` in the function is reported.
 - `no-em-in-native-sheet` reads one file. A theme token that holds an em (`theme.letterSpacings.tight`), a style from another file, and `StyleSheet` or `css` taken from the result of `createStyle` are not seen. A module of the `sources` setting is read as React Native only when its specifier ends in `react-native` or `react-hybrid`. It reads the import, not the file: a `.web.` file that imports from the hybrid entry is reported too.
 - `prefer-unit-helpers` does not read a string built by code (a template literal), and does not match a value of several numbers (`'4px 8px'`) or `calc()`.
+- `configure-in-own-file` reads one file: `compiled` passed on by a module of your own, and `react-dom/client` loaded by `import()`, are not seen, and a `createRoot` or `hydrateRoot` inside a function that the module never calls is reported too. It does not report other reads of `window` or `document` that stop the build, and the `sources` setting does not change what it matches.
 - The examples above are one file each and the rules were tried on them and on the tests of the package, not on a large app: a pattern the tests do not hold may be reported or missed in ways this page does not list.

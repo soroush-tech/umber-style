@@ -2,7 +2,7 @@ import { createEngine, setNonceSource } from '@umber-style/core'
 import { act, type ReactNode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
-import type { CacheFunction } from '../server/serverContext'
+import type { CacheFunction } from '../../react/src/server/serverContext'
 
 // One styled component rendered from a server component and from a client component on one page under
 // `StyleRegistry` (#91): the server components build (made where there is no document, as on a server)
@@ -61,8 +61,8 @@ function onServer<R>(make: () => R): R {
 async function load() {
   vi.resetModules()
   const { StyleRegistry } = await import('./StyleRegistry')
-  const { createStyle } = await import('../style/createStyle')
-  const { bindEngine } = await import('../style/createStyle.server')
+  const { createStyle } = await import('@umber-style/react')
+  const { bindEngine } = await import('../../react/src/style/createStyle.server')
   const server = onServer(() => bindEngine(createEngine(theme, { prefix: 'shr' }), requestCache))
   /** The client build of the style, made where `make` runs: on the server, or in the browser. */
   const makeClient = () => {

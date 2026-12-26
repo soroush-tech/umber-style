@@ -6,7 +6,7 @@ StyleRegistry of UmberStyle for the Next.js App Router: writes the styles of a r
 
 <!-- gen:readme end -->
 
-A page on the App Router has its styles in the first HTML, in the head for the first piece of the stream and at the top of the body for each later one, so it is styled before any script runs. It is the home of the registry: `@umber-style/react/next` still exports it, deprecated until 1.0.
+A page on the App Router has its styles in the first HTML, in the head for the first piece of the stream and at the top of the body for each later one, so it is styled before any script runs. It is the home of the registry.
 
 ## Install
 
@@ -61,7 +61,7 @@ From the passing test [`next.react.test.tsx`](https://github.com/soroush-tech/um
 
 ## Moving from `@umber-style/react/next`
 
-`import { StyleRegistry } from '@umber-style/react/next'` still works in 0.20, deprecated until 1.0, and warns once in development: `@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and import StyleRegistry from @umber-style/next instead.` Install this package and change the import line; nothing else changes.
+The `StyleRegistry` of `@umber-style/react/next` throws when it renders and names this package. Install this package and write `import { StyleRegistry } from '@umber-style/next'`; the props are the same.
 
 ## Limits
 

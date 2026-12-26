@@ -194,7 +194,7 @@ describe('extractPageStyles', () => {
     }
   })
 
-  it('orders unrelated classes by name and classes of two bases by base', () => {
+  it('orders the classes by name, then the props classes by the name of their base', () => {
     const made = setup()
     const names = [1, 2, 3, 4].flatMap((index) =>
       made.engine
@@ -207,11 +207,37 @@ describe('extractPageStyles', () => {
     )
     const { css } = extractPageStyles(made.cache, `<p class="${names.join(' ')}">`)
     const found = [...css.matchAll(/\.(u-c\d-root-\w+)\{/g)].map((match) => match[1])
-    const bases = new Set(names.filter((_, index) => index % 2 === 0))
-    // Each base is followed by its own props class.
-    for (let index = 0; index < found.length; index += 2) expect(bases.has(found[index])).toBe(true)
+    const bases = names.filter((_, index) => index % 2 === 0)
+    const props = names.filter((_, index) => index % 2 === 1)
+    expect(found).toEqual([...bases, ...props])
     const again = extractPageStyles(made.cache, `<p class="${[...names].reverse().join(' ')}">`)
     expect(again.css).toBe(css)
+  })
+
+  it('writes each class in front of a props class on an element before it, whatever the names are', () => {
+    const { cache, engine } = setup()
+    // The wrapper is before and after the component it wraps by name.
+    for (const [inner, outer] of [
+      ['Title', 'Large'],
+      ['Card', 'Wide'],
+    ]) {
+      const styles = [{ margin: 1 }]
+      const own = engine.createStyler({ name: inner }, styles).getClassName({})
+      const wrapper = engine.createStyler(
+        { name: outer },
+        [({ tone }: { tone?: string }) => ({ margin: tone ? 2 : 3 })],
+        engine.createStyler({ name: inner }, styles).styles
+      )
+      const names = wrapper.getClassName({ tone: 'x' }, undefined, engine.refs).split(' ')
+      expect(names).toHaveLength(3)
+      expect(names[0]).toBe(own)
+      const { css } = extractPageStyles(cache, `<p class="${names.join(' ')}">`)
+      const props = css.indexOf(`.${names[2]}{`)
+      for (const name of names.slice(0, 2)) {
+        expect(css).toContain(`.${name}{`)
+        expect(css.indexOf(`.${name}{`)).toBeLessThan(props)
+      }
+    }
   })
 
   it('writes the @property rules of the registered variables the page uses, and no other', () => {

@@ -61,9 +61,15 @@ export function createExtractor(state: CacheState, writer: ReturnType<typeof cre
     return rules
   }
 
-  /** What orders the classes of a page: a props class is right after its base class (its `after`), the rest by name. */
-  const readSortKey = (id: string): string =>
-    `${afters.get(id) ?? id}|${afters.has(id) ? '1' : '0'}${id}`
+  /**
+   * What orders the classes of a page: by name, then every props class (one with an `after`, its base class),
+   * by the name of that base. An element may have more than its base in front of its props class, as the class
+   * of a static component that it wraps, and only the props classes come after all of those whatever the names.
+   */
+  const readSortKey = (id: string): string => {
+    const after = afters.get(id)
+    return after === undefined ? `0${id}` : `1${after}|${id}`
+  }
 
   /** The variables that the theme class `id` declares. */
   const readNames = (id: string): readonly string[] => themeNames.get(id) as readonly string[]
