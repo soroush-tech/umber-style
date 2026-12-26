@@ -15,4 +15,5 @@ The `styled` factory and the step that turns a style into the one the platform t
 | `nativePlugins.ts`    | Runs the native plugins (`native(style, { dir })`) over resolved styles, keeping what they made. |
 | `Direction.ts`        | `Direction`: a `View` with the style of a direction, which provides the context below.           |
 | `DirectionContext.ts` | The direction of the nearest `Direction`, a style input of the binding; internal.                |
+| `registerStyles.ts`   | Registers object styles with the platform; keeps motion keys and `em` out of it.                 |
 | `toNativeStyle.ts`    | Turns one style object into the platform's style for the current theme, window and state.        |

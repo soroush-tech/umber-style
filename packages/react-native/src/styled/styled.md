@@ -36,7 +36,8 @@ any other component calls `use(TextScopeContext)` here, and only then, so a comp
 context it did not read and allocates nothing for it. For a `Pressable` with a `style` function, that call
 happens in the `Pressable`'s render, under the same providers. The `style` prop and what a plugin or a marked
 value's handler made are marked here (`markEms`), since `toNativeStyle` did not see them. A fixed or window
-style that holds an `em` is not given to the platform `StyleSheet.create`.
+style that holds an `em`, or an animation or transition key, is not given to the platform `StyleSheet.create`
+(`registerStyles.md`).
 
 ```mermaid
 flowchart TD
@@ -159,7 +160,8 @@ entry leaves with its theme object, and a component has at most 16 for each them
 
 ## What it guarantees
 
-- The fixed styles are registered once, when the component is made.
+- The fixed styles are resolved once, when the component is made, and registered then unless
+  `registerStyles.md` keeps one out.
 - A handle of a sheet made from a function of the theme among the styles of `styled` throws a `TypeError`
   (`styled()`) when the component is made. Given in `style`, alone or in lists, it is resolved by
   `ThemedStyle` (`../theme/themedStyle.md`) into the entry `useStyle(sheet)` gives, which follows the window and the

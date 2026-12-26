@@ -23,12 +23,10 @@ import {
 } from '../state'
 import {
   dropCovered,
-  isEmStyle,
   markEms,
   type NativeStyleInput,
   type NativeStyleObject,
   platformPressable,
-  platformStyleSheet,
 } from '../native'
 import {
   collectKeys,
@@ -45,6 +43,7 @@ import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
+import { registerStyles } from './registerStyles'
 import {
   extendScope,
   followPress,
@@ -187,10 +186,7 @@ export function createStyled<T>(
               ]
             : []
         )
-        // A style with a length in `em` is not the platform's yet: it is kept as it is, and resolved in each render.
-        const plain = pairs.filter(([, style]) => !isEmStyle(style))
-        const made = plain.length > 0 ? platformStyleSheet.create(Object.fromEntries(plain)) : {}
-        return plain.length === pairs.length ? made : { ...Object.fromEntries(pairs), ...made }
+        return registerStyles(pairs as [string, NativeStyleObject][])
       }
       const registered = register('fixed')
       const byWindow = new Map<string, Record<string, NativeStyleObject>>()
