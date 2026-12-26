@@ -28,14 +28,17 @@
 //     one that registers none;
 //   - every entry of every package exports each type of the core that its declarations name (#108);
 //   - the layout hook's subpaths of motion load, and their declarations type-check, with no animation
-//     library installed (#309, #315).
+//     library installed (#309, #315);
+//   - `next build` of a small app with the packed `@umber-style/turbopack-next`, over the real `next`, writes
+//     the class of a component to a CSS file and leaves its rule out of the HTML, and the CommonJS build of
+//     the package compiles that app and its loader gives the compiled code (#368).
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
 // part), so a stand-in package with the four functions the entry calls takes its place too, at the
 // newest version inside the entry's peer range (4.9.0): the entry is loaded, its subpath of the
 // umbrella is the same value, and it translates an animation.
-// `next`, the peer of `@umber-style/next`, is a stand-in too, at the newest version inside
+// `next`, the peer of `@umber-style/next`, is a stand-in too (but in the build of `@umber-style/turbopack-next`), at the newest version inside
 // the peer range (16.5.3), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
 // hook the package imports. Node loads that package and its subpath of the umbrella, `umber-style/react/next`,
 // with `require` only: an ES module cannot import `next/navigation` in Node, as the package has no exports
@@ -50,6 +53,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -95,6 +99,7 @@ const PACKAGES = [
   { dir: 'next', name: '@umber-style/next' },
   { dir: 'vite-react', name: '@umber-style/vite-react' },
   { dir: 'vite-vue', name: '@umber-style/vite-vue' },
+  { dir: 'turbopack-next', name: '@umber-style/turbopack-next' },
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
@@ -289,6 +294,10 @@ const ENTRIES = {
   '@umber-style/vite-react/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
   '@umber-style/vite-vue': ['umber'],
   '@umber-style/vite-vue/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
+  '@umber-style/turbopack-next': ['withUmber'],
+  '@umber-style/turbopack-next/runtime': ['compiled', 'registerLinked', 'withPlan'],
+  // A loader of a bundler: its API is the default export, which is called in the build of a Next.js app below.
+  '@umber-style/turbopack-next/loader': [],
   '@umber-style/eslint-plugin': ['default', 'plugin', 'createRule', 'isUmberSource'],
   '@umber-style/motion': [
     'animation',
@@ -943,9 +952,14 @@ try {
   mkdirSync(nextStub)
   writeFileSync(
     join(nextStub, 'package.json'),
-    JSON.stringify({ name: 'next', version: '16.5.3', main: 'index.js' })
+    JSON.stringify({ name: 'next', version: '16.5.3', main: 'index.js', types: 'index.d.ts' })
   )
   writeFileSync(join(nextStub, 'index.js'), '')
+  // The one type that the declarations of `@umber-style/turbopack-next` name.
+  writeFileSync(
+    join(nextStub, 'index.d.ts'),
+    'export interface NextConfig { [key: string]: unknown }\n'
+  )
   writeFileSync(
     join(nextStub, 'navigation.js'),
     'exports.useServerInsertedHTML = function useServerInsertedHTML(callback) { (globalThis.insertedHtml ??= []).push(callback) }\n'
@@ -1371,6 +1385,112 @@ document.title = String(Box)
     if (!viteConfigTypes.isOk) console.error(viteConfigTypes.out)
   }
 
+  // 3a4. The build of a Next.js app with the packed package, in a folder of its own with the real `next`:
+  // Turbopack runs the built loader, and `withUmber` imports the built step that compiles the app.
+  const nextApp = join(realpathSync.native(work), 'next-app')
+  mkdirSync(join(nextApp, 'app'), { recursive: true })
+  const nextPackages = ['core', 'cache', 'is-prop-valid', 'react', 'turbopack-next'].map(
+    (dir) => PACKAGES.find((entry) => entry.dir === dir).name
+  )
+  const nextFiles = {
+    'package.json': JSON.stringify({
+      name: 'umber-smoke-next',
+      private: true,
+      dependencies: {
+        ...Object.fromEntries(
+          nextPackages.map((name) => [name, `file:../tarballs/${files[name]}`])
+        ),
+        next: readVersion('turbopack-next', 'devDependencies', 'next'),
+        react: readVersion('react', 'devDependencies', 'react'),
+        'react-dom': readVersion('react', 'devDependencies', 'react-dom'),
+      },
+      overrides: Object.fromEntries(nextPackages.map((name) => [name, `$${name}`])),
+    }),
+    'next.config.mjs': `import { withUmber } from '@umber-style/turbopack-next'
+export default withUmber({ turbopack: { root: import.meta.dirname } })
+`,
+    'app/setup.js': `import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/turbopack-next/runtime'
+configure({ prefix: 'smoke', plugins: [compiled()] })
+`,
+    'app/box.js': `import './setup.js'
+import { styled } from '@umber-style/react'
+export const Box = styled('div', { name: 'Box' })({ color: 'teal' })
+`,
+    // JSX is in `.jsx` files: the step before the build does not read it in a `.js` file.
+    'app/layout.jsx': `export default function Layout({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  )
+}
+`,
+    'app/page.jsx': `import { Box } from './box.js'
+export default function Page() {
+  return <Box>x</Box>
+}
+`,
+    // The CommonJS build of the package compiles the app, and the loader of each build gives the compiled
+    // code of a module.
+    'compile.cjs': `const assert = require('node:assert/strict')
+const { readdirSync, readFileSync } = require('node:fs')
+const path = require('node:path')
+const { withUmber } = require('@umber-style/turbopack-next')
+const check = async () => {
+  const config = await withUmber({})('phase-production-build', { defaultConfig: {} })
+  assert.ok(config.turbopack.rules['*.js'])
+  const out = path.resolve('.umber')
+  assert.ok(readdirSync(out).some((file) => file.startsWith('box.js-') && file.endsWith('.css')))
+  const context = { resourcePath: path.resolve('app/box.js'), getOptions: () => ({ out, version: '1' }) }
+  const source = readFileSync('app/box.js', 'utf8')
+  const { default: esm } = await import('@umber-style/turbopack-next/loader')
+  const cjs = require('@umber-style/turbopack-next/loader')
+  for (const loader of [cjs.default ?? cjs, esm]) {
+    const compiled = loader.call(context, source)
+    assert.ok(compiled.includes('.css'), compiled)
+  }
+}
+check().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+`,
+  }
+  for (const [name, text] of Object.entries(nextFiles)) writeFileSync(join(nextApp, name), text)
+  readOutput(
+    run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts'], { cwd: nextApp }),
+    'npm install in the Next.js app'
+  )
+  const nextBuild = run('node', ['node_modules/next/dist/bin/next', 'build'], {
+    cwd: nextApp,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+  })
+  let nextCss = ''
+  let nextHtml = ''
+  if (nextBuild.isOk) {
+    const assets = join(nextApp, '.next', 'static')
+    nextCss = readdirSync(assets, { recursive: true })
+      .filter((file) => file.endsWith('.css'))
+      .map((file) => readFileSync(join(assets, file), 'utf8'))
+      .join('')
+    nextHtml = readFileSync(join(nextApp, '.next', 'server', 'app', 'index.html'), 'utf8')
+  }
+  const [nextClass] = /smoke-box-root-\w+/.exec(nextCss) ?? []
+  check(
+    nextClass !== undefined &&
+      nextHtml.includes(`class="${nextClass}"`) &&
+      !nextHtml.includes(`.${nextClass}{`),
+    '@umber-style/turbopack-next: next build with the packed package writes the class of a component to a CSS file and leaves its rule out of the HTML'
+  )
+  if (!nextBuild.isOk) console.error(nextBuild.out)
+  const nextCompile = run('node', ['compile.cjs'], { cwd: nextApp })
+  check(
+    nextCompile.isOk,
+    '@umber-style/turbopack-next: the CommonJS build compiles the app, and the loader of each build gives the compiled code'
+  )
+  if (!nextCompile.isOk) console.error(nextCompile.out)
+
   // 3b. The CommonJS build of a library that is `"type": "module"` and imports an entry of ours:
   // its bundler compiles the import as Node's interop does, `__toESM(require(id), 1)`, where the
   // default is the whole `module.exports`, whatever `__esModule` says. Our CommonJS files export
@@ -1537,6 +1657,8 @@ import { dir, rtl } from '@umber-style/rtl'
 import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import { compiled } from '@umber-style/vite-react/runtime'
 import { compiled as compiledVue } from '@umber-style/vite-vue/runtime'
+import { withUmber } from '@umber-style/turbopack-next'
+import { compiled as compiledNext } from '@umber-style/turbopack-next/runtime'
 import isPropValid from '@umber-style/is-prop-valid/react'
 import isVuePropValid from '@umber-style/is-prop-valid/vue'
 import isNativePropValid from '@umber-style/is-prop-valid/react-native'
@@ -1561,6 +1683,8 @@ const rtlOptions: RtlOptions = { urls: true }
 const plugin: CachePlugin = rtl(rtlOptions)
 export const configureCompiled = () => configure({ prefix: 'smoke-vite', plugins: [compiled()] })
 export const vueCompiled: CachePlugin = compiledVue()
+export const nextCompiled: CachePlugin = compiledNext()
+export const nextConfig = withUmber({})
 export const configureRtl = () => configure({ prefix: 'smoke-rtl', plugins: [plugin] })
 export const RtlBox = styled.div({ marginTop: dir({ ltr: 2, rtl: 4 }), float: dir({ rtl: 'left' }) })
 export const Nested = () => Direction({ dir: 'ltr', children: null })

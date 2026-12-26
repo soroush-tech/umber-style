@@ -22,7 +22,7 @@ function createEngine(options: EngineOptions = {}) {
     plugins: [{ name: 'known', declaration: () => undefined, findBase: bases.find }],
     ...options,
   })
-  return Object.assign(engine, { mark: bases.mark })
+  return Object.assign(engine, { mark: bases.mark, link: bases.link })
 }
 
 const readColor = vi.fn(({ theme: { palette } }: { theme: Theme }) => ({ color: palette.primary }))
@@ -86,6 +86,17 @@ describe('a component with the plan of a build', () => {
     expect(engine.createStyler(options, [style]).getClassName({})).toBe(names[0])
     expect(read).not.toHaveBeenCalled()
     expect(engine.cache.extract().css).toBe('')
+  })
+
+  it('has the class of a cache that was only linked, and another component with it writes its rules', () => {
+    const style = { padding: 4 }
+    const { names, options } = compile([style], { name: 'Card' })
+    const engine = createEngine()
+    engine.link(engine.cache, names)
+    expect(engine.createStyler(options, [style]).getClassName({})).toBe(names[0])
+    expect(engine.cache.extract().css).toBe('')
+    expect(engine.createStyler({ name: 'Card' }, [style]).getClassName({})).toBe(names[0])
+    expect(engine.cache.getRules(names[0])).toHaveLength(1)
   })
 
   it.each([false, true])(

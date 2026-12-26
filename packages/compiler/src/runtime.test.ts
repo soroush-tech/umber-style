@@ -30,6 +30,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // The side of the modules that link their CSS files is on `globalThis`, and outlives a load of the run time.
+  delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('umber-style.linked')]
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   document.adoptedStyleSheets = []
@@ -107,6 +109,76 @@ describe('registerCompiled', () => {
     expect(cache.getRules(className), 'also in a process that has a page').toEqual([
       `@layer app-components{.${className}{margin:1px;}}`,
     ])
+  })
+})
+
+describe('registerLinked', () => {
+  const VARIABLE = '--app-palette-primary'
+  const define = () =>
+    createLazyStyled(() => () => null, { tag: 'i', options: undefined, args: [STYLE] })
+
+  /** A server with a component that has a plan, what a component with no plan makes of the same style, and its cache. */
+  async function loadServer(isBefore: boolean) {
+    vi.stubGlobal('document', undefined)
+    const { compiled, registerLinked, withPlan } = await load()
+    const className = setup((await load()).compiled).css(STYLE)
+    if (isBefore) registerLinked([className], [], [VARIABLE])
+    const { cache, createStyler, themeClass } = setup(compiled)
+    if (!isBefore) registerLinked([className], [], [VARIABLE])
+    const Card = withPlan(define(), createPlanStamp(cache) as string, className)
+    const options = readStyledDefinition(Card)?.options ?? {}
+    const render = (given: typeof options) => createStyler(given, [STYLE]).getClassName({})
+    return { className, cache, themeClass, planned: () => render(options), plain: () => render({}) }
+  }
+
+  it('writes no rule for a component with a plan, whether it registers before the cache is made or after', async () => {
+    for (const isBefore of [true, false]) {
+      const { className, cache, planned } = await loadServer(isBefore)
+      expect(planned()).toBe(className)
+      expect(cache.getRules(className)).toEqual([])
+      expect(cache.extract().css).not.toContain(className)
+    }
+  })
+
+  it('writes the rule for a component with no plan and the same class, before or after the planned one', async () => {
+    for (const isPlannedFirst of [true, false]) {
+      const { className, cache, planned, plain } = await loadServer(true)
+      const names = isPlannedFirst ? [planned(), plain()] : [plain(), planned()]
+      expect(names).toEqual([className, className])
+      expect(cache.getRules(className), `planned first: ${isPlannedFirst}`).toEqual([
+        expect.stringContaining(`.${className}{`),
+      ])
+    }
+  })
+
+  it('marks the variables as used, so that a theme class declares them', async () => {
+    const { themeClass, cache } = await loadServer(false)
+    themeClass({ palette: { primary: 'red' } })
+    expect(cache.extract().css).toContain(`${VARIABLE}:red;`)
+  })
+
+  it('reaches the cache of another copy of the run time, as the components of a server load their own', async () => {
+    vi.stubGlobal('document', undefined)
+    const configured = await load()
+    const other = await load()
+    expect(other.registerLinked).not.toBe(configured.registerLinked)
+    const className = setup((await load()).compiled).css(STYLE)
+    const { cache, createStyler } = setup(configured.compiled)
+    other.registerLinked([className], [], [])
+    const Card = other.withPlan(define(), createPlanStamp(cache) as string, className)
+    const options = readStyledDefinition(Card)?.options ?? {}
+    expect(createStyler(options, [STYLE]).getClassName({})).toBe(className)
+    expect(cache.getRules(className)).toEqual([])
+  })
+
+  it('is registerCompiled on a page', async () => {
+    const { compiled, registerLinked } = await load()
+    const className = setup((await load()).compiled).css(STYLE)
+    const { cache, css } = setup(compiled)
+    registerLinked([className], [], [])
+    expect(css(STYLE)).toBe(className)
+    expect(cache.getRules(className)).toEqual([])
+    expect(Reflect.get(globalThis, Symbol.for('umber-style.linked'))).toBeUndefined()
   })
 })
 

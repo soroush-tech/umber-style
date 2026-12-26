@@ -8,6 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./vite": "./src/vite.ts",
+    "./turbopack": "./src/turbopack.ts",
+    "./loader": "./src/loader.ts",
     "./runtime": "./src/runtime.ts"
   },
   "scripts": {

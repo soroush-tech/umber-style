@@ -11,7 +11,7 @@ flowchart TD
   isolated --> engine["getEngine() of the binding"]
   engine --> checks{"compiled() among its plugins, and layers on?"}
   checks -->|no| error["closed, and an error that says what to change"]
-  checks -->|yes| moduleGraph["{ engine, runtimeImporter, run, findImportedRead, close }"]
+  checks -->|yes| moduleGraph["{ engine, setupId, runtimeImporter, listModules, listImports, run, findImportedRead, close }"]
 ```
 
 ## Decided
@@ -25,4 +25,6 @@ flowchart TD
 - **The binding is resolved from the run time entry**, which depends on it: an app that uses the umbrella package may not be able to resolve the binding itself.
 - **`findImportedRead(id)`** follows the imports that the graph recorded when it ran the module, and asks `environment.ts` about each module it meets. A module of Node (`node:os`) counts as a read by itself, as a browser has nothing like it. It leaves out `node_modules`, and the modules of the engine and the binding, which ask for a document everywhere (`family`: what the run time entry and the binding import). The setup module is read only when a module of components imports it: what it decides is in the stamp of each plan.
 - A plugin of the app that refuses to be resolved for `serve` in a process that builds has to be left out of that config by the app: Vike 0.5 is one ([docs/vite.md](../../../../docs/vite.md#vike)).
+- **`listModules()`** is every module that the entries lead to and that holds code of the app: not a module of `node_modules`, a virtual one, one with a query, or a style. It is read after `findSetup` and before anything runs, so the engine and the binding are in it only when the app imports them from outside `node_modules`, as a workspace does.
+- **`listImports(id)`** splits the imports of such a module into those it has at once (`direct`) and those of `import()` alone (`lazy`), from the list of static imports of its transform. An import that is both is direct. `compileApp.ts` needs this; the Vite plugin asks its bundle instead. A module that could not be transformed has no such list, so all that the graph recorded of it counts as lazy.
 - The environment is closed when a check fails. Otherwise the caller closes it.

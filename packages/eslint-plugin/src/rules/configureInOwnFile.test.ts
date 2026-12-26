@@ -15,6 +15,7 @@ const client = "import { createRoot, hydrateRoot } from 'react-dom/client'\n"
 const configure = 'configure({ plugins: [compiled()] })\n'
 const report = { messageId: 'ownFile' }
 const vueRuntime = "import { compiled } from '@umber-style/vite-vue/runtime'\n"
+const nextRuntime = "import { compiled } from '@umber-style/turbopack-next/runtime'\n"
 const vue = "import { createApp, createSSRApp } from 'vue'\n"
 
 tester.run('configure-in-own-file', configureInOwnFile, {
@@ -76,6 +77,11 @@ tester.run('configure-in-own-file', configureInOwnFile, {
     {
       name: 'a default import of react-dom/client',
       code: `${runtime}import ReactDOM from 'react-dom/client'\n${configure}ReactDOM.createRoot(root)`,
+      errors: [report],
+    },
+    {
+      name: 'the run time of the Next.js build',
+      code: `${nextRuntime}${client}${configure}createRoot(root)`,
       errors: [report],
     },
     {

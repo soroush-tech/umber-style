@@ -166,6 +166,8 @@ The page that uses it (`pages/config`) has a render hook of its own, as the othe
 
 ## Server components
 
+To write the static CSS of styled server and client components to files in `next build`, see [CSS files from a Next.js build](turbopack.md).
+
 This section is how the server components build works. The files of a Next.js App Router app that uses it, copied from the fixture, are in [Next.js App Router](nextjs.md).
 
 `@umber-style/react` has two builds. The package picks one by the `react-server` export condition, and so does the `umber-style/react` entry. In this repository the targets are TypeScript source, so each target is also the types of its build:

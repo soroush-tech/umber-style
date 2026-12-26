@@ -2,6 +2,8 @@ import path from 'node:path'
 import type { Engine } from '@umber-style/core'
 import {
   createRunnableDevEnvironment,
+  type EnvironmentModuleNode,
+  isCSSRequest,
   mergeConfig,
   normalizePath,
   type ResolvedConfig,
@@ -26,8 +28,14 @@ export interface GraphOptions {
 export interface ModuleGraph {
   /** The engine of the default style, as the setup module configured it. */
   readonly engine: Engine<object>
+  /** The module that configures the default style. */
+  readonly setupId: string
   /** A module of the app that can import the entry of the run time by its name. */
   readonly runtimeImporter: string
+  /** The modules of the app that its entries lead to, those of packages and CSS files left out. */
+  listModules(): string[]
+  /** What the module `id` of `listModules` imports: at once, and with `import()` alone. */
+  listImports(id: string): Promise<{ direct: string[]; lazy: string[] }>
   /** Runs the module `id`, once for the graph, and gives its exports. */
   run(id: string): Promise<Record<string, unknown>>
   /**
@@ -61,6 +69,11 @@ function runIsolated<T>(run: () => Promise<T>): Promise<T> {
   })
   lastRun = result.catch(() => undefined)
   return result
+}
+
+/** Whether `id` is a file of the app that holds code: not one of a package, a style, or what a plugin makes. */
+function isAppModule(id: string): boolean {
+  return !/^\0|\?|\/node_modules\//.test(id) && !isCSSRequest(id) && /\.[cm]?[jt]sx?$/.test(id)
 }
 
 /** The plugins that the cache of `engine` was made with, read from the stamp of its options. */
@@ -104,6 +117,7 @@ export async function openModuleGraph(
       runtime,
       input
     )
+    const appModules = new Set([...sources.keys()].filter(isAppModule))
     sources.clear()
     const setup = `the setup module "${normalizePath(path.relative(config.root, setupId))}"`
     /** The modules that are run for `id`, without those of `known`. */
@@ -143,7 +157,23 @@ export async function openModuleGraph(
     }
     return {
       engine,
+      setupId,
       runtimeImporter,
+      listModules: () => [...appModules],
+      async listImports(id) {
+        const { importedModules, transformResult } = environment.moduleGraph.getModuleById(
+          id
+        ) as EnvironmentModuleNode
+        // A module that could not be transformed has no result, and imports nothing that is known.
+        const urls = new Set(transformResult?.deps)
+        const isDirect = ({ url }: EnvironmentModuleNode) => urls.has(url)
+        const imported = [...importedModules].filter((node) => appModules.has(node.id as string))
+        const readIds = (nodes: EnvironmentModuleNode[]) => nodes.map((node) => node.id as string)
+        return {
+          direct: readIds(imported.filter(isDirect)),
+          lazy: readIds(imported.filter((node) => !isDirect(node))),
+        }
+      },
       run: (id) => runner.import(id),
       findImportedRead(id) {
         for (const imported of listModules(id, family)) {

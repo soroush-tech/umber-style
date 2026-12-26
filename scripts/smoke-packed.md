@@ -58,7 +58,7 @@ flowchart TD
 Step 1 checks each tarball: not private; `exports`, `main`, `module` and `types` all start with `./dist/`
 and exist (a package with no `.` entry, `is-prop-valid`, has no main, module or types to check); no
 `/src/` in the manifest; `LICENSE` and `README.md` present, and no relative link in the README (it would break on npm); no `workspace:` left; each sibling published
-as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `release-notes`, `package.json`; `release-notes/<version>.md` of its target present (an alpha or rc ships the notes of its target: `0.21.0-alpha.0` has `0.21.0.md`); no `devDependencies` in the packed manifest and no private workspace package named in it (#263); no `.mjs`, `.cjs`, `.d.mts` or `.d.cts` file of `dist` naming one either, as the code of a private package is bundled (#364: `vite-react`, `vite-vue` and `compiler`); and no `.mjs` file under
+as exactly its version (`workspace:*` in the source, no `^` or `~`); nothing but `dist`, `LICENSE`, `README.md`, `release-notes`, `package.json`; `release-notes/<version>.md` of its target present (an alpha or rc ships the notes of its target: `0.21.0-alpha.0` has `0.21.0.md`); no `devDependencies` in the packed manifest and no private workspace package named in it (#263); no `.mjs`, `.cjs`, `.d.mts` or `.d.cts` file of `dist` naming one either, as the code of a private package is bundled (#364: `vite-react`, `vite-vue`, `turbopack-next` and `compiler`); and no `.mjs` file under
 `dist` that no export, `main` or `module` points at (a chunk the entries share, or a module of an
 unbundled build) exporting a name renamed to a minified one (`findMinifiedExports` of
 `shared-exports.mjs`, #84); and for `@umber-style/react`, its client entry `dist/index.mjs` and the files
@@ -73,7 +73,12 @@ that each prop filter answers for its platform, that `@umber-style/is-prop-valid
 `vite-react-app/` and `vite-vue-app/` and runs `vite build` on each with the packed `@umber-style/vite-react` or
 `@umber-style/vite-vue` in its config: the class of its
 component is in a CSS file and in the code that registers it, and `tsc` compiles the config (with `skipLibCheck`, as
-the declarations of Vite name optional packages). Step 3b runs
+the declarations of Vite name optional packages). Step 3a4 writes `next-app/`, a folder of its own that installs the
+real `next` and the tarballs it needs (the stand-in of the consumer cannot build), and runs `next build` with the
+packed `@umber-style/turbopack-next`: the class of its component is in a CSS file and its rule is not in the
+prerendered HTML. The fixture of the package runs it from source, so this is the only check of its built loader and
+of the `import()` of its compile step in `dist`; `compile.cjs` also compiles the app with the CommonJS build and
+calls the loader of each build. Step 3b runs
 `interop.cjs` once for each entry of `NAMED_DEFAULTS`: it loads the entry as the helper of a bundler does
 for an ES module package's CommonJS build (`__toESM(require(id), 1)`: the default is the whole
 `module.exports`, the other exports read through by name), asserts that the default it gets is not a
@@ -111,8 +116,8 @@ imported from an ES module, which Node cannot do for `next/navigation` (the pack
 
 ## The data
 
-- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, vite-react, vite-vue, styled,
-  react-native, vue, umber-style).
+- `PACKAGES`: dir and name, in publish order (core, cache, server, css, rtl, motion, is-prop-valid, react, vite-react, vite-vue,
+  turbopack-next, styled, react-native, vue, umber-style).
 - `ENTRIES`: specifier -> the names that entry must export (`'@umber-style/react': ['createStyle',
   'styled', ...]`, `'@umber-style/css/create-instance': []`). For the two entries of the core the names
   are the full lists, `CORE_EXPORTS` (what apps use) and `CORE_INTERNAL_EXPORTS` (what the family

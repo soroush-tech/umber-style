@@ -276,6 +276,7 @@
     "@umber-style/motion": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
+    "@umber-style/turbopack-next": "workspace:*",
     "@umber-style/vite-react": "workspace:*",
     "@umber-style/vite-vue": "workspace:*",
     "@vitejs/plugin-vue": "6.1.2",

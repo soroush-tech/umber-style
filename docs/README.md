@@ -40,6 +40,7 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | [Options reference](options.md)                                 | Look up every option and prop: name, type, default and effect                                                                                                                      |
 | [Browser and platform support](browser-support.md)              | See which browser features each part of the output needs                                                                                                                           |
 | [CSS files from a Vite build](vite.md)                          | Have `vite build` write the static CSS of styled components to files with `@umber-style/vite-react` or `@umber-style/vite-vue`, and know what stays at run time                    |
+| [CSS files from a Next.js build](turbopack.md)                  | Have `next build` with Turbopack write the static CSS of styled components to files with `@umber-style/turbopack-next`, and know what stays at run time                            |
 | [Linting](linting.md)                                           | Lint an app with ESLint or oxlint: the two configs, what each of the thirteen rules reports and how to fix it, and what a rule cannot see                                          |
 | [Testing](testing.md)                                           | Choose the tier of a test, run the browser tests and the fixture apps, turn the development checks on, read the gaps                                                               |
 | [Benchmarks](benchmarks.md)                                     | Run the benchmark suite in its sandbox, read its table, and know which figures are steady                                                                                          |
@@ -48,23 +49,24 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 
 ## The packages
 
-| Package                      | What it is                                                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@umber-style/core`          | The engine: tokens, the class cache, theme classes. It knows no framework                                                                                           |
-| `@umber-style/react`         | `styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply` for React                                                                                  |
-| `@umber-style/react-native`  | The same names for React Native, over the real theme values                                                                                                         |
-| `@umber-style/vue`           | The same names for Vue, with a reactive `useTheme`                                                                                                                  |
-| `umber-style`                | Re-exports the core at its root and each binding as `umber-style/react`, `/react-hybrid`, `/react-native`, `/vue`                                                   |
-| `@umber-style/css`           | Class names from styles, with no framework and no theme: `css`, `cx`, `keyframes`, `injectGlobal`                                                                   |
-| `@umber-style/cache`         | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
-| `@umber-style/server`        | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |
-| `@umber-style/rtl`           | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
-| `@umber-style/motion`        | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
-| `@umber-style/is-prop-valid` | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
-| `@umber-style/vite-react`    | The Vite plugin for React: `umber()` writes the static base classes to CSS files in `vite build`; `compiled()` of `/runtime` goes in `configure`                    |
-| `@umber-style/vite-vue`      | The Vite plugin for Vue: `umber()` writes the static base classes to CSS files in `vite build`; `compiled()` of `/runtime` goes in `configure`                      |
-| `@umber-style/eslint-plugin` | Lint rules for ESLint and oxlint: the plugin, its `recommended` and `strict` configs, the oxlint preset, and `createPlugin` for a library's own plugin              |
-| `@umber-style/styled`        | Legacy: the `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                 |
+| Package                       | What it is                                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@umber-style/core`           | The engine: tokens, the class cache, theme classes. It knows no framework                                                                                           |
+| `@umber-style/react`          | `styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply` for React                                                                                  |
+| `@umber-style/react-native`   | The same names for React Native, over the real theme values                                                                                                         |
+| `@umber-style/vue`            | The same names for Vue, with a reactive `useTheme`                                                                                                                  |
+| `umber-style`                 | Re-exports the core at its root and each binding as `umber-style/react`, `/react-hybrid`, `/react-native`, `/vue`                                                   |
+| `@umber-style/css`            | Class names from styles, with no framework and no theme: `css`, `cx`, `keyframes`, `injectGlobal`                                                                   |
+| `@umber-style/cache`          | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
+| `@umber-style/server`         | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |
+| `@umber-style/rtl`            | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
+| `@umber-style/motion`         | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
+| `@umber-style/is-prop-valid`  | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
+| `@umber-style/vite-react`     | The Vite plugin for React: `umber()` writes the static base classes to CSS files in `vite build`; `compiled()` of `/runtime` goes in `configure`                    |
+| `@umber-style/vite-vue`       | The Vite plugin for Vue: `umber()` writes the static base classes to CSS files in `vite build`; `compiled()` of `/runtime` goes in `configure`                      |
+| `@umber-style/turbopack-next` | For `next build` with Turbopack: `withUmber()` in `next.config` writes the static base classes to CSS files; `compiled()` of `/runtime` goes in `configure`         |
+| `@umber-style/eslint-plugin`  | Lint rules for ESLint and oxlint: the plugin, its `recommended` and `strict` configs, the oxlint preset, and `createPlugin` for a library's own plugin              |
+| `@umber-style/styled`         | Legacy: the `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                 |
 
 ## How these pages were checked
 

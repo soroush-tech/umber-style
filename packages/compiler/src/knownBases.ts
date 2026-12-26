@@ -7,8 +7,8 @@ import type {
 } from '@umber-style/core'
 import { type BasePlan, createPlanStamp, isBaseThemed } from './basePlan'
 
-/** The key of the plan among the options of a component: a symbol, so that no code that lists the options meets it. */
-export const PLAN = Symbol('umber-style.plan')
+/** The key of the plan among the options of a component: a symbol, so that no code that lists the options meets it. One for every copy of this file: a server has one for its server components and one for the others, over one engine. */
+export const PLAN = Symbol.for('umber-style.plan')
 
 /** The options of a component with the plan of the build (`withPlan`). */
 export interface PlannedOptions extends StylerOptions {
@@ -28,6 +28,11 @@ interface KnownCache {
 export interface KnownBases {
   /** Tells `cache` that CSS files of the page hold the rules of `classes`: it writes none for them. */
   mark(cache: Cache, classes: readonly string[]): void
+  /**
+   * Tells `cache` that a component with one of `classes` in its plan brings the CSS file that holds it. The
+   * cache still writes the rules for anything else that has the class.
+   */
+  link(cache: Cache, classes: readonly string[]): void
   /**
    * The base class that the build found for a component, when it is the one that the engine would make: the
    * engine and what the base reads of the view are those of the build, and the CSS files hold its classes.
@@ -91,19 +96,21 @@ export function createKnownBases(): KnownBases {
     return made.stamp
   }
 
+  const link: KnownBases['link'] = ({ registered }, classes) => {
+    const known: KnownCache = caches.get(registered) ?? {
+      classes: new Set(),
+      plainStamp: undefined,
+      viewStamps: new WeakMap(),
+    }
+    caches.set(registered, known)
+    for (const className of classes) known.classes.add(className)
+  }
+
   return {
+    link,
     mark(cache, classes) {
-      const { registered } = cache
-      const known: KnownCache = caches.get(registered) ?? {
-        classes: new Set(),
-        plainStamp: undefined,
-        viewStamps: new WeakMap(),
-      }
-      caches.set(registered, known)
-      for (const className of classes) {
-        known.classes.add(className)
-        cache.insertOnce(className, [])
-      }
+      link(cache, classes)
+      for (const className of classes) cache.insertOnce(className, [])
     },
     find(request) {
       const { options, cache, styles, makeBase, makeInherited } = request

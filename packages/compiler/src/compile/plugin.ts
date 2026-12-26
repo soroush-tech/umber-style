@@ -1,11 +1,8 @@
 import path from 'node:path'
-import { isStyledTag } from '@umber-style/core/internal'
 import { MagicString } from 'magic-string'
-import { type ESTree, normalizePath, type Plugin, type ResolvedConfig, type Rolldown } from 'vite'
+import { normalizePath, type Plugin, type ResolvedConfig, type Rolldown } from 'vite'
 import type { CompiledStyles } from '../runtime'
-import { findEnvironmentRead, readDependencies } from './environment'
-import { type CompiledBase, createBaseExtractor } from './extractBase'
-import { findComponent } from './findComponent'
+import type { CompiledBase } from './extractBase'
 import { readMessage } from './findSetup'
 import { type GraphOptions, type ModuleGraph, openModuleGraph } from './moduleGraph'
 import {
@@ -15,17 +12,19 @@ import {
   findRegistrations,
   joinBases,
   toArguments,
-  WITH_PLAN,
 } from './registration'
+import {
+  createModuleTransformer,
+  describeUnplanned,
+  type ModuleTransformer,
+  STYLED_CALL,
+} from './transformModule'
 
 /** What a package of one binding gives the plugin. */
 export interface CompilePluginOptions extends GraphOptions {
   /** The name of the plugin, which Vite puts in front of its warnings and errors. */
   name: string
 }
-
-/** A call of `styled`, in any of its forms. */
-const STYLED_CALL = /\bstyled\s*[.(`<]/
 
 /** A virtual module, a module with a query, and a module of an installed package: none is run. */
 const SKIPPED_ID = /(?:^\0)|\?|\/node_modules\//
@@ -83,7 +82,7 @@ function listStyles(bundle: Rolldown.OutputBundle, bases: readonly CompiledBase[
 /** The plugin of one environment of the build, whose hooks share the state of that build. */
 function createEnvironmentPlugin(options: CompilePluginOptions, config: ResolvedConfig): Plugin {
   let graph: ModuleGraph
-  let extractBase: ReturnType<typeof createBaseExtractor>
+  let transformer: ModuleTransformer
   /** The modules with a compiled export, by the number in their registration. */
   const modules: { id: string; exports: CompiledExport[] }[] = []
   /** The CSS files, by id. */
@@ -93,67 +92,6 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
   /** The exports that have a base and no plan, each with why. */
   const unplanned: string[] = []
   const bindings = [options.binding, ...options.umbrellas]
-
-  /** The compiled exports of the module `id`; `report` is told of what stays at run time, and why. */
-  const compileModule = async (
-    id: string,
-    report: (message: string) => void
-  ): Promise<CompiledExport[]> => {
-    const file = normalizePath(path.relative(config.root, id))
-    let found: Record<string, unknown>
-    try {
-      found = await graph.run(id)
-    } catch (error) {
-      report(`${file} stays at run time: it cannot run in Node (${readMessage(error)}).`)
-      return []
-    }
-    return Object.entries(found).flatMap(([name, value]) => {
-      if (!isStyledTag(value)) return []
-      try {
-        const base = extractBase(value)
-        if (base === undefined) return []
-        return [{ name, cssId: `${VIRTUAL}${file}/${name}.css`, base }]
-      } catch (error) {
-        report(`${name} of ${file} stays at run time: ${readMessage(error)}.`)
-        return []
-      }
-    })
-  }
-
-  /** Puts the plan of each of `exports` around what makes its component in `text`, the module `id` with the code `code`. */
-  const writePlans = (
-    text: MagicString,
-    code: string,
-    id: string,
-    program: ESTree.Program,
-    exports: readonly CompiledExport[]
-  ): void => {
-    const importedRead = graph.findImportedRead(id)
-    // One component may have two names.
-    const written = new Set<number>()
-    for (const { name, base } of exports) {
-      const { plan } = base
-      const found = findComponent(program, name, bindings)
-      const read =
-        importedRead ?? (found && findEnvironmentRead(readDependencies(code, program, found.local)))
-      if (typeof plan === 'string' || found === undefined || read !== undefined) {
-        const file = normalizePath(path.relative(config.root, id))
-        const problem = typeof plan === 'string' ? plan : 'it is not a const of its module'
-        const reason = read ? `it depends on ${read}` : problem
-        unplanned.push(`${name} of ${file} (${reason})`)
-        continue
-      }
-      const { start, end, isStyledCall } = found
-      if (written.has(start)) continue
-      written.add(start)
-      const { stamp, leading, propsFrom } = plan
-      const values = [stamp, leading, propsFrom].filter((value) => value !== undefined)
-      // Both calls only make a component, so the bundler drops them with an export that nothing uses.
-      const pure = isStyledCall ? '/* @__PURE__ */ ' : ''
-      text.appendRight(start, `/* @__PURE__ */ ${WITH_PLAN}(${pure}`)
-      text.appendLeft(end, `, ${values.map((value) => JSON.stringify(value)).join(', ')})`)
-    }
-  }
 
   return {
     name: options.name,
@@ -167,7 +105,7 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
       } catch (error) {
         this.error(readMessage(error))
       }
-      extractBase = createBaseExtractor(graph.engine)
+      transformer = createModuleTransformer(graph, config.root, bindings)
     },
 
     resolveId(id) {
@@ -188,14 +126,19 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
 
     async transform(code, id) {
       if (SKIPPED_ID.test(id) || !STYLED_CALL.test(code)) return undefined
-      const exports = await compileModule(id, (message) => this.warn(message))
-      if (exports.length === 0) return undefined
+      const found = await transformer.findBases(id, (message) => this.warn(message))
+      if (found.length === 0) return undefined
+      const file = normalizePath(path.relative(config.root, id))
+      const exports = found.map((item) => ({
+        ...item,
+        cssId: `${VIRTUAL}${file}/${item.name}.css`,
+      }))
       for (const { name, cssId, base } of exports) {
         files.set(cssId, { css: base.css, scope: [id, name] })
       }
       const index = modules.push({ id, exports }) - 1
       const text = new MagicString(code)
-      writePlans(text, code, id, this.parse(code), exports)
+      unplanned.push(...transformer.writePlans(text, code, id, this.parse(code), exports))
       text.append(createRegistration(exports, RUNTIME_ID, index))
       return { code: text.toString(), map: text.generateMap({ hires: 'boundary' }) }
     },
@@ -249,9 +192,7 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
     // A failed build ends here too, where the graph may not have opened.
     async buildEnd() {
       if (unplanned.length > 0) {
-        this.info(
-          `the browser still works out the class of ${unplanned.length} compiled export(s), whose CSS is in a file: ${unplanned.splice(0).join(', ')}.`
-        )
+        this.info(describeUnplanned(unplanned.splice(0)))
       }
       await graph?.close()
     },

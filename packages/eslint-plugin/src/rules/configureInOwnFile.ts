@@ -4,7 +4,11 @@ import type { Node, NodeOf } from '../ast'
 import { createRule } from '../createRule'
 import { findImport, findVariable } from '../findImport'
 
-const RUNTIMES = new Set(['@umber-style/vite-react/runtime', '@umber-style/vite-vue/runtime'])
+const RUNTIMES = new Set([
+  '@umber-style/turbopack-next/runtime',
+  '@umber-style/vite-react/runtime',
+  '@umber-style/vite-vue/runtime',
+])
 /** The functions of each package that make what an app is mounted with. */
 const ROOTS: Readonly<Record<string, ReadonlySet<string>>> = {
   'react-dom/client': new Set(['createRoot', 'hydrateRoot']),
@@ -57,9 +61,9 @@ function isMount(context: Rule.RuleContext, callee: Node): boolean {
 }
 
 /**
- * `configure-in-own-file`: a file that calls `compiled()` of the run time of a Vite plugin and mounts the
- * app. `umber()` runs the module of `compiled()` in Node during `vite build`, where there is no
- * `document` to mount in.
+ * `configure-in-own-file`: a file that calls `compiled()` of the run time of a package that compiles the
+ * app and mounts it. `umber()` of a Vite plugin, and `withUmber()` of Next.js, run the module of
+ * `compiled()` in Node during the build, where there is no `document` to mount in.
  */
 export const configureInOwnFile = createRule({
   name: 'configure-in-own-file',
@@ -72,7 +76,7 @@ export const configureInOwnFile = createRule({
     schema: [],
     messages: {
       ownFile:
-        'compiled() and the code that mounts the app are in one file: umber() runs the module of compiled() in Node in vite build, where there is no document. Move configure() to a file of its own and import it first in this one.',
+        'compiled() and the code that mounts the app are in one file: the build runs the module of compiled() in Node, where there is no document. Move configure() to a file of its own and import it first in this one.',
     },
   },
   create(context) {

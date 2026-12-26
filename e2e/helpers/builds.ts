@@ -46,10 +46,16 @@ export function listDifferences(plain: ElementStyles, compiled: ElementStyles): 
     .map((name) => `${name}: ${plain[name]}  !=  ${compiled[name]}`)
 }
 
-/** What `readElements` gives for the page at rest, and then with the pointer over each element that has a hover rule. */
-export async function readStates(page: Page): Promise<ElementStyles[]> {
+/**
+ * What `readElements` gives for the page at rest, and then with the pointer over each element that has a hover
+ * rule. `targets` finds those elements: a page whose document keeps a hidden one needs `:visible`.
+ */
+export async function readStates(
+  page: Page,
+  targets = 'main [data-hover]'
+): Promise<ElementStyles[]> {
   const states = [await readElements(page)]
-  for (const target of await page.locator('main [data-hover]').all()) {
+  for (const target of await page.locator(targets).all()) {
     await target.hover()
     states.push(await readElements(page))
   }

@@ -30,14 +30,12 @@ flowchart TD
 
 ## The plans
 
-`writePlans` puts `withPlan(...)` around what makes each component (`findComponent.ts`), so that the browser gets the class with the component. A component stays without one when `extractBase.ts` gives a reason, when its declaration is not a `const`, or when its module, or one it imports, reads where it runs (`environment.ts`). Those are told in one line at the end of the build (`this.info`): nothing is wrong with them, they only are as fast as before.
-
-Both calls are marked as pure, `withPlan` always and the call inside only when it is the binding's own `styled`. A bundler keeps a call it knows nothing about, so before this an unused component stayed in the JavaScript although its CSS was left out. A plan needs no placeholder: when the component is not rendered the plan goes with it, and when its CSS is in no file the class is not registered and the engine does not believe the plan.
+The transform finds the components with a base and writes their plans with [`transformModule.ts`](transformModule.md), which `compileApp.ts` uses too. The components with no plan are told in one line at the end of the build (`this.info`).
 
 ## Decided
 
 - `enforce: 'post'`: the code it sees is the code that is bundled, after TypeScript and JSX.
-- A module is a candidate when its code calls `styled`. The test is a plain expression: a false match costs a run in Node and finds no component, and a missed one stays at run time, which works.
+- A module is a candidate when its code calls `styled` (`STYLED_CALL` of `transformModule.ts`).
 - One CSS file for each component and not for each module, because the unit that the bundler drops is the export.
 - `modules` and `files` are kept between the builds of a watch: a module that did not change is not transformed again, and its placeholder still has its number.
 - Both changes of code have a source map. The class that edits the text is imported by name: the default export of its package is not the class in the CommonJS build of this package, which a `vite.config.ts` in a CommonJS folder loads.

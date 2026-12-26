@@ -332,7 +332,7 @@ The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-
 
 - On a page rendered on a server, the CSS files of the build have to stand before the style elements of the server, or the page has the wrong style until its script has run. The CSS of a base is sent twice, in the HTML and in the file, unless the server calls `leaveOut`.
 - The order of the files needs constructed style sheets (`adoptedStyleSheets`). In a browser with cascade layers and without them, the base of a lazy chunk can win over a props class.
-- `hasLayers: false` stops the build. Server components (the App Router of Next.js) are not covered: the plugin is for Vite.
+- `hasLayers: false` stops the build. Server components (the App Router of Next.js) are not covered: the plugin is for Vite, and [`@umber-style/turbopack-next`](turbopack.md) is for `next build`.
 
 <!-- readme:vite-limits end -->
 

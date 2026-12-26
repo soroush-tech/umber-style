@@ -24,6 +24,7 @@ body:
         - rtl
         - server
         - styled
+        - turbopack-next
         - umber-style
         - vite-react
         - vite-vue

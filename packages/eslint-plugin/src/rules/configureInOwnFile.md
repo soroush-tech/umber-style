@@ -2,21 +2,21 @@
 
 ## What it does
 
-`configure-in-own-file` reports a file that calls `compiled` of `@umber-style/vite-react/runtime` or
-`@umber-style/vite-vue/runtime` and also mounts the app: it calls `createRoot` or `hydrateRoot` of
+`configure-in-own-file` reports a file that calls `compiled` of `@umber-style/vite-react/runtime`,
+`@umber-style/vite-vue/runtime` or `@umber-style/turbopack-next/runtime` and also mounts the app: it calls `createRoot` or `hydrateRoot` of
 `react-dom/client`, or `mount` on an app of `createApp` or `createSSRApp` of `vue`. The report is at the first call of `compiled()`,
 once for the file, and says to move `configure` to a file of its own and import it first in this one. In
 `recommended` and `strict`, and in the oxlint preset.
 
 ## Why it exists
 
-`umber()` of `@umber-style/vite-react` and of `@umber-style/vite-vue` runs the module that uses `compiled()` in Node during `vite build`.
-Node has no `document`, so a module that also mounts or hydrates the app stops the build. The rule says so
+`umber()` of `@umber-style/vite-react` and of `@umber-style/vite-vue` runs the module that uses `compiled()` in Node during `vite build`,
+and `withUmber()` of `@umber-style/turbopack-next` during `next build`. Node has no `document`, so a module that also mounts or hydrates the app stops the build. The rule says so
 where the code is written.
 
 ```mermaid
 flowchart TD
-  callNode["each call"] --> runtime{"compiled from the /runtime entry of a plugin?"}
+  callNode["each call"] --> runtime{"compiled from a /runtime entry that compiles?"}
   runtime -->|yes| first["keep the first such call"]
   callNode --> root{"createRoot, hydrateRoot, or mount of a Vue app?"}
   root -->|yes| flag["the file has a root"]

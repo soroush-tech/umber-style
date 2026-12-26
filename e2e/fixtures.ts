@@ -199,6 +199,21 @@ export const fixtures: readonly FixtureConfig[] = [
     isolated: true,
   },
   {
+    // The same for `@umber-style/turbopack-next`: one Next.js App Router app built with `withUmber` and
+    // without it (on the next port), and a second pair with partial prerendering.
+    name: 'next-compiled',
+    port: 4114,
+    filter: '@umber-fixtures/next-compiled',
+    routes: { home: '/', catalog: '/other', settings: '/csp' },
+    hasHtml: true,
+    hasClientNavigation: true,
+    sharesProcess: true,
+    scenarios: [],
+    known: {},
+    only: 'next-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
     name: 'vue-ssr',
     port: 4105,
     filter: '@umber-fixtures/vue-ssr',

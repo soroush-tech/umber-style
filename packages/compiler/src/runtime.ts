@@ -15,16 +15,16 @@ export interface CompiledModule {
 /** What each CSS file of a build holds, by its name in the manifest of Vite: the text of `.vite/umber.json`. */
 export type CompiledStyles = Readonly<Record<string, CompiledModule>>
 
-/** The caches of a page or of a server, and what they were told is in the CSS files. */
+/** What the caches of a page or of a server are told is in the CSS files, and what tells each of them. */
 interface Side {
-  readonly caches: Cache[]
+  readonly tellers: ((module: CompiledModule) => void)[]
   readonly modules: CompiledModule[]
 }
 
 // All only grow: a module may register, and a server may call `leaveOut`, before the cache is made or after it.
 // A process may have both sides, as a test has: what a page has loaded is no reason for a server to leave it out.
-const page: Side = { caches: [], modules: [] }
-const server: Side = { caches: [], modules: [] }
+const page: Side = { tellers: [], modules: [] }
+const server: Side = { tellers: [], modules: [] }
 const sheets: AdoptedSheet[] = []
 // Every class of the modules of the page.
 const compiledClasses = new Set<string>()
@@ -38,10 +38,27 @@ function markWritten(cache: Cache, { classes, keyframes, variables }: CompiledMo
   cache.markUsed(variables)
 }
 
-/** Keeps `module` for `side` and marks it in each cache there is. */
+/** Keeps `module` for `side` and tells each cache there is. */
 function addModule(side: Side, module: CompiledModule): void {
   side.modules.push(module)
-  for (const cache of side.caches) markWritten(cache, module)
+  for (const tell of side.tellers) tell(module)
+}
+
+/** Keeps `tell` for `side` and calls it with each module there is. */
+function addTeller(side: Side, tell: (module: CompiledModule) => void): void {
+  side.tellers.push(tell)
+  for (const module of side.modules) tell(module)
+}
+
+const LINKED_KEY = Symbol.for('umber-style.linked')
+
+/**
+ * The side of a server whose modules import their own CSS files (`registerLinked`). On `globalThis`: the server
+ * and the client components of an app load a copy of this file each, and share the engine that one of them configured.
+ */
+function readLinked(): Side {
+  const holder = globalThis as unknown as Record<symbol, Side | undefined>
+  return (holder[LINKED_KEY] ??= { tellers: [], modules: [] })
 }
 
 /**
@@ -75,9 +92,16 @@ export function compiled(): CachePlugin {
       return sheet
     },
     connect(cache) {
-      const side = typeof document === 'undefined' ? server : page
-      side.caches.push(cache)
-      for (const module of side.modules) markWritten(cache, module)
+      const mark = (module: CompiledModule) => markWritten(cache, module)
+      if (typeof document !== 'undefined') {
+        addTeller(page, mark)
+        return
+      }
+      addTeller(server, mark)
+      addTeller(readLinked(), ({ classes, variables }) => {
+        bases.link(cache, classes)
+        cache.markUsed(variables)
+      })
     },
     findBase: bases.find,
     takeServerRules(rules, sheet) {
@@ -100,6 +124,20 @@ export function registerCompiled(
   for (const name of classes) compiledClasses.add(name)
   for (const sheet of sheets) sheet.dropCompiled()
   addModule(page, { classes, keyframes, variables })
+}
+
+/**
+ * Internal to the build: `registerCompiled` for a build whose server runs the generated code too, and links the
+ * CSS file of a module on each page that has it. On a server a component with a plan (`withPlan`) then sends no
+ * rule for its base. Anything else that has the same class still sends it, as its page may not link the file.
+ */
+export function registerLinked(
+  classes: readonly string[],
+  keyframes: readonly string[],
+  variables: readonly string[]
+): void {
+  if (typeof document === 'undefined') addModule(readLinked(), { classes, keyframes, variables })
+  else registerCompiled(classes, keyframes, variables)
 }
 
 /**

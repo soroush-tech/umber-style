@@ -28,6 +28,7 @@ coverage:
           - rtl
           - server
           - styled
+          - turbopack-next
           - umber-style
           - vite-react
           - vite-vue
@@ -84,6 +85,9 @@ flag_management:
     - name: styled
       paths:
         - packages/styled/
+    - name: turbopack-next
+      paths:
+        - packages/turbopack-next/
     - name: umber-style
       paths:
         - packages/umber-style/
@@ -163,6 +167,10 @@ component_management:
       name: styled
       paths:
         - packages/styled/**
+    - component_id: turbopack-next
+      name: turbopack-next
+      paths:
+        - packages/turbopack-next/**
     - component_id: umber-style
       name: umber-style
       paths:
