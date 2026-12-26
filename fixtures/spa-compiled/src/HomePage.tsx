@@ -10,6 +10,7 @@ import {
   Title,
   WideButton,
 } from './components'
+import { Named, Schemed } from './schemed'
 import { Sided } from './sided'
 import { Viewport } from './viewport'
 
@@ -37,6 +38,8 @@ export function HomePage() {
       <Counted>Counted</Counted>
       <Counted gap={9}>Counted with a gap</Counted>
       <Sided>Sided</Sided>
+      <Schemed>Schemed</Schemed>
+      <Named>Named</Named>
       <Viewport>Viewport</Viewport>
       <Panel>Root theme</Panel>
       <ThemeProvider theme={{ palette: { primary: '#b3261e' } }}>

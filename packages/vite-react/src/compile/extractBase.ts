@@ -9,6 +9,7 @@ import {
   createPlanStamp,
   isStyledTag,
   type KnownPlan,
+  readCondition,
   readPlanBase,
   readStyleArguments,
   readStyledDefinition,
@@ -34,6 +35,18 @@ const MOVED_ADDRESS = /image-set\(|url\(\s*["']?(?!["']|data:|https?:|#)/i
 
 /** The variable of a live value: its name may hold a count, which is another one in the browser. */
 const LIVE_VARIABLE = /-value-/
+
+/**
+ * Whether `style` has a rule for the name of a theme or for a color scheme (`when('dark')`, `whenScheme`), at
+ * any depth: it is written from the theme set of the page, which a `ThemeProvider` registers and no build has.
+ */
+function readsThemeSet(style: unknown): boolean {
+  if (typeof style !== 'object' || style === null) return false
+  return Object.entries(style).some(([key, value]) => {
+    const kind = readCondition(key)?.kind
+    return kind === 'name' || kind === 'scheme' || readsThemeSet(value)
+  })
+}
 
 /** The variables that `rules` read, found as a cache finds them. */
 function readVariables(rules: readonly string[]): readonly string[] {
@@ -65,6 +78,9 @@ export function createBaseExtractor(
   ): KnownPlan | string => {
     if (classes.join(' ') !== leading) return 'its styles hold a class name'
     if (variables.some((name) => LIVE_VARIABLE.test(name))) return 'its base reads a live value'
+    if (classes.some((name) => readsThemeSet(cache.registered.get(name)))) {
+      return 'its base has a rule for a theme name or a color scheme'
+    }
     const isDynamic = list.some((style) => typeof style === 'function')
     const end = isDynamic ? splitLeading(list, {}, engine.refs).propsFrom : list.length
     const propsFrom = end < list.length ? end : undefined

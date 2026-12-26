@@ -123,3 +123,19 @@ test('a base that is another one in Node has the class that the browser makes', 
   await expect(sided).toHaveClass(written.slice(1))
   await expect(sided).toHaveCSS('text-indent', '12px')
 })
+
+test('a base with a rule for a theme or a color scheme follows the theme set of the page', async ({
+  page,
+}) => {
+  for (const base of [PLAIN, COMPILED]) {
+    await visitPages(page, base, ['home'])
+    const schemed = page.getByText('Schemed', { exact: true })
+    const named = page.getByText('Named', { exact: true })
+    await expect(schemed, base).toHaveCSS('text-indent', '4px')
+    await expect(named, base).toHaveCSS('text-indent', '30px')
+    // What the choice of the dark theme does; the device prefers light.
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await expect(schemed, base).toHaveCSS('text-indent', '20px')
+    await expect(named, base).toHaveCSS('text-indent', '4px')
+  }
+})

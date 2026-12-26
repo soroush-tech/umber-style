@@ -1,5 +1,11 @@
 import { type StyleInput, type StylerOptions } from '@umber-style/core'
-import { createConfiguredEngine, createLazyStyled } from '@umber-style/core/internal'
+import {
+  createConfiguredEngine,
+  createLazyStyled,
+  createSchemeKey,
+  createThemeKey,
+  createThemeNameKey,
+} from '@umber-style/core/internal'
 import { compiled } from '../runtime'
 import { createBaseExtractor } from './extractBase'
 
@@ -148,6 +154,20 @@ describe('the plan', () => {
     expect(stamp(define([readsTheme]), other)).not.toBe(stamp(define([readsTheme])))
     expect(stamp(define([{ top: 0 }]), other)).toBe(stamp(define([{ top: 0 }])))
     expect(stamp(define([{ top: 0 }]), { suffix: '-x' })).not.toBe(stamp(define([{ top: 0 }])))
+  })
+
+  it('is none for a base with a rule for a theme name or a color scheme, which the theme set of the page changes', () => {
+    const reason = 'its base has a rule for a theme name or a color scheme'
+    const dark = createSchemeKey('dark')
+    expect(plan(define([{ [dark]: { top: 1 } }]))).toBe(reason)
+    expect(plan(define([{ '&:hover': { [createThemeNameKey('dark')]: { top: 1 } } }]))).toBe(reason)
+    expect(plan(define([() => ({ [dark]: { top: 1 } }), readsProps]))).toBe(reason)
+    const inner = define([{ [dark]: { top: 1 } }], { name: 'Inner' })
+    expect(plan(define([readsProps], { name: 'Outer' }, inner))).toBe(reason)
+    // The class of one theme is the same in every set, and a rule in the props part is made in the browser.
+    expect(plan(define([{ [createThemeKey('app-theme-a')]: { top: 1 } }]))).toBeTypeOf('object')
+    const props = ({ size }: Props) => ({ [dark]: { margin: size.length } })
+    expect(plan(define([{ padding: 4 }, props]))).toBeTypeOf('object')
   })
 
   it('is none, with the reason, where the browser could make another class', () => {

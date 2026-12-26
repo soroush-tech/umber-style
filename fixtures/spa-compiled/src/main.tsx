@@ -30,7 +30,7 @@ Object.assign(window, { reads })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider theme={{}}>
+    <ThemeProvider themes={{ light: {}, dark: {} }} defaultTheme="light">
       <App />
     </ThemeProvider>
   </StrictMode>

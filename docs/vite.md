@@ -184,6 +184,7 @@ Nothing is wrong with such a component; it is only not faster. The reasons are:
 - **It depends on where or when it runs**: `typeof window`, `navigator`, `import.meta.env.SSR`, `import.meta.hot`, `import.meta.url`, a date, a random number, a module of Node (`node:os`) and the like, in the code that the component uses in its module, or anywhere in a module of yours that this module imports. An event handler in the same file does not count. The setup module does not count either, unless the module of the component imports it.
 - **It is not a `const`**: a component declared with `let`, taken out of an object, or given by another function than `styled(...)(...)` as a copy.
 - **Its styles hold a class name as text**, or a live value (`styleValue` of `@umber-style/motion`).
+- **It has a rule for a theme name or a color scheme** (`when('dark')`, `whenScheme('dark')`) in its base: the rule depends on the themes that your `ThemeProvider` is given, which the build does not see. `when(theme)` with a theme object is not one of them.
 
 The same happens in the browser, with no message, under a nested theme that changes a value written into a rule, with another base theme or other options than the build had, in the cache of a `CacheProvider`, and with `hasDevChecks: true`.
 
