@@ -578,6 +578,8 @@ With the entry, these run on the web and on React Native from one style: opacity
 
 What stays web-only: `animation-timeline` and `animation-range` as style keys (a `scroll()` or `view()` timeline runs as a value, see [Triggers: toggle and enter](#triggers-toggle-and-enter) and [Motion](motion.md#react-native)), the named timelines (`viewTimelineName`, `scrollTimelineName`, `timelineScope`), and a selector key other than `&[data-name]`; `animation-composition` (also as the `composition` of a block, or in a step), a step or a transition of a property the platform does not have or the library does not animate (`background`, `boxSizing`), lengths in `em` or a viewport unit, `rotate(1turn)` and other units the library's transform parser does not read, and the global CSS of `Global`. A discrete property (`display`, `flexDirection`) changes at once rather than in between, as the library's documentation says.
 
+In the web build of an app, an object style, or a sheet entry, with an animation or transition key is not given to the platform's `StyleSheet.create`, which refuses `animationName` there and deletes it. The library gets the style whole, as it gets the result of a function style. The same holds on a phone.
+
 ### What it costs
 
 `packages/react-native/bench/animations.bench.ts` renders 48 views of one look to a string, over a stand-in of the library whose `createAnimatedComponent` returns the component itself (as the library's mock does), so what the library does on a device is not in it.
@@ -793,6 +795,8 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 
 ## Limits
 
+- No web build of an app was run in this repository. That an object style keeps its animation keys is tested against a stand-in `StyleSheet.create` that deletes `animationName`; that the animation then runs in a browser was not seen.
+- From the source of the web build (0.21) and of react-native-reanimated 4.7, not seen in a browser: the web build translates `pointerEvents: 'box-none'` and `'box-only'` only in a style registered with its `StyleSheet.create`. In the result of a function style, and in every style of an animated component (the library gives the component copies of them), the two values have no effect there.
 - [Precedence](#precedence) is applied where the binding builds a style: `styled`, `css()` and `apply()`. A list that you give to a plain `View` yourself is left to the platform, which lets a longhand win over a shorthand written after it. A physical key against its logical one (`marginLeft` and `marginStart`) is left to the platform in every case. A list entry that is not a plain object (a number, an array, a shared value) is not read for its keys.
 - The animation library keeps one step for an offset, so two blocks of one offset (the array form of `keyframes`) run as one step: the later wins a property, and the later easing applies to all of its properties, where the web keeps each block's easing for its own. A development warning is given when the easings differ. `composition` is ignored.
 - `useStyleValue` is the library's shared value with the animated entry, and a plain value that renders the calling component once per set without it; its own limits are in [A value that changes without a render](#a-value-that-changes-without-a-render).

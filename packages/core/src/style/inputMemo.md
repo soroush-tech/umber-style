@@ -40,7 +40,7 @@ flowchart TD
   reads -->|"a prop that is an object or a function"| skip
   reads -->|"props that are primitives, and the theme"| keep["an entry: keys, values, theme, result, use count; at the limit it takes the place of the one with the lowest count"]
   record --> verify{"onStale given and an entry matched?"}
-  verify -->|"the result is not the same as the kept one"| stale["onStale() - the function read something besides its props and the theme"]
+  verify -->|"the result is not the same as the kept one"| stale["the first time only: onStale(names of the props this call read) - the function read something besides its props and the theme"]
   verify -->|"same"| keep
 ```
 
@@ -98,7 +98,12 @@ that returns the argument as it is.
 A function that reads something besides its props and the theme (a module variable, a clock, a store) is
 not seen: its changes do not change the input. In development (`onStale`) the memo never answers; it
 runs `compute` again for an input it kept and calls `onStale` when `isSame` (default `Object.is`) says the
-result differs, which finds such a function once the same input has come twice. Production does not check.
+result differs, which finds such a function once the same input has come again after what it reads besides has
+changed. Production does not check.
+
+`onStale` is called the first time only, so each component is reported once, and it gets the names of the
+props that call read, so that the function is found: the caller adds the name of the component. The names
+are joined there, on the path of the report alone; `recall`, the hit, is not touched by any of it.
 
 ## Decisions
 

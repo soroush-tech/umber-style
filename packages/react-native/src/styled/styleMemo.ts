@@ -47,7 +47,7 @@ export function createStyleMemo(
   if (!isEnabled) return undefined
   return createInputMemo<FunctionRun>({
     isSame: isSameRun,
-    onStale: isChecked ? () => warnAboutStaleMemo(name) : undefined,
+    onStale: isChecked ? (readNames) => warnAboutStaleMemo(name, readNames) : undefined,
   })
 }
 

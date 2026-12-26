@@ -235,11 +235,12 @@ export function warnAboutLateMotion(component: string | undefined): void {
 /**
  * In development, warns (once for each component) that a function style of a component with the input
  * memo on gave something else for an input it had kept: it read something besides its props and the theme.
+ * `readNames` are the props it read in that call.
  */
-export function warnAboutStaleMemo(component: string | undefined): void {
+export function warnAboutStaleMemo(component: string | undefined, readNames: string): void {
   if (!isDevelopment()) return
   warnOnce(
-    'a function style read something besides its props and the theme: with the input memo on, it would keep an old style. Make it a function of its props and its theme alone, or turn the memo off for the component (inputMemo: false).',
+    `a function style read something besides its props and the theme (props it read: ${readNames}): with the input memo on, it would keep an old style. Make it a function of its props and its theme alone, or turn the memo off for the component (inputMemo: false).`,
     component
   )
 }

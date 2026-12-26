@@ -89,6 +89,7 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
 ## Decisions
 
 - Registered styles go through the platform's `StyleSheet.create` after `toNativeStyle` removed web-only keys.
+  An entry with an animation or transition key is kept out of it, whole (`../styled/registerStyles.md`).
 - Warnings name the entry (`sheet entry "key"`) or `css()`.
 - The scheme is watched only when a sheet has a `whenScheme()` key and no provider gives a scheme
   (`shouldWatchScheme`).

@@ -92,14 +92,18 @@ describe('the input memo of a styled component', () => {
     const { View } = createStandIn()
     const { styled } = createStyle(theme, { hasInputMemo: true })
     let outside = 1
-    const Box = styled(View, { name: 'Impure' })<{ tone?: string }>(() => ({ opacity: outside }))
+    const Box = styled(View, { name: 'Impure' })<{ tone?: string }>(({ tone }) => ({
+      opacity: tone === 'a' ? outside : 0,
+    }))
     const { rerender } = render(<Box tone="a" />)
     outside = 0.5
     rerender(<Box tone="a" />)
     outside = 0.25
     rerender(<Box tone="a" />)
     expect(warn).toHaveBeenCalledTimes(1)
-    expect(String(warn.mock.calls[0][0])).toContain('Impure: a function style read something')
+    expect(String(warn.mock.calls[0][0])).toContain(
+      'Impure: a function style read something besides its props and the theme (props it read: tone)'
+    )
   })
 
   it('says nothing in development while the function is pure', () => {

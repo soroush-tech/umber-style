@@ -51,7 +51,8 @@ bound to it, so `get`, `has` and `size` still work.
 
 ## What it guarantees
 
-- The returned object is the engine's own cache object, so everything the engine does still works.
+- The returned object is the engine's own cache object, so everything the engine does still works,
+  `setStyleMemo` included.
 - `onInsert` is the cache's own: passing it throws a `TypeError` (the check is for plain JavaScript; the
   type already forbids it).
 - `speedy` is passed on as it is, with the core's meaning (`true`: `insertRule`). An object with

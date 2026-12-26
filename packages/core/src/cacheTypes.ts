@@ -83,7 +83,7 @@ export interface CacheOptions {
    * every call with the development checks on. With value repair it is emptied whenever the declared
    * values of the tokens change (`registerValues`). A style is remembered the second time its class is
    * made; the memo holds at most `CONTENT_STEP_LIMIT` steps for each set of style options, and is
-   * emptied when full. Default false (`docs/options.md`).
+   * emptied when full. Default false; `Cache.setStyleMemo` changes it later (`docs/options.md`).
    */
   hasStyleMemo?: boolean
   /** A short text that stands for the token options (modes, raw and length keys, registered tokens), for the stamp that the server writes and the browser compares. The engine gives it; '' when none. */
@@ -465,4 +465,11 @@ export interface Cache {
    * the options of the cache give the cache itself. What an engine uses over a cache it was given.
    */
   withStyleOptions(options: StyleOptions): Cache
+  /**
+   * Turns the memo of contents (`CacheOptions.hasStyleMemo`) on or off for the styles resolved after
+   * the call, on this cache and every view of it (`withStyleOptions`), whichever of them is asked. The
+   * classes and the rules are the same either way, so it may be called at any time, and the stamp of the
+   * options does not hold it. With the development checks no memo is used.
+   */
+  setStyleMemo(hasStyleMemo: boolean): void
 }

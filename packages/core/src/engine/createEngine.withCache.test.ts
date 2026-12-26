@@ -1,4 +1,5 @@
 import { createCache, createMemorySheet } from '../cache'
+import type { Cache } from '../cacheTypes'
 import { findEntryCache, readEntrySource } from '../sheet'
 import { px } from '../style'
 import { createEngine, createLazyEngine } from './createEngine'
@@ -239,6 +240,44 @@ describe('the options of the cache given to an engine with a cache', () => {
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
       '[ws] The engine was given a cache and the options speedy, which the cache decides: they are ignored. Give them to createCache, or leave out the cache.',
       '[wr] The option hasRuleText was renamed to speedy, with the opposite meaning: hasRuleText: true is not read, and the default applies. Write speedy: false instead.',
+    ])
+    warn.mockRestore()
+  })
+
+  it('leave out hasStyleMemo, which the engine sets on the cache with no warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { cache } = createSheetCache('wm')
+    const set = vi.spyOn(cache, 'setStyleMemo')
+    createEngine(theme, { cache, hasDevChecks: true, hasStyleMemo: true })
+    createEngine(theme, { cache, hasDevChecks: true, hasStyleMemo: false, hasValueRepair: true })
+    expect(set.mock.calls).toEqual([[true], [false]])
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('keep the choice of the cache when hasStyleMemo is not given, and of the cache of a provider', () => {
+    const { cache } = createSheetCache('wk')
+    const other = createSheetCache('wp').cache
+    const set = vi.spyOn(cache, 'setStyleMemo')
+    const setOther = vi.spyOn(other, 'setStyleMemo')
+    createEngine(theme, { cache })
+    expect(set).not.toHaveBeenCalled()
+    createEngine(theme, { cache, hasStyleMemo: true }).withCache(other)
+    expect(setOther).not.toHaveBeenCalled()
+  })
+
+  it('name hasStyleMemo for a cache that has no setStyleMemo, one of an older copy of the core', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const older = { ...createSheetCache('wn').cache, setStyleMemo: undefined }
+    createEngine(theme, {
+      cache: older as unknown as Cache,
+      hasDevChecks: true,
+      hasStyleMemo: true,
+    })
+    expect(warn.mock.calls).toEqual([
+      [
+        '[wn] The engine was given a cache and the options hasStyleMemo, which the cache decides: they are ignored. Give them to createCache, or leave out the cache.',
+      ],
     ])
     warn.mockRestore()
   })

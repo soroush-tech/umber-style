@@ -53,11 +53,12 @@ flowchart TD
   repair leaves is reported), `adopt`, `merges` and `contents`.
 - `merges` (one for each set of style options): the merges of class names alone (`css(a, b)`, `cx`), keyed
   by layer, label, `after` and the names joined; at most `MERGE_LIMIT` (1000, in `makeClass.ts`) entries
-  (`makeClass.md`). `contents` (one for each set, only with `hasStyleMemo` and without the development
-  checks): the class of each merged style made of style objects alone (`contentMemo.md`). Those of the sets
+  (`makeClass.md`). `contents` (one for each set, made only when the memo of the cache is on,
+  `hasStyleMemo` or `setStyleMemo`, and without the development checks): the class of each merged style made of style objects alone (`contentMemo.md`). Those of the sets
   with value repair are in `repairingMemos`, and `registerValues` empties each of them: a class they hold
   was made with the declared values of then. Without value repair they keep their classes across
-  `registerValues`.
+  `registerValues`. Both kinds of memo, of every set, are in `classMemos`, and `registerThemeSet` empties
+  them when the set differs from the one before: the conditions of a class read it.
 - `repairMemo` (one for the cache, shared by every set of style options through `plain`): the repaired text
   of each value that value repair was given, by the value, read and written only when nothing is told
   (`../style/repairValue.md`). `registerValues`, the one way the declared values of the tokens change, empties it. At

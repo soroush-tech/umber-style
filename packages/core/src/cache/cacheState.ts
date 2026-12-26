@@ -85,10 +85,12 @@ export interface WrittenAs extends Required<StyleOptions> {
   readonly merges: Map<string, MergeMemo>
   /**
    * The class of each merged style made of style objects alone, by its layer, `after` and contents (see
-   * `contentMemo.ts`). None with the development checks, which check every call. With value repair,
+   * `contentMemo.ts`). Made when the memo of the cache is on, at the start or at the first call after
+   * `setStyleMemo(true)`, and kept when it is turned off; none with the development checks, which check
+   * every call. `registerThemeSet` with another set empties it, as it does `merges`; with value repair,
    * whose compile reads the declared values of the tokens too, `registerValues` empties it.
    */
-  readonly contents: ContentMemo | undefined
+  contents: ContentMemo | undefined
 }
 
 /** Global rules held, by id, in the order they were inserted: how many hold them, and where they are. */

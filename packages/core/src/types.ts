@@ -25,7 +25,7 @@ export interface EngineOptions extends TokenOptions {
   hasPruning?: boolean
   /** Whether a component's styles are split by position into a base class (made once) and a props class (made for each render). Default true; used when the engine makes its cache. */
   hasBaseClass?: boolean
-  /** Whether the cache remembers the class of a style by its contents (`CacheOptions.hasStyleMemo`). Default false; used when the engine makes its cache. */
+  /** Whether the cache remembers the class of a style by its contents (`CacheOptions.hasStyleMemo`). Default false; used when the engine makes its cache, and set on a cache it is given (`Cache.setStyleMemo`). */
   hasStyleMemo?: boolean
   /**
    * Whether a styled component remembers what its style functions gave for the props they read and the

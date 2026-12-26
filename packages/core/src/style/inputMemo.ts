@@ -20,9 +20,10 @@ export interface InputMemoOptions<Result> {
   /**
    * The development mode: given this, a hit is never returned. The call runs again, and when what it gave
    * is not the same as what was remembered (`isSame`, default `Object.is`) this is called, because the
-   * function read something besides its props and the theme.
+   * function read something besides its props and the theme. It is called the first time only, with the
+   * names of the props that call read, joined by `, ` (`none` for none).
    */
-  onStale?: () => void
+  onStale?: (readNames: string) => void
   /** Whether two results are the same, for `onStale`. */
   isSame?: (first: Result, second: Result) => boolean
 }
@@ -84,6 +85,8 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
   let misses = 0
   // The entry that answered or was kept last, asked first: the same input again is one comparison.
   let last: Entry<Result> | undefined
+  // Whether `onStale` was called: one report names the component.
+  let isStaleTold = false
 
   /** The entry used last when it matches, else the first that does: a function of its props and the theme alone never leaves two. */
   const find = (props: Record<string, unknown>, theme: unknown): Entry<Result> | undefined => {
@@ -152,7 +155,11 @@ export function createInputMemo<Result>(options: InputMemoOptions<Result> = {}):
         })
       const remembered = onStale === undefined ? undefined : find(props, theme)
       const result = compute(watch)
-      if (remembered !== undefined && !isSame(remembered.result, result)) (onStale as () => void)()
+      if (remembered !== undefined && !isStaleTold && !isSame(remembered.result, result)) {
+        isStaleTold = true
+        const readNames = keys.map(String).join(', ') || 'none'
+        ;(onStale as (readNames: string) => void)(readNames)
+      }
       // A kept entry that matched is a hit, in the development mode too.
       misses = remembered === undefined ? misses + 1 : 0
       if (misses === missLimit) {

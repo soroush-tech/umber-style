@@ -30,6 +30,7 @@ import {
   readPluginConditions,
   type Scoping,
   type StyleObject,
+  type ThemeSetScope,
   type WebStyleObject,
 } from '../style'
 import { isNameCode } from '../text'
@@ -146,8 +147,9 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     hasVendorPrefixes = true,
     hasScope = true,
     hasBaseClass = true,
-    hasStyleMemo = false,
   } = options
+  // The one choice of a cache that changes after it is made (`setStyleMemo`); its views share it.
+  let isStyleMemo = options.hasStyleMemo ?? false
   if (!PREFIX_PATTERN.test(prefix)) {
     throw new Error(`Invalid cache prefix "${prefix}": use lowercase letters, digits and hyphens.`)
   }
@@ -181,6 +183,17 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   const pendingValues: (() => Readonly<Record<string, string>>)[] = []
   const repairMemo = new Map<string, string>()
   const repairingMemos: { clear(): void }[] = []
+  // The memos of classes, emptied when the theme set that the conditions read is another one.
+  const classMemos: { clear(): void }[] = []
+  let themeSetText: string | undefined
+  const registerThemeSet = (scope: ThemeSetScope): void => {
+    scoping.themeSet = scope
+    // A provider declares its set at every render: the same set compiles the same.
+    const text = JSON.stringify(scope)
+    if (text === themeSetText) return
+    themeSetText = text
+    for (const memo of classMemos) memo.clear()
+  }
   const registerValues = (read: () => Readonly<Record<string, string>>): void => {
     pendingValues.push(read)
     repairMemo.clear()
@@ -217,6 +230,13 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     }
     plain.readAnimation = (value) => toAnimationValues(value, readNames)
   }
+  /** A memo of contents for the style options of `written`, emptied with another theme set, and with the declared values when its compile reads them. */
+  const makeContents = ({ hasValueRepair }: Required<StyleOptions>) => {
+    const contents = createContentMemo()
+    classMemos.push(contents)
+    if (hasValueRepair) repairingMemos.push(contents)
+    return contents
+  }
   const toWrittenAs = (
     styleOptions: Required<StyleOptions>,
     withPlugins: readonly CachePlugin[] = plugins
@@ -229,10 +249,11 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
         addAnimationReader(plain, () => written, styleOptions.hasValueRepair)
       }
     }
-    const contents = hasStyleMemo && !warnValue ? createContentMemo() : undefined
+    // Made here when the memo is on already, else at the first call after `setStyleMemo(true)`.
+    const contents = isStyleMemo && !warnValue ? makeContents(styleOptions) : undefined
     const merges = new Map<string, MergeMemo>()
+    classMemos.push(merges)
     if (styleOptions.hasValueRepair) repairingMemos.push(merges)
-    if (contents && styleOptions.hasValueRepair) repairingMemos.push(contents)
     const written: WrittenAs = {
       ...styleOptions,
       plain,
@@ -295,13 +316,18 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   if (page) adoptPage(state, page, writer.markUsed)
 
   const createCompilers = (written: WrittenAs) => {
-    // Without the memo the cache takes the path it always took: the choice is made here, once.
-    const makeClass = written.contents ? maker.cssWithMemo : maker.cssWith
+    // Without the memo a call takes the path without it. With the development checks, which check
+    // every call, there is no memo.
+    const makeClass = (classOptions: ClassOptions, values: ClassValue[]): string => {
+      if (!isStyleMemo || warnValue) return maker.cssWith(written, classOptions, values)
+      written.contents ??= makeContents(written)
+      return maker.cssWithMemo(written, classOptions, values)
+    }
     return {
-      css: (...values: ClassValue[]) => makeClass(written, {}, values),
-      cssIn: (layer: ClassLayer, ...values: ClassValue[]) => makeClass(written, { layer }, values),
+      css: (...values: ClassValue[]) => makeClass({}, values),
+      cssIn: (layer: ClassLayer, ...values: ClassValue[]) => makeClass({ layer }, values),
       cssWith: (classOptions: ClassOptions, ...values: ClassValue[]) =>
-        makeClass(written, classOptions, values),
+        makeClass(classOptions, values),
       cssHeld: (classOptions: Omit<ClassOptions, 'after'>, ...values: ClassValue[]) =>
         maker.cssHeld(written, classOptions, values),
       createEntry: (style: WebStyleObject) => maker.createEntry(style, written),
@@ -362,11 +388,12 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     insertRoot: writer.insertRoot,
     insertRootSet: writer.insertRootSet,
     insertThemeSet: writer.insertThemeSet,
-    registerThemeSet: (scope) => {
-      scoping.themeSet = scope
-    },
+    registerThemeSet,
     registerProperties: writer.registerProperties,
     registerValues,
+    setStyleMemo: (hasStyleMemo) => {
+      isStyleMemo = hasStyleMemo
+    },
     setKeyframesTheme: (read) => {
       state.readKeyframesTheme = read
     },

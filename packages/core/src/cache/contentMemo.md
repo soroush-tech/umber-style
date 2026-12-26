@@ -38,6 +38,7 @@ flowchart TD
   values["registerValues of the cache"] --> repairs{"the memo of style options with value repair?"}
   repairs -->|yes| clear["clear: the memo is empty"]
   repairs -->|no| kept["kept as it is"]
+  themeSet["registerThemeSet with another set than before"] --> clear
 ```
 
 One step of a walk is a key and its value: `node.next.get(key).get(value)`. A nested style is a step of
@@ -52,7 +53,8 @@ comes again costs a failed walk and no remembering.
   style with no rule).
 - `roots`: layer -> `after` -> the root node of that pair. `steps`: the number of nodes made.
 - A memo is made for each set of style options of a cache (`WrittenAs.contents`, so `withStyleOptions`
-  views have their own), and only when `hasStyleMemo` is on and the development checks are not.
+  views have their own), and only when the memo of the cache is on (`hasStyleMemo`, `setStyleMemo`) and
+  the development checks are not; `cache.md` has how it is turned on and off.
 
 What the class of a call depends on, and how each is part of the key: the merged style (its keys in
 order and their values, nested styles, the label, which `mergeStyles` makes from the `label` option and
@@ -61,7 +63,11 @@ the labels of the styles) is the walk; the layer and `after` are the root; the s
 suffix, `hasLabels`, `hasLayers` and the scoping are the cache's, which owns the memo. Value repair reads
 the declared values of the tokens (`readValue`), which are not part of the walk: they reach the cache only
 through `registerValues`, which clears the memo of each set of style options with value repair, so the
-memo holds only classes made with the declared values of now.
+memo holds only classes made with the declared values of now. The scoping has one part that changes, the
+theme set of the page, which the conditions of `whenScheme()` and of theme names read: `registerThemeSet`
+with another set clears the memo of every set of style options. The rest a compile reads does not change
+for a cache: the plugins of a view, the layers, and the token values and modes, which are already text in
+the style.
 
 ## Why two styles never share an entry
 

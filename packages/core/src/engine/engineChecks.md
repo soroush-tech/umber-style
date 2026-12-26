@@ -7,7 +7,8 @@ are on (the option, else those of the cache, or a development build), makes the 
 theme that a function of app code gets: with the checks, the reference guard of `../dev/referenceKeys.ts` (a write at
 any level throws, a read with a token reference as the key warns); without them the theme itself, and no
 wrapper is made. With the checks, the options that only a cache takes (`CACHE_OPTIONS`) given together with a
-`cache` are warned about at once (`warnIgnoredOptions`).
+`cache` are warned about at once (`warnIgnoredOptions`), and `hasStyleMemo` with them only for a cache that
+has no `setStyleMemo` to take it.
 `warnMissingPaths` and `warnThemeModes` tell about paths and `$modes` entries a theme does not have.
 `checkStyleResult` checks what a style function returned.
 

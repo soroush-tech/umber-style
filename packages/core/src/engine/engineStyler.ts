@@ -174,8 +174,10 @@ export function createStylerFactory(context: StylerContext) {
       className: string
       second: string
     }
-    const staleMessage = `A style function${ownerName} read something besides its props and the theme: with the input memo on, it would keep an old style. Make it a function of its props and its theme alone, or turn the memo off for the component (inputMemo: false).`
-    const warnStale = () => warn(staleMessage, staleMessage)
+    const warnStale = (readNames: string) => {
+      const message = `A style function${ownerName} read something besides its props and the theme (props it read: ${readNames}): with the input memo on, it would keep an old style. Make it a function of its props and its theme alone, or turn the memo off for the component (inputMemo: false).`
+      warn(message, message)
+    }
     // The memo of what the style functions gave for the props they read and the theme (`../style/inputMemo.md`):
     // the component's own option, else the engine's. A class that the cache has forgotten (a held one that was
     // released) is made again. With the checks it never answers: it runs the functions and says so, once, when

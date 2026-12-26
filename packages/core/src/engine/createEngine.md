@@ -159,7 +159,10 @@ binding under `ThemeProvider`. With the checks a write at any level throws, nami
   (`withCache`). `createEngine` and `createLazyEngine` make a family with none, so plugins reach no engine
   but the default style's.
 - Engine options that only a cache holds (`CACHE_OPTIONS`: `suffix`, `hasLabels`, `hasLayers`, `hasPruning`,
-  `hasScope`, `hasStyleMemo`, `speedy`, `nonce`) are ignored, with a warning, when a cache is given: the cache decides.
+  `hasScope`, `speedy`, `nonce`) are ignored, with a warning, when a cache is given: the cache decides.
+  `hasStyleMemo` is set on a given cache (`setStyleMemo`) when the engine is made, and not at all when it is
+  not given; a cache with no such method (one of an older copy of the core) is named in the same warning.
+  The engine of a provider's cache (`withCache`) does not get it, so that cache keeps its own.
   `nonce` is passed to the cache the engine makes, for its style element and the tags made from it.
 - `hasInputMemo` (default false, opt-in) is not one of them: it is read by the stylers of the engine (`createStylerFactory`, `engineStyler.md`) and is the
   engine's whatever cache it has; `withCache` passes it on to the engine of another cache.

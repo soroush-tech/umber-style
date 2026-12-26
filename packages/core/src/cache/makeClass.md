@@ -18,7 +18,7 @@ can be skipped for a call seen before is skipped, and the order of the steps is 
 
 ```mermaid
 flowchart TD
-  invoked["css, cssIn, cssWith(values)"] --> memoOn{"hasStyleMemo, no development checks (chosen once)?"}
+  invoked["css, cssIn, cssWith(values)"] --> memoOn{"the memo of the cache on now, no development checks?"}
   memoOn -->|no| entry
   memoOn -->|yes| objects{"every value a style object?"}
   objects -->|no| entry
@@ -85,8 +85,8 @@ flowchart TD
 - With `hasStyleMemo` (off by default) a call of style objects alone finds its class by the contents of the
   merged style and is not compiled or hashed; it is merged and registered as every call is, so the class, the
   rules, `registered` and the sheet are what the full path leaves (`contentMemo.md`, with the cases it guards
-  against). The compilers choose `cssWithMemo` or `cssWith` once, when they are made, so without the option
-  the path is the one before it, with no check added.
+  against). The compilers choose `cssWithMemo` or `cssWith` at each call, by the setting of the cache
+  (`setStyleMemo`, `cache.md`): with it off the path is the one before the memo, after that one check.
 - `registered` is set again on every call, also on a hit: two styles with the same rules can differ in what
   writes no rule (an empty nested object, a function value), and a later merge of the class name reads the
   style of the last call. Keeping the first one would be faster and is not done.

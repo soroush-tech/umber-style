@@ -25,7 +25,7 @@ flowchart TD
   on -->|"no"| none["undefined: styled.ts runs the functions every render"]
   on -->|"yes"| memo["createInputMemo with isSame and, with the checks, onStale"]
   memo --> dev{"isChecked?"}
-  dev -->|"yes"| warn["never answers; when a run differs from the kept one: warnAboutStaleMemo(name), once"]
+  dev -->|"yes"| warn["never answers; when a run differs from the kept one: warnAboutStaleMemo(name, names of the props read), once"]
   dev -->|"no"| answer["recall answers an input it has seen"]
 ```
 

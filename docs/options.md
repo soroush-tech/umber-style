@@ -14,7 +14,7 @@ After this page you can look up any option or prop of UmberStyle: its name, type
 | `styled(tag, options)`                                             | The styled options below                                                                                                                                                   |
 | `<ThemeProvider />`                                                | The props below                                                                                                                                                            |
 
-An engine makes its own cache from the options that are shared with the cache. If you give the engine a `cache` (or a `CacheProvider` gives one), the options that describe how the styles are written (`hasValueRepair`, `hasColorFallbacks`, `hasVendorPrefixes`, `hasBaseClass`, and the token options) are the engine's when it was given them, else the cache's; the options that say how classes are named, found and stored (`suffix`, `hasLabels`, `hasLayers`, `hasPruning`, `hasScope`, `hasStyleMemo`, `speedy`, `nonce`) are the cache's, and with the development checks the engine warns about each of them it was given. See [The cache and server packages](cache-and-server.md).
+An engine makes its own cache from the options that are shared with the cache. If you give the engine a `cache` (or a `CacheProvider` gives one), the options that describe how the styles are written (`hasValueRepair`, `hasColorFallbacks`, `hasVendorPrefixes`, `hasBaseClass`, and the token options) are the engine's when it was given them, else the cache's; the options that say how classes are named and stored (`suffix`, `hasLabels`, `hasLayers`, `hasPruning`, `hasScope`, `speedy`, `nonce`) are the cache's, and with the development checks the engine warns about each of them it was given. `hasStyleMemo` is the cache's too, and an engine that is given a `cache` sets it there (see [`hasStyleMemo`](#hasstylememo)). See [The cache and server packages](cache-and-server.md).
 
 ## Engine options
 
@@ -43,7 +43,7 @@ An engine makes its own cache from the options that are shared with the cache. I
 | `modes`             | `Record<string, TokenMode>`                | none                                                                                              | The mode of a token by dotted theme path, or by a pattern with `*` for any one key (`'typography.*.fontSize'`): `'variable'`, `'inline'`, `'reference'` or `'raw'`. The longest path wins, an exact path before a pattern, and an entry beats `rawKeys`. With the development checks a path that matches no key of the theme is warned about                                                                                                                                         |
 | `registered`        | `Record<string, RegisteredSyntax \| true>` | none                                                                                              | Tokens that are registered custom properties (an `@property` rule), by dotted path. `true` infers the syntax. See [Tokens](tokens.md)                                                                                                                                                                                                                                                                                                                                                |
 
-`hasLayers`, `hasScope`, `hasPruning`, `hasStyleMemo`, `speedy`, `nonce`, `suffix` and `hasLabels` are used when the engine makes its cache. `hasInputMemo` is always the engine's: it is read by the styled components, and a `cache` given changes nothing about it. `hasBaseClass`, `hasColorFallbacks`, `hasValueRepair` and `hasVendorPrefixes` are used when the engine makes its cache, and over a cache it was given too. `hasDevChecks` is used by the cache it makes and by the engine itself: with a `cache` given, the engine checks what its style functions return when this option says so, or, without it, when that cache has the checks on or the build is a development one. `rawKeys`, `lengthKeys`, `modes`, `registered` and `alwaysDeclare` are always the engine's. The `prefix` is the cache's: a given cache sets it, and an engine `prefix` that differs from it throws a `TypeError` that names both.
+`hasLayers`, `hasScope`, `hasPruning`, `speedy`, `nonce`, `suffix` and `hasLabels` are used when the engine makes its cache. `hasStyleMemo` is used when the engine makes its cache, and set on a cache it was given; not given, the cache's own choice stands. `hasInputMemo` is always the engine's: it is read by the styled components, and a `cache` given changes nothing about it. `hasBaseClass`, `hasColorFallbacks`, `hasValueRepair` and `hasVendorPrefixes` are used when the engine makes its cache, and over a cache it was given too. `hasDevChecks` is used by the cache it makes and by the engine itself: with a `cache` given, the engine checks what its style functions return when this option says so, or, without it, when that cache has the checks on or the build is a development one. `rawKeys`, `lengthKeys`, `modes`, `registered` and `alwaysDeclare` are always the engine's. The `prefix` is the cache's: a given cache sets it, and an engine `prefix` that differs from it throws a `TypeError` that names both.
 
 `TokenMode` is `'variable' | 'inline' | 'reference' | 'raw'`. `RegisteredSyntax` is `'<color>' | '<length>' | '<number>' | '<percentage>' | '<length-percentage>' | '<angle>' | '<time>' | '*'`.
 
@@ -115,8 +115,8 @@ It caches nothing for a style function that reads all its props (a rest spread, 
 and the tracking then costs a little, so turn it on for components whose functions read named props. With it
 on, a style function must depend on its props and the theme alone: a function that reads anything else (a
 variable of your module, a clock, a store) keeps its old class. In development the memo warns once for a
-component whose function reads something else. What it asks of you, and what it does not cover, is in
-[Writing styles](writing-styles.md#the-input-memo).
+component whose function reads something else ([below](#turning-the-input-memo-on-safely)). What it asks of
+you, and what it does not cover, is in [Writing styles](writing-styles.md#the-input-memo).
 
 ```tsx
 const { styled } = createStyle(theme)
@@ -128,6 +128,42 @@ const Bar = styled('div', { inputMemo: true })<{ tone: number }>(({ tone }) => (
 ```
 
 (`packages/react/src/style/inputMemo.test.tsx`; the option of one component, `inputMemo`, is there too.)
+
+#### Turning the input memo on safely
+
+Turn it on in development first, and ship it when no warning is left:
+
+1. Give `hasInputMemo: true` only to development builds and tests at first, with the development checks on
+   (`hasDevChecks`, on by default in development; React Native checks every development build). With the
+   checks the memo never answers: the functions run on every render, and for an input it kept it compares
+   what they gave with what it kept.
+2. Use the app and run its tests, so that components render the same input again after the rest of the app
+   has changed: another store value, another time, another mode.
+3. For each warning, pass what the function reads as a prop, or give that component `inputMemo: false`.
+4. When none is left, give the option to production builds too.
+
+The warning names the component (its `label`, else its `name` and `slot`; on React Native its `name`, else
+the name of the component it wraps) and
+the props its functions read in that call, once for each component:
+
+`[css] A style function of "bar-root" read something besides its props and the theme (props it read: tone): with the input memo on, it would keep an old style. ...`
+
+A web component with no name or label is named by nothing but those props, and two such components that read
+the same props are warned about once.
+
+What the check cannot see, so that no warning does not prove the functions are right:
+
+- A function that is never run in development with the input that goes stale: the same input has to come
+  again after what the function reads besides its props has changed. A value that never changes while you
+  develop or test (an environment value, a setting of another user) gives no warning.
+- An input that the memo no longer keeps is not compared: the one used least recently of more than 8 has
+  left, and after 16 calls in a row that nothing kept answered the memo of the component stops.
+- Nothing is checked in production, or with `hasDevChecks: false`, where the memo answers.
+- On React Native the results are compared as JSON text, so a difference that the text does not show (in a
+  function value, or between `NaN`, `Infinity` and `null`) is not seen.
+
+(`packages/core/src/engine/createEngine.inputMemo.test.ts`, `packages/core/src/style/inputMemo.test.ts`,
+`packages/react-native/src/styled/styleMemo.test.tsx`.)
 
 ### `hasStyleMemo`
 
@@ -149,6 +185,17 @@ cache.css({ width: '1' }) // other contents: a string is not a number, and gets 
 (`packages/core/src/cache/cache.memo.test.ts`.) The same option goes to `createEngine`, `createStyle` and `configure`, and
 `createInstance` of `@umber-style/css`. Where it helps, what it costs, its risks and its known issues are on
 the full page: [The style memo](style-memo.md).
+
+A cache that exists takes `cache.setStyleMemo(true)` and `(false)`, at any time: the styles resolved after
+the call have the memo or not, with the same class names and rules either way, also when rules are written
+already. A cache and its views (`withStyleOptions`) have one setting. A library that makes its cache when
+its module loads, and holds it in a `CacheProvider`, calls it with the choice of its app; `configure({
+hasStyleMemo })` does not reach that cache. An engine that is given the cache (`configure({ cache,
+hasStyleMemo })`, `createStyle`, `createEngine`) sets it when the engine is made; `configure` makes its
+engine at the first use of the default style. Two engines over one cache that give different values leave
+the last one. The stamp of the options does not hold it, so a server and a browser may differ. A new cache
+that `flush()` of an instance of `@umber-style/css` makes has the instance's option again.
+(`packages/core/src/cache/cache.memo.test.ts`, `packages/react/src/style/styleMemo.docs.test.tsx`.)
 
 What it covers, and what takes the full path as before:
 

@@ -294,15 +294,15 @@ describe('warnAboutMarked', () => {
 describe('warnAboutStaleMemo', () => {
   it('warns once for each component, and not in production', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    warnAboutStaleMemo('Stale')
-    warnAboutStaleMemo('Stale')
+    warnAboutStaleMemo('Stale', 'tone, size')
+    warnAboutStaleMemo('Stale', 'tone, size')
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
       expect.stringContaining(
-        '@umber-style/react-native: Stale: a function style read something besides its props and the theme'
+        '@umber-style/react-native: Stale: a function style read something besides its props and the theme (props it read: tone, size)'
       ),
     ])
     process.env.NODE_ENV = 'production'
-    warnAboutStaleMemo('Later')
+    warnAboutStaleMemo('Later', 'tone')
     expect(warn).toHaveBeenCalledTimes(1)
   })
 })

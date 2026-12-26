@@ -52,6 +52,7 @@ import {
   createStyled,
   createUseStyleValue,
   registerLayoutDriver,
+  registerStyles,
   collectKeys,
   NO_KEYS,
   toNativeStyle,
@@ -130,7 +131,7 @@ function register<S extends NativeSheetStyles>(source: S, base: SheetSettings): 
     key,
     toSheetStyle(style, toEntrySettings(base, key)),
   ])
-  const entries = platformStyleSheet.create(Object.fromEntries(pairs)) as {
+  const entries = registerStyles(pairs as [string, NativeStyleObject][]) as {
     [K in keyof S]: NativeStyleObject
   }
   // The keys of all the entries together, then of each one when there are any.
@@ -165,7 +166,7 @@ function readWindowEntries<S extends NativeSheetStyles>(
         ? [[name, toSheetStyle(style, toEntrySettings(base, name), undefined, state)]]
         : []
     )
-    found = { ...entries, ...platformStyleSheet.create(Object.fromEntries(pairs)) }
+    found = { ...entries, ...registerStyles(pairs as [string, NativeStyleObject][]) }
     byWindow.set(windowKey, found)
   }
   return found
