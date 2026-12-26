@@ -41,8 +41,8 @@ function isProduction(): boolean {
 }
 
 /**
- * The plugin of `configure({ plugins: [compiled()] })` for an app built with `umber()` of
- * `@umber-style/vite-react`. In a browser, in a production build, the rules that the run time writes go
+ * The plugin of `configure({ plugins: [compiled()] })` for an app built with the plugin of
+ * the same package. In a browser, in a production build, the rules that the run time writes go
  * into an adopted style sheet, which stands after every CSS file, also one that arrives late, and so does
  * a copy of the rules of components that a server sent; and the classes that the CSS files hold are neither
  * worked out nor written again. In development, on a server and in a browser with no adopted style sheets it changes
@@ -71,7 +71,7 @@ export function compiled(): CachePlugin {
 }
 
 /**
- * Internal to the build: the code that `umber()` generates calls it, an app does not. Says that the CSS
+ * Internal to the build: the code that the plugin generates calls it, an app does not. Says that the CSS
  * files of the page hold the rules of `classes` and the `@keyframes` rules of the animations `keyframes`,
  * which read `variables`. Does nothing on a server, which writes every rule itself.
  */
@@ -89,7 +89,7 @@ export function registerCompiled(
 }
 
 /**
- * Internal to the build: the code that `umber()` generates calls it, an app does not. Tells `component`,
+ * Internal to the build: the code that the plugin generates calls it, an app does not. Tells `component`,
  * made by `styled` and not rendered yet, which class its base has and where its styles that read props
  * start, and returns it. Anything else is returned as it is.
  */

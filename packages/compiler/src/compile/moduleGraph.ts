@@ -119,7 +119,7 @@ export async function openModuleGraph(
     const engine = await runIsolated(async () => {
       await runner.import(setupId).catch((error: unknown) => {
         throw new Error(
-          `${setup} cannot run in Node: ${readMessage(error)}. If the file also has code that needs a browser, such as createRoot, move configure({ plugins: [compiled()] }) to a file of its own and import that file first.`
+          `${setup} cannot run in Node: ${readMessage(error)}. If the file also has code that needs a browser, such as the code that mounts the app, move configure({ plugins: [compiled()] }) to a file of its own and import that file first.`
         )
       })
       // Found from the runtime entry, which depends on the binding: an app may have it only through the umbrella.

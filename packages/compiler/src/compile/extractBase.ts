@@ -98,7 +98,8 @@ export function createBaseExtractor(
             return (style as (given: object) => unknown)(argument)
           } catch (error) {
             failures.push(error)
-            return void argument.children
+            Reflect.get(argument, 'children')
+            return undefined
           }
         }
       }) as StyleInput[]

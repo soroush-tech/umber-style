@@ -40,6 +40,41 @@ function readCalled(node: ESTree.Expression): string | undefined {
   return callee.type === 'Identifier' ? callee.name : undefined
 }
 
+/** The values of the top-level `const`s of a module, by name, and that of its default export as `default`. */
+function readValues(body: ESTree.Program['body']): Map<string, ESTree.Expression> {
+  const values = new Map<string, ESTree.Expression>()
+  for (const statement of body) {
+    if (statement.type === 'ExportDefaultDeclaration') {
+      values.set('default', statement.declaration as ESTree.Expression)
+      continue
+    }
+    const node = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
+    if (node?.type !== 'VariableDeclaration' || node.kind !== 'const') continue
+    for (const { id, init } of node.declarations) {
+      if (id.type === 'Identifier') values.set(id.name, init as ESTree.Expression)
+    }
+  }
+  return values
+}
+
+/** The name in the module of what `statement` exports as `name`; undefined when it does not. */
+function readLocal(statement: ESTree.Program['body'][number], name: string): string | undefined {
+  if (statement.type === 'ExportDefaultDeclaration' && name === 'default') {
+    const { declaration } = statement
+    return declaration.type === 'Identifier' ? declaration.name : 'default'
+  }
+  if (statement.type !== 'ExportNamedDeclaration' || statement.source) return undefined
+  const { declaration, specifiers } = statement
+  if (declaration?.type === 'VariableDeclaration') {
+    const isDeclared = declaration.declarations.some(
+      ({ id }) => id.type === 'Identifier' && id.name === name
+    )
+    return isDeclared ? name : undefined
+  }
+  const found = specifiers.find(({ exported }) => readName(exported) === name)
+  return found && readName(found.local)
+}
+
 /**
  * Where the export `name` of a module gets its value: the initialiser of a top-level `const`, or the
  * expression of a default export. Undefined for any other, as its value may be another one later or be
@@ -50,34 +85,12 @@ export function findComponent(
   name: string,
   bindings: readonly string[]
 ): FoundComponent | undefined {
-  let local: string | undefined
-  let value: ESTree.Expression | undefined
-  const constants = new Map<string, ESTree.Expression>()
-  for (const statement of body) {
-    const isExport = statement.type === 'ExportNamedDeclaration'
-    const node = isExport ? statement.declaration : statement
-    if (node?.type === 'VariableDeclaration' && node.kind === 'const') {
-      for (const { id, init } of node.declarations) {
-        if (id.type !== 'Identifier') continue
-        constants.set(id.name, init as ESTree.Expression)
-        if (isExport && id.name === name) local = name
-      }
-    }
-    if (isExport && !statement.source) {
-      const found = statement.specifiers.find(({ exported }) => readName(exported) === name)
-      if (found) local = readName(found.local)
-    }
-    if (statement.type === 'ExportDefaultDeclaration' && name === 'default') {
-      const made = statement.declaration as ESTree.Expression
-      local = made.type === 'Identifier' ? made.name : 'default'
-      value = made
-    }
-  }
-  if (local === undefined) return undefined
-  const init = local === 'default' ? value : constants.get(local)
-  if (init === undefined) return undefined
-  const { start, end } = init
-  const called = readCalled(init)
+  // A module exports a name once.
+  const [local] = body.flatMap((statement) => readLocal(statement, name) ?? [])
+  const value = readValues(body).get(local)
+  if (value === undefined) return undefined
+  const { start, end } = value
+  const called = readCalled(value)
   const isStyledCall = called !== undefined && readStyledNames(body, bindings).has(called)
   return { local, start, end, isStyledCall }
 }

@@ -99,6 +99,31 @@ function readSpecifiers(body: ESTree.Program['body']): Set<string> {
   return new Set(specifiers)
 }
 
+/** The names that the imports from the modules `from` give: to the export `name`, and to a whole module. */
+function readImported(
+  body: ESTree.Program['body'],
+  from: ReadonlySet<string>,
+  name: string
+): { locals: Set<string>; namespaces: Set<string> } {
+  const locals = new Set<string>()
+  const namespaces = new Set<string>()
+  const specifiers = body.flatMap((statement) =>
+    statement.type === 'ImportDeclaration' && from.has(statement.source.value)
+      ? statement.specifiers
+      : []
+  )
+  for (const specifier of specifiers) {
+    const { type, local } = specifier
+    if (type === 'ImportNamespaceSpecifier') {
+      namespaces.add(local.name)
+      continue
+    }
+    const imported = type === 'ImportSpecifier' ? readName(specifier.imported) : 'default'
+    if (imported === name) locals.add(local.name)
+  }
+  return { locals, namespaces }
+}
+
 /**
  * What a module does with the export `name` of the modules `from`: whether it uses it, and the names under
  * which it exports it again.
@@ -109,36 +134,23 @@ function readUse(
   from: ReadonlySet<string>,
   name: string
 ): { isUsed: boolean; exported: string[] } {
-  const locals = new Set<string>()
-  const namespaces = new Set<string>()
-  for (const statement of body) {
-    if (statement.type !== 'ImportDeclaration' || !from.has(statement.source.value)) continue
-    for (const specifier of statement.specifiers) {
-      const { type, local } = specifier
-      if (type === 'ImportNamespaceSpecifier') namespaces.add(local.name)
-      else {
-        const imported = type === 'ImportSpecifier' ? readName(specifier.imported) : 'default'
-        if (imported === name) locals.add(local.name)
-      }
-    }
-  }
-  const exported: string[] = []
+  const { locals, namespaces } = readImported(body, from, name)
   const words = new Set<string>()
-  for (const statement of body) {
-    if (statement.type === 'ImportDeclaration') continue
+  const exported = body.flatMap((statement) => {
+    if (statement.type === 'ImportDeclaration') return []
     if (statement.type === 'ExportAllDeclaration') {
-      if (from.has(statement.source.value) && !statement.exported) exported.push(name)
-    } else if (statement.type === 'ExportNamedDeclaration' && !statement.declaration) {
-      const { source, specifiers } = statement
-      for (const specifier of specifiers) {
-        const local = readName(specifier.local)
-        const isPassedOn = source ? from.has(source.value) && local === name : locals.has(local)
-        if (isPassedOn) exported.push(readName(specifier.exported))
-      }
-    } else {
-      for (const word of readWords(code.slice(statement.start, statement.end))) words.add(word)
+      return from.has(statement.source.value) && !statement.exported ? [name] : []
     }
-  }
+    if (statement.type !== 'ExportNamedDeclaration' || statement.declaration) {
+      for (const word of readWords(code.slice(statement.start, statement.end))) words.add(word)
+      return []
+    }
+    const { source, specifiers } = statement
+    const passed = source ? new Set(from.has(source.value) ? [name] : []) : locals
+    return specifiers
+      .filter(({ local }) => passed.has(readName(local)))
+      .map((specifier) => readName(specifier.exported))
+  })
   const isUsed =
     [...locals].some((local) => words.has(local)) ||
     (words.has(name) && [...namespaces].some((local) => words.has(local)))
@@ -146,20 +158,16 @@ function readUse(
 }
 
 /**
- * The one module of the app that uses `compiled` of the entry `runtime`, found from the entries of
- * the build through static and dynamic imports. No module is run. The packages in `node_modules` are not
- * searched. Throws when there is none, or more than one.
+ * Transforms every module that the entries `entries` of the build import, static or dynamic, so that the
+ * graph and the sources hold them. Gives what could not be followed, each with why.
  */
-export async function findSetup(
+async function followEntries(
   environment: DevEnvironment,
-  sources: ReadonlyMap<string, string>,
-  runtime: string,
-  { entries, parse }: BuildInput
-): Promise<FoundSetup> {
-  const { moduleGraph, pluginContainer, config } = environment
-  const showFile = (id: string): string => normalizePath(path.relative(config.root, id))
+  entries: readonly string[],
+  showFile: (id: string) => string
+): Promise<string[]> {
+  const { moduleGraph, pluginContainer } = environment
   const visited = new Set<string>()
-  /** What could not be followed, each with why. */
   const problems: string[] = []
 
   const visit = async (module: EnvironmentModuleNode): Promise<void> => {
@@ -185,7 +193,16 @@ export async function findSetup(
     } else await visit(await moduleGraph.ensureEntryFromUrl(found.id))
   }
   await Promise.all(entries.map((entry) => follow(entry)))
+  return problems
+}
 
+/** The modules of the graph that use `compiled` of the entry `runtime`, by id, each with how it gets it. */
+async function findUsers(
+  { moduleGraph, pluginContainer }: DevEnvironment,
+  sources: ReadonlyMap<string, string>,
+  runtime: string,
+  parse: BuildInput['parse']
+): Promise<Map<string, RuntimeEntry>> {
   /** The exports that are `compiled`: that of the run time, and those of the modules that pass it on. */
   const givers = new Map<string, { id: string; name: string; entry: RuntimeEntry }>()
   const addGiver = (id: string, name: string, entry: RuntimeEntry) =>
@@ -195,6 +212,15 @@ export async function findSetup(
     const found = await pluginContainer.resolveId(runtime, id)
     if (found) addGiver(found.id, MARK, { runtimeId: found.id, runtimeImporter: id })
   }
+  /** The names under which the module `id` with the statements `body` imports the module `giver`. */
+  const readNamesOf = async (giver: string, id: string, body: ESTree.Program['body']) => {
+    const from = new Set<string>()
+    for (const specifier of readSpecifiers(body)) {
+      const found = await pluginContainer.resolveId(specifier, id)
+      if (found?.id === giver) from.add(specifier)
+    }
+    return from
+  }
   const users = new Map<string, RuntimeEntry>()
   // A map also gives what is added to it while it is read.
   for (const { id: giver, name, entry } of givers.values()) {
@@ -202,16 +228,28 @@ export async function findSetup(
       const id = importer.id as string
       const code = sources.get(id) as string
       const { body } = parse(code)
-      const from = new Set<string>()
-      for (const specifier of readSpecifiers(body)) {
-        const found = await pluginContainer.resolveId(specifier, id)
-        if (found?.id === giver) from.add(specifier)
-      }
-      const { isUsed, exported } = readUse(code, body, from, name)
+      const { isUsed, exported } = readUse(code, body, await readNamesOf(giver, id, body), name)
       if (isUsed) users.set(id, entry)
       for (const own of exported) addGiver(id, own, entry)
     }
   }
+  return users
+}
+
+/**
+ * The one module of the app that uses `compiled` of the entry `runtime`, found from the entries of
+ * the build through static and dynamic imports. No module is run. The packages in `node_modules` are not
+ * searched. Throws when there is none, or more than one.
+ */
+export async function findSetup(
+  environment: DevEnvironment,
+  sources: ReadonlyMap<string, string>,
+  runtime: string,
+  { entries, parse }: BuildInput
+): Promise<FoundSetup> {
+  const showFile = (id: string): string => normalizePath(path.relative(environment.config.root, id))
+  const problems = await followEntries(environment, entries, showFile)
+  const users = await findUsers(environment, sources, runtime, parse)
 
   const [setup, ...others] = users
   if (setup === undefined) {

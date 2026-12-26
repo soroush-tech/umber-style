@@ -5,13 +5,20 @@ import type { ESTree } from 'vite'
  * depends on it may have another base in the browser. A plain use of `window` or `document` is not here: it
  * throws in Node.
  */
-const ENVIRONMENT =
-  /\btypeof\s+(?:window|document|self|process|matchMedia)\b|\b(?:globalThis|navigator|localStorage|sessionStorage|crypto|performance)\b|\benv\.SSR\b|import[._]meta(?:__)?\.(?:hot|url|dirname|filename)\b|\bMath\.random\b|\bnew Date\b|\bDate\.now\b/
+const ENVIRONMENT = [
+  /\btypeof\s+(?:window|document|self|process|matchMedia)\b/,
+  /\b(?:globalThis|navigator|localStorage|sessionStorage|crypto|performance)\b/,
+  /\benv\.SSR\b|import[._]meta(?:__)?\.(?:hot|url|dirname|filename)\b/,
+  /\b(?:Math\.random|new Date|Date\.now)\b/,
+]
 
-/** What `code` reads of where or when it runs, as it is written there; undefined when nothing. */
+/** What `code` reads first of where or when it runs, as it is written there; undefined when nothing. */
 export function findEnvironmentRead(code: string): string | undefined {
+  const [first] = ENVIRONMENT.map((pattern) => pattern.exec(code))
+    .filter((match) => match !== null)
+    .sort((a, b) => a.index - b.index)
   // In a module that Vite prepared for Node, `import.meta` is `__vite_ssr_import_meta__`.
-  return ENVIRONMENT.exec(code)?.[0].replace('import_meta__', 'import.meta')
+  return first?.[0].replace('import_meta__', 'import.meta')
 }
 
 /** The words of `code`, those in a string or a comment too: every name it uses is among them. */

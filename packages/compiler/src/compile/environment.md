@@ -8,7 +8,7 @@ Without a plan, a base that differs is harmless: the browser makes its own class
 
 ## The model
 
-`findEnvironmentRead(code)` looks for what gives another answer in Node, or at another time, **without an error**: `typeof window`, `navigator`, `import.meta.env.SSR`, `import.meta.hot` and `import.meta.url` (the module is run as the development server runs it), a date, a random number. A plain `window.x` is not in the list, because it throws in Node: the module then stays at run time as a whole.
+`findEnvironmentRead(code)` looks for the first place in the code that gives another answer in Node, or at another time, **without an error**: `typeof window`, `navigator`, `import.meta.env.SSR`, `import.meta.hot` and `import.meta.url` (the module is run as the development server runs it), a date, a random number. A plain `window.x` is not in the list, because it throws in Node: the module then stays at run time as a whole.
 
 `readDependencies(code, program, name)` narrows the module of the component to what its value can depend on, so that an event handler in the same file does no harm.
 

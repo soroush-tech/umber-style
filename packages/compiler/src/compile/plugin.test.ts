@@ -378,7 +378,7 @@ describe('what stops the build', () => {
 
   it('is a setup module that cannot run in Node, with what to do', async () => {
     await expect(failing(`${SETUP}window.name`)).rejects.toThrow(
-      'the setup module "setup.ts" cannot run in Node: window is not defined. If the file also has code that needs a browser, such as createRoot, move configure({ plugins: [compiled()] }) to a file of its own'
+      'the setup module "setup.ts" cannot run in Node: window is not defined. If the file also has code that needs a browser, such as the code that mounts the app, move configure({ plugins: [compiled()] }) to a file of its own'
     )
   })
 

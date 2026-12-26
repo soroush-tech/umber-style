@@ -76,7 +76,10 @@ export function createKnownBases(): KnownBases {
     { cache, view, readBaseRefs }: PluginBaseRequest,
     isThemed: boolean
   ): string | undefined => {
-    if (!isThemed) return (known.plainStamp ??= createPlanStamp(cache))
+    if (!isThemed) {
+      known.plainStamp ??= createPlanStamp(cache)
+      return known.plainStamp
+    }
     // A style that reads the theme is a function, so there is a view.
     const key = view as object
     let made = known.viewStamps.get(key)

@@ -36,6 +36,6 @@ flowchart TD
 ## Limits
 
 - A page is read as it is on the disk: a script that `transformIndexHtml` of a plugin adds is not seen. `configure` in the inline script of a page is not found, as only a module can be run.
-- `const { compiled } = await import('@umber-style/vite-react/runtime')` is not found.
+- `const { compiled } = await import('@umber-style/vite-react/runtime')` (or of another binding's package) is not found.
 - An entry that only a plugin knows which the graph does not have (Vike, see [docs/vite.md](../../../../docs/vite.md#vike)) cannot be followed.
 - Vite remembers for the whole graph whether a package is loaded by Node, from the first module that imports it. The search meets the modules in another order than a run does, so a package that the app imports and cannot resolve is not loaded by Node for the others either. The build of such an app fails anyway, unless it leaves the package out as external.

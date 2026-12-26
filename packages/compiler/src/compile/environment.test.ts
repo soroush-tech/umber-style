@@ -17,6 +17,7 @@ describe('findEnvironmentRead', () => {
     ]) {
       expect(findEnvironmentRead(`const a = ${text}`)).toBe(text)
     }
+    expect(findEnvironmentRead('const a = new Date, b = navigator')).toBe('new Date')
     expect(
       findEnvironmentRead('window.open(); const typeofwindow = document.title')
     ).toBeUndefined()
