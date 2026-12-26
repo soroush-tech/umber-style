@@ -563,6 +563,26 @@ A styled component is rendered as the library's animated form of its component (
 
 A component whose styles never animate, and that is given no such `layout` and no shared value, is the component it is without the entry: the same hooks, the same element, no wrapper. The hooks of a component do not change between renders either way.
 
+### What a render does to an animation
+
+An animation starts over when its view is mounted again, and when its keyframes are given to the library as a new rule. The binding makes one rule for each name of `keyframes`, and react-native-reanimated (4.9.0) tells one rule from another by the rule's name and reads the settings by value, so an equal style in a new object starts nothing. A transition runs only for a property whose value changed.
+
+The view stays and the animation keeps running through a render with the same or other props, a render of the parent and a change of the theme by a provider, when the motion is written as:
+
+- an object style, also of a styled component that wraps another, and with `as`;
+- an entry of `StyleSheet.create` or `useStyle`, or an object in the `style` prop (the same one or a new equal one), on a component whose own styles animate. On a component whose styles do not, the plain view is rendered and nothing animates;
+- a function style that returns the motion in every render;
+- a function style that returns it for some props, when an object style of the component names an animation or transition key too;
+- [`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native), given in every render: the same transition while its options are the same.
+
+The view is mounted again, and what runs on it starts over:
+
+- once, for a function style that returns motion for some props and has no motion key in an object style: on the first render that returns one;
+- once, for each instance of that component that was mounted before another instance returned motion: on its next render, whatever that render is for;
+- each time the `layout` of `useLayoutTransition()` comes or goes, when it is given for some props only. Give it in every render.
+
+In CSS, and so here, an animation that a style takes away and gives again starts over, without a new view. These are counted in `packages/react-native/src/styled/motionRenders.test.tsx` ([Limits](#limits)).
+
 ### Reduced motion
 
 The library's CSS path does not ask the system for reduced motion. The entry does, through the binding's own state (`AccessibilityInfo`, as for `prefers-reduced-motion` in a media query): a component that animates renders again when the setting changes, and while the user asks for less motion:
@@ -831,6 +851,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - **The animated entry was seen on an iPhone only.** In the example app (Expo SDK 58, in Expo Go, with react-native-reanimated 4.7.1 and react-native-worklets 0.13.0), two skeleton bars with `keyframes` and an infinite `animation` pulsed; a button with `state('pressed')` and a transition on opacity faded while held and came back on release; with the system's reduced motion on, nothing animated. Android was bundled (`npx expo export`, exit code 0), not run on a device. The tests run the entry over the library's official mock (`react-native-reanimated/mock`), whose `createAnimatedComponent` returns the component itself and which runs no animation, so they check what the entry gives the library, not what the library draws.
 - The repository's tests run against react-native-reanimated 4.9.0 and react-native-worklets 0.15.0; the run against 4.7.1 and 0.13.0 was made once, by installing them in place of the newer ones. 4.7 does not animate five properties that 4.8 does (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`, `writingDirection`, `objectFit`): with 4.7 they are dropped from a step by the library without a warning.
 - Steps given to `keyframes` as a function of the theme are resolved against the base theme of the styling, once: a provider does not change them, as the raw values of steps on the web come from the base theme.
+- [What a render does to an animation](#what-a-render-does-to-an-animation) is counted with the library's mock, over a stand-in of the animated component: mounts, renders and the objects the view is given. What the library does with them is read from its source (4.9.0), and no frame was watched on a device.
 - Only a styled component is wrapped and watches reduced motion. A sheet entry with animation keys (`useStyle`, `StyleSheet.create`) is translated, but it animates only on a component the library animates, and reduced motion is not applied to it.
 - A component that starts animating only through a function style mounts again once, when it starts; a `Pressable` that animates only through a function style, or that is given a function `style` prop while it animates, does not report its press to the binding (its `pressed` follows the prop).
 - A `linear(...)` easing with an input below 0% or above 100% is not read (dropped with a warning). `animation-timeline` and `animation-range` are web-only as keys. `none` in a list of animation names is left out, so the other lists no longer line up with the names after it.
