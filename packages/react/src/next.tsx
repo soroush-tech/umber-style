@@ -7,13 +7,16 @@ import type { UmberCache as Cache } from '@umber-style/core'
 /** @deprecated Import from @umber-style/next instead. */
 export type UmberCache = Cache
 
-/** @deprecated Import from @umber-style/next instead. */
-export interface StyleRegistryProps {
+/** What the placeholder takes: the props the registry had, so a call of it still compiles. */
+interface PlaceholderProps {
   /** The page, or the part of it whose styles the registry writes. */
   readonly children?: ReactNode
   /** A cache made for the request. */
-  readonly cache?: UmberCache
+  readonly cache?: Cache
 }
+
+/** @deprecated Import from @umber-style/next instead. */
+export type StyleRegistryProps = PlaceholderProps
 
 /**
  * @deprecated Import from @umber-style/next instead.
@@ -21,7 +24,7 @@ export interface StyleRegistryProps {
  * Not a registry: rendering it throws an error that names `@umber-style/next`. An error, not a component
  * that renders its children and collects no style, which would leave a page half working.
  */
-export function StyleRegistry(_props: StyleRegistryProps): ReactElement {
+export function StyleRegistry(_props: PlaceholderProps): ReactElement {
   throw new Error(
     "@umber-style/react/next has no StyleRegistry any more: install @umber-style/next and write import { StyleRegistry } from '@umber-style/next'."
   )
