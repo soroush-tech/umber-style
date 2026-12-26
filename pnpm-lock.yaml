@@ -1202,8 +1202,8 @@ importers:
         specifier: workspace:*
         version: link:../react
       magic-string:
-        specifier: ^1.5.1
-        version: 1.5.1
+        specifier: ^1.5.3
+        version: 1.5.3
     devDependencies:
       '@testing-library/react':
         specifier: ^16.3.3
@@ -3727,6 +3727,9 @@ packages:
   magic-string@1.5.1:
     resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
 
+  magic-string@1.5.3:
+    resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
+
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
@@ -5717,9 +5720,7 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.89.1': {}
 
@@ -6074,7 +6075,7 @@ snapshots:
       '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(terser@5.51.4))
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vitest/utils': 5.1.2
-      magic-string: 1.5.1
+      magic-string: 1.5.3
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.1
@@ -6111,7 +6112,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
-      magic-string: 1.5.1
+      magic-string: 1.5.3
     optionalDependencies:
       vite: 8.4.6(@types/node@26.6.12)(terser@5.51.4)
 
@@ -6984,6 +6985,10 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   magic-string@1.5.1:
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+
+  magic-string@1.5.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 

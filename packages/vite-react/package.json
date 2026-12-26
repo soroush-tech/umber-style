@@ -74,7 +74,7 @@
   "dependencies": {
     "@umber-style/core": "workspace:*",
     "@umber-style/react": "workspace:*",
-    "magic-string": "^1.5.1"
+    "magic-string": "^1.5.3"
   },
   "peerDependencies": {
     "react": "^19.0.0",
