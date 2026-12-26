@@ -76,6 +76,13 @@ describe('the configs', () => {
     )
   })
 
+  it('has configure-in-own-file in recommended', () => {
+    expect(plugin.configs.recommended.rules).toHaveProperty(
+      'umber-style/configure-in-own-file',
+      'error'
+    )
+  })
+
   it('has every rule of recommended in strict', () => {
     const { recommended, strict } = plugin.configs
     expect(strict.rules).toMatchObject(recommended.rules ?? {})
