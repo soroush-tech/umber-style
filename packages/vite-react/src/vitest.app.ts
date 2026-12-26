@@ -36,7 +36,8 @@ export function writeApp(files: Record<string, string>): string {
   for (const [name, text] of Object.entries({
     'index.html': page,
     'setup.ts': SETUP,
-    'package.json': '{}',
+    // Vite names the CSS file of a library after the nearest package with a name.
+    'package.json': '{ "name": "app" }',
     ...files,
   })) {
     const file = path.join(root, name)

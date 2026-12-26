@@ -221,8 +221,9 @@ export async function findSetup(
     )
   }
   if (others.length > 0) {
+    const files = [...users.keys()].map(showFile).sort((a, b) => a.localeCompare(b))
     throw new Error(
-      `more than one module uses compiled() of "${runtime}": ${[...users.keys()].map(showFile).sort().join(', ')}. Call configure in one of them, and import that one where it is needed.`
+      `more than one module uses compiled() of "${runtime}": ${files.join(', ')}. Call configure in one of them, and import that one where it is needed.`
     )
   }
   const [setupId, entry] = setup

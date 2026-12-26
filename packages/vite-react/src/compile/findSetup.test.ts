@@ -78,7 +78,10 @@ describe('the entries that the setup module is found from', () => {
       },
       { build: { rolldownOptions: { input: { one: 'pages/one.html' } } } }
     )
-    await expectFound(files, { build: { lib: { entry: 'main.ts', formats: ['es'] } } })
+    const library = await buildFiles(files, {
+      build: { lib: { entry: 'main.ts', formats: ['es'] } },
+    })
+    expect(library.css).toEqual({ 'app.css': expect.stringMatching(/\.app-button-root-\w+ ?{/) })
   })
 })
 

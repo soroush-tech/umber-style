@@ -26,7 +26,7 @@ export interface CompilePluginOptions extends GraphOptions {
 const STYLED_CALL = /\bstyled\s*[.(`<]/
 
 /** A virtual module, a module with a query, and a module of an installed package: none is run. */
-const SKIPPED_ID = /^\0|\?|\/node_modules\//
+const SKIPPED_ID = /(?:^\0)|\?|\/node_modules\//
 
 /** The ids of the virtual modules start with it. */
 const VIRTUAL = 'virtual:umber-style/'
@@ -122,7 +122,8 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
       if (typeof plan === 'string' || found === undefined || read !== undefined) {
         const file = normalizePath(path.relative(config.root, id))
         const problem = typeof plan === 'string' ? plan : 'it is not a const of its module'
-        unplanned.push(`${name} of ${file} (${read ? `it depends on ${read}` : problem})`)
+        const reason = read ? `it depends on ${read}` : problem
+        unplanned.push(`${name} of ${file} (${reason})`)
         continue
       }
       const { start, end, isStyledCall } = found
@@ -190,10 +191,10 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
       const text = new MagicString(code)
       for (const { start, end, index } of found) {
         const { id, exports } = modules[index]
-        const rendered = Object.values(chunks).flatMap(
-          (chunk) => chunk.modules[id]?.renderedExports ?? []
+        const rendered = new Set(
+          Object.values(chunks).flatMap((chunk) => chunk.modules[id]?.renderedExports ?? [])
         )
-        const kept = exports.filter(({ name }) => format === 'es' && rendered.includes(name))
+        const kept = exports.filter(({ name }) => format === 'es' && rendered.has(name))
         const bases = kept.map(({ base }) => base)
         registered.set(id, bases)
         text.update(start, end, toArguments(bases))
