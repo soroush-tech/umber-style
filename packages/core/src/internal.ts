@@ -57,7 +57,7 @@ export {
   type ThemedSheetOptions,
   type ThemedSource,
 } from './sheet'
-export { createStyleSelector, findCache, type SentRule, takeSentRules } from './cache'
+export { createStyleSelector, findCache } from './cache'
 export { readSharedState } from './state'
 export { createThemeGuard, type ThemeGuard } from './dev'
 export {
@@ -80,7 +80,6 @@ export {
   createLazyFunction,
   createLazyRecord,
   createLazyStyled,
-  createPlanStamp,
   createScopeClassName,
   createSheetCreator,
   createStyleEngine,
@@ -89,18 +88,14 @@ export {
   insertGlobalSets,
   isSameConfiguration,
   isStyledTag,
-  type KnownPlan,
   type LazyFunction,
   type MapProps,
-  markCompiled,
   type MediaQueryOptions,
   pickServerTheme,
   prepareStyled,
   type PropsTaking,
   readConfigurationOptions,
   readConfigurationUse,
-  readPlanBase,
-  readPlannedOptions,
   readStaticTemplate,
   readStyleArguments,
   readStyledDefinition,
@@ -109,7 +104,6 @@ export {
   type StyledMarks,
   type StyledPartsOptions,
   type ThemeScopeValue,
-  withKnownPlan,
   withTagShorthands,
   type WrapperOwnStatics,
 } from './engine'

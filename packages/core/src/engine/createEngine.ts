@@ -403,7 +403,7 @@ function createFamilyEngine<T extends object>(
   }
 
   const stylerContext = { cache, isChecked, isBaseSplit, hasInputMemo, guardView, readTokens, warn }
-  const createStyler = createStylerFactory(stylerContext)
+  const createStyler = createStylerFactory(stylerContext, family.plugins)
 
   const resolveGlobal = (input: GlobalInput<T>, theme?: T): GlobalRules[] => {
     const readTheme = () => guardTheme(theme ?? readTokens().refs, GLOBAL_LABEL)

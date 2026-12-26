@@ -1,5 +1,6 @@
 import type { Cache, Sheet } from '../cacheTypes'
 import type { PageDocument } from '../domTypes'
+import type { StyleInput, StylerOptions } from '../types'
 import type { MarkedValue } from './markedValue'
 
 /**
@@ -23,6 +24,45 @@ export interface PluginSheetOptions {
    * once for each problem. Undefined without the development checks.
    */
   readonly onReject: ((rule: string, message: string) => void) | undefined
+}
+
+/** What a plugin is asked for the base class of a component with (`CachePlugin.findBase`). Experimental until 1.0. */
+export interface PluginBaseRequest {
+  /** The options that the component was made with, the object itself: a key that the engine does not know is still there. */
+  readonly options: StylerOptions
+  /** The cache that the classes are of. */
+  readonly cache: Cache
+  /** The styles of the component in order: those of the component it wraps, its label, its own. */
+  readonly styles: readonly StyleInput[]
+  /** The theme view that the base is for; undefined when no style is a function, as the base is then the same for every view. */
+  readonly view: object | undefined
+  /**
+   * The references of the base theme when `view` is a view of the same contents, else undefined. They are
+   * compared when it is called. It throws while there is no base theme.
+   */
+  readonly readBaseRefs: () => unknown
+  /** Makes the class of the styles in front of the index `propsFrom` (of all, with none) as the engine does, and returns it. Every function among them is called with no props. */
+  readonly makeBase: (propsFrom?: number) => string
+  /** Makes the class of the styles of the wrapped component as the engine does, and returns it. For one whose styles have no function. */
+  readonly makeInherited: () => string
+}
+
+/** The base class of a component as a plugin gives it (`CachePlugin.findBase`). Experimental until 1.0. */
+export interface PluginBase {
+  /** The class that the props class is written after. */
+  readonly baseClass: string
+  /** The classes that an element has in front of its props class, separated by spaces: `baseClass` is the last. */
+  readonly leading: string
+  /** The index in the styles of the first one that makes the props class; undefined when none does. */
+  readonly propsFrom?: number
+}
+
+/** A rule of the `components` layer that a server sent in a style element (`CachePlugin.takeServerRules`). Experimental until 1.0. */
+export interface PluginServerRule {
+  /** The text of the rule, with its layer. */
+  readonly text: string
+  /** The names of the prefix that its selectors have as classes: that of its class, and those of selectors in its style. */
+  readonly classes: readonly string[]
 }
 
 /**
@@ -63,6 +103,23 @@ export interface CachePlugin {
    * given to the engine (its `cache` option, a `CacheProvider`), which was made without the plugin.
    */
   connect?(cache: Cache): void
+  /**
+   * The base class of a component, or undefined to pass: the plugins are asked in order, the first answer is
+   * used, and with none the engine makes the class itself. Asked when an engine first needs the base for a
+   * theme view, not for each render, and never with the development checks on. It is asked in every cache
+   * that an engine of `configure` works over, also one that `connect` was not called with. The plugin
+   * answers for what it gives: the engine does not look whether the classes have rules or are registered.
+   * Experimental until 1.0: it may change in any release.
+   */
+  findBase?(request: PluginBaseRequest): PluginBase | undefined
+  /**
+   * Called with the rules of the `components` layer in each style element that a server sent, in their
+   * order: once for each element of the page while the cache is made, before `connect`, and again for each
+   * element that arrives later. An element that a content security policy refused is left out. `sheet` is
+   * the sheet of the cache, which tells a plugin whether it is one that it gave (`createSheet`). Called for a
+   * cache made with the plugin only, as `connect` is. Experimental until 1.0: it may change in any release.
+   */
+  takeServerRules?(rules: readonly PluginServerRule[], sheet: Sheet): void
 }
 
 /**

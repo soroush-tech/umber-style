@@ -14,7 +14,6 @@ The engine a binding builds on: `createEngine` and its lazy twin, its stylers an
 | `engineChecks.ts`            | The development checks of an engine: the warner, the view guard, and what a style function returns.       |
 | `engineStyler.ts`            | `createStyler`: the style list of a component and the classes of a render.                                |
 | `engineTypes.ts`             | The `Engine` and its companion types: the styler, the theme text and the family of engines.               |
-| `knownPlan.ts`               | What a build tells a component about its base class, and when the engine may believe it.                  |
 | `lazyComponent.ts`           | Stand-ins for a component or a sheet defined before the engine exists.                                    |
 | `lazyRecord.ts`              | Records and objects whose values are made on first read.                                                  |
 | `styleParts.ts`              | The pieces a web binding assembles a style from: global sets, the engine, `create`, `apply`, scope class. |

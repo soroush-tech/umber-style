@@ -1,10 +1,9 @@
-import type { PluginSheetOptions, Sheet } from '@umber-style/core'
-import type { SentRule } from '@umber-style/core/internal'
+import type { PluginServerRule, PluginSheetOptions, Sheet } from '@umber-style/core'
 
 /** The sheet of `createAdoptedSheet`, which also holds a copy of the rules that a server sent. */
 export interface AdoptedSheet extends Sheet {
   /** Copies `rules` after those copied before, without the rules that are compiled. */
-  copy(rules: readonly SentRule[]): void
+  copy(rules: readonly PluginServerRule[]): void
   /** Takes the rules that are compiled by now out of the copy. */
   dropCompiled(): void
 }
@@ -29,7 +28,7 @@ export function createAdoptedSheet(
   const rules: string[] = []
   // The browser's object of each rule of `rules`: a rule is removed from where its object is at the time.
   const objects: CSSRule[] = []
-  let copies: { rule: SentRule; object: CSSRule }[] = []
+  let copies: { rule: PluginServerRule; object: CSSRule }[] = []
 
   const open = () => {
     const { CSSStyleSheet: Constructed } = page.defaultView as Window & typeof globalThis
@@ -55,7 +54,8 @@ export function createAdoptedSheet(
 
   // A rule that names another class too is that of its component only when both are compiled: in doubt it
   // stays in the copy, where it changes nothing.
-  const isCompiled = ({ classes }: SentRule): boolean => classes.every((name) => compiled.has(name))
+  const isCompiled = ({ classes }: PluginServerRule): boolean =>
+    classes.every((name) => compiled.has(name))
 
   return {
     rules,

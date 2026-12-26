@@ -1,15 +1,29 @@
-import { createCache } from '../cache'
-import { mergeStyles } from '../style'
-import { createLiveValue, readLiveNames } from '../theme'
-import type { EngineOptions, StyleInput, StylerOptions } from '../types'
-import { createConfiguredEngine } from './deferredStyle'
-import { createPlanStamp, type KnownPlan, markCompiled, type PlannedOptions } from './knownPlan'
+// @vitest-environment jsdom
+import {
+  createCache,
+  type EngineOptions,
+  mergeStyles,
+  type StyleInput,
+  type StylerOptions,
+} from '@umber-style/core'
+import { createConfiguredEngine, createLiveValue, readLiveNames } from '@umber-style/core/internal'
+import { type BasePlan, createPlanStamp } from './basePlan'
+import { createKnownBases, PLAN, type PlannedOptions } from './knownBases'
 
 const theme = { palette: { primary: 'teal' }, breakpoints: { md: '600px' } }
 type Theme = typeof theme
 
-const createEngine = (options: EngineOptions = {}) =>
-  createConfiguredEngine<Theme>({ prefix: 'app', serverTheme: theme, ...options })
+/** An engine whose plugin finds the bases that are known, and what tells it of the classes of the CSS files. */
+function createEngine(options: EngineOptions = {}) {
+  const bases = createKnownBases()
+  const engine = createConfiguredEngine<Theme>({
+    prefix: 'app',
+    serverTheme: theme,
+    plugins: [{ name: 'known', declaration: () => undefined, findBase: bases.find }],
+    ...options,
+  })
+  return Object.assign(engine, { mark: bases.mark })
+}
 
 const readColor = vi.fn(({ theme: { palette } }: { theme: Theme }) => ({ color: palette.primary }))
 const readWidth = ({ theme: { breakpoints } }: { theme: Theme }) => ({
@@ -39,14 +53,14 @@ function compile(
   const names = styler.getClassName({}).split(' ')
   // With no props the props class has no rule, so there is none.
   const stamp = createPlanStamp(engine.cache, isThemed ? () => engine.refs : undefined) as string
-  const knownPlan: KnownPlan = { stamp, leading: names.join(' '), propsFrom }
-  return { names, options: { ...options, knownPlan } as PlannedOptions, engine }
+  const plan: BasePlan = { stamp, leading: names.join(' '), propsFrom }
+  return { names, options: { ...options, [PLAN]: plan } as PlannedOptions, plan, engine }
 }
 
 /** An engine of the browser, whose CSS files hold `names`. */
 function open(names: readonly string[], options: EngineOptions = {}) {
   const engine = createEngine(options)
-  markCompiled(engine.cache, names)
+  engine.mark(engine.cache, names)
   return engine
 }
 
@@ -81,6 +95,7 @@ describe('a component with the plan of a build', () => {
       const {
         names,
         options,
+        plan,
         engine: plain,
       } = compile(
         styles,
@@ -91,10 +106,10 @@ describe('a component with the plan of a build', () => {
         }
       )
       // The style after the function that reads props is part of the props class, also with no props.
-      const known = { ...options, knownPlan: { ...options.knownPlan, leading: names[0] } }
+      const known: PlannedOptions = { ...options, [PLAN]: { ...plan, leading: names[0] } }
       const engine = open([names[0]], { hasInputMemo })
       readColor.mockClear()
-      const styler = engine.createStyler(known as PlannedOptions, styles)
+      const styler = engine.createStyler(known, styles)
       for (const [size, extra] of [[1], [2, 'own'], [1, { top: 9 }]] as const) {
         const expected = plain.createStyler({ name: 'Box' }, styles).getClassName({ size }, extra)
         readColor.mockClear()

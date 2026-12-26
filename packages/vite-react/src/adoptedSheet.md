@@ -6,7 +6,7 @@ A `Sheet` of the engine over a constructed style sheet in `document.adoptedStyle
 
 There are two style sheets, made and adopted together, in this order:
 
-1. **The copy** of what a server sent (`copy`, called through `takeSentRules` of the core). In its style elements the props class of a server would lose to the base of a file that arrives later; from here it wins.
+1. **The copy** of what a server sent (`copy`, called by `takeServerRules` of the plugin in `runtime.ts`). In its style elements the props class of a server would lose to the base of a file that arrives later; from here it wins.
 2. **The sheet of the run time** (`insert`, `remove`). It is the second because a base that is streamed late goes into the copy, and must not win over a props class that the run time has written by then.
 
 A rule whose classes are all compiled is not copied, and `dropCompiled` takes it out when a lazy chunk registers its classes: the CSS file is there by then. So the page ends with the order it has without a server: the files, then everything else. `compiled` is the set of `runtime.ts`, which grows.

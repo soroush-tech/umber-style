@@ -1,7 +1,6 @@
 import type { ElementType } from 'react'
 import {
   createLazyStyled,
-  readPlannedOptions,
   type StyledDefinition,
   withTagShorthands,
 } from '@umber-style/core/internal'
@@ -22,9 +21,10 @@ export function createDefaultStyled(
     (tag: ElementType, options?: StyledOptions) =>
     (...args: unknown[]) => {
       const definition: StyledDefinition = { tag, options, args }
+      // The options are read from the definition when the component is made: a tool may have replaced them.
       const make = () =>
         (
-          readStyled()(tag, readPlannedOptions(options, definition)) as (
+          readStyled()(tag, definition.options as StyledOptions | undefined) as (
             ...styles: unknown[]
           ) => (props: object) => unknown
         )(...args)

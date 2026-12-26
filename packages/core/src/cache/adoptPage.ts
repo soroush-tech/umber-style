@@ -1,9 +1,9 @@
 import type { CacheOptions } from '../cacheTypes'
+import type { CachePlugin } from '../style'
 import { hashString } from '../text'
 import type { CacheState } from './cacheState'
 import { describeFingerprintDifferences } from './fingerprint'
-import { scanStyleText, type StyleFindings } from './scanStyleText'
-import { listSentRules, readSentTaker } from './sentRules'
+import { listComponentRules, scanStyleText, type StyleFindings } from './scanStyleText'
 import { createStyleSelector, deleteCssRule, elementModes } from './sheets'
 import type { createRuleWriter } from './writeRules'
 
@@ -33,11 +33,12 @@ export function assertServerStamp(page: Document, prefix: string, fingerprint: s
   if (difference !== '') throw new Error(difference)
 }
 
-/** Reads the elements of `page` and takes in what a server wrote. */
+/** Reads the elements of `page` and takes in what a server wrote; `plugins`, those of the cache, are given the rules of components in it (`CachePlugin.takeServerRules`). */
 export function adoptPage(
   state: CacheState,
   page: Document,
-  markUsed: ReturnType<typeof createRuleWriter>['markUsed']
+  markUsed: ReturnType<typeof createRuleWriter>['markUsed'],
+  plugins: readonly CachePlugin[]
 ): void {
   const { prefix, sheet, checkLater, insertedIds, insertedRules, pageThemes, themes, held } = state
   const { layerOrderId, pageGlobals } = state
@@ -97,7 +98,7 @@ export function adoptPage(
     for (const rule of copies.map(([index]) => objects[index])) deleteCssRule(rule)
   }
 
-  const takeSent = readSentTaker(sheet)
+  const isRuleTaken = plugins.some((plugin) => plugin.takeServerRules !== undefined)
 
   // The page is read once here, and again for every style element that arrives later.
   const selector = createStyleSelector(prefix)
@@ -127,7 +128,9 @@ export function adoptPage(
     else for (const rule of rootRules) if (rule) deleteCssRule(rule)
     if (objects) deleteOwnCopies(element, found, objects)
     // An element with no sheet was refused by the policy of the page: its rules must not get in another way.
-    if (list) takeSent?.(listSentRules(prefix, found))
+    if (!isRuleTaken || !list) return
+    const rules = listComponentRules(prefix, found)
+    for (const plugin of plugins) plugin.takeServerRules?.(rules, sheet)
   }
   for (const element of page.querySelectorAll(selector)) scan(element)
   // Rules reach the page without a call to the engine: streamed content, a route that a framework

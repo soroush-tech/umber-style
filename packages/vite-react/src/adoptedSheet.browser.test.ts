@@ -1,4 +1,6 @@
-import { createConfiguredEngine, createPlanStamp } from '@umber-style/core/internal'
+import { createConfiguredEngine } from '@umber-style/core/internal'
+import { createPlanStamp } from './basePlan'
+import { PLAN } from './knownBases'
 import { compiled, registerCompiled } from './runtime'
 
 /** `text` as a CSS file that arrives now: the last style sheet of the head. */
@@ -258,7 +260,7 @@ describe('a compiled component over a static one that is not compiled and has re
     addFile(engine.cache.layerOrder + file)
     const stamp = createPlanStamp(engine.cache)
     const className = wrap(engine, {
-      knownPlan: { stamp, leading: leading.join(' '), propsFrom },
+      [PLAN]: { stamp, leading: leading.join(' '), propsFrom },
     })
     expect(className).toBe(names.join(' '))
     const { color, paddingTop, marginTop } = getComputedStyle(addElement(className))

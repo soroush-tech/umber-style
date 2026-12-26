@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import type { Sheet } from '@umber-style/core'
 import {
   createConfiguredEngine,
   createLazyStyled,
   readStyledDefinition,
 } from '@umber-style/core/internal'
+import { createPlanStamp } from './basePlan'
 import type { compiled as Compiled } from './runtime'
 
 /** The run time as a page loads it: nothing registered, no cache connected. */
@@ -104,15 +106,52 @@ describe('registerCompiled', () => {
 })
 
 describe('withPlan', () => {
-  it('gives the component the plan, which its styler reads, and returns it', async () => {
+  const define = (options?: { name: string; target?: string }) =>
+    createLazyStyled(() => () => null, { tag: 'i', options, args: [{ top: 1 }] })
+
+  it('gives the component a copy of its options with the plan under one key, and returns it', async () => {
     const { withPlan } = await load()
-    const Card = createLazyStyled(() => () => null, { tag: 'i', args: [{ top: 1 }] })
-    expect(withPlan(Card, 'stamp', 'app-root-1', 1)).toBe(Card)
-    expect(readStyledDefinition(Card)?.plan).toEqual({
-      stamp: 'stamp',
-      leading: 'app-root-1',
-      propsFrom: 1,
-    })
+    const options = { name: 'Card' }
+    for (const given of [options, undefined]) {
+      const Card = define(given)
+      expect(withPlan(Card, 'stamp', 'app-root-1', 1)).toBe(Card)
+      const planned = readStyledDefinition(Card)?.options as Record<symbol, unknown>
+      expect(Object.keys(planned)).toEqual(Object.keys(given ?? {}))
+      expect(Object.getOwnPropertySymbols(planned).map((key) => planned[key])).toEqual([
+        { stamp: 'stamp', leading: 'app-root-1', propsFrom: 1 },
+      ])
+    }
+    expect(Object.getOwnPropertySymbols(options), 'the options of the app are left alone').toEqual(
+      []
+    )
+  })
+
+  it('leaves anything else as it is', async () => {
+    const { withPlan } = await load()
+    const other = () => null
+    expect(withPlan(other, 'stamp', 'app-root-1')).toBe(other)
+    expect(Reflect.ownKeys(other).sort()).toEqual(['length', 'name'])
+    expect(withPlan(undefined, 'stamp', 'app-root-1')).toBeUndefined()
+  })
+
+  it('gives the class of the build where the class is registered, and is ignored where it is not', async () => {
+    const { compiled, registerCompiled, withPlan } = await load()
+    const { cache, createStyler } = setup(compiled)
+    const read = vi.fn(() => 1)
+    const style = {
+      get top() {
+        return read()
+      },
+    }
+    const className = setup(compiled).css({ top: 1 })
+    const Card = withPlan(define(), createPlanStamp(cache) as string, className)
+    const options = readStyledDefinition(Card)?.options ?? {}
+    expect(createStyler(options, [style]).getClassName({})).toBe(className)
+    expect(read).toHaveBeenCalled()
+    read.mockClear()
+    registerCompiled([className], [], [])
+    expect(createStyler(options, [style]).getClassName({})).toBe(className)
+    expect(read).not.toHaveBeenCalled()
   })
 })
 
@@ -136,6 +175,17 @@ describe('the sheet of compiled()', () => {
     const sheet = compiled().createSheet?.(document, OPTIONS)
     vi.unstubAllGlobals()
     expect(sheet).toBeUndefined()
+  })
+
+  it('is the only one that is given the rules of a server', async () => {
+    const { compiled } = await load()
+    const plugin = compiled()
+    const [own, other] = [document, document].map((page) => plugin.createSheet?.(page, OPTIONS))
+    const text = '@layer app-components{.app-a{margin:1px;}}'
+    plugin.takeServerRules?.([{ text, classes: ['app-a'] }], { ...(own as Sheet) })
+    expect(document.adoptedStyleSheets).toHaveLength(0)
+    plugin.takeServerRules?.([{ text, classes: ['app-a'] }], other as Sheet)
+    expect(document.adoptedStyleSheets).toHaveLength(2)
   })
 
   it('changes no declaration', async () => {

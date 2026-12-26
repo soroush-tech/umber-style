@@ -313,7 +313,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   const writer = createRuleWriter(state)
   const maker = createClassMaker(state, writer)
   const { getFullRules, extractPage, extractPageParts } = createExtractor(state, writer)
-  if (page) adoptPage(state, page, writer.markUsed)
+  if (page) adoptPage(state, page, writer.markUsed, plugins)
 
   const createCompilers = (written: WrittenAs) => {
     // Without the memo a call takes the path without it. With the development checks, which check

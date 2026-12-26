@@ -1,45 +1,38 @@
+// @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { type Cache, createCache, type StyleInput } from '@umber-style/core'
+import { createCache } from '@umber-style/core'
+import { createConfiguredEngine } from '@umber-style/core/internal'
 import {
-  createPlanStamp,
-  isStyledTag,
-  markCompiled,
-  readPlanBase,
-  readStyleArguments,
-  readStyledDefinition,
-  splitLeading,
-  withKnownPlan,
-} from '@umber-style/core/internal'
-import { CacheProvider } from '../cache'
-import { configure, getEngine, keyframes, styled, StyleSheet, ThemeProvider } from '../index'
-import { resetForTests } from '../testing'
+  CacheProvider,
+  configure,
+  keyframes,
+  styled,
+  StyleSheet,
+  ThemeProvider,
+} from '@umber-style/react'
+import { resetForTests } from '@umber-style/react/testing'
+import type { ReactNode } from 'react'
+import { createBaseExtractor } from './compile/extractBase'
+import { compiled, registerCompiled, withPlan } from './runtime'
 
 const theme = { palette: { primary: 'teal' }, breakpoints: { md: '600px' } }
 
 /** How often a style of a base was read. */
 let reads = 0
 
-/** What a build finds of `component`, given to it and to the cache as the code of the build does. */
-function compile<C>(component: C): C {
-  const engine = getEngine()
-  const { cache, refs } = engine
-  const baseOnly: Cache = { ...cache, cssWith: () => '', withStyleOptions: () => baseOnly }
-  const { tag, options = {}, args } = readStyledDefinition(component)!
-  const inherited = isStyledTag(tag) ? tag._styles : []
-  const styler = engine
-    .withCache(baseOnly)
-    .createStyler(options, readStyleArguments(args), inherited as StyleInput[])
-  const leading = styler.getClassName({})
-  const { propsFrom: end } = splitLeading(styler.styles, {}, refs)
-  const propsFrom = end < styler.styles.length ? end : undefined
-  const { isThemed } = readPlanBase(styler.styles, propsFrom)
-  const stamp = createPlanStamp(cache, isThemed ? () => refs : undefined) as string
-  const classes = leading.split(' ')
-  markCompiled(cache, classes)
-  // The build made them, in another cache: this page has not.
-  for (const name of classes) (cache.registered as Map<string, unknown>).delete(name)
-  return withKnownPlan(component, { stamp, leading, propsFrom })
+/** What stands around a component in the code of a build with `options`: it finds the plan and gives it, and registers the classes. */
+function createCompile(options: object) {
+  // A build has no page: its cache writes every rule, also one that this page was told of.
+  vi.stubGlobal('document', undefined)
+  const extractBase = createBaseExtractor(createConfiguredEngine<object>(options))
+  vi.unstubAllGlobals()
+  return <C,>(component: C): C => {
+    const base = extractBase(component as never)
+    if (base === undefined || typeof base.plan === 'string') throw new Error(String(base?.plan))
+    const { stamp, leading, propsFrom } = base.plan
+    registerCompiled(base.classes, base.keyframes, base.variables)
+    return withPlan(component, stamp, leading, propsFrom)
+  }
 }
 
 /** The components of one app, defined anew for each configuration; `plan` stands around each, as in the code of a build. */
@@ -91,8 +84,9 @@ type App = ReturnType<typeof define>
 function show(isCompiled: boolean, draw: (app: App) => ReactNode, options: object = {}) {
   cleanup()
   resetForTests()
-  configure({ prefix: 'app', serverTheme: theme, ...options } as never)
-  const app = define(isCompiled ? compile : (component) => component)
+  const all = { prefix: 'app', serverTheme: theme, plugins: [compiled()], ...options }
+  configure(all as never)
+  const app = define(isCompiled ? createCompile(all) : (component) => component)
   reads = 0
   const { container } = render(<ThemeProvider theme={{}}>{draw(app)}</ThemeProvider>)
   return { html: container.innerHTML, reads }

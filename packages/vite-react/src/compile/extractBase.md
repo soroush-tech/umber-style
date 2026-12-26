@@ -31,6 +31,7 @@ flowchart TD
 
 ## Decided
 
+- The stamp of a plan is made by `../basePlan.ts`, the one file that the build and the run time share.
 - The engine's `splitLeading` says where the props part starts, over the same list, with the same guard.
 - A live value (motion's `styleValue`) is named by a count, which is another one in a browser that makes other values first. It is known by `-value-` in the name of its variable; a token named like that costs its component the plan and nothing else.
 - A rule under `when(name)` or `whenScheme()` is written from the theme set that a `ThemeProvider` registers, which the build has not and the stamp does not hold. The keys are looked for in the registered style of each class, not in the source, so one that comes from a helper of another module is found too. A `when(theme)` key holds the class of that theme and is the same in every set, so it costs no plan (#349).

@@ -4,9 +4,12 @@
 
 The hook of plugins. `CachePlugin` is what `configure({ plugins })` takes: a `name`, a `declaration(property,
 value, selector)` that answers for each declaration a cache writes, and, for a plugin that writes declarations under
-conditions of the rule's selector, its `conditions` (the default first) and a `fallback` at-rule. Two optional
-members are about the cache and not about a declaration: `createSheet(page, options)` gives the cache its sheet, and
-`connect(cache)` is told of the finished cache. This file only declares them; `../cache/cache.ts` calls them.
+conditions of the rule's selector, its `conditions` (the default first) and a `fallback` at-rule. Four optional
+members are about the cache or a component and not about a declaration: `createSheet(page, options)` gives the cache
+its sheet, `connect(cache)` is told of the finished cache, `takeServerRules(rules, sheet)` is given the rules of
+components that a server sent, and `findBase(request)` gives the base class of a component. The last two are
+experimental until 1.0. This file only declares the four; `../cache/cache.ts`, `../cache/adoptPage.ts` and
+`../engine/engineStyler.ts` call them.
 `applyPlugins` runs the plugins over one declaration and writes what they return: plain text for the rule,
 or text under a condition into the `ConditionalDeclarations` of the rule. `readPluginConditions` lists the
 conditions of the plugins once each.
@@ -19,8 +22,10 @@ so that it reads pairs and not CSS. It is generic: the plugin of right to left (
 first, and it needs more than a replacement, because it writes both directions of a declaration in one
 class, each under a `:dir()` of the rule's selector.
 
-A plugin of a development tool needs the other two: to say where the rules of the cache go in a page, and to
-hold the cache itself.
+A tool needs the others: to say where the rules of the cache go in a page, to hold the cache itself, to have what a
+server wrote in a sheet of its own, and to name a base class that it knows already. The logic of such a tool is in
+its plugin, and the core has only the place where it is asked, so an app without the plugin pays one check for an
+engine and one for a cache.
 
 ## The data
 
@@ -43,6 +48,13 @@ hold the cache itself.
 - `PluginSheetOptions` is what `createSheet` is told: the `prefix`, the `nonce` given to the cache (not the one of
   the page) and `onReject`, the warning of a rejected rule that the cache's own sheet gives, undefined without the
   development checks.
+- `PluginServerRule` is a rule of the `components` layer in a style element of a server: its text as it was sent, and
+  every class of the prefix that the text names (`.u-card:hover .u-note` is a rule of the note that names the card).
+- `PluginBaseRequest` is what `findBase` is asked with, all of it facts of the engine: the `options` object of the
+  component, the `cache`, the `styles` in order, the `view` (undefined when no style is a function), and three
+  functions that work only when they are called: `readBaseRefs`, `makeBase` and `makeInherited`.
+- `PluginBase` is the answer: `baseClass`, `leading` (the classes in front of the props class, the base last) and
+  `propsFrom`, the index in `styles` where the props class starts.
 
 `ConditionalDeclarations` is made for every rule that may hold such a declaration, and most hold none, so it
 makes its maps (the text of each condition, and the families each holds) by the first one: `declarations` is
@@ -84,10 +96,24 @@ flowchart TD
   askSheet --> given{"a sheet returned?"}
   given -->|"yes, the first"| taken["the sheet of the cache"]
   given -->|"no, by none"| head["the cache's own sheet, in the head of the page"]
-  asBefore --> built["the page is read, the cache is complete"]
-  taken --> built
-  head --> built
+  asBefore --> scan["the page is read: takeServerRules(rules, sheet) of each plugin, for each element of a server"]
+  taken --> scan
+  head --> scan
+  scan --> built["the cache is complete"]
   built --> told["connect(cache) of each plugin, in order"]
+  told -.->|"an element arrives later"| again["takeServerRules again, for that element"]
+```
+
+And once for each component and theme view, in an engine whose plugins have `findBase` (`createStylerFactory`):
+
+```mermaid
+flowchart TD
+  need["a render needs the base class for a view"] --> checks{"development checks on?"}
+  checks -->|yes| own["the engine makes it"]
+  checks -->|no| ask["findBase(request) of each plugin, in order"]
+  ask --> answer{"an answer?"}
+  answer -->|"yes, the first"| used["its classes, and the props styles from propsFrom on"]
+  answer -->|"no, by none"| own
 ```
 
 ## What it guarantees
@@ -105,6 +131,8 @@ flowchart TD
   declaration written twice with one value changes nothing but the size.
 - `createSheet` and `connect` change neither the stamp nor a class name: a cache whose plugins have neither is made
   as it was before they existed (`../cache/cache.pluginSheet.test.ts`).
+- `takeServerRules` and `findBase` change neither the stamp nor what the cache writes by themselves
+  (`../cache/cache.serverRules.test.ts`, `../engine/createEngine.findBase.test.ts`).
 - With no plugin this file is reached only by a marked value that has a handler: every other declaration is
   written as it always was.
 
@@ -114,13 +142,20 @@ flowchart TD
   `conditionSelector`): generic, and enough for `:dir()`, `:hover` and the like.
 - The fallback is the plugin's, not the declaration's: one at-rule for the default condition of all the
   declarations of a rule.
+- `findBase` is asked in every cache that the engine works over, also one that a provider gives, and gets the cache in
+  the request: the plugin knows the caches it was connected to, and passes for the others.
+- `takeServerRules` gets the sheet and not the cache: at the start it runs before the cache is complete. Only the
+  `components` layer is given, as the place of a rule among other sheets decides something in that layer alone:
+  those of themes and of global rules are below it, and that of overrides is above it. Without layers no rule is given.
 - Rejected: a plugin over the text of a rule. A pair is what a plugin needs, and the serializer has it.
 
 ## Limits
 
 - `connect` is called for a cache that is made with the plugin, never for a view of one (`withStyleOptions`,
   `withPlugins`) nor for a cache given to the engine (its `cache` option, a `CacheProvider`): that cache was made
-  without the plugin, and its sheet is its own. So `createSheet` is not asked for it either.
+  without the plugin, and its sheet is its own. So `createSheet` is not asked for it either, and `takeServerRules` is
+  not called.
+- An answer of `findBase` is not checked: a class that has no rule leaves the element without its base.
 - The development check of the page reads the style elements of the prefix only (`../dev/findMissingStyles.ts`).
   A sheet that owns none (a sheet in memory in a page, one that writes elsewhere) gets a warning for each of its
   classes on the page: `class-without-rule`, which is false. A sheet of `createDomSheet` does not.

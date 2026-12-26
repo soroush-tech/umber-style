@@ -1,3 +1,4 @@
+import type { PluginServerRule } from '../style'
 import { readName, scanVariables } from '../text'
 import { ROOT_SELECTOR } from '../theme'
 
@@ -57,7 +58,7 @@ const PROPERTY_AT_RULE = '@property'
 const KEYFRAMES_AT_RULE = '@keyframes'
 
 /** The classes in `selector` whose name starts with `start` (`<prefix>-`), without the dot, as `readName` reads them: the name the cache keys a class by. */
-export function readClasses(selector: string, start: string): string[] {
+function readClasses(selector: string, start: string): string[] {
   const names: string[] = []
   let from = selector.indexOf(`.${start}`)
   while (from !== -1) {
@@ -246,4 +247,11 @@ export function scanStyleText(
     index++
   }
   return found
+}
+
+/** The rules of `found` that are in the `components` layer of `prefix`, in order, each with the classes that it names. */
+export function listComponentRules(prefix: string, found: StyleFindings): PluginServerRule[] {
+  return found.classRules
+    .filter(([, text]) => text.startsWith(`${LAYER_AT_RULE} ${prefix}-components{`))
+    .map(([, text]) => ({ text, classes: readClasses(text, `${prefix}-`) }))
 }

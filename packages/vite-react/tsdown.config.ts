@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsdown'
 
-// Two entries that share no code: `index` runs in Node, in the build; `runtime` is in the bundle of the app.
+// Two entries that share `basePlan.ts` alone: `index` runs in Node, in the build; `runtime` is in the bundle of the app.
 export default defineConfig({
   entry: { index: 'src/index.ts', runtime: 'src/runtime.ts' },
   format: ['esm', 'cjs'],

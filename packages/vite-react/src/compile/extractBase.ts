@@ -6,16 +6,14 @@ import {
   type StyleInput,
 } from '@umber-style/core'
 import {
-  createPlanStamp,
   isStyledTag,
-  type KnownPlan,
   readCondition,
-  readPlanBase,
   readStyleArguments,
   readStyledDefinition,
   splitLeading,
   type StyledMarks,
 } from '@umber-style/core/internal'
+import { type BasePlan, createPlanStamp, isBaseThemed } from '../basePlan'
 
 /** The static base of one styled component, as the engine writes it. */
 export interface CompiledBase {
@@ -27,7 +25,7 @@ export interface CompiledBase {
   /** The text of the CSS file: the order of the layers, the `@keyframes` rules, the rules of the classes. */
   readonly css: string
   /** What the browser is told, so that it does not work the base out again; or why it has to. */
-  readonly plan: KnownPlan | string
+  readonly plan: BasePlan | string
 }
 
 /** An address that Vite would rewrite, or that a browser reads relative to the file it is in. */
@@ -75,7 +73,7 @@ export function createBaseExtractor(
     list: readonly StyleInput[],
     leading: string,
     { classes, variables }: Pick<CompiledBase, 'classes' | 'variables'>
-  ): KnownPlan | string => {
+  ): BasePlan | string => {
     if (classes.join(' ') !== leading) return 'its styles hold a class name'
     if (variables.some((name) => LIVE_VARIABLE.test(name))) return 'its base reads a live value'
     if (classes.some((name) => readsThemeSet(cache.registered.get(name)))) {
@@ -84,7 +82,7 @@ export function createBaseExtractor(
     const isDynamic = list.some((style) => typeof style === 'function')
     const end = isDynamic ? splitLeading(list, {}, engine.refs).propsFrom : list.length
     const propsFrom = end < list.length ? end : undefined
-    const { isThemed } = readPlanBase(list, propsFrom)
+    const isThemed = isBaseThemed(list, propsFrom)
     const stamp = createPlanStamp(cache, isThemed ? () => engine.refs : undefined)
     if (stamp === undefined) return 'the theme cannot be written as text'
     return { stamp, leading, propsFrom }

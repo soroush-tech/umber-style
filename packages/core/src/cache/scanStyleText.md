@@ -49,7 +49,7 @@ its innermost level. Strings are skipped so that braces or semicolons inside the
 `StyleFindings`: `hasLayerOrder`, `classes: Set`, `themes: Map<class, Set<variable>>`,
 `properties: Map<variable, rule text>`, `keyframes: Set`, `variables: Set`, `ruleCount`,
 `globals: [index, text][]`, `roots: number[]` and `classRules: [index, text][]` (indexes among the
-top-level rules). `readClasses` is exported for `sentRules.ts`, which names the classes of such a rule. `classRules` holds every top-level rule that is not a root rule and whose text has
+top-level rules). `listComponentRules(prefix, found)` picks from them those of the `components` layer, each with the names of the prefix in its text, for the plugins that take the rules of a server (`adoptPage.md`): the text does not say which name is the class the rule was made for, so all are given. `classRules` holds every top-level rule that is not a root rule and whose text has
 `.<prefix>-`: a layer block of a class, a class in no layer, an at-rule that holds one. The cache compares
 those texts with the rules it wrote, to delete a copy of one that arrives later (`cache.md`, #91); a global
 rule that names a class is among them too, and the comparison leaves it. A theme class is a

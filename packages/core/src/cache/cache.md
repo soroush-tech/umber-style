@@ -84,7 +84,8 @@ silently. In production it is the same fallback, with no warning.
 A plugin may also give the cache its sheet (`createSheet`, asked by `createOwnSheet` when the options have none and
 there is a page) and be told of the cache (`connect`, the last thing `createPluginCache` does, on a server too, after
 the page was read and the cache was registered). Both belong to the making of a cache: a view made by `makeView`
-shares the sheet of its cache, and neither is called for it, nor for a cache that `withPlugins` is given.
+shares the sheet of its cache, and neither is called for it, nor for a cache that `withPlugins` is given. The same
+holds for `takeServerRules`: `adoptPage` is given the plugins that the cache was made with.
 
 ## The data
 

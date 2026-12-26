@@ -10,22 +10,31 @@ import {
   rejectThemedEntries,
   splitLeading,
 } from '../sheet'
-import { createInputMemo, joinLabels, type Watch, type WebStyleObject } from '../style'
-import type { StyleFunction, StyleInput, StyleResult } from '../types'
+import {
+  type CachePlugin,
+  createInputMemo,
+  joinLabels,
+  type PluginBaseRequest,
+  type Watch,
+  type WebStyleObject,
+} from '../style'
+import type { StyleFunction, StyleInput, StyleResult, StylerOptions } from '../types'
 import { isSameView, readAsAttached } from '../theme'
 import { checkStyleResult } from './engineChecks'
 import type { Styler } from './engineTypes'
-import {
-  createPlanStamp,
-  isCompiled,
-  type PlannedOptions,
-  readPlanBase,
-  registerLater,
-} from './knownPlan'
 
 /** Whether `value`, given to a styled component from outside, is a plain style object: not a sheet entry, not a class name. */
 function isPlainStyle(value: ClassValue): boolean {
   return typeof value === 'object' && value !== null && !isSheetEntry(value)
+}
+
+/** The styles of `list` that make the props class, those from `propsFrom` on, behind the labels of the component; none when there are none. */
+function listPropsStyles(
+  list: readonly StyleInput[],
+  labels: readonly { label: string }[],
+  propsFrom = list.length
+): readonly StyleInput[] {
+  return propsFrom < list.length ? [...labels, ...list.slice(propsFrom)] : []
 }
 
 /** What the stylers of an engine read from the engine they are part of. */
@@ -45,28 +54,13 @@ interface StylerContext {
   warn: (key: string, message: string) => void
 }
 
-/** The `createStyler` of an engine. */
-export function createStylerFactory(context: StylerContext) {
+/** The `createStyler` of an engine; `plugins`, those of `configure`, are asked for the base class of a component (`CachePlugin.findBase`). */
+export function createStylerFactory(context: StylerContext, plugins: readonly CachePlugin[]) {
   const { cache, isChecked, isBaseSplit, hasInputMemo, guardView, readTokens, warn } = context
-  // The stamp that the plan of a build must have: one for the bases that read no theme, and one for each view.
-  let plainStamp: string | undefined
-  const viewStamps = new WeakMap<object, { stamp: string | undefined }>()
-  const readStamp = (view: object | undefined): string | undefined => {
-    if (view === undefined) return (plainStamp ??= createPlanStamp(cache))
-    let known = viewStamps.get(view)
-    if (known === undefined) {
-      // A build knows the base theme alone; a view of other token values is the same view.
-      const readRefs = () => {
-        const { refs } = readTokens()
-        return isSameView(view, refs) ? refs : undefined
-      }
-      known = { stamp: createPlanStamp(cache, readRefs) }
-      viewStamps.set(view, known)
-    }
-    return known.stamp
-  }
+  // With the checks no plugin is asked, as they read every style.
+  const isBaseAsked = !isChecked && plugins.some((plugin) => plugin.findBase !== undefined)
   return (
-    stylerOptions: PlannedOptions,
+    stylerOptions: StylerOptions,
     styles: readonly StyleInput[],
     inherited: readonly StyleInput[] = []
   ): Styler => {
@@ -135,39 +129,42 @@ export function createStylerFactory(context: StylerContext) {
       propsStyles: readonly StyleInput[]
     }
 
-    /**
-     * The plan that a build made for the component, when it is the one `getFixed` or `makePlan` would make: the
-     * engine and what the base reads of `view` are those of the build, and the CSS files hold its classes.
-     * With the checks there is none, as they read every style.
-     */
-    const { knownPlan } = stylerOptions
-    const findKnownPlan = (view?: object): Plan | undefined => {
-      if (knownPlan === undefined || isChecked) return undefined
-      const { stamp, leading, propsFrom } = knownPlan
-      const { styles: base, isThemed } = readPlanBase(list, propsFrom)
-      if (stamp !== readStamp(isThemed ? view : undefined)) return undefined
-      const classes = leading.split(' ')
-      if (!isCompiled(cache, classes)) return undefined
-      const baseClass = classes.at(-1) as string
-      registerLater(cache, baseClass, () =>
-        cache.css(
-          ...(resolveAll(base, {}, view) as WebStyleObject[]),
-          ...(hasFunction ? labels : [])
-        )
-      )
-      if (classes.length > 1) {
-        registerLater(cache, classes[0], () => cache.css(...(inherited as WebStyleObject[])))
-      }
-      const propsStyles = propsFrom === undefined ? [] : [...labels, ...list.slice(propsFrom)]
-      return { baseClass, leading, propsStyles }
-    }
+    /** The plan with the base class that a plugin gives for `view`: undefined when each passes. There is no function when no plugin is asked. */
+    const findPlan = isBaseAsked
+      ? (view?: object): Plan | undefined => {
+          const request: PluginBaseRequest = {
+            options: stylerOptions,
+            cache,
+            styles: list,
+            view,
+            readBaseRefs: () => {
+              if (view === undefined) return undefined
+              const { refs } = readTokens()
+              return isSameView(view, refs) ? refs : undefined
+            },
+            makeBase: (propsFrom) =>
+              cache.css(
+                ...(resolveAll(list.slice(0, propsFrom), {}, view) as WebStyleObject[]),
+                ...(hasFunction ? labels : [])
+              ),
+            makeInherited: () => cache.css(...(inherited as WebStyleObject[])),
+          }
+          for (const plugin of plugins) {
+            const found = plugin.findBase?.(request)
+            if (found === undefined) continue
+            const { baseClass, leading, propsFrom } = found
+            return { baseClass, leading, propsStyles: listPropsStyles(list, labels, propsFrom) }
+          }
+          return undefined
+        }
+      : undefined
 
     // Without `hasBaseClass`, or without any function, the split does not depend on the theme: the whole
     // list is the base when it has no function, and the props part when it has one.
     let fixed: Plan | undefined
     const getFixed = (): Plan => {
       if (fixed) return fixed
-      fixed = hasFunction ? undefined : findKnownPlan()
+      fixed = hasFunction ? undefined : findPlan?.()
       if (fixed) return fixed
       const baseClass = hasFunction ? '' : cache.css(...(list as WebStyleObject[]))
       fixed = { baseClass, leading: baseClass, propsStyles: hasFunction ? list : [] }
@@ -205,18 +202,14 @@ export function createStylerFactory(context: StylerContext) {
       const base = isResultChecked
         ? (checkStyleResult(cache.prefix, label, split.base) as StyleResult[])
         : split.base
-      const hasProps = propsFrom < list.length
-      return {
-        ...createBase(base),
-        propsStyles: hasProps ? [...labels, ...list.slice(propsFrom)] : [],
-      }
+      return { ...createBase(base), propsStyles: listPropsStyles(list, labels, propsFrom) }
     }
     const getPlan = (props: Record<string, unknown>, theme: unknown): Plan => {
       if (!isBaseSplit || !hasFunction) return getFixed()
       const view = (theme ?? readTokens().refs) as object
       let plan = plans.get(view)
       if (plan === undefined) {
-        plan = findKnownPlan(view) ?? makePlan(props, view)
+        plan = findPlan?.(view) ?? makePlan(props, view)
         plans.set(view, plan)
       }
       return plan

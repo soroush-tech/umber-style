@@ -2,7 +2,6 @@ export { RULE_LAYERS } from './cacheState'
 export { createCache, createPluginCache, withPlugins } from './cache'
 export { findCache } from './cacheRegistry'
 export { markReset } from './resetEpoch'
-export { type SentRule, takeSentRules } from './sentRules'
 export {
   createDomSheet,
   createMemorySheet,

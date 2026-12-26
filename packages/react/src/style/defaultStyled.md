@@ -23,7 +23,7 @@ does all the work: this file adds no behaviour of its own to a component.
 flowchart TD
   def["styled(tag, options)(...args)"] --> lazy["createLazyStyled of the core: a stand-in, given tag, options and arguments"]
   render["the stand-in renders"] --> real{"real component made for this version?"}
-  real -->|no| make["readStyled()(tag, options)(...args), the options with the plan of a build when it gave one"]
+  real -->|no| make["readStyled()(tag, options)(...args), the options read from the definition now"]
   real -->|yes| callIt["call it with the props: its hooks are the stand-in's"]
   make --> callIt
   statics["_styles, _tag, _shouldForwardProp, _target read"] --> defined["worked out from tag, options and arguments: no engine"]
@@ -40,8 +40,9 @@ definition was given (`packages/core/src/engine/lazyComponent.md`), never the re
 the default style was bound again; the real component is made again when it changed (development: a hot
 reload of the setup module).
 
-The definition also holds the plan that a build gives a compiled component (`withKnownPlan` of the core). It is
-read when the real component is made, and goes to the engine with the options.
+The options are read from the definition when the real component is made, and again when it is made for another
+version. So a tool that replaced them there, to add a key of its own, finds it in the engine: this file knows no such
+key, and none reaches the element.
 
 ## What it guarantees
 
