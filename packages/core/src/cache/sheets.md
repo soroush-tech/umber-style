@@ -5,9 +5,10 @@
 The sheets a cache writes to. `createMemorySheet` keeps its rules in memory (a server render, a test).
 `createDomSheet(key, container, options)` writes into the style elements `data-style="<key>"` of the
 document of `container`, found or made when the first rule is written: with `speedy` by `insertRule` into
-one element, without it as the text of an element of its own for each rule. `createOwnSheet` is the one a
-cache makes for itself: in the head of its page, else in memory, with the nonce of the cache or of the
-page, and a warning when the policy refuses the element. `createStyleSelector(prefix)` is the selector of
+one element, without it as the text of an element of its own for each rule. `createOwnSheet` is the one of a
+cache that is given none: with a page, the first that a plugin gives (`createSheet`, `../style/plugins.md`), else one in
+the head of the page, with the nonce of the cache or of the page, and a warning when the policy refuses the
+element; without a page, one in memory. `createStyleSelector(prefix)` is the selector of
 the elements that hold engine rules. `deleteCssRule` and `elementModes` serve the other parts.
 
 ## Why it exists
@@ -22,7 +23,9 @@ server left).
 ```mermaid
 flowchart TD
   create["createDomSheet(key, container, speedy): its nonce option"] --> openSheet["openDomSheet(key, container, options, readNonce, onRefuse?)"]
-  own["createOwnSheet of a cache with a page"] -->|"readNonce: nonce of the cache, else findPageNonce(page), noting whether it is a script's; onRefuse with the checks"| openSheet
+  own["createOwnSheet of a cache with a page"] --> asked{"does a plugin give a sheet?"}
+  asked -->|"yes, the first"| pluginSheet["that sheet, told prefix, nonce and onReject; nothing below is done for it"]
+  asked -->|"no: readNonce: nonce of the cache, else findPageNonce(page), noting whether it is a script's; onRefuse with the checks"| openSheet
   openSheet --> renamed["warnRenamedOption: hasRuleText in development"]
   renamed --> nothing["nothing is added to the document; the element is claimed at the first rule"]
   nothing --> mode{"speedy?"}
@@ -106,6 +109,8 @@ nodes that sheets wrote.
 
 ## Limits
 
+- A sheet that a plugin gives is used as it is: the nonce of the page is not looked up for it, `speedy` is not told
+  to it, and a refusal of a policy is not watched. Only its `onReject` is the cache's.
 - A nonce is set only on a style element the sheet creates. Written with `insertRule`, the sheet uses the
   element of a server when there is one, which carries the server's nonce or none; the cache does not check.
   `options.nonce` is not read when a `sheet` is given, nor the nonce of the page.

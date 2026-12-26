@@ -11,6 +11,7 @@ export {
   type Operand,
   type PluginDeclaration,
   type PluginResult,
+  type PluginSheetOptions,
   readLabel,
   deg,
   ms,

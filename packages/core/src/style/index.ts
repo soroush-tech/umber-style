@@ -10,6 +10,7 @@ export {
   type CachePlugin,
   type PluginDeclaration,
   type PluginResult,
+  type PluginSheetOptions,
   readPluginConditions,
 } from './plugins'
 export {

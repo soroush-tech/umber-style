@@ -175,7 +175,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   const registered = new Map<string, StyleObject>()
   const readClassLabel = (className: string): string => readLabel(registered.get(className) ?? {})
   const warnValue = hasDevChecks ? createWarner(prefix) : undefined
-  const sheet = options.sheet ?? createOwnSheet(prefix, page, options, warnValue)
+  const sheet = options.sheet ?? createOwnSheet(prefix, page, options, warnValue, plugins)
   const checkLater =
     hasDevChecks && page ? createCheckLater(prefix, page, sheet, readClassLabel) : undefined
   const scoping: Scoping = { prefix, hasScope }
@@ -413,5 +413,6 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   // A cache that writes into a style element of a document is the one `findCache` gives for its prefix there.
   if (sheet.document) registerCache(sheet.document, self)
   readPluginViews().set(self, makeView)
+  for (const plugin of plugins) plugin.connect?.(self)
   return self
 }

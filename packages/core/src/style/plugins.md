@@ -4,7 +4,9 @@
 
 The hook of plugins. `CachePlugin` is what `configure({ plugins })` takes: a `name`, a `declaration(property,
 value, selector)` that answers for each declaration a cache writes, and, for a plugin that writes declarations under
-conditions of the rule's selector, its `conditions` (the default first) and a `fallback` at-rule.
+conditions of the rule's selector, its `conditions` (the default first) and a `fallback` at-rule. Two optional
+members are about the cache and not about a declaration: `createSheet(page, options)` gives the cache its sheet, and
+`connect(cache)` is told of the finished cache. This file only declares them; `../cache/cache.ts` calls them.
 `applyPlugins` runs the plugins over one declaration and writes what they return: plain text for the rule,
 or text under a condition into the `ConditionalDeclarations` of the rule. `readPluginConditions` lists the
 conditions of the plugins once each.
@@ -16,6 +18,9 @@ text. A plugin has to stand between the two: after the declarations are known an
 so that it reads pairs and not CSS. It is generic: the plugin of right to left (`@umber-style/rtl`) is the
 first, and it needs more than a replacement, because it writes both directions of a declaration in one
 class, each under a `:dir()` of the rule's selector.
+
+A plugin of a development tool needs the other two: to say where the rules of the cache go in a page, and to
+hold the cache itself.
 
 ## The data
 
@@ -35,6 +40,9 @@ class, each under a `:dir()` of the rule's selector.
 - `PluginTarget` says where the result goes, and the `selector` it gives each plugin: `conditional`, a map from a condition to the declarations
   written under it, in the order they came; or, with `condition` set (the steps of an animation), only the
   declarations of no condition and of that one, as plain text.
+- `PluginSheetOptions` is what `createSheet` is told: the `prefix`, the `nonce` given to the cache (not the one of
+  the page) and `onReject`, the warning of a rejected rule that the cache's own sheet gives, undefined without the
+  development checks.
 
 `ConditionalDeclarations` is made for every rule that may hold such a declaration, and most hold none, so it
 makes its maps (the text of each condition, and the families each holds) by the first one: `declarations` is
@@ -66,6 +74,22 @@ flowchart TD
   held -->|yes| again["written under that condition too, after what it holds"]
 ```
 
+The members about the cache, once for each cache made with the plugins (`createPluginCache`):
+
+```mermaid
+flowchart TD
+  made["createPluginCache(options, plugins)"] --> own{"a sheet in the options, or no page?"}
+  own -->|yes| asBefore["that sheet, or one in memory: no plugin is asked"]
+  own -->|no| askSheet["createSheet(page, { prefix, nonce, onReject }) of each plugin, in order"]
+  askSheet --> given{"a sheet returned?"}
+  given -->|"yes, the first"| taken["the sheet of the cache"]
+  given -->|"no, by none"| head["the cache's own sheet, in the head of the page"]
+  asBefore --> built["the page is read, the cache is complete"]
+  taken --> built
+  head --> built
+  built --> told["connect(cache) of each plugin, in order"]
+```
+
 ## What it guarantees
 
 - Each plugin is given what the one before it returned, so plugins compose as two calls would.
@@ -79,6 +103,8 @@ flowchart TD
   (`top`, `right`, `bottom`, `left` with `inset`; `line` with `font`); a custom property is its own, and
   `all` is of every family. It is wider than the real overlaps (`text-align` and `text-shadow`): a
   declaration written twice with one value changes nothing but the size.
+- `createSheet` and `connect` change neither the stamp nor a class name: a cache whose plugins have neither is made
+  as it was before they existed (`../cache/cache.pluginSheet.test.ts`).
 - With no plugin this file is reached only by a marked value that has a handler: every other declaration is
   written as it always was.
 
@@ -92,6 +118,15 @@ flowchart TD
 
 ## Limits
 
+- `connect` is called for a cache that is made with the plugin, never for a view of one (`withStyleOptions`,
+  `withPlugins`) nor for a cache given to the engine (its `cache` option, a `CacheProvider`): that cache was made
+  without the plugin, and its sheet is its own. So `createSheet` is not asked for it either.
+- The development check of the page reads the style elements of the prefix only (`../dev/findMissingStyles.ts`).
+  A sheet that owns none (a sheet in memory in a page, one that writes elsewhere) gets a warning for each of its
+  classes on the page: `class-without-rule`, which is false. A sheet of `createDomSheet` does not.
+- A sheet that marks a style element of its own with `data-style="<prefix>"` and does not come from
+  `createDomSheet` is read by the page watch as one a server sent (`../cache/adoptPage.ts`): a root rule in it is
+  deleted. Use `createDomSheet`, or leave the mark out.
 - The selector a plugin is given is the one the serializer has: a nested key is already joined to its parents,
   but a plugin is not told the at-rules around the rule.
 - A condition that no plugin lists in `conditions` is written as a rule of its own in a class, and left out

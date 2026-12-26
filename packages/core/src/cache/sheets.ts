@@ -2,6 +2,7 @@ import type { PageNode } from '../domTypes'
 import type { CacheOptions, Sheet } from '../cacheTypes'
 import { isProduction, warnRenamedOption } from '../dev'
 import { readSharedState } from '../state'
+import type { CachePlugin } from '../style'
 import { findPageNonce } from '../theme'
 
 /** A sheet that keeps its rules in memory, for a server render or a test. */
@@ -289,18 +290,21 @@ export function createStyleSelector(prefix: string): string {
 }
 
 /**
- * The sheet a cache makes for itself: in the head of its page, else in memory; a rule the browser rejects
- * is told to `warn`. Its elements carry `nonce`, else the nonce of the page (`findPageNonce`), read when
- * the first one is made: a policy with a nonce for each request refuses an element without it, and that
- * nonce cannot be given to a bundle made once for every request. When the policy refused the first one,
- * `warn` is told why: no nonce anywhere, a nonce given to the cache that the page does not allow, or the
- * nonce of a script of the page, which a page may not share with its styles.
+ * The sheet of a cache that is given none: with a page, the first one that a plugin gives
+ * (`CachePlugin.createSheet`), else one in the head of the page; without a page, one in memory. A rule
+ * the browser rejects is told to `warn`. The elements of the one in the head carry `nonce`, else the nonce
+ * of the page (`findPageNonce`), read when the first one is made: a policy with a nonce for each request
+ * refuses an element without it, and that nonce cannot be given to a bundle made once for every request.
+ * When the policy refused the first one, `warn` is told why: no nonce anywhere, a nonce given to the cache
+ * that the page does not allow, or the nonce of a script of the page, which a page may not share with its
+ * styles.
  */
 export function createOwnSheet(
   prefix: string,
   page: Document | undefined,
   { speedy, nonce }: Pick<CacheOptions, 'speedy' | 'nonce'>,
-  warn: ((key: string, message: string) => void) | undefined
+  warn: ((key: string, message: string) => void) | undefined,
+  plugins: readonly CachePlugin[]
 ): Sheet {
   const onReject = warn
     ? (rule: string, reason: string) => {
@@ -309,6 +313,10 @@ export function createOwnSheet(
       }
     : undefined
   if (!page) return createMemorySheet()
+  for (const plugin of plugins) {
+    const given = plugin.createSheet?.(page, { prefix, nonce, onReject })
+    if (given) return given
+  }
   let isFromScript = false
   const onRefuse = warn
     ? (elementNonce: string | undefined) => {

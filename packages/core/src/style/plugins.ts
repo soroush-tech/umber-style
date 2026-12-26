@@ -1,3 +1,5 @@
+import type { Cache, Sheet } from '../cacheTypes'
+import type { PageDocument } from '../domTypes'
 import type { MarkedValue } from './markedValue'
 
 /**
@@ -9,6 +11,19 @@ export type PluginDeclaration = readonly [property: string, value: string, condi
 
 /** What a plugin returns for a declaration: one in its place, several, or undefined to keep it. */
 export type PluginResult = PluginDeclaration | readonly PluginDeclaration[] | undefined
+
+/** What a plugin is told about the cache that asks it for a sheet (`CachePlugin.createSheet`). */
+export interface PluginSheetOptions {
+  /** The prefix of the cache, the first part of its class names. */
+  readonly prefix: string
+  /** The nonce given to the cache, or undefined: the nonce of the page is not looked up. */
+  readonly nonce: string | undefined
+  /**
+   * What the sheet calls with a rule that the browser rejected and the message of the browser: it warns,
+   * once for each problem. Undefined without the development checks.
+   */
+  readonly onReject: ((rule: string, message: string) => void) | undefined
+}
 
 /**
  * A plugin of the default style's cache (`configure({ plugins })`): it is given each declaration that the
@@ -34,6 +49,20 @@ export interface CachePlugin {
    * declaration is written in (`.c`, `[dir="rtl"] .c`, a step of an animation `50%`), whole, at any nesting.
    */
   declaration(property: string, value: string | MarkedValue<string>, selector: string): PluginResult
+  /**
+   * The sheet of a cache made with the plugin, or undefined to pass: the plugins are asked in order, and
+   * the first sheet returned is the cache's, in place of the one it makes for itself. Asked only where
+   * there is a page and the options of the cache have no `sheet`. The `document` of the sheet is `page`,
+   * or none. A sheet that writes into style elements marked `data-style` is made with `createDomSheet`:
+   * the cache reads any other element with that mark as one that a server sent.
+   */
+  createSheet?(page: PageDocument, options: PluginSheetOptions): Sheet | undefined
+  /**
+   * Called once with each cache made with the plugin, on a server too, when the cache is complete and has
+   * read its page. Not called for a view of a cache (`Cache.withStyleOptions`), nor for a cache that is
+   * given to the engine (its `cache` option, a `CacheProvider`), which was made without the plugin.
+   */
+  connect?(cache: Cache): void
 }
 
 /**
