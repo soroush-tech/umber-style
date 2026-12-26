@@ -145,6 +145,8 @@ const styleTag = extractPageStyles(cache, html, { context }).tag
 
 Without a `document`, the cache keeps its rules in memory (`createMemorySheet`), and `extract()` returns them. With a `document` it writes to a real style element, and `extract()` still returns the same text. `extractPageStyles` does not change the cache, so one cache can serve many requests, at the same time.
 
+With the CSS files of `@umber-style/vite-react`, the files stand before the style elements of the server: see [Pages rendered on a server](vite.md#pages-rendered-on-a-server).
+
 ### Vike
 
 A Vike app that uses the default style (`import { styled } from '@umber-style/react'`) configures it in `+onCreateGlobalContext.ts`, a hook that Vike runs once when the server starts (the development server and the prerender) and once in the browser, before any page renders. The hook calls the app's `setup()` ([Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)):

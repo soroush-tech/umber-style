@@ -169,6 +169,21 @@ export const fixtures: readonly FixtureConfig[] = [
     isolated: true,
   },
   {
+    // The same for pages that have their HTML, one prerendered and one streamed. The build without the plugin
+    // is on the next port.
+    name: 'ssr-compiled',
+    port: 4110,
+    filter: '@umber-fixtures/ssr-compiled',
+    routes: { home: '/prerendered', catalog: '/streamed', settings: '/prerendered' },
+    hasHtml: true,
+    hasClientNavigation: false,
+    sharesProcess: true,
+    scenarios: [],
+    known: {},
+    only: 'ssr-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
     name: 'vue-ssr',
     port: 4105,
     filter: '@umber-fixtures/vue-ssr',

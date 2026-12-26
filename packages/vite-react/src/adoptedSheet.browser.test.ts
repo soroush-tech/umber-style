@@ -8,6 +8,19 @@ function addFile(text: string): void {
   document.head.append(link)
 }
 
+/** A style element as React sends it for the engine of `prefix`, not on the page yet. */
+function createServerElement(prefix: string, text: string): HTMLStyleElement {
+  const element = document.createElement('style')
+  element.dataset.precedence = prefix
+  element.textContent = text
+  return element
+}
+
+/** The style element of a server at the end of the head. */
+function addServerElement(prefix: string, text: string): void {
+  document.head.append(createServerElement(prefix, text))
+}
+
 function addElement(className: string): HTMLElement {
   const element = document.createElement('div')
   element.className = className
@@ -61,24 +74,151 @@ describe('the order of the CSS files and the adopted style sheet', () => {
     expect(getComputedStyle(element).marginTop).toBe('0px')
   })
 
-  // The rules of a server are in style elements, which a file that arrives later follows.
-  describe('a file that arrives after the style element of a server', () => {
-    let element: HTMLElement
-    beforeEach(() => {
-      const { base, file, styler } = setup('server')
-      const className = styler.getClassName({ color: 'rgb(0, 128, 0)' })
-      const [sheet] = document.adoptedStyleSheets
-      const sent = [...sheet.cssRules].map(({ cssText }) => cssText).join('')
+  describe('a file that arrives after the style elements of a server', () => {
+    const PROPS = { color: 'rgb(0, 128, 0)' }
+    const HOVERED = 'color:rgb(0, 0, 255);'
+
+    /** What a server sends for one component with the props `PROPS`, and what starts the engine of the page. */
+    function startOnServerPage(prefix: string) {
+      const options = { prefix, serverTheme: {}, plugins: [compiled()] }
+      // The engine of another page stands for the server: it gives the rules, and what it wrote goes.
+      const server = createConfiguredEngine(options)
+      const styler = server.createStyler({}, STYLES as never)
+      const className = styler.getClassName(PROPS)
+      const [base, props] = className.split(' ')
       document.adoptedStyleSheets = []
-      addFile(sent)
-      element = addElement(className)
-      expect(className).toContain(base)
-      expect(getComputedStyle(element).color).toBe('rgb(0, 128, 0)')
-      addFile(file)
+      const read = (name: string) => server.cache.layerOrder + server.cache.getRules(name).join('')
+      return {
+        base,
+        className,
+        baseText: read(base),
+        propsText: read(props),
+        start: () => createConfiguredEngine(options),
+      }
+    }
+
+    const readColor = (element: HTMLElement) => getComputedStyle(element).color
+
+    it('does not beat the props class that the server sent', () => {
+      const { base, className, baseText, propsText, start } = startOnServerPage('server')
+      addServerElement('server', baseText)
+      addServerElement('server', propsText)
+      const element = addElement(className)
+      start()
+      addFile(baseText)
+      expect(readColor(element)).toBe(PROPS.color)
+      // The lazy chunk registers its class, which takes the base out of the copy.
+      registerCompiled([base], [], [])
+      expect(readColor(element)).toBe(PROPS.color)
+      const [copy] = document.adoptedStyleSheets
+      expect([...copy.cssRules].map(({ cssText }) => cssText)).toEqual([
+        expect.stringContaining(className.split(' ')[1]),
+      ])
     })
 
-    it.fails('KNOWN: beats the props class that the server sent', () => {
-      expect(getComputedStyle(element).color).toBe('rgb(0, 128, 0)')
+    it('does not beat one that is streamed after the file', async () => {
+      const { className, baseText, propsText, start } = startOnServerPage('streamed')
+      start()
+      addFile(baseText)
+      // React puts a streamed element after the last one of its precedence, here in front of the file.
+      document.head.prepend(createServerElement('streamed', baseText + propsText))
+      const element = addElement(className)
+      expect(readColor(element), 'before the copy').toBe('rgb(255, 0, 0)')
+      await Promise.resolve()
+      expect(readColor(element)).toBe(PROPS.color)
+    })
+
+    it('reads an element that waits for its boundary when React has moved it', async () => {
+      const { className, baseText, propsText, start } = startOnServerPage('waiting')
+      start()
+      addFile(baseText)
+      const waiting = createServerElement('waiting', baseText + propsText)
+      waiting.media = 'not all'
+      document.body.append(waiting)
+      const element = addElement(className)
+      await Promise.resolve()
+      expect(document.adoptedStyleSheets).toEqual([])
+      waiting.removeAttribute('media')
+      document.head.prepend(waiting)
+      await Promise.resolve()
+      expect(readColor(element)).toBe(PROPS.color)
+    })
+
+    it('lets the class that the run time wrote win over a base that is streamed later', async () => {
+      const { className, baseText, start } = startOnServerPage('order')
+      const engine = start()
+      engine.createStyler({}, STYLES as never).getClassName(PROPS)
+      const element = addElement(className)
+      addServerElement('order', baseText)
+      await Promise.resolve()
+      const [copy] = document.adoptedStyleSheets
+      expect(copy.cssRules.length, 'the base is in the copy').toBeGreaterThan(0)
+      expect(readColor(element)).toBe(PROPS.color)
+    })
+
+    it('keeps the conditions of a rule, and a stronger rule of the base over the props class', () => {
+      const { propsText, className, baseText, start } = startOnServerPage('nested')
+      const [base, props] = className.split(' ')
+      const wrap = (text: string) => `@layer nested-components{${text}}`
+      addServerElement(
+        'nested',
+        [
+          baseText,
+          wrap(`.${base}:where(div):not(.off){${HOVERED}}`),
+          propsText,
+          wrap(`@media (min-width: 1px){@supports (display: grid){.${props}{margin:3px;}}}`),
+          wrap(`@container (min-width: 1px){.${props}{outline-width:7px;}}`),
+        ].join('')
+      )
+      addFile('.box{container-type:inline-size;}')
+      const outer = addElement('box')
+      const element = addElement(className)
+      outer.append(element)
+      start()
+      addFile(`${baseText}${wrap(`.${base}{margin:9px;outline-width:9px;}`)}`)
+      const { color, marginTop, outlineWidth } = getComputedStyle(element)
+      expect([color, marginTop, outlineWidth]).toEqual(['rgb(0, 0, 255)', '3px', '7px'])
+    })
+
+    it('leaves the rules of the other layers where the server put them', () => {
+      const { className, baseText, propsText, start } = startOnServerPage('others')
+      const others = [
+        '@layer others-theme{.others-theme-1{--others-x:1px;}}',
+        '@layer others-global{body{margin:0px;}}',
+        '@layer others-overrides{.others-own{color:rgb(1, 1, 1);}}',
+      ]
+      addServerElement('others', baseText + others.join('') + propsText)
+      start()
+      const [copy, own] = document.adoptedStyleSheets
+      expect([...copy.cssRules].map((rule) => (rule as CSSLayerBlockRule).name)).toEqual([
+        'others-components',
+        'others-components',
+      ])
+      expect(own.cssRules).toHaveLength(0)
+      addFile(baseText)
+      expect(readColor(addElement(`${className} others-own`))).toBe('rgb(1, 1, 1)')
+    })
+
+    it('takes a held class of the server off the page when nothing holds it any more', async () => {
+      const { start } = startOnServerPage('taken')
+      const extra = [{ margin: 7 }] as never
+      const { className } = start()
+        .createStyler({}, STYLES as never)
+        .getHeldClass(PROPS, extra)
+      const texts = document.adoptedStyleSheets.flatMap(({ cssRules }) =>
+        [...cssRules].map(({ cssText }) => cssText)
+      )
+      document.adoptedStyleSheets = []
+      addServerElement('taken', texts.join(''))
+      const element = addElement(className)
+      const engine = start()
+      const { hold } = engine.createStyler({}, STYLES as never).getHeldClass(PROPS, extra)
+      const release = hold?.()
+      expect(getComputedStyle(element).marginTop).toBe('7px')
+      release?.()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect(getComputedStyle(element).marginTop).toBe('0px')
+      expect(readColor(element)).toBe(PROPS.color)
     })
   })
 })

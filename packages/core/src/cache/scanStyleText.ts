@@ -57,7 +57,7 @@ const PROPERTY_AT_RULE = '@property'
 const KEYFRAMES_AT_RULE = '@keyframes'
 
 /** The classes in `selector` whose name starts with `start` (`<prefix>-`), without the dot, as `readName` reads them: the name the cache keys a class by. */
-function readClasses(selector: string, start: string): string[] {
+export function readClasses(selector: string, start: string): string[] {
   const names: string[] = []
   let from = selector.indexOf(`.${start}`)
   while (from !== -1) {

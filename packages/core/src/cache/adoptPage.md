@@ -34,6 +34,9 @@ flowchart TD
   roots -->|yes| del["delete them now: they would win with the server's values"]
   del --> copies
   wait --> copies["deleteOwnCopies: rules this cache wrote itself and keeps, when its own elements come after"]
+  copies --> taker{"did the sheet ask for the rules of a server, and does the element have a sheet?"}
+  taker -->|yes| give["listSentRules: the rules of the components layer go to it (sentRules.md)"]
+  taker -->|no| done["done"]
 ```
 
 ## The data
@@ -61,6 +64,8 @@ has not reported yet, for `insertGlobal`.
   (`cache.copies.test.ts`). Only a rule with the very text the cache wrote is touched; the layer order
   statement, the other rules of the element and its text stay. An element left with no rule stays in the
   document: React and `NonceStyles` keep it as the element of its `href`.
+- An element that a content security policy refused has no sheet. Its rules are not given to the sheet of the
+  cache, which could apply them past the policy.
 - Before it reads the page, `createCache` compares the options stamp of the server with its own and throws on
   a difference.
 

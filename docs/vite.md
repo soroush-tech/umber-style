@@ -94,6 +94,71 @@ The third reads `size`: the browser makes its class when the button renders, as 
 
 In a production build in a browser, `compiled()` also puts the rules that the run time writes into an adopted style sheet, which stands after every CSS file, whenever that file arrives. So a class made from props wins over the base of a chunk that loads later.
 
+## Pages rendered on a server
+
+The plugin works on a page that is prerendered, rendered for each request or streamed. The server needs nothing of its own: the setup module runs there too, with `compiled()` in its plugins, and the server sends the whole CSS of the page in style elements, as it does without the plugin (see [Server rendering](server-rendering.md)). The build of the server is not changed.
+
+One thing is yours: **the CSS files of the build stand before the style elements of the server.** Both hold the base classes, in one cascade layer, so the later one wins. A file that stands after the style elements puts a base after the class made from props, and the page has the wrong style until its script has run, and always with scripts off. How to get the order depends on where the style elements are:
+
+- **In the markup of the root** (`renderToString`, or `prerender`, of an app that is put into an HTML file; the default). The style elements are in the body and Vite links the files in the head: nothing to do.
+- **In the head, with `extractPageStyles(...).tag`.** Vite adds its links at the end of the head of the HTML file, so a placeholder in that head is too early. Put the tag at the end of the built file's head:
+
+  ```js
+  const page = template.replace('</head>', () => `${tag}</head>`)
+  ```
+
+- **In a document that React renders** (`renderToPipeableStream` of `<html>`). React moves the style elements of the engine to the start of the head, in front of a plain `<link>`. A link with a `precedence` is moved too, and what React meets first stands first. So give the links a `precedence`, and render them before the first component of the engine:
+
+  ```tsx
+  // The document of fixtures/ssr-compiled, shortened
+  export function Document({ css }: { css: readonly string[] }) {
+    return (
+      <html lang="en">
+        <head>
+          {css.map((href) => (
+            <link key={href} rel="stylesheet" href={href} precedence="files" />
+          ))}
+        </head>
+        <body>
+          <App />
+        </body>
+      </html>
+    )
+  }
+  ```
+
+  A `ThemeProvider` around `<html>` comes before the links and turns the order around: put it inside `<body>`. The files of an entry are in the manifest of Vite (`build.manifest`): those of its chunk and of every chunk that it imports.
+
+In the browser the order is no longer yours to keep. `compiled()` copies the rules of the `components` layer that the server sent into an adopted style sheet, those of a boundary that is streamed later too, except the classes that a CSS file holds. So the file of a lazy chunk, which arrives after everything else, does not win over a class that the server made from props. The style elements stay as they are: React owns them. The copy stands before the rules that the run time writes.
+
+A page hydrates with the class names the server sent, and every theme gets the variables that the CSS files read, also those that the server left out because the page did not use them.
+
+### Vike
+
+Vike puts the CSS files first in the head, so its pages have the right order with every set-up of [Server rendering](server-rendering.md#vike). Two things need configuration:
+
+- The setup module has to call `configure` when it is imported. Next to the `setup()` that `+onCreateGlobalContext.ts` calls, add a module that calls it, and name that one:
+
+  ```ts
+  // src/configured.ts, for umber({ setup: 'src/configured.ts' })
+  import { setup } from './setup'
+
+  setup()
+  ```
+
+- `umber()` runs your modules in Node with your Vite config, resolved as for a development server in production mode, and Vike 0.5 refuses to be resolved for both in one process. Leave its plugin out of that config:
+
+  ```ts
+  // The vite.config.ts of a Vike app
+  export default defineConfig(({ command, mode, isPreview }) => {
+    // How umber() resolves this config to run the modules of the app.
+    const isCompiling = command === 'serve' && mode === 'production' && !isPreview
+    return {
+      plugins: [react(), ...(isCompiling ? [] : [vike()]), umber({ setup: 'src/configured.ts' })],
+    }
+  })
+  ```
+
 ## What stays at run time
 
 These work as they do without the plugin:
@@ -126,13 +191,13 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 <!-- readme:vite-api start -->
 
-| Export                                                  | What it is                                                                                                              |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `umber({ setup })`                                      | The Vite plugin. `setup` is the module of the app that calls `configure`, relative to the root of Vite: the only option |
-| `UmberOptions`                                          | The type of the argument of `umber`                                                                                     |
-| `compiled()` of `@umber-style/vite-react/runtime`       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and writes after those files     |
-| `registerCompiled` of `@umber-style/vite-react/runtime` | Internal to the build: the generated code calls it. An app does not                                                     |
-| `withPlan` of `@umber-style/vite-react/runtime`         | Internal to the build: the generated code calls it. An app does not                                                     |
+| Export                                                  | What it is                                                                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `umber({ setup })`                                      | The Vite plugin. `setup` is the module of the app that calls `configure`, relative to the root of Vite: the only option                                |
+| `UmberOptions`                                          | The type of the argument of `umber`                                                                                                                    |
+| `compiled()` of `@umber-style/vite-react/runtime`       | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
+| `registerCompiled` of `@umber-style/vite-react/runtime` | Internal to the build: the generated code calls it. An app does not                                                                                    |
+| `withPlan` of `@umber-style/vite-react/runtime`         | Internal to the build: the generated code calls it. An app does not                                                                                    |
 
 <!-- readme:vite-api end -->
 
@@ -150,9 +215,9 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 <!-- readme:vite-limits start -->
 
-- **A page rendered on a server is not supported yet.** The server sends the base and the class made from props in style elements; a CSS file that is linked after them holds the base again and wins over the props class. Use the plugin for apps that render in the browser only.
+- On a page rendered on a server, the CSS files of the build have to stand before the style elements of the server, or the page has the wrong style until its script has run. The CSS of a base is sent twice: in the HTML and in the file.
 - The order of the files needs constructed style sheets (`adoptedStyleSheets`). In a browser with cascade layers and without them, the base of a lazy chunk can win over a props class.
-- `hasLayers: false` stops the build. React only: there is no plugin for Vue yet.
+- `hasLayers: false` stops the build. Server components (the App Router of Next.js) are not covered: the plugin is for Vite. React only: there is no plugin for Vue yet.
 
 <!-- readme:vite-limits end -->
 
@@ -166,9 +231,13 @@ The same happens in the browser, with no message, under a nested theme that chan
 - A theme class declares the variables of every component whose code has loaded, also of one that is not rendered.
 - Two components with rules of the same strength on one element are ordered by the CSS file, which may differ from the order in which they render.
 - `import './setup'` uses nothing of the module, so a bundler drops it in a package whose `package.json` says `"sideEffects": false`: `configure` then does not run in the browser. List the module in `sideEffects`.
+- A content security policy has to allow the CSS files, as any file (`style-src 'self'` next to a nonce for the style elements). The adopted style sheets need no nonce, and a style element that the policy refused is not copied. Checked with a nonce on a prerendered page only.
+- Copying the rules of a server takes time once, when the page starts: about 2 ms for 300 rules (measured on one machine, 2026-12-24, Chromium). A class that a CSS file holds is not copied.
+- A class that something holds in the `components` layer (`cache.cssHeld` called by hand) and that the server sent stays in the copy when it is let go. The plain objects in `style` are in the `overrides` layer, which is not copied.
+- An exported component of a style of its own (`createStyle`) is written to the CSS files as one of the default style, under a class that no element has. It works as without the plugin.
 - With an entry that is not an HTML file, link the CSS files of the build yourself, as with any CSS that Vite writes.
 - `speedy` has no effect on the adopted style sheet: the rules are always inserted, not text in the page.
-- Checked with Vite 8.0.0 and 8.4.5, in Chromium only. The fixture `fixtures/spa-compiled` is built with the plugin and without it, and end-to-end tests compare the classes and the computed styles (see [Testing](testing.md#tier-3-the-fixture-apps)).
+- Checked with Vite 8.0.0 and 8.4.5, in Chromium only. The fixture `fixtures/spa-compiled` is built with the plugin and without it, and so is `fixtures/ssr-compiled`, for a prerendered and a streamed page; end-to-end tests compare the classes and the computed styles (see [Testing](testing.md#tier-3-the-fixture-apps)).
 - A small app gains little. Measured once on one machine (2026-12-23, Chromium, a local server, production builds, median of 30 loads of each build in turn), a generated page of 300 components, each with 12 declarations and its own class, under one `ThemeProvider`:
 
   | 300 components                 | Build              | First render | Render again, same props | Render again, new props | JavaScript, gzip | CSS, gzip |

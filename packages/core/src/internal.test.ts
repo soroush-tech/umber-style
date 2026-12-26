@@ -108,6 +108,7 @@ describe('the internal entry', () => {
       'resolveThemeInput',
       'rootLiveNames',
       'splitLeading',
+      'takeSentRules',
       'themeSwitch',
       'themeSwitchScript',
       'toDeclarationText',

@@ -259,6 +259,7 @@ const CORE_INTERNAL_EXPORTS = [
   'resolveThemeInput',
   'rootLiveNames',
   'splitLeading',
+  'takeSentRules',
   'themeSwitch',
   'themeSwitchScript',
   'toDeclarationText',

@@ -69,6 +69,28 @@ describe('registerCompiled', () => {
     expect(engine.cache.extract().css).toContain('--app-palette-primary:red;')
   })
 
+  it('keeps a copy of what a server sent, without the classes of the files, also those that come later', async () => {
+    const { compiled, registerCompiled } = await load()
+    const [first, late, props] = ['first', 'late', 'props'].map(
+      (name) => `@layer app-components{.app-${name}{margin:1px;}}`
+    )
+    const element = document.createElement('style')
+    element.dataset.precedence = 'app'
+    element.textContent = first + late + props
+    document.head.append(element)
+    registerCompiled(['app-first'], [], [])
+    expect(setup(compiled).cache.extract().css).toBe('')
+    const readCopy = () =>
+      [...document.adoptedStyleSheets[0].cssRules].map(({ cssText }) => cssText)
+    expect(readCopy()).toEqual([
+      expect.stringContaining('.app-late'),
+      expect.stringContaining('.app-props'),
+    ])
+    registerCompiled(['app-late'], [], [])
+    expect(readCopy()).toEqual([expect.stringContaining('.app-props')])
+    expect(element.textContent, 'the element is left alone').toBe(first + late + props)
+  })
+
   it('does nothing on a server, where the cache writes every rule', async () => {
     vi.stubGlobal('document', undefined)
     const { compiled, registerCompiled } = await load()

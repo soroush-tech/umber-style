@@ -57,7 +57,7 @@ export {
   type ThemedSheetOptions,
   type ThemedSource,
 } from './sheet'
-export { createStyleSelector, findCache } from './cache'
+export { createStyleSelector, findCache, type SentRule, takeSentRules } from './cache'
 export { readSharedState } from './state'
 export { createThemeGuard, type ThemeGuard } from './dev'
 export {

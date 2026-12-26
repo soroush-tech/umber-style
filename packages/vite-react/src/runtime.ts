@@ -1,6 +1,6 @@
 import type { Cache, CachePlugin } from '@umber-style/core'
-import { markCompiled, withKnownPlan } from '@umber-style/core/internal'
-import { createAdoptedSheet } from './adoptedSheet'
+import { markCompiled, takeSentRules, withKnownPlan } from '@umber-style/core/internal'
+import { type AdoptedSheet, createAdoptedSheet } from './adoptedSheet'
 
 export type { CachePlugin } from '@umber-style/core'
 
@@ -11,9 +11,12 @@ interface CompiledModule {
   readonly variables: readonly string[]
 }
 
-// Both only grow, and only in a browser: a module may register before the cache is made or after it.
+// All only grow, and only in a browser: a module may register before the cache is made or after it.
 const caches: Cache[] = []
 const modules: CompiledModule[] = []
+const sheets: AdoptedSheet[] = []
+// Every class of `modules`.
+const compiledClasses = new Set<string>()
 
 /** Tells `cache` that the rules of `module` are written, and which variables they read. */
 function markWritten(cache: Cache, { classes, keyframes, variables }: CompiledModule): void {
@@ -37,18 +40,22 @@ function isProduction(): boolean {
 /**
  * The plugin of `configure({ plugins: [compiled()] })` for an app built with `umber()` of
  * `@umber-style/vite-react`. In a browser, in a production build, the rules that the run time writes go
- * into an adopted style sheet, which stands after every CSS file, also one that arrives late; and the
- * classes that the CSS files hold are not written again. In development, on a server and in a browser with
- * no adopted style sheets it changes nothing.
+ * into an adopted style sheet, which stands after every CSS file, also one that arrives late, and so does
+ * a copy of the rules of components that a server sent; and the classes that the CSS files hold are not
+ * written again. In development, on a server and in a browser with no adopted style sheets it changes
+ * nothing.
  */
 export function compiled(): CachePlugin {
   return {
     name: 'compiled',
     declaration: () => undefined,
-    createSheet: (page, { onReject }) =>
-      isProduction() && 'adoptedStyleSheets' in page
-        ? createAdoptedSheet(page, onReject)
-        : undefined,
+    createSheet(page, { onReject }) {
+      if (!isProduction() || !('adoptedStyleSheets' in page)) return undefined
+      const sheet = createAdoptedSheet(page, onReject, compiledClasses)
+      sheets.push(sheet)
+      takeSentRules(sheet, sheet.copy)
+      return sheet
+    },
     connect(cache) {
       if (typeof document === 'undefined') return
       caches.push(cache)
@@ -70,6 +77,8 @@ export function registerCompiled(
   if (typeof document === 'undefined') return
   const module = { classes, keyframes, variables }
   modules.push(module)
+  for (const name of classes) compiledClasses.add(name)
+  for (const sheet of sheets) sheet.dropCompiled()
   for (const cache of caches) markWritten(cache, module)
 }
 
