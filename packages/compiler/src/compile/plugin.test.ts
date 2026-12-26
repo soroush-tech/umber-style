@@ -457,4 +457,13 @@ describe('what stops the build', () => {
     )
     expect(chunks.length).toBeGreaterThan(1)
   })
+
+  it('loads with a chunk that also imports what is not in the build', async () => {
+    const { css, chunks } = await buildFiles(
+      { 'main.ts': `import 'outside'\n${MAIN}` },
+      { build: { rolldownOptions: { external: ['outside'] } } }
+    )
+    expect(chunks[0].imports).toContain('outside')
+    expect(css['index.css']).toContain('.app-button-root-')
+  })
 })

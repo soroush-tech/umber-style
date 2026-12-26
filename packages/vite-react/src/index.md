@@ -1,13 +1,13 @@
 # index.ts
 
-The Node entry: `umber()`, the Vite plugin for React. It holds no logic. It gives `createCompilePlugin` of [`compile/`](compile/README.md) the names that belong to React: the package of the binding, the entry with the run time, and the name that Vite prints before a warning. A package for another binding would be this file with other names.
+The Node entry: `umber()`, the Vite plugin for React. It holds no logic. It is `createUmber('react')` of the internal package `@umber-style/compiler` (`packages/compiler/src/vite.ts`), which holds the build and the run time of every binding. The build of this package puts the code of the compiler in `dist`, as the compiler is not published: it is a `devDependency`, and what its code imports is a `dependency` or a peer of this package. The `include` of `tsconfig.json` names the two entries of the compiler that are bundled, so that the build can emit their declarations.
 
-It has no options, on purpose. `compiled()` in the `configure` of the app is the only connection: the build finds the module that has it ([`compile/findSetup.ts`](compile/findSetup.md)), and reads everything else from there (the prefix, the theme, the plugins) or decides by itself. An option with the path of that module would say the same thing twice.
+It has no options, on purpose. `compiled()` in the `configure` of the app is the only connection: the build finds the module that has it (`packages/compiler/src/compile/findSetup.ts`), and reads everything else from there (the prefix, the theme, the plugins) or decides by itself. An option with the path of that module would say the same thing twice.
 
 ```mermaid
 flowchart LR
   config["vite.config.ts: umber()"] --> index
-  index -->|"binding, runtime"| build["compile/plugin.ts"]
+  index -->|"createUmber('react')"| build["@umber-style/compiler/vite"]
 ```
 
 The run time is another entry (`runtime.ts`), so an app never loads Vite.

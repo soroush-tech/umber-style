@@ -1,11 +1,10 @@
-import { configDefaults, coverageConfigDefaults, defineConfig } from 'vitest/config'
+import { coverageConfigDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
     globals: true,
     // The build runs in Node; a test of the run time says so with `@vitest-environment jsdom`.
     environment: 'node',
-    exclude: [...configDefaults.exclude, 'src/**/*.browser.test.{ts,tsx}'],
     // The integration tests run whole builds.
     testTimeout: 60_000,
     coverage: {

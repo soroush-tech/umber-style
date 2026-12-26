@@ -1,6 +1,6 @@
 # compile/
 
-What runs in Node during `vite build`: it finds the styled components of an app, asks the engine for the static base of each, and puts it in the CSS files. It knows a binding by the name of its package only and imports none, so a package for another binding can use the same folder. `index.ts` exports `createCompilePlugin`, the one name that `../index.ts` needs.
+What runs in Node during `vite build`: it finds the styled components of an app, asks the engine for the static base of each, and puts it in the CSS files. It knows a binding by the name of its package only and imports none, so the packages of all bindings share it. `index.ts` exports `createCompilePlugin`, which `../vite.ts` uses. `extractBase.ts` and `registration.ts` import nothing of `vite`, and `../index.ts` exports them from their own files.
 
 | File               | What it is for                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------- |

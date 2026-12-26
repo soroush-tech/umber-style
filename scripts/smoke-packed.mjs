@@ -684,7 +684,8 @@ const listSiblingRanges = (pkg) =>
       .filter(([name]) => SIBLINGS.has(name))
       .map(([name, range]) => ({ field, name, range }))
   )
-// The private packages of the workspace (@umber-style/eslint-config): not on npm, so no packed manifest names one.
+// The private packages of the workspace (@umber-style/compiler, @umber-style/eslint-config): not on npm, so no
+// packed manifest and no built file names one.
 const PRIVATE_NAMES = readdirSync(join(repoRoot, 'packages'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => readManifest(entry.name))
@@ -795,6 +796,17 @@ try {
       pkg.devDependencies === undefined &&
         !PRIVATE_NAMES.some((privateName) => JSON.stringify(pkg).includes(privateName)),
       `${name}: the packed manifest has no devDependencies and names no private package`
+    )
+    // The code of a private package is bundled: an import or a type of its name would not resolve.
+    const named = readdirSync(join(root, 'dist'), { recursive: true })
+      .filter((file) => /\.(mjs|cjs|d\.mts|d\.cts)$/.test(file))
+      .filter((file) => {
+        const text = readFileSync(join(root, 'dist', file), 'utf8')
+        return PRIVATE_NAMES.some((privateName) => text.includes(privateName))
+      })
+    check(
+      named.length === 0,
+      `${name}: no file of dist names a private package${named.length > 0 ? ` (${named.join(', ')})` : ''}`
     )
     // `next` is the peer of `@umber-style/next` alone (#351).
     if (name === '@umber-style/react') {

@@ -1,0 +1,46 @@
+{
+  "name": "@umber-style/compiler",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts",
+    "./runtime": "./src/runtime.ts"
+  },
+  "scripts": {
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "vitest run --config vitest.browser.config.ts"
+  },
+  "dependencies": {
+    "@umber-style/core": "workspace:*",
+    "magic-string": "^1.5.3"
+  },
+  "peerDependencies": {
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@umber-style/eslint-config": "workspace:*",
+    "@umber-style/react": "workspace:*",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.99.0",
+    "playwright": "1.66.1",
+    "react": "^19.3.1",
+    "typescript": "~7.1.2",
+    "vite": "8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

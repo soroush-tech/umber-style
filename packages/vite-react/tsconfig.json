@@ -12,5 +12,7 @@
     "skipLibCheck": true,
     "types": ["vitest/globals", "node"]
   },
-  "include": ["src"]
+  // The two entries of the compiler that the build bundles: the declaration generator emits a file that is
+  // not the root of a project of this config from the config beside the file, where it gives nothing.
+  "include": ["src", "../compiler/src/vite.ts", "../compiler/src/runtime.ts"]
 }

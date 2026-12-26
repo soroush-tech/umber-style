@@ -12,7 +12,7 @@ import {
 } from '@umber-style/react'
 import { resetForTests } from '@umber-style/react/testing'
 import type { ReactNode } from 'react'
-import { createBaseExtractor } from './compile/extractBase'
+import { createBaseExtractor } from '@umber-style/compiler'
 import { compiled, registerCompiled, withPlan } from './runtime'
 
 const theme = { palette: { primary: 'teal' }, breakpoints: { md: '600px' } }
