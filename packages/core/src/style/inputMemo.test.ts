@@ -307,6 +307,35 @@ describe('createInputMemo', () => {
       expect(onStale).toHaveBeenCalledTimes(1)
     })
 
+    it('says so once, with the names of the props that call read', () => {
+      const onStale = vi.fn()
+      let outside = 'a'
+      const mark = Symbol('mark')
+      const { render } = setup(
+        (props) => `${props.tone}${props.size}${String(props[mark as never])}${outside}`,
+        { onStale }
+      )
+      const props = { tone: 1, size: 2, [mark]: 3, unread: 4 }
+      for (const next of ['b', 'c', 'd']) {
+        render(props)
+        outside = next
+      }
+      render({ ...props, tone: 5 })
+      outside = 'e'
+      render({ ...props, tone: 5 })
+      expect(onStale.mock.calls).toEqual([['tone, size, Symbol(mark)']])
+    })
+
+    it('says none for a function that read no prop', () => {
+      const onStale = vi.fn()
+      let outside = 'a'
+      const { render } = setup(() => outside, { onStale })
+      render({ tone: 1 })
+      outside = 'b'
+      render({ tone: 1 })
+      expect(onStale.mock.calls).toEqual([['none']])
+    })
+
     it('compares with the function it is given', () => {
       const onStale = vi.fn()
       const isSame = vi.fn(() => true)

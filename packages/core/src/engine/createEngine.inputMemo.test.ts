@@ -239,9 +239,33 @@ describe('the input memo of a styler', () => {
       outside = 'green'
       styler.getClassName({ tone: 'a' })
       expect(warn).toHaveBeenCalledTimes(1)
-      expect(String(warn.mock.calls[0][0])).toMatch(
-        /A style function of "impure-root" read something/
+      expect(String(warn.mock.calls[0][0])).toContain(
+        'A style function of "impure-root" read something besides its props and the theme (props it read: tone): '
       )
+      warn.mockRestore()
+    })
+
+    it('warns once for each component, with the props it read, also without a name', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { engine } = setup({ hasInputMemo: true, hasDevChecks: true })
+      let outside = 'red'
+      const style = ({ tone, size }: { tone?: string; size?: number }) => ({
+        color: `${tone}-${outside}`,
+        order: size,
+      })
+      const stylers = [
+        engine.createStyler({ label: 'Chip' }, asStyles(style)),
+        engine.createStyler({}, asStyles(style)),
+      ]
+      for (const next of ['blue', 'green', 'black']) {
+        for (const styler of stylers) styler.getClassName({ tone: 'a', size: 1 })
+        for (const styler of stylers) styler.getClassName({ tone: 'b', size: 2 })
+        outside = next
+      }
+      expect(warn.mock.calls.map(([message]) => String(message).split(': with')[0])).toEqual([
+        '[im] A style function of "Chip" read something besides its props and the theme (props it read: tone, size)',
+        '[im] A style function read something besides its props and the theme (props it read: tone, size)',
+      ])
       warn.mockRestore()
     })
   })

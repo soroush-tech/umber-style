@@ -115,8 +115,8 @@ It caches nothing for a style function that reads all its props (a rest spread, 
 and the tracking then costs a little, so turn it on for components whose functions read named props. With it
 on, a style function must depend on its props and the theme alone: a function that reads anything else (a
 variable of your module, a clock, a store) keeps its old class. In development the memo warns once for a
-component whose function reads something else. What it asks of you, and what it does not cover, is in
-[Writing styles](writing-styles.md#the-input-memo).
+component whose function reads something else ([below](#turning-the-input-memo-on-safely)). What it asks of
+you, and what it does not cover, is in [Writing styles](writing-styles.md#the-input-memo).
 
 ```tsx
 const { styled } = createStyle(theme)
@@ -128,6 +128,42 @@ const Bar = styled('div', { inputMemo: true })<{ tone: number }>(({ tone }) => (
 ```
 
 (`packages/react/src/style/inputMemo.test.tsx`; the option of one component, `inputMemo`, is there too.)
+
+#### Turning the input memo on safely
+
+Turn it on in development first, and ship it when no warning is left:
+
+1. Give `hasInputMemo: true` only to development builds and tests at first, with the development checks on
+   (`hasDevChecks`, on by default in development; React Native checks every development build). With the
+   checks the memo never answers: the functions run on every render, and for an input it kept it compares
+   what they gave with what it kept.
+2. Use the app and run its tests, so that components render the same input again after the rest of the app
+   has changed: another store value, another time, another mode.
+3. For each warning, pass what the function reads as a prop, or give that component `inputMemo: false`.
+4. When none is left, give the option to production builds too.
+
+The warning names the component (its `label`, else its `name` and `slot`; on React Native its `name`, else
+the name of the component it wraps) and
+the props its functions read in that call, once for each component:
+
+`[css] A style function of "bar-root" read something besides its props and the theme (props it read: tone): with the input memo on, it would keep an old style. ...`
+
+A web component with no name or label is named by nothing but those props, and two such components that read
+the same props are warned about once.
+
+What the check cannot see, so that no warning does not prove the functions are right:
+
+- A function that is never run in development with the input that goes stale: the same input has to come
+  again after what the function reads besides its props has changed. A value that never changes while you
+  develop or test (an environment value, a setting of another user) gives no warning.
+- An input that the memo no longer keeps is not compared: the one used least recently of more than 8 has
+  left, and after 16 calls in a row that nothing kept answered the memo of the component stops.
+- Nothing is checked in production, or with `hasDevChecks: false`, where the memo answers.
+- On React Native the results are compared as JSON text, so a difference that the text does not show (in a
+  function value, or between `NaN`, `Infinity` and `null`) is not seen.
+
+(`packages/core/src/engine/createEngine.inputMemo.test.ts`, `packages/core/src/style/inputMemo.test.ts`,
+`packages/react-native/src/styled/styleMemo.test.tsx`.)
 
 ### `hasStyleMemo`
 

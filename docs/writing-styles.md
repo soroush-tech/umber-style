@@ -231,8 +231,10 @@ as a prop, or leave the memo off for that component.
 
 In development (the development checks on) the memo never answers: the functions run every render, as always,
 and each time it has an input it kept it compares what they gave with what it kept. If they differ, it warns
-once for the component: "a style function read something besides its props and the theme". A program that
-runs its tests with the checks on finds an impure function there before production does.
+once for the component, naming it and the props it read: "... read something besides its props and the theme
+(props it read: tone)". A program that runs its tests with the checks on finds an impure function there before
+production does. How to turn the option on safely, and what the check cannot see, is in
+[Options reference](options.md#turning-the-input-memo-on-safely).
 
 ```tsx
 const { styled } = createStyle(theme)
