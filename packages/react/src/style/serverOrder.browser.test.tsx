@@ -20,7 +20,11 @@ function createApp(options: { isServer?: boolean; speedy?: boolean }) {
   })
   const { styled } = createStyle(theme, { prefix: 'so', cache })
   const Tone = styled('div')<{ tone: string }>({ color: 'red' }, ({ tone }) => ({ color: tone }))
-  return { cache, Tone }
+  const Title = styled('p', { name: 'Title' })({ fontSize: 28 })
+  const LargeTitle = styled(Title, { name: 'LargeTitle' })<{ size: number }>(({ size }) => ({
+    fontSize: size,
+  }))
+  return { cache, Tone, LargeTitle }
 }
 
 /** What the server sends for `element`: its markup, and the style element of the page. */
@@ -69,4 +73,12 @@ describe('the classes of a server and those of the browser', () => {
       expect(document.querySelectorAll('#root style')).toHaveLength(1)
     }
   )
+
+  it('the props of a wrapper win over the component it wraps in the CSS of a page, whatever their names are', () => {
+    const { cache, LargeTitle } = createApp({ isServer: true })
+    const { html, style } = renderPage(cache, <LargeTitle size={36} />)
+    document.head.innerHTML = style
+    document.body.innerHTML = html
+    expect(getComputedStyle(document.querySelector('p') as Element).fontSize).toBe('36px')
+  })
 })
