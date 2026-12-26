@@ -269,9 +269,9 @@ export default function Providers({
 }
 ```
 
-With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/index.test.tsx` renders the page of the unit test below with both and compares them.
+With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/StyleRegistry.test.tsx` renders the page of the unit test below with both and compares them.
 
-`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` keeps an optional peer on it until 1.0, for its deprecated entry `@umber-style/react/next` (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
+`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` has no peer on it, and its entry `@umber-style/react/next` holds no registry: rendering its `StyleRegistry` throws (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
 
 ### Or write your own
 

@@ -114,9 +114,9 @@ the fix turns out to move something that was being relied on.
   server-rendering set-ups read, the CSS of one page as `data-umber` chunks, and the plugin of
   `configure` that writes both directions of a class under `:dir()` (the plugin and `dir()` only: `Direction`,
   the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer), and the values and builders of animation (`motion`).
-  `@umber-style/next` is the home of `StyleRegistry`, the one piece of the React binding that imports `next`: it re-exports the
-  implementation of `@umber-style/react` (through its `./internal` entry, for sibling packages only) and takes `next` as a peer.
-  `@umber-style/react/next` still exports it, deprecated until 1.0 (it warns once in development), with `next` an optional peer of the binding until then.
+  `@umber-style/next` holds `StyleRegistry`, the one component that imports `next`, over `@umber-style/react` (the store of the
+  registry comes through its `./internal` entry, for sibling packages only) and takes `next` as a peer.
+  `@umber-style/react/next` holds no registry: its `StyleRegistry` throws when it renders and names `@umber-style/next`; the binding has no peer on `next`.
   `@umber-style/vite-react` is the one package that imports `vite` (a peer): `umber()` writes the static base class of each exported styled component to CSS in
   `vite build`, and `compiled()` of its `/runtime` entry tells the cache of the default style that they are written. What knows no framework is in its `src/compile/`.
   `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).

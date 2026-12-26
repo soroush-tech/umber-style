@@ -1,47 +1,41 @@
 # next.tsx
 
-Build: client (`'use client'`). The deprecated entry `@umber-style/react/next`, kept until 1.0 (#248).
+Build: client (`'use client'`). The entry `@umber-style/react/next`: a placeholder that says where
+`StyleRegistry` is (#351).
 
 ## What it does
 
-Exports the names it exported before `StyleRegistry` moved to `@umber-style/next`: the component
-`StyleRegistry` and the types `StyleRegistryProps` and `UmberCache`. Each is marked `@deprecated` (import
-from `@umber-style/next`; this entry is removed in 1.0). The component is a thin wrapper over the
-implementation in `./registry`, with one addition: in development it warns once.
+Exports a component `StyleRegistry` that throws when it renders, and the types `StyleRegistryProps` and
+`UmberCache` as deprecated names, so that a type import still compiles. It imports types only: no `next`, and
+nothing of the binding.
 
 ## Why it exists
 
-`StyleRegistry` was in this entry through 0.19 and moved to its own package in 0.20 so that `next` is a peer
-of that package alone. Removing the entry broke every app that imported it, so the owner decided (2026-12-20) to
-keep it working and deprecated until 1.0, with `next` an optional peer of the binding again until then.
-`@umber-style/next` stays the recommended home and never warns.
+The registry was in this entry, and `next` was an optional peer of the binding for it alone, so an app with no
+Next.js had the peer in its lockfile. The implementation is in `@umber-style/next`. The entry stays so that an
+app that still imports it is told where to go.
 
 ## The logic
 
 ```mermaid
 flowchart TD
-  render["deprecated StyleRegistry renders"] --> warned{"warned already?"}
-  warned -->|yes| impl
-  warned -->|no| dev{"isDevelopment()?"}
-  dev -->|no, production or test| impl
-  dev -->|yes| warn["console.warn(the message), once per program"]
-  warn --> impl["the registry of ./registry, same props"]
+  import["import '@umber-style/react/next'"] --> quiet["nothing happens"]
+  quiet --> render{"StyleRegistry rendered?"}
+  render -->|yes| error["throw: import from @umber-style/next"]
+  render -->|no| done["nothing"]
 ```
 
 ## Decisions
 
-- The warning fires when the deprecated component first renders, not when the module loads: a load-time
-  warning would fire in the server build and in every test that only imports the entry. A render means the
-  app really uses it.
-- Its text is `@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and
-  import StyleRegistry from @umber-style/next instead.`, the same form as the `lengthKeys` warning of the core;
-  no prefix, as it names the entry itself.
-- The gate is `isDevelopment()` of the core (`NODE_ENV` is `development`), the one the binding's other
-  development warnings use: a production build and a test run are quiet, and a bundler that writes
-  `process.env.NODE_ENV` drops the branch and the text.
-- "Once" is a flag of the module, so once for each program; the tests load the module again to see it.
-- It adds no logic: the registry itself is `./registry/StyleRegistry.tsx`, shared with `@umber-style/next`.
+- An error, not a component that renders its children and collects no style: that would leave a page half
+  working, with nothing that says why (decided 2026-12-26, in place of keeping the entry working until 1.0).
+- It throws when it renders, not when the module loads: a module that only imports it, or a type import,
+  does not fail.
+- In development and in production alike.
+- The text is `@umber-style/react/next has no StyleRegistry any more: install @umber-style/next and write
+  import { StyleRegistry } from '@umber-style/next'.`
+- The types are written here: the binding cannot import `@umber-style/next`, which depends on it.
 
 ## Limits
 
-- Node loads the built file with `require` only, as the registry it wraps: `next` has no exports map.
+- A production build of a framework may show the message in its server log or build output only.

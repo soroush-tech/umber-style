@@ -9,9 +9,9 @@ its place, keeping the quotes. In `recommended` and `strict`, and in the oxlint 
 
 ## Why it exists
 
-An entry that goes in 1.0 keeps working until then, and warns once in development. The rule says it
-where the code is written and in CI, and the fix makes the move, so the day the entry goes nothing
-is left to find.
+An entry that goes in 1.0 is one to move off. The one listed, `@umber-style/react/next`, holds a
+`StyleRegistry` that throws when it renders (#351). The rule says it where the code is written and in CI,
+and the fix makes the move, so nothing is left to find when a page renders or the entry goes.
 
 ```mermaid
 flowchart TD

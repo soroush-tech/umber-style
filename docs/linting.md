@@ -361,7 +361,7 @@ In `recommended`.
 
 **Catches** a module source that is a deprecated entry: `@umber-style/react/next`, in an `import` (also `import type`), an `export { } from`, an `export * from` and a dynamic `import('...')` with a string literal. The message names the entry, the release that removes it (1.0) and the replacement, `@umber-style/next`. `umber-style/react/next`, the subpath of the umbrella, is not deprecated and is left alone.
 
-**Why.** The entry keeps working until 1.0, and warns once in development. The rule says it in the editor and in CI, so the move is made before the entry goes.
+**Why.** The entry holds no registry any more: rendering its `StyleRegistry` throws, and 1.0 removes the entry. The rule says it in the editor and in CI, before a page renders it.
 
 **Fix.** The source is replaced by the replacement, in the same quotes.
 
