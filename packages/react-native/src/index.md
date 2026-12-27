@@ -4,7 +4,7 @@
 
 The entry of `@umber-style/react-native`. It makes the default style once, exports its members by name
 (`configure`, `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `withStyle`, `ThemeProvider`, `useTheme`, `withTheme`, `css`, `when`, `whenScheme`, and
-the rest), exports `Direction` (a `View` with the style of a direction, `styled/Direction.ts`, with the type `DirectionProps`; the context it provides, `DirectionContext`, is not exported), and re-exports `at` and `state` (with the types `StateName` and `StateKey`, and `Register`) `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme (`variable`, `fallback`, `val`, `asIs`) from the core, `createCache` of `@umber-style/cache` (the one function the cache package, the other bindings and the umbrella name), `CacheProvider`, `useSwitchTheme` and `useSelectTheme` (with the types `SwitchThemeName`, `SwitchThemeResult` and `SelectThemeResult`; they are style-independent, so they are exported directly from `theme/`), `createStyle`, the calc helpers, `alpha`, and
+the rest), exports `Direction` (a `View` with the style of a direction, `styled/Direction.ts`, with the type `DirectionProps`; the context it provides, `DirectionContext`, is not exported), exports `at` (the core's function, typed for a native style, `style/at.ts`), and re-exports `state` (with the types `StateName` and `StateKey`, and `Register`) `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme (`variable`, `fallback`, `val`, `asIs`) from the core, `createCache` of `@umber-style/cache` (the one function the cache package, the other bindings and the umbrella name), `CacheProvider`, `useSwitchTheme` and `useSelectTheme` (with the types `SwitchThemeName`, `SwitchThemeResult` and `SelectThemeResult`; they are style-independent, so they are exported directly from `theme/`), `createStyle`, the calc helpers, `alpha`, and
 the types.
 
 ## Why it exists
@@ -20,13 +20,14 @@ re-exports this entry as `umber-style/react-native`.
 flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> shared["readSharedState react-native.default-style@1"]
   shared --> members["named exports: configure, styled, StyleSheet, ..."]
-  core["@umber-style/core"] --> at["at, state, StateName, StateKey, Register"]
+  core["@umber-style/core"] --> marks["state, StateName, StateKey, Register"]
   cp["./style/CacheProvider.ts"] --> out["package entry"]
   cs["./style/createStyle.ts"] --> out
   calc["./native/calc.ts, ./native/alpha.ts"] --> out
   types["types.ts, ./native/nativeStyle.ts, ./style/defaultStyle.ts types"] --> out
   members --> out
-  at --> out
+  marks --> out
+  nativeAt["./style/at.ts"] --> out
 ```
 
 ## What it guarantees

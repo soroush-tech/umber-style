@@ -31,7 +31,6 @@ export const {
 
 export {
   asIs,
-  at,
   defineTheme,
   fallback,
   state,
@@ -84,7 +83,13 @@ export {
   type Operand,
   type Percent,
 } from './native'
-export { CacheProvider, createDefaultStyle, createStyle, type DefaultStyleOptions } from './style'
+export {
+  at,
+  CacheProvider,
+  createDefaultStyle,
+  createStyle,
+  type DefaultStyleOptions,
+} from './style'
 export { Direction, type DirectionProps } from './styled'
 export {
   useSelectTheme,

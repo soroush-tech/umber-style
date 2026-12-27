@@ -6,6 +6,7 @@ The style of the binding as a whole: `createStyle`, which makes `styled`, `Theme
 
 | File                | What it is for                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------- |
+| `at.ts`             | `at` of the core, which takes a style of the platform here.                         |
 | `CacheProvider.ts`  | `CacheProvider`: renders its children, as there is no CSS to write.                 |
 | `createStyle.ts`    | `createStyle` and `bindHolder`: puts the parts of the binding together for a theme. |
 | `createWrappers.ts` | `withTheme` and `withStyle` over the two hooks of one style.                        |
