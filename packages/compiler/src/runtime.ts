@@ -58,7 +58,8 @@ const LINKED_KEY = Symbol.for('umber-style.linked')
  */
 function readLinked(): Side {
   const holder = globalThis as unknown as Record<symbol, Side | undefined>
-  return (holder[LINKED_KEY] ??= { tellers: [], modules: [] })
+  holder[LINKED_KEY] ??= { tellers: [], modules: [] }
+  return holder[LINKED_KEY]
 }
 
 /**

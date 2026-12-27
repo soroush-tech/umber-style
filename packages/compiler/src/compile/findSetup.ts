@@ -146,7 +146,8 @@ function readUse(
       return []
     }
     const { source, specifiers } = statement
-    const passed = source ? new Set(from.has(source.value) ? [name] : []) : locals
+    const given = source && !from.has(source.value) ? [] : [name]
+    const passed = source ? new Set(given) : locals
     return specifiers
       .filter(({ local }) => passed.has(readName(local)))
       .map((specifier) => readName(specifier.exported))

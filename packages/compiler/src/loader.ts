@@ -19,7 +19,8 @@ interface LoaderContext {
 /** The name in the folder of `compileApp` of the code made of the module `file` with the text `source`. */
 export function nameOutput(file: string, source: string): string {
   const id = file.replaceAll('\\', '/')
-  return `${createHash('sha256').update(`${id}\n${source}`).digest('hex').slice(0, 32)}.txt`
+  const hash = createHash('sha256').update(`${id}\n${source}`).digest('hex')
+  return `${hash.slice(0, 32)}.txt`
 }
 
 /**
