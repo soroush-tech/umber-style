@@ -11,7 +11,7 @@ import {
   type Rolldown,
 } from 'vite'
 import type { EvaluatedModuleNode } from 'vite/module-runner'
-import { findEnvironmentRead } from './environment'
+import { findEnvironmentRead, isStyleValue } from './environment'
 import { type BuildInput, createSourceRecorder, findSetup, readMessage } from './findSetup'
 
 /** What the module graph needs to know of the app and of the binding it uses. */
@@ -35,12 +35,13 @@ export interface ModuleGraph {
   /** The modules of the app that its entries lead to, those of packages and CSS files left out. */
   listModules(): string[]
   /** What the module `id` of `listModules` imports: at once, and with `import()` alone. */
-  listImports(id: string): Promise<{ direct: string[]; lazy: string[] }>
+  listImports(id: string): { direct: string[]; lazy: string[] }
   /** Runs the module `id`, once for the graph, and gives its exports. */
   run(id: string): Promise<Record<string, unknown>>
   /**
    * What the modules of the app that the module `id` imports, and those that they import, read of where or
-   * when they run, with the name of the module; undefined when nothing. Packages are not read.
+   * when they run, or of a CSS file (`isStyleValue`), with the name of the module; undefined when nothing.
+   * Packages are not read, nor what `id` itself imports of a CSS file.
    */
   findImportedRead(id: string): string | undefined
   close(): Promise<void>
@@ -73,7 +74,7 @@ function runIsolated<T>(run: () => Promise<T>): Promise<T> {
 
 /** Whether `id` is a file of the app that holds code: not one of a package, a style, or what a plugin makes. */
 function isAppModule(id: string): boolean {
-  return !/^\0|\?|\/node_modules\//.test(id) && !isCSSRequest(id) && /\.[cm]?[jt]sx?$/.test(id)
+  return !/(?:^\0)|\?|\/node_modules\//.test(id) && !isCSSRequest(id) && /\.[cm]?[jt]sx?$/.test(id)
 }
 
 /** The plugins that the cache of `engine` was made with, read from the stamp of its options. */
@@ -97,6 +98,8 @@ export async function openModuleGraph(
   const resolved = await resolveConfig(
     mergeConfig(config.inlineConfig, {
       plugins: [plugin],
+      // Vite starts most plugins for the client alone, and its own for CSS fails on a CSS file when not started.
+      server: { perEnvironmentStartEndDuringDev: true },
       // The engine runs in the graph too: loaded by Node it would be one for the whole process.
       environments: { ssr: { resolve: { noExternal: [/^@umber-style\//, 'umber-style'] } } },
     }),
@@ -160,7 +163,7 @@ export async function openModuleGraph(
       setupId,
       runtimeImporter,
       listModules: () => [...appModules],
-      async listImports(id) {
+      listImports(id) {
         const { importedModules, transformResult } = environment.moduleGraph.getModuleById(
           id
         ) as EnvironmentModuleNode
@@ -177,12 +180,16 @@ export async function openModuleGraph(
       run: (id) => runner.import(id),
       findImportedRead(id) {
         for (const imported of listModules(id, family)) {
-          if (imported === id || imported.includes('/node_modules/')) continue
+          if (imported === id || imported.includes('/node_modules/') || isCSSRequest(imported))
+            continue
+          const file = normalizePath(path.relative(config.root, imported))
           const code = environment.moduleGraph.getModuleById(imported)?.transformResult?.code
           // Only a module of Node has no code here; a browser has another thing in its place, or nothing.
           if (code === undefined) return `the Node module ${imported}`
           const read = findEnvironmentRead(code)
-          if (read) return `${read} in ${normalizePath(path.relative(config.root, imported))}`
+          if (read) return `${read} in ${file}`
+          const { imports } = runner.evaluatedModules.getModuleById(imported) as EvaluatedModuleNode
+          if ([...imports].some(isStyleValue)) return `a CSS file that ${file} imports`
         }
         return undefined
       },

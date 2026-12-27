@@ -297,6 +297,46 @@ export let Later = styled('i')({ top: 4 })\n`,
   })
 })
 
+describe('a module that imports a CSS file', () => {
+  it('is compiled as any other, and the file is in the build as before', async () => {
+    const { css, js, warnings } = await buildFiles({
+      'kit.ts': `import './kit.css'\n${KIT}`,
+      'kit.css': '.plain { top: 1px }',
+    })
+    expect(css['index.css']).toContain('.app-button-root-')
+    expect(css['index.css']).toContain('.plain')
+    expect(js).toContain('withPlan(')
+    expect(warnings).toEqual([])
+  })
+
+  it('keeps the class of a component whose style reads a class name of a CSS module to the browser', async () => {
+    const card = (name: string, key: string) =>
+      `export const ${name} = styled('i', { name: '${name}' })({ [${key}]: { top: 1 } })\n`
+    const { css, js, warnings } = await buildFiles({
+      'main.ts': `import './setup'
+import { Free, Inside } from './card'
+import { Deep } from './deep'
+document.title = [Free, Inside, Deep].join()
+`,
+      'card.ts': `${IMPORT}import styles from './card.module.css'
+export const names = styles.frame
+${card('Free', `'&:hover'`)}${card('Inside', "'.' + styles.frame + ' &'")}`,
+      'card.module.css': '.frame { top: 2px }',
+      'names.ts': `import styles from './card.module.css'\nexport const frame = styles.frame\n`,
+      'deep.ts': `${IMPORT}import { frame } from './names'\n${card('Deep', "'.' + frame + ' &'")}`,
+    })
+    for (const name of ['free', 'inside', 'deep']) {
+      expect(css['index.css']).toContain(`.app-${name}-root-`)
+    }
+    expect(js.match(/withPlan\(.*styled\(/g)).toHaveLength(1)
+    expect(warnings).toEqual([
+      expect.stringContaining(
+        'Inside of card.ts (it depends on the CSS file ./card.module.css), Deep of deep.ts (it depends on a CSS file that names.ts imports)'
+      ),
+    ])
+  })
+})
+
 describe('what stays at run time', () => {
   it('is a module that cannot run in Node, with a warning that names it', async () => {
     const { css, js, warnings } = await buildFiles({ 'kit.ts': `${KIT}\nwindow.scrollTo(0, 0)\n` })

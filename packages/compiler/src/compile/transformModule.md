@@ -10,14 +10,14 @@ flowchart TD
   each -->|"throws"| one["reported; that export alone stays at run time"]
   each -->|"no static styles"| none["left out"]
   each --> plans["writePlans"]
-  plans --> can{"a plan, a const of its module, and nothing read of where it runs?"}
+  plans --> can{"a plan, a const of its module, and nothing read of where it runs or of a CSS file?"}
   can -->|no| noted["noted with why: unplanned"]
   can -->|yes| around["withPlan around the value, once for a component with two names"]
 ```
 
 ## The plans
 
-`writePlans` puts `withPlan(...)` around what makes each component (`findComponent.ts`), so that the browser gets the class with the component. A component stays without one when `extractBase.ts` gives a reason, when its declaration is not a `const`, or when its module, or one it imports, reads where it runs (`environment.ts`). Those are not warnings: nothing is wrong with them, they only are as fast as before. `describeUnplanned` is the one line about them.
+`writePlans` puts `withPlan(...)` around what makes each component (`findComponent.ts`), so that the browser gets the class with the component. A component stays without one when `extractBase.ts` gives a reason, when its declaration is not a `const`, or when its module, or one it imports, reads where it runs, or when its styles use a value of a CSS file (`environment.ts`). Those are not warnings: nothing is wrong with them, they only are as fast as before. `describeUnplanned` is the one line about them.
 
 Both calls are marked as pure, `withPlan` always and the call inside only when it is the binding's own `styled`. A bundler keeps a call it knows nothing about, so before this an unused component stayed in the JavaScript although its CSS was left out. A plan needs no placeholder: when the component is not rendered the plan goes with it, and when its CSS is in no file the class is not registered and the engine does not believe the plan.
 

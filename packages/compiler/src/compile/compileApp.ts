@@ -44,16 +44,15 @@ const jsxInJs: Plugin = {
  * The modules that a page may load without having them from its start: those that only an `import()` leads to.
  * Their CSS files arrive after the style elements of the engine, where a base wins over a class made from props.
  */
-async function findLate(graph: ModuleGraph, entries: readonly AppEntry[]): Promise<Set<string>> {
+function findLate(graph: ModuleGraph, entries: readonly AppEntry[]): Set<string> {
   const late = new Set<string>()
   for (const { file, parents } of entries) {
     const direct = new Set([file, ...parents])
     // A set also gives what is added to it while it is read.
-    for (const id of direct)
-      for (const next of (await graph.listImports(id)).direct) direct.add(next)
+    for (const id of direct) for (const next of graph.listImports(id).direct) direct.add(next)
     const all = new Set([file])
     for (const id of all) {
-      const { direct: own, lazy } = await graph.listImports(id)
+      const { direct: own, lazy } = graph.listImports(id)
       for (const next of [...own, ...lazy]) all.add(next)
       if (!direct.has(id)) late.add(id)
     }
@@ -83,6 +82,8 @@ export async function compileApp(options: CompileAppOptions): Promise<string> {
       logLevel: 'silent',
       define,
       plugins: [jsxInJs],
+      // The bundler writes the CSS of the app. Its config for PostCSS may have a form that only the bundler reads.
+      css: { postcss: {} },
       resolve: { tsconfigPaths: true },
     },
     'build',
@@ -98,7 +99,8 @@ export async function compileApp(options: CompileAppOptions): Promise<string> {
     const name = `${path.basename(id)}-${hashString(id)}.css`
     writeFileSync(path.join(out, name), css)
     const from = normalizePath(path.relative(path.dirname(id), path.join(out, name)))
-    text.append(`\nimport ${JSON.stringify(from.startsWith('../') ? from : `./${from}`)};\n${end}`)
+    const specifier = JSON.stringify(from.startsWith('../') ? from : `./${from}`)
+    text.append(`\nimport ${specifier};\n${end}`)
     writeFileSync(path.join(out, nameOutput(id, source)), text.toString())
     written.push(id, css, text.toString())
   }
@@ -107,7 +109,7 @@ export async function compileApp(options: CompileAppOptions): Promise<string> {
       options.binding,
       ...options.umbrellas,
     ])
-    const late = await findLate(graph, entries)
+    const late = findLate(graph, entries)
     const all: CompiledBase[] = []
     const unplanned: string[] = []
     for (const id of graph.listModules()) {

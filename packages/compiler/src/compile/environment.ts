@@ -1,4 +1,4 @@
-import type { ESTree } from 'vite'
+import { type ESTree, isCSSRequest } from 'vite'
 
 /**
  * What gives another value in Node than in a browser, or at another time, without an error: a style that
@@ -19,6 +19,26 @@ export function findEnvironmentRead(code: string): string | undefined {
     .sort((a, b) => a.index - b.index)
   // In a module that Vite prepared for Node, `import.meta` is `__vite_ssr_import_meta__`.
   return first?.[0].replace('import_meta__', 'import.meta')
+}
+
+/**
+ * Whether an import of `id` gives what the build may name or write in another way than the run in Node: the
+ * class names of a CSS module, or the text or the address of a CSS file.
+ */
+export function isStyleValue(id: string): boolean {
+  return isCSSRequest(id) && /\.module\.|[?&](?:inline|url)\b/.test(id)
+}
+
+/** The import of such a value that `code`, a part of the module `body`, uses; undefined when none. */
+export function findStyleValue(code: string, { body }: ESTree.Program): string | undefined {
+  const words = new Set(readWords(code))
+  for (const statement of body) {
+    if (statement.type !== 'ImportDeclaration' || !isStyleValue(statement.source.value)) continue
+    if (statement.specifiers.some(({ local }) => words.has(local.name))) {
+      return `the CSS file ${statement.source.value}`
+    }
+  }
+  return undefined
 }
 
 /** The words of `code`, those in a string or a comment too: every name it uses is among them. */

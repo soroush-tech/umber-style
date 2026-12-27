@@ -276,7 +276,7 @@ These work as they do without the plugin:
 - A component that is not exported, or that is made in a call other than `styled`.
 - A component whose first style reads a prop: it has no base.
 - A component that is made inside `<script setup>` of a Vue file.
-- A module that cannot run in Node, for example one that reads `window` when it is imported, or that imports a CSS module (`*.module.css`). The build warns and names the module and the reason.
+- A module that cannot run in Node, for example one that reads `window` when it is imported. The build warns and names the module and the reason.
 - A component whose styles throw with no props before a base was found, and one with a `url()` or `image-set()` that a CSS file would change (a relative or root address). The build warns and names the component.
 - A base under a nested theme that changes a value written into a rule, as a breakpoint is: it has another class name, which the run time makes.
 - The class of a component whose base could be another one in a browser, although its CSS is in the file: see below.
@@ -293,6 +293,7 @@ The build runs your styles in Node. When a base may be different in a browser, t
 Nothing is wrong with such a component; it is only not faster. The reasons are:
 
 - **It depends on where or when it runs**: `typeof window`, `navigator`, `import.meta.env.SSR`, `import.meta.hot`, `import.meta.url`, a date, a random number, a module of Node (`node:os`) and the like, in the code that the component uses in its module, or anywhere in a module of yours that this module imports. An event handler in the same file does not count. The setup module does not count either, unless the module of the component imports it.
+- **Its styles use a value of a CSS file**: a class name of a CSS module (`*.module.css`), or a file imported with `?inline` or `?url`. A module of yours that takes such a value counts for the modules that import it. A plain `import './card.css'`, or a class name that is only given to `className` where the component is rendered, does not count.
 - **It is not a `const`**: a component declared with `let`, taken out of an object, or given by another function than `styled(...)(...)` as a copy.
 - **Its styles hold a class name as text**, or a live value (`styleValue` of `@umber-style/motion`).
 - **It has a rule for a theme name or a color scheme** (`when('dark')`, `whenScheme('dark')`) in its base: the rule depends on the themes that your `ThemeProvider` is given, which the build does not see. `when(theme)` with a theme object is not one of them.

@@ -10,6 +10,8 @@ Without a plan, a base that differs is harmless: the browser makes its own class
 
 `findEnvironmentRead(code)` looks for the first place in the code that gives another answer in Node, or at another time, **without an error**: `typeof window`, `navigator`, `import.meta.env.SSR`, `import.meta.hot` and `import.meta.url` (the module is run as the development server runs it), a date, a random number. A plain `window.x` is not in the list, because it throws in Node: the module then stays at run time as a whole.
 
+`findStyleValue(code, program)` finds the import of a CSS file that the code uses for its value (`isStyleValue`): the class names of a CSS module, or the text or the address of a file (`?inline`, `?url`). The run in Node and the build may each give another one: Turbopack names the classes of a CSS module in its own way, Vite minifies a text and puts a hash into an address. A plain `import './card.css'` gives no value.
+
 `readDependencies(code, program, name)` narrows the module of the component to what its value can depend on, so that an event handler in the same file does no harm.
 
 ```mermaid
@@ -30,6 +32,8 @@ flowchart TD
 - Words, not scopes: a word in a string or a comment counts as a use. The mistake is on the safe side, and there is no analysis of scopes to get wrong.
 - The modules that the component's module imports are read whole (`findImportedRead` in `moduleGraph.ts`), as is a function that the component names.
 - `let`, `var`, a class and a destructuring are always taken: what they hold can change, or is not one name.
+
+- A module that uses a CSS module is compiled, and only a component whose **style** reads one of its names has no plan. The usual use, a `className` where the component is rendered, is not in the style.
 
 ## Limits
 

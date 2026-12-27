@@ -174,6 +174,18 @@ test('the bases of the components that stay at run time are in the HTML', async 
   }
 })
 
+test('a component beside a CSS module is compiled, and one whose style reads its class name has the real one', async ({
+  page,
+}) => {
+  const { sent, linked } = await readSentClasses(page, `${FULL.compiled}/`)
+  await page.goto(`${FULL.compiled}/`)
+  const framed = /^\.umber-framed-root-/
+  expect(linked).toContainEqual(expect.stringMatching(framed))
+  expect(sent).not.toContainEqual(expect.stringMatching(framed))
+  await expect(page.getByText('text inside')).toHaveCSS('color', 'rgb(128, 0, 128)')
+  await expect(page.getByText('Framed with')).toHaveCSS('border-top-style', 'solid')
+})
+
 test('a component that is not compiled keeps its rule in the HTML, also with the class of a compiled one', async ({
   page,
 }) => {

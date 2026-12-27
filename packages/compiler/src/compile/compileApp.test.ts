@@ -172,6 +172,20 @@ describe('compileApp', () => {
     expect(isCompiled('kit.ts')).toBe(true)
   })
 
+  it('compiles a module that imports CSS, with a PostCSS config that only the bundler can read', async () => {
+    const root = writeNextApp({
+      'page.ts': `import './setup'\nimport './card'\n`,
+      'postcss.config.mjs': `export default { plugins: ['@none/of-vite'] }\n`,
+      'card.ts': `import './plain.css'\nimport styles from './card.module.css'\n${component('Card')}export const frame = styles.frame\n`,
+      'plain.css': '.plain { top: 1px }',
+      'card.module.css': '.frame { top: 2px }',
+    })
+    const { warn, info, read } = await compile(root)
+    expect(warn).not.toHaveBeenCalled()
+    expect(info).not.toHaveBeenCalled()
+    expect(read('card.ts')).toContain('__umberPlan(')
+  })
+
   it('tells what stays at run time: a module that cannot run, and a component with no plan', async () => {
     const root = writeNextApp({
       'page.ts': `import './setup'\nimport './window'\nimport './wide'\n`,

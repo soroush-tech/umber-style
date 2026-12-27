@@ -1,5 +1,5 @@
 import { parseSync } from 'vite'
-import { findEnvironmentRead, readDependencies } from './environment'
+import { findEnvironmentRead, findStyleValue, isStyleValue, readDependencies } from './environment'
 
 /** What the value of `X` in the module `code` depends on that a browser may answer in another way. */
 const findRead = (code: string) =>
@@ -21,6 +21,28 @@ describe('findEnvironmentRead', () => {
     expect(
       findEnvironmentRead('window.open(); const typeofwindow = document.title')
     ).toBeUndefined()
+  })
+})
+
+describe('isStyleValue', () => {
+  it('is a CSS module, and the text or the address of a CSS file, not a CSS file alone or another module', () => {
+    for (const id of ['./a.module.css', '/b.module.scss', 'a.css?inline', 'a.css?t=1&url']) {
+      expect(isStyleValue(id), id).toBe(true)
+    }
+    for (const id of ['./a.css', 'a.css?raw', './a.module.ts', './a.svg?url']) {
+      expect(isStyleValue(id), id).toBe(false)
+    }
+  })
+})
+
+describe('findStyleValue', () => {
+  it('names the file whose import the code uses, and no file that it does not', () => {
+    const { program } = parseSync(
+      'a.js',
+      `import './a.css'; import b from './b.js'; import c, { d } from './c.module.css'; b`
+    )
+    expect(findStyleValue('f(d)', program)).toBe('the CSS file ./c.module.css')
+    expect(findStyleValue('f(b)', program)).toBeUndefined()
   })
 })
 

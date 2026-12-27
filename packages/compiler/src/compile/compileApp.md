@@ -24,6 +24,7 @@ The unit is the module, and not the export as in the Vite plugin: no hook of the
 
 ## Decided
 
+- **The CSS that the app imports is read with no PostCSS config.** The bundler writes that CSS, and here only the names of a CSS module are read. A config for Next.js may name its plugins as text, which Vite refuses.
 - **The setup module has a CSS file of its own** with the order of the layers and nothing else. It is on every page, so its file is imported on every page, and Next.js puts its CSS links before the style elements of the engine. The same module registers the variables of all files: a browser never loads the modules of server components, and a theme class has to declare what their files read.
 - **A `.js` file may have JSX** (`jsxInJs`), as in Next.js. Vite parses it as plain code, so a page that is one would import nothing that is known, and nothing of it would be compiled, with no message.
 - **A module that a page may load by `import()` alone stays at run time** (late). Next.js links its CSS after the style elements of the engine, where a base would win over a class made from props. A module is late when any entry that leads to it does not lead to it, or to it through its parents, by static imports: one page that loads it at once does not help the page that loads it later, as there is one code and one CSS file of it.

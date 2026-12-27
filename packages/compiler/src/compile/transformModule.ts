@@ -2,7 +2,7 @@ import path from 'node:path'
 import { isStyledTag } from '@umber-style/core/internal'
 import type { MagicString } from 'magic-string'
 import { type ESTree, normalizePath } from 'vite'
-import { findEnvironmentRead, readDependencies } from './environment'
+import { findEnvironmentRead, findStyleValue, readDependencies } from './environment'
 import { type CompiledBase, createBaseExtractor } from './extractBase'
 import { findComponent } from './findComponent'
 import { readMessage } from './findSetup'
@@ -69,9 +69,8 @@ export function createModuleTransformer(
       for (const { name, base } of exports) {
         const { plan } = base
         const found = findComponent(program, name, bindings)
-        const read =
-          importedRead ??
-          (found && findEnvironmentRead(readDependencies(code, program, found.local)))
+        const used = found ? readDependencies(code, program, found.local) : ''
+        const read = importedRead ?? findEnvironmentRead(used) ?? findStyleValue(used, program)
         if (typeof plan === 'string' || found === undefined || read !== undefined) {
           const problem = typeof plan === 'string' ? plan : 'it is not a const of its module'
           const reason = read ? `it depends on ${read}` : problem

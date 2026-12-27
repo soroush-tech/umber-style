@@ -107,7 +107,7 @@ The third style reads `size`: it is written when the button renders, as before, 
 These work as they do without the package:
 
 - A component that is not exported, or that is made in the setup module.
-- A module that cannot run in Node, for example one that imports a CSS module (`*.module.css`) or `server-only`. The build warns and names the module and the reason.
+- A module that cannot run in Node, for example one that imports `server-only`. The build warns and names the module and the reason.
 - A module that a page loads by `import()` or `next/dynamic` alone. Its CSS file would arrive after the style elements of the engine, where a base wins over a class made from props. This also holds when another page imports the same module statically.
 - A component with no base, a base that depends on where or when it runs, and a component that is not a `const`: see [What stays at run time](vite.md#what-stays-at-run-time) of the Vite page, whose cases are the same.
 
