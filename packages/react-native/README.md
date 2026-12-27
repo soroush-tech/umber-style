@@ -10,7 +10,7 @@ React Native has no CSS, so there are no variables, no classes and no cascade la
 
 ## Live example
 
-[Open the showcase in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/showcase?file=src/App.tsx): one page with the web scenarios of `styled` and motion, to run and edit in the browser. It is a React app for the web: this binding has the same names, and is not used in it.
+[Open the React Native example in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/react-native?file=App.tsx): native components, variants, a pressed state, a sheet and a theme switch, to run and edit in the browser as a web page. It uses this package, and the same source runs on a device.
 
 ## Install
 
