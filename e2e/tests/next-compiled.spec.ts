@@ -1,6 +1,7 @@
 import type { Browser, Page } from '@playwright/test'
 import {
   listDifferences,
+  readRuleNames,
   readSentClasses,
   readStates,
   type Steps,
@@ -9,7 +10,7 @@ import {
 import { collectConsoleProblems, expect, test } from '../helpers/test'
 
 // One Next.js App Router app built with `withUmber` of `@umber-style/turbopack-next` and without it (on a port
-// of its own), and a second such pair with partial prerendering. See fixtures/next-compiled/builds.mjs.
+// of its own), a second such pair with partial prerendering and a third as a static export. See fixtures/next-compiled/builds.mjs.
 
 interface Pair {
   readonly compiled: string
@@ -38,6 +39,16 @@ const PPR: Pair = {
   plain: 'http://localhost:4117',
   paths: ['/', '/other', '/ppr'],
   walks: [{ path: '/', link: 'To other' }, { path: '/ppr' }],
+}
+
+const EXPORT: Pair = {
+  compiled: 'http://localhost:4118',
+  plain: 'http://localhost:4119',
+  paths: ['/', '/other'],
+  walks: [
+    { path: '/', link: 'To other' },
+    { path: '/other', link: 'To home' },
+  ],
 }
 
 /** Waits for what the server renders after the prerendered part of `/ppr`. */
@@ -115,6 +126,7 @@ function expectSame(compiled: Steps, plain: Steps) {
 for (const [name, pair] of [
   ['the app', FULL],
   ['the app with partial prerendering', PPR],
+  ['the static export', EXPORT],
 ] as const) {
   test(`${name} has the classes and computed styles of the build without the package with scripts off`, async ({
     browser,
@@ -144,6 +156,7 @@ async function readSharedClass(page: Page) {
 const SENT = [
   ...['/', '/other', '/csp', '/csp/other', '/edge'].map((path) => ({ pair: FULL, path })),
   ...['/', '/other'].map((path) => ({ pair: PPR, path })),
+  ...['/', '/other'].map((path) => ({ pair: EXPORT, path })),
 ]
 
 for (const { pair, path } of SENT) {
@@ -160,6 +173,47 @@ for (const { pair, path } of SENT) {
     expect(
       compiled.sent.filter((name) => name !== shared && compiled.linked.includes(name))
     ).toEqual([])
+  })
+}
+
+for (const [name, pair, path] of [
+  ['prerendered', FULL, '/'],
+  ['server-rendered', FULL, '/csp'],
+  ['exported', EXPORT, '/'],
+] as const) {
+  test(`the ${name} page has the first color and width of its props in its HTML, and the browser changes them`, async ({
+    browser,
+    page,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const still = await context.newPage()
+    for (const base of [pair.plain, pair.compiled]) {
+      await still.goto(base + path)
+      await page.goto(base + path)
+      await waitForMark(page, 'app')
+      for (const shown of [still, page]) {
+        await expect(shown.getByRole('button', { name: 'Variant' })).toHaveCSS(
+          'background-color',
+          'rgb(0, 0, 0)'
+        )
+        await expect(shown.getByText('Box', { exact: true })).toHaveCSS('width', '200px')
+      }
+      await page.getByRole('button', { name: 'Variant' }).click()
+      await page.getByLabel('Width').fill('320')
+      await expect(page.getByRole('button', { name: 'Variant' })).toHaveCSS(
+        'background-color',
+        'rgb(99, 81, 71)'
+      )
+      await expect(page.getByText('Box', { exact: true })).toHaveCSS('width', '320px')
+    }
+    await context.close()
+    const { files, adopted } = await readRuleNames(page)
+    for (const label of ['variant-button', 'width-box']) {
+      const listRules = (rules: string[]) =>
+        rules.filter((rule) => rule.startsWith(`.umber-${label}-`))
+      expect(listRules(files.flat()), 'the base').toHaveLength(1)
+      expect(listRules(adopted), 'the value of the server and that of the browser').toHaveLength(2)
+    }
   })
 }
 

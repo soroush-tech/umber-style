@@ -99,6 +99,7 @@ The third style reads `size`: it is written when the button renders, as before, 
 
 - **The base is what the engine says it is**: the styles before the first one that reads a prop. Put the styles that read props last, and more of the component is in the file.
 - **Server components and client components are both compiled.** On the server, a compiled component sends no rule for its base, with no call by the app (a Vite build has [`leaveOut`](vite.md#send-the-static-styles-once) for that). A component that is not compiled keeps its rule in the HTML, also when it has the same class as a compiled one, because its page may not link the file.
+- **Static pages, pages rendered for each request and a static export** (`output: 'export'`) are all compiled.
 - **Every theme class declares the variables that the files read**, also those of a component that is not on the page.
 - **Every export of a module with a base is written**, also one that no page uses.
 

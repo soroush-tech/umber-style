@@ -200,7 +200,7 @@ export const fixtures: readonly FixtureConfig[] = [
   },
   {
     // The same for `@umber-style/turbopack-next`: one Next.js App Router app built with `withUmber` and
-    // without it (on the next port), and a second pair with partial prerendering.
+    // without it (on the next port), a second pair with partial prerendering and a third as a static export.
     name: 'next-compiled',
     port: 4114,
     filter: '@umber-fixtures/next-compiled',
