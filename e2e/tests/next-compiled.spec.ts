@@ -51,9 +51,14 @@ const EXPORT: Pair = {
   ],
 }
 
-/** Waits for what the server renders after the prerendered part of `/ppr`. */
-async function waitForLate(page: Page, path: string) {
-  if (path === '/ppr') await expect(page.getByText('Late button')).toBeAttached()
+/**
+ * Waits for what the server renders after the prerendered part of `/ppr`. It arrives hidden, and a script
+ * shows it a moment later: with scripts off it stays hidden.
+ */
+async function waitForLate(page: Page, path: string, { hasScripts }: { hasScripts: boolean }) {
+  if (path !== '/ppr') return
+  const late = page.getByText('Late button')
+  await (hasScripts ? expect(late).toBeVisible() : expect(late).toBeAttached())
 }
 
 /** The styles of the pages of `base` as sent, with scripts off. */
@@ -64,7 +69,7 @@ async function readStill(browser: Browser, base: string, paths: readonly string[
   const steps: Steps = {}
   for (const path of paths) {
     await page.goto(base + path)
-    await waitForLate(page, path)
+    await waitForLate(page, path, { hasScripts: false })
     steps[`scripts off ${path}`] = await readStates(page)
     await page.mouse.move(0, 0)
   }
@@ -91,7 +96,7 @@ async function walkPages(page: Page, base: string, { walks }: Pair): Promise<Ste
   for (const { path, link } of walks) {
     await page.goto(base + path)
     await waitForMark(page, 'app')
-    await waitForLate(page, path)
+    await waitForLate(page, path, { hasScripts: true })
     await read(`hydrated ${path}`)
     const change = page.getByRole('button', { name: 'Change' })
     if (await change.count()) {
