@@ -10,7 +10,7 @@ A page on the App Router has its styles in the first HTML, in the head for the f
 
 ## Live example
 
-[Open the showcase in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/showcase?file=src/App.tsx): one page with the web scenarios of `styled` and motion, to run and edit in the browser. It is a React app for the web that shows UmberStyle in general, and does not use this package.
+[Open the Next.js example in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/next?file=app/page.tsx): server and client components, the registry, a theme switch and two routes, to run and edit in the browser. It uses this package.
 
 ## Install
 
