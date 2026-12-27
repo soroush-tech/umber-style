@@ -10,7 +10,7 @@ The class names, the rules and the components stay as they are; the browser has 
 
 ## Live example
 
-[Open the showcase in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/showcase?file=src/App.tsx): one page with the web scenarios of `styled` and motion, to run and edit in the browser. It is a React app for the web that shows UmberStyle in general, and does not use this package.
+[Open the Vue example in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/vue?file=src/App.vue): styled components, variants, a sheet, themes and a live value, to run and edit in the browser. It shows the Vue binding, and does not use this package.
 
 ## Install
 

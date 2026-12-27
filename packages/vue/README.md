@@ -12,7 +12,7 @@ UmberStyle turns every theme token into a CSS variable, so a style is the same f
 
 ## Live example
 
-[Open the showcase in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/showcase?file=src/App.tsx): one page with the web scenarios of `styled` and motion, to run and edit in the browser. It is a React app: the Vue binding has the same names, and is not used in it.
+[Open the Vue example in StackBlitz](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/vue?file=src/App.vue): styled components, variants, a sheet, themes and a live value, to run and edit in the browser. It uses this package.
 
 ## Install
 
