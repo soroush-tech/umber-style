@@ -37,6 +37,7 @@ export {
   val,
   variable,
   type DefinedTheme,
+  type NestedKey,
   type Register,
   type ThemeModes,
   type ThemePath,
