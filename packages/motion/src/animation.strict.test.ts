@@ -4,6 +4,7 @@ import { type WebStyleObject } from '@umber-style/core'
 import { animation, animations } from './animation'
 import { scroll, scrollTimeline, timelineScope, view, viewTimeline } from './timeline'
 import { transition, transitions } from './transition'
+import { on } from './trigger'
 
 declare module '@umber-style/core' {
   interface StyleTypeOptions {
@@ -33,5 +34,15 @@ describe('the builders in the strict style types', () => {
       },
     }
     expect(Object.keys(style)).toContain('animationRangeStart')
+  })
+
+  it('takes a result of on() with keep, and one in keep, as strict styles', () => {
+    const soft = on('hover', { opacity: 0.8 }, { duration: 200, keep: true })
+    const flip = on('toggle', { opacity: 1 }, { duration: 200, keep: ['color', soft] })
+    const style: WebStyleObject = { ...soft, ...flip }
+    expect(Object.keys(style)).toContain('@state hovered')
+    // A result with `keep` has no `transition` of its own to join by hand.
+    // @ts-expect-error: a result with keep is not a TransitionStyle
+    transitions([soft])
   })
 })

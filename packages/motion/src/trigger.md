@@ -16,6 +16,11 @@ Each result writes its own `transition`, so two states on one element are joined
 `{ ...hover, ...active, ...transitions([hover, active]) }`. A call that takes several states at once
 is not part of the API.
 
+With `keep` in the options of a state trigger, the result has no `transition` and no reduced-motion block:
+it holds a composing value that writes both where the style meets the element's, keeping the transitions the
+element has (`keep.md`). Without it the output is what is described here, unchanged. `on('enter')` with
+`keep` is a `TypeError`: it runs an animation.
+
 There are two families, and they share one rule: **the element's own style is the start, the values
 you pass are the end.**
 

@@ -1,6 +1,7 @@
 import { at, state, type StateKey, type WebNested, type WebProperties } from '@umber-style/core'
 import type { AnimationStyle } from './animation'
 import { IN_VIEW_ATTRIBUTE, REPEAT_PROPERTY, enterTrigger } from './inView'
+import { keepEntry, kebab } from './keep'
 import { NO_TRANSITION, REDUCED_MOTION, REDUCED_TRANSITION, type ReduceMotion } from './reduce'
 import type { MotionTime } from './time'
 import { transition, transitions, type TransitionStyle } from './transition'
@@ -18,6 +19,25 @@ export interface OnOptions {
   delay?: MotionTime
   /** `end` (the default) switches the transition off under `prefers-reduced-motion: reduce`, so the end values apply at once; `none` leaves it. */
   reduce?: ReduceMotion
+}
+
+/** What `keep` takes for one item of its list. */
+export type KeepItem =
+  | string
+  | TransitionStyle
+  | StateOnStyle
+  | ToggleOnStyle
+  | KeptOnStyle
+  | KeptToggleOnStyle
+
+/** What a transition trigger takes to keep the transitions its element has (web only). */
+export interface KeepOptions extends OnOptions {
+  /**
+   * `true` keeps every transition of the `transition` shorthand that the engine holds for the element.
+   * A list keeps what it names: a property, a full transition as text, or what `transition()`,
+   * `transitions()` or `on()` of a state returned.
+   */
+  keep: true | readonly KeepItem[]
 }
 
 /** What `on('enter')` takes. */
@@ -42,6 +62,17 @@ export type StateOnStyle = TransitionStyle & Record<StateKey, WebNested> & Reduc
 /** The style of `on('toggle')`: the transition and the `[data-on]` block with the end values. */
 export type ToggleOnStyle = TransitionStyle & Record<'&[data-on]', WebNested> & ReducedTransition
 
+declare const KEPT: unique symbol
+
+/** What marks the type of a result with `keep`: it has no `transition`, the engine writes it. */
+type Kept = { readonly [KEPT]?: true }
+
+/** The style of `on('hover' | 'focus' | 'active')` with `keep`: the state block with the end values. */
+export type KeptOnStyle = Record<StateKey, WebNested> & Kept
+
+/** The style of `on('toggle')` with `keep`: the `[data-on]` block with the end values. */
+export type KeptToggleOnStyle = Record<'&[data-on]', WebNested> & Kept
+
 /**
  * The style of `on('enter')`: the animation's own keys, the keys of the native trigger of the web, a `native`
  * part for React Native and a fallback block for a browser without the trigger. The keys that are not an
@@ -62,17 +93,6 @@ const STATE_OF: Readonly<Record<StateTrigger, 'hovered' | 'focused' | 'pressed'>
   hover: 'hovered',
   focus: 'focused',
   active: 'pressed',
-}
-
-/** The prefix a vendor property gets in CSS: `WebkitMask` is `-webkit-mask` and `msTransform` is `-ms-transform`. */
-const VENDOR_MS = /^ms-/
-
-/** `backgroundColor` as CSS writes it, `background-color`; custom properties are left as they are. */
-function kebab(property: string): string {
-  if (property.startsWith('--')) return property
-  return property
-    .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
-    .replace(VENDOR_MS, '-ms-')
 }
 
 function transitionOf(values: OnValues, options: OnOptions): TransitionStyle {
@@ -161,11 +181,15 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): EnterO
  *   style is the start), reached with a transition. Written under the state keys of the engine, which on
  *   the web are `&:hover`, `&:focus-visible` and `&:active`, and which React Native follows.
  * - `on('toggle', values, options)`: the same, under `&[data-on]` (web only); `toggle()` sets it.
+ * - `keep` in the options of a state trigger: the transitions the element already has stay, joined with
+ *   the new ones where the style meets the element's (web only). See `keep.md`.
  * - `on('enter', effect, { repeat })`: `effect` is what `animation()` returned; it starts when the
  *   element scrolls into view. See `inView.md`.
  *
  * Any other `trigger` is a `TypeError`, in every build.
  */
+export function on(trigger: StateTrigger, values: OnValues, options: KeepOptions): KeptOnStyle
+export function on(trigger: 'toggle', values: OnValues, options: KeepOptions): KeptToggleOnStyle
 export function on(trigger: StateTrigger, values: OnValues, options: OnOptions): StateOnStyle
 export function on(trigger: 'toggle', values: OnValues, options: OnOptions): ToggleOnStyle
 export function on(trigger: 'enter', effect: AnimationStyle, options?: EnterOptions): EnterOnStyle
@@ -173,16 +197,26 @@ export function on(
   trigger: StateTrigger | 'toggle' | 'enter',
   values: OnValues | AnimationStyle,
   options: OnOptions | EnterOptions = {}
-): StateOnStyle | ToggleOnStyle | EnterOnStyle {
+): StateOnStyle | ToggleOnStyle | EnterOnStyle | KeptOnStyle | KeptToggleOnStyle {
   if (!TRIGGERS.has(trigger)) {
     throw new TypeError(
       `on(): "${trigger}" is not a trigger. Use 'hover', 'focus', 'active', 'toggle' or 'enter'; the pressed state is 'active'.`
     )
   }
-  if (trigger === 'enter') return enter(values as AnimationStyle, options as EnterOptions)
+  const { keep } = options as Partial<KeepOptions>
+  if (trigger === 'enter') {
+    if (keep !== undefined) {
+      throw new TypeError("on('enter') takes no `keep`: it runs an animation, not a transition.")
+    }
+    return enter(values as AnimationStyle, options as EnterOptions)
+  }
   const end = values as OnValues
   const given = options as OnOptions
   const block = trigger === 'toggle' ? at('&[data-on]', end) : at(state(STATE_OF[trigger]), end)
+  if (keep !== undefined) {
+    const { transition: list } = transitionOf(end, given)
+    return { ...keepEntry(trigger, list, given.reduce ?? 'end', keep), ...block } as KeptOnStyle
+  }
   return { ...transitionOf(end, given), ...block, ...reducedOf(given) } as
     | StateOnStyle
     | ToggleOnStyle

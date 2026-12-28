@@ -460,7 +460,7 @@ const button = {
 
 A name that is not a trigger throws a `TypeError` in every build. The pressed state is `'active'`.
 
-Two states on one element need one `transition` list. Each `on()` writes its own `transition`, so of two spread into one object (or given to `css()` or `styled` as a list) only the last is kept, and the first state changes at once. Join them with [`transitions()`](#transition-and-transitions), after both:
+Without [`keep`](#keep-the-transitions-the-element-already-has), two states on one element need one `transition` list. Each `on()` writes its own `transition`, so of two spread into one object (or given to `css()` or `styled` as a list) only the last is kept, and the first state changes at once. Join them with [`transitions()`](#transition-and-transitions), after both:
 
 ```ts
 const hover = on('hover', { opacity: 1 }, { duration: 200 })
@@ -480,6 +480,75 @@ The text it writes:
 
 - When both states change one property, the list has it twice and the last one wins, so a state cannot have a duration, easing or delay of its own for that property.
 - The reduced-motion block is `transition: none` for the whole element: one result with `reduce: 'end'` turns the transitions of the other off under reduced motion too, even where that one has `reduce: 'none'`.
+
+### `keep`: the transitions the element already has
+
+`transition` is one property in CSS: a later rule replaces it, and no syntax adds to it. So a hover added to a component that has a transition of its own, in its `style` for example, takes that transition away. With `keep`, the engine joins the lists where the two styles meet. It is an option of `on('hover' | 'focus' | 'active' | 'toggle')`, on the web. This is its first version, in 0.25.0: an earlier version ignores the option and replaces the transition, with no error.
+
+```ts
+// The style of a component, with a transition of its own.
+const button = {
+  opacity: 0.8,
+  transition: 'color 90ms linear',
+  '&:hover': { color: 'red' },
+}
+// Added to one button: <Button style={hover} />
+const hover = on('hover', { opacity: 1 }, { duration: 400, keep: true })
+```
+
+The text of the two together:
+
+```text
+&{opacity:0.8;transition:color 90ms linear, opacity 400ms ease;}
+@media (prefers-reduced-motion: reduce){&{transition:color 90ms linear, opacity 0s;}}
+&:hover{color:red;}
+&:hover{opacity:1;}
+```
+
+`keep: true` keeps every transition. A list keeps what it names and drops the rest:
+
+| An item of the list                             | What is written for it                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| A property (`'color'`, `'backgroundColor'`)     | The element's own transition of that property; one from `all` where it has no other |
+| A full transition (`'left 0.2s ease 0s'`)       | The text, as given (`allow-discrete` too)                                           |
+| What `transition()` or `transitions()` returned | Its transitions, with their timing                                                  |
+| What `on()` for another state returned          | Its transitions, with their timing and their `reduce`                               |
+
+Anything else, an `on('enter')` result too, is a `TypeError`. `on('enter')` takes no `keep`: it runs an animation.
+
+A property that `on()` names is listed once, with the timing of `on()`. Several results with `keep` on one element need no `transitions()`: each adds its own, and what any of them keeps is kept. Where two states change one property, the element at rest has the timing of the weaker state (`toggle`, then `hover`, `focus`, `active`), and the stronger state has its own:
+
+```ts
+const fade = transition({ property: 'background-color', duration: 250 })
+const soft = on('hover', { opacity: 0.8 }, { duration: 200, keep: ['color', fade] })
+const press = on('active', { opacity: 0.4 }, { duration: 80, keep: ['color'] })
+```
+
+Over an element with `transition: 'color 90ms, width 1s'`, the text is:
+
+```text
+&{transition:background-color 250ms ease, color 90ms, opacity 200ms ease;}
+@media (prefers-reduced-motion: reduce){&{transition:background-color 250ms ease, color 90ms, opacity 0s;}}
+&:hover{opacity:0.8;}
+&:active{opacity:0.4;transition:background-color 250ms ease, color 90ms, opacity 80ms ease;}
+@media (prefers-reduced-motion: reduce){&:active{transition:background-color 250ms ease, color 90ms, opacity 0s;}}
+```
+
+**What a component does to take part:**
+
+- It writes its transition as the `transition` shorthand, in its own style (or in a `style` or `styled(Component)` over it). Longhands (`transitionProperty`, `transitionDuration`) are not read, and development warns.
+- It writes its reduced-motion rule in the same style. A list it has in a state (`&:hover`), at a screen size or in its reduced-motion rule is joined there too.
+- It gives the `style` or `className` it receives to the element that has the transition.
+
+**Reduced motion.** Each entry keeps its own rule. Where the element has a list, the list under reduced motion is the one of the element's reduced-motion rule (its list itself where it has no such rule), then `<property> 0s` for each new entry, or the entry with its timing for `reduce: 'none'`. A property name or a full transition in `keep` does not override the element's reduced-motion rule. Where the engine holds no list, as for a component with plain CSS of its own, the new entries are written under `prefers-reduced-motion: no-preference` only, so a reduced-motion rule from outside stays; `reduce: 'none'` entries are written for everyone.
+
+**Names that are not there.** A property in `keep` that the element has no transition for writes nothing, and development warns. A style compiled by itself, before it reaches an element, says nothing.
+
+**Top level only.** A result with `keep` has no `transition` key: it holds a value that the engine composes, and only at the top level of a style object. Spread it (`{ ...hover }`) or give it as the style. Nested (`{ '&:hover': on(..., { keep: true }) }`) it writes no transition, and development reports it. Its type is `KeptOnStyle` (`KeptToggleOnStyle`), which `transitions()` does not take.
+
+**Cost.** A component that composes pays about 2.1 to 2.4 times a plain `style` object per render, 1.3 times with the style memo; a component that does not pays nothing (measured in the core, [A value that composes](plain-javascript.md#a-value-that-composes)).
+
+**React Native** is not part of this version. The binding leaves the value out and reports it in development, so a state with `keep` in a component's own style applies at once, with no transition; a state given in the `style` prop is not applied there, with or without `keep`. Write `on()` without `keep` for React Native.
 
 ### Toggle
 
@@ -1133,6 +1202,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - Not here, because CSS cannot hold them: the end delay, the start of an iteration, the playback rate and tangents of an effect. `progressAt` takes them, but `animation()` does not write them.
 - `progressAt` does not drive a scroll or view timeline: it needs the geometry of a scroller, which this package does not have. The caller converts a clock to a local time.
 - `on()` takes properties with a single value; a nested block in `values` is not a transition.
+- `keep` of `on()` reads the `transition` shorthand of the styles the engine holds for the element. It does not see longhands, `Global`, a parent's selector, CSS from outside the engine, or the transition of another element than the one that gets the style. A property that a list names is matched by its own name or by `all`, not through a CSS shorthand (`background-color` is not found in `background 1s`). Under reduced motion, a list the element has at a screen size gives way to the list of its reduced-motion rule, in whatever order the element wrote the two. With the cache option that turns layers off, a name that is not there is not reported for an element with no transition at all. A timing given to `keep` as text does not follow when the element's changes. It was checked in Chromium only (`packages/motion/src/keep.browser.test.ts`), not under reduced motion or a screen size, and not on React Native.
 - `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
 - `styleValue` was checked in a DOM that parses style sheets (jsdom) and in Chromium (`packages/motion/src/styleValue.browser.test.ts`); other browsers were not run. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
 - A value of text takes no `unit` (the text carries its own), and `springValue` and `followValue` stay numeric: they take a number or a percentage as a source, never a text value. A text value is not a source for `mapValue`. Text is checked only as one declaration value, not as a valid value of the property it is used for: a colour the browser does not parse is dropped by the browser, as any invalid value is.

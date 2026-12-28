@@ -439,6 +439,43 @@ describe('triggers', () => {
     expect(rules.at(-1)).toBe('@media (prefers-reduced-motion: reduce){&{transition:none;}}')
   })
 
+  it('keeps the transitions that the element has', () => {
+    // region: on-keep
+    // The style of a component, with a transition of its own.
+    const button = {
+      opacity: 0.8,
+      transition: 'color 90ms linear',
+      '&:hover': { color: 'red' },
+    }
+    // Added to one button: <Button style={hover} />
+    const hover = on('hover', { opacity: 1 }, { duration: 400, keep: true })
+    // endregion: on-keep
+    expect(compile({ ...button, ...hover })).toEqual([
+      '&{opacity:0.8;transition:color 90ms linear, opacity 400ms ease;}',
+      '@media (prefers-reduced-motion: reduce){&{transition:color 90ms linear, opacity 0s;}}',
+      '&:hover{color:red;}',
+      '&:hover{opacity:1;}',
+    ])
+  })
+
+  it('keeps what a list names, with a timing for each state', () => {
+    // region: on-keep-list
+    const fade = transition({ property: 'background-color', duration: 250 })
+    const soft = on('hover', { opacity: 0.8 }, { duration: 200, keep: ['color', fade] })
+    const press = on('active', { opacity: 0.4 }, { duration: 80, keep: ['color'] })
+    // endregion: on-keep-list
+    const rules = compile({ transition: 'color 90ms, width 1s', ...soft, ...press })
+    expect(rules).toMatchInlineSnapshot(`
+      [
+        "&{transition:background-color 250ms ease, color 90ms, opacity 200ms ease;}",
+        "@media (prefers-reduced-motion: reduce){&{transition:background-color 250ms ease, color 90ms, opacity 0s;}}",
+        "&:hover{opacity:0.8;}",
+        "&:active{opacity:0.4;transition:background-color 250ms ease, color 90ms, opacity 80ms ease;}",
+        "@media (prefers-reduced-motion: reduce){&:active{transition:background-color 250ms ease, color 90ms, opacity 0s;}}",
+      ]
+    `)
+  })
+
   it('moves to the end values when toggle() sets data-on', () => {
     // Stands in for a DOM element, which this test has no document to make.
     const attributes = new Set<string>()
