@@ -92,6 +92,58 @@ describe('the translation, one row at a time', () => {
     ])
   })
 
+  it.each([
+    ['first', 'none, a, b', [2000, 3000]],
+    ['in the middle', 'a, none, b', [1000, 3000]],
+    ['last', 'a, b, none', [1000, 2000]],
+    ['twice', 'none, a, none, b', [2000, 4000]],
+    ['beside a name keyframes did not return', 'spin, a, none, b', [2000, 4000]],
+  ])('leaves out, with a name that is none %s, its item of each longhand', (_, names, times) => {
+    const style = translate({
+      animationName: names.replace('a', pulse).replace('b', pulse),
+      animationDuration: '1s, 2s, 3s, 4s'.split(', ').slice(0, names.split(', ').length).join(),
+      animationDelay: '1s, 2s, 3s, 4s',
+      animationFillMode: 'forwards',
+    })
+    expect(style.animationName).toHaveLength(2)
+    expect(style.animationDuration).toEqual(times)
+    expect(style.animationDelay).toEqual(times)
+    expect(style.animationFillMode).toBe('forwards')
+  })
+
+  it('repeats a list shorter than the names before it leaves an item out, and gives one item alone', () => {
+    const longhands = { animationDuration: '1s, 2s', animationDirection: 'reverse, normal' }
+    // Of three names the third takes the first item of a list of two, as in CSS.
+    expect(translate({ animationName: `none, ${pulse}, ${pulse}`, ...longhands })).toMatchObject({
+      animationDuration: [2000, 1000],
+      animationDirection: ['normal', 'reverse'],
+    })
+    expect(translate({ animationName: `none, ${pulse}`, ...longhands })).toMatchObject({
+      animationDuration: 2000,
+      animationDirection: 'normal',
+    })
+    expect(translate({ animationName: 'none, none', ...longhands })).toEqual({
+      animationName: 'none',
+      animationDuration: [1000, 2000],
+      animationDirection: ['reverse', 'normal'],
+    })
+  })
+
+  it('lines up the names of one level with the longhands of another before it leaves none out', () => {
+    const motion = animated.bind({ remBase: 16, readTheme: () => theme })
+    const style = toNativeStyle(
+      {
+        animationName: `none, ${pulse}`,
+        animationDuration: '1s, 2s',
+        '@media (min-width: 1px)': { animationDelay: '3s, 4s' },
+      },
+      undefined,
+      { remBase: 16, motion },
+      { width: 100, height: 100, colorScheme: 'light', isReducedMotion: false }
+    ) as Props
+    expect(style).toMatchObject({ animationDuration: 2000, animationDelay: 4000 })
+  })
+
   it('reads times in s and ms, in any case, and numbers as milliseconds', () => {
     expect(
       translate({

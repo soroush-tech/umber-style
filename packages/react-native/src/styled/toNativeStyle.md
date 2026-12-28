@@ -42,12 +42,15 @@ flowchart TD
   marked -->|no| conv
   def --> conv
   ems --> warn["warnAboutValues"]
-  warn --> out["native style"]
+  warn --> names{"the whole style: a list of animation names with 'none' in it?"}
+  names -->|"yes"| cut["each 'none' taken out, with its item of every animation list"]
+  names -->|"no"| out["native style"]
+  cut --> out
 ```
 
 A `when()`, `whenScheme()`, `state()` or media key starts with `@`, so it is dropped as a web-only key
 (without a warning, see `../window/warnStyle.ts`) and is also looked at as a part to apply. Matching parts are
-resolved by calling `toNativeStyle` on them with the same condition, window state and interaction, then
+resolved by calling `resolveParts`, the body of `toNativeStyle`, on them with the same condition, window state and interaction, then
 merged in the order written, over the plain keys. So a state part inside a condition or media part works,
 and the reverse.
 
@@ -88,6 +91,11 @@ no object.
   takes before the parts of that level are merged over them: a shorthand of a level is expanded there, and
   a value that is not valid is dropped there, so the value of a lower level stays, as an earlier rule of
   the web stays when a later one is not valid.
+- A list of animation names that `motion.translate` gives keeps a `'none'` at the place of each entry that
+  runs nothing. Once every part is merged, `toNativeStyle` takes those out, each with its item of every other
+  `animation*` list, a list shorter than the names repeated first, as CSS repeats it; one item left is given
+  alone. It waits for the merge because a part may give the names and another their longhands. When no name is
+  a rule, the value is `'none'` and the longhands stay.
 - `hasMotion` reads the `native` part and the condition, state and media parts, never the `web` part, and
   does not look into a nested value that is not a part (`shadowOffset`).
 
@@ -110,5 +118,8 @@ no object.
 
 ## Limits
 
+- The names and the longhands are lined up within the style one call resolves. A later entry of a style list
+  (a function style, the `style` prop) that gives only longhands is not cut to match the names of an earlier
+  one.
 - A key is web-only by its text only: `isWebOnlyKey` has no list of valid native keys, so an unknown plain
   key passes through (`NativeStyleObject` rejects it at compile time only).
