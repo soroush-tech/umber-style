@@ -279,6 +279,32 @@ The element of a theme class carries every variable of that theme (`cache.getFul
 
 A client component uses the client build, which reads the theme from a React context. A provider of a server component fills that context too: `ProviderScope`, its browser part, merges the theme it was given over the theme of the provider above it in the page (of either build), else over the base theme of the client bundle, and gives it to the context that every style of its prefix shares. So `useTheme()` and a function style of a client component below a provider of the server build read that provider's theme, on a full load and after a client-side navigation, and a provider of a client file below it merges over it and carries the class of its whole merged theme.
 
+#### The default style and a cache of your own
+
+Call `configure` in a module that both builds load: a server file (the root layout) and a client file import it. Each build keeps the cache that its own call gave and shares the other options with the first call, so the server render of a client component writes to a cache that knows what the browser's knows, and gives its elements the same classes:
+
+```ts
+import createCache from '@umber-style/cache'
+import { configure } from '@umber-style/react'
+
+configure({ cache: createCache({ key: 'app' }) })
+```
+
+(`fixtures/next-app/app/(client-reference)/setup.ts`.) The same holds for an `engine` passed to `configure`, in production; in development two engines are other options, which replace the first ones with a warning.
+
+#### Styling a client component from a server file
+
+`styled()` over a component of a `'use client'` module works in a server file:
+
+```tsx
+import { styled } from '@umber-style/react'
+import { Button } from './button'
+
+const Wide = styled(Button)({ fontSize: 13 })
+```
+
+The server cannot read the styles of `Button`: it holds a reference to it. It gives the element its own class and one more of the same styles in the `overrides` layer, so `Wide` wins over the styles of `Button` on the server and in the browser. With `hasLayers: false` there is one class and the order of the rules decides. (`packages/react/src/styled/clientReference.ssr.test.tsx` and `e2e/tests/next-app.client-reference.spec.ts`.)
+
 #### What crosses to the browser
 
 Only plain data crosses from a server component to a client component: a function, a class instance and a symbol do not (the framework throws for a function). A provider of a server component sends the part of its theme that is plain data: strings, numbers, booleans, `null`, lists and plain objects, deeply. A member that is a function, a symbol or an object that is not plain (a class instance, a `Date`, a `Map`) is left out, and the provider warns once in development with the paths it left out. A theme's tokens are plain values, so no variable is affected; what can be left out are members under raw keys (helpers of `breakpoints`, `components` with style functions). A client component below reads such a member from the theme above: the provider above it in the page, else the base theme of the client bundle, which holds it when the same `createStyle(theme)` module is loaded in the browser. A raw key that a provider of a server component changed with a function or a class instance cannot reach a client component: there it keeps the value of the theme above.
@@ -559,6 +585,8 @@ The end-to-end suite loads a page of the Vue fixture under that policy (`e2e/tes
 - The first HTML holds the theme of each provider of the server build twice: as values in the payload of server components that the framework puts in the page, and as declarations in the style element of the outcome chosen.
 - The server components build runs in the Next.js App Router fixture (Turbopack, production build) and the end-to-end suite checks it. Other frameworks with server components were not run.
 - The six client references (`useMediaQuery`, `useSwitchTheme`, `useSelectTheme`, `CacheProvider`, `ThemeScope`, `useThemeClass`) are checked to be `'use client'` modules that the server build reaches and that load under the `react-server` condition in Node (`packages/react/src/serverGuard.test.ts`, `index.server.test.ts`, `smoke:packed`). No bundler of server components renders them in a fixture: that a bundler turns them into references is what its `'use client'` handling does, not something this repository observes.
+- A wrapper over a client component is in the `overrides` layer, as what a client file gives that component in `style` or `className` is: between those two the order of the rules decides. A client component given to `as` of a styled tag gets no class of that layer.
+- A build of a server that does not call `configure` itself writes to the cache of the first call: with a `cache` option, a set-up module that only server files import leaves the two builds sharing one cache.
 - `React.cache` keeps nothing outside a render: called elsewhere it makes a new slot each time, so each provider called there is the first of its request and sends the stamp.
 - The rules are read from the text of the style elements. A class name that a hand-written rule of yours puts after the first class of a selector marks that class as present; an engine class used only as a descendant of another is the one case that could make the cache skip a rule it needs. The engine writes no such rule.
 - A style element that is added to the body, or whose text is added after the element is, is not read by the observer; React's elements are complete when they are inserted into the head.

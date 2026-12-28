@@ -23,12 +23,16 @@ function isPlainStyle(value: unknown): boolean {
 /** What `style` and `className` add to the class of a render that has neither: nothing, one list for all of them. */
 const NO_EXTRA: readonly never[] = []
 
-/** What both builds of `styled` share: the styler, and the element and props that a component renders. */
+/**
+ * What both builds of `styled` share: the styler, and the element and props that a component renders.
+ * `finishClass` is given the class of each render, before the `target`, and returns the one to use.
+ */
 export function prepareStyled<T>(
   engine: Engine<T>,
   tag: ElementType,
   options: StyledOptions,
-  styles: StyleInput[]
+  styles: StyleInput[],
+  finishClass?: (className: string) => string
 ) {
   const { baseTag, shouldForward, target, mapProps, styler, readStyler, statics } =
     prepareStyledParts(engine, tag, options, styles)
@@ -66,10 +70,8 @@ export function prepareStyled<T>(
       : NO_EXTRA
     const isHeld = extra.some(isPlainStyle)
     const held = canHold && isHeld ? own.getHeldClass(props, extra, theme) : undefined
-    const className = addTarget(
-      held ? held.className : own.getClassName(props, extra, theme),
-      target
-    )
+    const made = held ? held.className : own.getClassName(props, extra, theme)
+    const className = addTarget(finishClass === undefined ? made : finishClass(made), target)
     const element = isReplaced ? ((props.as as ElementType | undefined) ?? baseTag) : baseTag
     const filter = readFilter(element, shouldForward)
 
@@ -78,5 +80,5 @@ export function prepareStyled<T>(
     return { element, forwarded, className, isHeld, hold: held?.hold }
   }
 
-  return { styler, resolve, statics: statics satisfies StyledStatics }
+  return { baseTag, styler, resolve, statics: statics satisfies StyledStatics }
 }

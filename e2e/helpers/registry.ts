@@ -402,7 +402,7 @@ export const REGISTRY_SCENARIOS: readonly RegistryScenario[] = [
   },
   {
     title:
-      '(g) a server component that reads useTheme() of a default style that nothing configured gets an empty object',
+      '(g) a server component that reads useTheme() of a default style with no theme gets an empty object',
     async run(_page, tools) {
       const html = await fetchHtml(tools, '/registry/server-theme')
       expect(html).toContain('<code data-testid="registry-server-theme">{}</code>')

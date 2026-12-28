@@ -324,6 +324,75 @@ describe('createConfiguration', () => {
   })
 })
 
+describe('the cache of each style', () => {
+  type Cached = { cache?: { prefix: string }; engine?: { cache: { prefix: string } }; x?: number }
+  const style = () =>
+    createConfiguration<Cached>({ isBound: () => false, replace: () => undefined })
+  const engineOf = (prefix: string) => ({ cache: { prefix } })
+
+  it('is the cache of the call of that style, beside the options of the first call', () => {
+    const [first, second, idle] = [style(), style(), style()]
+    const options = { cache: { prefix: 'a' }, x: 1 }
+    const again = { cache: { prefix: 'a' }, x: 1 }
+    first.set(options)
+    second.set(again)
+    expect(first.read()).toBe(options)
+    expect(second.read()).toEqual(options)
+    expect(second.read().cache).toBe(again.cache)
+    // One object for every read, and the options of the program are those of the first call.
+    expect(second.read()).toBe(second.read())
+    expect(idle.read()).toBe(options)
+    expect(readConfigurationOptions()).toBe(options)
+  })
+
+  it('stays that of the first call of a style, however often it calls', () => {
+    const only = style()
+    const options = { cache: { prefix: 'a' } }
+    only.set(options)
+    only.set({ cache: { prefix: 'a' } })
+    expect(only.read()).toBe(options)
+  })
+
+  it('is an engine of its own too, of the same prefix, in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const [first, second] = [style(), style()]
+    const own = engineOf('a')
+    first.set({ engine: engineOf('a') })
+    second.set({ engine: own })
+    expect(second.read().engine).toBe(own)
+  })
+
+  it('is not one of another prefix, and none is added or taken away, in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const [first, other, none] = [style(), style(), style()]
+    const options = { cache: { prefix: 'a' } }
+    first.set(options)
+    other.set({ cache: { prefix: 'b' }, engine: engineOf('a') })
+    none.set({})
+    expect(other.read()).toBe(options)
+    expect(none.read()).toBe(options)
+
+    resetConfiguration()
+    first.set({})
+    other.set({ cache: { prefix: 'a' } })
+    expect(other.read()).toEqual({})
+  })
+
+  it('goes with the options when other options replace them, or a reset forgets them', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const [first, second] = [style(), style()]
+    first.set({ cache: { prefix: 'a' } })
+    second.set({ cache: { prefix: 'a' } })
+    const other = { cache: { prefix: 'a' }, x: 2 }
+    first.set(other)
+    expect(second.read()).toBe(other)
+
+    resetConfiguration()
+    expect(second.read()).toEqual({})
+  })
+})
+
 describe('resetConfiguration', () => {
   it('forgets the options, accepts a first call again, and unbinds every style', () => {
     const first = setup()
