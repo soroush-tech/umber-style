@@ -42,7 +42,12 @@ flowchart TD
 ```
 
 One step of a walk is a key and its value: `node.next.get(key).get(value)`. A nested style is a step of
-its key with the value `ENTER`, then its own steps, then the step `LEAVE`, `LEAVE`. A memo is full at
+its key with the value `ENTER`, then its own steps, then the step `LEAVE`, `LEAVE`. A composing value
+(`../style/composing.md`) is two steps: its key with `COMPOSED`, then `COMPOSED` with its mark and values, so a new
+value of the same contents, as each render makes, finds the class, and no text of a style stands for it. `isComposed`
+says whether the style of the last `find` that gave a class holds one: for a class with `carries`, `cssContents`
+searches and carries only then, or when nothing was found, so a hit of a style with no composing value searches
+nothing. A memo is full at
 `CONTENT_STEP_LIMIT` steps: the next `remember` empties it first. A style is remembered the second time
 its class is made (the class is in `registered` before the call), never the first, so a style that never
 comes again costs a failed walk and no remembering.

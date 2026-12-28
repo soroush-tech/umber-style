@@ -242,6 +242,12 @@ export interface ClassOptions {
    * used as it is, because its own class may have been written before `after`.
    */
   after?: string
+  /**
+   * The classes that the element of this class already has, under it. A composing value among the values
+   * (`markValue`) is given what they compile to (`carry`). The stylers give it for a props class and for the
+   * class of `style` and `className`.
+   */
+  carries?: string
 }
 
 /** A class that elements hold while they use it (see `Cache.cssHeld`). */

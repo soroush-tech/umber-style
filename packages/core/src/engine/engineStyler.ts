@@ -241,7 +241,8 @@ export function createStylerFactory(context: StylerContext, plugins: readonly Ca
     const getOwnPlain = (plan: Plan, props: Record<string, unknown>, theme: unknown) => {
       const { baseClass, leading, propsStyles } = plan
       if (propsStyles.length === 0) return leading
-      const second = cache.cssWith({ after: baseClass }, ...resolveAll(propsStyles, props, theme))
+      const resolved = resolveAll(propsStyles, props, theme)
+      const second = cache.cssWith({ after: baseClass, carries: baseClass }, ...resolved)
       return [leading, second].filter(Boolean).join(' ')
     }
 
@@ -256,7 +257,7 @@ export function createStylerFactory(context: StylerContext, plugins: readonly Ca
         if (known !== undefined) return known.className
         return kept.record(props, view, (watch) => {
           const resolved = resolveAll(propsStyles, props, theme, watch)
-          const second = cache.cssWith({ after: baseClass }, ...resolved)
+          const second = cache.cssWith({ after: baseClass, carries: baseClass }, ...resolved)
           return { className: [leading, second].filter(Boolean).join(' '), second }
         }).className
       }
@@ -283,7 +284,7 @@ export function createStylerFactory(context: StylerContext, plugins: readonly Ca
       // and an engine class given in `className` adds its own after them; one sheet entry given alone is
       // used as it is.
       const overrides = cache.cssWith(
-        { layer: 'overrides', label: fullLabel || undefined },
+        { layer: 'overrides', label: fullLabel || undefined, carries: own },
         ...extras
       )
       return [own, overrides].filter(Boolean).join(' ')
@@ -296,7 +297,7 @@ export function createStylerFactory(context: StylerContext, plugins: readonly Ca
       if (!cache.hasLayers) return cache.cssHeld({}, ...resolveAll(list, props, theme), ...extras)
       const own = getOwn(getPlan(props, theme), props, theme)
       const overrides = cache.cssHeld(
-        { layer: 'overrides', label: fullLabel || undefined },
+        { layer: 'overrides', label: fullLabel || undefined, carries: own },
         ...extras
       )
       return {

@@ -32,6 +32,7 @@ flowchart TD
   sort --> sole{"one entry only, and no 'after'?"}
   sole -->|yes| use["entry.use(layer): its class, written if new"]
   sole -->|no| prep["prepareClass: merge styles, compile to rules for '&', name = prefix-label-hash"]
+  prep -.->|"a composing value in the merged style"| fin["with carries, what it carries is merged in front (carryStyles.ts); finishStyle(merged) is compiled; its mark and values go into the hash; merged is registered"]
   prep --> empty{"no rules?"}
   empty -->|yes| raw["return the raw class names"]
   empty -->|no| reg["registerClass: registered.set(name, merged)"]
@@ -52,7 +53,8 @@ flowchart TD
   10,000 classes (measured with `--expose-gc` on the build, for issue 10).
 - Class name: `prefix-label-hash` with the suffix after it, or `prefix-hash` with no label (the prefix is never
   empty), joined as one string with no list made for the parts; the hash is of the rules, plus the layer when it is
-  `overrides` and layers are on, plus `after`. The label is `toLabelPart(readLabel(merged))` (`../text/cssName.ts`):
+  `overrides` and layers are on, plus `after`, plus the mark and values of the composing values of the merged style
+  (`../style/composing.md`). The label is `toLabelPart(readLabel(merged))` (`../text/cssName.ts`):
   `a-z`, `A-Z`, `0-9`, `_` and `-` are kept, white space at its ends is trimmed and every other code point
   becomes `-`, so a class name never needs an escape (a space would split the class attribute, a `.` or `:`
   would change the selector). `nameClass` is the one place every class name passes; with the development

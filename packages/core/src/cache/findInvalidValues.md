@@ -42,6 +42,11 @@ flowchart TD
 An `InvalidValue` is `{ key, kind }`: the key as written (`width`, `backgroundColor`) and a description such
 as `true`, `a function`, `NaN` or `an object in a list of values`. A scheme problem is the key itself.
 
+## Composing values below the top level
+
+`findNestedComposing(style)` lists the keys under which a nested block holds a composing value
+(`../style/composing.md`), where it is not composed. `reportValues` warns about each.
+
 ## What it guarantees
 
 - It only reports kinds that are never valid for any property. A word such as `light` is not reported:

@@ -1,5 +1,6 @@
-import { alpha } from '../style'
-import { findInvalidValues } from './findInvalidValues'
+import { alpha, markValue } from '../style'
+import { createLiveValue } from '../theme/liveValue'
+import { findInvalidValues, findNestedComposing } from './findInvalidValues'
 import type { StyleObject } from '../style/mergeStyles'
 
 /** A style with what the types do not let through, as plain JavaScript can write it. */
@@ -47,5 +48,27 @@ describe('findInvalidValues', () => {
         })
       )
     ).toEqual([])
+  })
+})
+
+describe('findNestedComposing', () => {
+  it('lists the keys of a nested block that hold a composing value, at any depth, and no other value', () => {
+    const composing = markValue('n', {}, undefined, { finish: (style) => style })
+    const plain = markValue('p', {})
+    const style = {
+      top: composing,
+      color: alpha('red', 0.5),
+      width: [composing],
+      '&:hover': {
+        left: composing,
+        color: alpha('red', 0.5),
+        margin: plain,
+        width: createLiveValue('--c-value-1', 1),
+        padding: [1],
+        inset: null,
+        '& p': { right: composing },
+      },
+    }
+    expect(findNestedComposing(style as never)).toEqual(['left', 'right'])
   })
 })

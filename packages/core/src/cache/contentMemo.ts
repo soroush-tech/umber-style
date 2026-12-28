@@ -1,4 +1,4 @@
-import { isAlphaColor, type StyleObject } from '../style'
+import { isAlphaColor, readComposedKey, type StyleObject } from '../style'
 import { isLiveValue } from '../theme'
 
 /** How many steps a memo holds before it is emptied: a bound on its memory (`contentMemo.md`). */
@@ -13,6 +13,9 @@ interface Node {
 /** The value of the step that enters a nested style, and the key and value of the step that leaves it: no key of a style is an object. */
 const ENTER = {}
 const LEAVE = {}
+
+/** The value of the step in front of a composing value, which is then told by its mark and values: no text of a style can stand for it. */
+const COMPOSED = {}
 
 /** A value that a memo reads: what the compiler writes as text, and the values it leaves out. */
 type PlainValue = string | number | null | undefined | false
@@ -72,6 +75,8 @@ export function readStableStyle(style: StyleObject, isNested = false): StyleObje
 /** The stable form of one value of a style: the value when it is plain, the reference of a live value, a copy of a nested style, `NOT_DATA` for anything else. */
 function readStableValue(value: unknown): unknown {
   if (isPlainValue(value)) return value
+  // A composing value is read by its mark and values, which do not change.
+  if (readComposedKey(value) !== undefined) return value
   // A live value is its reference, which is the same whatever the value holds.
   if (isLiveValue(value)) return String(value)
   if (!isNestedStyle(value)) return NOT_DATA
@@ -97,6 +102,8 @@ export interface ContentMemo {
   remember(layer: string, after: string, style: StyleObject, className: string): void
   /** Forgets every class it holds, as when it is full: the cache calls it when what a compile reads has changed. */
   clear(): void
+  /** Whether the style of the last `find` that gave a class holds a composing value. */
+  readonly isComposed: boolean
   /** How many steps it holds now: never more than `CONTENT_STEP_LIMIT` and the steps of one style. */
   readonly size: number
 }
@@ -105,6 +112,7 @@ export interface ContentMemo {
 export function createContentMemo(): ContentMemo {
   let roots = new Map<unknown, Map<unknown, Node>>()
   let steps = 0
+  let isComposed = false
 
   /** The node after the step `key`, `value` from `node`; with `isMade`, made when it is not there. */
   const step = (node: Node, key: unknown, value: unknown, isMade: boolean): Node | undefined => {
@@ -140,7 +148,15 @@ export function createContentMemo(): ContentMemo {
         node = step(node, key, ENTER, isMade)
         node = node && walk(node, value, isMade, true)
         node = node && step(node, LEAVE, LEAVE, isMade)
-      } else node = step(node, key, value, isMade)
+      } else {
+        const composed = typeof value === 'object' ? readComposedKey(value) : undefined
+        if (composed === undefined) node = step(node, key, value, isMade)
+        else {
+          isComposed = true
+          node = step(node, key, COMPOSED, isMade)
+          node = node && step(node, COMPOSED, composed, isMade)
+        }
+      }
       if (node === undefined) return undefined
     }
     return node
@@ -158,10 +174,14 @@ export function createContentMemo(): ContentMemo {
   }
 
   return {
+    get isComposed() {
+      return isComposed
+    },
     get size() {
       return steps
     },
     find(layer, after, style) {
+      isComposed = false
       const root = readRoot(layer, after, false)
       return root && walk(root, style, false)?.className
     },

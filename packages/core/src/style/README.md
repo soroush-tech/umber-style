@@ -10,6 +10,7 @@ The vocabulary of a style and how it is written: the web style type, colour mixi
 | `at.ts`              | `at(key, style)`: a one-key object that can be spread into a web style.                                                                 |
 | `breakpointOrder.ts` | The order of the width blocks of a style: lower bounds ascending, upper bounds descending.                                              |
 | `calc.ts`            | Arithmetic on tokens: `multiply`, `divide`, `add`, `subtract` and `negate`.                                                             |
+| `composing.ts`       | The composing values of a style: the style that is compiled for a merged one, and their part of a class name.                           |
 | `declarations.ts`    | The declarations of a property: units, a list of fallbacks, `alpha()`, prefixed forms, through the plugins.                             |
 | `inputMemo.ts`       | `createInputMemo`: the memo of one styled component, keyed by the props its style functions read and the theme.                         |
 | `markedValue.ts`     | `markValue`: a value that only the plugins read, one value for each of its variants.                                                    |

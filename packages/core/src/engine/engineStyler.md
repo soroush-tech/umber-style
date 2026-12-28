@@ -29,7 +29,7 @@ flowchart TD
   own -.->|"input memo on"| im["recall(props, view): the same input gives the kept classes and no function runs; a miss records which props the functions read"]
   fixed --> own
   own --> over{"extras?"}
-  over -->|yes| ov["cssWith in the overrides layer, labelled with its own label"]
+  over -->|yes| ov["cssWith in the overrides layer, labelled with its own label, carries: the own classes"]
   over -->|no| outc["own"]
   ov --> outc2["own + overrides"]
 ```
@@ -42,6 +42,14 @@ kept; the render that plans the base for a view makes one more, behind the track
 the development checks the argument is frozen, each call goes through `callCheckedStyle` (a write into the
 argument throws, naming the component), and each result is checked (`checkStyleResult`, `engineChecks.md`).
 Without them a function is called with the argument as it is, which is all the work there is.
+
+## Composing values
+
+The props styles and what comes from outside are classes of their own, over the classes under them. The styler
+names those in `ClassOptions.carries`, for the class maker to carry from (`../cache/carryStyles.md`): the base
+class for the props class, the own classes (base and props) for the override class, in `getClassName` and
+`getHeldClass`, with the input memo and without. A base class that a plugin gave is composed like one the engine
+made. Without layers the extras are merged with all of the styles into one class, and nothing is carried.
 
 ## A base class from a plugin
 

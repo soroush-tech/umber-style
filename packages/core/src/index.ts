@@ -8,6 +8,7 @@ export {
   negate,
   markValue,
   type MarkedValue,
+  type ValueComposition,
   type Operand,
   type PluginBase,
   type PluginBaseRequest,
