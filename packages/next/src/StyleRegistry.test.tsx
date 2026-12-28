@@ -148,6 +148,97 @@ describe('StyleRegistry with the cache of a request', () => {
   })
 })
 
+// `apply()` and `.className` write their rule in the server render of a client component, into the cache
+// of their entry, and register no text with the registry (#375).
+describe('StyleRegistry with a class of apply() or .className', () => {
+  type Binding = ReturnType<Awaited<ReturnType<typeof load>>['createStyle']>
+  type Entry = Parameters<Binding['apply']>[0] & { readonly className: string }
+
+  const ways: [string, (apply: Binding['apply'], entry: Entry) => object][] = [
+    ['apply()', (apply, entry) => apply(entry)],
+    ['.className', (_apply, entry) => ({ className: entry.className })],
+  ]
+
+  /** Whether the first HTML holds the rule of the class that `read` puts on an element, for an entry of the module or one of `useStyle` under a cache of the request. */
+  async function hasRule(read: (typeof ways)[number][1], isUnderCache: boolean) {
+    const { StyleRegistry, createStyle } = await load()
+    const { StyleSheet, useStyle, apply } = createStyle(theme)
+    const sheet = StyleSheet.create({ note: { fontSize: 31 } })
+    const Note = () => {
+      const own = useStyle(sheet)
+      return <p {...read(apply, (isUnderCache ? own : sheet).note as Entry)}>text</p>
+    }
+    const { html, head } = renderOnServer(
+      <StyleRegistry cache={isUnderCache ? createCache({ key: 'own' }) : undefined}>
+        <Note />
+      </StyleRegistry>
+    )
+    const name = /<p class="([^"]+)"/.exec(html)?.[1]
+    expect(name).toBeDefined()
+    return (html + head).includes(`.${name}{`)
+  }
+
+  for (const [label, read] of ways) {
+    it(`sends the rule of ${label} of an entry that useStyle gives under the cache of the request`, async () => {
+      expect(await hasRule(read, true)).toBe(true)
+    })
+
+    it.fails(`KNOWN: sends the rule of ${label} of an entry of a sheet with no cache of the request (#375)`, async () => {
+      expect(await hasRule(read, false)).toBe(true)
+    })
+  }
+
+  // The examples of docs/cache-and-server.md and docs/nextjs.md: the routes that send the rule.
+  it('sends the rule of an entry given to a styled component in style', async () => {
+    const { StyleRegistry, createStyle } = await load()
+    const { StyleSheet, styled } = createStyle(theme)
+    const styles = StyleSheet.create({ box: { paddingLeft: 7 } })
+    const Box = styled('div')({})
+    const { html, head } = renderOnServer(
+      <StyleRegistry>
+        <Box as="p" style={styles.box}>
+          text
+        </Box>
+      </StyleRegistry>
+    )
+    const names = /<p class="([^"]+)"/.exec(html)?.[1].split(' ')
+    expect(head).toMatch(new RegExp(`\\.(${names?.join('|')})\\{padding-left:7px;\\}`))
+  })
+
+  it('needs a cache for each request: one that two requests share loses the rule of the second', async () => {
+    const { StyleRegistry, createStyle } = await load()
+    const { StyleSheet, useStyle, apply } = createStyle(theme)
+    const sheet = StyleSheet.create({ note: { fontSize: 31 } })
+
+    function Note() {
+      const styles = useStyle(sheet)
+      return <p {...apply(styles.note)}>text</p>
+    }
+    function Providers({ children }: { children: ReactNode }) {
+      const [cache] = useState(() => createCache({ key: 'umber' }))
+      return <StyleRegistry cache={cache}>{children}</StyleRegistry>
+    }
+    const perRequest = () =>
+      renderOnServer(
+        <Providers>
+          <Note />
+        </Providers>
+      ).head
+    expect(perRequest()).toContain('{font-size:31px;}')
+    expect(perRequest()).toContain('{font-size:31px;}')
+
+    const shared = createCache({ key: 'umber' })
+    const withShared = () =>
+      renderOnServer(
+        <StyleRegistry cache={shared}>
+          <Note />
+        </StyleRegistry>
+      ).head
+    expect(withShared()).toContain('{font-size:31px;}')
+    expect(withShared()).not.toContain('{font-size:31px;}')
+  })
+})
+
 describe('StyleRegistry with the engine of each style', () => {
   it('writes the theme, the global rules, the animations and the classes of client components, with the nonce of the cache, and hydrates', async () => {
     const { StyleRegistry, createStyle } = await load()
