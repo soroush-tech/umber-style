@@ -382,6 +382,29 @@ const button = {
 
 `values` takes properties with a single value; a block nested inside it is not a transition and is not supported.
 
+A name that is not a trigger throws a `TypeError` in every build. The pressed state is `'active'`.
+
+Two states on one element need one `transition` list. Each `on()` writes its own `transition`, so of two spread into one object (or given to `css()` or `styled` as a list) only the last is kept, and the first state changes at once. Join them with [`transitions()`](#transition-and-transitions), after both:
+
+```ts
+const hover = on('hover', { opacity: 1 }, { duration: 200 })
+const active = on('active', { transform: 'scale(0.96)' }, { duration: 100 })
+// Each on() writes its own `transition`, so the list of both goes last.
+const button = { opacity: 0.8, ...hover, ...active, ...transitions([hover, active]) }
+```
+
+The text it writes:
+
+```text
+&{opacity:0.8;transition:opacity 200ms ease, transform 100ms ease;}
+&:hover{opacity:1;}
+@media (prefers-reduced-motion: reduce){&{transition:none;}}
+&:active{transform:scale(0.96);}
+```
+
+- When both states change one property, the list has it twice and the last one wins, so a state cannot have a duration, easing or delay of its own for that property.
+- The reduced-motion block is `transition: none` for the whole element: one result with `reduce: 'end'` turns the transitions of the other off under reduced motion too, even where that one has `reduce: 'none'`.
+
 ### Toggle
 
 `on('toggle', values, options)` is the same under `&[data-on]`, and `toggle(element, isOn?)` sets, removes or flips the attribute and returns the new state. On React Native the binding reads the key as a state that the prop `data-on` tells (`useToggle()` from [`@umber-style/motion/react-native`](#react-native) gives it), and the transition runs through its driver.
@@ -964,9 +987,10 @@ function Meter() {
 
 ## What a tool that writes this code can rely on
 
-A design tool that writes this code, and reads it back, can rely on three things:
+A design tool that writes this code, and reads it back, can rely on four things:
 
 - The arguments of a builder are literals, tokens of the theme, or a `keyframes` value from the same file.
+- `stagger(...)(index, count)` given as `animationDelay` after `...animation(...)` is a supported form: the number replaces the delay of the animation and is written in milliseconds ([the example](#stagger)).
 - A `keyframes` label is kept verbatim and is unique in its file.
 - The name is `<label>-<hash>` with a hash that has no `-`, so the label is what comes before the last `-`:
 

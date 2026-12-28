@@ -56,6 +56,8 @@ export type EnterOnStyle = AnimationStyle & {
 /** The attribute `toggle()` sets. */
 export const TOGGLE_ATTRIBUTE = 'data-on'
 
+const TRIGGERS: readonly string[] = ['hover', 'focus', 'active', 'toggle', 'enter']
+
 const STATE_OF: Readonly<Record<StateTrigger, 'hovered' | 'focused' | 'pressed'>> = {
   hover: 'hovered',
   focus: 'focused',
@@ -156,6 +158,8 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): EnterO
  * - `on('toggle', values, options)`: the same, under `&[data-on]` (web only); `toggle()` sets it.
  * - `on('enter', effect, { repeat })`: `effect` is what `animation()` returned; it starts when the
  *   element scrolls into view. See `inView.md`.
+ *
+ * Any other `trigger` is a `TypeError`, in every build.
  */
 export function on(trigger: StateTrigger, values: OnValues, options: OnOptions): StateOnStyle
 export function on(trigger: 'toggle', values: OnValues, options: OnOptions): ToggleOnStyle
@@ -165,6 +169,11 @@ export function on(
   values: OnValues | AnimationStyle,
   options: OnOptions | EnterOptions = {}
 ): StateOnStyle | ToggleOnStyle | EnterOnStyle {
+  if (!TRIGGERS.includes(trigger)) {
+    throw new TypeError(
+      `on(): "${trigger}" is not a trigger. Use 'hover', 'focus', 'active', 'toggle' or 'enter'; the pressed state is 'active'.`
+    )
+  }
   if (trigger === 'enter') return enter(values as AnimationStyle, options as EnterOptions)
   const end = values as OnValues
   const given = options as OnOptions

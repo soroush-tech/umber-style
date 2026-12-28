@@ -123,6 +123,17 @@ describe('on: toggle', () => {
   })
 })
 
+describe('on: a name that is not a trigger', () => {
+  it('throws a TypeError that lists the triggers and names the pressed state', () => {
+    // @ts-expect-error: the pressed state is 'active'
+    expect(() => on('press', { opacity: 1 }, { duration: 200 })).toThrow(TypeError)
+    // @ts-expect-error: a name that every object has is not one either
+    expect(() => on('toString', { opacity: 1 }, { duration: 200 })).toThrow(
+      `on(): "toString" is not a trigger. Use 'hover', 'focus', 'active', 'toggle' or 'enter'; the pressed state is 'active'.`
+    )
+  })
+})
+
 describe('on: enter', () => {
   const effect = animation({ keyframes: 'fade in', duration: 500 })
 

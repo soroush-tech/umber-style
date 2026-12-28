@@ -8,6 +8,14 @@ imperative half of `on('toggle')`: it sets or removes `data-on`.
 
 ## The model
 
+The triggers are `hover`, `focus`, `active`, `toggle` and `enter`. Any other name is a `TypeError` in
+every build, since it would write the key `@state undefined` with nothing said; the message says that
+the pressed state is `active`.
+
+Each result writes its own `transition`, so two states on one element are joined by the caller:
+`{ ...hover, ...active, ...transitions([hover, active]) }`. A call that takes several states at once
+is not part of the API.
+
 There are two families, and they share one rule: **the element's own style is the start, the values
 you pass are the end.**
 
@@ -53,7 +61,9 @@ you pass are the end.**
 
 ```mermaid
 flowchart TD
-  api["on(trigger, values or effect, options)"] --> t{"trigger"}
+  api["on(trigger, values or effect, options)"] --> known{"a trigger?"}
+  known -->|no| err["TypeError"]
+  known -->|yes| t{"trigger"}
   t -->|hover, focus, active| st["transition list + at(state key, values)"]
   t -->|toggle| tg["transition list + '&[data-on]': values"]
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]

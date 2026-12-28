@@ -298,6 +298,29 @@ describe('triggers', () => {
     ])
   })
 
+  it('puts two states on one element with one transition list', () => {
+    // region: on-two-states
+    const hover = on('hover', { opacity: 1 }, { duration: 200 })
+    const active = on('active', { transform: 'scale(0.96)' }, { duration: 100 })
+    // Each on() writes its own `transition`, so the list of both goes last.
+    const button = { opacity: 0.8, ...hover, ...active, ...transitions([hover, active]) }
+    // endregion: on-two-states
+    expect(compile(button)).toEqual([
+      '&{opacity:0.8;transition:opacity 200ms ease, transform 100ms ease;}',
+      '&:hover{opacity:1;}',
+      '@media (prefers-reduced-motion: reduce){&{transition:none;}}',
+      '&:active{transform:scale(0.96);}',
+    ])
+  })
+
+  it('lists a property of both states twice, and turns both off where one asks for it', () => {
+    const hover = on('hover', { opacity: 1 }, { duration: 200, reduce: 'none' })
+    const active = on('active', { opacity: 0.6 }, { duration: 100 })
+    const rules = compile({ ...hover, ...active, ...transitions([hover, active]) })
+    expect(rules[0]).toBe('&{transition:opacity 200ms ease, opacity 100ms ease;}')
+    expect(rules.at(-1)).toBe('@media (prefers-reduced-motion: reduce){&{transition:none;}}')
+  })
+
   it('moves to the end values when toggle() sets data-on', () => {
     // Stands in for a DOM element, which this test has no document to make.
     const attributes = new Set<string>()
