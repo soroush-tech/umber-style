@@ -93,6 +93,9 @@ export type AnimationStyle = {
   [REDUCED_MOTION]?: ReducedAnimationStyle
 }
 
+/** An animation with no trigger of its own: the style of `on('enter')` has the key, so it does not assign. */
+type UntriggeredAnimation = AnimationStyle & { timelineTrigger?: never }
+
 /** What an animation does under reduced motion: it runs for no time, once, on the document's clock, and holds its end. */
 const REDUCED_ANIMATION: ReducedAnimationStyle = {
   animationDuration: '0s',
@@ -160,8 +163,18 @@ export function animation(options: AnimationOptions): AnimationStyle {
  * is joined into a comma list, in the order given. When one of them has a composition and another
  * has none, the other counts as `replace`. The reduced-motion block is the same join over the five
  * longhands it sets, an item with no block counting as its own values.
+ *
+ * Takes what `animation()` or `animations()` returned. An `on('enter')` result is refused, by the types
+ * and with a `TypeError`: the join keeps the longhands alone, so its trigger would be lost.
  */
-export function animations(list: readonly [AnimationStyle, ...AnimationStyle[]]): AnimationStyle {
+export function animations(
+  list: readonly [UntriggeredAnimation, ...UntriggeredAnimation[]]
+): AnimationStyle {
+  if (list.some((item) => 'timelineTrigger' in item)) {
+    throw new TypeError(
+      "animations(): an on('enter') result cannot be joined, its trigger would be lost. Write on('enter', animations([a, b]), options)."
+    )
+  }
   const join = (pick: (item: AnimationStyle) => MotionTime, isTime = false): string =>
     list.map((item) => (isTime ? formatTime(pick(item)) : String(pick(item)))).join(', ')
   const joinReduced = (key: keyof ReducedAnimationStyle, isTime = false): string =>

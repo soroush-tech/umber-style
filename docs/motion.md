@@ -135,6 +135,8 @@ The text it writes:
 
 `animations()` joins several into the comma lists CSS takes for more than one animation. When one has a composition and another does not, the other counts as `replace`, so the lists stay the same length.
 
+It takes what `animation()` or `animations()` returned. An [`on('enter')`](#enter) result is refused, by the types and with a `TypeError`, since its trigger would be lost: to start several animations when the element comes into view, give the list to the trigger, `on('enter', animations([a, b]), options)`, and one trigger covers them all. One animation on load and another on enter on the same element cannot be written.
+
 ```ts
 const both = animations([appear, animation({ keyframes: fade, duration: 'var(--d)', delay: 100 })])
 // each longhand becomes a comma list: animationName 'fade-1acbpvw, fade-1acbpvw'

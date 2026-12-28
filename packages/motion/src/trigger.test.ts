@@ -166,6 +166,16 @@ describe('on: enter', () => {
     expect(rules[1]).toContain('animation-fill-mode:backwards, both;')
   })
 
+  it('is refused by animations(), by its type and with a TypeError that names the supported form', () => {
+    const plain = animation({ keyframes: 'a', duration: 1 })
+    // @ts-expect-error: the join would lose the trigger of an on('enter') result
+    expect(() => animations([plain, on('enter', plain)])).toThrow(TypeError)
+    // @ts-expect-error: the same when it is alone in the list
+    expect(() => animations([on('enter', plain)])).toThrow(
+      "on('enter', animations([a, b]), options)"
+    )
+  })
+
   it('writes what React Native runs in a native part: held and paused until the in-view prop, or no animation until then with repeat', () => {
     expect((on('enter', effect) as Record<string, unknown>).native).toEqual({
       animationPlayState: 'paused',

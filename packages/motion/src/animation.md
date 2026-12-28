@@ -29,6 +29,10 @@ interpolated alone on a template line.
   one iteration, fill `both` and the document timeline (a scroll timeline would otherwise keep the pace).
   The longhands themselves never change; `none` writes no block. `animations()` joins the block like the
   longhands, an animation with no block counting as its own values.
+- **`animations()` takes animations, not triggered ones.** The join keeps the longhands and the
+  reduced-motion block and nothing else, so an `on('enter')` result would lose its trigger and play on
+  load. It is refused: its `timelineTrigger` key does not assign to the parameter, and at run time it is
+  a `TypeError` that names the form that works, `on('enter', animations([a, b]), options)`.
 - **Joining**: when one animation has a composition and another does not, the other counts as
   `replace`, so the lists stay the same length.
 
@@ -42,5 +46,7 @@ flowchart TD
   obj --> comp{"composition is replace?"}
   comp -->|yes| out["style object"]
   comp -->|no| add["+ animationComposition"] --> out
-  out --> many["animations([...]): join each longhand with ', '"]
+  out --> trig{"animations([...]): an item with a trigger?"}
+  trig -->|yes| refused["TypeError"]
+  trig -->|no| many["join each longhand with ', '"]
 ```
