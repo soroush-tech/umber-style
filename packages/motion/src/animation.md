@@ -19,6 +19,9 @@ interpolated alone on a template line.
 - **The duration is required on the document timeline.** On `scroll()`, `view()` or a name the
   timeline sets the pace, so it defaults to `auto`. The type is a union on `timeline` that says so,
   and a call that slips past it (plain JavaScript) throws a `TypeError`.
+- **`iterations` is written as CSS takes it**: `Infinity` becomes `infinite`, the one spelling of an
+  endless count for CSS and for the React Native driver. A negative number or `NaN` is a `RangeError`
+  in every build. Zero and a count that is not whole are valid CSS and pass through.
 - **Times pass through**: a number stays a number in `animation()` (the engine writes it as
   milliseconds); `animations()` has to write a list, so it turns each into `<n>ms` with `formatTime`.
 - **`reduce` (default `end`) writes the end state for a visitor who asked for less motion**: a block
@@ -33,7 +36,9 @@ interpolated alone on a template line.
 flowchart TD
   opts["options"] --> dur{"timeline is auto and no duration?"}
   dur -->|yes| err["TypeError"]
-  dur -->|no| checks["check the name and the range"] --> obj["longhands in the studio's order"]
+  dur -->|no| checks["check the name and the range"] --> count{"iterations negative or NaN?"}
+  count -->|yes| bad["RangeError"]
+  count -->|no| obj["longhands in the studio's order, Infinity as infinite"]
   obj --> comp{"composition is replace?"}
   comp -->|yes| out["style object"]
   comp -->|no| add["+ animationComposition"] --> out

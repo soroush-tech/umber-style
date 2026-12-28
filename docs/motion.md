@@ -131,6 +131,7 @@ The text it writes:
 - **`easing` is the default easing of each keyframe**, not a curve over the whole effect: CSS has no effect-wide easing, and the `easing` of a keyframe block wins over it.
 - **The duration is required on the document's timeline**, and a call without it is a type error (and a `TypeError` in plain JavaScript). On `scroll()`, `view()` or a named timeline, the timeline sets the pace, so the duration defaults to `auto`.
 - A timeline name or a range that CSS would not take throws a `TypeError`.
+- `iterations: Infinity` is written as `infinite`. A count that is negative or `NaN` throws a `RangeError`; zero and a count that is not whole are written as given.
 
 `animations()` joins several into the comma lists CSS takes for more than one animation. When one has a composition and another does not, the other counts as `replace`, so the lists stay the same length.
 

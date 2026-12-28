@@ -92,6 +92,23 @@ describe('animation', () => {
     )
   })
 
+  it('writes Infinity iterations as infinite, and keeps zero and a fraction', () => {
+    const count = (iterations: number) =>
+      animation({ keyframes: 'k', duration: 1, iterations }).animationIterationCount
+    expect(count(Infinity)).toBe('infinite')
+    expect(count(0)).toBe(0)
+    expect(count(2.5)).toBe(2.5)
+    expect(
+      compile(animation({ keyframes: 'k', duration: 1, iterations: Infinity, reduce: 'none' }))[0]
+    ).toContain('animation-iteration-count:infinite;')
+  })
+
+  it('throws a RangeError for iterations that are negative or NaN', () => {
+    for (const iterations of [-1, -0.5, -Infinity, NaN]) {
+      expect(() => animation({ keyframes: 'k', duration: 1, iterations })).toThrow(RangeError)
+    }
+  })
+
   it('defaults the duration to auto on a timeline other than the document', () => {
     expect(animation({ keyframes: 'k', timeline: view() }).animationDuration).toBe('auto')
     expect(animation({ keyframes: 'k', timeline: scroll({ axis: 'y' }) })).toMatchObject({

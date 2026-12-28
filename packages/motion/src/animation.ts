@@ -27,7 +27,7 @@ interface AnimationBaseOptions {
   easing?: string
   /** A number of milliseconds, or a token or CSS time as text. Default 0. */
   delay?: MotionTime
-  /** A number of iterations, or `infinite`. Default 1. */
+  /** A number of iterations, 0 or more, or `infinite`; `Infinity` is written as `infinite`. Default 1. */
   iterations?: number | 'infinite'
   /** Default `normal`. */
   direction?: AnimationDirection
@@ -108,7 +108,8 @@ const REDUCED_ANIMATION: ReducedAnimationStyle = {
  * duration or the delay is milliseconds.
  *
  * Throws a `TypeError` for a timeline name or a range that is not written as CSS takes it, and for
- * a document timeline given no duration. Unless `reduce` is `none`, the style ends with a block under
+ * a document timeline given no duration, and a `RangeError` for a number of iterations that is
+ * negative or `NaN`. Unless `reduce` is `none`, the style ends with a block under
  * `prefers-reduced-motion: reduce` that lands the animation on its end state.
  */
 export function animation(options: AnimationOptions): AnimationStyle {
@@ -134,12 +135,16 @@ export function animation(options: AnimationOptions): AnimationStyle {
   }
   assertRangeValue(start)
   assertRangeValue(end)
+  if (typeof iterations === 'number' && !(iterations >= 0)) {
+    throw new RangeError('animation(): iterations must be 0 or more, or infinite.')
+  }
   return {
     animationName: keyframes,
     animationDuration: duration,
     animationTimingFunction: easing,
     animationDelay: delay,
-    animationIterationCount: iterations,
+    // CSS and the React Native driver both spell an endless count `infinite`; `Infinity` is not CSS.
+    animationIterationCount: iterations === Infinity ? 'infinite' : iterations,
     animationDirection: direction,
     animationFillMode: fill,
     animationTimeline: timeline,
