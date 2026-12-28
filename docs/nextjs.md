@@ -435,6 +435,32 @@ In development, a styled client component given what a style became when it cros
 
 React also prints its own development message for an entry or a handle given to a client component (an object with members of its own, "Only plain objects can be passed to Client Components from Server Components"). The slot pattern, an object of entries for the parts of a component, works within one side: a server component passing it to styled server components, or a client component to styled client components.
 
+### A plain element in a server component
+
+In a server component, `<div className={styles.box.className}>` and `<p {...apply(styles.box)}>` put a class name in the HTML and send no CSS for it: reading the class writes the rule in the server's cache, and no component renders a style element for it. The element stays unstyled after the scripts too. A rule leaves the server only with a component that renders it: a styled one, `Global` or a provider. Write a styled component made at the top of the module and give it the entry, or the handle of a sheet of the theme, in `style`; give the rules of `body` and `html` to `Global`:
+
+```tsx
+import { Global, styled, StyleSheet } from './style'
+
+const styles = StyleSheet.create({ box: { paddingLeft: 7 }, body: { margin: 0 } })
+const toned = StyleSheet.create((theme) => ({ note: { color: theme.palette.text } }))
+const Box = styled('div')({})
+
+export default function Page() {
+  return (
+    <>
+      <Global styles={{ body: styles.body }} />
+      <Box style={styles.box}>entry</Box>
+      <Box as="p" style={toned.note}>
+        handle
+      </Box>
+    </>
+  )
+}
+```
+
+`html` is written the same way, `<Global styles={{ html: styles.html }} />` for an entry `html` of the sheet. The rules of every `Global` for one selector are in one cascade layer, so where two of them set one property of `body`, the order of their style elements decides which wins. `packages/react/src/styled/plainElement.server.test.tsx` runs these forms on the server components build, and pins that `apply` and `.className` render no style element. See also [`apply`](style-sheets.md#apply) and [Server components](server-rendering.md#server-components).
+
 ## A strict content security policy
 
 A policy whose `style-src` has a nonce and no `'unsafe-inline'` lets in a `<style>` element only when it carries the nonce. On the App Router three things make the engine's elements carry it: a proxy that makes a nonce for each request and sends the policy, a nonce source that tells the server components build where to read it, and `StyleRegistry` in the root layout. The routes under `/csp-server` run this under `style-src 'nonce-<n>'; script-src 'self' 'nonce-<n>' 'strict-dynamic'`, with a new nonce for each request (scenario (j)).
@@ -622,3 +648,4 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 - Other frameworks with server components were not run.
 - A plain element in a server component given a handle in `style` writes nothing and raises no error (the client build throws): the handles of the server components build hold `null` in their key, because React reads every key of a prop for its development messages, and a key that throws made the page fail on the development server. The types reject it.
 - A style passed from a server component to a client component is unstyled; the warning that says so is given in development only, for an object of one key.
+- A class that `apply()` or `.className` puts on a plain element of a server component has no CSS: see [A plain element in a server component](#a-plain-element-in-a-server-component).
