@@ -27,7 +27,8 @@ that only it has (a stand-in component, a context, a hook of its own).
 flowchart TD
   start["createDeferredStyle(bind)"] --> cfg["createConfiguration(isBound, replace)"]
   use["forward(key)(...args), getStyle()"] --> bound{"bound?"}
-  bound -->|no| make["bind(options, isConfigured)"]
+  bound -->|no| note["noteFirstUse(): in development, the stack of this use"]
+  note --> make["bind(options, isConfigured)"]
   bound -->|yes| reuse["the bound style"]
   make --> reuse
   reuse --> member["style[key](...args)"]
@@ -61,6 +62,8 @@ one (`isMerged`). Without `entries` a handle has no entry of its own (React Nati
 ## What it guarantees
 
 - Nothing binds until a member is called, a key of an object sheet is read, or `css()` is used.
+- The first binding is noted for the error of a late `configure` (`noteFirstUse`, `configuration.md`): once, in
+  development only, and nothing on the path of a style that is bound.
 - `forward(key)` is a function named `key`, so a component or a hook of it keeps its name in a message.
 - The same rule for a second `configure` for every binding: it is the configuration's (`configuration.md`).
 - After the style was replaced (development, or `resetForTests`) the next call binds again, and `readVersion`

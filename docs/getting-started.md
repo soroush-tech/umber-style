@@ -61,6 +61,26 @@ The provider renders no element: the variables of its theme are declared on `:ro
 
 The hashes in these pages come from real output; yours will differ if your theme or styles differ.
 
+## One set-up module, imported first
+
+An app that imports `styled` and the rest from the package, with no `createStyle`, sets the default style with `configure` (React, Vue and React Native). Call it in a module of its own, and import that module first in the entry:
+
+```ts
+// setup.ts
+import { configure } from '@umber-style/react'
+import { theme } from './theme'
+
+configure({ prefix: 'app', serverTheme: theme })
+```
+
+```ts
+// main.ts, the entry
+import './setup' // first: a module below may use the default style as it loads
+import './app'
+```
+
+A call that comes after the default style was used throws `configure must be called before the default style is used.`, before the app is mounted. A module that reads a sheet or renders a styled element at its top level is such a use. In development the error ends with the stack of the first use: find your module in it, and import the set-up module before it. See [Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app).
+
 ## Vue
 
 ```ts

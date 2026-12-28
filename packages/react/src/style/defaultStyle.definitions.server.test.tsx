@@ -166,3 +166,16 @@ describe('serverTheme and theme in server components', () => {
     expect(warn.mock.calls[0][0]).toMatch(/both serverTheme and theme/)
   })
 })
+
+describe('a late configure of server components', () => {
+  it('names, in development, the code that used the default style first', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const style = createDefaultStyle()
+    const sheet = style.StyleSheet.create({ box: { margin: 1 } })
+    const readAtTop = () => sheet.box
+    readAtTop()
+    expect(() => style.configure({ prefix: 'late' })).toThrow(
+      /first used here:[\s\S]*readAtTop[\s\S]*defaultStyle\.definitions\.server\.test\.tsx/
+    )
+  })
+})

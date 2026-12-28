@@ -32,7 +32,7 @@ flowchart TD
   make["createConfiguration(hooks)"] --> reg["add hooks to the shared styles; read and write the shared options"]
   set["set(options)"] --> first{"configured before, by any style?"}
   first -->|no| bound{"any style's isBound()?"}
-  bound -->|yes| e1["throw: configure must be called before the default style is used."]
+  bound -->|yes| e1["throw: configure must be called before the default style is used. ... (and where it was first used, when noted)"]
   bound -->|no| keep["keep the options in the shared registry"]
   first -->|yes| compared{"isDevOrTestBuild()? NODE_ENV development or test, read in a try"}
   compared -->|no| noop["return: the first options stay (production, no NODE_ENV, no process and no replacement)"]
@@ -65,10 +65,17 @@ call there, so that `configure` can say it came too late. It is shared by every 
 `createStyle` of React Native also notes its animation driver there (`layoutDriver`, #314), which
 `useLayoutTransition` of motion reads when the options have no `animated`, so that a test reset forgets it.
 
+`noteFirstUse()` (#388) writes one more string into that record, `firstUse`: the stack of the code that bound a
+default style for the first time, which `getStyle` of `./deferredStyle.ts` asks for right before it binds. It is
+read in development only, and the first one stays, whichever binding or copy used its style first.
+
 ## What it guarantees
 
 - The first call keeps the options, or throws when any default style of the program is bound already, in
   every environment. A call before every first binding always applies, whichever binding or copy makes it.
+- The error says how to hold the order (the call in a module of its own, imported first in the entry), and in
+  development gives the stack of the first use, so the import to move can be found. Anywhere else, `test`
+  included, no stack is read and nothing is kept.
 - Every default style reads the same options: a call through the server build configures the client build,
   React Native and Vue, and a style made after the call (a second copy of a package) reads them at its
   first binding.
@@ -90,6 +97,12 @@ call there, so that `configure` can say it came too late. It is shared by every 
   the next `configure` is a first call.
 
 ## Decisions
+
+- The first use is kept as its stack, not as a name: the reader has to find an import, and the name of a
+  component or a sheet does not say which module reached it, nor does the core know one. It is read with a
+  `stackTraceLimit` of 50, put back at once: ten frames can all be those of a framework that renders.
+- The string is in the shared record, not on the style: the first use of the program is the one to move, and
+  the record is cleared by `resetConfiguration` already.
 
 - `NODE_ENV` is read in a `try`, not behind `typeof process === 'object'`. Vite and Vike replace
   `process.env.NODE_ENV` in the code of a dependency and define no `process` in the browser, so a `typeof`
@@ -129,6 +142,9 @@ call there, so that `configure` can say it came too late. It is shared by every 
   does: a test that makes many default styles keeps their hooks, and `resetConfiguration` unbinds them all.
 
 ## Limits
+
+- The stack is what the platform gives: a use from work that runs later (an effect, a scheduled render) holds
+  no frame of the module that started it, and a bundle without source maps names the bundle's files.
 
 - The registry is the program's: two apps in one program (two bundles on one page, two servers in one
   process) share one configuration. Each runs its own `configure`; in production the first one wins and the

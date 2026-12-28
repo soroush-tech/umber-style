@@ -102,6 +102,31 @@ export interface ConfigurationHooks {
   replace(): void
 }
 
+/**
+ * Notes where the default style is used for the first time, as the stack of the code that binds it, so
+ * that the error of a late `configure` names the import to move. In development and test only: anywhere
+ * else nothing is read or kept. It is one string for the program, cleared by `resetConfiguration`.
+ */
+export function noteFirstUse(): void {
+  if (!isDevBuild()) return
+  const { use } = readConfiguration()
+  if (use.firstUse !== undefined) return
+  // Ten frames, the default, can end inside a framework that renders, before the module that asked.
+  const traced = Error as { stackTraceLimit?: number }
+  const { stackTraceLimit } = traced
+  traced.stackTraceLimit = 50
+  use.firstUse = new Error().stack?.replace(/^Error\n/, '')
+  traced.stackTraceLimit = stackTraceLimit
+}
+
+/** The message of a `configure` that comes after a default style was used. */
+function describeLateConfigure(): string {
+  const { firstUse } = readConfiguration().use
+  const where =
+    firstUse === undefined ? '' : `\nThe default style was first used here:\n${firstUse}`
+  return `configure must be called before the default style is used. Call it in a module of its own, and import that module first in the entry.${where}`
+}
+
 /** The options `configure` keeps, and the rule for a second call. */
 export interface Configuration<O extends object> {
   /** The options given, or `{}` while `configure` was not called. */
@@ -168,7 +193,7 @@ export function createConfiguration<O extends object>(hooks: ConfigurationHooks)
     set(next) {
       if (!shared.isConfigured) {
         if ([...shared.styles].some((style) => style.isBound())) {
-          throw new Error('configure must be called before the default style is used.')
+          throw new Error(describeLateConfigure())
         }
       } else if (!isDevOrTestBuild() || isSameConfiguration(shared.options, next)) {
         return

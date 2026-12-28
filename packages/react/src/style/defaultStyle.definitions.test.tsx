@@ -238,6 +238,32 @@ describe('configure once', () => {
     )
   })
 
+  it.each([
+    [
+      'a sheet was read',
+      (style: ReturnType<typeof createDefaultStyle>) => {
+        const sheet = style.StyleSheet.create({ box: { margin: 1 } })
+        const readAtTop = () => sheet.box
+        readAtTop()
+      },
+    ],
+    [
+      'a styled component was rendered',
+      (style: ReturnType<typeof createDefaultStyle>) => {
+        const Card = style.styled.div({ margin: 1 })
+        const readAtTop = () => render(<Card />)
+        readAtTop()
+      },
+    ],
+  ])('names, in development, the code where %s first', (_, use) => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const style = createDefaultStyle()
+    use(style)
+    expect(() => style.configure({ prefix: 'late' })).toThrow(
+      /first used here:[\s\S]*readAtTop[\s\S]*defaultStyle\.definitions\.test\.tsx/
+    )
+  })
+
   it('replaces the options with a warning in development, before binding', () => {
     vi.stubEnv('NODE_ENV', 'development')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
