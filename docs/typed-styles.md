@@ -231,6 +231,16 @@ The types come from the platform's own `ViewStyle`, `TextStyle` and `ImageStyle`
 
 Nothing is warned in production. The strict switch does not change these types: they are the platform's own, and the default for the web does not loosen them. The `web`-only keys (`label`, selectors, at-rules, custom properties) are dropped when a style is turned into a native style.
 
+The theme of the default style is the `Theme` of `@umber-style/react-native`, which extends the `Theme` of `@umber-style/core`. Declare it in the core's module for a theme that every binding shares, or in the binding's for React Native alone (`createStyle(theme)` needs no declaration):
+
+```ts
+declare module '@umber-style/react-native' {
+  interface Theme extends PhoneTheme {}
+}
+```
+
+A member declared in the core's `Theme` is shared by every binding and cannot be declared with another type on one of them (see [Themes](themes.md)).
+
 ## Web and mobile: `umber-style/react-hybrid`
 
 Under the `react-native` export condition `umber-style/react-hybrid` is the React Native binding at run time. For the compiler it is always the same set of types, so one source type-checks the same whichever platform builds it. The set is the keys both platforms have, each with the values both accept:

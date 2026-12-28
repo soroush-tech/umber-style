@@ -18,6 +18,7 @@
     // declarations differ, so each is compiled apart: tsconfig.augmentation.json and
     // tsconfig.defaultStyle.json.
     "src/augmentation.test.tsx",
+    "src/bindingTheme.test.tsx",
     "src/index.test.ts",
     "src/style/defaultStyle.test.tsx",
     "src/style/defaultStyle.definitions.test.tsx"

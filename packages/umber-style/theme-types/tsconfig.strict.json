@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  // The same with the strict style types of the web, switched on for the whole program.
+  "include": ["bindings.types.test.ts", "../src/styleTypes.strict.test.tsx"],
+  "exclude": []
+}

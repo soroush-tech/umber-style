@@ -87,6 +87,8 @@ The components receive these `style` props:
 
 The base theme is the one you give with `configure({ serverTheme })` (the theme of anything with no provider above it; the name is the web binding's, so one setup module runs on both, and `theme` still works, as a pure alias) or `createStyle(theme)`. A module may define `styled(Component)(...)`, `StyleSheet.create` and `css` before `configure` runs: a definition binds nothing, and a string tag still throws at once; a provider never sets it, so a tree with no provider above has that theme, or an empty object, also after a provider unmounted. A merge keeps the helper functions of a raw key (`breakpoints.up`), as on the web. The names of the web that have no meaning here (`ThemeScope`, `useThemeClass`) exist so that one source with a nested provider and portal or modal content compiles for both: see [Themes](themes.md).
 
+The default style types `theme` with the `Theme` of this binding, which extends the core's: declare a theme that every binding shares with `declare module '@umber-style/core' { interface Theme extends AppTheme {} }`, or one for React Native alone with `declare module '@umber-style/react-native'`. A member declared in the core's `Theme` cannot have another type on one binding. See [Typed styles](typed-styles.md#react-native) and [Themes](themes.md).
+
 ## `as`
 
 The `as` prop renders another component in place of the one the styled component was made from, with the same styles. The rule is the web's (see [`as`](writing-styles.md#as)), with the built-in components of the platform standing for the string tags:
