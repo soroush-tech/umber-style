@@ -178,7 +178,7 @@ export function animation(options: AnimationOptions): AnimationStyle {
   }
   assertRangeValue(start)
   assertRangeValue(end)
-  if (typeof iterations === 'number' && !(iterations >= 0)) {
+  if (typeof iterations === 'number' && (iterations < 0 || Number.isNaN(iterations))) {
     throw new RangeError('animation(): iterations must be 0 or more, or infinite.')
   }
   // CSS and the React Native driver both spell an endless count `infinite`; `Infinity` is not CSS.

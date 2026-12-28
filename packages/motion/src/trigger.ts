@@ -56,7 +56,7 @@ export type EnterOnStyle = AnimationStyle & {
 /** The attribute `toggle()` sets. */
 export const TOGGLE_ATTRIBUTE = 'data-on'
 
-const TRIGGERS: readonly string[] = ['hover', 'focus', 'active', 'toggle', 'enter']
+const TRIGGERS: ReadonlySet<string> = new Set(['hover', 'focus', 'active', 'toggle', 'enter'])
 
 const STATE_OF: Readonly<Record<StateTrigger, 'hovered' | 'focused' | 'pressed'>> = {
   hover: 'hovered',
@@ -169,7 +169,7 @@ export function on(
   values: OnValues | AnimationStyle,
   options: OnOptions | EnterOptions = {}
 ): StateOnStyle | ToggleOnStyle | EnterOnStyle {
-  if (!TRIGGERS.includes(trigger)) {
+  if (!TRIGGERS.has(trigger)) {
     throw new TypeError(
       `on(): "${trigger}" is not a trigger. Use 'hover', 'focus', 'active', 'toggle' or 'enter'; the pressed state is 'active'.`
     )
