@@ -52,6 +52,10 @@ flowchart TD
   same --> out["dropCovered, reduced motion; the scope for the children"]
 ```
 
+When the `style` of the element is a list, its `pointerEvents: 'box-none'` or `'box-only'` is given to the
+element as the prop too (`givePointerEvents`, `styledParts.md`), for the web build, which does not translate
+an unregistered style. A `style` that is a function of the press is not read.
+
 With `mapProps` (the option), the component this file chooses is wrapped in one function that calls it on the
 props first: `(props) => Component(mapProps(props))`, in the way `PluginStyled` calls `Inner`. Everything the
 component does reads what `mapProps` returned. Without it the component is returned as it is.

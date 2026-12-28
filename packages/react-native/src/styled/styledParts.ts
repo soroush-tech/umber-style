@@ -128,6 +128,20 @@ export function pickProps(
   return picked
 }
 
+/**
+ * Gives the element `pointerEvents: 'box-none'` or `'box-only'` of its `style` list as its prop too,
+ * unless it has the prop: the web build translates the two values in a registered style and in the prop
+ * only, and writes any other style inline, where they are not CSS. The style keeps them, so that a
+ * component that passes on only `style` still has them. A `style` that is a function is not read.
+ */
+export function givePointerEvents(forwarded: Record<string, unknown>): void {
+  const { style, pointerEvents } = forwarded
+  if (pointerEvents !== undefined || !Array.isArray(style)) return
+  let value: unknown
+  for (const entry of style) value = (entry as { pointerEvents?: unknown }).pointerEvents ?? value
+  if (value === 'box-none' || value === 'box-only') forwarded.pointerEvents = value
+}
+
 /** The window now, when there are queries to evaluate. */
 export function readStateFor(queries: readonly string[]): WindowState | undefined {
   return queries.length > 0 ? readWindowState() : undefined
