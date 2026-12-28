@@ -25,6 +25,7 @@ import {
   linear,
   mirrorEasing,
   mix,
+  observeInView,
   on,
   overshoot,
   progress,
@@ -515,6 +516,51 @@ describe('triggers', () => {
     expect(rules[4]).toBe(
       '@supports not (timeline-trigger: --x view()){@media (scripting: none){&{animation-play-state:running;}}}'
     )
+  })
+})
+
+describe('the in-view observer, started by hand', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** Stands in for a document with no stylesheet, which this test has none of. */
+  const emptyDocument = () => ({ styleSheets: [], querySelectorAll: () => [] })
+
+  it('is one for the page, stopped before it watches a document of your own', () => {
+    const log: unknown[] = []
+    const page = emptyDocument()
+    const frameDocument = emptyDocument()
+    const iframe = { contentDocument: frameDocument as unknown }
+    vi.stubGlobal('document', page)
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        disconnect() {
+          log.push('stopped')
+        }
+      }
+    )
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe(root: unknown) {
+          log.push(root)
+        }
+        disconnect() {}
+      }
+    )
+    // region: observe-in-view
+    observeInView() // the observer of the page, where nothing has started it
+    // The function it returns stops it for the whole page. A call while it runs returns the same one.
+    observeInView()()
+    // One root is watched at a time: with the page's observer stopped, a document of your own.
+    const stopFrame = observeInView(iframe.contentDocument as Document)
+    // endregion: observe-in-view
+    stopFrame()
+    expect(log).toEqual([page, 'stopped', frameDocument, 'stopped'])
+  })
+
+  it('throws where there is no document, as on a server', () => {
+    expect(() => observeInView()).toThrow(ReferenceError)
   })
 })
 

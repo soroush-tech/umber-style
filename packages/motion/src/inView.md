@@ -14,8 +14,9 @@ enters the viewport, which is what starts the paused animation of the fallback (
   (into every grouping rule: `@supports`, `@media`, `@layer`), takes each style rule whose selector, in
   each part of a comma list, ends with `[data-umber-in-view]`, and strips the suffix: what is left is the
   selector of the elements to watch. It skips a sheet whose `cssRules` throws (another origin). In a
-  browser with the native trigger the block is ignored, nothing is found and nothing is observed, which
-  is right: the native trigger plays it.
+  browser with the native trigger the rules are found all the same once the observer runs there (a rule
+  written by the cache starts it, with no check of the trigger), and the attribute is set; it changes
+  nothing, since the rules that read it are inside the block that such a browser ignores.
 - **Why not the selector the handler is given.** The core calls the handler with `&` and, at insertion,
   with the real selector. On a page whose CSS came from the server the browser's cache already holds the
   rule, so only the `&` call happens: registering it would watch `:scope` and never the real class. The
@@ -54,7 +55,7 @@ enters the viewport, which is what starts the paused animation of the fallback (
 - **In view means any part.** The `IntersectionObserver` has the default threshold (0), so an element
   counts as in view while any part of it intersects: the same range as the native `entry 0% exit 100%`.
 - **One shared state.** One `IntersectionObserver` and one `MutationObserver` for the page.
-  `observeInView(root)` starts them for a root of your own, scans, and returns what stops them; a second
+  `observeInView(root)` starts them for a document of your own (the type takes a `Document`, not a shadow root), scans, and returns what stops them; a second
   call while running changes nothing, whatever its root. So where `on('enter')` has started the observer
   of `document`, another root needs the running one stopped first. `resetInView()` forgets everything, for tests.
 - An empty list of selectors is never matched: `matches('')` throws in a browser. A list the browser
