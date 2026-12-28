@@ -41,6 +41,14 @@ you pass are the end.**
     holds the animation at its start (`animation-play-state: paused`, and the fill mode made one that
     applies before the start: `none` becomes `backwards`, `forwards` becomes `both`), and runs it under
     `&[data-umber-in-view]` (`running`; with `repeat` it also holds `--umber-enter: repeat`, which the observer reads). The attribute is set by the observer of `inView.ts`, which finds the elements from this rule in the page's stylesheets.
+  - **With script off, the fallback lets the animation run.** Nothing would set the attribute, so the
+    element would stay at its first keyframe for ever. Inside the same `@supports not` block, after the
+    paused declarations, `@media (scripting: none)` sets `animation-play-state: running`, and the
+    animation plays once on load, with `repeat` too. It is plain CSS, so a compiled CSS file carries it
+    and nothing runs it. Playing was chosen over writing the end state: it is one declaration for every
+    fill and for a list, and it is what the reader with script sees. The reduced-motion block comes after
+    and sets other properties, so it still decides what moves. A script that fails while scripting is on
+    does not match the query, and the element stays held.
   - **The observer starts itself.** `animation-trigger` is a marked value with a handler (`enterTrigger`,
     as `dir()` does): when the engine writes the rule, the handler starts the runtime in a browser; the runtime finds the
     elements from the fallback rule in the stylesheets, not from the handler's selector (which is `&` on a
@@ -68,7 +76,7 @@ flowchart TD
   t -->|toggle| tg["transition list + '&[data-on]': values"]
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
   en --> nat["native part: paused + held fill (or name none with repeat), '&[data-umber-in-view]': running (or the name)"]
-  en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running"]
+  en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running, '@media (scripting: none)': running"]
   en --> rule["engine writes the rule: the handler starts the runtime, which reads the fallback rule from the stylesheets"]
   st --> rd{"reduce is end?"}
   tg --> rd

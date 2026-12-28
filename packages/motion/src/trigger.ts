@@ -105,6 +105,9 @@ function heldFill(fill: string): string {
 /** What a browser must understand for the native trigger; the fallback is written for one that does not. */
 const NATIVE_TRIGGER = '@supports not (timeline-trigger: --x view())'
 
+/** Where script is off, so that the observer of the fallback never comes. */
+const SCRIPT_OFF = '@media (scripting: none)'
+
 /** The name of the trigger of an effect: its animation name, with what a custom identifier cannot hold replaced. */
 function triggerName(effect: AnimationStyle): string {
   return `--${effect.animationName.replace(/[^\w-]/g, '-')}-enter`
@@ -143,6 +146,8 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): EnterO
         animationPlayState: 'running',
         ...(repeat && { [REPEAT_PROPERTY]: 'repeat' }),
       },
+      // Nothing would set the attribute: the animation plays on load, and the content is not left hidden.
+      [SCRIPT_OFF]: { animationPlayState: 'running' },
     },
     native: enterNative(effect, repeat),
     ...(reduced !== undefined && { [REDUCED_MOTION]: reduced }),

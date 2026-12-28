@@ -475,6 +475,9 @@ describe('triggers', () => {
     expect(rules[3]).toBe(
       '@supports not (timeline-trigger: --x view()){&[data-umber-in-view]{animation-play-state:running;}}'
     )
+    expect(rules[4]).toBe(
+      '@supports not (timeline-trigger: --x view()){@media (scripting: none){&{animation-play-state:running;}}}'
+    )
   })
 })
 
