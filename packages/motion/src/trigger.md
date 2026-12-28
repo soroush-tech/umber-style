@@ -16,10 +16,11 @@ Each result writes its own `transition`, so two states on one element are joined
 `{ ...hover, ...active, ...transitions([hover, active]) }`. A call that takes several states at once
 is not part of the API.
 
-With `keep` in the options of a state trigger, the result has no `transition` and no reduced-motion block:
-it holds a composing value that writes both where the style meets the element's, keeping the transitions the
-element has (`keep.md`). Without it the output is what is described here, unchanged. `on('enter')` with
-`keep` is a `TypeError`: it runs an animation.
+With `keep` in the options of a state trigger, the result has no `transition` and no reduced-motion block for
+the web: it holds a composing value that writes both where the style meets the element's, keeping the
+transitions the element has (`keep.md`). React Native composes nothing, so the same result holds both as
+written without `keep` in a `native` part, which the web drops. Without `keep` the output is what is
+described here, unchanged. `on('enter')` with `keep` is a `TypeError`: it runs an animation.
 
 There are two families, and they share one rule: **the element's own style is the start, the values
 you pass are the end.**
@@ -79,6 +80,8 @@ flowchart TD
   known -->|yes| t{"trigger"}
   t -->|hover, focus, active| st["transition list + at(state key, values)"]
   t -->|toggle| tg["transition list + '&[data-on]': values"]
+  st -->|keep| kp["composing value (keep.md) + native part: the transition list and the reduced-motion block"]
+  tg -->|keep| kp
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
   en --> nat["native part: paused + held fill (or name none with repeat), '&[data-umber-in-view]': running (or the name)"]
   en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running, '@media (scripting: none)': running"]

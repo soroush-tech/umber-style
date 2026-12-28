@@ -1,4 +1,11 @@
-import { at, state, type StateKey, type WebNested, type WebProperties } from '@umber-style/core'
+import {
+  at,
+  markValue,
+  state,
+  type StateKey,
+  type WebNested,
+  type WebProperties,
+} from '@umber-style/core'
 import type { AnimationStyle } from './animation'
 import { IN_VIEW_ATTRIBUTE, REPEAT_PROPERTY, enterTrigger } from './inView'
 import { keepEntry, kebab } from './keep'
@@ -30,7 +37,7 @@ export type KeepItem =
   | KeptOnStyle
   | KeptToggleOnStyle
 
-/** What a transition trigger takes to keep the transitions its element has (web only). */
+/** What a transition trigger takes to keep the transitions its element has (joined on the web only). */
 export interface KeepOptions extends OnOptions {
   /**
    * `true` keeps every transition of the `transition` shorthand that the engine holds for the element.
@@ -108,6 +115,18 @@ function reducedOf(options: OnOptions): ReducedTransition {
   return (options.reduce ?? 'end') === 'end' ? { [REDUCED_TRANSITION]: NO_TRANSITION } : {}
 }
 
+/**
+ * `style` as a `native` part that the web writes nothing for, also in a nested block, where a plain
+ * `native` object would be compiled as a selector. It is a marked value, which the serializer reads as no
+ * nested style and, with no plugin for it, writes nothing for. Its own members are hidden, since React
+ * Native merges every enumerable key of the part.
+ */
+function nativeOnly(style: TransitionStyle & ReducedTransition): object {
+  const part = markValue('motion-native', {})
+  Object.defineProperties(part, { mark: { enumerable: false }, values: { enumerable: false } })
+  return Object.assign(part, style)
+}
+
 /** What the fill mode must be for an animation held before it starts to show its first keyframe. */
 const HELD_FILL: Readonly<Record<string, string>> = {
   none: 'backwards',
@@ -182,7 +201,8 @@ function enter(effect: AnimationStyle, { repeat = false }: EnterOptions): EnterO
  *   the web are `&:hover`, `&:focus-visible` and `&:active`, and which React Native follows.
  * - `on('toggle', values, options)`: the same, under `&[data-on]` (web only); `toggle()` sets it.
  * - `keep` in the options of a state trigger: the transitions the element already has stay, joined with
- *   the new ones where the style meets the element's (web only). See `keep.md`.
+ *   the new ones where the style meets the element's. React Native does not join: it runs the
+ *   transition of `on()` without `keep`. See `keep.md`.
  * - `on('enter', effect, { repeat })`: `effect` is what `animation()` returned; it starts when the
  *   element scrolls into view. See `inView.md`.
  *
@@ -214,8 +234,11 @@ export function on(
   const given = options as OnOptions
   const block = trigger === 'toggle' ? at('&[data-on]', end) : at(state(STATE_OF[trigger]), end)
   if (keep !== undefined) {
-    const { transition: list } = transitionOf(end, given)
-    return { ...keepEntry(trigger, list, given.reduce ?? 'end', keep), ...block } as KeptOnStyle
+    const written = transitionOf(end, given)
+    const entry = keepEntry(trigger, written.transition, given.reduce ?? 'end', keep)
+    // React Native composes nothing: it runs what `on()` writes without `keep`.
+    const native = nativeOnly({ ...written, ...reducedOf(given) })
+    return { ...entry, ...block, native } as KeptOnStyle
   }
   return { ...transitionOf(end, given), ...block, ...reducedOf(given) } as
     | StateOnStyle

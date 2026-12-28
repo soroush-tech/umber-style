@@ -435,3 +435,39 @@ describe('keep: the ways into an engine', () => {
     expect(run()).toEqual(run())
   })
 })
+
+describe('keep: on React Native', () => {
+  /** A result as React Native merges it: its `native` part over the rest, the composing value left out. */
+  function readNative(result: object): Record<string, unknown> {
+    const { native, ...rest } = result as Record<string, unknown>
+    const shared = Object.entries(rest).filter(([key]) => !key.startsWith('--'))
+    return Object.fromEntries([...shared, ...Object.entries(native as object)])
+  }
+
+  it.each(['end', 'none'] as const)('has the transition of no keep, with reduce: %s', (reduce) => {
+    const values = { opacity: 0.4, backgroundColor: 'red' }
+    const options = { duration: 400, delay: 10, reduce }
+    const kept = on('hover', values, { ...options, keep: true })
+    const plain = on('hover', values, options)
+    expect(readNative(kept)).toStrictEqual(plain)
+  })
+
+  it('adds nothing to the web: the class and its rules are pinned', () => {
+    const { styler, last } = setup()
+    const classes = styler([base]).getClassName({}, hover(true) as never)
+    expect(classes).toBe('m-1d12jg7 m-qqwwn0')
+    expect(last(classes)).toEqual([
+      '&{transition:color 1s, opacity 400ms ease;}',
+      `${REDUCE}{&{transition:color 1s, opacity 0s;}}`,
+      '&:hover{opacity:0.4;}',
+    ])
+  })
+
+  it('writes no rule for the native part in a nested block either', () => {
+    const sheet = createMemorySheet()
+    const cache = createCache({ prefix: 'm', hasDevChecks: false, sheet })
+    cache.css({ top: 0, '&:hover': hover(true) } as never)
+    expect(sheet.rules.join('')).not.toContain('native')
+    expect(sheet.rules.join('')).not.toContain('transition')
+  })
+})

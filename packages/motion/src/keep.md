@@ -56,6 +56,14 @@ flowchart TD
 - **Warnings** (development): a transition longhand under `keep`; a name with no held transition, but not
   for a style compiled by itself that holds no list.
 
+## React Native
+
+React Native composes nothing, so in 0.25 it does not join: a result also holds, in a `native` part that
+`trigger.ts` adds, the `transition` and the reduced-motion block of `on()` without `keep`, which the binding
+reads as it reads that form. The part is a marked value with no handler, its own members hidden: the web
+drops a top-level `native` part, and a nested one, which a plain object would turn into a selector, writes
+nothing either. The `native` part is not in the spec, so the web's class names do not change.
+
 ## Decided, and rejected
 
 - One joint pass, not one `finish` for each value: a `keep` list of a second value would drop what the
@@ -68,4 +76,8 @@ flowchart TD
 
 - Only the `transition` shorthand is read, only as a string. Another form (a list of fallbacks, a live
   value) is left as it is, and the new list is written as if none were held.
-- On React Native the value is left out by the binding, so no transition is written there.
+- On React Native nothing is joined: a state animates as without `keep`, and the binding reports the value
+  under `--umber-keep:` as dropped in development. An object holds one `native` part, so another one
+  spread into it (a second `keep` result, `on('enter')`, the author's own) replaces this one or is replaced.
+  Nested with the development checks, the `native` part is reported as a value that no plugin reads, beside
+  the report of the composing value.
