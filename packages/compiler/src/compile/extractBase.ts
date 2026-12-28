@@ -6,6 +6,7 @@ import {
   type StyleInput,
 } from '@umber-style/core'
 import {
+  isMarkedValue,
   isStyledTag,
   readCondition,
   readStyleArguments,
@@ -46,6 +47,16 @@ function readsThemeSet(style: unknown): boolean {
   })
 }
 
+/**
+ * Whether `style` holds, at any depth, a marked value whose handler has to run in the browser: the browser
+ * writes no rule of a class of a CSS file, so only a style function that it runs can reach the value.
+ */
+function hasBrowserEffect(style: unknown): boolean {
+  if (isMarkedValue(style)) return style.handler?.hasBrowserEffect === true
+  if (typeof style !== 'object' || style === null) return false
+  return Object.values(style).some(hasBrowserEffect)
+}
+
 /** The variables that `rules` read, found as a cache finds them. */
 function readVariables(rules: readonly string[]): readonly string[] {
   const cache = createCache({ sheet: createMemorySheet() })
@@ -83,6 +94,10 @@ export function createBaseExtractor(
     const end = isDynamic ? splitLeading(list, {}, engine.refs).propsFrom : list.length
     const propsFrom = end < list.length ? end : undefined
     const isThemed = isBaseThemed(list, propsFrom)
+    // An object base needs no such rule: its module makes the value in the browser.
+    if (isThemed && classes.some((name) => hasBrowserEffect(cache.registered.get(name)))) {
+      return 'its base is a function and holds a value that has to run in the browser'
+    }
     const stamp = createPlanStamp(cache, isThemed ? () => engine.refs : undefined)
     if (stamp === undefined) return 'the theme cannot be written as text'
     return { stamp, leading, propsFrom }

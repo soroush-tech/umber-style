@@ -1,4 +1,4 @@
-import { type StyleInput, type StylerOptions } from '@umber-style/core'
+import { markValue, type StyleInput, type StylerOptions } from '@umber-style/core'
 import {
   createConfiguredEngine,
   createLazyStyled,
@@ -168,6 +168,48 @@ describe('the plan', () => {
     expect(plan(define([{ [createThemeKey('app-theme-a')]: { top: 1 } }]))).toBeTypeOf('object')
     const props = ({ size }: Props) => ({ [dark]: { margin: size.length } })
     expect(plan(define([{ padding: 4 }, props]))).toBeTypeOf('object')
+  })
+
+  describe('with a marked value', () => {
+    const reason = 'its base is a function and holds a value that has to run in the browser'
+    const mark = (effect: { hasBrowserEffect?: boolean }) =>
+      markValue(
+        'test',
+        { one: 'teal' },
+        { name: 'test', ...effect, declaration: (property) => [property, 'teal'] }
+      ) as unknown as string
+    const run = () => ({ color: mark({ hasBrowserEffect: true }) })
+
+    it('is none for a base that is a function and holds one whose handler has to run', () => {
+      expect(plan(define([run]))).toBe(reason)
+    })
+
+    it('stays for a base of objects, whose module makes the value in the browser', () => {
+      expect(plan(define([{ color: mark({ hasBrowserEffect: true }) }]))).toBeTypeOf('object')
+    })
+
+    it('stays for a base that is a function and holds a value with no browser effect', () => {
+      expect(plan(define([() => ({ color: mark({}) })]))).toBeTypeOf('object')
+    })
+
+    it('stays for a base that is a function and holds `dir()`, whose handler only writes text', () => {
+      // The shape of the value of `dir()` of the right-to-left package, which is no dependency here.
+      const dir = markValue(
+        'dir',
+        { ltr: 2, rtl: 4 },
+        { name: 'dir', declaration: (property) => [property, '2px'] }
+      ) as unknown as number
+      expect(plan(define([() => ({ marginLeft: dir })]))).toBeTypeOf('object')
+    })
+
+    it('finds the value in a nested block', () => {
+      expect(plan(define([() => ({ '@media print': { '&:hover': run() } })]))).toBe(reason)
+    })
+
+    it('finds the value in the class of a wrapped component', () => {
+      const inner = define([run], { name: 'Inner' })
+      expect(plan(define([readsProps], { name: 'Outer' }, inner))).toBe(reason)
+    })
   })
 
   it('is none, with the reason, where the browser could make another class', () => {

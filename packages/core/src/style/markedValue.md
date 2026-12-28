@@ -8,6 +8,11 @@ value. `MarkedValue` is its type, and the type of what a plugin is given for it,
 value may carry a `handler` (the third argument of `markValue`): a `CachePlugin` of its own that the core asks when no
 configured plugin read the mark, so that a package can give its values a meaning that works with no plugin.
 
+A handler that does something in the browser beyond the text it returns says so with `hasBrowserEffect: true`. The
+core only carries the field and nothing in it reads it. The build of `@umber-style/compiler` does: a class that a
+build wrote into a CSS file is never written by the browser's cache, so it gives no plan to a base that is a function
+and holds such a value, and the browser runs the function.
+
 It may also compose (the fourth argument, a `ValueComposition`): `carry` and `finish` see whole styles, where a plugin
 and a handler see one declaration (`composing.md`). It composes only at the top level of a style, not in a nested
 block. Such a value sets the flag `composing.isUsed`, one for every copy of

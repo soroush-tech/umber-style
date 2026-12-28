@@ -46,7 +46,13 @@ export interface MarkedValue<V = string | number> extends ValueComposition {
   /** The value of each variant, by its name. */
   readonly values: Readonly<Record<string, V>>
   /** What writes the value when no configured plugin reads its mark: it is asked in place of the plugins that did not read it. */
-  readonly handler?: CachePlugin
+  readonly handler?: CachePlugin & {
+    /**
+     * The handler has to run in the browser's cache: it does something there beyond the text it
+     * returns. The core only carries it: a build reads it and leaves the value to the browser.
+     */
+    readonly hasBrowserEffect?: boolean
+  }
 }
 
 /**
@@ -59,7 +65,7 @@ export interface MarkedValue<V = string | number> extends ValueComposition {
 export function markValue(
   mark: string,
   values: Readonly<Record<string, string | number>>,
-  handler?: CachePlugin,
+  handler?: MarkedValue['handler'],
   composition?: ValueComposition
 ): MarkedValue {
   const own = handler === undefined ? { mark, values } : { mark, values, handler }

@@ -296,6 +296,7 @@ Nothing is wrong with such a component; it is only not faster. The reasons are:
 - **Its styles use a value of a CSS file**: a class name of a CSS module (`*.module.css`), or a file imported with `?inline` or `?url`. A module of yours that takes such a value counts for the modules that import it. A plain `import './card.css'`, or a class name that is only given to `className` where the component is rendered, does not count.
 - **It is not a `const`**: a component declared with `let`, taken out of an object, or given by another function than `styled(...)(...)` as a copy.
 - **Its styles hold a class name as text**, or a live value (`styleValue` of `@umber-style/motion`).
+- **Its base is a function and holds a value that has to run in the browser**, as `on('enter')` of `@umber-style/motion` does in `({ theme }) => on('enter', ...)`.
 - **It has a rule for a theme name or a color scheme** (`when('dark')`, `whenScheme('dark')`) in its base: the rule depends on the themes that your `ThemeProvider` is given, which the build does not see. `when(theme)` with a theme object is not one of them.
 
 The same happens in the browser, with no message, under a nested theme that changes a value written into a rule, with another base theme or other options than the build had, in the cache of a `CacheProvider`, and with `hasDevChecks: true`.

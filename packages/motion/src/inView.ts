@@ -1,4 +1,4 @@
-import { markValue, type CachePlugin, type MarkedValue } from '@umber-style/core'
+import { markValue, type MarkedValue } from '@umber-style/core'
 
 /** The attribute the observer sets on an element while it is in view. */
 export const IN_VIEW_ATTRIBUTE = 'data-umber-in-view'
@@ -9,8 +9,13 @@ export const REPEAT_PROPERTY = '--umber-enter'
 /** What the selector of the fallback's rule ends with: the rule is how an element is found. */
 const IN_VIEW_SUFFIX = `[${IN_VIEW_ATTRIBUTE}]`
 
+const LINKED_SHEETS = 'link[rel~="stylesheet"]'
+
 /** The nodes that bring a stylesheet into the page. */
-const SHEET_NODES = 'style, link[rel~="stylesheet"]'
+const SHEET_NODES = `style, ${LINKED_SHEETS}`
+
+/** What a browser understands when it has the native trigger, and so needs no observer. */
+const NATIVE_TRIGGER = '(timeline-trigger: --x view())'
 
 /** The element selectors found in the stylesheets, each with whether the elements it matches play again on each entry. */
 const registered = new Map<string, boolean>()
@@ -79,7 +84,9 @@ function collect(rules: CSSRuleList, found: Map<string, boolean>): void {
 function rescan(): void {
   if (observedRoot === undefined) return
   const found = new Map<string, boolean>()
-  for (const sheet of Array.from(observedRoot.styleSheets)) {
+  // A run time that writes its rules into constructed sheets has them in the adopted ones only.
+  const { styleSheets, adoptedStyleSheets = [] } = observedRoot
+  for (const sheet of [...Array.from(styleSheets), ...adoptedStyleSheets]) {
     try {
       collect(sheet.cssRules, found)
     } catch {
@@ -103,6 +110,11 @@ function schedule(): void {
     scheduled = false
     rescan()
   })
+}
+
+/** A linked sheet has no rules until it has loaded, and no mutation tells when it has. */
+function scanOnLoad(link: Node): void {
+  link.addEventListener('load', schedule, { once: true })
 }
 
 /** Whether an element that left the view plays again on its next entry. */
@@ -137,10 +149,7 @@ function onMutate(records: readonly MutationRecord[]): void {
     addedNodes.forEach((node) => {
       if (isSheetNode(node)) {
         sheets = true
-        // A linked sheet has no rules until it has loaded.
-        if (node.nodeType === 1 && (node as Element).localName === 'link') {
-          node.addEventListener('load', schedule, { once: true })
-        }
+        if (node.nodeType === 1 && (node as Element).localName === 'link') scanOnLoad(node)
       }
       if (node.nodeType !== 1) return
       const element = node as Element
@@ -166,6 +175,7 @@ export function observeInView(root: Document = document): () => void {
     intersection = new IntersectionObserver(onIntersect)
     mutation = new MutationObserver(onMutate)
     mutation.observe(root, { childList: true, subtree: true })
+    root.querySelectorAll(LINKED_SHEETS).forEach(scanOnLoad)
     rescan()
   }
   return stopObserving
@@ -181,9 +191,17 @@ function stopObserving(): void {
   watched = new WeakSet()
 }
 
-/** Starts the observer on the first rule written in a browser, and looks for the rule once it is in its sheet. */
+/**
+ * Starts the observer where there is a DOM that can run it, and looks for rules after the current task.
+ * Not on a server, nor in a test DOM with no `IntersectionObserver`.
+ */
 function start(): void {
-  if (typeof document === 'undefined') return
+  if (
+    typeof document === 'undefined' ||
+    typeof IntersectionObserver === 'undefined' ||
+    typeof MutationObserver === 'undefined'
+  )
+    return
   if (observedRoot === undefined) observeInView(document)
   schedule()
 }
@@ -195,15 +213,22 @@ export function resetInView(): void {
 }
 
 /** Writes the trigger of an `enter` declaration, and starts the observer in a browser. */
-const ENTER_HANDLER: CachePlugin = {
+const ENTER_HANDLER: NonNullable<MarkedValue['handler']> = {
   name: 'motion-enter',
+  // A base that a build compiled is otherwise never run in the browser.
+  hasBrowserEffect: true,
   declaration(property, value) {
     start()
     return [property, (value as MarkedValue<string>).values.trigger]
   },
 }
 
-/** The value of `animation-trigger` that starts the observer, in a browser, when the rule is written. */
+/**
+ * The value of `animation-trigger` that writes the rule of an enter animation. Making it in a browser
+ * with no native trigger starts the observer: a rule that a build or a server wrote runs no handler.
+ */
 export function enterTrigger(trigger: string): string {
+  const isNative = typeof CSS !== 'undefined' && CSS.supports(NATIVE_TRIGGER)
+  if (observedRoot === undefined && !isNative) start()
   return markValue('motion-enter', { trigger }, ENTER_HANDLER) as unknown as string
 }

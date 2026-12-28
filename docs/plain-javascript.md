@@ -200,6 +200,11 @@ function may change the style it is given. Each value's `finish` is called, on w
 
 Only classes are composed: not global styles, `keyframes`, or the styles of React Native.
 
+The third argument of `markValue` is a handler: a plugin of the value's own, which is asked when no configured plugin
+reads the mark. A handler that does something in the browser beyond the text it returns sets `hasBrowserEffect: true`.
+A [build plugin](vite.md#what-stays-at-run-time) then leaves a base that is a function and holds the value to the
+browser.
+
 ## Everything `@umber-style/core` exports
 
 Every value the entry exports is in this table, once (`index.test.ts` of the core compares the table with the entry).

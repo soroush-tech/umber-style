@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@umber-style/motion": "workspace:*",
     "@umber-style/react": "workspace:*",
     "@umber-style/vite-react": "workspace:*",
     "react": "^19.3.1",

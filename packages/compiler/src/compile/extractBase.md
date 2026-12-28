@@ -19,7 +19,7 @@ flowchart TD
   address -->|yes| throws2["throws"]
   address -->|no| base["classes, animations, variables, CSS"]
   base --> plan{"could the browser make another class?"}
-  plan -->|"a class name as text, a live value, a theme name or color scheme, no definition, no stamp"| why["the reason, in place of a plan"]
+  plan -->|"a class name as text, a live value, a theme name or color scheme, a browser effect in a function base, no definition, no stamp"| why["the reason, in place of a plan"]
   plan -->|no| known["the plan: stamp, classes, where the props part starts"]
 ```
 
@@ -35,5 +35,6 @@ flowchart TD
 - The engine's `splitLeading` says where the props part starts, over the same list, with the same guard.
 - A live value (motion's `styleValue`) is named by a count, which is another one in a browser that makes other values first. It is known by `-value-` in the name of its variable; a token named like that costs its component the plan and nothing else.
 - A rule under `when(name)` or `whenScheme()` is written from the theme set that a `ThemeProvider` registers, which the build has not and the stamp does not hold. The keys are looked for in the registered style of each class, not in the source, so one that comes from a helper of another module is found too. A `when(theme)` key holds the class of that theme and is the same in every set, so it costs no plan (#349).
+- A marked value whose handler has `hasBrowserEffect` does something in the browser when it is made or written there. The browser writes no rule of a class of a CSS file, and with a plan it does not run the functions of the base either, so a base that is a function and holds such a value gets no plan. It is looked for in the registered style of each class, nested blocks and the class of a wrapped component included. An object base keeps its plan: its module makes the value in the browser. The base counts as a function when any of the styles in front of the props part is one, also when the value came from an object next to it.
 - The layer order is in each file: the file that loads first must fix the order of the layers, and which one that is depends on the page.
 - A relative or root address in `url()` or `image-set()` stays at run time. In a CSS file it is relative to the file, and Vite would rewrite it, so the rule would not be the one that its class name is the hash of.

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { listDifferences, readRuleNames, readStates } from '../helpers/builds'
+import { expectEnter, hasNativeTrigger } from '../helpers/enter'
 import { test, expect } from '../helpers/test'
 
 // One source built with the plugin of `@umber-style/vite-react` (at `/`) and without it (at `/plain/`): the
@@ -175,3 +176,11 @@ test('a base with a rule for a theme or a color scheme follows the theme set of 
     await expect(named, base).toHaveCSS('text-indent', '4px')
   }
 })
+
+for (const name of ['enter-object', 'enter-props', 'enter-theme']) {
+  test(`${name} plays when it is scrolled to, with the native trigger`, async ({ page }) => {
+    await page.goto(`${COMPILED}#${name}`)
+    expect(await hasNativeTrigger(page)).toBe(true)
+    await expectEnter(page, 'Entering')
+  })
+}
