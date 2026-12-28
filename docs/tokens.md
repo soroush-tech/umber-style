@@ -412,11 +412,12 @@ In the server components build each `<style href precedence>` is sent before the
 A number under `motion.duration` is a duration in milliseconds, and the variable is declared with the unit, so `var()` of it is a valid `<time>` (a bare `150` is not one). Zero is declared as `0ms`, because CSS needs the unit on a time even for zero. A string is declared as written, so `motion.easing` holds easing strings (the values of `@umber-style/motion`, or any CSS easing) and needs nothing from the engine.
 
 ```ts
+import { ms } from '@umber-style/core' // or from a binding
 import { cubicBezier } from '@umber-style/motion'
 
 const theme = defineTheme({
   motion: {
-    duration: { fast: 150, none: 0 },
+    duration: { fast: ms(150), none: ms(0) },
     easing: { standard: cubicBezier(0.2, 0, 0, 1) },
   },
 })

@@ -4,6 +4,8 @@ import {
   createLazyEngine,
   createMemorySheet,
   keyframes,
+  ms,
+  type StyleInput,
   type WebStyleObject,
 } from '@umber-style/core'
 import {
@@ -44,6 +46,7 @@ import {
   viewTimeline,
   wiggle,
   wrap,
+  type AnimateOptions,
 } from '@umber-style/motion'
 
 // The examples of docs/motion.md. Each region is copied into the page as it is.
@@ -140,10 +143,11 @@ describe('easing values', () => {
 
 describe('motion tokens', () => {
   it('declares the numbers of motion.duration in ms and keeps the easing strings', () => {
+    const warn = vi.spyOn(console, 'warn')
     // region: motion-tokens
     const theme = {
       motion: {
-        duration: { fast: 150, slow: 400 },
+        duration: { fast: ms(150), slow: ms(400) },
         easing: { standard: cubicBezier(0.2, 0, 0, 1) },
       },
     }
@@ -162,6 +166,29 @@ describe('motion tokens', () => {
     expect(motion.duration.fast).toBe('var(--app-motion-duration-fast)')
     expect(style.animationDuration).toBe('var(--app-motion-duration-fast)')
     expect(style.animationTimingFunction).toBe('var(--app-motion-easing-standard)')
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+    // The theme as given, which is what useTheme() gives on the web: text, not a number.
+    const fast = theme.motion.duration.fast
+    expect(fast).toBe('150ms')
+    // @ts-expect-error what takes a duration in JavaScript takes a number of milliseconds
+    const options: AnimateOptions = { duration: fast }
+    expect(options.duration).toBe('150ms')
+  })
+
+  it('declares the durations of the example of docs/tokens.md, a zero with its unit', () => {
+    const sheet = createMemorySheet()
+    const theme = { motion: { duration: { fast: ms(150), none: ms(0) } } }
+    const engine = createEngine(theme, {
+      prefix: 'tok',
+      cache: createCache({ prefix: 'tok', sheet }),
+    })
+    const { duration } = engine.refs.motion
+    engine.css({ transitionDuration: duration.fast, transitionDelay: duration.none })
+    engine.themeClass(theme)
+    const text = engine.cache.extract().css
+    expect(text).toContain('--tok-motion-duration-fast:150ms;')
+    expect(text).toContain('--tok-motion-duration-none:0ms;')
   })
 })
 
@@ -193,6 +220,97 @@ describe('animation', () => {
     // endregion: animations
     expect(both.animationDuration).toBe('400ms, var(--d)')
     expect(both.animationDelay).toBe('0ms, 100ms')
+  })
+
+  it('takes one delay for every animation of a list, written over its list', () => {
+    const appear = animation({ keyframes: fade, duration: 400, fill: 'both' })
+    const both = animations([appear, animation({ keyframes: fade, duration: 600, delay: 100 })])
+    // region: animations-delay
+    const late = { ...both, animationDelay: 200 } // both animations start after 200ms
+    // endregion: animations-delay
+    const rule = compile(late)[1]
+    expect(rule).toContain('animation-duration:400ms, 600ms;')
+    expect(rule).toContain('animation-delay:200ms;')
+    expect(rule).not.toContain('animation-delay:0ms, 100ms')
+  })
+
+  it('joins two animations that both set transform by adding the later one', () => {
+    // region: composition-add
+    const lean = keyframes(
+      { from: { transform: 'skewX(0deg)' }, to: { transform: 'skewX(15deg)' } },
+      { label: 'lean' }
+    )
+    const drop = keyframes(
+      { from: { transform: 'translateY(0px)' }, to: { transform: 'translateY(50px)' } },
+      { label: 'drop' }
+    )
+    const leanAndDrop = animations([
+      animation({ keyframes: lean, duration: 400, easing: easeOut }),
+      // Appended to the transform under it, the skew, and not written over it.
+      animation({ keyframes: drop, duration: 900, easing: easeInOut, composition: 'add' }),
+    ])
+    // endregion: composition-add
+    expect(compile(leanAndDrop)).toMatchInlineSnapshot(`
+      [
+        "@keyframes lean-dr2pkg{0%{transform:skewX(0deg);}100%{transform:skewX(15deg);}}",
+        "@keyframes drop-13htow8{0%{transform:translateY(0px);}100%{transform:translateY(50px);}}",
+        "&{animation-name:lean-dr2pkg, drop-13htow8;animation-duration:400ms, 900ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1), cubic-bezier(0.42, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;animation-composition:replace, add;}",
+        "@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}",
+      ]
+    `)
+  })
+
+  it('moves and turns an element with two transform properties of their own', () => {
+    // region: composition-properties
+    const shift = keyframes(
+      { from: { translate: '0px 0px' }, to: { translate: '0px 50px' } },
+      { label: 'shift' }
+    )
+    const turning = keyframes(
+      { from: { rotate: '0deg' }, to: { rotate: '90deg' } },
+      { label: 'turning' }
+    )
+    const shiftAndTurn = animations([
+      animation({ keyframes: shift, duration: 900, easing: easeInOut }),
+      animation({ keyframes: turning, duration: 400, easing: easeOut }),
+    ])
+    // endregion: composition-properties
+    expect(compile(shiftAndTurn)).toMatchInlineSnapshot(`
+      [
+        "@keyframes shift-1y8ovca{0%{translate:0px 0px;}100%{translate:0px 50px;}}",
+        "@keyframes turning-15i9957{0%{rotate:0deg;}100%{rotate:90deg;}}",
+        "&{animation-name:shift-1y8ovca, turning-15i9957;animation-duration:900ms, 400ms;animation-timing-function:cubic-bezier(0.42, 0, 0.58, 1), cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;}",
+        "@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}",
+      ]
+    `)
+  })
+
+  it('lets a delay of a function of props win over the reduced-motion block of a fixed style', () => {
+    const appear = animation({ keyframes: fade, duration: 400, fill: 'both' })
+    /** The rules of a component with these styles, in the order they are written. */
+    const rulesOf = (styles: StyleInput[]) => {
+      const sheet = createMemorySheet()
+      const engine = createLazyEngine({
+        cache: createCache({ prefix: 'p', sheet }),
+      })
+      engine.createStyler({}, styles).getClassName({ wait: 200 }, undefined, {})
+      return sheet.rules
+    }
+    const later = ({ wait }: { wait: number }) => ({ animationDelay: wait })
+    const split = rulesOf([appear, later as StyleInput]).join('\n')
+    // Two classes: the delay comes after the block, and neither selector is stronger.
+    expect(split.indexOf('animation-delay:200ms')).toBeGreaterThan(
+      split.indexOf('animation-delay:0s')
+    )
+    const together = ({ wait }: { wait: number }) => ({ ...appear, animationDelay: wait })
+    const inside = ({ wait }: { wait: number }) =>
+      animation({ keyframes: fade, duration: 400, fill: 'both', delay: wait })
+    for (const style of [together, inside]) {
+      const text = rulesOf([style as StyleInput]).join('\n')
+      expect(text.lastIndexOf('animation-delay:0s')).toBeGreaterThan(
+        text.indexOf('animation-delay:200ms')
+      )
+    }
   })
 
   it('throws for a document timeline with no duration', () => {

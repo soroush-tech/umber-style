@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, the shared one of [A size that pushes content](#a-size-that-pushes-content) from `packages/umber-style/src/motionHybrid.test.tsx`, and the other ones of that section and of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, the shared one of [A size that pushes content](#a-size-that-pushes-content) from `packages/umber-style/src/motionHybrid.test.tsx`, and the other ones of that section and of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes`, `ms` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -79,12 +79,12 @@ const pullBack = anticipate // pulls back first, then overshoots in
 
 ## Motion tokens
 
-A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations; it is deprecated and removed in 1.0, so write a duration with `ms()` (`ms(150)` is `'150ms'`, and `150` on React Native) and a bare number under `motion.duration` warns in development. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
+A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations; it is deprecated and removed in 1.0, so write a duration with `ms()` (`ms(150)` is `'150ms'`, and `150` on React Native) and a bare number under `motion.duration` warns in development. `ms` is not an export of `@umber-style/motion`: it comes from a binding (`@umber-style/react`, `@umber-style/vue`, `@umber-style/react-native`, `umber-style/react-hybrid`) or from `@umber-style/core`. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
 
 ```ts
 const theme = {
   motion: {
-    duration: { fast: 150, slow: 400 },
+    duration: { fast: ms(150), slow: ms(400) },
     easing: { standard: cubicBezier(0.2, 0, 0, 1) },
   },
 }
@@ -100,6 +100,8 @@ const style = {
 }
 // motion.duration.fast is 'var(--app-motion-duration-fast)', declared as 150ms
 ```
+
+Such a token is for CSS. On the web `useTheme()` gives the theme's real values, so a duration written with `ms()` is text there (`'150ms'`), and what takes a duration in JavaScript (`animate()` and the function `useAnimate()` returns, `followValue()`, `scrollTo()`, `useLayoutTransition()`) takes a number of milliseconds: write the number for it.
 
 ## Keyframes
 
@@ -141,6 +143,80 @@ It takes what `animation()` or `animations()` returned. An [`on('enter')`](#ente
 const both = animations([appear, animation({ keyframes: fade, duration: 'var(--d)', delay: 100 })])
 // each longhand becomes a comma list: animationName 'fade-1acbpvw, fade-1acbpvw'
 ```
+
+A longhand written over the result replaces its whole list, and CSS repeats a list shorter than the list of names, so one `animationDelay` after `animations()` applies to every animation, and the delays of the parts are gone:
+
+```ts
+const late = { ...both, animationDelay: 200 } // both animations start after 200ms
+```
+
+### Two animations that move one element
+
+Two rules, or two animations, that both set `transform` do not add up: the later one replaces the earlier. There are two ways to have both.
+
+**Add the later one to the one under it.** `composition: 'add'` appends the `transform` of an animation to what is under it, so a skew and a move, each with its own duration and easing, both show:
+
+```ts
+const lean = keyframes(
+  { from: { transform: 'skewX(0deg)' }, to: { transform: 'skewX(15deg)' } },
+  { label: 'lean' }
+)
+const drop = keyframes(
+  { from: { transform: 'translateY(0px)' }, to: { transform: 'translateY(50px)' } },
+  { label: 'drop' }
+)
+const leanAndDrop = animations([
+  animation({ keyframes: lean, duration: 400, easing: easeOut }),
+  // Appended to the transform under it, the skew, and not written over it.
+  animation({ keyframes: drop, duration: 900, easing: easeInOut, composition: 'add' }),
+])
+```
+
+The text it writes:
+
+```text
+@keyframes lean-dr2pkg{0%{transform:skewX(0deg);}100%{transform:skewX(15deg);}}
+@keyframes drop-13htow8{0%{transform:translateY(0px);}100%{transform:translateY(50px);}}
+&{animation-name:lean-dr2pkg, drop-13htow8;animation-duration:400ms, 900ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1), cubic-bezier(0.42, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;animation-composition:replace, add;}
+@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}
+```
+
+Only the later animation has a composition, so `animations()` writes `replace` for the other and the list has one item for each animation: `animation-composition:replace, add`. The first one, being `replace`, still replaces a `transform` of the element's own style.
+
+The transforms apply in the order of the list, here `skewX()` and then `translateY()`, and for most pairs the order changes the result: `skewX()` then `translateY()` moves the element sideways as well as down, and `translateY()` then `skewX()` moves it down only. (`skewX()` and `translateX()` are a pair that gives the same result either way.)
+
+**Use properties of their own.** `translate`, `rotate` and `scale` are properties apart from `transform`, so two animations that set different ones do not meet, and neither needs a composition:
+
+```ts
+const shift = keyframes(
+  { from: { translate: '0px 0px' }, to: { translate: '0px 50px' } },
+  { label: 'shift' }
+)
+const turning = keyframes(
+  { from: { rotate: '0deg' }, to: { rotate: '90deg' } },
+  { label: 'turning' }
+)
+const shiftAndTurn = animations([
+  animation({ keyframes: shift, duration: 900, easing: easeInOut }),
+  animation({ keyframes: turning, duration: 400, easing: easeOut }),
+])
+```
+
+The text it writes:
+
+```text
+@keyframes shift-1y8ovca{0%{translate:0px 0px;}100%{translate:0px 50px;}}
+@keyframes turning-15i9957{0%{rotate:0deg;}100%{rotate:90deg;}}
+&{animation-name:shift-1y8ovca, turning-15i9957;animation-duration:900ms, 400ms;animation-timing-function:cubic-bezier(0.42, 0, 0.58, 1), cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;}
+@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}
+```
+
+The order of the list does not set the order of these: CSS applies `translate`, then `rotate`, then `scale`, then `transform`. There is no such property for a skew, so a skew goes through `transform`, and two animations that both need it use `composition: 'add'`.
+
+Limits of both:
+
+- The CSS that is written is checked, in a unit test. That a browser composes it, and the order it applies it in, is not: the browser tier of this package has no test of composition.
+- React Native has no composition: [React Native](react-native.md#what-runs-on-both-platforms) lists `animation-composition` as web-only, and the `composition` of a keyframe block is ignored with a development warning. `translate`, `rotate` and `scale` are not properties the animation library animates there, so a step drops them with a development warning; write them inside `transform`.
 
 ## `transition()` and `transitions()`
 
@@ -762,6 +838,8 @@ const removed = animation({ keyframes: fade, duration: 400, iterations: 'infinit
 const alone = animation({ keyframes: fade, duration: 400, reduce: 'none' }) // no block
 ```
 
+In a styled component, by default, the functions of props are written in a class after the one of the fixed styles. So with `animation()` in a fixed style and `animationDelay` in a function of props, that delay comes after the reduced-motion block and wins over its `0s`: a visitor who asked for less motion still waits. Keep both in the one function, or give `delay` to `animation()`.
+
 ## `stagger()`
 
 `stagger({ step, from, startDelay, ease, grid })` builds the function that gives each child of a list its delay in milliseconds: `(index, count) => ms`. It is pure, so it fits a style function over a list; a number in `animationDelay` is written as ms.
@@ -1059,7 +1137,7 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
 - `animate()` on a value runs on the frame loop, so where there are no frames (a server) it does nothing and returns controls that are done; on an element it needs `element.animate`. It was checked with a manual clock in jsdom and, for an element and a value, in Chromium (`packages/motion/src/animate.browser.test.ts`); other browsers were not run. A segment of a sequence starts at its own delay, so an element in a sequence is a separate browser animation from a value's, and they share no clock; their alignment was not measured. `finished` is settled once: playing again after a stop or a completion does not settle it again. Seeking (`time`) an animation of a value that already ended stores the time and writes nothing, so it does not fight whatever drives the value now.
 - The drivers were checked with a manual clock in jsdom and in Chromium (`packages/motion/src/scrub.browser.test.ts` and `scrollTo.browser.test.ts`); other browsers were not run, and `prefers-reduced-motion: reduce` was checked in jsdom with a stand-in for `matchMedia`, not in a browser. `scrub` needs a browser that animates a negative delay of a paused animation from a variable, which Chromium does; it takes one animation, and its position is the delay, so a delay of your own or iterations other than 1 are refused. `pointerValue` and `scrollVelocityValue` read the window's coordinates and the scroll position of the page or of one container; a pointer inside an iframe or a scroll of an element you did not name is not seen. `scrollTo` takes the scroll back for the visitor on any `keydown`, not only on the keys that scroll, and measures an element against the edge of its container without the container's border. The page's `scroll-behavior` is bypassed, not changed.
-- The reduced-motion block of `animation()` is worked out from its options: a `fill`, count or direction written over the result (`{ ...animation(...), animationFillMode: 'both' }`) does not change it. Which keyframe each case lands on is checked in the CSS that is written, not in a browser. On React Native with the animated entry, a list of `animations()` where a removed animation comes before a held one can leave the held one without its end, since the binding drops `none` from the names and not from the other lists (read from the code, not run).
+- The reduced-motion block of `animation()` is worked out from its options: a `fill`, count or direction written over the result (`{ ...animation(...), animationFillMode: 'both' }`) does not change it, and a delay that a function of props writes in a later class wins over its `0s` ([Reduced motion](#reduced-motion)). Which keyframe each case lands on is checked in the CSS that is written, not in a browser. On React Native with the animated entry, a list of `animations()` where a removed animation comes before a held one can leave the held one without its end, since the binding drops `none` from the names and not from the other lists (read from the code, not run). Two animations joined with `composition` were not run in a browser ([Two animations that move one element](#two-animations-that-move-one-element)).
 - `smoothScroll` is small on purpose: it glides wheel scrolling of the page or one container and nothing else. Touch, the keyboard, the scrollbar and anchor links stay native, and a scroll they make during a glide ends the glide; a wheel with a vertical delta on the horizontal axis (or the reverse) is left native; a trackpad that already smooths its wheel is smoothed twice; the reduced-motion query is read once, at the call. It does not keep `scrollTo` and a glide from running together: start one after the other has ended.
 - The effects and listeners were checked with a manual clock in jsdom, with stand-ins for `IntersectionObserver` and `ResizeObserver`, and in Chromium for `inView` with a margin and an amount, `press` with a hold and `attrEffect` (`packages/motion/src/inViewElement.browser.test.ts`, `press.browser.test.ts` and `attrEffect.browser.test.ts`); other browsers were not run. `attrEffect` refuses `style` and `on` attributes, but writes any other attribute as given: a URL attribute such as `href` or an `innerHTML` property is the caller's to keep safe. A cleanup stops listening and does not call the end or leave function of a hover, press or view in progress. `press` tells a release outside from one inside by the pointer's position against the element's box, so a rotated or rounded element counts by its bounding box; a key press needs an element that can take focus, and it does not stop the page scrolling on Space. `inView` with `amount: 'all'` never fires for an element larger than its root; an `IntersectionObserver` in an iframe measures against the top page's viewport, so use a scroller as `root` there. `scrollInfo` reads the page or one container, on both axes at once, and its velocity is the change between frames, not smoothed. `scope` collects only what is created while its setup runs, and `delay` counts frames, so it never runs where there are none.
 - The hooks of `@umber-style/motion/react` and `/vue` were checked in jsdom (React 19 with strict mode and hydration, Vue 3.5 with hydration), and on a server with no document; they were not run in a framework's own dev server or in Chromium. A value is made at the first render: its first argument, its source and its `compute` are read once (a `compute` that reads props or state sees them as they were at first). A value of a subtree that React brings back after it was hidden (an offscreen subtree) is destroyed with the unmount and does not come back. A render that never commits leaves its value listening to its inputs until they are collected. `useAnimate` stops only what its own function started: an animation started with the root `animate` in the same component is not stopped.
