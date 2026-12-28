@@ -24,11 +24,21 @@ interpolated alone on a template line.
   in every build. Zero and a count that is not whole are valid CSS and pass through.
 - **Times pass through**: a number stays a number in `animation()` (the engine writes it as
   milliseconds); `animations()` has to write a list, so it turns each into `<n>ms` with `formatTime`.
-- **`reduce` (default `end`) writes the end state for a visitor who asked for less motion**: a block
-  `@media (prefers-reduced-motion: reduce)` after the longhands that sets duration and delay to `0s`,
-  one iteration, fill `both` and the document timeline (a scroll timeline would otherwise keep the pace).
-  The longhands themselves never change; `none` writes no block. `animations()` joins the block like the
-  longhands, an animation with no block counting as its own values.
+- **`reduce` (default `end`) shows the element as it is when its motion is over**, with a block
+  `@media (prefers-reduced-motion: reduce)` after the longhands (`reducedAnimation`).
+  - An animation that holds its end (fill `forwards` or `both`, a whole count) is landed there: duration
+    and delay `0s`, one iteration, fill `both`, the document timeline (a scroll timeline would otherwise
+    keep the pace), and the direction that makes one pass end on the keyframe the real animation ends on:
+    `reverse` for the first keyframe, `normal` for the last. It is the first for `reverse` with any count,
+    `alternate` with an even one and `alternate-reverse` with an odd one; a count of 0 stays at its start.
+  - Any other (fill `none` or `backwards`, endless, a count that is not whole) is removed:
+    `animation-name: none` alone, so the element has its own style. Rejected: landing on a keyframe in
+    the middle for a fractional count, which CSS cannot be told to do with these longhands.
+  - The longhands themselves never change; `none` writes no block. The block is worked out from the
+    options, so a longhand written over the result does not change it.
+  - `animations()` joins the longhands that any block sets, in place: a removed animation is `none` in the
+    names and keeps its own values in the others, a landed one keeps its name, and an animation with no
+    block counts as its own values. A list whose animations are all removed sets the names alone.
 - **`animations()` takes animations, not triggered ones.** The join keeps the longhands and the
   reduced-motion block and nothing else, so an `on('enter')` result would lose its trigger and play on
   load. It is refused: its `timelineTrigger` key does not assign to the parameter, and at run time it is

@@ -178,7 +178,7 @@ describe('animation', () => {
     expect(compile(appear)).toEqual([
       '@keyframes fade-1acbpvw{0%{opacity:0;}100%{opacity:1;}}',
       '&{animation-name:fade-1acbpvw;animation-duration:400ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;}',
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}',
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}',
     ])
   })
 
@@ -341,12 +341,14 @@ describe('reduced motion', () => {
   it('lands on the end state, or does nothing when asked', () => {
     // region: reduce
     const landed = animation({ keyframes: fade, duration: 400, fill: 'both' }) // reduce: 'end'
+    const removed = animation({ keyframes: fade, duration: 400, iterations: 'infinite' })
     const alone = animation({ keyframes: fade, duration: 400, reduce: 'none' }) // no block
     // endregion: reduce
+    expect(removed['@media (prefers-reduced-motion: reduce)']).toEqual({ animationName: 'none' })
     expect(Object.keys(landed)).toContain('@media (prefers-reduced-motion: reduce)')
     expect(Object.keys(alone)).not.toContain('@media (prefers-reduced-motion: reduce)')
     expect(compile(landed)[2]).toBe(
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}'
     )
   })
 })

@@ -19,8 +19,7 @@ const REDUCED = '@media (prefers-reduced-motion: reduce){&{transition:none;}}'
 
 describe('reduced motion of builders spread into one object', () => {
   const fade = animation({ keyframes: 'fade', duration: 400 })
-  const ANIMATION_REDUCED =
-    '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+  const ANIMATION_REDUCED = '@media (prefers-reduced-motion: reduce){&{animation-name:none;}}'
 
   it('keeps both blocks of animation() and on() spread together', () => {
     const rules = compile({ ...fade, ...on('hover', { opacity: 1 }, { duration: 200 }) })
@@ -132,8 +131,15 @@ describe('on: enter', () => {
       '&{animation-name:fade in;animation-duration:500ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;timeline-trigger:--fade-in-enter view() entry 0% exit 100%;animation-trigger:--fade-in-enter play-once;}',
       '@supports not (timeline-trigger: --x view()){&{animation-play-state:paused;animation-fill-mode:backwards;}}',
       '@supports not (timeline-trigger: --x view()){&[data-umber-in-view]{animation-play-state:running;}}',
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}',
+      '@media (prefers-reduced-motion: reduce){&{animation-name:none;}}',
     ])
+  })
+
+  it('lands an effect that holds its end under reduced motion, after the fallback', () => {
+    const held = animation({ keyframes: 'k', duration: 500, fill: 'both' })
+    expect(compile(on('enter', held)).at(-1)).toBe(
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}'
+    )
   })
 
   it('plays forwards and backwards with repeat', () => {

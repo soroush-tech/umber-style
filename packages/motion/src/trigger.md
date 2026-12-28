@@ -48,7 +48,7 @@ you pass are the end.**
 - **Reduced motion** (`reduce`, `'end'` by default): a block under `prefers-reduced-motion: reduce`
   after the main declarations. For a transition it is `transition: none`, under the key of a transition
   (`REDUCED_TRANSITION`, not the animation's, so `animation()` and `on()` spread together keep both); for `enter` it is the block
-  `animation()` already made, moved to the end so that it comes after the fallback. The main
+  `animation()` already made (landed, or removed: see `animation.md`), moved to the end so that it comes after the fallback. The main
   declarations never change.
 
 ```mermaid

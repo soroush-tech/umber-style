@@ -9,9 +9,10 @@ space at its end), and the block of a transition.
 
 ## The model
 
-- **`end` is the default.** A motion is decoration; a visitor who set `prefers-reduced-motion` gets
-  the state the motion would have ended on, with no movement. `none` is for the author who wants to
-  decide it alone.
+- **`end` is the default.** A motion is decoration; a visitor who set `prefers-reduced-motion` sees
+  the element as it is when the motion is over, with no movement: the state it ends on where the motion
+  holds it, the element's own style where it does not or never ends. `none` is for the author who wants
+  to decide it alone.
 - **The block comes after the main declarations and never changes them.** The main rule is exactly what
   it would be with `reduce: 'none'`; the media block only overrides it, so a browser without the query,
   or a visitor without the setting, sees no difference. For an animation the block is built in
