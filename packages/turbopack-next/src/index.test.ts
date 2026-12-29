@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { compileApp, type CompileAppOptions } from '@umber-style/compiler/turbopack'
 import type { NextConfig } from 'next'
-import { withUmber } from './index'
+import { type UmberOptions, withUmber } from './index'
 
 vi.mock('@umber-style/compiler/turbopack', () => ({ compileApp: vi.fn() }))
 
@@ -14,8 +15,12 @@ const COMPILED_BY = '__UMBER_STYLE_COMPILED_BY'
 let root: string
 
 /** The config that `withUmber(nextConfig)` gives in `phase`. */
-async function read(nextConfig?: Parameters<typeof withUmber>[0], phase = BUILD) {
-  return withUmber(nextConfig)(phase, { defaultConfig: {} })
+async function read(
+  nextConfig?: Parameters<typeof withUmber>[0],
+  phase = BUILD,
+  options?: UmberOptions
+) {
+  return withUmber(nextConfig, options)(phase, { defaultConfig: {} })
 }
 
 /** The options of the last compile. */
@@ -63,7 +68,7 @@ describe('withUmber', () => {
       condition: { all: [{ not: 'foreign' }, { content: /\bstyled\b|\bcompiled\b/ }] },
       loaders: [
         {
-          loader: '@umber-style/turbopack-next/loader',
+          loader: fileURLToPath(new URL('./loader.ts', import.meta.url)),
           options: { out, version: 'version-one' },
         },
       ],
@@ -100,6 +105,11 @@ describe('withUmber', () => {
     await read({ env: { SHADE: 'tomato' }, pageExtensions: ['full.tsx'] })
     expect(readOptions().define).toEqual({ 'process.env.SHADE': '"tomato"' })
     expect(readOptions().entries.map(({ file }) => path.basename(file))).toEqual(['page.full.tsx'])
+  })
+
+  it('gives the compile the installed packages that the options name', async () => {
+    await read({}, BUILD, { packages: ['@lib/*'] })
+    expect(readOptions().packages).toEqual(['@lib/*'])
   })
 
   it('says what stays at run time on the console, under its name', async () => {
