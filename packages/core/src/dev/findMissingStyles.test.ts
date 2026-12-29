@@ -76,6 +76,25 @@ describe('findMissingStyles', () => {
     expect(findMissingStyles(document, { elements: [] })).toEqual([])
   })
 
+  it('looks for the rule of a class again when the rules were read before it was written', () => {
+    addStyle('.u-a{color:red;}')
+    document.body.innerHTML = '<p class="u-a"></p>'
+    const scan = scanMissingStyles(document)
+    // The two steps that read the rules (the sheet, its rules): the run of a page check stops between steps.
+    scan.next()
+    scan.next()
+    // A navigation: a rule and the elements of its class, and an element that takes a class of no rule.
+    addStyle('.u-b{color:blue;}', 'data-precedence')
+    const unused = document.createElement('style')
+    unused.setAttribute('data-style', 'u')
+    unused.setAttribute('media', 'print')
+    Object.defineProperty(unused, 'sheet', { value: null })
+    document.head.prepend(unused)
+    document.body.innerHTML =
+      '<p class="u-b"></p><p class="u-b"></p><i class="u-c"></i><i class="u-c"></i>'
+    expect([...scan].flat().map((problem) => problem.name)).toEqual(['u-c', 'u-c'])
+  })
+
   it('finds a class that no rule names, and describes the element', () => {
     addStyle('.u-a{color:red;}')
     document.body.innerHTML =

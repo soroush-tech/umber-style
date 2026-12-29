@@ -310,7 +310,7 @@ const libraryPackage = `{
   "type": "module",
   "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
   "files": ["index.js", "oxlint.json"],
-  "dependencies": { "@umber-style/eslint-plugin": "^0.25.0" }
+  "dependencies": { "@umber-style/eslint-plugin": "^0.25.1" }
 }`
 // endregion: library-package
 

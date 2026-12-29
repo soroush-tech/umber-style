@@ -36,7 +36,7 @@ flowchart TD
   cls -->|no| isRoot{"element is html or body?"}
   isRoot -->|yes| rootCheck["findRootProblems"]
   isRoot -->|no| nextEl["next element"]
-  cls -->|yes| classCheck["findClassProblems: class not in the named set"]
+  cls -->|yes| classCheck["findClassProblems: class not in the named set, and no rule of the page names it now"]
   classCheck --> varCheck["findVariableProblems: matching rule, not a state, variable has no computed value"]
   varCheck --> yield["yield the problems of this element, then the next one"]
   rootCheck --> yield
@@ -55,6 +55,14 @@ follows what changed, not the size of the page (#224). The rules are still read 
 steps, so a slice that the deadline ends stops between two of them (#250: reading every rule in the first
 slice held a large page for 605 ms). The list of elements is one `querySelectorAll`, which is cheap; the
 reading of the rules is what costs, and the reads of computed style that force a layout.
+
+The rules read at the start can be older than an element: the page changes between two slices, as a
+client-side navigation that commits new elements with their rules does, and the list of elements is taken
+after the rules were read (or, for a changed element, its class is read at its turn). So a class that the
+reading does not name is looked for again, in the selectors of the style elements as they are then
+(`isNamedNow`), before it is reported. It is looked for once for each name in a run, and nothing more is read
+when every class is named. The variables need no such step: a rule written later is not asked about, and the
+values are computed at the element's turn.
 
 The rules are read from `style[data-style]`, `style[data-precedence]` (the ones React hoists) and
 `style[data-umber]` elements of the prefix and of its `-global` set. For each rule the file keeps the
@@ -134,7 +142,10 @@ Each unit is tested with comparisons of its code, never with a regular expressio
 ## Limits
 
 - The generator reads the rules when the first element is asked for, so a rule written during the slices
-  of a run is not seen by that run; the next one reads it.
+  of a run is not seen by that run, except to find the rule of a class that the reading does not name; the
+  next one reads it.
+- Looking for a class again reads every selector of the engine in one step, not in slices: once for each
+  name that no rule of the first reading names.
 - It reads the stylesheet through `element.sheet`; a style element with no sheet is ignored.
 - It cannot see a rule that the page never inserted for an element it does not hold in the DOM yet.
 - A name is found by looking for `.<prefix>-` in the text of a selector: a prefix that the browser writes
