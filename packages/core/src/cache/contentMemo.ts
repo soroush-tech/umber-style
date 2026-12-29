@@ -131,6 +131,30 @@ export function createContentMemo(): ContentMemo {
     return child
   }
 
+  /** The node after the composing value `composed` of the key `key`: a step that says it is one, then what it is. */
+  const stepComposed = (
+    node: Node,
+    key: string,
+    composed: unknown,
+    isMade: boolean
+  ): Node | undefined => {
+    isComposed = true
+    const marked = step(node, key, COMPOSED, isMade)
+    return marked && step(marked, COMPOSED, composed, isMade)
+  }
+
+  /** The node after the nested style `style` of the key `key`: the step that enters it, its steps, the step that leaves it. */
+  const stepNested = (
+    node: Node,
+    key: string,
+    style: StyleObject,
+    isMade: boolean
+  ): Node | undefined => {
+    const entered = step(node, key, ENTER, isMade)
+    const end = entered && walk(entered, style, isMade, true)
+    return end && step(end, LEAVE, LEAVE, isMade)
+  }
+
   /**
    * The node at the end of `style` from `start`; with `isMade`, its steps are made. A nested style is
    * read through its descriptors (`readNestedValue`): a getter is never called, and is no step.
@@ -144,18 +168,13 @@ export function createContentMemo(): ContentMemo {
     let node: Node | undefined = start
     for (const key of Object.keys(style)) {
       const value = isNested ? readNestedValue(style, key) : style[key]
-      if (isNestedStyle(value)) {
-        node = step(node, key, ENTER, isMade)
-        node = node && walk(node, value, isMade, true)
-        node = node && step(node, LEAVE, LEAVE, isMade)
-      } else {
+      if (isNestedStyle(value)) node = stepNested(node, key, value, isMade)
+      else {
         const composed = typeof value === 'object' ? readComposedKey(value) : undefined
-        if (composed === undefined) node = step(node, key, value, isMade)
-        else {
-          isComposed = true
-          node = step(node, key, COMPOSED, isMade)
-          node = node && step(node, COMPOSED, composed, isMade)
-        }
+        node =
+          composed === undefined
+            ? step(node, key, value, isMade)
+            : stepComposed(node, key, composed, isMade)
       }
       if (node === undefined) return undefined
     }

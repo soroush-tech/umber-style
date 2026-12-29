@@ -16,8 +16,10 @@ export function findComposing(value: unknown, found?: MarkedValue[]): MarkedValu
   for (const key in value) {
     const item = (value as Record<string, unknown>)[key]
     if (typeof item !== 'object' || item === null) continue
-    if (readComposedKey(item) !== undefined) (found ??= []).push(item as MarkedValue)
-    else if (key === 'web') found = findComposing(item, found)
+    if (readComposedKey(item) !== undefined) {
+      found ??= []
+      found.push(item as MarkedValue)
+    } else if (key === 'web') found = findComposing(item, found)
   }
   return found
 }
