@@ -115,7 +115,8 @@ export function noteFirstUse(): void {
   const traced = Error as { stackTraceLimit?: number }
   const { stackTraceLimit } = traced
   traced.stackTraceLimit = 50
-  use.firstUse = new Error().stack?.replace(/^Error\n/, '')
+  // Only the stack is read: the line that names the error, where an engine writes one, is cut off.
+  use.firstUse = new Error('first use of the default style').stack?.replace(/^Error: .*\n/, '')
   traced.stackTraceLimit = stackTraceLimit
 }
 
@@ -167,7 +168,10 @@ interface SharedConfiguration {
   isConfigured: boolean
   styles: Set<ConfigurationHooks>
   /** What helpers noted about their use before `configure` could be called (see `readConfigurationUse`). */
-  use: Record<string, unknown>
+  use: Record<string, unknown> & {
+    /** The stack of the first use of a default style (`noteFirstUse`). */
+    firstUse?: string
+  }
 }
 
 /** The configuration of the program, made by the first copy that asks and read by every default style of every binding. */
