@@ -24,12 +24,12 @@ jobs:
       # newest patch of its minor when it runs (scripts/use-react.mjs through the setup action), so a
       # patch needs no edit here; when React releases a new minor, add it at the end. The last is the
       # newest React: the rows of a package that has the axis upload coverage on it. A pull request
-      # runs the oldest and the newest only; a push to main runs every minor.
+      # and a push to main run every minor, so a minor in between is seen before a merge.
       REACT_MINORS: '["19.0", "19.1", "19.2", "19.3"]'
       # The Next.js axis: the Next.js 16 minors that the e2e and e2e-dev rows of the App Router fixture
       # (next-app) run on, the lowest of the peer range of @umber-style/next first and the newest
       # last. Each row pins the newest patch of its minor when it runs (scripts/use-next.mjs through the
-      # setup action). A pull request runs the newest only; a push to main runs both. When Next.js
+      # setup action). A pull request and a push to main run every minor. When Next.js
       # releases a new minor, replace the last; when the range is raised, replace the first.
       NEXT_MINORS: '["16.3", "16.4", "16.5"]'
     outputs:
@@ -77,29 +77,25 @@ jobs:
             exit 1
           fi
 
-      # The minors this run uses: the oldest and the newest on a pull request, every one on a push to
-      # main. Every job that has the axis reads this output, never REACT_MINORS.
+      # The minors this run uses: every one, on a pull request as on a push to main. Every job that
+      # has the axis reads this output, never REACT_MINORS.
       - name: Read the React axis
         id: react
-        env:
-          EVENT: ${{ github.event_name }}
         run: |
           node -e '
             const all = JSON.parse(process.env.REACT_MINORS)
-            const minors = process.env.EVENT === "pull_request" ? [...new Set([all[0], all.at(-1)])] : all
+            const minors = all
             const lines = ["minors=" + JSON.stringify(minors), "newest=" + all.at(-1)]
             require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, lines.join(String.fromCharCode(10)) + String.fromCharCode(10))
           '
 
-      # The Next.js minors this run uses: the newest on a pull request, every one on a push to main.
+      # The Next.js minors this run uses: every one, on a pull request as on a push to main.
       - name: Read the Next.js axis
         id: next
-        env:
-          EVENT: ${{ github.event_name }}
         run: |
           node -e '
             const all = JSON.parse(process.env.NEXT_MINORS)
-            const minors = process.env.EVENT === "pull_request" ? [all.at(-1)] : all
+            const minors = all
             require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, "minors=" + JSON.stringify(minors) + String.fromCharCode(10))
           '
 
