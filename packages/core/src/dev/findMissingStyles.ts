@@ -98,6 +98,24 @@ function isMatched(element: Element, rule: CSSStyleRule): boolean {
   }
 }
 
+/** The style elements of the engine of `prefix` in `page`: its own, the ones React hoists and those of `data-umber`. */
+function listStyleElements(page: Document, prefix: string): NodeListOf<HTMLStyleElement> {
+  return page.querySelectorAll<HTMLStyleElement>(
+    `style[data-style="${prefix}"], style[data-precedence="${prefix}"], style[data-umber~="${prefix}"], style[data-umber~="${prefix}-global"]`
+  )
+}
+
+/** Whether a rule of the engine in `page` names the class `name` now. */
+function isNamedNow(page: Document, prefix: string, name: string): boolean {
+  return [...listStyleElements(page, prefix)].some(
+    (element) =>
+      element.sheet !== null &&
+      collectStyleRules(element.sheet.cssRules, []).some((rule) =>
+        readClassNames(rule.selectorText, `${prefix}-`).includes(name)
+      )
+  )
+}
+
 /** How many rules are read (their text, their variables, their class names) before a set-up step ends. */
 const RULES_PER_STEP = 200
 
@@ -120,8 +138,7 @@ function* collectRules(
   rules: EngineRule[],
   named: Set<string>
 ): Generator<StyleProblem[], void, undefined> {
-  const selector = `style[data-style="${prefix}"], style[data-precedence="${prefix}"], style[data-umber~="${prefix}"], style[data-umber~="${prefix}-global"]`
-  for (const element of page.querySelectorAll<HTMLStyleElement>(selector)) {
+  for (const element of listStyleElements(page, prefix)) {
     if (!element.sheet) continue
     const found = collectStyleRules(element.sheet.cssRules, [])
     yield []
@@ -147,11 +164,11 @@ const CLASS_NAME_FIX =
 function findClassProblems(
   label: string,
   classes: readonly string[],
-  named: ReadonlySet<string>,
+  isNamed: (name: string) => boolean,
   problems: StyleProblem[]
 ): void {
   for (const name of classes) {
-    if (named.has(name)) continue
+    if (isNamed(name)) continue
     const message = `${label} has the class ${name}, which no rule names${CLASS_NAME_FIX}`
     problems.push({
       kind: 'class-without-rule',
@@ -256,6 +273,18 @@ export function* scanMissingStyles(
   const rules: EngineRule[] = []
   const named = new Set<string>()
   yield* collectRules(page, prefix, rules, named)
+  // The page can change between two steps (a navigation in the browser), so the class of an element can
+  // be one whose rule was written after the rules were read: a class they do not name is looked for again
+  // in the rules of the page, once for each name.
+  const unnamed = new Set<string>()
+  const isNamed = (name: string): boolean => {
+    if (named.has(name)) return true
+    if (unnamed.has(name)) return false
+    const isFound = isNamedNow(page, prefix, name)
+    const seen = isFound ? named : unnamed
+    seen.add(name)
+    return isFound
+  }
   const markers = new Set([
     `${prefix}-boundary`,
     `${prefix}-scheme-light`,
@@ -280,7 +309,7 @@ export function* scanMissingStyles(
     )
     if (classes.length > 0) {
       const label = describe(element)
-      findClassProblems(label, classes, named, problems)
+      findClassProblems(label, classes, isNamed, problems)
       findVariableProblems(element, label, rules, problems)
     } else if (element === page.documentElement || element === page.body) {
       findRootProblems(element, describe(element), rules, `${prefix}-`, problems)
