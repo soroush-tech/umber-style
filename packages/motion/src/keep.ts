@@ -41,7 +41,9 @@ const REDUCE_QUERY = /prefers-reduced-motion:\s*reduce/
 const NO_PREFERENCE_QUERY = /prefers-reduced-motion:\s*no-preference/
 const LONGHAND = /^transition-?(property|duration|timingfunction|timing-function|delay|behavior)$/i
 const TIME = /^[+-]?(\d*\.)?\d+(e[+-]?\d+)?m?s$/i
-const IMPORTANT = /\s*!\s*important\s*$/i
+// No space in front of `!`: a search that starts in a run of spaces reads the rest of it from each one.
+// What is cut off here goes on to `split`, which trims.
+const IMPORTANT = /!\s*important\s*$/i
 const NOTHING = /^(none|inherit|initial|unset|revert|revert-layer)?$/
 const TIMING_WORDS: ReadonlySet<string> = new Set(
   'ease ease-in ease-out ease-in-out linear step-start step-end normal allow-discrete'.split(' ')
@@ -162,42 +164,63 @@ function pickEntries(specs: readonly KeepSpec[], current?: KeepState) {
   return picked
 }
 
+/** `item` as the list being written has it: `0s` under reduced motion where `reduce` ends it. */
+function toEntry(item: string, reduce: ReduceMotion, isReduced?: boolean): string {
+  return isReduced && reduce === 'end' ? `${readProperty(item)} 0s` : item
+}
+
+/** What the result of a helper, as an item of `keep`, adds to the list being written. */
+function readHelperEntries(
+  { items, reduce }: HelperItems,
+  { isReduced, isOwnRule, isStillOnly }: Motion
+): string[] {
+  if (isStillOnly ? reduce !== 'none' : reduce === null && isOwnRule) return []
+  return items.map((item) => toEntry(item, reduce ?? 'none', isReduced))
+}
+
+/** What one item of a `keep` list adds to the list being written, where the element has `held`. */
+function readWanted(
+  wanted: string | HelperItems,
+  held: readonly string[],
+  motion: Motion
+): string[] {
+  if (typeof wanted === 'object') return readHelperEntries(wanted, motion)
+  if (motion.isStillOnly) return []
+  if (!isFullItem(wanted)) return findItem(held, wanted)
+  // A copied timing gives way to the reduced-motion rule of the element.
+  return motion.isOwnRule ? [] : [wanted]
+}
+
+/** `items` with one for each property, the later one in the place where it stands. */
+function keepLatest(items: readonly string[]): string[] {
+  const byProperty = new Map<string, string>()
+  for (const item of items) {
+    const property = readProperty(item)
+    byProperty.delete(property)
+    byProperty.set(property, item)
+  }
+  return [...byProperty.values()]
+}
+
 /** The `transition` that is written where the element has `list`: what is kept of it, then what is new. */
 function join(
   specs: readonly KeepSpec[],
   list: string,
   current: KeepState | undefined,
-  { isReduced, isOwnRule, isStillOnly }: Motion
+  motion: Motion
 ): string {
+  const { isReduced, isStillOnly } = motion
   const held = readItems(list)
   const kept = specs.some(({ keep }) => keep === true) && !isStillOnly ? [...held] : []
-  const toEntry = (item: string, reduce: ReduceMotion) =>
-    isReduced && reduce === 'end' ? `${readProperty(item)} 0s` : item
   for (const { keep } of specs) {
     if (keep === true) continue
-    for (const wanted of keep) {
-      if (typeof wanted === 'object') {
-        const { items, reduce } = wanted
-        if (isStillOnly ? reduce !== 'none' : reduce === null && isOwnRule) continue
-        kept.push(...items.map((item) => toEntry(item, reduce ?? 'none')))
-      } else if (!isStillOnly) {
-        // A copied timing gives way to the reduced-motion rule of the element.
-        if (!isFullItem(wanted)) kept.push(...findItem(held, wanted))
-        else if (!isOwnRule) kept.push(wanted)
-      }
-    }
+    for (const wanted of keep) kept.push(...readWanted(wanted, held, motion))
   }
   for (const { item, reduce } of pickEntries(specs, current).values()) {
-    if (!isStillOnly || reduce === 'none') kept.push(toEntry(item, reduce))
-  }
-  const byProperty = new Map<string, string>()
-  for (const item of kept) {
-    const property = readProperty(item)
-    byProperty.delete(property)
-    byProperty.set(property, item)
+    if (!isStillOnly || reduce === 'none') kept.push(toEntry(item, reduce, isReduced))
   }
   const important = IMPORTANT.test(list) ? ' !important' : ''
-  return [...byProperty.values()].join(', ') + important
+  return keepLatest(kept).join(', ') + important
 }
 
 /** Whether `value` is a nested style: a plain object, which a marked or live value is not. */
@@ -412,6 +435,13 @@ function carry(earlier: Block): Block {
   return { [OVER]: '1', ...pickLists(earlier, isOwnKey) }
 }
 
+/** The reduced-motion rule of a helper's result that has a plain `transition`. */
+function readHelperReduce(item: object): ReduceMotion | null {
+  if (REDUCED_TRANSITION in item) return 'end'
+  const isState = Object.keys(item).some((key) => key in STATE_OF_KEY)
+  return isState ? 'none' : null
+}
+
 /** What `keep` takes for one item of its list, as the marked value holds it. */
 function readKept(item: unknown): string | HelperItems {
   if (typeof item === 'string') return isFullItem(item) ? item : kebab(item)
@@ -423,9 +453,7 @@ function readKept(item: unknown): string | HelperItems {
     }
     const { transition } = item as Block
     if (typeof transition === 'string') {
-      const isState = Object.keys(item).some((key) => key in STATE_OF_KEY)
-      const reduce = REDUCED_TRANSITION in item ? 'end' : isState ? 'none' : null
-      return { items: readItems(transition), reduce }
+      return { items: readItems(transition), reduce: readHelperReduce(item) }
     }
   }
   throw new TypeError(

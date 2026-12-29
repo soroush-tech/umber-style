@@ -167,6 +167,26 @@ describe('keep: what is kept', () => {
     )
   })
 
+  it.each(['', '   ', ',', ' , '])('keeps nothing of the list %j', (list) => {
+    expect(styled({ transition: list }, hover(true))[0]).toBe('&{transition:opacity 400ms ease;}')
+  })
+
+  it('drops a trailing comma, and cuts at no comma in parentheses', () => {
+    const list = 'color 1s steps(4, end), left 2s cubic-bezier(0, 0, 1, 1),'
+    expect(styled({ transition: list }, hover(true))[0]).toBe(
+      '&{transition:color 1s steps(4, end), left 2s cubic-bezier(0, 0, 1, 1), opacity 400ms ease;}'
+    )
+  })
+
+  it.each(['color 1s!important', 'color 1s   !  IMPORTANT  ', 'color 1s\n!\timportant'])(
+    'reads !important of %j',
+    (list) => {
+      expect(styled({ transition: list }, hover(true))[0]).toBe(
+        '&{transition:color 1s, opacity 400ms ease !important;}'
+      )
+    }
+  )
+
   it('keeps what transition(), transitions() and on() return', () => {
     const fade = transition({ property: 'background-color', duration: 250 })
     const move = transition({ property: 'transform', duration: 100 })
