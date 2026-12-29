@@ -192,18 +192,17 @@ One thing is yours: **the CSS files of the build stand before the style elements
   const page = template.replace('</head>', () => `${tag}</head>`)
   ```
 
-- **In a document that React renders** (`renderToPipeableStream` of `<html>`). React moves the style elements of the engine to the start of the head, in front of a plain `<link>`. A link with a `precedence` is moved too, and what React meets first stands first. So give the links a `precedence`, and render them before the first component of the engine:
+- **In a document that React renders** (`renderToPipeableStream` of `<html>`). React moves the style elements of the engine to the start of the head, in front of a plain `<link>`. It writes what has a `precedence` in the order in which it first meets each precedence. So give the files to `preinit` of `react-dom`, with a `precedence` of their own, in the component that renders `<html>`, and do not render a `<link>` for them: React writes it.
 
   ```tsx
   // The document of fixtures/ssr-compiled, shortened
+  import { preinit } from 'react-dom'
+
   export function Document({ css }: { css: readonly string[] }) {
+    for (const href of css) preinit(href, { as: 'style', precedence: 'files' })
     return (
       <html lang="en">
-        <head>
-          {css.map((href) => (
-            <link key={href} rel="stylesheet" href={href} precedence="files" />
-          ))}
-        </head>
+        <head />
         <body>
           <App />
         </body>
@@ -212,7 +211,7 @@ One thing is yours: **the CSS files of the build stand before the style elements
   }
   ```
 
-  A `ThemeProvider` around `<html>` comes before the links and turns the order around: put it inside `<body>`. The files of an entry are in the manifest of Vite (`build.manifest`): those of its chunk and of every chunk that it imports.
+  The call has to run before the first component of the engine renders. A `ThemeProvider` around `Document` renders first and turns the order around: put it inside `<body>`. A `<link precedence>` in `<head>` in place of the call gives the wrong order on React 19.1, which renders what is in `<head>` after the body. The files of an entry are in the manifest of Vite (`build.manifest`): those of its chunk and of every chunk that it imports.
 
 In the browser the order is no longer yours to keep. `compiled()` copies the rules of the `components` layer that the server sent into an adopted style sheet, those of a boundary that is streamed later too, except the classes that a CSS file holds. So the file of a lazy chunk, which arrives after everything else, does not win over a class that the server made from props. The style elements stay as they are: React owns them. The copy stands before the rules that the run time writes.
 
