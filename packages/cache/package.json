@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/cache",
-  "version": "0.24.1",
+  "version": "0.25.0",
   "description": "The UmberStyle cache with the members that server-rendering setups read: key, compat, insert, inserted, registered and sheet.",
   "keywords": [
     "styling",

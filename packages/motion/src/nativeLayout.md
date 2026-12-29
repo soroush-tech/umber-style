@@ -20,9 +20,14 @@ the size at once, and the platform animates from the old frame to the new one.
   identity while the options do. Changed options make a new builder; the library registers it in
   `getSnapshotBeforeUpdate` when the identity changes (`AnimatedComponent.native.tsx` of 4.8.1), so it runs
   for that update. One result may be spread on several elements.
-- **The easing is motion's.** `createEasingWorklet` (`nativeEasing.ts`) samples `evaluate`, so a spring or a
+- **The easing is motion's.** `createLayoutEasing` (`nativeEasing.ts`) samples `evaluate`, so a spring or a
   bounce runs the web's curve over `duration`. The library's `springify()` is not used: it picks its own
   time, so the two platforms would differ.
+- **The web build of a React Native app** (#353). There the library moves an element with a CSS animation
+  and calls no easing function: it takes one of its own named easings, or a value with `factory` and
+  `bezier`, which it writes as `cubic-bezier()`, and else runs linear with a warning
+  (`layoutReanimation/web/Easing.ts`). So a cubic bezier is handed over with both (`createLayoutEasing`).
+  The two names are what that path reads, not the library's documented API: checked in 4.9.0 only.
 - **The mark.** The builder carries `Symbol.for('umber-style.layout-transition')`. The binding
   (`@umber-style/react-native`, `styled/liveStyle.ts`) renders the animated form of a component given a
   marked `layout`. The two share the key and no import. The mark is `false` with `isOptional`, and the
@@ -54,7 +59,7 @@ flowchart TD
   configured -->|"yes"| build
   configured -->|"no"| found{"a driver noted by createStyle?"}
   found -->|"no"| none["no props; development warns once unless isOptional"]
-  found -->|"yes"| build["driver.layoutTransition({ duration, easing worklet, delay })"]
+  found -->|"yes"| build["driver.layoutTransition({ duration, easing worklet, delay })<br/>a cubic bezier also has bezier and factory"]
   build --> mark["marked: { layout }, kept while the options are the same"]
   mark --> binding["binding: a marked layout prop renders the animated form"]
 ```
@@ -70,4 +75,8 @@ flowchart TD
   `skipLibCheck` off). It is therefore not the library's builder type: from that subpath, TypeScript does not
   take it as the `layout` of the library's own animated components, or of `styled` over one. The
   `react-native` entry gives the same hook with the library's type (`react-native.md`).
+- On the web build of a React Native app only a cubic bezier runs with its curve; `steps()`, `linear()`
+  stops, spring, bounce, wiggle and overshoot run linear there. The library moves the element with
+  `translate` and `scale` there, so its children stretch during the move. Read in the source, not run in a
+  browser.
 - Entering and exiting animations are not part of it.

@@ -102,9 +102,59 @@ export interface ConfigurationHooks {
   replace(): void
 }
 
+/**
+ * Notes where the default style is used for the first time, as the stack of the code that binds it, so
+ * that the error of a late `configure` names the import to move. In development and test only: anywhere
+ * else nothing is read or kept. It is one string for the program, cleared by `resetConfiguration`.
+ */
+export function noteFirstUse(): void {
+  if (!isDevBuild()) return
+  const { use } = readConfiguration()
+  if (use.firstUse !== undefined) return
+  // Ten frames, the default, can end inside a framework that renders, before the module that asked.
+  const traced = Error as { stackTraceLimit?: number }
+  const { stackTraceLimit } = traced
+  traced.stackTraceLimit = 50
+  // Only the stack is read: the line that names the error, where an engine writes one, is cut off.
+  use.firstUse = new Error('first use of the default style').stack?.replace(/^Error: .*\n/, '')
+  traced.stackTraceLimit = stackTraceLimit
+}
+
+/** The message of a `configure` that comes after a default style was used. */
+function describeLateConfigure(): string {
+  const { firstUse } = readConfiguration().use
+  const where =
+    firstUse === undefined ? '' : `\nThe default style was first used here:\n${firstUse}`
+  return `configure must be called before the default style is used. Call it in a module of its own, and import that module first in the entry.${where}`
+}
+
+/** The options that hold a cache: the cache itself, and an engine to share, which writes to one. */
+const CACHE_KEYS = ['cache', 'engine'] as const
+
+/** The prefix of the cache that `value`, a `cache` or an `engine` option, writes to. */
+function readPrefix(value: unknown): unknown {
+  const holder = value as { prefix?: unknown; cache?: { prefix?: unknown } }
+  return holder.cache === undefined ? holder.prefix : holder.cache.prefix
+}
+
+/**
+ * The options that a default style reads: `kept`, those of the first call, with the cache (and the
+ * engine) that the style's own call gave in `given`. Only a cache of the same prefix takes the place of
+ * one that is kept, and none is added or taken away; `kept` itself when nothing changes.
+ */
+function withOwnCaches(kept: object, given: object): object {
+  const own: Options = {}
+  for (const key of CACHE_KEYS) {
+    const first = (kept as Options)[key]
+    const mine = (given as Options)[key]
+    if (first && mine && first !== mine && readPrefix(first) === readPrefix(mine)) own[key] = mine
+  }
+  return Object.keys(own).length === 0 ? kept : { ...kept, ...own }
+}
+
 /** The options `configure` keeps, and the rule for a second call. */
 export interface Configuration<O extends object> {
-  /** The options given, or `{}` while `configure` was not called. */
+  /** The options given, with the cache of this style's own call; `{}` while `configure` was not called. */
   read(): O
   /** Whether `configure` was called. */
   readonly isConfigured: boolean
@@ -118,7 +168,10 @@ interface SharedConfiguration {
   isConfigured: boolean
   styles: Set<ConfigurationHooks>
   /** What helpers noted about their use before `configure` could be called (see `readConfigurationUse`). */
-  use: Record<string, unknown>
+  use: Record<string, unknown> & {
+    /** The stack of the first use of a default style (`noteFirstUse`). */
+    firstUse?: string
+  }
 }
 
 /** The configuration of the program, made by the first copy that asks and read by every default style of every binding. */
@@ -156,21 +209,34 @@ export function readConfigurationOptions(): Record<string, unknown> {
  * of the hooks of every style that is bound lets it bind again, so that a theme module that runs again
  * after a hot reload applies. Anywhere else a later call does nothing and the first call wins: two bundles
  * of one app, each with its own minified copy of the theme module, give options that cannot be compared.
+ *
+ * The one exception is the cache: each default style keeps the one that its own call gave
+ * (`withOwnCaches`). The two builds of a server of server components are two default styles, and a cache
+ * they shared would know, in the server render, classes that the browser never made (#376).
  */
 export function createConfiguration<O extends object>(hooks: ConfigurationHooks): Configuration<O> {
   const shared = readConfiguration()
   shared.styles.add(hooks)
+  // What this style reads in place of the shared options `of`, once it has called `set` itself. Other
+  // options, or a reset, are another object, so it holds no longer than the options it was made for.
+  let own: { of: object; options: object } | undefined
+  /** Notes the caches of this style's own call: the first one for the options that are kept. */
+  const keepOwn = (given: object) => {
+    const { options } = shared
+    if (own?.of !== options) own = { of: options, options: withOwnCaches(options, given) }
+  }
   return {
-    read: () => shared.options as O,
+    read: () => (own?.of === shared.options ? own.options : shared.options) as O,
     get isConfigured() {
       return shared.isConfigured
     },
     set(next) {
       if (!shared.isConfigured) {
         if ([...shared.styles].some((style) => style.isBound())) {
-          throw new Error('configure must be called before the default style is used.')
+          throw new Error(describeLateConfigure())
         }
       } else if (!isDevOrTestBuild() || isSameConfiguration(shared.options, next)) {
+        keepOwn(next)
         return
       } else if (!isDevBuild()) {
         throw new Error('configure was already called.')
@@ -182,6 +248,7 @@ export function createConfiguration<O extends object>(hooks: ConfigurationHooks)
       }
       shared.options = next
       shared.isConfigured = true
+      keepOwn(next)
     },
   }
 }

@@ -1,0 +1,1 @@
+export { createCompilePlugin } from './plugin'

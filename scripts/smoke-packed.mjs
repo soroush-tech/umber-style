@@ -28,18 +28,22 @@
 //     one that registers none;
 //   - every entry of every package exports each type of the core that its declarations name (#108);
 //   - the layout hook's subpaths of motion load, and their declarations type-check, with no animation
-//     library installed (#309, #315).
+//     library installed (#309, #315);
+//   - `next build` of a small app with the packed `@umber-style/turbopack-next`, over the real `next`, writes
+//     the class of a component to a CSS file and leaves its rule out of the HTML, and the CommonJS build of
+//     the package compiles that app and its loader gives the compiled code (#368).
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
 // part), so a stand-in package with the four functions the entry calls takes its place too, at the
 // newest version inside the entry's peer range (4.9.0): the entry is loaded, its subpath of the
 // umbrella is the same value, and it translates an animation.
-// `next`, the peer of `@umber-style/next`, is a stand-in too, at the newest version inside
+// `next`, the peer of `@umber-style/next`, is a stand-in too (but in the build of `@umber-style/turbopack-next`), at the newest version inside
 // the peer range (16.5.3), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
 // hook the package imports. Node loads that package and its subpath of the umbrella, `umber-style/react/next`,
 // with `require` only: an ES module cannot import `next/navigation` in Node, as the package has no exports
 // map; inside Next.js its bundler resolves it.
+// The React binding imports no `next`: an app with none installed loads every entry of it (#351).
 // The temporary folder is removed at the end, unless `--keep` is given. Needs the network (npm).
 import { spawnSync } from 'node:child_process'
 import {
@@ -49,6 +53,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -70,7 +75,7 @@ const shouldKeep = process.argv.includes('--keep')
 const REACT_CLIENT_LIMIT = 55_000
 
 // The entries of a package that add one component to the API of another (the subpath of the umbrella for
-// the registry of Next.js, the animated driver; the deprecated `./next` entry of the React binding) or are
+// the registry of Next.js, the animated driver; the `./next` placeholder of the React binding) or are
 // for sibling packages only (the internal entry of the React binding): each names the core's types of its own declarations only (public-types.md).
 const SECONDARY_ENTRIES = [
   './internal',
@@ -92,6 +97,9 @@ const PACKAGES = [
   { dir: 'eslint-plugin', name: '@umber-style/eslint-plugin' },
   { dir: 'react', name: '@umber-style/react' },
   { dir: 'next', name: '@umber-style/next' },
+  { dir: 'vite-react', name: '@umber-style/vite-react' },
+  { dir: 'vite-vue', name: '@umber-style/vite-vue' },
+  { dir: 'turbopack-next', name: '@umber-style/turbopack-next' },
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
@@ -240,6 +248,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readShownName',
   'readStaticTemplate',
   'readStyleArguments',
+  'readStyledDefinition',
   'readSwitchAttribute',
   'readSwitchKey',
   'readThemeModes',
@@ -252,6 +261,7 @@ const CORE_INTERNAL_EXPORTS = [
   'rejectThemedEntries',
   'resolveThemeInput',
   'rootLiveNames',
+  'splitLeading',
   'themeSwitch',
   'themeSwitchScript',
   'toDeclarationText',
@@ -280,6 +290,14 @@ const ENTRIES = {
   ],
   '@umber-style/css/create-instance': ['default', 'createInstance'],
   '@umber-style/rtl': ['rtl', 'dir'],
+  '@umber-style/vite-react': ['umber'],
+  '@umber-style/vite-react/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
+  '@umber-style/vite-vue': ['umber'],
+  '@umber-style/vite-vue/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
+  '@umber-style/turbopack-next': ['withUmber'],
+  '@umber-style/turbopack-next/runtime': ['compiled', 'registerLinked', 'withPlan'],
+  // A loader of a bundler: its API is the default export, which is called in the build of a Next.js app below.
+  '@umber-style/turbopack-next/loader': [],
   '@umber-style/eslint-plugin': ['default', 'plugin', 'createRule', 'isUmberSource'],
   '@umber-style/motion': [
     'animation',
@@ -598,6 +616,13 @@ const ENTRIES = {
   // The testing entries: `resetForTests`, the core's function under every name.
   '@umber-style/core/testing': ['resetForTests'],
   '@umber-style/react/testing': ['resetForTests'],
+  '@umber-style/react/internal': [
+    'createRegistryStore',
+    'getRegistryContext',
+    'markRegistryRendered',
+    'registerTexts',
+  ],
+  '@umber-style/react/next': ['StyleRegistry'],
   '@umber-style/react-native/testing': ['resetForTests'],
   '@umber-style/vue/testing': ['resetForTests'],
   'umber-style/testing': ['resetForTests'],
@@ -671,7 +696,8 @@ const listSiblingRanges = (pkg) =>
       .filter(([name]) => SIBLINGS.has(name))
       .map(([name, range]) => ({ field, name, range }))
   )
-// The private packages of the workspace (@umber-style/eslint-config): not on npm, so no packed manifest names one.
+// The private packages of the workspace (@umber-style/compiler, @umber-style/eslint-config): not on npm, so no
+// packed manifest and no built file names one.
 const PRIVATE_NAMES = readdirSync(join(repoRoot, 'packages'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => readManifest(entry.name))
@@ -783,6 +809,24 @@ try {
         !PRIVATE_NAMES.some((privateName) => JSON.stringify(pkg).includes(privateName)),
       `${name}: the packed manifest has no devDependencies and names no private package`
     )
+    // The code of a private package is bundled: an import or a type of its name would not resolve.
+    const named = readdirSync(join(root, 'dist'), { recursive: true })
+      .filter((file) => /\.(mjs|cjs|d\.mts|d\.cts)$/.test(file))
+      .filter((file) => {
+        const text = readFileSync(join(root, 'dist', file), 'utf8')
+        return PRIVATE_NAMES.some((privateName) => text.includes(privateName))
+      })
+    check(
+      named.length === 0,
+      `${name}: no file of dist names a private package${named.length > 0 ? ` (${named.join(', ')})` : ''}`
+    )
+    // `next` is the peer of `@umber-style/next` alone (#351).
+    if (name === '@umber-style/react') {
+      check(
+        pkg.dependencies?.next === undefined && pkg.peerDependencies?.next === undefined,
+        `${name}: no dependency and no peer on next`
+      )
+    }
     // Every type of the core that an entry's declarations name is exported by that entry, so a library
     // that depends on this package alone can hand an API on as a value (#108). The core is the source.
     if (name !== '@umber-style/core') {
@@ -908,9 +952,14 @@ try {
   mkdirSync(nextStub)
   writeFileSync(
     join(nextStub, 'package.json'),
-    JSON.stringify({ name: 'next', version: '16.5.3', main: 'index.js' })
+    JSON.stringify({ name: 'next', version: '16.5.3', main: 'index.js', types: 'index.d.ts' })
   )
   writeFileSync(join(nextStub, 'index.js'), '')
+  // The one type that the declarations of `@umber-style/turbopack-next` name.
+  writeFileSync(
+    join(nextStub, 'index.d.ts'),
+    'export interface NextConfig { [key: string]: unknown }\n'
+  )
   writeFileSync(
     join(nextStub, 'navigation.js'),
     'exports.useServerInsertedHTML = function useServerInsertedHTML(callback) { (globalThis.insertedHtml ??= []).push(callback) }\n'
@@ -1019,6 +1068,7 @@ try {
           'react-native-reanimated': 'file:./reanimated-stub',
           'react-native-worklets': 'file:./worklets-stub',
           next: 'file:./next-stub',
+          vite: readVersion('vite-react', 'devDependencies', 'vite'),
           eslint: readVersion('eslint-plugin', 'devDependencies', 'eslint'),
           oxlint: readVersion('eslint-plugin', 'devDependencies', 'oxlint'),
           '@types/react': readVersion('react', 'devDependencies', '@types/react'),
@@ -1175,9 +1225,10 @@ writeFileSync('keys-${format}.json', JSON.stringify(results, null, 2))
     )
   }
 
-  // 3a. The package of the Next.js registry, from CommonJS: the component, which renders its children, the
-  // same component from the subpath of the umbrella, and one copy of the core: the package and the binding
-  // resolve the same core, and a component of the binding writes its styles into the registry of the package.
+  // 3a. The package of the Next.js registry, from CommonJS: the component, which renders its children, and
+  // one copy of the core: the package and the binding resolve the same core, and a component of the binding
+  // writes its styles into the registry of the package. The subpath of the umbrella gives the same component.
+  // Then the placeholder of the binding, which throws when it renders and names that package.
   writeFileSync(
     join(consumer, 'next.cjs'),
     `
@@ -1199,35 +1250,28 @@ renderToString(React.createElement(StyleRegistry, null, React.createElement(Box,
 const written = globalThis.insertedHtml.flatMap((callback) => callback() ?? [])
 const css = renderToStaticMarkup(React.createElement(React.Fragment, null, ...written))
 if (!css.includes('color:teal')) throw new Error('the registry of @umber-style/next did not receive the styles of a component of @umber-style/react: ' + css)
-// The deprecated entry of the binding renders its children, and says once in development that it is deprecated; @umber-style/next never does.
-const warnings = []
-console.warn = (text) => warnings.push(String(text))
-const deprecated = require('@umber-style/react/next')
-if (typeof deprecated.StyleRegistry !== 'function') throw new Error('no StyleRegistry in @umber-style/react/next')
-for (let render = 0; render < 2; render++) {
-  const page = renderToStaticMarkup(React.createElement(deprecated.StyleRegistry, null, React.createElement('p', null, 'x')))
-  if (page !== '<p>x</p>') throw new Error('the deprecated StyleRegistry rendered ' + page)
+// The entry of the binding is a placeholder, which throws when it renders.
+const placeholder = require('@umber-style/react/next').StyleRegistry
+let thrown
+try {
+  renderToStaticMarkup(React.createElement(placeholder, null, 'x'))
+} catch (error) {
+  thrown = error.message
 }
-renderToStaticMarkup(React.createElement(StyleRegistry, null, 'x'))
-const expected = process.env.NODE_ENV === 'development' ? 1 : 0
-const given = warnings.filter((text) => text.includes('@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and import StyleRegistry from @umber-style/next instead.'))
-if (given.length !== expected) throw new Error('the deprecated entry warned ' + given.length + ' times, not ' + expected + ': ' + warnings.join(' | '))
+if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) throw new Error('the placeholder of @umber-style/react/next threw ' + thrown)
 `
   )
   const nextEntry = run('node', ['next.cjs'], { cwd: consumer })
   check(
     nextEntry.isOk,
-    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same; @umber-style/react/next renders the same and warns not in production'
+    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same; the placeholder of @umber-style/react/next throws naming @umber-style/next'
   )
   if (!nextEntry.isOk) console.error(nextEntry.out)
   const nextDevelopment = run('node', ['next.cjs'], {
     cwd: consumer,
     env: { ...process.env, NODE_ENV: 'development' },
   })
-  check(
-    nextDevelopment.isOk,
-    '@umber-style/react/next (deprecated until 1.0): in development it warns once, naming @umber-style/next; @umber-style/next never warns'
-  )
+  check(nextDevelopment.isOk, 'the same in development')
   if (!nextDevelopment.isOk) console.error(nextDevelopment.out)
 
   // 3a2. The lint plugin, from outside the workspace, in both tools (#239): ESLint loads it as a flat-config
@@ -1284,6 +1328,168 @@ if (require.resolve('@umber-style/eslint-plugin/oxlint.json') !== require('node:
     !unknown.isOk && unknown.out.includes("Rule 'no-such-rule' not found in plugin 'umber-style'"),
     '@umber-style/eslint-plugin: oxlint has the plugin under umber-style: a rule it does not have is refused by name'
   )
+
+  // 3a3. The Vite plugin of each binding, from outside the workspace: a build of a small app with the packed
+  // plugin in its config writes the class of a component to the CSS file, and the code registers that class.
+  for (const binding of ['react', 'vue']) {
+    const plugin = `@umber-style/vite-${binding}`
+    const folder = `vite-${binding}-app`
+    const viteApp = join(consumer, folder)
+    mkdirSync(viteApp)
+    const viteFiles = {
+      'index.html': '<script type="module" src="/main.js"></script>',
+      'vite.config.ts': `import { defineConfig } from 'vite'
+import { umber } from '${plugin}'
+export default defineConfig({ plugins: [umber()] })
+`,
+      'setup.js': `import { configure } from '@umber-style/${binding}'
+import { compiled } from '${plugin}/runtime'
+configure({ prefix: 'smoke', plugins: [compiled()] })
+`,
+      'box.js': `import { styled } from '@umber-style/${binding}'
+export const Box = styled('div', { name: 'Box' })({ color: 'teal' })
+`,
+      'main.js': `import './setup.js'
+import { Box } from './box.js'
+document.title = String(Box)
+`,
+    }
+    for (const [name, text] of Object.entries(viteFiles)) writeFileSync(join(viteApp, name), text)
+    const viteBuild = run('npx', ['--no-install', 'vite', 'build', folder], { cwd: consumer })
+    const viteAssets = join(viteApp, 'dist', 'assets')
+    const readAssets = (extension) =>
+      viteBuild.isOk
+        ? readdirSync(viteAssets)
+            .filter((file) => file.endsWith(extension))
+            .map((file) => readFileSync(join(viteAssets, file), 'utf8'))
+            .join('')
+        : ''
+    const [compiledClass] = /smoke-box-root-\w+/.exec(readAssets('.css')) ?? []
+    check(
+      compiledClass !== undefined && readAssets('.js').includes(compiledClass),
+      `${plugin}: vite build with the packed plugin writes the class of a component to CSS and registers it`
+    )
+    if (!viteBuild.isOk) console.error(viteBuild.out)
+    // The declarations of Vite name optional packages, so they are not checked themselves.
+    const viteConfigTypes = run(
+      'npx',
+      [
+        '--no-install',
+        'tsc',
+        ...['--noEmit', '--strict', '--skipLibCheck', '--ignoreConfig'],
+        ...['--module', 'nodenext', '--types', 'node', `${folder}/vite.config.ts`],
+      ],
+      { cwd: consumer }
+    )
+    check(viteConfigTypes.isOk, `${plugin}: TypeScript compiles a Vite config with it`)
+    if (!viteConfigTypes.isOk) console.error(viteConfigTypes.out)
+  }
+
+  // 3a4. The build of a Next.js app with the packed package, in a folder of its own with the real `next`:
+  // Turbopack runs the built loader, and `withUmber` imports the built step that compiles the app.
+  const nextApp = join(realpathSync.native(work), 'next-app')
+  mkdirSync(join(nextApp, 'app'), { recursive: true })
+  const nextPackages = ['core', 'cache', 'is-prop-valid', 'react', 'turbopack-next'].map(
+    (dir) => PACKAGES.find((entry) => entry.dir === dir).name
+  )
+  const nextFiles = {
+    'package.json': JSON.stringify({
+      name: 'umber-smoke-next',
+      private: true,
+      dependencies: {
+        ...Object.fromEntries(
+          nextPackages.map((name) => [name, `file:../tarballs/${files[name]}`])
+        ),
+        next: readVersion('turbopack-next', 'devDependencies', 'next'),
+        react: readVersion('react', 'devDependencies', 'react'),
+        'react-dom': readVersion('react', 'devDependencies', 'react-dom'),
+      },
+      overrides: Object.fromEntries(nextPackages.map((name) => [name, `$${name}`])),
+    }),
+    'next.config.mjs': `import { withUmber } from '@umber-style/turbopack-next'
+export default withUmber({ turbopack: { root: import.meta.dirname } })
+`,
+    'app/setup.js': `import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/turbopack-next/runtime'
+configure({ prefix: 'smoke', plugins: [compiled()] })
+`,
+    'app/box.js': `import './setup.js'
+import { styled } from '@umber-style/react'
+export const Box = styled('div', { name: 'Box' })({ color: 'teal' })
+`,
+    // JSX is in `.jsx` files: the step before the build does not read it in a `.js` file.
+    'app/layout.jsx': `export default function Layout({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  )
+}
+`,
+    'app/page.jsx': `import { Box } from './box.js'
+export default function Page() {
+  return <Box>x</Box>
+}
+`,
+    // The CommonJS build of the package compiles the app, and the loader of each build gives the compiled
+    // code of a module.
+    'compile.cjs': `const assert = require('node:assert/strict')
+const { readdirSync, readFileSync } = require('node:fs')
+const path = require('node:path')
+const { withUmber } = require('@umber-style/turbopack-next')
+const check = async () => {
+  const config = await withUmber({})('phase-production-build', { defaultConfig: {} })
+  assert.ok(config.turbopack.rules['*.js'])
+  const out = path.resolve('.umber')
+  assert.ok(readdirSync(out).some((file) => file.startsWith('box.js-') && file.endsWith('.css')))
+  const context = { resourcePath: path.resolve('app/box.js'), getOptions: () => ({ out, version: '1' }) }
+  const source = readFileSync('app/box.js', 'utf8')
+  const { default: esm } = await import('@umber-style/turbopack-next/loader')
+  const cjs = require('@umber-style/turbopack-next/loader')
+  for (const loader of [cjs.default ?? cjs, esm]) {
+    const compiled = loader.call(context, source)
+    assert.ok(compiled.includes('.css'), compiled)
+  }
+}
+check().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+`,
+  }
+  for (const [name, text] of Object.entries(nextFiles)) writeFileSync(join(nextApp, name), text)
+  readOutput(
+    run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts'], { cwd: nextApp }),
+    'npm install in the Next.js app'
+  )
+  const nextBuild = run('node', ['node_modules/next/dist/bin/next', 'build'], {
+    cwd: nextApp,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+  })
+  let nextCss = ''
+  let nextHtml = ''
+  if (nextBuild.isOk) {
+    const assets = join(nextApp, '.next', 'static')
+    nextCss = readdirSync(assets, { recursive: true })
+      .filter((file) => file.endsWith('.css'))
+      .map((file) => readFileSync(join(assets, file), 'utf8'))
+      .join('')
+    nextHtml = readFileSync(join(nextApp, '.next', 'server', 'app', 'index.html'), 'utf8')
+  }
+  const [nextClass] = /smoke-box-root-\w+/.exec(nextCss) ?? []
+  check(
+    nextClass !== undefined &&
+      nextHtml.includes(`class="${nextClass}"`) &&
+      !nextHtml.includes(`.${nextClass}{`),
+    '@umber-style/turbopack-next: next build with the packed package writes the class of a component to a CSS file and leaves its rule out of the HTML'
+  )
+  if (!nextBuild.isOk) console.error(nextBuild.out)
+  const nextCompile = run('node', ['compile.cjs'], { cwd: nextApp })
+  check(
+    nextCompile.isOk,
+    '@umber-style/turbopack-next: the CommonJS build compiles the app, and the loader of each build gives the compiled code'
+  )
+  if (!nextCompile.isOk) console.error(nextCompile.out)
 
   // 3b. The CommonJS build of a library that is `"type": "module"` and imports an entry of ours:
   // its bundler compiles the import as Node's interop does, `__toESM(require(id), 1)`, where the
@@ -1449,6 +1655,10 @@ import type { UmberCache } from '@umber-style/cache'
 import createInstance from '@umber-style/server/create-instance'
 import { dir, rtl } from '@umber-style/rtl'
 import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
+import { compiled } from '@umber-style/vite-react/runtime'
+import { compiled as compiledVue } from '@umber-style/vite-vue/runtime'
+import { withUmber } from '@umber-style/turbopack-next'
+import { compiled as compiledNext } from '@umber-style/turbopack-next/runtime'
 import isPropValid from '@umber-style/is-prop-valid/react'
 import isVuePropValid from '@umber-style/is-prop-valid/vue'
 import isNativePropValid from '@umber-style/is-prop-valid/react-native'
@@ -1471,6 +1681,10 @@ export const umbrellaEngine = createUmbrellaEngine(theme)
 export const umberCache: UmberCache = createCache({ key: 'smoke' })
 const rtlOptions: RtlOptions = { urls: true }
 const plugin: CachePlugin = rtl(rtlOptions)
+export const configureCompiled = () => configure({ prefix: 'smoke-vite', plugins: [compiled()] })
+export const vueCompiled: CachePlugin = compiledVue()
+export const nextCompiled: CachePlugin = compiledNext()
+export const nextConfig = withUmber({})
 export const configureRtl = () => configure({ prefix: 'smoke-rtl', plugins: [plugin] })
 export const RtlBox = styled.div({ marginTop: dir({ ltr: 2, rtl: 4 }), float: dir({ rtl: 'left' }) })
 export const Nested = () => Direction({ dir: 'ltr', children: null })
@@ -2111,8 +2325,35 @@ if (!/class="[^"]*-box-root-\\w+/.test(html)) throw new Error('no class in ' + h
     writeFileSync(join(folder, 'check.mjs'), script)
     return { folder, installed: installers[tool](folder) }
   }
+  // Every entry of the binding, as its packed manifest lists them, with `import` and with `require`, and
+  // the placeholder of `./next`, which throws when it renders.
+  const bindingEntries = Object.keys(
+    JSON.parse(readFileSync(join(extracted, 'react', 'package', 'package.json'), 'utf8')).exports
+  ).map((subpath) => `@umber-style/react${subpath.slice(1)}`)
+  const bindingCheck = `import { createRequire } from 'node:module'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+const require = createRequire(import.meta.url)
+for (const specifier of ${JSON.stringify(bindingEntries)}) {
+  await import(specifier)
+  require(specifier)
+}
+const { StyleRegistry } = await import('@umber-style/react/next')
+let thrown
+try {
+  renderToStaticMarkup(React.createElement(StyleRegistry, null, 'x'))
+} catch (error) {
+  thrown = error.message
+}
+if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) throw new Error('@umber-style/react/next threw ' + thrown)
+`
   for (const tool of ['npm', 'pnpm']) {
-    const { folder, installed } = prepareApp(tool, 'react', reactApp, reactAppCheck)
+    const { folder, installed } = prepareApp(
+      tool,
+      'react',
+      { ...reactApp, '@umber-style/react': tarballUrl('@umber-style/react') },
+      reactAppCheck
+    )
     check(
       installed.isOk,
       `a React app with no Vue and no Next.js installs from the tarballs with ${tool}`
@@ -2134,6 +2375,14 @@ if (!/class="[^"]*-box-root-\\w+/.test(html)) throw new Error('no class in ' + h
       `${tool}: in the React app umber-style/react and umber-style/react-hybrid render, and umber-style/vue fails naming vue`
     )
     if (!ran.isOk) console.error(ran.out)
+
+    writeFileSync(join(folder, 'binding.mjs'), bindingCheck)
+    const bound = run('node', ['binding.mjs'], { cwd: folder })
+    check(
+      bound.isOk,
+      `${tool}: with no next installed every entry of @umber-style/react loads (${bindingEntries.join(', ')}), and rendering the StyleRegistry of react/next throws naming @umber-style/next`
+    )
+    if (!bound.isOk) console.error(bound.out)
 
     const vueApp = prepareApp(
       tool,

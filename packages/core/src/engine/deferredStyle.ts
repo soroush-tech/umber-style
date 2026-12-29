@@ -1,4 +1,4 @@
-import { createConfiguration, pickServerTheme } from './configuration'
+import { createConfiguration, noteFirstUse, pickServerTheme } from './configuration'
 import { createPluginEngine } from './createEngine'
 import type { CachePlugin } from '../style'
 import type { BindingOptions, Engine } from './engineTypes'
@@ -62,7 +62,10 @@ export function createDeferredStyle<O extends object, S extends BoundStyle>(
   })
 
   const getStyle = (): S => {
-    bound ??= bind(configuration.read(), configuration.isConfigured)
+    if (bound === undefined) {
+      noteFirstUse()
+      bound = bind(configuration.read(), configuration.isConfigured)
+    }
     return bound
   }
 

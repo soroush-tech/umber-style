@@ -8,6 +8,20 @@ imperative half of `on('toggle')`: it sets or removes `data-on`.
 
 ## The model
 
+The triggers are `hover`, `focus`, `active`, `toggle` and `enter`. Any other name is a `TypeError` in
+every build, since it would write the key `@state undefined` with nothing said; the message says that
+the pressed state is `active`.
+
+Each result writes its own `transition`, so two states on one element are joined by the caller:
+`{ ...hover, ...active, ...transitions([hover, active]) }`. A call that takes several states at once
+is not part of the API.
+
+With `keep` in the options of a state trigger, the result has no `transition` and no reduced-motion block for
+the web: it holds a composing value that writes both where the style meets the element's, keeping the
+transitions the element has (`keep.md`). React Native composes nothing, so the same result holds both as
+written without `keep` in a `native` part, which the web drops. Without `keep` the output is what is
+described here, unchanged. `on('enter')` with `keep` is a `TypeError`: it runs an animation.
+
 There are two families, and they share one rule: **the element's own style is the start, the values
 you pass are the end.**
 
@@ -33,6 +47,14 @@ you pass are the end.**
     holds the animation at its start (`animation-play-state: paused`, and the fill mode made one that
     applies before the start: `none` becomes `backwards`, `forwards` becomes `both`), and runs it under
     `&[data-umber-in-view]` (`running`; with `repeat` it also holds `--umber-enter: repeat`, which the observer reads). The attribute is set by the observer of `inView.ts`, which finds the elements from this rule in the page's stylesheets.
+  - **With script off, the fallback lets the animation run.** Nothing would set the attribute, so the
+    element would stay at its first keyframe for ever. Inside the same `@supports not` block, after the
+    paused declarations, `@media (scripting: none)` sets `animation-play-state: running`, and the
+    animation plays once on load, with `repeat` too. It is plain CSS, so a compiled CSS file carries it
+    and nothing runs it. Playing was chosen over writing the end state: it is one declaration for every
+    fill and for a list, and it is what the reader with script sees. The reduced-motion block comes after
+    and sets other properties, so it still decides what moves. A script that fails while scripting is on
+    does not match the query, and the element stays held.
   - **The observer starts itself.** `animation-trigger` is a marked value with a handler (`enterTrigger`,
     as `dir()` does): when the engine writes the rule, the handler starts the runtime in a browser; the runtime finds the
     elements from the fallback rule in the stylesheets, not from the handler's selector (which is `&` on a
@@ -48,17 +70,21 @@ you pass are the end.**
 - **Reduced motion** (`reduce`, `'end'` by default): a block under `prefers-reduced-motion: reduce`
   after the main declarations. For a transition it is `transition: none`, under the key of a transition
   (`REDUCED_TRANSITION`, not the animation's, so `animation()` and `on()` spread together keep both); for `enter` it is the block
-  `animation()` already made, moved to the end so that it comes after the fallback. The main
+  `animation()` already made (landed, or removed: see `animation.md`), moved to the end so that it comes after the fallback. The main
   declarations never change.
 
 ```mermaid
 flowchart TD
-  api["on(trigger, values or effect, options)"] --> t{"trigger"}
+  api["on(trigger, values or effect, options)"] --> known{"a trigger?"}
+  known -->|no| err["TypeError"]
+  known -->|yes| t{"trigger"}
   t -->|hover, focus, active| st["transition list + at(state key, values)"]
   t -->|toggle| tg["transition list + '&[data-on]': values"]
+  st -->|keep| kp["composing value (keep.md) + native part: the transition list and the reduced-motion block"]
+  tg -->|keep| kp
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
   en --> nat["native part: paused + held fill (or name none with repeat), '&[data-umber-in-view]': running (or the name)"]
-  en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running"]
+  en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running, '@media (scripting: none)': running"]
   en --> rule["engine writes the rule: the handler starts the runtime, which reads the fallback rule from the stylesheets"]
   st --> rd{"reduce is end?"}
   tg --> rd

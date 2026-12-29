@@ -1,5 +1,5 @@
 import { createContext, type ElementType } from 'react'
-import { globalStyles, keyframes, type Theme } from '@umber-style/core'
+import { globalStyles, keyframes } from '@umber-style/core'
 import {
   createDeferredStyle,
   createLazyFunction,
@@ -16,6 +16,7 @@ import {
   warnAboutLateRemBase,
 } from '../native'
 import { assertNativeTag, flattenStyled, registerStyled } from '../styled'
+import type { Theme } from '../themeTypes'
 import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
 import { useMediaMatch, warnAboutDeprecatedOptions, type MediaQueryOptions } from '../window'
 

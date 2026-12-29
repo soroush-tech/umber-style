@@ -1,18 +1,22 @@
 import { readEntryStyle, type GlobalStyleObject } from '../sheet'
 import type { StyleObject } from '../style'
-import { findInvalidValues, findUnknownSchemeKeys } from './findInvalidValues'
+import { findInvalidValues, findNestedComposing, findUnknownSchemeKeys } from './findInvalidValues'
 
 type Warn = (key: string, message: string) => void
 
 const NAN_HINT =
   ' A NaN often comes from arithmetic on a token in a style function (theme.space[2] * 2), where the token is a reference such as var(--x), not a number: use multiply() or calc(), give the token a raw or inline mode (modes), or read the real value from useTheme().'
 
-/** Warns about each value of `style` that no CSS property takes, and each `@scheme` key that names no scheme, named by `owner`. */
+/** Warns about each value of `style` that no CSS property takes, each `@scheme` key that names no scheme, and each composing value below the top level, named by `owner`. */
 export function reportValues(warn: Warn, owner: string, style: StyleObject): void {
   for (const { key, kind } of findInvalidValues(style)) {
     // NaN is what arithmetic on a token gives in a style function, where the token is a reference.
     const hint = kind === 'NaN' ? NAN_HINT : ''
     const message = `${owner} declares "${key}" as ${kind}, which is never a CSS value: give a string or a number.${hint}`
+    warn(message, message)
+  }
+  for (const key of findNestedComposing(style)) {
+    const message = `${owner} has a composing value under "${key}" in a nested rule, where it is not composed: put it at the top level of the style.`
     warn(message, message)
   }
   for (const key of findUnknownSchemeKeys(style)) {

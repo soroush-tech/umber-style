@@ -81,6 +81,8 @@ flowchart TD
   about in development, with the prefix of the cache (`packages/core/src/sheet/sheetEntry.md`). A component given neither does no
   more than before: one check of each value.
 - `target` classes of wrapped components and of this one are joined and added after the engine's classes.
+- `finishClass`, when given, replaces the class of the render before the `target` is added: the server build's,
+  for a wrapper of a client component (`styled.server.md`). `baseTag`, which it asks about, is returned too.
 - `forwarded.className` is `undefined` when empty.
 - `isHeld` depends on the props only, so a server and the browser agree on it: `styled.ts` renders a place
   after the element on both sides when it is true (the browser's `Hold`, `null` on a server). A plain object

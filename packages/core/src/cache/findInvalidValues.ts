@@ -1,4 +1,10 @@
-import { isAlphaColor, isMarkedValue, readCondition, type StyleObject } from '../style'
+import {
+  isAlphaColor,
+  isMarkedValue,
+  readComposedKey,
+  readCondition,
+  type StyleObject,
+} from '../style'
 import { isLiveValue } from '../theme'
 
 /** A declared value that no CSS property takes, found by the engine on its own: the key it is under, and what it is. */
@@ -71,6 +77,28 @@ function addInvalidValues(style: StyleObject, found: InvalidValue[]): void {
 export function findInvalidValues(style: StyleObject): InvalidValue[] {
   const found: InvalidValue[] = []
   addInvalidValues(style, found)
+  return found
+}
+
+/** Adds to `found` each key under which `style` holds a composing value, at any depth; `isNested`, else its own keys are left out. */
+function addNestedComposing(style: StyleObject, found: string[], isNested: boolean): void {
+  for (const [key, value] of Object.entries(style)) {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) continue
+    if (readComposedKey(value) !== undefined) {
+      if (isNested) found.push(key)
+    } else if (!isMarkedValue(value) && !isAlphaColor(value) && !isLiveValue(value)) {
+      addNestedComposing(value as StyleObject, found, true)
+    }
+  }
+}
+
+/**
+ * The keys under which a nested rule of `style` holds a composing value: it is not composed there, as a
+ * composing value is one at the top level of a style (`findComposing`).
+ */
+export function findNestedComposing(style: StyleObject): string[] {
+  const found: string[] = []
+  addNestedComposing(style, found, false)
   return found
 }
 

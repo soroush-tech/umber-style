@@ -90,6 +90,11 @@ export interface StyledDefinition {
   args: readonly unknown[]
 }
 
+/** The definition of the stand-in `component`; undefined for anything `createLazyStyled` did not make. */
+export function readStyledDefinition(component: unknown): StyledDefinition | undefined {
+  return (component as { _definition?: StyledDefinition } | undefined)?._definition
+}
+
 /** The statics of a styled component that other components read to style it again. */
 interface StyledStatics {
   _styles: StyleInput[]
@@ -139,6 +144,7 @@ export function createLazyStyled<A extends unknown[], R>(
   const { standIn, read } = createLazyFunction(make, readVersion, length)
   let defined: StyledStatics | undefined
   defineLazyStatics(standIn, () => (defined ??= readDefinedStatics(definition)), STYLED_STATICS)
+  Object.defineProperty(standIn, '_definition', { value: definition })
   const { target } = definition.options ?? {}
   const toTargetSelector = target ? createComponentSelector(target) : undefined
   Object.defineProperty(standIn, 'toString', {

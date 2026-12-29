@@ -1,4 +1,5 @@
 import type { Easing } from './easing'
+import { fromCss } from './easingCss'
 import { evaluate } from './evaluate'
 
 /** How many equal steps of time the table of an easing has: 256 steps are 257 samples. */
@@ -41,4 +42,20 @@ export function createEasingWorklet(easing: Easing | string): (t: number) => num
     'worklet'
     return readEasingTable(table, t)
   }
+}
+
+/**
+ * The easing function of a layout transition. For a cubic bezier it also has `bezier`, the four numbers of
+ * the curve with x clamped to 0..1 as `toCss` writes them, and `factory`: what the web path of the animation
+ * library reads to write `cubic-bezier()`. A UI thread calls the function itself and reads neither. Every
+ * other easing is the function of `createEasingWorklet` alone.
+ */
+export function createLayoutEasing(easing: Easing | string): (t: number) => number {
+  const run = createEasingWorklet(easing)
+  // Text that is not an easing has thrown by now.
+  const curve = typeof easing === 'string' ? (fromCss(easing) as Easing) : easing
+  if (curve.kind !== 'bezier') return run
+  const { x1, y1, x2, y2 } = curve
+  const bezier = [Math.min(Math.max(x1, 0), 1), y1, Math.min(Math.max(x2, 0), 1), y2]
+  return Object.assign(run, { bezier, factory: () => run })
 }

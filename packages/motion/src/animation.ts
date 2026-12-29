@@ -27,7 +27,7 @@ interface AnimationBaseOptions {
   easing?: string
   /** A number of milliseconds, or a token or CSS time as text. Default 0. */
   delay?: MotionTime
-  /** A number of iterations, or `infinite`. Default 1. */
+  /** A number of iterations, 0 or more, or `infinite`; `Infinity` is written as `infinite`. Default 1. */
   iterations?: number | 'infinite'
   /** Default `normal`. */
   direction?: AnimationDirection
@@ -39,8 +39,9 @@ interface AnimationBaseOptions {
   range?: AnimationRange
   /**
    * What a visitor who asked for less motion gets. `end` (the default) writes a block under
-   * `prefers-reduced-motion: reduce` after the animation's declarations that lands it on its end
-   * state at once; `none` writes no block.
+   * `prefers-reduced-motion: reduce` after the animation's declarations that shows the element as it
+   * is when the motion is over: the end of an animation that holds it, else its own style. `none`
+   * writes no block.
    */
   reduce?: ReduceMotion
 }
@@ -66,13 +67,19 @@ export type AnimationOptions = AnimationBaseOptions &
   )
 
 // A type alias, not an interface: an interface has no index signature, so it would not assign to a style.
-/** The longhands that the reduced-motion block of an animation overrides. */
+/**
+ * The longhands that the reduced-motion block of an animation overrides: `animationName` alone
+ * (`none`) where the animation is removed, the other six where it is landed on its end. A list made
+ * by `animations()` can hold both.
+ */
 export type ReducedAnimationStyle = {
-  animationDuration: MotionTime
-  animationDelay: MotionTime
-  animationIterationCount: number | string
-  animationFillMode: string
-  animationTimeline: string
+  animationName?: string
+  animationDuration?: MotionTime
+  animationDelay?: MotionTime
+  animationIterationCount?: number | string
+  animationDirection?: string
+  animationFillMode?: string
+  animationTimeline?: string
 }
 
 /** The `animation-*` longhands of one animation, as a style object, in the order the design studio writes them. */
@@ -89,18 +96,52 @@ export type AnimationStyle = {
   animationRangeEnd: string
   /** Written only when it is not `replace`. */
   animationComposition?: string
-  /** Written after the longhands, unless `reduce` is `none`: the animation landed on its end state. */
+  /** Written after the longhands, unless `reduce` is `none`: the animation landed on its end, or removed. */
   [REDUCED_MOTION]?: ReducedAnimationStyle
 }
 
-/** What an animation does under reduced motion: it runs for no time, once, on the document's clock, and holds its end. */
-const REDUCED_ANIMATION: ReducedAnimationStyle = {
-  animationDuration: '0s',
-  animationDelay: '0s',
-  animationIterationCount: 1,
-  animationFillMode: 'both',
-  animationTimeline: 'auto',
+/** An animation with no trigger of its own: the style of `on('enter')` has the key, so it does not assign. */
+type UntriggeredAnimation = AnimationStyle & { timelineTrigger?: never }
+
+/**
+ * The reduced-motion block of an animation with these longhands. One that holds its end (fill
+ * `forwards` or `both`, a whole count) runs for no time, once, on the document's clock, towards the
+ * keyframe it would have ended on. Any other is removed, so the element has its own style.
+ */
+export function reducedAnimation(
+  fill: string,
+  count: number | string,
+  direction: string
+): ReducedAnimationStyle {
+  const holds = fill === 'forwards' || fill === 'both'
+  if (!holds || typeof count !== 'number' || !Number.isInteger(count)) {
+    return { animationName: 'none' }
+  }
+  const isReversed = direction.endsWith('reverse')
+  // An even count of alternating passes ends where it began. A count of 0 never leaves its start.
+  const isFlipped = direction.startsWith('alternate') && count % 2 === 0
+  const endsOnFirst = count === 0 ? !isReversed : isReversed !== isFlipped
+  return {
+    animationDuration: '0s',
+    animationDelay: '0s',
+    animationIterationCount: 1,
+    // One pass in this direction ends on the first keyframe reversed, on the last otherwise.
+    animationDirection: endsOnFirst ? 'reverse' : 'normal',
+    animationFillMode: 'both',
+    animationTimeline: 'auto',
+  }
 }
+
+/** The longhands a reduced-motion block can set, in the order they are written. */
+const REDUCED_KEYS = [
+  'animationName',
+  'animationDuration',
+  'animationDelay',
+  'animationIterationCount',
+  'animationDirection',
+  'animationFillMode',
+  'animationTimeline',
+] as const
 
 /**
  * The style that runs the animation `keyframes` over an element: the `animation-*` longhands as a
@@ -108,8 +149,11 @@ const REDUCED_ANIMATION: ReducedAnimationStyle = {
  * duration or the delay is milliseconds.
  *
  * Throws a `TypeError` for a timeline name or a range that is not written as CSS takes it, and for
- * a document timeline given no duration. Unless `reduce` is `none`, the style ends with a block under
- * `prefers-reduced-motion: reduce` that lands the animation on its end state.
+ * a document timeline given no duration, and a `RangeError` for a number of iterations that is
+ * negative or `NaN`. Unless `reduce` is `none`, the style ends with a block under
+ * `prefers-reduced-motion: reduce` that shows the element as it is when the motion is over (see
+ * `reducedAnimation`). The block is worked out from the options: a longhand written over the result
+ * does not change it.
  */
 export function animation(options: AnimationOptions): AnimationStyle {
   const {
@@ -134,38 +178,59 @@ export function animation(options: AnimationOptions): AnimationStyle {
   }
   assertRangeValue(start)
   assertRangeValue(end)
+  if (typeof iterations === 'number' && (iterations < 0 || Number.isNaN(iterations))) {
+    throw new RangeError('animation(): iterations must be 0 or more, or infinite.')
+  }
+  // CSS and the React Native driver both spell an endless count `infinite`; `Infinity` is not CSS.
+  const count = iterations === Infinity ? 'infinite' : iterations
   return {
     animationName: keyframes,
     animationDuration: duration,
     animationTimingFunction: easing,
     animationDelay: delay,
-    animationIterationCount: iterations,
+    animationIterationCount: count,
     animationDirection: direction,
     animationFillMode: fill,
     animationTimeline: timeline,
     animationRangeStart: start,
     animationRangeEnd: end,
     ...(composition !== 'replace' && { animationComposition: composition }),
-    ...(reduce === 'end' && { [REDUCED_MOTION]: REDUCED_ANIMATION }),
+    ...(reduce === 'end' && { [REDUCED_MOTION]: reducedAnimation(fill, count, direction) }),
   }
 }
 
 /**
  * The style that runs several animations at once: each longhand of the objects `animation()` made
  * is joined into a comma list, in the order given. When one of them has a composition and another
- * has none, the other counts as `replace`. The reduced-motion block is the same join over the five
- * longhands it sets, an item with no block counting as its own values.
+ * has none, the other counts as `replace`. The reduced-motion block is the same join over the
+ * longhands that the blocks set, an item whose block does not set one counting as its own value: a
+ * removed animation has `none` in its place of the names, and the others keep theirs.
+ *
+ * Takes what `animation()` or `animations()` returned. An `on('enter')` result is refused, by the types
+ * and with a `TypeError`: the join keeps the longhands alone, so its trigger would be lost.
  */
-export function animations(list: readonly [AnimationStyle, ...AnimationStyle[]]): AnimationStyle {
+export function animations(
+  list: readonly [UntriggeredAnimation, ...UntriggeredAnimation[]]
+): AnimationStyle {
+  if (list.some((item) => 'timelineTrigger' in item)) {
+    throw new TypeError(
+      "animations(): an on('enter') result cannot be joined, its trigger would be lost. Write on('enter', animations([a, b]), options)."
+    )
+  }
   const join = (pick: (item: AnimationStyle) => MotionTime, isTime = false): string =>
     list.map((item) => (isTime ? formatTime(pick(item)) : String(pick(item)))).join(', ')
-  const joinReduced = (key: keyof ReducedAnimationStyle, isTime = false): string =>
-    list
+  const reducedKeys = REDUCED_KEYS.filter((key) =>
+    list.some((item) => item[REDUCED_MOTION]?.[key] !== undefined)
+  )
+  const joinReduced = (key: (typeof REDUCED_KEYS)[number]): string => {
+    const isTime = key === 'animationDuration' || key === 'animationDelay'
+    return list
       .map((item) => {
-        const value = (item[REDUCED_MOTION] ?? item)[key]
+        const value = item[REDUCED_MOTION]?.[key] ?? item[key]
         return isTime ? formatTime(value as MotionTime) : String(value)
       })
       .join(', ')
+  }
   const hasComposition = list.some((item) => item.animationComposition !== undefined)
   return {
     animationName: join((item) => item.animationName),
@@ -181,14 +246,8 @@ export function animations(list: readonly [AnimationStyle, ...AnimationStyle[]])
     ...(hasComposition && {
       animationComposition: join((item) => item.animationComposition ?? 'replace'),
     }),
-    ...(list.some((item) => item[REDUCED_MOTION] !== undefined) && {
-      [REDUCED_MOTION]: {
-        animationDuration: joinReduced('animationDuration', true),
-        animationDelay: joinReduced('animationDelay', true),
-        animationIterationCount: joinReduced('animationIterationCount'),
-        animationFillMode: joinReduced('animationFillMode'),
-        animationTimeline: joinReduced('animationTimeline'),
-      },
+    ...(reducedKeys.length > 0 && {
+      [REDUCED_MOTION]: Object.fromEntries(reducedKeys.map((key) => [key, joinReduced(key)])),
     }),
   }
 }

@@ -4,7 +4,7 @@
 
 The entry of `@umber-style/react-native`. It makes the default style once, exports its members by name
 (`configure`, `styled`, `StyleSheet`, `useStyle`, `useStyleValue`, `withStyle`, `ThemeProvider`, `useTheme`, `withTheme`, `css`, `when`, `whenScheme`, and
-the rest), exports `Direction` (a `View` with the style of a direction, `styled/Direction.ts`, with the type `DirectionProps`; the context it provides, `DirectionContext`, is not exported), and re-exports `at` and `state` (with the types `StateName` and `StateKey`, and `Register`) `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme (`variable`, `fallback`, `val`, `asIs`) from the core, `createCache` of `@umber-style/cache` (the one function the cache package, the other bindings and the umbrella name), `CacheProvider`, `useSwitchTheme` and `useSelectTheme` (with the types `SwitchThemeName`, `SwitchThemeResult` and `SelectThemeResult`; they are style-independent, so they are exported directly from `theme/`), `createStyle`, the calc helpers, `alpha`, and
+the rest), exports `Direction` (a `View` with the style of a direction, `styled/Direction.ts`, with the type `DirectionProps`; the context it provides, `DirectionContext`, is not exported), exports `at` (the core's function, typed for a native style, `style/at.ts`), and re-exports `state` (with the types `StateName`, `StateKey` and `NestedKey`, the keys that `at` takes, and `Register`) `defineTheme` (with the types `DefinedTheme`, `ThemeModes` and `ThemePath`) and the four marks of a theme (`variable`, `fallback`, `val`, `asIs`) from the core, `createCache` of `@umber-style/cache` (the one function the cache package, the other bindings and the umbrella name), `CacheProvider`, `useSwitchTheme` and `useSelectTheme` (with the types `SwitchThemeName`, `SwitchThemeResult` and `SelectThemeResult`; they are style-independent, so they are exported directly from `theme/`), `createStyle`, the calc helpers, `alpha`, and
 the types.
 
 ## Why it exists
@@ -20,13 +20,14 @@ re-exports this entry as `umber-style/react-native`.
 flowchart LR
   ds["defaultStyle.createDefaultStyle"] --> shared["readSharedState react-native.default-style@1"]
   shared --> members["named exports: configure, styled, StyleSheet, ..."]
-  core["@umber-style/core"] --> at["at, state, StateName, StateKey, Register"]
+  core["@umber-style/core"] --> marks["state, NestedKey, StateName, StateKey, Register"]
   cp["./style/CacheProvider.ts"] --> out["package entry"]
   cs["./style/createStyle.ts"] --> out
   calc["./native/calc.ts, ./native/alpha.ts"] --> out
   types["types.ts, ./native/nativeStyle.ts, ./style/defaultStyle.ts types"] --> out
   members --> out
-  at --> out
+  marks --> out
+  nativeAt["./style/at.ts"] --> out
 ```
 
 ## What it guarantees
@@ -41,7 +42,7 @@ flowchart LR
 
 ## Decisions
 
-- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => NativeTheme<Theme>`, `styled: Styled<NativeTheme<Theme>>`, with the core's `Theme`. `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`packages/core/src/theme/tokens.md` of the core).
+- The named exports are one destructuring of the default style, and its declaration prints their types as inferred: `useTheme: () => NativeTheme<Theme>`, `styled: Styled<NativeTheme<Theme>>`, with the binding's `Theme` (which extends the core's). `Theme` is an interface, which a declaration writes by name, so what an app registers in `Register` or merges into `Theme` reaches every one of them, and a library that re-exports them with inferred types (`export const useDsTheme = () => useTheme()`) prints `Theme` too. A type that a build evaluates is not written by name: `themeClass` and `when` take `DeepPartialObject<Theme>` of the core for that reason (`packages/core/src/theme/tokens.md` of the core).
 - The members are destructured from one object, so a name exists once and has one definition.
 - `alpha` and the calc helpers are the package's own here, while the Vue entry re-exports the core's.
   The reason is not recorded in this file.

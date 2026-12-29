@@ -199,6 +199,22 @@ function removeMarked(style: Record<string, unknown>, name: string | undefined):
 }
 
 /**
+ * Takes each `'none'` out of a list of animation names, with its item of every other `animation*` list,
+ * a list shorter than the names repeated first, as CSS repeats it: the library runs no animation of a
+ * list that holds a `'none'`.
+ */
+function leaveOutUnnamed(style: Record<string, unknown>): void {
+  const { animationName } = style
+  if (!Array.isArray(animationName) || !animationName.includes('none')) return
+  const places = [...animationName.keys()].filter((index) => animationName[index] !== 'none')
+  for (const [key, value] of Object.entries(style)) {
+    if (!key.startsWith('animation') || !Array.isArray(value)) continue
+    const kept = places.map((index) => value[index % value.length])
+    style[key] = kept.length === 1 ? kept[0] : kept
+  }
+}
+
+/**
  * `style` without the web-only keys: `label`, selectors (a key with `&` or one that starts with `:`),
  * at-rules, custom properties, and the `animation*` and `transition*` properties, each dropped whole; with
  * `settings.motion` (the `animated` option) those properties are kept and translated by it, one level at a
@@ -219,6 +235,20 @@ export function toNativeStyle(
   state?: WindowState,
   interaction?: InteractionState
 ): NativeStyleObject {
+  const resolved = resolveParts(style, condition, settings, state, interaction)
+  // Only now: a part may give the names and another their longhands, which CSS lines up by place.
+  leaveOutUnnamed(resolved)
+  return resolved as NativeStyleObject
+}
+
+/** `toNativeStyle` of one level and of the parts that apply to it, the animation names at their places. */
+function resolveParts(
+  style: Record<string, unknown>,
+  condition: NativeCondition | undefined,
+  settings: NativeSettings,
+  state: WindowState | undefined,
+  interaction: InteractionState | undefined
+): Record<string, unknown> {
   const { web: _web, native, ...rest } = style
   const { name, remBase, motion } = settings
   // A key written after a shorthand that covers it stays; one written before is dropped, as on the web.
@@ -243,7 +273,7 @@ export function toNativeStyle(
   for (const key of matching)
     assignInOrder(
       resolved,
-      toNativeStyle(merged[key] as Record<string, unknown>, condition, settings, state, interaction)
+      resolveParts(merged[key] as Record<string, unknown>, condition, settings, state, interaction)
     )
   if (settings.resolvesMarked) removeMarked(resolved, name)
   // `'inherit'` is the web's word for taking the value from above; here the text scope does that, so the key goes.
@@ -252,5 +282,5 @@ export function toNativeStyle(
   // A length in `em` stays text here: the size it is read against is known where the element's styles are put together.
   markEms(resolved)
   warnAboutValues(resolved, name)
-  return resolved as NativeStyleObject
+  return resolved
 }

@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "UmberStyle React Native",
+    "slug": "umber-style-react-native-example",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic"
+  }
+}

@@ -53,6 +53,9 @@ The machinery that the four default styles share (the options and the rule for a
 
 ## The data
 
+`Theme` is the binding's own (`../themeTypes.ts`), which extends the core's: the options, `styled`, `useTheme` and
+`ThemeContext` read it.
+
 `DefaultStyleOptions` extends `StyleOptions<Theme>` with `serverTheme` and its deprecated alias `theme`. React
 Native has no server components, so either one is the base theme that components read with no provider
 above (the name is the web binding's, so one setup module runs on both); with both, `serverTheme` wins and a

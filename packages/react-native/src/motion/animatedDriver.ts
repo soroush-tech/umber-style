@@ -187,23 +187,26 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         return rule
       }
 
-      /** The names of `value`: each a rule of the library, `none` left out, `'none'` when none is left. */
+      /**
+       * The names of `value`: each a rule of the library, or `'none'`, which also stands for a name that
+       * is not one, so that each stays at its place (`toNativeStyle` takes it out); `'none'` alone when no
+       * rule is left.
+       */
       const readNames = (value: unknown, styleName: string | undefined): unknown => {
         const items = readItems(value)
         const isItem = (item: unknown) =>
           typeof item === 'string' || (typeof item === 'object' && !!item)
         if (!items.every(isItem)) return undefined
-        const found = items.flatMap((item) => {
-          if (typeof item !== 'string') return [item]
-          if (item === 'none') return []
-          if (readKeyframesSteps(item) !== undefined) return [readRule(item, styleName)]
+        const found = items.map((item) => {
+          if (typeof item !== 'string' || item === 'none') return item
+          if (readKeyframesSteps(item) !== undefined) return readRule(item, styleName)
           warnAboutMotion(
             `"animationName: ${item}" is not a name that keyframes returned, so no animation runs for it. Give the name keyframes returns.`,
             styleName
           )
-          return []
+          return 'none'
         })
-        if (found.length === 0) return 'none'
+        if (found.every((name) => name === 'none')) return 'none'
         return found.length === 1 ? found[0] : found
       }
 

@@ -105,7 +105,7 @@ A repaired value reads the declared values of the tokens: `var(--space-a)px` is 
 
 ### With a theme set
 
-A condition of `whenScheme()` or of a theme name is compiled with the theme set that the provider declared. Registering another set empties the memo, and the memo of merged class names too, so a style remembered before the set was declared is compiled again. The same set declared again, as at every render of a provider, empties nothing. (`packages/core/src/cache/cache.memo.test.ts`: "names after another set what it names without the memo", "merges class names again after another set, with the memo and without it", "keeps what the memo holds when the same set is registered again, as at each render".) Up to 0.24.0 such a style kept the class it had.
+A condition of `whenScheme()` or of a theme name is compiled with the theme set that the provider declared. Registering another set empties the memo, and the memo of merged class names too, so a style remembered before the set was declared is compiled again. The same set declared again, as at every render of a provider, empties nothing. (`packages/core/src/cache/cache.memo.test.ts`: "names after another set what it names without the memo", "merges class names again after another set, with the memo and without it", "keeps what the memo holds when the same set is registered again, as at each render".) Up to 0.24.0 such a style kept the class it had. The memo is not the only thing that remembers: the base class of a styled component, a sheet entry and the input memo keep the class they made before the set ([theme conditions](theme-conditions.md#conditions-with-several-themes-whenname)).
 
 ## Benchmark: Emotion, styled-components and UmberStyle, with the memo off and on
 

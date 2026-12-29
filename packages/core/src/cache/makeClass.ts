@@ -10,8 +10,11 @@ import {
 } from '../sheet'
 import {
   compileStyleRules,
+  finishStyle,
   mergeStyles,
+  readCompositionKey,
   readLabel,
+  searchStyle,
   type StyleObject,
   type WebStyleObject,
 } from '../style'
@@ -21,6 +24,7 @@ import type { CacheState, HeldEntry, MergeMemo, WrittenAs } from './cacheState'
 import { sortClassValues, splitClassNames } from './classValues'
 import { type ContentMemo, readStableStyle } from './contentMemo'
 import { createStyleSelector, deleteCssRule } from './sheets'
+import { hasCarry, readCarried } from './carryStyles'
 import { createLeftOutReporter, reportValues } from './valueReports'
 import type { createRuleWriter } from './writeRules'
 
@@ -76,7 +80,8 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     layer: ClassLayer,
     merged: StyleObject,
     rules: readonly string[],
-    after: string
+    after: string,
+    found: ReturnType<typeof searchStyle>
   ): string => {
     const written = hasLabels ? readLabel(merged) : ''
     const label = toLabelPart(written)
@@ -85,10 +90,35 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
       warnValue(message, message)
     }
     const hash = hashString(
-      (hasLayers && layer === 'overrides' ? layer : '') + after + rules.join('')
+      (hasLayers && layer === 'overrides' ? layer : '') +
+        after +
+        rules.join('') +
+        readCompositionKey(found)
     )
     // Joined with no list made for the parts: the prefix is never empty (`createCache` checks it), the label may be.
     return (label ? `${prefix}-${label}` : prefix) + `-${hash}${suffix}`
+  }
+
+  /** `styles` merged, behind the label of the class. */
+  const mergeLabelled = (label: string | undefined, styles: readonly StyleObject[]): StyleObject =>
+    mergeStyles(label ? [{ label }, ...styles] : styles)
+
+  /**
+   * The composing values of `merged`, which is `styles` merged. With `carries`, the classes under this
+   * one, what those values carry from them is merged in front of the styles, and `merged` is that.
+   */
+  const mergeCarried = (
+    merged: StyleObject,
+    label: string | undefined,
+    styles: readonly StyleObject[],
+    carries: string | undefined
+  ): { merged: StyleObject; found: ReturnType<typeof searchStyle> } => {
+    const found = searchStyle(merged)
+    if (carries === undefined || found === undefined) return { merged, found }
+    const carried = readCarried(found, carries, registered)
+    if (carried.length === 0) return { merged, found }
+    const again = mergeLabelled(label, [...carried, ...styles])
+    return { merged: again, found: searchStyle(again) }
   }
 
   /** The merged style of `styles` (the label first) and the name of its class, compiled as `written` says; undefined when it has no rule. */
@@ -97,13 +127,15 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     label: string | undefined,
     after: string,
     styles: readonly StyleObject[],
-    written: WrittenAs
-  ): { merged: StyleObject; className: string } | undefined => {
+    written: WrittenAs,
+    carries: string | undefined
+  ): { merged: StyleObject; className: string; isCarrying: boolean } | undefined => {
     if (styles.length === 0) return undefined
-    const merged = mergeStyles(label ? [{ label }, ...styles] : styles)
-    const rules = compileStyleRules('&', merged, written.naming)
+    const { merged, found } = mergeCarried(mergeLabelled(label, styles), label, styles, carries)
+    const rules = compileStyleRules('&', finishStyle(merged, found), written.naming)
     if (rules.length === 0) return undefined
-    return { merged, className: nameClass(layer, merged, rules, after) }
+    const className = nameClass(layer, merged, rules, after, found)
+    return { merged, className, isCarrying: hasCarry(found) }
   }
 
   /** The rules of the class `className` with the style `merged`, as `written` says; with the development checks, its values are checked first. */
@@ -112,8 +144,9 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     merged: StyleObject,
     written: WrittenAs
   ): readonly string[] => {
-    if (warnValue) reportValues(warnValue, describeClass(className, readLabel(merged)), merged)
-    return compileStyleRules(`.${className}`, merged, written.reported)
+    const style = finishStyle(merged, searchStyle(merged))
+    if (warnValue) reportValues(warnValue, describeClass(className, readLabel(merged)), style)
+    return compileStyleRules(`.${className}`, style, written.reported)
   }
 
   /** Registers the class `className` of the style `merged` for good, made after `after`, and writes it when it is not written. */
@@ -172,14 +205,21 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
   const cssContents = (
     written: WrittenAs,
     contents: ContentMemo,
-    { layer = 'components', label, after = '' }: ClassOptions,
+    { layer = 'components', label, after = '', carries }: ClassOptions,
     styles: readonly StyleObject[]
   ): string => {
-    const merged = mergeStyles(label ? [{ label }, ...styles] : styles)
+    let merged = mergeLabelled(label, styles)
     let className = contents.find(layer, after, merged)
+    // A class found for a style with no composing value is the class: nothing is searched. Else what is
+    // carried, which is not in the style that was looked for, is merged in first.
+    if (carries !== undefined && (className === undefined || contents.isComposed)) {
+      merged = mergeCarried(merged, label, styles, carries).merged
+      className = contents.find(layer, after, merged)
+    }
     if (className === undefined) {
-      const rules = compileStyleRules('&', merged, written.naming)
-      className = rules.length === 0 ? '' : nameClass(layer, merged, rules, after)
+      const found = searchStyle(merged)
+      const rules = compileStyleRules('&', finishStyle(merged, found), written.naming)
+      className = rules.length === 0 ? '' : nameClass(layer, merged, rules, after, found)
       // Read once more, as data (a getter is never called): what is remembered is what was compiled.
       const stable =
         className === '' || registered.has(className) ? readStableStyle(merged) : undefined
@@ -190,7 +230,7 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
   }
 
   const cssWith = (written: WrittenAs, options: ClassOptions, values: ClassValue[]): string => {
-    const { layer = 'components', label, after = '' } = options
+    const { layer = 'components', label, after = '', carries } = options
     // With the development checks every call is checked, so no merge is taken as remembered.
     const key = warnValue ? undefined : readMergeKey(values, layer, label, after)
     const memo = findMerge(written, key)
@@ -201,13 +241,17 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     const { adopt } = written
     const report = createLeftOutReporter(warnValue, label)
     const { styles, rawClasses, sole } = sortClassValues(values, registered, adopt, report)
-    if (sole && after === '') return [...rawClasses, sole.use(layer)].filter(Boolean).join(' ')
-    const prepared = prepareClass(layer, label, after, styles, written)
+    // The class of an entry is its own unless a value of it has something to carry here.
+    if (sole && after === '' && !(carries !== undefined && hasCarry(searchStyle(sole.style)))) {
+      return [...rawClasses, sole.use(layer)].filter(Boolean).join(' ')
+    }
+    const prepared = prepareClass(layer, label, after, styles, written, carries)
     if (prepared === undefined) return rawClasses.join(' ')
-    const { merged, className } = prepared
+    const { merged, className, isCarrying } = prepared
     registerClass(className, merged, layer, after, written)
     const result = [...rawClasses, className].join(' ')
-    if (key !== undefined) {
+    // A merge whose values carry is not remembered: what they carry depends on the classes under it.
+    if (key !== undefined && !isCarrying) {
       rememberMerge(written, key, values as string[], { merged, className, result })
     }
     return result
@@ -314,14 +358,14 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
     options: Omit<ClassOptions, 'after'>,
     values: ClassValue[]
   ): HeldClass => {
-    const { layer = 'components', label } = options
+    const { layer = 'components', label, carries } = options
     const { adopt } = written
     const report = createLeftOutReporter(warnValue, label)
     const { styles, rawClasses, sole } = sortClassValues(values, registered, adopt, report)
     if (sole || sheet.remove === undefined) {
       return { className: cssWith(written, options, values), hold: undefined }
     }
-    const prepared = prepareClass(layer, label, '', styles, written)
+    const prepared = prepareClass(layer, label, '', styles, written, carries)
     if (prepared === undefined) return { className: rawClasses.join(' '), hold: undefined }
     const { merged, className: name } = prepared
     rootLiveStyle(merged)
@@ -337,10 +381,12 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
 
   const createEntry = (style: WebStyleObject, written: WrittenAs): SheetEntry => {
     const merged = mergeStyles([style as StyleObject])
-    const rules = compileStyleRules('&', merged, written.naming)
+    const found = searchStyle(merged)
+    const finished = finishStyle(merged, found)
+    const rules = compileStyleRules('&', finished, written.naming)
     const names: Partial<Record<EntryRole, string>> = {}
     const getRoleName = (role: EntryRole): string => {
-      names[role] ??= rules.length === 0 ? '' : nameClass(role, merged, rules, '')
+      names[role] ??= rules.length === 0 ? '' : nameClass(role, merged, rules, '', found)
       return names[role]
     }
     const source: EntrySource = {
@@ -361,7 +407,7 @@ export function createClassMaker(state: CacheState, writer: ReturnType<typeof cr
       // The text has the prefixed forms that the class writes; the name was made without them.
       readStyles: () =>
         toEntryStyles(
-          written.hasVendorPrefixes ? compileStyleRules('&', merged, written.plain) : rules
+          written.hasVendorPrefixes ? compileStyleRules('&', finished, written.plain) : rules
         ),
     }
     const entry = createSheetEntry(getRoleName('components'), source)

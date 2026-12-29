@@ -22,7 +22,7 @@ same CSS.
 ```mermaid
 flowchart TD
   ask["extractPageParts(classNames, options)"] --> wanted["wanted = classes and offered themes"]
-  wanted --> ids["themeIds, classIds (sorted by key: a props class right after its base class)"]
+  wanted --> ids["themeIds, classIds (sorted by key: by name, then the props classes by their base class)"]
   ids --> sets["pageSets: global sets of the app, rendered by the page, or carried"]
   sets --> kf["keyframesRules of the animations the classes and the sets use, and options.animations"]
   kf --> prune{"pruning?"}
@@ -43,7 +43,7 @@ list made the first time it is asked for and kept in `fullThemeRules` until `reg
 `carried` is the set of keys of the `<style href precedence>` elements that the document carries already:
 their rules are left out. `rendered` is the ids that the page names in markers, with no style element: the global
 sets it rendered, and its root theme (the marker of the outermost provider under a cache provider, whose rules are not left out as an element's are).
-The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, made once for each class.
+The sort key of a class is `0<id>`, or `1<after>|<id>` for a props class, made once for each class.
 
 ## What it guarantees
 
@@ -61,7 +61,9 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
   a later render replaced is found), whatever the root in the sheet is and whether it is `isRendered`;
   an id the cache does not know is ignored. Without it the root in the sheet decides, as above.
 - Names the cache made no rules for are ignored.
-- A props class comes after its base class; the rest are by name.
+- Every props class comes after every class that is none, so after all that stand in front of it on an element: its
+  base class, and the class of a static component that it wraps. Each of the two groups is by name, the props
+  classes by the name of their base first.
 - A theme class or a root theme is named by the hash of what it declares, so its full rules change with
   nothing else.
 
@@ -69,6 +71,9 @@ The sort key of a class is `<after or id>|<1 if it has an after, else 0><id>`, m
 
 - The classes of a page are sorted by keys made once for each class, not in each comparison (the keys are
   distinct, so the order is the same).
+- All props classes are last, not each right after its base (#307): the class of a wrapped component is another
+  one in front of the props class, and by name it could come after it and win. The name of a props class is a hash
+  that holds its base, so a props class is never the base of another and two groups are enough.
 - `fullThemeRules` holds one list for each theme class and root theme asked for, which the cache already
   keeps for good: a server render asks for the full rules of every class of every element in each render (the
   style elements, `packages/react/src/server/styleElements.ts` of the React binding), and of the root theme with every variable of the

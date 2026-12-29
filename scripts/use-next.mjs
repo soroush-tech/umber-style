@@ -6,8 +6,8 @@
 //   pnpm install --no-frozen-lockfile           install it (the lockfile no longer matches)
 //   node scripts/use-next.mjs --check           every member that resolves next has it
 //
-// The pin is a root `pnpm.overrides`, so every member that depends on `next` (the fixtures, the React
-// binding's dev dependency) resolves the same copy. Undo it with `git checkout package.json
+// The pin is a root `pnpm.overrides`, so every member that depends on `next` (the fixtures, the dev
+// dependency of `@umber-style/next`, the umbrella's peer) resolves the same copy. Undo it with `git checkout package.json
 // pnpm-lock.yaml` and `pnpm install --frozen-lockfile`.
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'

@@ -66,8 +66,11 @@ flowchart TD
 ```
 
 `animationName` is read apart: each name of the list that `keyframes` returned becomes the rule of its steps
-(`readRule`), `none` is left out, an unknown name is left out with a warning; with nothing left the value is
-`'none'`. A rule or an easing object of the library given as it is (a native style written for the library)
+(`readRule`), `none` stays `'none'`, and so does an unknown name, with a warning; with no rule in the list the
+value is `'none'`. Each name keeps its place, since the longhands of a list are lined up with the names by
+position and another level may give them: `toNativeStyle.ts` takes the `'none'` entries out, with their items
+of the longhands, once the parts are merged (the library takes a list with `'none'` in it as no animation at
+all, `src/css/utils/props.ts`, 106-112). A rule or an easing object of the library given as it is (a native style written for the library)
 is passed as it is.
 
 ## The data
@@ -122,9 +125,6 @@ is passed as it is.
 
 - What the library does with what it is given (its normalization, the native side) was not run: the tests
   use its official mock, whose `createAnimatedComponent` returns the component itself.
-- A `'none'` in a list of names is left out, so the lists of the other longhands no longer line up with the
-  names by position after it (the library takes a list with `'none'` in it as no animation at all,
-  `src/css/utils/props.ts`, 106-112).
 - A `linear(...)` with an input below 0% or above 100% is not read (CSS allows it, the library throws): it is
   dropped with a warning. A `var()` or a function the entry does not know is dropped the same way.
 - Timelines and ranges (`animationTimeline`, `animationRange*`) are dropped with a warning that says they run

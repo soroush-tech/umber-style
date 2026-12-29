@@ -37,7 +37,7 @@ class FakeSheetNode extends FakeElement {
     super('')
   }
   override matches(selector: string): boolean {
-    return selector.startsWith('style')
+    return selector.startsWith(this.localName) || selector.startsWith('style')
   }
   addEventListener(_type: string, listener: () => void): void {
     this.listeners.push(listener)
@@ -94,10 +94,14 @@ const group = (...cssRules: unknown[]) => ({ cssRules })
 
 let page: FakeElement[]
 let sheets: { cssRules: unknown }[]
+let adopted: { cssRules: unknown }[] | undefined
 const documentStub = {
   querySelectorAll: (selector: string) => page.filter((element) => element.matches(selector)),
   get styleSheets() {
     return sheets
+  },
+  get adoptedStyleSheets() {
+    return adopted
   },
 }
 
@@ -118,6 +122,7 @@ function write(selector: string, trigger: string): unknown {
 beforeEach(() => {
   page = []
   sheets = []
+  adopted = []
   FakeIntersectionObserver.last = undefined
   FakeMutationObserver.last = undefined
   vi.stubGlobal('document', documentStub)
@@ -134,6 +139,10 @@ describe('enterTrigger', () => {
   it('is a marked value whose handler writes the trigger as the declaration', () => {
     expect(enterTrigger('--a-enter play-once')).toHaveProperty('mark', 'motion-enter')
     expect(write('.a', '--a-enter play-once')).toEqual(['animation-trigger', '--a-enter play-once'])
+  })
+
+  it('says that its handler has to run in the browser, so that a build leaves it there', () => {
+    expect(enterTrigger('--a-enter play-once')).toHaveProperty('handler.hasBrowserEffect', true)
   })
 
   it('starts the observer in a browser when its rule is written, whatever selector it is given', async () => {
@@ -165,7 +174,74 @@ describe('enterTrigger', () => {
   })
 })
 
+describe('the start by a call of on()', () => {
+  /** A browser's answer to whether it has the native trigger. */
+  const stubNative = (isNative: boolean) => vi.stubGlobal('CSS', { supports: () => isNative })
+
+  it('starts the observer with no rule written, and finds the rules of the page', () => {
+    const element = new FakeElement('a')
+    page = [element]
+    sheets = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]
+    stubNative(false)
+    enterTrigger('t')
+    expect(FakeIntersectionObserver.last?.observed).toEqual(new Set([element]))
+  })
+
+  it('starts once', () => {
+    enterTrigger('t')
+    const first = FakeIntersectionObserver.last
+    enterTrigger('t')
+    expect(FakeIntersectionObserver.last).toBe(first)
+  })
+
+  it('starts nothing where the browser has the native trigger', async () => {
+    stubNative(true)
+    enterTrigger('t')
+    await settle()
+    expect(FakeIntersectionObserver.last).toBeUndefined()
+    expect(FakeMutationObserver.last).toBeUndefined()
+  })
+
+  it.each(['document', 'IntersectionObserver', 'MutationObserver'])(
+    'does nothing, and does not throw, where there is no %s',
+    async (name) => {
+      vi.stubGlobal(name, undefined)
+      expect(() => write('.a', 't')).not.toThrow()
+      await settle()
+      expect(FakeIntersectionObserver.last).toBeUndefined()
+    }
+  )
+})
+
 describe('the stylesheet scan', () => {
+  it('finds the in-view rules of the adopted style sheets', () => {
+    const element = new FakeElement('a')
+    page = [element]
+    adopted = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]
+    observeInView(documentStub as never)
+    expect(FakeIntersectionObserver.last?.observed).toEqual(new Set([element]))
+  })
+
+  it('reads a document that has no adopted style sheets', () => {
+    const element = new FakeElement('a')
+    page = [element]
+    adopted = undefined
+    sheets = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]
+    observeInView(documentStub as never)
+    expect(FakeIntersectionObserver.last?.observed).toEqual(new Set([element]))
+  })
+
+  it('scans again when a link that was in the page before the start has loaded', async () => {
+    const element = new FakeElement('a')
+    const link = new FakeSheetNode('link')
+    page = [element, link]
+    observeInView(documentStub as never)
+    sheets = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]
+    link.listeners.forEach((listener) => listener())
+    await settle()
+    expect(FakeIntersectionObserver.last?.observed).toEqual(new Set([element]))
+  })
+
   it('finds the element selectors of in-view rules in nested grouping rules and comma lists', () => {
     const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((name) => new FakeElement(name))
     page = [a, b, c, d, new FakeElement('other')]
@@ -208,7 +284,8 @@ describe('the stylesheet scan', () => {
 
   it('does not stop on a selector the browser does not take', () => {
     page = [new FakeElement('a')]
-    documentStub.querySelectorAll = () => {
+    documentStub.querySelectorAll = (selector) => {
+      if (selector.startsWith('link')) return []
       throw new SyntaxError('invalid selector')
     }
     sheets = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]

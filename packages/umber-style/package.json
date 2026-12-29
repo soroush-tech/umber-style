@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.24.1",
+  "version": "0.25.0",
   "description": "UmberStyle in one package: the engine at the root, and the React, React Native and Vue bindings as subpaths.",
   "keywords": [
     "styling",
@@ -219,7 +219,7 @@
   "scripts": {
     "build": "tsdown",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && node ../../scripts/check-type-cost.mjs hybrid",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p theme-types/tsconfig.json && tsc --noEmit -p theme-types/tsconfig.strict.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && node ../../scripts/check-type-cost.mjs hybrid",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepublishOnly": "pnpm build",
@@ -276,6 +276,10 @@
     "@umber-style/motion": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
+    "@umber-style/turbopack-next": "workspace:*",
+    "@umber-style/vite-react": "workspace:*",
+    "@umber-style/vite-vue": "workspace:*",
+    "@vitejs/plugin-vue": "6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",

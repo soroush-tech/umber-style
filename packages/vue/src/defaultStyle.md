@@ -79,6 +79,8 @@ are `createDeferredStyle`'s.
   render. Its statics (`_styles`, `_tag`, `_shouldForwardProp`, `_target`) are getters that give what the
   definition was given and make nothing, and its selector (`${Card}:hover &`) is that of its `target` with no engine; without a `target`,
   reading it makes the real component, which binds the style.
+- The options are read from the definition when the real component is made, so a tool that replaced them there, to
+  add a key of its own (`withPlan` of `@umber-style/vite-vue`), finds it in the engine, as in the React binding.
 - Reading `styled.div` and the other tag shorthands makes nothing, so `Object.assign(wrapper, styled)`,
   which reads every tag, leaves `configure` open.
 - An object sheet and a `css()` entry are deferred, so a module can create them before `configure`.

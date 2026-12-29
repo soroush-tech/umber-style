@@ -276,7 +276,7 @@ describe('reduced motion in a real browser', () => {
     )
     const element = document.createElement('div')
     element.className = engine.css(
-      animation({ keyframes: appear, duration: 100000, delay: 100000 })
+      animation({ keyframes: appear, duration: 100000, delay: 100000, fill: 'forwards' })
     )
     document.body.appendChild(element)
     const style = getComputedStyle(element)

@@ -1,6 +1,7 @@
 import type { ESLint, Linter, Rule } from 'eslint'
 import { version } from '../package.json'
 import { listedSources } from './isUmberSource'
+import { configureInOwnFile } from './rules/configureInOwnFile'
 import { hybridTransform } from './rules/hybridTransform'
 import { noBareThemeLength } from './rules/noBareThemeLength'
 import { noDeprecatedImports } from './rules/noDeprecatedImports'
@@ -16,6 +17,7 @@ import { preferUnitHelpers } from './rules/preferUnitHelpers'
 
 /** The rules of the plugin, by name. */
 export const rules: Record<string, Rule.RuleModule> = {
+  'configure-in-own-file': configureInOwnFile,
   'hybrid-transform': hybridTransform,
   'no-bare-theme-length': noBareThemeLength,
   'no-deprecated-imports': noDeprecatedImports,
@@ -42,6 +44,7 @@ const RECOMMENDED = [
   'no-token-arithmetic',
   'hybrid-transform',
   'no-em-in-native-sheet',
+  'configure-in-own-file',
 ]
 
 /** The rules `strict` adds to `recommended`: the ones that cost more attention. */

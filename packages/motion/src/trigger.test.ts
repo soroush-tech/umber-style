@@ -17,10 +17,13 @@ function compile(style: WebStyleObject): string[] {
 
 const REDUCED = '@media (prefers-reduced-motion: reduce){&{transition:none;}}'
 
+/** The rule of the fallback that lets the animation of `on('enter')` run where script is off. */
+const NO_SCRIPT =
+  '@supports not (timeline-trigger: --x view()){@media (scripting: none){&{animation-play-state:running;}}}'
+
 describe('reduced motion of builders spread into one object', () => {
   const fade = animation({ keyframes: 'fade', duration: 400 })
-  const ANIMATION_REDUCED =
-    '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+  const ANIMATION_REDUCED = '@media (prefers-reduced-motion: reduce){&{animation-name:none;}}'
 
   it('keeps both blocks of animation() and on() spread together', () => {
     const rules = compile({ ...fade, ...on('hover', { opacity: 1 }, { duration: 200 }) })
@@ -124,6 +127,17 @@ describe('on: toggle', () => {
   })
 })
 
+describe('on: a name that is not a trigger', () => {
+  it('throws a TypeError that lists the triggers and names the pressed state', () => {
+    // @ts-expect-error: the pressed state is 'active'
+    expect(() => on('press', { opacity: 1 }, { duration: 200 })).toThrow(TypeError)
+    // @ts-expect-error: a name that every object has is not one either
+    expect(() => on('toString', { opacity: 1 }, { duration: 200 })).toThrow(
+      `on(): "toString" is not a trigger. Use 'hover', 'focus', 'active', 'toggle' or 'enter'; the pressed state is 'active'.`
+    )
+  })
+})
+
 describe('on: enter', () => {
   const effect = animation({ keyframes: 'fade in', duration: 500 })
 
@@ -132,8 +146,41 @@ describe('on: enter', () => {
       '&{animation-name:fade in;animation-duration:500ms;animation-timing-function:linear;animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:none;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;timeline-trigger:--fade-in-enter view() entry 0% exit 100%;animation-trigger:--fade-in-enter play-once;}',
       '@supports not (timeline-trigger: --x view()){&{animation-play-state:paused;animation-fill-mode:backwards;}}',
       '@supports not (timeline-trigger: --x view()){&[data-umber-in-view]{animation-play-state:running;}}',
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}',
+      NO_SCRIPT,
+      '@media (prefers-reduced-motion: reduce){&{animation-name:none;}}',
     ])
+  })
+
+  it.each([
+    ['once', {}],
+    ['with repeat', { repeat: true }],
+  ])(
+    'runs where script is off, after the paused declarations and before reduced motion: %s',
+    (_name, options) => {
+      for (const reduce of ['end', 'none'] as const) {
+        for (const fill of ['none', 'forwards', 'backwards', 'both'] as const) {
+          const made = animation({ keyframes: 'k', duration: 1, fill, reduce })
+          const rules = compile(on('enter', made, options))
+          expect(rules[3]).toBe(NO_SCRIPT)
+          expect(rules).toHaveLength(reduce === 'end' ? 5 : 4)
+        }
+      }
+    }
+  )
+
+  it('runs every animation of a list where script is off, with one declaration', () => {
+    const list = animations([
+      animation({ keyframes: 'a', duration: 1 }),
+      animation({ keyframes: 'b', duration: 1, fill: 'forwards' }),
+    ])
+    expect(compile(on('enter', list))[3]).toBe(NO_SCRIPT)
+  })
+
+  it('lands an effect that holds its end under reduced motion, after the fallback', () => {
+    const held = animation({ keyframes: 'k', duration: 500, fill: 'both' })
+    expect(compile(on('enter', held)).at(-1)).toBe(
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}'
+    )
   })
 
   it('plays forwards and backwards with repeat', () => {
@@ -166,6 +213,16 @@ describe('on: enter', () => {
     expect(rules[1]).toContain('animation-fill-mode:backwards, both;')
   })
 
+  it('is refused by animations(), by its type and with a TypeError that names the supported form', () => {
+    const plain = animation({ keyframes: 'a', duration: 1 })
+    // @ts-expect-error: the join would lose the trigger of an on('enter') result
+    expect(() => animations([plain, on('enter', plain)])).toThrow(TypeError)
+    // @ts-expect-error: the same when it is alone in the list
+    expect(() => animations([on('enter', plain)])).toThrow(
+      "on('enter', animations([a, b]), options)"
+    )
+  })
+
   it('writes what React Native runs in a native part: held and paused until the in-view prop, or no animation until then with repeat', () => {
     expect((on('enter', effect) as Record<string, unknown>).native).toEqual({
       animationPlayState: 'paused',
@@ -180,6 +237,6 @@ describe('on: enter', () => {
 
   it('writes no reduced-motion block when the animation has none', () => {
     const rules = compile(on('enter', animation({ keyframes: 'k', duration: 1, reduce: 'none' })))
-    expect(rules).toHaveLength(3)
+    expect(rules).toHaveLength(4)
   })
 })

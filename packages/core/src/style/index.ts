@@ -5,11 +5,23 @@ export { deg, em, ms, px, rem, s, turn } from './units'
 export { orderBreakpoints } from './breakpointOrder'
 export * from './scope'
 export { type CompileContext } from './declarations'
-export { isMarkedValue, markValue, type MarkedValue } from './markedValue'
+export {
+  composing,
+  isMarkedValue,
+  markValue,
+  type MarkedValue,
+  readComposedKey,
+  type ValueComposition,
+} from './markedValue'
+export { findComposing, finishStyle, readCompositionKey, searchStyle } from './composing'
 export {
   type CachePlugin,
+  type PluginBase,
+  type PluginBaseRequest,
   type PluginDeclaration,
   type PluginResult,
+  type PluginServerRule,
+  type PluginSheetOptions,
   readPluginConditions,
 } from './plugins'
 export {

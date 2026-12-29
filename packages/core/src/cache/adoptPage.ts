@@ -1,14 +1,16 @@
 import type { CacheOptions } from '../cacheTypes'
+import type { CachePlugin } from '../style'
 import { hashString } from '../text'
 import type { CacheState } from './cacheState'
 import { describeFingerprintDifferences } from './fingerprint'
-import { scanStyleText, type StyleFindings } from './scanStyleText'
-import { createStyleSelector, deleteCssRule, elementModes } from './sheets'
+import { listComponentRules, scanStyleText, type StyleFindings } from './scanStyleText'
+import {
+  createStyleSelector,
+  deleteCssRule,
+  DOCUMENT_POSITION_FOLLOWING,
+  elementModes,
+} from './sheets'
 import type { createRuleWriter } from './writeRules'
-
-// `Node.DOCUMENT_POSITION_FOLLOWING`, the bit of `compareDocumentPosition` for a node that comes after:
-// the value, as the core reads no DOM global when it loads.
-const DOCUMENT_POSITION_FOLLOWING = 4
 
 /** The document a cache serves: that of its sheet, else the global one where there is one. */
 export function readPage(options: CacheOptions): Document | undefined {
@@ -32,11 +34,12 @@ export function assertServerStamp(page: Document, prefix: string, fingerprint: s
   if (difference !== '') throw new Error(difference)
 }
 
-/** Reads the elements of `page` and takes in what a server wrote. */
+/** Reads the elements of `page` and takes in what a server wrote; `plugins`, those of the cache, are given the rules of components in it (`CachePlugin.takeServerRules`). */
 export function adoptPage(
   state: CacheState,
   page: Document,
-  markUsed: ReturnType<typeof createRuleWriter>['markUsed']
+  markUsed: ReturnType<typeof createRuleWriter>['markUsed'],
+  plugins: readonly CachePlugin[]
 ): void {
   const { prefix, sheet, checkLater, insertedIds, insertedRules, pageThemes, themes, held } = state
   const { layerOrderId, pageGlobals } = state
@@ -96,6 +99,8 @@ export function adoptPage(
     for (const rule of copies.map(([index]) => objects[index])) deleteCssRule(rule)
   }
 
+  const isRuleTaken = plugins.some((plugin) => plugin.takeServerRules !== undefined)
+
   // The page is read once here, and again for every style element that arrives later.
   const selector = createStyleSelector(prefix)
   const scanned = new WeakSet<Element>()
@@ -123,6 +128,10 @@ export function adoptPage(
     if (state.root === undefined) state.pageRoots.push(...rootRules)
     else for (const rule of rootRules) if (rule) deleteCssRule(rule)
     if (objects) deleteOwnCopies(element, found, objects)
+    // An element with no sheet was refused by the policy of the page: its rules must not get in another way.
+    if (!isRuleTaken || !list) return
+    const rules = listComponentRules(prefix, found)
+    for (const plugin of plugins) plugin.takeServerRules?.(rules, sheet)
   }
   for (const element of page.querySelectorAll(selector)) scan(element)
   // Rules reach the page without a call to the engine: streamed content, a route that a framework

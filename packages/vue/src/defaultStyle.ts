@@ -3,6 +3,7 @@ import {
   createConfiguredEngine,
   createDeferredStyle,
   createLazyStyled,
+  type StyledDefinition,
   withTagShorthands,
 } from '@umber-style/core/internal'
 import { defineComponent, h, type Component } from 'vue'
@@ -57,12 +58,16 @@ export function createDefaultStyle() {
   // the real component is made through the engine's own `styled` when it first renders.
   const styled = withTagShorthands(((tag: string | Component, options?: StyledOptions) =>
     (...args: unknown[]) => {
+      const definition: StyledDefinition = { tag, options, args }
       const component = createLazyStyled(
+        // The options are read from the definition when the component is made: a tool may have replaced them.
         () =>
-          (getStyle().styled(tag, options) as (...styles: unknown[]) => never)(
-            ...args
-          ) as unknown as (...all: never[]) => unknown,
-        { tag, options, args },
+          (
+            getStyle().styled(tag, definition.options as StyledOptions | undefined) as (
+              ...styles: unknown[]
+            ) => never
+          )(...args) as unknown as (...all: never[]) => unknown,
+        definition,
         readVersion,
         // Vue gives a functional component its context when it declares two parameters.
         2

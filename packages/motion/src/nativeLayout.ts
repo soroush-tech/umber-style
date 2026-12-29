@@ -7,7 +7,7 @@ import {
 } from '@umber-style/core/internal'
 // Nothing here imports the animation library, in code or in types: an app may not have it.
 import type { Easing } from './easing'
-import { createEasingWorklet } from './nativeEasing'
+import { createLayoutEasing } from './nativeEasing'
 
 /**
  * The mark on the value of `layout`: the React Native binding renders the animated form of a component
@@ -123,7 +123,7 @@ function createLayoutTransition(...options: ReadOptions): NativeLayoutTransition
   }
   const layout = driver.layoutTransition({
     duration,
-    easing: createEasingWorklet(easing),
+    easing: createLayoutEasing(easing),
     delay,
   })
   notePropName(prop)

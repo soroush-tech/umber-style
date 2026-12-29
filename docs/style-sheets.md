@@ -76,7 +76,7 @@ const overrides = StyleSheet.create({
 const Page = () => <Button style={overrides.danger}>Delete</Button>
 ```
 
-An object sheet has no theme. It works with no theme set and with no provider above it, in the server components build and before any provider has rendered, and a module can create one before the app calls `configure()`. Nothing is computed when `create` is called: an entry is made when its key is first read, and a sheet that is imported and never used writes nothing. `Object.keys` and a spread list the keys (the entries of a sheet that was only imported are not made until a spread reads them).
+An object sheet has no theme. It works with no theme set and with no provider above it, in the server components build (on a styled component or `Global`, not on [a plain element](#apply)) and before any provider has rendered, and a module can create one before the app calls `configure()`. Nothing is computed when `create` is called: an entry is made when its key is first read, and a sheet that is imported and never used writes nothing. `Object.keys` and a spread list the keys (the entries of a sheet that was only imported are not made until a spread reads them).
 
 Its limit is that it cannot use tokens. A token is a reference that comes from the theme, so a style that needs `theme.palette.primary` is written as a function: `StyleSheet.create((theme) => ({ ... }))`. An object can still use plain values and `var(--name)` strings that you write yourself. On React Native an object sheet is registered with the platform when its first key is read, and a `when()` or `whenScheme()` key in it is dropped, because there is no hook to read the providers: use a function sheet for those.
 
@@ -228,6 +228,8 @@ The slot pattern, an object of entries for the parts of a component (`styleProps
 - React Native: `{ style: [...] }`, an array of the entries that are not falsy.
 
 On the web, `apply` also takes class names as strings and passes foreign ones through: `apply(styles.box, 'external')` is `external` followed by the engine class. The entries are merged into one class, with the last winning.
+
+In a server component of React, `apply` and `.className` give the class and send no CSS for it, so a plain element stays unstyled. Give the entry or the handle to a styled component in `style`, and the rules of `body` and `html` to `Global`: [A plain element in a server component](nextjs.md#a-plain-element-in-a-server-component), and the [Limits](nextjs.md#limits) of the Next.js page.
 
 ## `css()`
 
@@ -432,6 +434,7 @@ A sheet entry in the `style` prop only works on a component made by `styled()`. 
 - In a server component of React, `<div style={sheet.box}>` writes nothing and raises no error either: the handles of the server components build hold `null` in their key, because React reads every key of a prop for its development messages, and a key that throws made the page fail on the development server. This departs from the `TypeError` of a plain element that the client build gives; the types reject it, and `className={sheet.box}` still throws.
 - A styled component given a handle on React Native renders through an inner component; switching its `style` between a handle and none mounts its element again. On the web nothing changes in the tree.
 - A style passed from a server component to a client component is unstyled ("A style passed from a server component" above). The development warning is given in the React builds only, for an object of that one key: in Vue, or with other keys in the same object, nothing says so.
+- In a Next.js App Router app, the rule of a class that `apply` or `className` puts on a plain element of a client component is not in the first HTML, unless the entry is one of `useStyle` under the cache of the request: see [A class of `apply()` and `.className`](cache-and-server.md#a-class-of-apply-and-classname).
 - In a template a `css()` value is merged only when it stands alone on its line; see the limits of [Writing styles](writing-styles.md).
 - A shared source that uses `useStyle` or function sheets resolves them with the platform's own rules: on the web, entries are classes, on React Native they are registered objects.
 - The `host.native.ts` file was compiled in the React Native package, against the real `react-native` types, apart from the shared source that imports `./host`.

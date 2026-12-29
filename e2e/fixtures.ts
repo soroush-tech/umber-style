@@ -154,6 +154,66 @@ export const fixtures: readonly FixtureConfig[] = [
     devPort: 4204,
   },
   {
+    // An app of its own, built twice from one source: with the plugin of `@umber-style/vite-react` at `/`,
+    // and without it at `/plain/`. Its specs compare the two builds, so it runs those only.
+    name: 'spa-compiled',
+    port: 4109,
+    filter: '@umber-fixtures/spa-compiled',
+    routes: { home: '/#home', catalog: '/#lazy', settings: '/plain/#home' },
+    hasHtml: false,
+    hasClientNavigation: true,
+    sharesProcess: false,
+    scenarios: [],
+    known: {},
+    only: 'spa-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
+    // The same for pages that have their HTML, one prerendered and one streamed. The build without the plugin
+    // is on the next port.
+    name: 'ssr-compiled',
+    port: 4110,
+    filter: '@umber-fixtures/ssr-compiled',
+    routes: { home: '/prerendered', catalog: '/streamed', settings: '/prerendered' },
+    hasHtml: true,
+    hasClientNavigation: false,
+    sharesProcess: true,
+    scenarios: [],
+    known: {},
+    only: 'ssr-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
+    // The same for the plugin of `@umber-style/vite-vue`: one Vue app as a browser-only page, a prerendered
+    // page and a server-rendered page. The build without the plugin is on the next port.
+    name: 'vue-compiled',
+    port: 4112,
+    filter: '@umber-fixtures/vue-compiled',
+    routes: { home: '/prerendered', catalog: '/server', settings: '/browser' },
+    hasHtml: true,
+    hasClientNavigation: false,
+    sharesProcess: true,
+    scenarios: [],
+    known: {},
+    only: 'vue-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
+    // The same for `@umber-style/turbopack-next`: one Next.js App Router app built with `withUmber` and
+    // without it (on the next port), a second pair with partial prerendering and a third as a static export.
+    name: 'next-compiled',
+    port: 4114,
+    filter: '@umber-fixtures/next-compiled',
+    routes: { home: '/', catalog: '/other', settings: '/csp' },
+    hasHtml: true,
+    hasClientNavigation: true,
+    sharesProcess: true,
+    scenarios: [],
+    known: {},
+    only: 'next-compiled*.spec.ts',
+    isolated: true,
+  },
+  {
     name: 'vue-ssr',
     port: 4105,
     filter: '@umber-fixtures/vue-ssr',

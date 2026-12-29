@@ -1,5 +1,10 @@
 import { readLiveReference } from '@umber-style/core/internal'
-import { animation, type AnimationOptions, type AnimationStyle } from './animation'
+import {
+  animation,
+  reducedAnimation,
+  type AnimationOptions,
+  type AnimationStyle,
+} from './animation'
 import { REDUCED_MOTION } from './reduce'
 import type { StyleValue } from './styleValue'
 import type { MotionTime } from './time'
@@ -33,7 +38,8 @@ function readMilliseconds(time: MotionTime, name: string): number {
  * The animation runs once on the document timeline: its duration must be a number of milliseconds or a
  * time in `ms` or `s` (not a token), its delay 0 (the value is the position), its iterations 1, and its
  * timeline `auto`; a `RangeError` or a `TypeError` says which. The fill is `both`, so that the end is
- * held at 1. A `reduce` block of the effect is kept, so a visitor who asked for less motion sees the end
+ * held at 1. Where the effect has a `reduce` block, the style has the block of an animation that
+ * holds its end, whatever fill the effect has, so a visitor who asked for less motion sees the end
  * state. Also a `TypeError` for a value that holds a percentage or text.
  */
 export function scrub(value: StyleValue, effect: AnimationStyle | AnimationOptions): ScrubStyle {
@@ -61,6 +67,9 @@ export function scrub(value: StyleValue, effect: AnimationStyle | AnimationOptio
     animationDelay: `calc(${readLiveReference(value)} * -${duration}ms)`,
     animationFillMode: 'both',
     animationPlayState: 'paused',
-    ...(reduced !== undefined && { [REDUCED_MOTION]: reduced }),
+    ...(reduced !== undefined && {
+      // The block of the fill written here, not of the effect's: a fill of `none` would remove it.
+      [REDUCED_MOTION]: reducedAnimation('both', 1, longhands.animationDirection),
+    }),
   }
 }

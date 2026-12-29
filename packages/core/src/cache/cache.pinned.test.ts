@@ -12,7 +12,7 @@ const raw = (style: object) => style as ClassValue
 // layers, a class made after another, values that declare nothing, held classes that leave and come
 // back, and a cache shared by two engines with theme views. PINNED is what the cache of 0.3.0 and of
 // this branch before the work gave for the same calls (the build of each, run by a script): nothing
-// of it may change.
+// of it may change, but the order of the classes in the CSS of a page, which #307 changed.
 
 async function runScenario() {
   const out: unknown[] = []
@@ -297,7 +297,7 @@ const PINNED = [
   },
   {
     sharedPage:
-      '@layer s-theme,s-global,s-components,s-overrides;@layer s-components{.s-box-root-1kb7boq{display:flex;}}@layer s-components{.s-box-root-1grordr{gap:3px;color:var(--s-palette-primary);}}@layer s-components{.s-box-root-1xrq02d{gap:2px;color:var(--s-palette-primary);}}@layer s-components{.s-box-root-do32rx{gap:1px;color:var(--s-palette-primary);}}@layer s-overrides{.s-box-root-o0bvyu{margin:1px;}}',
+      '@layer s-theme,s-global,s-components,s-overrides;@layer s-components{.s-box-root-1kb7boq{display:flex;}}@layer s-overrides{.s-box-root-o0bvyu{margin:1px;}}@layer s-components{.s-box-root-1grordr{gap:3px;color:var(--s-palette-primary);}}@layer s-components{.s-box-root-1xrq02d{gap:2px;color:var(--s-palette-primary);}}@layer s-components{.s-box-root-do32rx{gap:1px;color:var(--s-palette-primary);}}',
   },
 ]
 

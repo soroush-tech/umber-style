@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": true,
+    "allowJs": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "esModuleInterop": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next/compiled/types/**/*.ts",
+    ".next/compiled/dev/types/**/*.ts",
+    ".next/plain/types/**/*.ts",
+    ".next/plain/dev/types/**/*.ts",
+    ".next/ppr-compiled/types/**/*.ts",
+    ".next/ppr-compiled/dev/types/**/*.ts",
+    ".next/ppr-plain/types/**/*.ts",
+    ".next/ppr-plain/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

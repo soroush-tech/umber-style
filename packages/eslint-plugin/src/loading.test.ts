@@ -70,9 +70,32 @@ const fixtures = {
     "import { useTransformValue } from '@umber-style/motion/react-hybrid'\nexport const double = useTransformValue(() => a.value)\n",
   'no-em-in-native-sheet.ts':
     "import { StyleSheet, css, em } from 'umber-style/react-hybrid'\nexport const sheet = StyleSheet.create({ a: { letterSpacing: em(-0.05) } })\nexport const b = css({ margin: '1em' })\n",
+  'configure-in-own-file.tsx':
+    "import { compiled } from '@umber-style/vite-react/runtime'\nimport { configure } from '@umber-style/react'\nimport { createRoot } from 'react-dom/client'\nconfigure({ plugins: [compiled()] })\ncreateRoot(document.getElementById('root')).render(<div />)\n",
   'left-alone.ts':
     "import { createStyle } from 'other'\nexport const style = createStyle({ space: [4, '4px'] }, { lengthKeys: [] })\n",
 }
+
+describe('ESLint, a rule of recommended', () => {
+  it('reports configure-in-own-file on its fixture, at compiled()', async () => {
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      overrideConfig: [
+        {
+          files: ['**/*.tsx'],
+          languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+        },
+        plugin.configs.recommended,
+      ],
+    })
+    const [result] = await eslint.lintText(fixtures['configure-in-own-file.tsx'], {
+      filePath: 'main.tsx',
+    })
+    expect(result?.messages.map(({ ruleId, line }) => [ruleId, line])).toEqual([
+      ['umber-style/configure-in-own-file', 4],
+    ])
+  })
+})
 
 describe('oxlint', () => {
   const project = mkdtempSync(join(tmpdir(), 'umber-eslint-plugin-'))
@@ -178,6 +201,7 @@ describe('oxlint', () => {
         'umber-style(no-token-arithmetic)',
       ],
       'hybrid-transform.ts': ['umber-style(hybrid-transform)', 'umber-style(hybrid-transform)'],
+      'configure-in-own-file.tsx': ['umber-style(configure-in-own-file)'],
       'no-em-in-native-sheet.ts': [
         'umber-style(no-em-in-native-sheet)',
         'umber-style(no-em-in-native-sheet)',

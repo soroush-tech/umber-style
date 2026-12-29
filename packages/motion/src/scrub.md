@@ -26,9 +26,10 @@ returns the style of the animation paused, with `animation-delay: calc(<value> *
 - **The fill is `both`.** At a value of 1 the delay equals the duration, so the animation is exactly at its
   end, where a `none` fill would drop it. `both` also holds the first keyframe below 0. A value outside
   0..1 is held at an end and not an error.
-- **The reduced-motion block is kept, and last.** It is taken apart and put back after the longhands so
-  the order that `animation()` guarantees holds. Under the query the block's delay (`0s`) replaces the
-  `calc`, so the animation sits on its end state.
+- **The reduced-motion block is the one of a held animation, and last.** Where the effect has a block,
+  it is written again for the fill that `scrub` writes (`both`): the block of an effect with fill `none`
+  removes the animation, and a scrubbed animation holds its end. Under the query the block's delay (`0s`)
+  replaces the `calc`, so the animation sits on its end state.
 - **The value must hold a number.** A percentage or text would make a `calc` that is not valid.
 
 ```mermaid

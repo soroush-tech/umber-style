@@ -269,9 +269,29 @@ export default function Providers({
 }
 ```
 
-With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/index.test.tsx` renders the page of the unit test below with both and compares them.
+With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/StyleRegistry.test.tsx` renders the page of the unit test below with both and compares them.
 
-`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` keeps an optional peer on it until 1.0, for its deprecated entry `@umber-style/react/next` (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
+`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` has no peer on it, and its entry `@umber-style/react/next` holds no registry: rendering its `StyleRegistry` throws (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
+
+### A class of `apply()` and `.className`
+
+`apply(entry)` and `entry.className` write the rule of the entry to the cache that made it, and give the request nothing to send. `StyleRegistry` with no `cache` sends what styled components, providers, `Global` and `NonceStyles` register; with a `cache`, what is written into that cache. An entry of a sheet belongs to the cache of its style (the default one, configured or not, or one of `createStyle`), which is neither. So a plain element given such a class in a client component has the class in the first HTML and no rule for it until the browser's script has run, and is unstyled with no script. Two routes send the rule:
+
+- A styled component given the entry in `style`, `<Box as="p" style={styles.box}>`, in a server file and in a client file: the code of [A plain element in a server component](nextjs.md#a-plain-element-in-a-server-component) (`StyleRegistry.test.tsx` of `@umber-style/next` runs it in a client component).
+- In a client file only, an entry of `useStyle(sheet)` under a `StyleRegistry` whose `cache` is made for each request (the same test file):
+
+```tsx
+function Note() {
+  const styles = useStyle(sheet)
+  return <p {...apply(styles.note)}>text</p>
+}
+function Providers({ children }: { children: ReactNode }) {
+  const [cache] = useState(() => createCache({ key: 'umber' }))
+  return <StyleRegistry cache={cache}>{children}</StyleRegistry>
+}
+```
+
+The component is below the registry and reads the entry from `useStyle`: the entry of the sheet itself (`sheet.note`) belongs to the cache that made it. Make the cache in `useState`, never at the top of a module: a cache that two requests share holds the rule after the first, and the registry does not send it again in the second. An entry whose class is read at the top of a module is written before any request, so no registry can tell which page it is for. In a server component only the first route exists.
 
 ### Or write your own
 
@@ -581,6 +601,7 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 - The elements of `StyleRegistry` for the later pieces of a stream stay at the top of the body after hydration; they are not moved into the head.
 - A cache key other than the style's prefix was run at the unit tier only (`cacheKey.test.tsx`); the fixture's key is the prefix of its style.
 - `apply`, `themeClass`, `when` and `whenScheme` are plain functions, not hooks, so they cannot see a `CacheProvider`. `apply` writes an entry into the cache that made it: read the sheet with `useStyle` under the provider. `themeClass` and `when` name theme classes of the engine of their style. A class name string of another cache (`className="..."`) passes through as it is, and its rule is not written into the provider's cache.
+- A class that `apply()` or `.className` puts on a plain element is not sent by `StyleRegistry` unless its entry is one of `useStyle` under the `cache` of the request: see [A class of `apply()` and `.className`](#a-class-of-apply-and-classname).
 - A styled component used as a selector (`${Button}:hover &`) stands for the class of the engine of its style, read when the template is read; under a provider of another prefix that class is not in the provider's cache. Give the component a `target` for that.
 - A subtree under a `CacheProvider` with no `ThemeProvider` of its own has no rule that declares the variables of the cache's prefix: put one in it.
 - `ThemeScope` and `useThemeClass` under a `CacheProvider` with no `ThemeProvider` of its own repeat the wrapper of the nearest provider outside, whose classes are in the other cache.

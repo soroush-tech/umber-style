@@ -18,7 +18,7 @@ The scenarios are named by their letter in the file that holds them: (h) to (x) 
 | The edge runtime                                                                                                                                                | (e1) to (e5)                                                                                                                                                  |
 | Partial prerendering, with the parts that do not work                                                                                                           | (p1) to (pc2), on `fixtures/next-ppr`; see [Static pages, partial prerendering and the edge runtime](#static-pages-partial-prerendering-and-the-edge-runtime) |
 
-**Versions.** `next` is a peer dependency of `@umber-style/next`, `^16.3.0`, the home of the registry. `@umber-style/react` declares it as an optional peer too, until 1.0, only for its deprecated entry `@umber-style/react/next` ([Moving from `@umber-style/react/next`](#moving-from-umber-stylereactnext)). CI runs the whole suite of the fixture, production build and development server, on the newest patch of 16.3, of 16.4 and of 16.5 (`NEXT_MINORS` in `.github/workflows/ci.yml`); it passed on 16.3.8, 16.4.6 and 16.5.0 ([Testing](testing.md#on-the-nextjs-16-minors)). Below 16.3 the fixture does not build with the repository's TypeScript 7 (what was seen on 16.0.11 is in the Limits of [Server rendering](server-rendering.md#limits)). `react` is `^19.0.0`, but the App Router runs the React that Next.js bundles, not the one the app installs: the React 19.2 or later that a strict nonce policy needs on the server ([Content security policy](server-rendering.md#content-security-policy)) is that of Next.js, and the policy scenarios pass on 16.3, 16.4 and 16.5.
+**Versions.** `next` is a peer dependency of `@umber-style/next`, `^16.3.0`, the home of the registry. `@umber-style/react` has no peer on it: its entry `@umber-style/react/next` only says where the registry is ([Moving from `@umber-style/react/next`](#moving-from-umber-stylereactnext)). CI runs the whole suite of the fixture, production build and development server, on the newest patch of 16.3, of 16.4 and of 16.5 (`NEXT_MINORS` in `.github/workflows/ci.yml`); it passed on 16.3.8, 16.4.6 and 16.5.0 ([Testing](testing.md#on-the-nextjs-16-minors)). Below 16.3 the fixture does not build with the repository's TypeScript 7 (what was seen on 16.0.11 is in the Limits of [Server rendering](server-rendering.md#limits)). `react` is `^19.0.0`, but the App Router runs the React that Next.js bundles, not the one the app installs: the React 19.2 or later that a strict nonce policy needs on the server ([Content security policy](server-rendering.md#content-security-policy)) is that of Next.js, and the policy scenarios pass on 16.3, 16.4 and 16.5.
 
 ## Install and the files of a set-up
 
@@ -30,10 +30,10 @@ Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-st
 
 ### Moving from `@umber-style/react/next`
 
-Through 0.19 the registry was imported from `@umber-style/react/next`. It is in `@umber-style/next` now, so that `next` is a peer of that package and not of the binding most apps install. The old import still works in 0.20, deprecated until 1.0 (its types carry `@deprecated`), and 1.0 removes it. In development its `StyleRegistry` writes this to the console, once, the first time it renders (not when it is imported, and never in a production build):
+The registry is in `@umber-style/next`, so that `next` is a peer of that package and not of the binding most apps install. `@umber-style/react/next` holds no registry: its `StyleRegistry` imports nothing of `next`, and rendering it throws this error, in development and in production (importing the entry does not throw):
 
 ```text
-@umber-style/react/next is deprecated and will be removed in 1.0: install @umber-style/next and import StyleRegistry from @umber-style/next instead.
+@umber-style/react/next has no StyleRegistry any more: install @umber-style/next and write import { StyleRegistry } from '@umber-style/next'.
 ```
 
 The change is one import line and one install:
@@ -45,7 +45,7 @@ import { StyleRegistry } from '@umber-style/react/next'
 import { StyleRegistry } from '@umber-style/next'
 ```
 
-`StyleRegistry`, `StyleRegistryProps` and `UmberCache` are the same, and `umber-style/react/next` of the umbrella is the new package's registry, with no warning. Both imports are the one component, checked by `pnpm smoke:packed`.
+The props are the same. The types `StyleRegistryProps` and `UmberCache` are still exported by the old entry, deprecated, so a type import compiles. `umber-style/react/next` of the umbrella is the registry of `@umber-style/next`.
 
 The files of the server components routes of the fixture, `fixtures/next-app/app/(csp-server)`:
 
@@ -435,6 +435,32 @@ In development, a styled client component given what a style became when it cros
 
 React also prints its own development message for an entry or a handle given to a client component (an object with members of its own, "Only plain objects can be passed to Client Components from Server Components"). The slot pattern, an object of entries for the parts of a component, works within one side: a server component passing it to styled server components, or a client component to styled client components.
 
+### A plain element in a server component
+
+In a server component, `<div className={styles.box.className}>` and `<p {...apply(styles.box)}>` put a class name in the HTML and send no CSS for it: reading the class writes the rule in the server's cache, and no component renders a style element for it. The element stays unstyled after the scripts too. A rule leaves the server only with a component that renders it: a styled one, `Global` or a provider. Write a styled component made at the top of the module and give it the entry, or the handle of a sheet of the theme, in `style`; give the rules of `body` and `html` to `Global`:
+
+```tsx
+import { Global, styled, StyleSheet } from './style'
+
+const styles = StyleSheet.create({ box: { paddingLeft: 7 }, body: { margin: 0 } })
+const toned = StyleSheet.create((theme) => ({ note: { color: theme.palette.text } }))
+const Box = styled('div')({})
+
+export default function Page() {
+  return (
+    <>
+      <Global styles={{ body: styles.body }} />
+      <Box style={styles.box}>entry</Box>
+      <Box as="p" style={toned.note}>
+        handle
+      </Box>
+    </>
+  )
+}
+```
+
+`html` is written the same way, `<Global styles={{ html: styles.html }} />` for an entry `html` of the sheet. The rules of every `Global` for one selector are in one cascade layer, so where two of them set one property of `body`, the order of their style elements decides which wins. `packages/react/src/styled/plainElement.server.test.tsx` runs these forms on the server components build, and pins that `apply` and `.className` render no style element. See also [`apply`](style-sheets.md#apply) and [Server components](server-rendering.md#server-components).
+
 ## A strict content security policy
 
 A policy whose `style-src` has a nonce and no `'unsafe-inline'` lets in a `<style>` element only when it carries the nonce. On the App Router three things make the engine's elements carry it: a proxy that makes a nonce for each request and sends the policy, a nonce source that tells the server components build where to read it, and `StyleRegistry` in the root layout. The routes under `/csp-server` run this under `style-src 'nonce-<n>'; script-src 'self' 'nonce-<n>' 'strict-dynamic'`, with a new nonce for each request (scenario (j)).
@@ -609,6 +635,7 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 
 - Everything on this page ran in Chromium only. Firefox and WebKit were not run.
 - The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/next` and `umber-style/react/next` from the tarballs in Node, with a stand-in for `next`.
+- `apply()` and `.className` with an entry of a sheet give a plain element a class whose rule `StyleRegistry` does not send: in a client component it is there only once the browser's script has run. Give the entry to a styled component in `style`, or use an entry of `useStyle` under a registry with a cache for each request ([A class of `apply()` and `.className`](cache-and-server.md#a-class-of-apply-and-classname)).
 - The fixtures run the React that Next.js bundles. What the React an app installs would do on the App Router is not observed, on any row.
 - Partial prerendering runs on Next.js 16.4.6 only, the lockfile's; the CI rows of 16.3 run `next-app`, not `next-ppr`. The edge runtime runs on both rows.
 - The build failure of a nonce source under partial prerendering was seen by hand on the fixture's home page; no test runs it, since the fixture is built so that it does not happen.
@@ -621,4 +648,5 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 - A page that renders one styled component from a server component and from a client component, under `StyleRegistry` in a request with no nonce, has the rule of its class twice in the first HTML: React hoists the copy of the server components build into its `<style data-precedence>` element, and the registry writes the copy of the client component, which cannot know of React's element (the two builds share no state for a request). One extra copy for each such style, bytes only: the rule is the same, and the page looks the same. The browser keeps both after hydration. With a nonce both go to the registry, which writes the rule once, and after a client-side navigation the rule is in the page once with a nonce or without one: the browser's cache deletes the copy that the server's payload brings of a class it wrote for the client component (scenarios (y1) to (y4), `/csp-server/shared`, both tiers; [Limits of The cache and server packages](cache-and-server.md#limits)).
 - Other frameworks with server components were not run.
 - A plain element in a server component given a handle in `style` writes nothing and raises no error (the client build throws): the handles of the server components build hold `null` in their key, because React reads every key of a prop for its development messages, and a key that throws made the page fail on the development server. The types reject it.
+- A class that `apply()` or `.className` puts on a plain element of a server component has no CSS: see [A plain element in a server component](#a-plain-element-in-a-server-component).
 - A style passed from a server component to a client component is unstyled; the warning that says so is given in development only, for an object of one key.

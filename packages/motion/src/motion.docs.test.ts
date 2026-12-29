@@ -4,6 +4,8 @@ import {
   createLazyEngine,
   createMemorySheet,
   keyframes,
+  ms,
+  type StyleInput,
   type WebStyleObject,
 } from '@umber-style/core'
 import {
@@ -23,6 +25,7 @@ import {
   linear,
   mirrorEasing,
   mix,
+  observeInView,
   on,
   overshoot,
   progress,
@@ -44,6 +47,7 @@ import {
   viewTimeline,
   wiggle,
   wrap,
+  type AnimateOptions,
 } from '@umber-style/motion'
 
 // The examples of docs/motion.md. Each region is copied into the page as it is.
@@ -140,10 +144,11 @@ describe('easing values', () => {
 
 describe('motion tokens', () => {
   it('declares the numbers of motion.duration in ms and keeps the easing strings', () => {
+    const warn = vi.spyOn(console, 'warn')
     // region: motion-tokens
     const theme = {
       motion: {
-        duration: { fast: 150, slow: 400 },
+        duration: { fast: ms(150), slow: ms(400) },
         easing: { standard: cubicBezier(0.2, 0, 0, 1) },
       },
     }
@@ -162,6 +167,29 @@ describe('motion tokens', () => {
     expect(motion.duration.fast).toBe('var(--app-motion-duration-fast)')
     expect(style.animationDuration).toBe('var(--app-motion-duration-fast)')
     expect(style.animationTimingFunction).toBe('var(--app-motion-easing-standard)')
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+    // The theme as given, which is what useTheme() gives on the web: text, not a number.
+    const fast = theme.motion.duration.fast
+    expect(fast).toBe('150ms')
+    // @ts-expect-error what takes a duration in JavaScript takes a number of milliseconds
+    const options: AnimateOptions = { duration: fast }
+    expect(options.duration).toBe('150ms')
+  })
+
+  it('declares the durations of the example of docs/tokens.md, a zero with its unit', () => {
+    const sheet = createMemorySheet()
+    const theme = { motion: { duration: { fast: ms(150), none: ms(0) } } }
+    const engine = createEngine(theme, {
+      prefix: 'tok',
+      cache: createCache({ prefix: 'tok', sheet }),
+    })
+    const { duration } = engine.refs.motion
+    engine.css({ transitionDuration: duration.fast, transitionDelay: duration.none })
+    engine.themeClass(theme)
+    const text = engine.cache.extract().css
+    expect(text).toContain('--tok-motion-duration-fast:150ms;')
+    expect(text).toContain('--tok-motion-duration-none:0ms;')
   })
 })
 
@@ -178,7 +206,7 @@ describe('animation', () => {
     expect(compile(appear)).toEqual([
       '@keyframes fade-1acbpvw{0%{opacity:0;}100%{opacity:1;}}',
       '&{animation-name:fade-1acbpvw;animation-duration:400ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;}',
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}',
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}',
     ])
   })
 
@@ -193,6 +221,97 @@ describe('animation', () => {
     // endregion: animations
     expect(both.animationDuration).toBe('400ms, var(--d)')
     expect(both.animationDelay).toBe('0ms, 100ms')
+  })
+
+  it('takes one delay for every animation of a list, written over its list', () => {
+    const appear = animation({ keyframes: fade, duration: 400, fill: 'both' })
+    const both = animations([appear, animation({ keyframes: fade, duration: 600, delay: 100 })])
+    // region: animations-delay
+    const late = { ...both, animationDelay: 200 } // both animations start after 200ms
+    // endregion: animations-delay
+    const rule = compile(late)[1]
+    expect(rule).toContain('animation-duration:400ms, 600ms;')
+    expect(rule).toContain('animation-delay:200ms;')
+    expect(rule).not.toContain('animation-delay:0ms, 100ms')
+  })
+
+  it('joins two animations that both set transform by adding the later one', () => {
+    // region: composition-add
+    const lean = keyframes(
+      { from: { transform: 'skewX(0deg)' }, to: { transform: 'skewX(15deg)' } },
+      { label: 'lean' }
+    )
+    const drop = keyframes(
+      { from: { transform: 'translateY(0px)' }, to: { transform: 'translateY(50px)' } },
+      { label: 'drop' }
+    )
+    const leanAndDrop = animations([
+      animation({ keyframes: lean, duration: 400, easing: easeOut }),
+      // Appended to the transform under it, the skew, and not written over it.
+      animation({ keyframes: drop, duration: 900, easing: easeInOut, composition: 'add' }),
+    ])
+    // endregion: composition-add
+    expect(compile(leanAndDrop)).toMatchInlineSnapshot(`
+      [
+        "@keyframes lean-dr2pkg{0%{transform:skewX(0deg);}100%{transform:skewX(15deg);}}",
+        "@keyframes drop-13htow8{0%{transform:translateY(0px);}100%{transform:translateY(50px);}}",
+        "&{animation-name:lean-dr2pkg, drop-13htow8;animation-duration:400ms, 900ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1), cubic-bezier(0.42, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;animation-composition:replace, add;}",
+        "@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}",
+      ]
+    `)
+  })
+
+  it('moves and turns an element with two transform properties of their own', () => {
+    // region: composition-properties
+    const shift = keyframes(
+      { from: { translate: '0px 0px' }, to: { translate: '0px 50px' } },
+      { label: 'shift' }
+    )
+    const turning = keyframes(
+      { from: { rotate: '0deg' }, to: { rotate: '90deg' } },
+      { label: 'turning' }
+    )
+    const shiftAndTurn = animations([
+      animation({ keyframes: shift, duration: 900, easing: easeInOut }),
+      animation({ keyframes: turning, duration: 400, easing: easeOut }),
+    ])
+    // endregion: composition-properties
+    expect(compile(shiftAndTurn)).toMatchInlineSnapshot(`
+      [
+        "@keyframes shift-1y8ovca{0%{translate:0px 0px;}100%{translate:0px 50px;}}",
+        "@keyframes turning-15i9957{0%{rotate:0deg;}100%{rotate:90deg;}}",
+        "&{animation-name:shift-1y8ovca, turning-15i9957;animation-duration:900ms, 400ms;animation-timing-function:cubic-bezier(0.42, 0, 0.58, 1), cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;}",
+        "@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}",
+      ]
+    `)
+  })
+
+  it('lets a delay of a function of props win over the reduced-motion block of a fixed style', () => {
+    const appear = animation({ keyframes: fade, duration: 400, fill: 'both' })
+    /** The rules of a component with these styles, in the order they are written. */
+    const rulesOf = (styles: StyleInput[]) => {
+      const sheet = createMemorySheet()
+      const engine = createLazyEngine({
+        cache: createCache({ prefix: 'p', sheet }),
+      })
+      engine.createStyler({}, styles).getClassName({ wait: 200 }, undefined, {})
+      return sheet.rules
+    }
+    const later = ({ wait }: { wait: number }) => ({ animationDelay: wait })
+    const split = rulesOf([appear, later as StyleInput]).join('\n')
+    // Two classes: the delay comes after the block, and neither selector is stronger.
+    expect(split.indexOf('animation-delay:200ms')).toBeGreaterThan(
+      split.indexOf('animation-delay:0s')
+    )
+    const together = ({ wait }: { wait: number }) => ({ ...appear, animationDelay: wait })
+    const inside = ({ wait }: { wait: number }) =>
+      animation({ keyframes: fade, duration: 400, fill: 'both', delay: wait })
+    for (const style of [together, inside]) {
+      const text = rulesOf([style as StyleInput]).join('\n')
+      expect(text.lastIndexOf('animation-delay:0s')).toBeGreaterThan(
+        text.indexOf('animation-delay:200ms')
+      )
+    }
   })
 
   it('throws for a document timeline with no duration', () => {
@@ -298,6 +417,66 @@ describe('triggers', () => {
     ])
   })
 
+  it('puts two states on one element with one transition list', () => {
+    // region: on-two-states
+    const hover = on('hover', { opacity: 1 }, { duration: 200 })
+    const active = on('active', { transform: 'scale(0.96)' }, { duration: 100 })
+    // Each on() writes its own `transition`, so the list of both goes last.
+    const button = { opacity: 0.8, ...hover, ...active, ...transitions([hover, active]) }
+    // endregion: on-two-states
+    expect(compile(button)).toEqual([
+      '&{opacity:0.8;transition:opacity 200ms ease, transform 100ms ease;}',
+      '&:hover{opacity:1;}',
+      '@media (prefers-reduced-motion: reduce){&{transition:none;}}',
+      '&:active{transform:scale(0.96);}',
+    ])
+  })
+
+  it('lists a property of both states twice, and turns both off where one asks for it', () => {
+    const hover = on('hover', { opacity: 1 }, { duration: 200, reduce: 'none' })
+    const active = on('active', { opacity: 0.6 }, { duration: 100 })
+    const rules = compile({ ...hover, ...active, ...transitions([hover, active]) })
+    expect(rules[0]).toBe('&{transition:opacity 200ms ease, opacity 100ms ease;}')
+    expect(rules.at(-1)).toBe('@media (prefers-reduced-motion: reduce){&{transition:none;}}')
+  })
+
+  it('keeps the transitions that the element has', () => {
+    // region: on-keep
+    // The style of a component, with a transition of its own.
+    const button = {
+      opacity: 0.8,
+      transition: 'color 90ms linear',
+      '&:hover': { color: 'red' },
+    }
+    // Added to one button: <Button style={hover} />
+    const hover = on('hover', { opacity: 1 }, { duration: 400, keep: true })
+    // endregion: on-keep
+    expect(compile({ ...button, ...hover })).toEqual([
+      '&{opacity:0.8;transition:color 90ms linear, opacity 400ms ease;}',
+      '@media (prefers-reduced-motion: reduce){&{transition:color 90ms linear, opacity 0s;}}',
+      '&:hover{color:red;}',
+      '&:hover{opacity:1;}',
+    ])
+  })
+
+  it('keeps what a list names, with a timing for each state', () => {
+    // region: on-keep-list
+    const fade = transition({ property: 'background-color', duration: 250 })
+    const soft = on('hover', { opacity: 0.8 }, { duration: 200, keep: ['color', fade] })
+    const press = on('active', { opacity: 0.4 }, { duration: 80, keep: ['color'] })
+    // endregion: on-keep-list
+    const rules = compile({ transition: 'color 90ms, width 1s', ...soft, ...press })
+    expect(rules).toMatchInlineSnapshot(`
+      [
+        "&{transition:background-color 250ms ease, color 90ms, opacity 200ms ease;}",
+        "@media (prefers-reduced-motion: reduce){&{transition:background-color 250ms ease, color 90ms, opacity 0s;}}",
+        "&:hover{opacity:0.8;}",
+        "&:active{opacity:0.4;transition:background-color 250ms ease, color 90ms, opacity 80ms ease;}",
+        "@media (prefers-reduced-motion: reduce){&:active{transition:background-color 250ms ease, color 90ms, opacity 0s;}}",
+      ]
+    `)
+  })
+
   it('moves to the end values when toggle() sets data-on', () => {
     // Stands in for a DOM element, which this test has no document to make.
     const attributes = new Set<string>()
@@ -334,6 +513,54 @@ describe('triggers', () => {
     expect(rules[3]).toBe(
       '@supports not (timeline-trigger: --x view()){&[data-umber-in-view]{animation-play-state:running;}}'
     )
+    expect(rules[4]).toBe(
+      '@supports not (timeline-trigger: --x view()){@media (scripting: none){&{animation-play-state:running;}}}'
+    )
+  })
+})
+
+describe('the in-view observer, started by hand', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** Stands in for a document with no stylesheet, which this test has none of. */
+  const emptyDocument = () => ({ styleSheets: [], querySelectorAll: () => [] })
+
+  it('is one for the page, stopped before it watches a document of your own', () => {
+    const log: unknown[] = []
+    const page = emptyDocument()
+    const frameDocument = emptyDocument()
+    const iframe = { contentDocument: frameDocument as unknown }
+    vi.stubGlobal('document', page)
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        disconnect() {
+          log.push('stopped')
+        }
+      }
+    )
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe(root: unknown) {
+          log.push(root)
+        }
+        disconnect() {}
+      }
+    )
+    // region: observe-in-view
+    observeInView() // the observer of the page, where nothing has started it
+    // The function it returns stops it for the whole page. A call while it runs returns the same one.
+    observeInView()()
+    // One root is watched at a time: with the page's observer stopped, a document of your own.
+    const stopFrame = observeInView(iframe.contentDocument as Document)
+    // endregion: observe-in-view
+    stopFrame()
+    expect(log).toEqual([page, 'stopped', frameDocument, 'stopped'])
+  })
+
+  it('throws where there is no document, as on a server', () => {
+    expect(() => observeInView()).toThrow(ReferenceError)
   })
 })
 
@@ -341,12 +568,14 @@ describe('reduced motion', () => {
   it('lands on the end state, or does nothing when asked', () => {
     // region: reduce
     const landed = animation({ keyframes: fade, duration: 400, fill: 'both' }) // reduce: 'end'
+    const removed = animation({ keyframes: fade, duration: 400, iterations: 'infinite' })
     const alone = animation({ keyframes: fade, duration: 400, reduce: 'none' }) // no block
     // endregion: reduce
+    expect(removed['@media (prefers-reduced-motion: reduce)']).toEqual({ animationName: 'none' })
     expect(Object.keys(landed)).toContain('@media (prefers-reduced-motion: reduce)')
     expect(Object.keys(alone)).not.toContain('@media (prefers-reduced-motion: reduce)')
     expect(compile(landed)[2]).toBe(
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}'
     )
   })
 })

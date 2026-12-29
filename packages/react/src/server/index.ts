@@ -15,8 +15,6 @@ export {
   getRegistryContext,
   markRegistryRendered,
   registerTexts,
-  renderRegistered,
   type StyleRegistryStore,
   useStyleRegistry,
-  watchCache,
 } from './styleRegistry'

@@ -96,7 +96,7 @@ test('motion: with script, the element that enters is held at its first keyframe
   await expect.poll(() => opacityOf(page, 'motion-enter')).toBe(1)
 })
 
-test('motion: with JavaScript off, the enter element is played by the native trigger where the browser has one, and held at its first keyframe where it has not (the documented limit of the fallback)', async ({
+test('motion: with JavaScript off, the enter element is played by the native trigger where the browser has one, and by the fallback on load where it has not', async ({
   browser,
   fixture,
 }, info) => {
@@ -104,16 +104,14 @@ test('motion: with JavaScript off, the enter element is played by the native tri
   const native = await hasNativeTrigger(plain.page)
   info.annotations.push({
     type: 'enter path',
-    description: native ? 'native timeline-trigger' : 'held, the fallback needs script',
+    description: native ? 'native timeline-trigger' : 'fallback with scripting off',
   })
-  expect(await opacityOf(plain.page, 'motion-enter')).toBe(0)
-  await jumpTo(plain.page, 'motion-enter')
+  // Held until it is scrolled to by the native trigger; with none, it has played on load.
   if (native) {
-    await expect.poll(() => opacityOf(plain.page, 'motion-enter')).toBe(1)
-  } else {
-    await plain.page.waitForTimeout(600)
     expect(await opacityOf(plain.page, 'motion-enter')).toBe(0)
+    await jumpTo(plain.page, 'motion-enter')
   }
+  await expect.poll(() => opacityOf(plain.page, 'motion-enter')).toBe(1)
   await plain.close()
 })
 

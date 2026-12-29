@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/react-native",
-  "version": "0.24.1",
+  "version": "0.25.0",
   "description": "UmberStyle for React Native: the same names as the React binding, over the real theme values.",
   "keywords": [
     "styling",
@@ -72,7 +72,7 @@
   "scripts": {
     "build": "tsdown",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.augmentation.json && tsc --noEmit -p tsconfig.defaultStyle.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.augmentation.json && tsc --noEmit -p tsconfig.defaultStyle.json && tsc --noEmit -p tsconfig.bindingTheme.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepublishOnly": "pnpm build",

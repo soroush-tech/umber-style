@@ -242,6 +242,12 @@ export interface ClassOptions {
    * used as it is, because its own class may have been written before `after`.
    */
   after?: string
+  /**
+   * The classes that the element of this class already has, under it. A composing value among the values
+   * (`markValue`) is given what they compile to (`carry`). The stylers give it for a props class and for the
+   * class of `style` and `className`.
+   */
+  carries?: string
 }
 
 /** A class that elements hold while they use it (see `Cache.cssHeld`). */
@@ -446,7 +452,7 @@ export interface Cache {
    * of the themes too, and the variables marked with `markUsed`) and its color-scheme; the global rules of
    * the page, in the order they were inserted: every set held for the app, and a set that a component
    * rendered when the page carries it or names it in `options.rendered`; and the rules of the classes, in
-   * an order that depends on the classes only: a props class after its base class, the rest by name.
+   * an order that depends on the classes only: by name, the props classes after all others.
    * Names the cache made no rules for are ignored. It reads the cache and changes nothing, so pages
    * rendered at once, or in any order, get the same CSS.
    */

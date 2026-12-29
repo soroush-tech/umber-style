@@ -98,7 +98,9 @@ export {
   readConfigurationUse,
   readStaticTemplate,
   readStyleArguments,
+  readStyledDefinition,
   rejectFunctions,
+  type StyledDefinition,
   type StyledMarks,
   type StyledPartsOptions,
   type ThemeScopeValue,
@@ -112,7 +114,7 @@ export {
   readNonceSource,
   recordRenderedRoot,
 } from './server'
-export { callCheckedStyle, flattenStyle } from './sheet'
+export { callCheckedStyle, flattenStyle, splitLeading } from './sheet'
 export {
   type AnimatedDriver,
   assertAlphaInput,

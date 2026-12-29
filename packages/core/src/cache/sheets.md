@@ -5,9 +5,10 @@
 The sheets a cache writes to. `createMemorySheet` keeps its rules in memory (a server render, a test).
 `createDomSheet(key, container, options)` writes into the style elements `data-style="<key>"` of the
 document of `container`, found or made when the first rule is written: with `speedy` by `insertRule` into
-one element, without it as the text of an element of its own for each rule. `createOwnSheet` is the one a
-cache makes for itself: in the head of its page, else in memory, with the nonce of the cache or of the
-page, and a warning when the policy refuses the element. `createStyleSelector(prefix)` is the selector of
+one element, without it as the text of an element of its own for each rule. `createOwnSheet` is the one of a
+cache that is given none: with a page, the first that a plugin gives (`createSheet`, `../style/plugins.md`), else one in
+the head of the page, or at the end of its body when a server sent style elements there, with the nonce of the
+cache or of the page, and a warning when the policy refuses the element; without a page, one in memory. `createStyleSelector(prefix)` is the selector of
 the elements that hold engine rules. `deleteCssRule` and `elementModes` serve the other parts.
 
 ## Why it exists
@@ -22,10 +23,14 @@ server left).
 ```mermaid
 flowchart TD
   create["createDomSheet(key, container, speedy): its nonce option"] --> openSheet["openDomSheet(key, container, options, readNonce, onRefuse?)"]
-  own["createOwnSheet of a cache with a page"] -->|"readNonce: nonce of the cache, else findPageNonce(page), noting whether it is a script's; onRefuse with the checks"| openSheet
+  own["createOwnSheet of a cache with a page"] --> asked{"does a plugin give a sheet?"}
+  asked -->|"yes, the first"| pluginSheet["that sheet, told prefix, nonce and onReject; nothing below is done for it"]
+  asked -->|"no: readNonce: nonce of the cache, else findPageNonce(page), noting whether it is a script's; onRefuse with the checks"| openSheet
   openSheet --> renamed["warnRenamedOption: hasRuleText in development"]
   renamed --> nothing["nothing is added to the document; the element is claimed at the first rule"]
   nothing --> mode{"speedy?"}
+  own -.-> last["readLast, at the first rule: the last element with engine rules in the body, if any; then only that element or a later one is taken, and a new one goes to the end of the body"]
+  last -.-> mode
   mode -->|yes| ruleEl["first insert: element of key not written by text, else a new one in container, with readNonce() read once"]
   ruleEl --> insertRule["insert: insertRule into it; remove: deleteRule of the object kept; the element stays"]
   mode -->|no| firstEl["first insert: an empty element of key that no sheet uses, else a new one in container, with readNonce() read once"]
@@ -63,8 +68,19 @@ nodes that sheets wrote.
   scripts and its styles different nonces. An element made with the nonce of a style of the page is not
   warned about: the page allowed that nonce elsewhere.
 
+- The rules that a cache writes in a browser come after those a server sent in the body, whatever the head
+  holds: a props class of the browser wins over the base class of the server, which is in the same layer.
+
 ## Decisions
 
+- With server elements in the body (React's `renderToString` puts them in front of the markup), the element
+  of the cache goes to the end of the body, and an element of the key in front of them, such as the one of
+  `extractPageStyles` in the head, is not written into (#306). Rejected: moving the elements of the server to
+  the head. The cache is often made while React hydrates, and React may stand at one of those elements then: it
+  would look for the next node of the app in the head. With none in the body the element is in the head, as before.
+  When a content security policy refuses the new element (one that allows the styles of the page by hash), the
+  element of the key in front of those of the server is written into, as before #306: `insertRule` into an element
+  that the page let in is allowed, so every rule applies but one that a base class of the server beats.
 - Two ways of writing to the DOM, text and `insertRule`, never share one element: changing the text of
   an element parses it again and drops inserted rules (the comment at `elementModes`). Text is the default
   outside production because it keeps `textContent` readable.
@@ -106,6 +122,10 @@ nodes that sheets wrote.
 
 ## Limits
 
+- Where the element goes is decided once, at the first rule. A style element that a server sends into the body
+  after that comes after the rules of the browser.
+- A sheet that a plugin gives is used as it is: the nonce of the page is not looked up for it, `speedy` is not told
+  to it, and a refusal of a policy is not watched. Only its `onReject` is the cache's.
 - A nonce is set only on a style element the sheet creates. Written with `insertRule`, the sheet uses the
   element of a server when there is one, which carries the server's nonce or none; the cache does not check.
   `options.nonce` is not read when a `sheet` is given, nor the nonce of the page.

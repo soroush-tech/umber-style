@@ -96,6 +96,24 @@ export function useDouble(source) {
 }`,
   },
   // endregion: hybrid-transform
+  // region: configure-in-own-file
+  'configure-in-own-file': {
+    invalid: `// src/main.jsx
+import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/vite-react/runtime'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+
+configure({ prefix: 'app', plugins: [compiled()] })
+createRoot(document.getElementById('root')).render(<App />)`,
+    valid: `// src/main.jsx
+import './setup'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+
+createRoot(document.getElementById('root')).render(<App />)`,
+  },
+  // endregion: configure-in-own-file
   // region: no-token-arithmetic
   'no-token-arithmetic': {
     invalid: `import { styled } from 'umber-style/react'
@@ -199,6 +217,14 @@ export function Card() {
   // endregion: no-inline-style
 }
 
+// region: setup-module
+const setupModule = `// src/setup.js
+import { configure } from '@umber-style/react'
+import { compiled } from '@umber-style/vite-react/runtime'
+
+configure({ prefix: 'app', plugins: [compiled()] })`
+// endregion: setup-module
+
 /** Where each rule is on: `strict` adds two to `recommended`. */
 const STRICT_ONLY = ['prefer-style-value', 'no-inline-style']
 
@@ -284,7 +310,7 @@ const libraryPackage = `{
   "type": "module",
   "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
   "files": ["index.js", "oxlint.json"],
-  "dependencies": { "@umber-style/eslint-plugin": "^0.24.1" }
+  "dependencies": { "@umber-style/eslint-plugin": "^0.25.0" }
 }`
 // endregion: library-package
 
@@ -348,6 +374,10 @@ describe('the examples of each rule', () => {
       expect(run(valid, config).messages).toEqual([])
     })
   }
+
+  it('configure-in-own-file: the module that the second imports is not reported either', () => {
+    expect(run(setupModule, plugin.configs.recommended).messages).toEqual([])
+  })
 
   it('prefer-unit-helpers: the fix of the first is the second', () => {
     const example = examples['prefer-unit-helpers']!
@@ -584,6 +614,7 @@ describe('docs/linting.md', () => {
   }))
   const known = new Set([
     ...Object.values(examples).flatMap(({ invalid, valid }) => [invalid, valid]),
+    setupModule,
     eslintStrict,
     eslintOff,
     oxlintPreset,

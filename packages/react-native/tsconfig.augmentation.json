@@ -1,6 +1,10 @@
 {
   "extends": "./tsconfig.json",
   "include": ["src"],
-  "exclude": ["src/style/defaultStyle.test.tsx", "src/style/defaultStyle.definitions.test.tsx"],
+  "exclude": [
+    "src/style/defaultStyle.test.tsx",
+    "src/style/defaultStyle.definitions.test.tsx",
+    "src/bindingTheme.test.tsx"
+  ],
   "files": ["src/augmentation.test.tsx", "src/index.test.ts"]
 }

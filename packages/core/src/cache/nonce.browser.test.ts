@@ -124,4 +124,27 @@ describe('the element of a cache under a policy with a nonce', () => {
     expect(readElements('pe')).toEqual([{ nonce: '', isApplied: false }])
     expect(warn).not.toHaveBeenCalled()
   })
+
+  it('is the one of the server in the head when the policy refuses a new one behind the styles in the body', () => {
+    /** A style element that the page let in, with the class `name`. */
+    const send = (parent: Node, attribute: string, name: string) => {
+      const element = document.createElement('style')
+      element.setAttribute('nonce', NONCE)
+      element.setAttribute(attribute, 'ph')
+      element.textContent = `@layer ph-components{.ph-${name}{color:red;}}`
+      parent.appendChild(element)
+      return element
+    }
+    const placed = send(document.head, 'data-style', 'a')
+    const inBody = send(document.body, 'data-precedence', 'b')
+    const cache = createCache({ prefix: 'ph', nonce: 'wrong', speedy: true })
+    const box = document.createElement('p')
+    box.className = cache.css({ color: 'rgb(0, 0, 255)' })
+    document.body.append(box)
+    expect(getComputedStyle(box).color).toBe('rgb(0, 0, 255)')
+    expect(document.querySelectorAll('style[data-style="ph"]')).toHaveLength(1)
+    expect(placed.sheet?.cssRules.length).toBeGreaterThan(1)
+    box.remove()
+    inBody.remove()
+  })
 })

@@ -3,7 +3,8 @@
 ## What it does
 
 Four things the default style of every binding shares about `configure`: the one configuration of the program
-(`createConfiguration`, which keeps the options in the registry of `../state/sharedState.ts`), the rule for a second
+(`createConfiguration`, which keeps the options in the registry of `../state/sharedState.ts`, all but the cache,
+which each style keeps from its own call), the rule for a second
 call (compared in development and in test, the first call wins anywhere else), the comparison of two sets
 of options by value (`isSameConfiguration`), and the theme of anything with no provider (`pickServerTheme`).
 `resetConfiguration` clears it for tests.
@@ -25,14 +26,29 @@ the browser, the client build. So the options live under one key of the shared r
 (`core.configuration@1`), next to the hooks of every default style that was made (`isBound`, `replace`), and
 each default style reads them when it binds.
 
+One option is not the program's: the cache. The two builds of a server each write their own classes, and the
+client build renders a client component on the server as it will in the browser only when its cache knows
+what the browser's cache knows. A cache shared with the server components build knew more: a class that a
+server file gave a client component was registered there, so the server render merged it into a class of the
+component's own, which the browser never made (#376). So each default style keeps the cache that its own call
+of `configure` gave, and the engine, which writes to one (`withOwnCaches`).
+
+| What `read()` of a style gives | From                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `cache`, `engine`              | the call of that style, when it called `set` and its value has the prefix of the one that is kept; else the first call |
+| every other option             | the first call of the program (or the one that replaced it, in development)                                            |
+
 ## The logic
 
 ```mermaid
 flowchart TD
   make["createConfiguration(hooks)"] --> reg["add hooks to the shared styles; read and write the shared options"]
+  read["read()"] --> mine{"this style called set() for the options that are kept?"}
+  mine -->|no| all["the shared options"]
+  mine -->|yes| merged["the shared options, with its own cache and engine of the same prefix (the same object for every read)"]
   set["set(options)"] --> first{"configured before, by any style?"}
   first -->|no| bound{"any style's isBound()?"}
-  bound -->|yes| e1["throw: configure must be called before the default style is used."]
+  bound -->|yes| e1["throw: configure must be called before the default style is used. ... (and where it was first used, when noted)"]
   bound -->|no| keep["keep the options in the shared registry"]
   first -->|yes| compared{"isDevOrTestBuild()? NODE_ENV development or test, read in a try"}
   compared -->|no| noop["return: the first options stay (production, no NODE_ENV, no process and no replacement)"]
@@ -65,13 +81,25 @@ call there, so that `configure` can say it came too late. It is shared by every 
 `createStyle` of React Native also notes its animation driver there (`layoutDriver`, #314), which
 `useLayoutTransition` of motion reads when the options have no `animated`, so that a test reset forgets it.
 
+`noteFirstUse()` (#388) writes one more string into that record, `firstUse`: the stack of the code that bound a
+default style for the first time, which `getStyle` of `./deferredStyle.ts` asks for right before it binds. It is
+read in development only, and the first one stays, whichever binding or copy used its style first.
+
 ## What it guarantees
 
 - The first call keeps the options, or throws when any default style of the program is bound already, in
   every environment. A call before every first binding always applies, whichever binding or copy makes it.
-- Every default style reads the same options: a call through the server build configures the client build,
-  React Native and Vue, and a style made after the call (a second copy of a package) reads them at its
-  first binding.
+- The error says how to hold the order (the call in a module of its own, imported first in the entry), and in
+  development gives the stack of the first use, so the import to move can be found. Anywhere else, `test`
+  included, no stack is read and nothing is kept.
+- Every default style reads the same options but the cache and the engine: a call through the server build
+  configures the client build, React Native and Vue, and a style made after the call (a second copy of a
+  package) reads them at its first binding.
+- A style that called `configure` itself reads the `cache` and the `engine` of its first call for the kept
+  options, when they have the prefix of the kept ones. No option is added or taken away: a call with a cache
+  after a first call with none, or the other way round, changes nothing. A style that never called reads
+  those of the first call. A program with one default style reads the very object its first call gave.
+- Other options that replace the first ones (development) and `resetConfiguration` drop what each style kept.
 - A later call is compared only when `NODE_ENV` is `development` or `test`, read in a `try` like
   `isDevelopment()`: a bundler that writes the text in place of `process.env.NODE_ENV` and defines no
   `process` object (Vite and Vike in a browser) counts. There, the same options by
@@ -90,6 +118,17 @@ call there, so that `configure` can say it came too late. It is shared by every 
   the next `configure` is a first call.
 
 ## Decisions
+
+- The cache is kept on the style that was given it, not in the shared record: a style is a module instance,
+  which is what tells the two builds apart. Rejected: a cache for each build named in the record, which the
+  core would have to know the builds for.
+- An `engine` option is treated as a cache: it holds one. In development and test two engines are other
+  options (below), so this reaches an engine in production only.
+- The first use is kept as its stack, not as a name: the reader has to find an import, and the name of a
+  component or a sheet does not say which module reached it, nor does the core know one. It is read with a
+  `stackTraceLimit` of 50, put back at once: ten frames can all be those of a framework that renders.
+- The string is in the shared record, not on the style: the first use of the program is the one to move, and
+  the record is cleared by `resetConfiguration` already.
 
 - `NODE_ENV` is read in a `try`, not behind `typeof process === 'object'`. Vite and Vike replace
   `process.env.NODE_ENV` in the code of a dependency and define no `process` in the browser, so a `typeof`
@@ -129,6 +168,15 @@ call there, so that `configure` can say it came too late. It is shared by every 
   does: a test that makes many default styles keeps their hooks, and `resetConfiguration` unbinds them all.
 
 ## Limits
+
+- A build that does not call `configure` itself writes to the cache of the first call. An app of server
+  components calls it in a module that both builds load.
+- A style that was used before its own call (it read the options of another build's call) stays bound to the
+  cache it took then.
+- Two default styles that are not two builds (a package loaded twice in one bundle) and that each call
+  `configure` with a cache of one key write to two caches, so a browser may hold a rule twice.
+- The stack is what the platform gives: a use from work that runs later (an effect, a scheduled render) holds
+  no frame of the module that started it, and a bundle without source maps names the bundle's files.
 
 - The registry is the program's: two apps in one program (two bundles on one page, two servers in one
   process) share one configuration. Each runs its own `configure`; in production the first one wins and the

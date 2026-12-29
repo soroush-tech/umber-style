@@ -17,6 +17,15 @@
 The documentation is in the [`docs/`](https://github.com/soroush-tech/umber-style/blob/main/docs/README.md)
 folder of this repository. A documentation site will be built from the same pages later.
 
+## Live examples
+
+Open one in StackBlitz, to run and edit it in the browser:
+
+- [React](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/showcase?file=src/App.tsx): the web scenarios of `styled` and motion on one page
+- [Vue](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/vue?file=src/App.vue): styled components, variants, a sheet, themes and a live value
+- [Next.js](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/next?file=app/page.tsx): server and client components, the registry, a theme switch and two routes
+- [React Native](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/react-native?file=App.tsx): native components, variants, a pressed state, a sheet and a theme switch
+
 ## Community
 
 For help, a bug, or a feature idea:

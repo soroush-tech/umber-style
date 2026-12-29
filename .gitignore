@@ -62,3 +62,9 @@ package.json.orig
 
 # Examples install the published packages with npm, outside the workspace: no lockfile is kept
 examples/*/package-lock.json
+
+# Expo writes it into the React Native example
+examples/*/.expo
+
+# `next dev` writes this file into the Next.js example
+examples/next/AGENTS.md

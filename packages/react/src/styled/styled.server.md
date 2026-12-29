@@ -16,6 +16,18 @@ A server component has no hook, so no theme context and no cache context. The th
 base theme, else the theme of the first provider of the request, else an empty one), and the rules go to the
 engine's own cache. `../style/createStyle.server.ts` is the importer.
 
+## A client component as the tag
+
+A client reference (`$$typeof` `react.client.reference`) is all this build has of a component of a `'use client'`
+module: no `_styles`, so the classes of the wrapper are of its own styles alone, and the browser, which renders
+the component, only passes them through. In the `components` layer they would be in one layer with the
+component's own classes, where the order of the rules decides, and the component's won (#376). So, with layers,
+the classes of each render are merged by the cache into one class of the `overrides` layer, added after them
+(`finishClass` of `prepareStyled`, before the `target`). The classes themselves stay: the component as a
+selector (`${Wide}:hover &`) is the first of them. The layer is set by the server, which is the one side that
+knows the styles, so the browser needs to know nothing. A component with a plan of a build (`findBase`) gets the
+same: the cache makes its style when the merge reads it, from the styles this build has.
+
 ## The logic
 
 ```mermaid
@@ -30,7 +42,10 @@ flowchart TD
   dyn -->|no| noview["no view"]
   view --> res["resolve(props, view)"]
   noview --> res
-  res --> nonce{"readNonce(): the nonce of the request known?"}
+  res --> ref{"the tag is a client reference, the cache has layers, and there is a class?"}
+  ref -->|yes| over["add one class of the overrides layer, merged from those"]
+  ref -->|no| nonce
+  over --> nonce{"readNonce(): the nonce of the request known?"}
   nonce -->|yes| els["sendStyles(collectStyleTexts(engine.cache, className), nonce)"]
   nonce -->|"no: a Promise"| later["a Promise of the same, once it settles"]
   els --> inline{"inline mode: a nonce in the request?"}
@@ -67,3 +82,9 @@ flowchart TD
 ## Limits
 
 - No `CacheProvider`: the engine's cache is the only one.
+- With `hasLayers: false` no class is added, and the order of the rules decides between a wrapper and the client
+  component it wraps.
+- The `overrides` class of a wrapper over a client component also beats what that component is given by a client
+  component above it only as the order of the rules says, both being in that layer.
+- The tag is what is asked, not `as`: a client reference given to `as` of a styled tag is not covered.
+- The wrapper's rules are written twice, in the `components` and in the `overrides` layer.

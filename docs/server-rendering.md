@@ -107,11 +107,13 @@ The cache of the browser reads the page when it is created: the rules of `style[
 
 The `:root` rule of the server is the one exception. The outermost provider declares its theme again in the browser, at hydration (in an insertion effect), and the cache then removes the root rules of the page and writes its own, with the same declarations: from then on a change of the theme rewrites the cache's rule, and no rule of the page stands in its way. Hydration does not change the markup or warn: `packages/react/src/theme/themeProvider.hydrate.test.tsx` checks both builds of the page (one style element, and style elements in the markup), with `console.error` watched, the markup compared and the elements kept.
 
+**Where the browser writes.** The classes that the browser makes go into a style element in the head. On a page whose style elements from the server are in the body, as `renderToString` with the default `hasServerStyleElements` leaves them, it is at the end of the body, so that a class made from props still comes after its base class (`packages/react/src/style/serverOrder.browser.test.tsx`). The place is chosen when the first rule is written: a style element that a server sends into the body later comes after it.
+
 **How it notices rules that arrive later.** Streamed content and a client-side navigation in the App Router add style elements to the head after the cache was made. The cache watches the children of `<head>` with one `MutationObserver` (`childList` only, no subtree) and reads each matching element once as it arrives. A lazy re-scan on a class it does not know would cover the elements that a client component inserts, but not a navigation that renders only server components: no engine call follows, and the theme class that the browser made (the dark one) would lack the variables that the new rules use. The observer's callback runs only when the head changes. Reading 400 rules at start-up took about 1 ms in Chromium (`packages/core/src/dev/page.browser.test.ts`).
 
 **Options must match.** The server stamps its options on its output (`data-options` on the style element of `extractPageStyles` and `createStyleTag`, a `<meta name="<prefix>-options">` from the providers of the React builds) and the browser compares them with its own: prefix, suffix, `hasLabels`, `hasLayers`, `hasPruning`, `hasBaseClass`, `hasScope`, `hasColorFallbacks` and a hash of the token options. One difference throws one error that names the options that differ and both values. A cache that is given to an engine does not know the token options of that engine, so its stamp has none.
 
-**Order.** The CSS of a page is written in an order that depends on its classes only: the layer order, the `@property` rules, the rule of the root theme, the theme classes by name, then the classes by name, each props class right after its base class. It is not the order in which the cache first saw them, because that depends on which pages were rendered before: the same page gets the same CSS in every order, and from pages rendered at the same time.
+**Order.** The CSS of a page is written in an order that depends on its classes only: the layer order, the `@property` rules, the rule of the root theme, the theme classes by name, then the classes by name, and last the classes made from props, by the name of their base class. So a class made from props comes after the base class of its component and after the class of a component that it wraps, whatever their names are. It is not the order in which the cache first saw them, because that depends on which pages were rendered before: the same page gets the same CSS in every order, and from pages rendered at the same time.
 
 **What the scan reads.** `extractPageStyles` reads the values of the `class` and `className` attributes in one linear pass. It skips the content of `script`, `style`, `textarea` and `title`, and comments other than the marker of a `Global`, and it never looks at a class name in another attribute. The markers name the sets of global rules that a `Global` rendered with no style element: the `content` of a `<meta name="<prefix>-global">` (React, with `hasServerStyleElements: false` or under a `CacheProvider`) and the words after the first of a comment `<!--<prefix>-global ...-->` (Vue). Under a `CacheProvider`, and with `hasServerStyleElements: false`, the outermost `ThemeProvider` renders one more, `<meta name="<prefix>-root">`, whose `content` is the id of its root theme. Only a set that the page carries or names, or that `engine.insertGlobal` wrote for the app, is in its CSS. A class name that only appears in text is not written. A theme class that no element of the markup has (the one on `<html>`, a theme offered for switching) goes in `themes`; it gets the same variables as the others, the ones the page uses. A style element that the markup carries (its `data-href`) is left out, with the variables that it uses still counted.
 
@@ -145,6 +147,8 @@ const styleTag = extractPageStyles(cache, html, { context }).tag
 
 Without a `document`, the cache keeps its rules in memory (`createMemorySheet`), and `extract()` returns them. With a `document` it writes to a real style element, and `extract()` still returns the same text. `extractPageStyles` does not change the cache, so one cache can serve many requests, at the same time.
 
+With the CSS files of `@umber-style/vite-react` or `@umber-style/vite-vue`, the files stand before the style elements of the server (in a Vue app, the tag of `extractPageStyles` goes after the links of the files): see [Pages rendered on a server](vite.md#pages-rendered-on-a-server).
+
 ### Vike
 
 A Vike app that uses the default style (`import { styled } from '@umber-style/react'`) configures it in `+onCreateGlobalContext.ts`, a hook that Vike runs once when the server starts (the development server and the prerender) and once in the browser, before any page renders. The hook calls the app's `setup()` ([Configure once, at the top of the app](react.md#configure-once-at-the-top-of-the-app)):
@@ -161,6 +165,8 @@ export function onCreateGlobalContext(): void {
 The page that uses it (`pages/config`) has a render hook of its own, as the other pages of the fixture do: `renderToString` on the server, which carries the style elements of the client build in its markup (see below), and `hydrateRoot` in the browser. The build prerenders it; the development server renders it for each request. Both give the first HTML the prefix, the theme and the variables of `configure`, a component with no provider above it reads `serverTheme`, and the hydrated page has the same classes and the same declarations, with no console error (`e2e/tests/vike-ssg.config.spec.ts` on the build, `e2e/dev-tests/config.spec.ts` on the development server).
 
 ## Server components
+
+To write the static CSS of styled server and client components to files in `next build`, see [CSS files from a Next.js build](turbopack.md).
 
 This section is how the server components build works. The files of a Next.js App Router app that uses it, copied from the fixture, are in [Next.js App Router](nextjs.md).
 
@@ -265,13 +271,39 @@ What this renders, and what each part means:
 - **What a server component gets.** A function style gets the tokens as variables everywhere, and the real values (breakpoints, functions, your own settings) of the base theme. `useTheme()` returns the base theme, and an empty object if there is none. Read the real values of the nearest provider in a client component.
 - **Style elements.** Each styled element and each provider renders `<style href precedence>` elements for its classes. React 19 moves them to the head and renders each `href` once. The `precedence` is the cache prefix. Each one starts with the layer order statement, so it is right on its own. For the page above the elements are `umber-theme-b2oxy9` (the theme class with every variable), `umber-hero-root-1gepzxb` (the Hero rule) and `umber-scope`.
 - **`isRoot`.** A root provider renders no wrapper element and makes no theme class. It sends the `<style>` of the theme classes that `themeClass(theme, colorScheme)` already made for its `theme` (one for each colour scheme you asked with), so call `themeClass` for the class you put on an ancestor you control, in a component that renders before the provider (the layout that renders `<html>`), as in [The root theme and switching](root-theme.md). Without that call nothing is sent for the root theme.
-- **`apply()` and sheets.** They make classes and rules, but nothing renders those rules: `apply(entry)` returns a class name and no `<style>` element comes with it. Use them through `styled` (a sheet entry in `style`), or add the rules yourself with `createStyleTag`.
+- **`apply()` and sheets.** They make classes and rules, but nothing renders those rules: `apply(entry)` and `entry.className` give a class name and no `<style>` element comes with it, so a plain element of a server component is unstyled, also after the scripts have run. Give the entry or the handle to a styled component in `style`, and the rules of `body` and `html` to `Global`: [A plain element in a server component](nextjs.md#a-plain-element-in-a-server-component) (and [`apply`](style-sheets.md#apply)). `createStyleTag` is no way around it: it gives every rule the cache holds, of any page.
 
 The element of a theme class carries every variable of that theme (`cache.getFullRules`), because it is sent before the elements below it render, so a provider cannot know which variables they will use. Only the classic server render and the browser get the smaller, pruned classes: see [Tokens](tokens.md).
 
 ### Client components
 
 A client component uses the client build, which reads the theme from a React context. A provider of a server component fills that context too: `ProviderScope`, its browser part, merges the theme it was given over the theme of the provider above it in the page (of either build), else over the base theme of the client bundle, and gives it to the context that every style of its prefix shares. So `useTheme()` and a function style of a client component below a provider of the server build read that provider's theme, on a full load and after a client-side navigation, and a provider of a client file below it merges over it and carries the class of its whole merged theme.
+
+#### The default style and a cache of your own
+
+Call `configure` in a module that both builds load: a server file (the root layout) and a client file import it. Each build keeps the cache that its own call gave and shares the other options with the first call, so the server render of a client component writes to a cache that knows what the browser's knows, and gives its elements the same classes:
+
+```ts
+import createCache from '@umber-style/cache'
+import { configure } from '@umber-style/react'
+
+configure({ cache: createCache({ key: 'app' }) })
+```
+
+(`fixtures/next-app/app/(client-reference)/setup.ts`.) The same holds for an `engine` passed to `configure`, in production; in development two engines are other options, which replace the first ones with a warning.
+
+#### Styling a client component from a server file
+
+`styled()` over a component of a `'use client'` module works in a server file:
+
+```tsx
+import { styled } from '@umber-style/react'
+import { Button } from './button'
+
+const Wide = styled(Button)({ fontSize: 13 })
+```
+
+The server cannot read the styles of `Button`: it holds a reference to it. It gives the element its own class and one more of the same styles in the `overrides` layer, so `Wide` wins over the styles of `Button` on the server and in the browser. With `hasLayers: false` there is one class and the order of the rules decides. (`packages/react/src/styled/clientReference.ssr.test.tsx` and `e2e/tests/next-app.client-reference.spec.ts`.)
 
 #### What crosses to the browser
 
@@ -365,6 +397,8 @@ They are still places in the tree for `useId`, which makes an id from the place 
 - Under a `CacheProvider`, or with the option off, an element with no plain object in `style` is the element alone on both sides, as it was.
 
 The HTML of a server render is the same, byte for byte, as before these places were added (only the ids of `useId` below such an element change, to the ones the browser makes). `packages/react/src/hooks/useIdHydration.test.tsx` renders on a server and hydrates, with and without a `CacheProvider`, in strict mode and not, with `console.error` watched; scenario N of the end-to-end suite checks the id that the browser made under a styled element given a plain object, on the Vike, App Router and Pages Router fixtures.
+
+In a Next.js App Router app, `apply()` and `.className` render no style element and hand `StyleRegistry` nothing, so the rule of a class they put on a plain element is not in the first HTML: [A class of `apply()` and `.className`](cache-and-server.md#a-class-of-apply-and-classname) has the two ways that send it.
 
 **One story for classic server renders.** The option `hasServerStyleElements` (default `true`) is what turns this on, because the first HTML of a client component in an App Router app needs it without any configuration. A classic server render with the default gets the style elements of the client build inside its markup, and `extractPageStyles` leaves them out of its own element (it reads their `data-href`), so no rule is sent twice. The element it writes then holds the offered themes and the stamp. Choose `hasServerStyleElements: false` if you want the whole page in one element in the head. Either way is correct; use the default for Next.js and Vike, the option for a page that must not have style elements in its markup. The `<meta name="<prefix>-options">` stamp is rendered by each provider build, so an App Router app has up to two of them with the same content: the browser reads the first.
 
@@ -553,6 +587,8 @@ The end-to-end suite loads a page of the Vue fixture under that policy (`e2e/tes
 - The first HTML holds the theme of each provider of the server build twice: as values in the payload of server components that the framework puts in the page, and as declarations in the style element of the outcome chosen.
 - The server components build runs in the Next.js App Router fixture (Turbopack, production build) and the end-to-end suite checks it. Other frameworks with server components were not run.
 - The six client references (`useMediaQuery`, `useSwitchTheme`, `useSelectTheme`, `CacheProvider`, `ThemeScope`, `useThemeClass`) are checked to be `'use client'` modules that the server build reaches and that load under the `react-server` condition in Node (`packages/react/src/serverGuard.test.ts`, `index.server.test.ts`, `smoke:packed`). No bundler of server components renders them in a fixture: that a bundler turns them into references is what its `'use client'` handling does, not something this repository observes.
+- A wrapper over a client component is in the `overrides` layer, as what a client file gives that component in `style` or `className` is: between those two the order of the rules decides. A client component given to `as` of a styled tag gets no class of that layer.
+- A build of a server that does not call `configure` itself writes to the cache of the first call: with a `cache` option, a set-up module that only server files import leaves the two builds sharing one cache.
 - `React.cache` keeps nothing outside a render: called elsewhere it makes a new slot each time, so each provider called there is the first of its request and sends the stamp.
 - The rules are read from the text of the style elements. A class name that a hand-written rule of yours puts after the first class of a selector marks that class as present; an engine class used only as a descendant of another is the one case that could make the cache skip a rule it needs. The engine writes no such rule.
 - A style element that is added to the body, or whose text is added after the element is, is not read by the observer; React's elements are complete when they are inserted into the head.

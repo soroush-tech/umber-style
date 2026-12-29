@@ -173,7 +173,7 @@ styled('div')(({ theme }) => ({
 }))
 ```
 
-`at(key, style)` returns `{ [key]: style }` typed so that it spreads into a style. The key keeps its template literal type, and `style` is checked as a style of its own. The key must be a selector with `&`, one that starts with `:`, or an at-rule (`NestedKey`). `at` is exported by `@umber-style/core`, by every binding and by `umber-style/react-hybrid`, where it is for the `web` part of a shared style. It is the same function for the keys of `when()` and `whenScheme()`: see [Theme conditions](theme-conditions.md), and for the keys of `state()`.
+`at(key, style)` returns `{ [key]: style }` typed so that it spreads into a style. The key keeps its template literal type, and `style` is checked as a style of its own. The key must be a selector with `&`, one that starts with `:`, or an at-rule (`NestedKey`). `at` is exported by `@umber-style/core`, by every binding and by `umber-style/react-hybrid`, where it is for the `web` part of a shared style. It is the same function for the keys of `when()` and `whenScheme()`: see [Theme conditions](theme-conditions.md), and for the keys of `state()`. In `@umber-style/react-native` it takes a style of the platform, so `...at(state('pressed'), { transform: [{ scale: 0.96 }] })` type-checks there, and the result keeps the type of the style.
 
 A key that TypeScript only knows as `string` (a variable of that type) is an error in `at()`, in both modes: by default write such a key directly. With the strict types, build the key in the call, or type it with a template literal; when that is not possible, cast the whole style: `({ gap: 8, [key]: { gap: 16 } }) as WebStyleObject`.
 
@@ -192,7 +192,7 @@ const Card = styled(Host)(
 state('active')
 ```
 
-The style inside `at()` is checked as a web style (`WebNested`), as for any key of `at`, on the web entries and on React Native's. In `umber-style/react-hybrid` it is different: `state(name)` returns the literal key (`state('pressed')` is `'@state pressed'`, not any `@state` key), a shared style has an optional block for each of the four state keys, and the body of a block is checked as a shared style (`SharedStateStyle`): the keys both platforms have and further state blocks, with no `web` or `native` part. `at` has an overload for these keys (`SharedStateKey`) placed before the `NestedKey` one, so `at(state('pressed'), { display: 'grid' })` and the computed form `[state('hovered')]: { display: 'grid' }` are type errors at the top of a shared style, in a style function and in `StyleSheet.create`, while inside `web` the web-only keys stay valid (`web: { ...at(state('focused'), { outlineWidth: 2, display: 'grid' }) }`). The color scheme is the same: `whenScheme('dark')` returns `'@scheme dark'`, a shared style has the two scheme blocks, checked as `SharedStateStyle`, and `at` has an overload for `SharedSchemeKey`. `when()` stays as it is, since theme keys are open strings: its block is not checked. Two effects of the literal keys: `let key = state('pressed'); key = state('hovered')` stops compiling in this entry (and the same for `whenScheme`), and `[whenScheme('dark')]: { web: { ... } }` at the top is rejected (use `web: { [whenScheme('dark')]: ... }`); also, `web: { [state('focused')]: { display: 'grid' } }` compiles with the strict switch. State blocks inside `native` are not checked. A styled component of React Native and of `umber-style/react-hybrid` takes the props `pressed`, `hovered` and `focused` (`StateProps`, booleans), which tell the state to a component that does not report it itself: `<Button pressed />`. To export a component without them, type it as `SharedPublicComponent` (see Limits). The `style` prop of a styled component does not take a function.
+The style inside `at()` is checked as for any key of `at`: as a web style (`WebNested`) on the web entries, and as a style of the platform in `@umber-style/react-native`. In `umber-style/react-hybrid` it is different: `state(name)` returns the literal key (`state('pressed')` is `'@state pressed'`, not any `@state` key), a shared style has an optional block for each of the four state keys, and the body of a block is checked as a shared style (`SharedStateStyle`): the keys both platforms have and further state blocks, with no `web` or `native` part. `at` has an overload for these keys (`SharedStateKey`) placed before the `NestedKey` one, so `at(state('pressed'), { display: 'grid' })` and the computed form `[state('hovered')]: { display: 'grid' }` are type errors at the top of a shared style, in a style function and in `StyleSheet.create`, while inside `web` the web-only keys stay valid (`web: { ...at(state('focused'), { outlineWidth: 2, display: 'grid' }) }`). The color scheme is the same: `whenScheme('dark')` returns `'@scheme dark'`, a shared style has the two scheme blocks, checked as `SharedStateStyle`, and `at` has an overload for `SharedSchemeKey`. `when()` stays as it is, since theme keys are open strings: its block is not checked. Two effects of the literal keys: `let key = state('pressed'); key = state('hovered')` stops compiling in this entry (and the same for `whenScheme`), and `[whenScheme('dark')]: { web: { ... } }` at the top is rejected (use `web: { [whenScheme('dark')]: ... }`); also, `web: { [state('focused')]: { display: 'grid' } }` compiles with the strict switch. State blocks inside `native` are not checked. A styled component of React Native and of `umber-style/react-hybrid` takes the props `pressed`, `hovered` and `focused` (`StateProps`, booleans), which tell the state to a component that does not report it itself: `<Button pressed />`. To export a component without them, type it as `SharedPublicComponent` (see Limits). The `style` prop of a styled component does not take a function.
 
 ### The escape hatch
 
@@ -230,6 +230,16 @@ The types come from the platform's own `ViewStyle`, `TextStyle` and `ImageStyle`
 - a value with a CSS unit (`width: '12px'`).
 
 Nothing is warned in production. The strict switch does not change these types: they are the platform's own, and the default for the web does not loosen them. The `web`-only keys (`label`, selectors, at-rules, custom properties) are dropped when a style is turned into a native style.
+
+The theme of the default style is the `Theme` of `@umber-style/react-native`, which extends the `Theme` of `@umber-style/core`. Declare it in the core's module for a theme that every binding shares, or in the binding's for React Native alone (`createStyle(theme)` needs no declaration):
+
+```ts
+declare module '@umber-style/react-native' {
+  interface Theme extends PhoneTheme {}
+}
+```
+
+A member declared in the core's `Theme` is shared by every binding and cannot be declared with another type on one of them (see [Themes](themes.md)).
 
 ## Web and mobile: `umber-style/react-hybrid`
 

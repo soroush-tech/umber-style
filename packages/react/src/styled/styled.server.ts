@@ -17,6 +17,14 @@ function readComponentName(tag: ElementType, { label, name }: StyledOptions): st
   return tag.displayName ?? tag.name
 }
 
+/** What a bundler of server components gives in place of a component of a `'use client'` module. */
+const CLIENT_REFERENCE = Symbol.for('react.client.reference')
+
+/** Whether `tag` is a component of a `'use client'` module, of whose styles this build knows nothing. */
+function isClientReference(tag: unknown): boolean {
+  return (tag as { $$typeof?: unknown }).$$typeof === CLIENT_REFERENCE
+}
+
 /**
  * Makes `styled` for server components: no hook, no context. A function style reads the view of the
  * theme that `readTheme` gives: the base theme (tokens as references, its real values for the rest), else
@@ -34,7 +42,24 @@ export function createStyled<T>(
     (...args: unknown[]) => {
       // Called with styles, or as a tag: a template is one style.
       const styles = readStyleArguments(args)
-      const { styler, resolve, statics } = prepareStyled(engine, tag, options, styles)
+      // Over a client component the styles of this one have to win over those the component makes in
+      // the browser, which never learns them: their classes are written again as one class of the
+      // `overrides` layer, after the classes themselves, which the component as a selector still
+      // matches. Without layers the order of the rules decides, and nothing is added.
+      const writeOver = (className: string): string => {
+        if (!isClientReference(baseTag) || !engine.cache.hasLayers) return className
+        const merged = engine.cache.cssWith({ layer: 'overrides' }, className)
+        // A class that is not the engine's passes through `cssWith`: the class it made is the last one.
+        const over = merged.slice(merged.lastIndexOf(' ') + 1)
+        return className.split(' ').includes(over) ? className : `${className} ${over}`
+      }
+      const { baseTag, styler, resolve, statics } = prepareStyled(
+        engine,
+        tag,
+        options,
+        styles,
+        writeOver
+      )
 
       // With no base theme and no provider yet, a style function would read an empty theme: said once for
       // the component, in development, before the function runs.

@@ -356,7 +356,6 @@ export type {
   SchemeName,
   StaticTemplateValue,
   StylerOptions,
-  Theme,
   ThemeInput,
   ThemeKey,
   ThemedEntries,

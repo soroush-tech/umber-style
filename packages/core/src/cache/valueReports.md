@@ -19,7 +19,8 @@ factory, so they add no wrapper to the built core.
 
 ```mermaid
 flowchart TD
-  values["reportValues(owner, style)"] --> invalid["findInvalidValues: key and kind of each value no property takes"]
+  values["reportValues(owner, style)"] --> nested["findNestedComposing: a composing value in a nested block"]
+  values --> invalid["findInvalidValues: key and kind of each value no property takes"]
   invalid --> nan{"kind is NaN?"}
   nan -->|yes| hint["the message adds NAN_HINT: arithmetic on a token reference"]
   nan -->|no| plain["the plain message"]

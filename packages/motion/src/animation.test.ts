@@ -42,13 +42,7 @@ describe('animation', () => {
       animationTimeline: 'auto',
       animationRangeStart: 'normal',
       animationRangeEnd: 'normal',
-      '@media (prefers-reduced-motion: reduce)': {
-        animationDuration: '0s',
-        animationDelay: '0s',
-        animationIterationCount: 1,
-        animationFillMode: 'both',
-        animationTimeline: 'auto',
-      },
+      '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
     })
   })
 
@@ -90,6 +84,23 @@ describe('animation', () => {
       'animationComposition',
       'accumulate'
     )
+  })
+
+  it('writes Infinity iterations as infinite, and keeps zero and a fraction', () => {
+    const count = (iterations: number) =>
+      animation({ keyframes: 'k', duration: 1, iterations }).animationIterationCount
+    expect(count(Infinity)).toBe('infinite')
+    expect(count(0)).toBe(0)
+    expect(count(2.5)).toBe(2.5)
+    expect(
+      compile(animation({ keyframes: 'k', duration: 1, iterations: Infinity, reduce: 'none' }))[0]
+    ).toContain('animation-iteration-count:infinite;')
+  })
+
+  it('throws a RangeError for iterations that are negative or NaN', () => {
+    for (const iterations of [-1, -0.5, -Infinity, NaN]) {
+      expect(() => animation({ keyframes: 'k', duration: 1, iterations })).toThrow(RangeError)
+    }
   })
 
   it('defaults the duration to auto on a timeline other than the document', () => {
@@ -162,8 +173,57 @@ describe('animation', () => {
     expect(rules).toHaveLength(2)
     expect(rules[0]).toContain('animation-fill-mode:forwards;')
     expect(rules[1].replace(/.m-[a-z0-9]+/, '&')).toBe(
-      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}'
+      '@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}'
     )
+  })
+
+  // With no time and one pass, `normal` ends on the last keyframe and `reverse` on the first.
+  it.each([
+    ['normal', 3, 'normal'],
+    ['normal', 2, 'normal'],
+    ['reverse', 3, 'reverse'],
+    ['reverse', 2, 'reverse'],
+    ['alternate', 3, 'normal'],
+    ['alternate', 2, 'reverse'],
+    ['alternate-reverse', 3, 'reverse'],
+    ['alternate-reverse', 2, 'normal'],
+    ['normal', 0, 'reverse'],
+    ['reverse', 0, 'normal'],
+    ['alternate', 0, 'reverse'],
+    ['alternate-reverse', 0, 'normal'],
+  ] as const)(
+    'lands a held animation, %s for a count of %i, on the keyframe it ends on',
+    (direction, iterations, landing) => {
+      for (const fill of ['forwards', 'both'] as const) {
+        const style = animation({ keyframes: 'k', duration: 1, direction, iterations, fill })
+        expect(style['@media (prefers-reduced-motion: reduce)']).toEqual({
+          animationDuration: '0s',
+          animationDelay: '0s',
+          animationIterationCount: 1,
+          animationDirection: landing,
+          animationFillMode: 'both',
+          animationTimeline: 'auto',
+        })
+      }
+    }
+  )
+
+  it('removes an animation that does not hold its end, is endless or stops within a pass', () => {
+    const block = (options: { fill?: 'none' | 'backwards' | 'both'; iterations?: number }) =>
+      animation({ keyframes: 'k', duration: 1, ...options })[
+        '@media (prefers-reduced-motion: reduce)'
+      ]
+    for (const options of [
+      { fill: 'none' },
+      { fill: 'backwards' },
+      { fill: 'both', iterations: Infinity },
+      { fill: 'both', iterations: 1.5 },
+    ] as const) {
+      expect(block(options)).toEqual({ animationName: 'none' })
+    }
+    expect(
+      compile(animation({ keyframes: 'k', duration: 1, iterations: 'infinite', fill: 'both' }))[1]
+    ).toMatch(/^@media \(prefers-reduced-motion: reduce\)\{[^{]+\{animation-name:none;\}\}$/)
   })
 
   it('writes no block with reduce none', () => {
@@ -218,13 +278,39 @@ describe('animations', () => {
   })
 
   it('joins the reduced-motion blocks, an item with none counting as its own values', () => {
-    const reduced = animation({ keyframes: 'r', duration: 100 })
+    const reduced = animation({ keyframes: 'r', duration: 100, fill: 'both' })
     expect(animations([fade, reduced, spin])['@media (prefers-reduced-motion: reduce)']).toEqual({
       animationDuration: '300ms, 0s, 2s',
       animationDelay: '20ms, 0s, 0ms',
       animationIterationCount: '1, 1, infinite',
+      animationDirection: 'normal, normal, normal',
       animationFillMode: 'none, both, forwards',
       animationTimeline: 'auto, auto, auto',
+    })
+  })
+
+  it('has none in the place of a removed animation, and the others keep theirs', () => {
+    const flash = animation({ keyframes: 'flash', duration: 100 })
+    const enter = animation({ keyframes: 'enter', duration: 200, delay: 50, fill: 'both' })
+    const pulse = animation({ keyframes: 'pulse', duration: 300, iterations: 'infinite' })
+    expect(
+      animations([flash, enter, pulse, fade])['@media (prefers-reduced-motion: reduce)']
+    ).toEqual({
+      animationName: 'none, enter, none, fade',
+      animationDuration: '100ms, 0s, 300ms, 300ms',
+      animationDelay: '0ms, 0s, 0ms, 20ms',
+      animationIterationCount: '1, 1, infinite, 1',
+      animationDirection: 'normal, normal, normal, normal',
+      animationFillMode: 'none, both, none, none',
+      animationTimeline: 'auto, auto, auto, auto',
+    })
+    // A list joined again keeps its places.
+    expect(
+      animations([animations([flash, enter]), pulse])['@media (prefers-reduced-motion: reduce)']
+    ).toMatchObject({ animationName: 'none, enter, none' })
+    // With every block a removal, the names are all the block sets.
+    expect(animations([flash, pulse])['@media (prefers-reduced-motion: reduce)']).toEqual({
+      animationName: 'none, none',
     })
   })
 

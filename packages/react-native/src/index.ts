@@ -31,13 +31,13 @@ export const {
 
 export {
   asIs,
-  at,
   defineTheme,
   fallback,
   state,
   val,
   variable,
   type DefinedTheme,
+  type NestedKey,
   type Register,
   type ThemeModes,
   type ThemePath,
@@ -84,7 +84,13 @@ export {
   type Operand,
   type Percent,
 } from './native'
-export { CacheProvider, createDefaultStyle, createStyle, type DefaultStyleOptions } from './style'
+export {
+  at,
+  CacheProvider,
+  createDefaultStyle,
+  createStyle,
+  type DefaultStyleOptions,
+} from './style'
 export { Direction, type DirectionProps } from './styled'
 export {
   useSelectTheme,
@@ -93,5 +99,6 @@ export {
   type SwitchThemeName,
   type SwitchThemeResult,
 } from './theme'
+export type * from './themeTypes'
 export * from './types'
 export type { MediaQueryOptions } from './window'

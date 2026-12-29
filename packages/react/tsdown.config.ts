@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown'
 
 // The client build and the server build are two entries; the `react-server` export condition picks
-// the second one. `internal` is the entry of the sibling packages (`@umber-style/next`); `next` is the deprecated Next.js entry, the files that import `next`.
+// the second one. `internal` is the entry of the sibling packages (`@umber-style/next`); `next` is the placeholder that says where `StyleRegistry` is.
 export default defineConfig({
   entry: {
     index: 'src/index.ts',

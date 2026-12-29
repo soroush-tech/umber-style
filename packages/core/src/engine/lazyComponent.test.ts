@@ -3,6 +3,7 @@ import {
   createLazyFunction,
   createLazyStyled,
   defineLazyStatics,
+  readStyledDefinition,
 } from './lazyComponent'
 import { isThemedEntry, readThemedSource } from '../sheet'
 
@@ -157,6 +158,13 @@ describe('createLazyStyled', () => {
       undefined,
     ])
     expect(styled._styles).toHaveLength(1)
+  })
+
+  it('holds its definition, which nothing else has', () => {
+    const definition = define('i', { target: 'card' })
+    expect(readStyledDefinition(createLazyStyled(() => () => 1, definition))).toBe(definition)
+    expect(readStyledDefinition(() => null)).toBeUndefined()
+    expect(readStyledDefinition(undefined)).toBeUndefined()
   })
 
   it('is the selector of its target with no engine, and makes the real component without one', () => {

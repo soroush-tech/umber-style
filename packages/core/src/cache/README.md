@@ -9,6 +9,7 @@ The cache of an engine and the parts that make it: the options and the state the
 | `adoptPage.ts`         | Reads the style elements of the page, now and as they arrive, and takes in what a server wrote.                   |
 | `cache.ts`             | `createCache`: reads the options, makes the state and the parts, and puts the members together.                   |
 | `cacheRegistry.ts`     | The first cache of each prefix in each document, and the page check each prefix shares.                           |
+| `carryStyles.ts`       | What the composing values of a class carry from the classes under it.                                             |
 | `cacheState.ts`        | The types of what the parts of a cache share, and the layers.                                                     |
 | `classValues.ts`       | Splits the values given to `css` into styles to merge and class names to pass through.                            |
 | `contentMemo.ts`       | The memo of a cache that maps the contents of a merged style to the class made for it.                            |

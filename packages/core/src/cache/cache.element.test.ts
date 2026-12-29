@@ -67,3 +67,74 @@ describe('the style element of a sheet', () => {
     expect(document.head.lastElementChild).toBe(made)
   })
 })
+
+/** A style element of a server with `attributes`, which holds a base class. */
+const sent = (attributes: string) =>
+  `<style ${attributes}>@layer b-components{.b-x{color:red;}}</style>`
+
+describe('the style element of a cache on a page with style elements of a server', () => {
+  it.each([false, true])('is in the head when they are in the head (speedy: %s)', (speedy) => {
+    document.head.innerHTML = sent('data-precedence="b" data-href="b-x"')
+    document.body.innerHTML = '<div></div><style data-precedence="other"></style>'
+    createCache({ prefix: 'b', speedy }).css({ color: 'blue' })
+    expect(elementsOf('b').at(-1)).toBe(document.head.lastElementChild)
+    expect(document.body.children).toHaveLength(2)
+  })
+
+  it.each([
+    [false, 'data-precedence="b" data-href="b-x"', ''],
+    [true, 'data-precedence="b" data-href="b-x"', ''],
+    // An element of the key in the head, which the sheet would write into if nothing of the server came after it.
+    [false, 'data-umber="b b-x"', '<style data-style="b"></style>'],
+    [true, 'data-umber="b b-x"', sent('data-style="b"')],
+  ])(
+    'is at the end of the body when one is in the body (speedy: %s, %s, in the head: "%s")',
+    (speedy, attributes, head) => {
+      document.head.innerHTML = head
+      document.body.innerHTML = `<div>${sent(attributes)}<p></p></div><footer></footer>`
+      const before = document.head.innerHTML
+      const cache = createCache({ prefix: 'b', speedy, nonce: 'n0nce' })
+      cache.css({ color: 'blue' })
+      cache.css({ color: 'green' })
+      expect(document.head.innerHTML).toBe(before)
+      const added = [...document.body.children].slice(2)
+      expect(added.length).toBeGreaterThan(0)
+      for (const element of added) expect(element.getAttribute('nonce')).toBe('n0nce')
+      expect(elementsOf('b').slice(-added.length)).toEqual(added)
+    }
+  )
+
+  it('is the one of the server when that is the last in the body, written by insertRule', () => {
+    document.body.innerHTML = `${sent('data-precedence="b"')}<div>${sent('data-style="b"')}</div>`
+    createCache({ prefix: 'b', speedy: true }).css({ color: 'blue' })
+    expect(document.head.children).toHaveLength(0)
+    expect(document.querySelectorAll('style')).toHaveLength(2)
+    const [element] = elementsOf('b') as HTMLStyleElement[]
+    expect((element.sheet as CSSStyleSheet).cssRules.length).toBeGreaterThan(1)
+  })
+
+  it('is an empty one of the page after the last of the server, written by text', () => {
+    document.body.innerHTML = `${sent('data-precedence="b"')}<style data-style="b"></style><p></p>`
+    createCache({ prefix: 'b', speedy: false, hasLayers: false }).css({ color: 'blue' })
+    expect(elementsOf('b')).toHaveLength(1)
+    expect(elementsOf('b')[0].textContent).toContain('color:blue')
+  })
+
+  it('is the one of the key in the head when a policy refuses a new one', () => {
+    document.head.innerHTML = sent('data-style="b"')
+    document.body.innerHTML = sent('data-precedence="b"')
+    const [placed] = elementsOf('b') as HTMLStyleElement[]
+    const create = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+      const element = create(tag)
+      Object.defineProperty(element, 'sheet', { value: null })
+      return element
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    createCache({ prefix: 'b', speedy: true, hasDevChecks: true }).css({ color: 'blue' })
+    vi.restoreAllMocks()
+    expect(elementsOf('b')).toEqual([placed])
+    expect((placed.sheet as CSSStyleSheet).cssRules.length).toBeGreaterThan(1)
+    expect(warn).not.toHaveBeenCalled()
+  })
+})

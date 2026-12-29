@@ -8,7 +8,7 @@ After this page you can write an easing as a value (a curve, a spring, a bounce)
 pnpm add @umber-style/motion
 ```
 
-Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, the shared one of [A size that pushes content](#a-size-that-pushes-content) from `packages/umber-style/src/motionHybrid.test.tsx`, and the other ones of that section and of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
+Every example on this page is copied from a region of `packages/motion/src/motion.docs.test.ts` (the ones of `animate()` from `packages/motion/src/animate.test.ts`, the ones of the drivers from `packages/motion/src/drivers.docs.test.ts`, the ones of the effects and listeners from `packages/motion/src/effects.docs.test.ts`), which runs it and checks the text it makes; the React example of the stagger is from `packages/umber-style/readme-examples/motion.react.test.tsx`, the shared one of [A size that pushes content](#a-size-that-pushes-content) from `packages/umber-style/src/motionHybrid.test.tsx`, and the other ones of that section and of [React and Vue](#react-and-vue) from `packages/motion/src/react.docs.test.tsx` and `packages/motion/src/vue.docs.test.ts`. The examples leave out their imports: each name comes from `@umber-style/motion`, apart from `keyframes`, `ms` and the engine, which come from `@umber-style/core`. Most of them run the keyframes of this one:
 
 ```ts
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
@@ -79,12 +79,12 @@ const pullBack = anticipate // pulls back first, then overshoots in
 
 ## Motion tokens
 
-A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations; it is deprecated and removed in 1.0, so write a duration with `ms()` (`ms(150)` is `'150ms'`, and `150` on React Native) and a bare number under `motion.duration` warns in development. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
+A number under `motion.duration` in a theme is a duration in milliseconds, and its variable is declared with the unit, so `var()` of it is a valid `<time>`. A string is declared as written, so `motion.easing` holds easing strings. `timeKeys` names other paths whose numbers are durations; it is deprecated and removed in 1.0, so write a duration with `ms()` (`ms(150)` is `'150ms'`, and `150` on React Native) and a bare number under `motion.duration` warns in development. `ms` is not an export of `@umber-style/motion`: it comes from a binding (`@umber-style/react`, `@umber-style/vue`, `@umber-style/react-native`, `umber-style/react-hybrid`) or from `@umber-style/core`. The tokens page has the rules: [Motion tokens](tokens.md#motion-tokens).
 
 ```ts
 const theme = {
   motion: {
-    duration: { fast: 150, slow: 400 },
+    duration: { fast: ms(150), slow: ms(400) },
     easing: { standard: cubicBezier(0.2, 0, 0, 1) },
   },
 }
@@ -100,6 +100,8 @@ const style = {
 }
 // motion.duration.fast is 'var(--app-motion-duration-fast)', declared as 150ms
 ```
+
+Such a token is for CSS. On the web `useTheme()` gives the theme's real values, so a duration written with `ms()` is text there (`'150ms'`), and what takes a duration in JavaScript (`animate()` and the function `useAnimate()` returns, `followValue()`, `scrollTo()`, `useLayoutTransition()`) takes a number of milliseconds: write the number for it.
 
 ## Keyframes
 
@@ -123,7 +125,7 @@ The text it writes:
 ```text
 @keyframes fade-1acbpvw{0%{opacity:0;}100%{opacity:1;}}
 &{animation-name:fade-1acbpvw;animation-duration:400ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;animation-range-start:normal;animation-range-end:normal;}
-@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-fill-mode:both;animation-timeline:auto;}}
+@media (prefers-reduced-motion: reduce){&{animation-duration:0s;animation-delay:0s;animation-iteration-count:1;animation-direction:normal;animation-fill-mode:both;animation-timeline:auto;}}
 ```
 
 (`&` stands for the class the engine makes.) The options are `keyframes`, `duration`, `easing`, `delay`, `iterations` (a number or `'infinite'`), `direction`, `fill`, `composition`, `timeline`, `range` and `reduce`.
@@ -131,13 +133,90 @@ The text it writes:
 - **`easing` is the default easing of each keyframe**, not a curve over the whole effect: CSS has no effect-wide easing, and the `easing` of a keyframe block wins over it.
 - **The duration is required on the document's timeline**, and a call without it is a type error (and a `TypeError` in plain JavaScript). On `scroll()`, `view()` or a named timeline, the timeline sets the pace, so the duration defaults to `auto`.
 - A timeline name or a range that CSS would not take throws a `TypeError`.
+- `iterations: Infinity` is written as `infinite`. A count that is negative or `NaN` throws a `RangeError`; zero and a count that is not whole are written as given.
 
 `animations()` joins several into the comma lists CSS takes for more than one animation. When one has a composition and another does not, the other counts as `replace`, so the lists stay the same length.
+
+It takes what `animation()` or `animations()` returned. An [`on('enter')`](#enter) result is refused, by the types and with a `TypeError`, since its trigger would be lost: to start several animations when the element comes into view, give the list to the trigger, `on('enter', animations([a, b]), options)`, and one trigger covers them all. One animation on load and another on enter on the same element cannot be written.
 
 ```ts
 const both = animations([appear, animation({ keyframes: fade, duration: 'var(--d)', delay: 100 })])
 // each longhand becomes a comma list: animationName 'fade-1acbpvw, fade-1acbpvw'
 ```
+
+A longhand written over the result replaces its whole list, and CSS repeats a list shorter than the list of names, so one `animationDelay` after `animations()` applies to every animation, and the delays of the parts are gone:
+
+```ts
+const late = { ...both, animationDelay: 200 } // both animations start after 200ms
+```
+
+### Two animations that move one element
+
+Two rules, or two animations, that both set `transform` do not add up: the later one replaces the earlier. There are two ways to have both.
+
+**Add the later one to the one under it.** `composition: 'add'` appends the `transform` of an animation to what is under it, so a skew and a move, each with its own duration and easing, both show:
+
+```ts
+const lean = keyframes(
+  { from: { transform: 'skewX(0deg)' }, to: { transform: 'skewX(15deg)' } },
+  { label: 'lean' }
+)
+const drop = keyframes(
+  { from: { transform: 'translateY(0px)' }, to: { transform: 'translateY(50px)' } },
+  { label: 'drop' }
+)
+const leanAndDrop = animations([
+  animation({ keyframes: lean, duration: 400, easing: easeOut }),
+  // Appended to the transform under it, the skew, and not written over it.
+  animation({ keyframes: drop, duration: 900, easing: easeInOut, composition: 'add' }),
+])
+```
+
+The text it writes:
+
+```text
+@keyframes lean-dr2pkg{0%{transform:skewX(0deg);}100%{transform:skewX(15deg);}}
+@keyframes drop-13htow8{0%{transform:translateY(0px);}100%{transform:translateY(50px);}}
+&{animation-name:lean-dr2pkg, drop-13htow8;animation-duration:400ms, 900ms;animation-timing-function:cubic-bezier(0, 0, 0.58, 1), cubic-bezier(0.42, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;animation-composition:replace, add;}
+@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}
+```
+
+Only the later animation has a composition, so `animations()` writes `replace` for the other and the list has one item for each animation: `animation-composition:replace, add`. The first one, being `replace`, still replaces a `transform` of the element's own style.
+
+The transforms apply in the order of the list, here `skewX()` and then `translateY()`, and for most pairs the order changes the result: `skewX()` then `translateY()` moves the element sideways as well as down, and `translateY()` then `skewX()` moves it down only. (`skewX()` and `translateX()` are a pair that gives the same result either way.)
+
+**Use properties of their own.** `translate`, `rotate` and `scale` are properties apart from `transform`, so two animations that set different ones do not meet, and neither needs a composition:
+
+```ts
+const shift = keyframes(
+  { from: { translate: '0px 0px' }, to: { translate: '0px 50px' } },
+  { label: 'shift' }
+)
+const turning = keyframes(
+  { from: { rotate: '0deg' }, to: { rotate: '90deg' } },
+  { label: 'turning' }
+)
+const shiftAndTurn = animations([
+  animation({ keyframes: shift, duration: 900, easing: easeInOut }),
+  animation({ keyframes: turning, duration: 400, easing: easeOut }),
+])
+```
+
+The text it writes:
+
+```text
+@keyframes shift-1y8ovca{0%{translate:0px 0px;}100%{translate:0px 50px;}}
+@keyframes turning-15i9957{0%{rotate:0deg;}100%{rotate:90deg;}}
+&{animation-name:shift-1y8ovca, turning-15i9957;animation-duration:900ms, 400ms;animation-timing-function:cubic-bezier(0.42, 0, 0.58, 1), cubic-bezier(0, 0, 0.58, 1);animation-delay:0ms, 0ms;animation-iteration-count:1, 1;animation-direction:normal, normal;animation-fill-mode:none, none;animation-timeline:auto, auto;animation-range-start:normal, normal;animation-range-end:normal, normal;}
+@media (prefers-reduced-motion: reduce){&{animation-name:none, none;}}
+```
+
+The order of the list does not set the order of these: CSS applies `translate`, then `rotate`, then `scale`, then `transform`. There is no such property for a skew, so a skew goes through `transform`, and two animations that both need it use `composition: 'add'`.
+
+Limits of both:
+
+- The CSS that is written is checked, in a unit test. That a browser composes it, and the order it applies it in, is not: the browser tier of this package has no test of composition.
+- React Native has no composition: [React Native](react-native.md#what-runs-on-both-platforms) lists `animation-composition` as web-only, and the `composition` of a keyframe block is ignored with a development warning. `translate`, `rotate` and `scale` are not properties the animation library animates there, so a step drops them with a development warning; write them inside `transform`.
 
 ## `transition()` and `transitions()`
 
@@ -281,6 +360,7 @@ function Collapse({ isOpen }: { isOpen: boolean }) {
 - A collapse writes `height: 0` closed and `height: 'auto'` open, with `overflow: 'hidden'`. Nothing is measured.
 - On the web `visibility` keeps a closed section out of the tab order, as `inert`, which a `View` does not have, does above; on React Native `aria-hidden` hides it from a screen reader.
 - `easing` is any easing value or CSS text (default `ease`, as `transition()` writes), and a spring, bounce, wiggle or overshoot runs the web's curve over `duration`. A changed `duration`, `easing` or `delay` gives a new transition, which the library takes at that update; the same values give the same object, an `easing` object written again in a render included. The web reads none of the options, its timing is the `transition` of the style.
+- On the web build of a React Native app, where the props are given too, a cubic-bezier easing runs with its curve: `cubic-bezier()`, a bezier description, `ease` (the default), `ease-in`, `ease-out`, `ease-in-out` and `linear`.
 - A component for which the animation is optional, such as one a library ships, passes `isOptional: true`: with no driver to run it, nothing is warned about, and the size changes at once. `useLayoutTransition({ duration: 200, isOptional: true })`.
 - A component with a `layout` prop of its own takes the value under another name, `prop: 'layoutTransition'`, and the element is still given it as `layout`. See below.
 - **Reduced motion** is left to the animation library: its layout transitions follow the system setting by default, and the hook changes nothing about it. In the source of react-native-reanimated 4.8.1 the setting is read once, when the library loads, and its `<ReducedMotionConfig>` can overwrite it while the app runs. A driver written by hand decides for itself. This was read in the source, not seen on a device or a simulator.
@@ -310,6 +390,7 @@ Limits of `useLayoutTransition()`:
 - It was checked with the animation library's mock only, which runs no layout animation: it has not been seen on a device or a simulator.
 - It animates the position and size of the elements that get the props, and nothing else: not their children, which take their final layout at once (text wraps again immediately), and not colours or other properties. It animates any change of that frame (a rotation, the keyboard, new content), not only the one you toggle.
 - Entering and exiting animations are not part of it: an element that mounts or unmounts appears or goes at once.
+- On the web build of a React Native app every other easing (`steps()`, `linear()`, spring, bounce, wiggle, overshoot) runs linear, and react-native-reanimated warns that it does not support it there. The library moves the element with `translate` and `scale` there, so its children stretch during the move. The curve reaches it through two properties it reads and does not document, checked in 4.9.0 only. This was read in the source, not run in a browser.
 - It needs a styled component of a styling with the animated entry, or an animated component of the library. With no driver configured the hook returns no props, the size changes at once, and a development warning says so once (unless `isOptional`); a component that first renders before the driver is configured gets none until its options change or it mounts again. A plain `View` or a sheet entry does nothing with the props, and a `shouldForwardProp` that drops `layout` drops the transition (`@umber-style/is-prop-valid/react-native` keeps it).
 - `styled(Animated.View)` and the library's other animated components are given `layout` as they are; a component you made animated yourself is wrapped a second time.
 - A change of the system's reduced motion setting while the app runs reaches this hook after a restart (read from the library's source, not seen on a device), where `animation` and `transition` follow it at once.
@@ -377,6 +458,102 @@ const button = {
 
 `values` takes properties with a single value; a block nested inside it is not a transition and is not supported.
 
+A name that is not a trigger throws a `TypeError` in every build. The pressed state is `'active'`.
+
+Without [`keep`](#keep-the-transitions-the-element-already-has), two states on one element need one `transition` list. Each `on()` writes its own `transition`, so of two spread into one object (or given to `css()` or `styled` as a list) only the last is kept, and the first state changes at once. Join them with [`transitions()`](#transition-and-transitions), after both:
+
+```ts
+const hover = on('hover', { opacity: 1 }, { duration: 200 })
+const active = on('active', { transform: 'scale(0.96)' }, { duration: 100 })
+// Each on() writes its own `transition`, so the list of both goes last.
+const button = { opacity: 0.8, ...hover, ...active, ...transitions([hover, active]) }
+```
+
+The text it writes:
+
+```text
+&{opacity:0.8;transition:opacity 200ms ease, transform 100ms ease;}
+&:hover{opacity:1;}
+@media (prefers-reduced-motion: reduce){&{transition:none;}}
+&:active{transform:scale(0.96);}
+```
+
+- When both states change one property, the list has it twice and the last one wins, so a state cannot have a duration, easing or delay of its own for that property.
+- The reduced-motion block is `transition: none` for the whole element: one result with `reduce: 'end'` turns the transitions of the other off under reduced motion too, even where that one has `reduce: 'none'`.
+
+### `keep`: the transitions the element already has
+
+`transition` is one property in CSS: a later rule replaces it, and no syntax adds to it. So a hover added to a component that has a transition of its own, in its `style` for example, takes that transition away. With `keep`, the engine joins the lists where the two styles meet. It is an option of `on('hover' | 'focus' | 'active' | 'toggle')`; the lists are joined on the web ([React Native](#keep-on-react-native) does not join). This is its first version, in 0.25.0: an earlier version ignores the option and replaces the transition, with no error.
+
+```ts
+// The style of a component, with a transition of its own.
+const button = {
+  opacity: 0.8,
+  transition: 'color 90ms linear',
+  '&:hover': { color: 'red' },
+}
+// Added to one button: <Button style={hover} />
+const hover = on('hover', { opacity: 1 }, { duration: 400, keep: true })
+```
+
+The text of the two together:
+
+```text
+&{opacity:0.8;transition:color 90ms linear, opacity 400ms ease;}
+@media (prefers-reduced-motion: reduce){&{transition:color 90ms linear, opacity 0s;}}
+&:hover{color:red;}
+&:hover{opacity:1;}
+```
+
+`keep: true` keeps every transition. A list keeps what it names and drops the rest:
+
+| An item of the list                             | What is written for it                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| A property (`'color'`, `'backgroundColor'`)     | The element's own transition of that property; one from `all` where it has no other |
+| A full transition (`'left 0.2s ease 0s'`)       | The text, as given (`allow-discrete` too)                                           |
+| What `transition()` or `transitions()` returned | Its transitions, with their timing                                                  |
+| What `on()` for another state returned          | Its transitions, with their timing and their `reduce`                               |
+
+Anything else, an `on('enter')` result too, is a `TypeError`. `on('enter')` takes no `keep`: it runs an animation.
+
+A property that `on()` names is listed once, with the timing of `on()`. Several results with `keep` on one element need no `transitions()`: each adds its own, and what any of them keeps is kept. Where two states change one property, the element at rest has the timing of the weaker state (`toggle`, then `hover`, `focus`, `active`), and the stronger state has its own:
+
+```ts
+const fade = transition({ property: 'background-color', duration: 250 })
+const soft = on('hover', { opacity: 0.8 }, { duration: 200, keep: ['color', fade] })
+const press = on('active', { opacity: 0.4 }, { duration: 80, keep: ['color'] })
+```
+
+Over an element with `transition: 'color 90ms, width 1s'`, the text is:
+
+```text
+&{transition:background-color 250ms ease, color 90ms, opacity 200ms ease;}
+@media (prefers-reduced-motion: reduce){&{transition:background-color 250ms ease, color 90ms, opacity 0s;}}
+&:hover{opacity:0.8;}
+&:active{opacity:0.4;transition:background-color 250ms ease, color 90ms, opacity 80ms ease;}
+@media (prefers-reduced-motion: reduce){&:active{transition:background-color 250ms ease, color 90ms, opacity 0s;}}
+```
+
+**What a component does to take part:**
+
+- It writes its transition as the `transition` shorthand, in its own style (or in a `style` or `styled(Component)` over it). Longhands (`transitionProperty`, `transitionDuration`) are not read, and development warns.
+- It writes its reduced-motion rule in the same style. A list it has in a state (`&:hover`), at a screen size or in its reduced-motion rule is joined there too.
+- It gives the `style` or `className` it receives to the element that has the transition.
+
+**Reduced motion.** Each entry keeps its own rule. Where the element has a list, the list under reduced motion is the one of the element's reduced-motion rule (its list itself where it has no such rule), then `<property> 0s` for each new entry, or the entry with its timing for `reduce: 'none'`. A property name or a full transition in `keep` does not override the element's reduced-motion rule. Where the engine holds no list, as for a component with plain CSS of its own, the new entries are written under `prefers-reduced-motion: no-preference` only, so a reduced-motion rule from outside stays; `reduce: 'none'` entries are written for everyone.
+
+**Names that are not there.** A property in `keep` that the element has no transition for writes nothing, and development warns. A style compiled by itself, before it reaches an element, says nothing.
+
+**Top level only.** A result with `keep` has no `transition` key of its own for the web: it holds a value that the engine composes, and only at the top level of a style object. Spread it (`{ ...hover }`) or give it as the style. Nested (`{ '&:hover': on(..., { keep: true }) }`) it writes no transition, and development reports it. Its type is `KeptOnStyle` (`KeptToggleOnStyle`), which `transitions()` does not take.
+
+**Cost.** A component that composes pays about 2.1 to 2.4 times a plain `style` object per render, 1.3 times with the style memo; a component that does not pays nothing (measured in the core, [A value that composes](plain-javascript.md#a-value-that-composes)).
+
+#### `keep` on React Native
+
+In 0.25 a state with `keep` animates on React Native as it does without `keep`, and joins nothing: the component's transitions are not kept, and what `keep` names is not read. Joining is planned. The result carries the transition and the reduced-motion block of `on()` without `keep` in a `native` part, which the web drops. The binding also leaves out the composing value, and says in development that `--umber-keep:...` is dropped; the warning can be ignored. A state given in the `style` prop is not applied there, with or without `keep`.
+
+An object has one `native` key, so of the `native` parts spread into one object only the last is kept: two results with `keep` (only the later transition runs, as without `keep`), a result with `keep` and `on('enter')` (one of the two is lost), or a result with `keep` and a `native` part of your own. Give them as separate arguments, `styled(View)(first, second)`. A `transition` written in the same object does not replace the one in the `native` part.
+
 ### Toggle
 
 `on('toggle', values, options)` is the same under `&[data-on]`, and `toggle(element, isOn?)` sets, removes or flips the attribute and returns the new state. On React Native the binding reads the key as a state that the prop `data-on` tells (`useToggle()` from [`@umber-style/motion/react-native`](#react-native) gives it), and the transition runs through its driver.
@@ -398,9 +575,24 @@ const card = on('enter', animation({ keyframes: fade, duration: 400, fill: 'both
 })
 ```
 
-A browser without `timeline-trigger` gets a fallback, written only under `@supports not (timeline-trigger: --x view())` and never beside the native rule: with both, a full-page capture, which has no scrolling, would play everything at once. The fallback holds the animation at its start (`animation-play-state: paused`, and a fill mode that applies before the start: `none` becomes `backwards`, `forwards` becomes `both`) and runs it under `[data-umber-in-view]`.
+A browser without `timeline-trigger` gets a fallback, written only under `@supports not (timeline-trigger: --x view())` and never beside the native rule: with both, a full-page capture, which has no scrolling, would play everything at once. The fallback holds the animation at its start (`animation-play-state: paused`, and a fill mode that applies before the start: `none` becomes `backwards`, `forwards` becomes `both`) and runs it under `[data-umber-in-view]`. Where script is off, nothing would set the attribute, so the same block also holds `@media (scripting: none)` with `animation-play-state: running`: the animation plays once on load (with `repeat` too), and the content appears. Under reduced motion with `reduce: 'end'`, it still does not move.
 
-An observer sets that attribute while any part of the element is in view, and it starts itself, so no code in the root of the app is needed: it starts in the browser when the engine writes the rule or when a page from the server hydrates. It finds the elements from the page's own stylesheets: it looks for the rules that end in `[data-umber-in-view]` inside the `@supports not` block, which exist exactly in the browsers that need the fallback, so a page whose CSS came from the server works the same. It looks again when a `<style>` or a `<link rel=stylesheet>` is added. On a server nothing starts; the rule is written and that is all. `observeInView(root)` starts the observers for a root of your own (an iframe, a shadow root) and returns the function that stops them.
+An observer sets that attribute while any part of the element is in view. There is one for the page, and it starts itself, so no code in the root of the app is needed. In a browser with no `timeline-trigger` it starts when `on('enter')` is called there, so also when the rule itself was written by a build or by a server; it also starts when the engine writes the rule in the browser. It finds the elements from the page's own stylesheets: it looks for the rules that end in `[data-umber-in-view]` inside the `@supports not` block, so a page whose CSS came from the server works the same. It reads the adopted style sheets too, and looks again when a `<style>` or a `<link rel=stylesheet>` is added or a linked file loads. On a server, and in a DOM with no `IntersectionObserver`, nothing starts by itself; the rule is written and that is all. With the native trigger, the CSS plays the animation, and no rule there reads the attribute, should an observer set it.
+
+#### `observeInView()`
+
+`observeInView(root?)` starts that observer by hand and returns the function that stops it; `root` is a document, the page's by default. You need it where nothing calls `on('enter')` in the browser, which is a page on which only server components use it. A compiled CSS file is not such a case: the module of the component, or the function base that the build leaves to the browser, calls `on('enter')` there. Call it in the browser only, in an effect for example: on a server it throws a `ReferenceError`.
+
+```ts
+observeInView() // the observer of the page, where nothing has started it
+// The function it returns stops it for the whole page. A call while it runs returns the same one.
+observeInView()()
+// One root is watched at a time: with the page's observer stopped, a document of your own.
+const stopFrame = observeInView(iframe.contentDocument as Document)
+```
+
+- The stop function is not for one component: it stops the observer for every element of the page. In a browser without `timeline-trigger`, an element that has not been in view yet stays at its start until the observer is started again, by `observeInView()`, a later `on('enter')` call or a rule that the engine writes.
+- While an observer runs, `observeInView(root)` does nothing, whatever its root. For a root of your own, stop the running one first, as above. The observer reads the style sheets of that root, and the elements of the page are not watched while it runs.
 
 ## The frame loop and `styleValue`
 
@@ -528,7 +720,7 @@ const intro = animate([
 
 A driver is JavaScript that writes one value, and CSS that does the rest. The page keeps its keyframes, its easing and its reduced-motion block in a class; a driver only moves the one CSS variable that the class reads, on the [frame loop](#the-frame-loop-and-stylevalue), and never writes a `style` attribute or `element.style`. Where there is no window (a server) a driver is at its first value and listens to nothing.
 
-**`scrub(value, effect)`** takes a `styleValue` from 0 to 1 and an `animation()` effect (or its options) and returns the style of that animation paused, with `animation-delay: calc(<value> * -<duration>)`: 0 is the first keyframe, 1 the last, and the easing of the effect applies along the way. It goes into `styled`, `css` or a sheet entry as `animation()` does. The delay is what carries the position, so the effect must run once on the document timeline, with a duration in milliseconds (a number, or `ms` or `s` text, not a token) and no delay of its own: other values are a `RangeError` (a delay, iterations other than 1, a duration of 0) or a `TypeError` (a token as the duration, a scroll or view timeline, a value that holds a percentage or text). The fill is `both`, so a value past 0..1 is held at an end, and the `reduce` block of the effect is kept: a visitor who asked for less motion sees the end state.
+**`scrub(value, effect)`** takes a `styleValue` from 0 to 1 and an `animation()` effect (or its options) and returns the style of that animation paused, with `animation-delay: calc(<value> * -<duration>)`: 0 is the first keyframe, 1 the last, and the easing of the effect applies along the way. It goes into `styled`, `css` or a sheet entry as `animation()` does. The delay is what carries the position, so the effect must run once on the document timeline, with a duration in milliseconds (a number, or `ms` or `s` text, not a token) and no delay of its own: other values are a `RangeError` (a delay, iterations other than 1, a duration of 0) or a `TypeError` (a token as the duration, a scroll or view timeline, a value that holds a percentage or text). The fill is `both`, so a value past 0..1 is held at an end. Unless the effect has `reduce: 'none'`, the style has the [reduced-motion](#reduced-motion) block of an animation that holds its end, whatever `fill` the effect has: a visitor who asked for less motion sees the end state.
 
 **`pointerValue({ element?, axis? })`** is a value from 0 to 1 for where the pointer is within the box of `element` (the window by default) on `axis` (`x` by default): 0 at the start edge, 1 at the end edge, held there outside the box. It listens to `pointermove` on the window, measures in the `read` step and writes once in the `render` step, so a hundred moves in a frame are one write. It starts at 0.5, which is also its value on a server.
 
@@ -716,12 +908,25 @@ The React file starts with `'use client'`: a hook cannot run in a server compone
 
 ## Reduced motion
 
-`reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that lands on the end state: an animation runs for no time, once, on the document's clock, and holds its end; a transition is switched off, so the end values apply at once. `'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference. `animation()` and `on()` each keep their block under a key of their own (the same query, the transition's with a space at its end, which the engine writes without), so `{ ...animation(...), ...on('hover', ...) }` keeps both, as two rules of one query.
+`reduce` is on `animation()` and `on()`. The default, `'end'`, writes a `prefers-reduced-motion: reduce` block after the main declarations that shows the element as it is when its motion is over. A transition is switched off, so the end values apply at once. What the block does to an animation depends on whether the animation holds its end:
+
+| The animation                                                      | Under reduced motion                                                                           |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `fill` `'forwards'` or `'both'`, a whole count                     | runs for no time, once, on the document's clock, and holds the keyframe it would have ended on |
+| `fill` `'none'` or `'backwards'` (the default is `'none'`)         | is removed (`animation-name: none`): the element has its own style                             |
+| endless (`'infinite'` or `Infinity`), or a count that is not whole | is removed, whatever the fill                                                                  |
+
+The keyframe a held animation ends on follows its `direction` and count: the last one for `normal`, the first for `reverse`; `alternate` ends on the last after an odd count and on the first after an even one, and `alternate-reverse` the other way round. A count of 0 ends where it starts: the first keyframe, or the last for `reverse` and `alternate-reverse`. In a list made by `animations()`, each animation is treated alone: a removed one has `none` in its place of the names and the others land.
+
+`'none'` writes no block, for the author who decides it alone. The main declarations never change, so a browser without the query, or a visitor without the setting, sees no difference. `animation()` and `on()` each keep their block under a key of their own (the same query, the transition's with a space at its end, which the engine writes without), so `{ ...animation(...), ...on('hover', ...) }` keeps both, as two rules of one query.
 
 ```ts
 const landed = animation({ keyframes: fade, duration: 400, fill: 'both' }) // reduce: 'end'
+const removed = animation({ keyframes: fade, duration: 400, iterations: 'infinite' })
 const alone = animation({ keyframes: fade, duration: 400, reduce: 'none' }) // no block
 ```
+
+In a styled component, by default, the functions of props are written in a class after the one of the fixed styles. So with `animation()` in a fixed style and `animationDelay` in a function of props, that delay comes after the reduced-motion block and wins over its `0s`: a visitor who asked for less motion still waits. Keep both in the one function, or give `delay` to `animation()`.
 
 ## `stagger()`
 
@@ -948,9 +1153,10 @@ function Meter() {
 
 ## What a tool that writes this code can rely on
 
-A design tool that writes this code, and reads it back, can rely on three things:
+A design tool that writes this code, and reads it back, can rely on four things:
 
 - The arguments of a builder are literals, tokens of the theme, or a `keyframes` value from the same file.
+- `stagger(...)(index, count)` given as `animationDelay` after `...animation(...)` is a supported form: the number replaces the delay of the animation and is written in milliseconds ([the example](#stagger)).
 - A `keyframes` label is kept verbatim and is unique in its file.
 - The name is `<label>-<hash>` with a hash that has no `-`, so the label is what comes before the last `-`:
 
@@ -1001,6 +1207,10 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - The web half of `@umber-style/motion/react-hybrid` is checked from the packed tarballs under a strict install (pnpm, no hoisting); its React Native half only with hoisting, over stand-ins of `react-native` and Reanimated.
 - A value that a plain element, `apply()`, a global style or keyframes read keeps its rule on `:root` in step on each `set`, which is the slower write (6.6 ms on a page of 12,000 elements, against 0.005 ms when only styled components read it): see [Writing styles](writing-styles.md#on-the-web).
 - The fallback of `on('enter')` restarts the animation each time the element enters again (with `repeat`), where the native trigger plays it backwards when the element leaves. A transition on the same element is left alone. Nested under a selector (`&:hover`), the fallback's rule names that selector too, so the observer finds the element only while it matches: use `enter` on the element's own rule.
+- The fallback lets an `enter` animation run without the observer only where `@media (scripting: none)` matches: script turned off. A bundle that is blocked or fails to load, or an error before the observer starts, leaves scripting on, and the element stays at its start, which may be invisible, in a browser without `timeline-trigger`. So does a browser without the `scripting` media feature.
+- On a page where only server components use `on('enter')`, no code of `@umber-style/motion` runs in the browser, so nothing starts the observer of the fallback: call `observeInView()` once from a client component.
+- There is one in-view observer for the page: the function `observeInView()` returns stops it for every element, and while it watches a root of your own, the elements of the page are not watched ([`observeInView()`](#observeinview)).
+- A duration token written with `ms()` is text in `useTheme()` on the web, so what takes a duration in JavaScript cannot take it ([Motion tokens](#motion-tokens)).
 - The fallback finds its elements in the page's stylesheets, and a stylesheet of another origin cannot be read: an `enter` rule served from another origin's stylesheet is not found, and its element stays at its start in a browser without `timeline-trigger`.
 - `useLayoutTransition()` was checked with the animation library's mock only, not on a device or a simulator; its limits are under [A size that pushes content](#one-source-for-the-web-and-react-native).
 - On React Native, `on('enter')` plays again at each entry with `repeat` but does not play backwards when the element leaves; it needs `useInView` on the element, and it is told wrong where an element moves with no layout (a transform, a scroll view inside another). Timelines in a style, ranges in a style and named timelines are web only: `useTimelineProgress` gives a `scroll()` or `view()` timeline as a value, without the axis or inset of its text, the source of `scroll()`, or the difference between the crossing ranges and `entry` and `exit`. `useSpringValue` has no `restDelta` or `restSpeed`, and follows the library's spring, not `stepSpring`. None of this has run on a device.
@@ -1013,12 +1223,14 @@ const label = name.slice(0, name.lastIndexOf('-')) // 'hero-in'
 - Not here, because CSS cannot hold them: the end delay, the start of an iteration, the playback rate and tangents of an effect. `progressAt` takes them, but `animation()` does not write them.
 - `progressAt` does not drive a scroll or view timeline: it needs the geometry of a scroller, which this package does not have. The caller converts a clock to a local time.
 - `on()` takes properties with a single value; a nested block in `values` is not a transition.
+- `keep` of `on()` reads the `transition` shorthand of the styles the engine holds for the element. It does not see longhands, `Global`, a parent's selector, CSS from outside the engine, or the transition of another element than the one that gets the style. A property that a list names is matched by its own name or by `all`, not through a CSS shorthand (`background-color` is not found in `background 1s`). Under reduced motion, a list the element has at a screen size gives way to the list of its reduced-motion rule, in whatever order the element wrote the two. With the cache option that turns layers off, a name that is not there is not reported for an element with no transition at all. A timing given to `keep` as text does not follow when the element's changes. It was checked in Chromium only (`packages/motion/src/keep.browser.test.ts`), not under reduced motion or a screen size. On React Native it joins nothing in 0.25: a state animates as it does without `keep` ([`keep` on React Native](#keep-on-react-native)), checked by the shape of the result and not on a device or a simulator.
 - `mix` has no rule for text whose surrounding text differs (`'1px'` with `'2em'`): it throws a `TypeError`. Named colours (`red`) are not colours to `mix`: give hex, `rgb()` or `hsl()`.
 - `styleValue` was checked in a DOM that parses style sheets (jsdom) and in Chromium (`packages/motion/src/styleValue.browser.test.ts`); other browsers were not run. A server and a browser name a value alike only when they make values in the same order; where there is no document the value declares nothing and the reference shows its first number. `getVelocity()` reads the timestamps of the frames, so a value changed outside the loop has one velocity for all changes made in one go.
 - A value of text takes no `unit` (the text carries its own), and `springValue` and `followValue` stay numeric: they take a number or a percentage as a source, never a text value. A text value is not a source for `mapValue`. Text is checked only as one declaration value, not as a valid value of the property it is used for: a colour the browser does not parse is dropped by the browser, as any invalid value is.
 - `transformValue`, `springValue` and `followValue` run on the frame loop: where there are no frames (a server) they keep their first number. A `compute` that has a side effect or reads a value only through another function that hides `get()` is not tracked. `springValue` was checked against a reference in jsdom and in Chromium with a manual clock, not with the page's own frames; its rest is a distance and a speed, so a spring with no damping never rests.
 - `animate()` on a value runs on the frame loop, so where there are no frames (a server) it does nothing and returns controls that are done; on an element it needs `element.animate`. It was checked with a manual clock in jsdom and, for an element and a value, in Chromium (`packages/motion/src/animate.browser.test.ts`); other browsers were not run. A segment of a sequence starts at its own delay, so an element in a sequence is a separate browser animation from a value's, and they share no clock; their alignment was not measured. `finished` is settled once: playing again after a stop or a completion does not settle it again. Seeking (`time`) an animation of a value that already ended stores the time and writes nothing, so it does not fight whatever drives the value now.
 - The drivers were checked with a manual clock in jsdom and in Chromium (`packages/motion/src/scrub.browser.test.ts` and `scrollTo.browser.test.ts`); other browsers were not run, and `prefers-reduced-motion: reduce` was checked in jsdom with a stand-in for `matchMedia`, not in a browser. `scrub` needs a browser that animates a negative delay of a paused animation from a variable, which Chromium does; it takes one animation, and its position is the delay, so a delay of your own or iterations other than 1 are refused. `pointerValue` and `scrollVelocityValue` read the window's coordinates and the scroll position of the page or of one container; a pointer inside an iframe or a scroll of an element you did not name is not seen. `scrollTo` takes the scroll back for the visitor on any `keydown`, not only on the keys that scroll, and measures an element against the edge of its container without the container's border. The page's `scroll-behavior` is bypassed, not changed.
+- The reduced-motion block of `animation()` is worked out from its options: a `fill`, count or direction written over the result (`{ ...animation(...), animationFillMode: 'both' }`) does not change it, and a delay that a function of props writes in a later class wins over its `0s` ([Reduced motion](#reduced-motion)). One `animationDelay` written over `animations()` applies to every animation, in place of the delays of the parts. Which keyframe each case lands on is checked in the CSS that is written, not in a browser. Two animations joined with `composition` were not run in a browser ([Two animations that move one element](#two-animations-that-move-one-element)).
 - `smoothScroll` is small on purpose: it glides wheel scrolling of the page or one container and nothing else. Touch, the keyboard, the scrollbar and anchor links stay native, and a scroll they make during a glide ends the glide; a wheel with a vertical delta on the horizontal axis (or the reverse) is left native; a trackpad that already smooths its wheel is smoothed twice; the reduced-motion query is read once, at the call. It does not keep `scrollTo` and a glide from running together: start one after the other has ended.
 - The effects and listeners were checked with a manual clock in jsdom, with stand-ins for `IntersectionObserver` and `ResizeObserver`, and in Chromium for `inView` with a margin and an amount, `press` with a hold and `attrEffect` (`packages/motion/src/inViewElement.browser.test.ts`, `press.browser.test.ts` and `attrEffect.browser.test.ts`); other browsers were not run. `attrEffect` refuses `style` and `on` attributes, but writes any other attribute as given: a URL attribute such as `href` or an `innerHTML` property is the caller's to keep safe. A cleanup stops listening and does not call the end or leave function of a hover, press or view in progress. `press` tells a release outside from one inside by the pointer's position against the element's box, so a rotated or rounded element counts by its bounding box; a key press needs an element that can take focus, and it does not stop the page scrolling on Space. `inView` with `amount: 'all'` never fires for an element larger than its root; an `IntersectionObserver` in an iframe measures against the top page's viewport, so use a scroller as `root` there. `scrollInfo` reads the page or one container, on both axes at once, and its velocity is the change between frames, not smoothed. `scope` collects only what is created while its setup runs, and `delay` counts frames, so it never runs where there are none.
 - The hooks of `@umber-style/motion/react` and `/vue` were checked in jsdom (React 19 with strict mode and hydration, Vue 3.5 with hydration), and on a server with no document; they were not run in a framework's own dev server or in Chromium. A value is made at the first render: its first argument, its source and its `compute` are read once (a `compute` that reads props or state sees them as they were at first). A value of a subtree that React brings back after it was hidden (an offscreen subtree) is destroyed with the unmount and does not come back. A render that never commits leaves its value listening to its inputs until they are collected. `useAnimate` stops only what its own function started: an animation started with the root `animate` in the same component is not stopped.

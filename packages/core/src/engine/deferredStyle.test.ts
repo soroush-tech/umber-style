@@ -1,4 +1,4 @@
-import { resetConfiguration } from './configuration'
+import { readConfigurationUse, resetConfiguration } from './configuration'
 import { createConfiguredEngine, createDeferredStyle } from './deferredStyle'
 import { createEngine, createLazyEngine } from './createEngine'
 import { isThemedEntry, readThemedSource } from '../sheet'
@@ -178,4 +178,83 @@ describe('createConfiguredEngine', () => {
     const made = createEngine({ c: 3 })
     expect(createConfiguredEngine({ engine: made })).toBe(made)
   })
+})
+
+describe('createDeferredStyle: a late configure says where the default style was first used', () => {
+  const late =
+    'configure must be called before the default style is used. Call it in a module of its own, and import that module first in the entry.'
+
+  /** The message of the error that `configure` of `style` throws. */
+  function readLateMessage(style: { configure(options: Options): void }): string {
+    try {
+      style.configure({ prefix: 'late' })
+    } catch (error) {
+      return (error as Error).message
+    }
+    throw new Error('configure did not throw')
+  }
+
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'development')
+  })
+
+  it('gives the stack of a sheet that was read', () => {
+    const style = createDeferredStyle(createBind())
+    const sheet = style.createSheet([])({ box: {} }) as unknown as { box: unknown }
+    const readSheetAtTop = () => sheet.box
+    readSheetAtTop()
+    const message = readLateMessage(style)
+    expect(message.startsWith(`${late}\nThe default style was first used here:\n`)).toBe(true)
+    expect(message).toContain('readSheetAtTop')
+    expect(message).toContain('deferredStyle.test.ts')
+  })
+
+  it('gives the stack of a member that was called, as a rendered styled component calls one', () => {
+    const style = createDeferredStyle(createBind())
+    const add = style.forward('add')
+    const renderAtTop = () => add(1, 2)
+    renderAtTop()
+    expect(readLateMessage(style)).toContain('renderAtTop')
+  })
+
+  it('keeps one string: the first use of the program, whichever style and whatever comes after', () => {
+    const one = createDeferredStyle(createBind())
+    const two = createDeferredStyle(createBind())
+    const useFirst = () => two.getStyle()
+    const useLater = () => one.getStyle()
+    useFirst()
+    const kept = readConfigurationUse().firstUse
+    useLater()
+    expect(typeof kept).toBe('string')
+    expect(readConfigurationUse()).toEqual({ firstUse: kept })
+    expect(readLateMessage(one)).toContain('useFirst')
+    expect(readLateMessage(one)).not.toContain('useLater')
+  })
+
+  it('reads a stack that is deeper than the default limit, and puts the limit back', () => {
+    const limit = (Error as { stackTraceLimit?: number }).stackTraceLimit
+    const style = createDeferredStyle(createBind())
+    const nest = (depth: number): unknown => (depth === 0 ? style.getStyle() : nest(depth - 1))
+    const useFromDeep = () => nest(20)
+    useFromDeep()
+    expect(readLateMessage(style)).toContain('useFromDeep')
+    expect((Error as { stackTraceLimit?: number }).stackTraceLimit).toBe(limit)
+  })
+
+  it('forgets it with the configuration, for the next test file', () => {
+    createDeferredStyle(createBind()).getStyle()
+    resetConfiguration()
+    expect(readConfigurationUse()).toEqual({})
+  })
+
+  it.each(['production', 'test'])(
+    'keeps nothing when NODE_ENV is %s, and the error gives no stack',
+    (env) => {
+      vi.stubEnv('NODE_ENV', env)
+      const style = createDeferredStyle(createBind())
+      style.getStyle()
+      expect(readConfigurationUse()).toEqual({})
+      expect(readLateMessage(style)).toBe(late)
+    }
+  )
 })

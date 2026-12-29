@@ -39,6 +39,19 @@ describe('scrub', () => {
     )
   })
 
+  it('lands on the end under reduced motion whatever the fill of the effect, as it holds its end', () => {
+    const block = (direction: 'normal' | 'alternate-reverse') =>
+      scrub(styleValue(0, { cache: nextCache() }), { keyframes: fade, duration: 100, direction })[
+        '@media (prefers-reduced-motion: reduce)'
+      ]
+    expect(block('normal')).toMatchObject({
+      animationDuration: '0s',
+      animationDirection: 'normal',
+      animationFillMode: 'both',
+    })
+    expect(block('alternate-reverse')).toMatchObject({ animationDirection: 'reverse' })
+  })
+
   it('writes no block of reduced motion when the effect has none, and reads a duration in ms', () => {
     expect(
       scrub(styleValue(0, { cache: nextCache() }), { keyframes: fade, duration: '250ms' })

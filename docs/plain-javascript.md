@@ -158,6 +158,53 @@ const class1 = engine.css({ color: engine.refs.palette.primary }) // 'umber-n8nc
 | `insertGlobal(styles, theme?)`                    | Writes global styles into the `global` layer and returns the function that releases them                                           |
 | `resolveGlobal(styles, theme?)`                   | The sets of rules of global styles, `{ id, rules, animations }`, without writing them                                              |
 
+## A value that composes
+
+A helper or a plugin's package can make a value that joins with what the element already has, where a later class
+would replace it. `markValue` takes it as a fourth argument, with two optional functions:
+
+- `finish(merged)` is given the merged style that holds the value, and returns the style that is compiled in its
+  place. The merged style is what the cache keeps for the class, so a class name read back composes again.
+- `carry(earlier)` is for a class that goes over other classes of the element: a `style` or `className` given to a
+  styled component, and a style that reads props. It is given what those classes compile to, merged, and returns the
+  style to put in front of its own. The styles of one list need no `carry`: `finish` sees them all.
+
+This value adds a name to the `fontFamily` list of its element:
+
+```ts
+import { markValue, type StyleObject } from '@umber-style/core'
+
+function add(name: string): StyleObject {
+  const key = `--add-${name}`
+  const value = markValue('add', { name }, undefined, {
+    carry: ({ fontFamily }) => (fontFamily === undefined ? {} : { fontFamily }),
+    finish: ({ [key]: _value, fontFamily, ...rest }) => ({
+      ...rest,
+      fontFamily: fontFamily === undefined ? name : `${String(fontFamily)}, ${name}`,
+    }),
+  })
+  return { [key]: value as never }
+}
+```
+
+`css({ fontFamily: 'A' }, add('b'))` is written as `font-family:A, b;`, and so is `add('b')` given as `style` to a
+component whose own style has `fontFamily: 'A'`.
+
+Put the value at the top level of a style, as above. Inside a nested block (`'&:hover'`, a media query) it is not
+composed, and the development checks say so. A value that has something to write in a nested block writes it from
+`finish`, which is given the whole style.
+
+Give each value a key of its own, as above, so that two of them in one element both stay. What the two functions do
+must follow from the mark and the values of the marked value: classes are named and remembered by those. Neither
+function may change the style it is given. Each value's `finish` is called, on what the one before it gave.
+
+Only classes are composed: not global styles, `keyframes`, or the styles of React Native.
+
+The third argument of `markValue` is a handler: a plugin of the value's own, which is asked when no configured plugin
+reads the mark. A handler that does something in the browser beyond the text it returns sets `hasBrowserEffect: true`.
+A [build plugin](vite.md#what-stays-at-run-time) then leaves a base that is a function and holds the value to the
+browser.
+
 ## Everything `@umber-style/core` exports
 
 Every value the entry exports is in this table, once (`index.test.ts` of the core compares the table with the entry).

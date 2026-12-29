@@ -43,7 +43,7 @@ recorded fixtures (`fixtures/README.md`).
 | `time.ts`                | A duration or a delay: a number in ms, or text such as a token |
 | `trigger.ts`             | `on` (hover, focus, active, toggle, enter) and `toggle`        |
 | `inView.ts`              | The in-view observer that starts itself, and `observeInView`   |
-| `reduce.ts`              | The `prefers-reduced-motion` block that lands on the end state |
+| `reduce.ts`              | The `reduce` option and the `prefers-reduced-motion` keys      |
 | `stagger.ts`             | `stagger`: the delay of each child of a list                   |
 | `frame.ts`               | The frame loop: `frame`, `cancelFrame`, `frameData`, `time`    |
 | `styleValue.ts`          | `styleValue`: a number a style reads, changed in place         |

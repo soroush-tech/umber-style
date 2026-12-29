@@ -29,7 +29,8 @@ flowchart TD
   prefix -->|yes| suffix{"every character of suffix a name of CSS can hold as it is (isNameCode)?"}
   suffix -->|no| throwS["throw a TypeError"]
   suffix -->|yes| stamp["fingerprint of the options; with a page, assertServerStamp (adoptPage.ts)"]
-  stamp --> state["the state the parts share: sheet, maps, own style options (cacheState.ts types)"]
+  stamp --> sheet["the sheet: the one in the options; else, with a page, the first a plugin gives (createSheet); else its own (sheets.ts)"]
+  sheet --> state["the state the parts share: sheet, maps, own style options (cacheState.ts types)"]
   state --> writer["createRuleWriter: layers, themes, root, @property, @keyframes, global rules (writeRules.ts)"]
   writer --> maker["createClassMaker: the class of the values given to css, held classes, entries (makeClass.ts)"]
   writer --> extract["createExtractor: getFullRules, extractPage, extractPageParts (extractPage.ts)"]
@@ -41,6 +42,8 @@ flowchart TD
   compilers --> self["self: the Cache; withStyleOptions makes a view with other style options, withPlugins one with other plugins too"]
   self --> reg{"the sheet is in a document?"}
   reg -->|yes| registry["registerCache (cacheRegistry.ts)"]
+  reg -->|no| connected
+  registry --> connected["connect(cache) of each plugin"]
 ```
 
 The members that compile a style (`css`, `cssIn`, `cssWith`, `cssHeld`, `createEntry`, `adoptEntry`,
@@ -77,6 +80,12 @@ how the repository shares everything between copies and the cache object gains n
 copy made (a plain object that looks like one) gets the style options alone (`withStyleOptions`); in
 development `withPlugins` warns once for it, with the names of the plugins, instead of dropping them
 silently. In production it is the same fallback, with no warning.
+
+A plugin may also give the cache its sheet (`createSheet`, asked by `createOwnSheet` when the options have none and
+there is a page) and be told of the cache (`connect`, the last thing `createPluginCache` does, on a server too, after
+the page was read and the cache was registered). Both belong to the making of a cache: a view made by `makeView`
+shares the sheet of its cache, and neither is called for it, nor for a cache that `withPlugins` is given. The same
+holds for `takeServerRules`: `adoptPage` is given the plugins that the cache was made with.
 
 ## The data
 
@@ -124,5 +133,6 @@ share it.
 
 ## Limits
 
+- `connect` of a plugin is not called for a view, nor for a cache given to the engine (`../style/plugins.md`).
 - A sheet without `remove` cannot release held classes or global rules; they stay and count as written.
 - The other limits are those of the part that has the thing: `sheets.md`, `adoptPage.md`, `makeClass.md`.

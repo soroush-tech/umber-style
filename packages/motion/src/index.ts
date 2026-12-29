@@ -162,6 +162,10 @@ export { on, toggle } from './trigger'
 export type {
   EnterOnStyle,
   EnterOptions,
+  KeepItem,
+  KeepOptions,
+  KeptOnStyle,
+  KeptToggleOnStyle,
   OnOptions,
   OnValues,
   StateOnStyle,
