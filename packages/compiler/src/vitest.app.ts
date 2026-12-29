@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, type InlineConfig, type Plugin, type Rolldown } from 'vite'
 import type { CompiledStyles } from './runtime'
-import { createUmber } from './vite'
+import { createUmber, type UmberOptions } from './vite'
 
 const source = (file: string): string => fileURLToPath(new URL(file, import.meta.url))
 
@@ -54,11 +54,12 @@ export function writeApp(files: Record<string, string>): string {
 const readName = (fileName: string): string =>
   path.basename(fileName).replace(/-[\w-]{8}\.css$/, '.css')
 
-/** Builds the app in `root` with the plugin, not minified, and with `more` over the config. */
+/** Builds the app in `root` with the plugin and its `options`, not minified, and with `more` over the config. */
 export async function buildApp(
   root: string,
   more: InlineConfig = {},
-  plugins: Plugin[] = []
+  plugins: Plugin[] = [],
+  options?: UmberOptions
 ): Promise<BuiltApp> {
   const warnings: string[] = []
   const { build: moreBuild, ...rest } = more
@@ -66,7 +67,7 @@ export async function buildApp(
     root,
     configFile: false,
     logLevel: 'silent',
-    plugins: [createUmber('react'), ...plugins],
+    plugins: [createUmber('react', options), ...plugins],
     resolve: {
       alias: {
         '@umber-style/react': source('../../react/src/index.ts'),

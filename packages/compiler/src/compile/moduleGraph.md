@@ -11,7 +11,7 @@ flowchart TD
   isolated --> engine["getEngine() of the binding"]
   engine --> checks{"compiled() among its plugins, and layers on?"}
   checks -->|no| error["closed, and an error that says what to change"]
-  checks -->|yes| moduleGraph["{ engine, setupId, runtimeImporter, listModules, listImports, run, findImportedRead, close }"]
+  checks -->|yes| moduleGraph["{ engine, setupId, runtimeId, runtimeImporter, canImportRuntime, listModules, listImports, run, findImportedRead, close }"]
 ```
 
 ## Decided
@@ -21,6 +21,7 @@ flowchart TD
 - **The config is resolved for `serve`.** A build config has no module runner. For `serve` Vite leaves out the plugins with `apply: 'build'`, this one among them, so the graph does not start another build of itself.
 - **Every plugin is started for the graph** (`server.perEnvironmentStartEndDuringDev`). Vite calls `buildStart` in the `client` environment alone, unless a plugin asks for more, and the graph is an `ssr` one. Vite's plugin for CSS makes its cache there, so without this a module that imports a CSS file could not run (#367). It holds for the plugins of the app too: each is started once for the graph, as a development server starts it once.
 - **The engine is not external.** Loaded by Node it would be one copy for the process, and a second build would find the style of the first. `noExternal` for `@umber-style/*` and `umber-style` makes it a module of the graph.
+- **The packages of the option `packages` are not external either.** A component library that wraps `configure`, loaded by Node, would configure the copy of the engine that Node has. In the graph it gets the one the build reads.
 - **The registry is set aside.** Copies of the engine share their state through a symbol on `globalThis`, which each copy reads once, when it is first used. The import of the setup module and of the binding runs with that place empty, and it is put back afterwards. So a process that builds an app and then renders pages, or builds two apps, keeps the styles apart. The imports take turns (`lastRun`), as there is one place.
 - **`compiled()` is found in `cache.fingerprint`**, which lists the plugins by name. That is the cache that is really in use, so it also catches a `configure` with an engine or a cache of its own, which ignores `plugins`.
 - **The binding is resolved from the run time entry**, which depends on it: an app that uses the umbrella package may not be able to resolve the binding itself.
