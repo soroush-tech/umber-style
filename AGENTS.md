@@ -117,7 +117,7 @@ the fix turns out to move something that was being relied on.
   `@umber-style/next` holds `StyleRegistry`, the one component that imports `next`, over `@umber-style/react` (the store of the
   registry comes through its `./internal` entry, for sibling packages only) and takes `next` as a peer.
   `@umber-style/react/next` holds no registry: its `StyleRegistry` throws when it renders and names `@umber-style/next`; the binding has no peer on `next`.
-  `@umber-style/vite-react` and `@umber-style/vite-vue` are the published packages that import `vite` (a peer): `umber()` of each writes the static base class of each exported styled component to CSS in
+  `@umber-style/vite-react` and `@umber-style/vite-vue` are the published packages that import `vite` (an optional peer: `/runtime` works without it): `umber()` of each writes the static base class of each exported styled component to CSS in
   `vite build`, and `compiled()` of their `/runtime` entry tells the cache of the default style that they are written. What knows no framework is in `@umber-style/compiler`,
   an internal package that is never published: its entry `.` imports no value from `vite`, `./vite` is the plugin of a binding and `./runtime` the half that is in the app.
   `vite-react` and `vite-vue` take it as a `devDependency` and their builds bundle it.

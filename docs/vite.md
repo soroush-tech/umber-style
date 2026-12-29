@@ -8,7 +8,7 @@ A styled component is usually a base that never changes and a few styles that re
 pnpm add -D @umber-style/vite-react
 ```
 
-It needs Vite 8 and `@umber-style/react`.
+It needs Vite 8 and `@umber-style/react`. `vite` is an optional peer: only the plugin loads it, so a component library can depend on the package for its `/runtime` entry and not bring Vite into its apps.
 
 The files of the React example below are built by `packages/vite-react/src/docs.test.ts`, which compares the CSS file with the one on this page.
 

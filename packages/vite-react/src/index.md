@@ -10,4 +10,4 @@ flowchart LR
   index -->|"createUmber('react')"| build["@umber-style/compiler/vite"]
 ```
 
-The run time is another entry (`runtime.ts`), so an app never loads Vite.
+The run time is another entry (`runtime.ts`), so an app never loads Vite. `vite` is an optional peer for that reason: a component library that passes `compiled` on depends on this package, and its apps may be built with another tool.
