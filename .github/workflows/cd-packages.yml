@@ -20,6 +20,8 @@ name: CD - Packages (npm)
 #            CI, so a change can be tried in real apps before it merges. No GitHub Release.
 #   rc     - <target>-rc.N under `rc`, from main. A GitHub pre-release.
 #   stable - <target> under `latest`, from main. A GitHub Release.
+# On every channel the commit has to have passed CI: the run waits for its ci-ok and publishes nothing
+# when it failed.
 # N is one above the highest of the family on npm, one for every package of the run; a prerelease
 # never touches `latest`.
 
@@ -52,7 +54,7 @@ on:
           - vue
         # gen:publish-options end
       channel:
-        description: Release channel (`alpha` from a CI-passed branch; `rc` and `stable` from main)
+        description: Release channel (`alpha` from a branch, `rc` and `stable` from main; the commit has passed CI)
         required: true
         type: choice
         default: alpha
@@ -87,11 +89,11 @@ jobs:
       rest: ${{ steps.plan.outputs.rest }}
     permissions:
       contents: read
-      checks: read # read the commit's ci-ok result for an alpha
+      checks: read # read the commit's ci-ok result
     steps:
-      # rc and stable come off main only. An alpha may come off any branch, but only a commit
-      # whose CI finished green: ci-ok is the single required check of ci.yml, and a branch
-      # without a PR has no CI run, so it can't publish.
+      # rc and stable come off main only; an alpha may come off any branch. On every channel only a
+      # commit whose CI finished green is published: ci-ok is the single required check of ci.yml. A
+      # push to main starts CI by itself; a branch without a PR has no CI run, so it can't publish.
       - name: Check the branch and CI
         env:
           CHANNEL: ${{ inputs.channel }}
@@ -100,7 +102,6 @@ jobs:
           if [ "$CHANNEL" != "alpha" ]; then
             [ "$GITHUB_REF" = "refs/heads/main" ] \
               || { echo "::error::$CHANNEL publishes from main only, not $GITHUB_REF"; exit 1; }
-            exit 0
           fi
           # Wait for CI rather than fail while it runs: the newest ci-ok of the commit, read every minute
           # until it completes, for up to 30 min in all (CI not started yet, a commit pushed a moment
@@ -112,10 +113,10 @@ jobs:
             case "$state" in
               "completed success") echo "ci-ok on $GITHUB_SHA passed."; break ;;
               completed*)
-                echo "::error::ci-ok on $GITHUB_SHA is '${state#completed }' - an alpha needs green CI"; exit 1 ;;
+                echo "::error::ci-ok on $GITHUB_SHA is '${state#completed }' - $CHANNEL needs green CI"; exit 1 ;;
               none)
                 [ "$waited" -lt 1800 ] \
-                  || { echo "::error::no CI run on $GITHUB_SHA after 30 min - an alpha needs green CI (open a PR and let it pass)"; exit 1; }
+                  || { echo "::error::no CI run on $GITHUB_SHA after 30 min - $CHANNEL needs green CI (on a branch, open a PR and let it pass)"; exit 1; }
                 echo "No ci-ok on $GITHUB_SHA yet; waiting for CI to start." ;;
               *)
                 [ "$waited" -lt 1800 ] \

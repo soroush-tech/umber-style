@@ -174,7 +174,7 @@ the fix turns out to move something that was being relied on.
   included) is `workspace:*`, published as the exact version on every channel: one copy of the core, and the family moves
   together (every `@umber-style/*` package is released and installed at one version); a `devDependency` is `workspace:*` too.
 - **Releasing:** `.github/workflows/cd-packages.yml` is dispatched by hand with a `package` and a
-  `channel` (`alpha` from a branch whose `ci-ok` passed, `rc` and `stable` from `main`), and publishes by
+  `channel` (`alpha` from a branch, `rc` and `stable` from `main`; on every channel only a commit whose `ci-ok` passed), and publishes by
   npm Trusted Publishing. `package.json` always holds the target version, never a prerelease.
   `docs/releasing.md` is the guide; `pnpm smoke:packed` proves the packed tarballs work from outside the
   workspace and runs in CI.
