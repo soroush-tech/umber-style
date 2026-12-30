@@ -200,7 +200,8 @@ The packages of the platforms (#267). Step 7 installs each of `react-umber`, `vu
 loaded. Step 8 is `umber-style`, whose four packages are optional peers, with npm and with a pnpm that hoists
 nothing: alone it installs nothing else of the family and warns nothing; beside the package of a platform every
 path under that platform loads, builds with Vite and type-checks over one core; two platforms share one core;
-without the package, what Node, Vite and TypeScript say is printed; and so is what each package manager says of
+without the package, what Node, Vite and TypeScript say is printed (that of TypeScript indented, so that
+GitHub does not list an expected error as one of the job, #414); and so is what each package manager says of
 another version of `react-umber`. Step 9 installs `@umber-style/next` beside `react-umber`, with and without
 `umber-style`: one `@umber-style/react` and one `@umber-style/core`.
 `@umber-style/react-hybrid` (#410) is installed alone as the packages of the platforms are, and a `Theme` extended

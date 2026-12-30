@@ -3485,6 +3485,8 @@ console.log('     node require: ' + fromRequire.code + ': ' + fromRequire.messag
         typed.out
           .split('\n')
           .filter((line) => line.includes('TS2'))
+          // Indented: GitHub reports a line that starts as an error of the compiler, also an expected one.
+          .map((line) => `       expected: ${line}`)
           .join('\n')
       )
     }
