@@ -3,6 +3,7 @@ import { isMarkedValue } from '@umber-style/core/internal'
 import type { NativeStyleObject } from '../native'
 import type { NativeDirection, NativePlugin } from '../types'
 import { DirectionContext } from './DirectionContext'
+import { keepEntryParts } from './entryParts'
 
 /** The plugins that have `native`: the only ones the binding runs. */
 export function readNativePlugins(plugins: readonly NativePlugin[]): readonly NativePlugin[] {
@@ -123,7 +124,11 @@ export function applyPluginsToEntries<E extends Record<string, NativeStyleObject
   const last = entriesMade.get(entries)
   if (last?.dir === dir) return last.result as E
   const result: Record<string, NativeStyleObject> = {}
-  for (const key of Object.keys(entries)) result[key] = applyPlugins(entries[key], natives, dir)
+  for (const key of Object.keys(entries)) {
+    result[key] = keepEntryParts(applyPlugins(entries[key], natives, dir), entries[key], (style) =>
+      applyPlugins(style, natives, dir)
+    )
+  }
   entriesMade.set(entries, { dir, result })
   return result as E
 }

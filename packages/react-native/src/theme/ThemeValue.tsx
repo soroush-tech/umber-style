@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useMemo, type Context, type ReactNode } from 'react'
+import { createContext, use, useContext, useMemo, type Context, type ReactNode } from 'react'
 import {
   type ColorScheme,
   type DeepPartial,
@@ -179,14 +179,16 @@ export function createThemeValue<T extends object>(
     )
   }
 
+  // Both are read with `use`: a styled component calls them in the renders whose `style` needs them only.
+
   /** The theme of the nearest provider, the base theme, or an empty object, converted. */
   function useTheme(): NativeTheme<T> {
-    return useContext(ThemeContext) ?? toNative(readOwnTheme())
+    return use(ThemeContext) ?? toNative(readOwnTheme())
   }
 
   /** What `when()` and `whenScheme()` keys are matched against: the nearest provider, or the base theme with no color scheme. */
   function useCondition(): NativeCondition {
-    return useContext(ConditionContext) ?? { theme: holder.baseTheme, colorScheme: undefined }
+    return use(ConditionContext) ?? { theme: holder.baseTheme, colorScheme: undefined }
   }
 
   return { ThemeContext, SetContext, ThemeValueProvider, useTheme, useCondition }

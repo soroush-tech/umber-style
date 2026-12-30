@@ -13,6 +13,16 @@ A render whose `style` prop holds a shared value (`useStyleValue`, `useDerivedVa
 
 Without `motion`, a `useStyleValue` value is a plain value (the fallback of `liveStyle.ts`). The render, after the check for a handle of a sheet that needs its theme, swaps each plain value in the `style` prop for its number now (`resolvePlainValues`), in the same places the walk above looks at, so the component under it gets a number. The calling component renders again on each set, which gives the styled component a new `style`; until a plain value is first made the swap is one flag test.
 
+The `style` prop is resolved as the styles are (`styleProp.md`): its state, `&[data-on]`, media and condition
+keys, and those of the sheet entries and handles it holds, apply, after the component's own styles. It
+changes neither the hooks nor the element of a component. The states it names count as named for the render:
+`pressed`, `hovered` and `focused` props are read and not forwarded, a `Pressable` gets a function `style`
+for `pressed`, and hover and focus (the press of an animated component too) are kept from events. Once it
+named `pressed` on a `Pressable` that does not move, that component keeps getting a function, also after the
+style dropped it (`held.memory`): the press `Pressable` keeps is updated only while its `style` is one.
+Function children are wrapped to follow the press only for the states of the component's own styles, so that
+the `style` prop does not change the tree.
+
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
 (`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
 the `style` prop does not. With none, the component is the one it was, unless an object style of it holds a
@@ -95,28 +105,27 @@ flowchart TD
   cond --> pick
   win --> pick
   fixed --> pick
-  pick -->|"object styles name hovered or focused"| held["HeldStyled: useHeldStates, then the dynamic or conditional hooks"]
-  pick -->|"else any function style"| dyn["DynamicStyled: theme, condition, media key; one argument for all its function styles, frozen with the theme guarded in development"]
+  pick -->|"any function style"| dyn["DynamicStyled: theme, condition, media key; one argument for all its function styles, frozen with the theme guarded in development"]
   pick -->|"else any conditional style"| cnd["ConditionalStyled"]
   pick -->|"else any media key"| wnd["WindowStyled"]
   pick -->|"else"| stat["StaticStyled: no hooks"]
-  held --> render["render"]
-  dyn --> render
+  dyn --> render["render: useHeldStates, and the media key of the style prop (useStyleProp)"]
   cnd --> render
   wnd --> render
   stat --> render
   render --> handleQ{"style holds a handle?"}
+  handleQ -->|"yes"| themed["replaceHandles (../theme/themedStyle.ts): the entries for the theme"]
   pick --> mapQ{"mapProps given?"}
   mapQ -->|"yes"| mapped["the component returned is (props) => Component(mapProps(props))"]
   mapQ -->|"no"| asis["the component is returned as it is"]
-  handleQ -->|"yes"| themed["ThemedStyle (../theme/themedStyle.ts): resolves the handles, renders this component again"]
+  themed --> asQ
   handleQ -->|"no"| asQ{"props.as given, and the base is built in or its filter rejects as?"}
   asQ -->|"no"| baseEl["element: the base; as is forwarded like any prop"]
   asQ -->|"yes, a string"| asErr["TypeError: as needs a component, naming the component and the tag"]
   asQ -->|"yes, a component"| asEl["element: as, which is not forwarded"]
   baseEl --> used
   asEl --> used
-  used{"states named: object styles, then this render's function results"}
+  used{"states named: object styles, this render's function results, the style prop"}
   used -->|"none"| arr["style: resolved styles, then the style prop, flat"]
   used -->|"some"| pressable{"component is the platform Pressable and names pressed, or its style prop is a function?"}
   pressable -->|"yes"| fnStyle["style: a function of the platform's pressed"]
@@ -167,13 +176,12 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - The fixed styles are resolved once, when the component is made, and registered then unless
   `registerStyles.md` keeps one out.
 - A handle of a sheet made from a function of the theme among the styles of `styled` throws a `TypeError`
-  (`styled()`) when the component is made. Given in `style`, alone or in lists, it is resolved by
-  `ThemedStyle` (`../theme/themedStyle.md`) into the entry `useStyle(sheet)` gives, which follows the window and the
-  providers. `render` checks for it after the hooks of the component, so the hooks stay in order when
-  `style` switches; a component given no handle pays that one check.
+  (`styled()`) when the component is made. Given in `style`, alone or in lists, it is replaced by the entry
+  of its sheet (`../theme/themedStyle.md`), which follows the window, the providers and the state of the
+  component as any entry given there does.
 - A function style runs on each render with the props and `theme`, and may return nothing or `false`. Its
   media keys and its states are known only after it ran, so they are appended to the key and to the states.
-- A component whose styles name no state (this render) gets `style` as one flat list: the resolved styles,
+- A component whose styles and `style` prop name no state (this render) gets `style` as one flat list: the resolved styles,
   then the `style` prop last, falsy values removed. The `style` prop wins by order, and so does any later
   entry for a shorthand: `finishList` runs `dropCovered` (`../native/shorthands.md`) over the list, so an
   earlier entry that holds a key a later one covers (`marginLeft` before `margin`) is copied without it, as
@@ -208,8 +216,10 @@ entry leaves with its theme object, and a component has at most 16 for each them
   stand-in of the default style is registered the same way, so a wrapper made before `configure` flattens too.
   Which component is a `Pressable` is decided on the base, so a wrapper's `pressed` parts follow the press.
 - The number and the order of hooks of a component never change between renders: the shape is chosen when
-  the component is made, and a state named only by a function style needs no hook (`pressed` comes from the
-  platform, `disabled` and the others from the props).
+  the component is made, every shape keeps the held states and calls the media key of the `style` prop, and a
+  state named only by a function style needs no more (`pressed` comes from the platform, `disabled` and the
+  others from the props). What the `style` prop holds reads contexts with `use` only.
+- A component mounts its element again for nothing that its `style` holds, a handle included.
 - A component renders again when its set of matching queries changes (or the system scheme, for a
   `whenScheme()` key that no provider decides), not when the width changes inside the same set.
 - The development warnings name the component: the `name` option, else `displayName`, else the function name.
@@ -242,8 +252,10 @@ entry leaves with its theme object, and a component has at most 16 for each them
   are lost under `as`, and the wrapper's pressed parts do not follow the inner `Pressable`), and mapping tag
   strings to components (a hidden table).
 - No string tags: a native app has no `div`. The error names the tag (`assertNativeTag`, which the default style calls at definition, before it records anything).
-- Four component shapes, and a fifth for kept hover and focus, rather than one with all the hooks, so unused
-  features cost nothing.
+- Four component shapes rather than one with all the hooks, so unused features cost little. The held states
+  and the media key of the `style` prop are in all of them: the `style` prop is known only in a render, so
+  its hooks cannot follow it. Rejected: a wrapper chosen by what `style` holds, which mounts the element
+  again when a key comes or goes.
 - Function styles are given the theme `useTheme` reads: the native theme (lengths are numbers). The functions of an
   element share one argument in a render, `{ ...props, theme }`, made in the render and never kept. In development
   (`../window/devGuard.ts`) it is frozen and its theme guarded, and each call goes through `callCheckedStyle` of the core, so a
@@ -254,11 +266,9 @@ entry leaves with its theme object, and a component has at most 16 for each them
   component that cannot read it) and a prop (the same, per element). A wrapper that passes `style` through
   to a `Pressable`, or a styled component of a styled `Pressable`, is not known: style the `Pressable`
   itself, or pass `pressed`.
-- Hover and focus in a function style: the hook that keeps them is added only when an OBJECT style names
-  them (an empty part is enough), because a function style's keys are known only after it ran, too late to
-  add a hook. Rejected: one constant extra hook in every component with a function style (it would change
-  the hooks of every existing such component). A function style that names them in a component without the
-  hook follows the props of those names alone, with a development warning (`warnAboutUnheldState`).
+- Hover and focus in a function style: their events are listened for only when an OBJECT style or the
+  `style` prop names them (an empty part is enough). A function style that names them otherwise follows the
+  props of those names alone, with a development warning (`warnAboutUnheldState`).
 - A state style is not registered: it changes with the press. It is resolved once for each combination of
   what resolving it reads (`readResolved`): the theme of the condition, the color scheme of the provider,
   the media key of the render (which holds the matching queries, and the system scheme where a scheme key
@@ -276,9 +286,8 @@ entry leaves with its theme object, and a component has at most 16 for each them
   component whose styles stop animating keeps the wrapper, and the library detaches the animation, as the
   web removes an animation whose name goes away.
 
-- The component is chosen with `let Component` and a series of `if`s, in the order the returns had
-  (held, then dynamic, conditional, window, static), so that `render` can name the component it renders
-  through `ThemedStyle`.
+- The component is chosen with `let Component` and a series of `if`s (static, window, conditional,
+  dynamic), since the direction of the plugins wraps whichever it is.
 
 ## Limits
 
@@ -290,12 +299,16 @@ entry leaves with its theme object, and a component has at most 16 for each them
   second time when it is given a `layout`.
 - A sheet entry or an object with animation keys given through the `style` prop does not make a component
   animated: the component is wrapped only for its own styles.
+- A shared value, or a plain value of `useStyleValue`, inside a state, media or condition part of the `style`
+  prop is not seen: the walk of `liveStyle.ts` reads the top level.
+- The `style` prop does not make a component a provider of the text scope, and the function children of a
+  `Pressable` do not follow a press that only the `style` prop names.
 
 - A provider with children costs one context element and one `JSON.stringify` of its text keys in each render (`../../bench/styles-elements.bench.ts`, "48 texts": written, not run here, it needs Docker); one with
   no text key and no function style costs nothing.
 - Whether a component is a reader is its base being `Text`, or a component marked `readsTextScope: true`, when it is made: `as` and a `Text` wrapped in an unmarked component do not read the scope.
 - A style that is a function is always run on each render; the result is not cached.
 - A function `style` prop on a component whose styles name no state is put in the list as it is, as before
-  the state keys; the platform does not call it there.
+  the state keys; the platform does not call it there. What a function `style` returns is not resolved.
 - `hovered` and `focused` kept from events start false at mount, and a state named first by a function
   style on a later render was not followed before it.

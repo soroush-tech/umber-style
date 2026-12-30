@@ -33,7 +33,9 @@ export interface StateRender {
   props: Record<string, unknown>
   used: readonly StateName[]
   styleOf: (interaction: InteractionState) => NativeStyleObject[]
-  held: HeldStates | undefined
+  /** The `style` prop for what the component is doing, where it is not a function. */
+  propStyleOf: (interaction: InteractionState) => unknown
+  held: HeldStates
   isMoving: boolean
   tested: readonly string[]
   component: ElementType
@@ -48,9 +50,6 @@ export interface PlainRender {
   parent: TextScope
   hasChildren: boolean
 }
-
-/** The states, in the order of the part of the key of a resolved style that says which of them hold. */
-export const STATE_ORDER: readonly StateName[] = ['hovered', 'pressed', 'focused', 'disabled']
 
 /** The name a component is known by: its `displayName`, else the name of its function; undefined when it has neither. */
 export function readComponentName(component: Exclude<ElementType, string>): string | undefined {

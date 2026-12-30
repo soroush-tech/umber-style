@@ -41,7 +41,9 @@ flowchart TD
 ## The data
 
 `InteractionState` (from `conditions.ts`) is `{ hovered?, pressed?, focused?, disabled? }`. `HeldStates` is
-`{ states, set }`: the hover and focus kept now, and the setter the handlers call. `HELD_EVENTS` maps
+`{ states, set, memory }`: the hover and focus kept now, the setter the handlers call, and what the
+component remembers of earlier renders (`isPressFollowed`, `../styled/styled.md`), written in a render and
+never rendered for. `listHeardStates(own, inStyle, isMoving, held)` gives the states a render listens for. `HELD_EVENTS` maps
 `hovered` to `['onHoverIn', 'onHoverOut']`, `focused` to `['onFocus', 'onBlur']` and `pressed` to
 `['onPressIn', 'onPressOut']`, the names `Pressable`, `TextInput` and the touchables take. `HeldName` is
 the three; `isHeldName` answers for hover and focus only, the states that every component naming them
@@ -54,8 +56,12 @@ keeps.
 - A handler sets its state, then calls the handler of the same name in the props, when it is a function,
   with the event; the author's handler is never lost and is called once.
 - `set` with the value already held returns the same state object, so React does not render again.
-- Only the states named are given handlers: a component whose object styles name `focused` alone gets
-  `onFocus` and `onBlur`, not the hover handlers.
+- Only the states named are given handlers: a component whose object styles or `style` prop name `focused`
+  alone gets `onFocus` and `onBlur`, not the hover handlers.
+- A state that is still true is listened for, also when nothing names it any more (a `style` prop that
+  dropped it), so that its end is heard and it does not stay true.
+- A press named by the `style` prop is kept from events only where the component moves (an animated one);
+  elsewhere a `Pressable` reports it.
 
 ## Decisions
 
@@ -69,10 +75,13 @@ keeps.
   `pressed` keeps it from those events: the animated component of the library reads the style of its props
   as a list, so it cannot be given the function. `../styled/styled.ts` decides it when the component is made, and
   `Pressable` calls `onPressIn` and `onPressOut` with the timing of its own `pressed`.
-- Hover and focus are kept in one state object, so a component that keeps both has one hook.
+- Every styled component keeps this state, in one hook, so that a `style` prop that names a state does not
+  change the hooks of a component.
 
 ## Limits
 
+- A state is not heard while nothing names it: a `style` prop that names `hovered` under a pointer that is
+  already over the view shows it from the next event.
 - A state kept from events starts false: a component made focused (autoFocus) before its first `onFocus`
   reaches the binding is not seen as focused until the next event.
 - The events say nothing about how focus arrived: `focused` is any focus, keyboard or touch.

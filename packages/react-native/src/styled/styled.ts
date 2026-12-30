@@ -19,7 +19,7 @@ import {
   readInteraction,
   useHeldStates,
   type HeldName,
-  type HeldStates,
+  listHeardStates,
 } from '../state'
 import {
   dropCovered,
@@ -35,7 +35,7 @@ import {
   type NativeSettings,
   type StyleKeys,
 } from './toNativeStyle'
-import { createThemedStyle, hasThemedEntry } from '../theme'
+import { hasThemedEntry, replaceHandles } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
 import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
 import { chooseForm, resolvePlainValues } from './liveStyle'
@@ -44,6 +44,8 @@ import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './fla
 import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
 import { registerStyles } from './registerStyles'
+import { createResolvedCache } from './entryParts'
+import { useStyleProp } from './styleProp'
 import {
   extendScope,
   followPress,
@@ -68,7 +70,6 @@ import {
   readsText,
   readComponentName,
   readStateFor,
-  STATE_ORDER,
   type StateRender,
   type StyleResult,
   toEntries,
@@ -97,6 +98,11 @@ export function assertNativeTag(tag: ElementType): asserts tag is Exclude<Elemen
  * again on a press; `disabled` follows the props; `hovered` and `focused` are kept from the component's
  * events when its object styles name them, and follow the props of those names otherwise.
  *
+ * The `style` prop is resolved as the styles are (`styleProp.ts`): its state, media and condition keys, and
+ * those of the sheet entries and handles it holds, apply. What it holds changes neither the hooks of a
+ * component nor the element it renders: every component keeps one state (`useHeldStates`) and calls one
+ * media key for its `style`, which subscribes to nothing while the style names no query.
+ *
  * With `motion` (the `animated` option), a component whose styles have an animation or transition key
  * renders the animated form of its component that `motion` makes, and its styles keep those keys,
  * translated. Whether it animates is known from its object styles when it is made, or from a function
@@ -119,8 +125,9 @@ export function createStyled<T>(
   plugins: readonly NativePlugin[] = [],
   hasInputMemo = false
 ): Styled<T> {
-  // What a component given a handle of a sheet in `style` renders through.
-  const ThemedStyle = createThemedStyle(useTheme, useCondition, remBase)
+  // For the `style` prop only: both read with `use`, so a render may leave them out.
+  const readTheme = useTheme
+  const readCondition = useCondition
   const styled = (given: ElementType, givenOptions: StyledOptions = {}) => {
     assertNativeTag(given)
     // Over a styled component this is one component: its base, its styles first, its options merged.
@@ -203,10 +210,7 @@ export function createStyled<T>(
         return found
       }
 
-      // The conditional object styles as they were resolved, by the theme of the condition (held weakly),
-      // then by the rest of what resolving them reads (see `readResolved`).
-      const resolvedByTheme = new WeakMap<object, Map<string, NativeStyleObject>>()
-      const resolvedWithoutTheme = new Map<string, NativeStyleObject>()
+      const readCached = createResolvedCache()
 
       /**
        * The object style at `index`, which has condition or state keys, resolved for the render: made once
@@ -221,25 +225,11 @@ export function createStyled<T>(
         condition: NativeCondition,
         state: WindowState | undefined,
         interaction: InteractionState | undefined
-      ): NativeStyleObject => {
-        const { theme, colorScheme = '', name = '' } = condition
-        let found = theme === undefined ? resolvedWithoutTheme : resolvedByTheme.get(theme)
-        if (found === undefined) {
-          found = new Map()
-          resolvedByTheme.set(theme as object, found)
-        }
-        const states = STATE_ORDER.map((name) => (interaction?.[name] === true ? '1' : '0')).join(
-          ''
-        )
-        const cacheKey = `${index}|${key}|${colorScheme}|${name}|${states}|${interaction?.attributes?.join(',') ?? ''}`
-        let resolved = found.get(cacheKey)
-        if (resolved === undefined) {
+      ): NativeStyleObject =>
+        readCached(`${index}|${key}`, condition, interaction, () => {
           const style = styles[index] as Record<string, unknown>
-          resolved = toNativeStyle(style, condition, settings, state, interaction)
-          found.set(cacheKey, resolved)
-        }
-        return resolved
-      }
+          return toNativeStyle(style, condition, settings, state, interaction)
+        })
 
       // The direction of the render in progress: set by the component just before its render, which reads it at once.
       let direction: NativeDirection | undefined
@@ -301,11 +291,13 @@ export function createStyled<T>(
        * a function is called with the same `{ pressed }`, and its result comes last.
        */
       const createStateStyle = (parts: StateRender) => {
-        const { props, used, styleOf, held, isMoving, tested, component, parent } = parts
-        const base = readInteraction(props, held?.states, tested)
+        const { props, used, styleOf, propStyleOf, held, isMoving, tested, component, parent } =
+          parts
+        const base = readInteraction(props, held.states, tested)
         const own = props.style
         const entriesOf = (interaction: InteractionState, press: PressState) => {
-          const given = typeof own === 'function' ? (own as OwnStyle)(press) : own
+          const given =
+            typeof own === 'function' ? (own as OwnStyle)(press) : propStyleOf(interaction)
           markEms(given)
           return sized(toEntries([...styleOf(interaction), given]), parent)
         }
@@ -331,10 +323,10 @@ export function createStyled<T>(
         }
       }
 
-      /** Warns, in development, about each state of `used` that is kept from events but that no style names as held. */
-      const warnAboutUnheldStates = (used: readonly StateName[]) => {
+      /** Warns, in development, about each state of `used` that is kept from events but that the render does not listen for. */
+      const warnAboutUnheldStates = (used: readonly StateName[], heard: readonly HeldName[]) => {
         for (const name of used) {
-          if (isHeldName(name) && !heldNames.includes(name)) {
+          if (isHeldName(name) && !heard.includes(name)) {
             warnAboutUnheldState(name, settings.name)
           }
         }
@@ -348,27 +340,30 @@ export function createStyled<T>(
         return hasChildren ? provideScope(element, extendScope(parent, entries)) : element
       }
 
-      // Reads the text scope (`use`), so it is a hook: called in the render of a component of this file.
+      // Has hooks (the held states and the media key of `style`), the same ones in every render.
       const useRender = (
         received: Record<string, unknown>,
         key = '',
         condition?: NativeCondition,
         results?: StyleResult[],
         state?: WindowState,
-        found?: StyleKeys,
-        held?: HeldStates
+        found?: StyleKeys
       ): ReactNode => {
-        // A handle in `style` is resolved by a component that reads the providers and the window for it,
-        // and renders this one again with its entry; after the hooks of this one, which stay the same.
-        if (hasThemedEntry(received.style)) {
-          return createElement(ThemedStyle, { props: received, component: Component })
-        }
+        const held = useHeldStates()
+        // A handle in `style` is the entry of its sheet for the theme from here on.
+        const given = hasThemedEntry(received.style)
+          ? replaceHandles(received.style, readTheme())
+          : received.style
         // A plain value of `useStyleValue` (a styling with no animated entry) is its number from here on.
-        const style = resolvePlainValues(received.style, motion)
+        const style = resolvePlainValues(given, motion)
         const props = style === received.style ? received : { ...received, style }
+        const propStyle = useStyleProp(style, settings, readCondition)
+        const styleStates = propStyle.keys?.states ?? []
         // The states of the function styles are known once they ran; they come after the others.
-        const used = addFound(states, found?.states)
-        const tested = addFound(attributes, found?.attributes)
+        const ownUsed = addFound(states, found?.states)
+        const ownTested = addFound(attributes, found?.attributes)
+        const used = addFound(ownUsed, propStyle.keys?.states)
+        const tested = addFound(ownTested, propStyle.keys?.attributes)
         const hasStates = used.length > 0 || tested.length > 0
         // `as` replaces a built-in component, or a component whose filter rejects it; elsewhere it is a prop.
         const replaces = !!props.as && isReplaced(tag, shouldForward)
@@ -381,19 +376,28 @@ export function createStyled<T>(
         const { isMoving, component } = chooseForm(own, isWrapped, props, forwarded, motion)
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE
         const hasChildren = isProvider && forwarded.children != null
-        if (!hasStates) {
-          markEms(props.style)
-          const list = toEntries([...resolve(key, condition, results, state), props.style])
+        const heard = listHeardStates(heldNames, styleStates, isMoving, held.states)
+        if (heard.length > 0) Object.assign(forwarded, createHeldHandlers(heard, props, held))
+        // A `Pressable` keeps a press of its own, which only a function `style` updates: once the `style`
+        // prop named `pressed` it keeps getting one, so that no press stays as it was.
+        const followsOwnPress = !isMoving && own === platformPressable
+        if (followsOwnPress && styleStates.includes('pressed')) held.memory.isPressFollowed = true
+        const isPressKept = followsOwnPress && held.memory.isPressFollowed
+        if (!hasStates && !isPressKept) {
+          const propEntries = propStyle.resolve()
+          markEms(propEntries)
+          const list = toEntries([...resolve(key, condition, results, state), propEntries])
           const entries = sized(list, parent)
           return renderPlain({ component, forwarded, entries, parent, hasChildren })
         }
-        warnAboutUnheldStates(used)
+        warnAboutUnheldStates(used, heard)
         const styleOf = (interaction: InteractionState) =>
           resolve(key, condition, results, state, interaction)
         const { style: stateStyle, scopeFor } = createStateStyle({
           props,
-          used,
+          used: isPressKept ? joinItems([used, ['pressed']]) : used,
           styleOf,
+          propStyleOf: propStyle.resolve,
           held,
           isMoving,
           tested,
@@ -403,14 +407,17 @@ export function createStyled<T>(
         forwarded.style = stateStyle
         givePointerEvents(forwarded)
         // Function children follow the press, so their result is wrapped; any other children stay as given.
-        const followsPress = hasChildren && typeof forwarded.children === 'function'
+        // Only for the states of the component's own styles: the `style` prop must not change the tree.
+        const followsPress =
+          (ownUsed.length > 0 || ownTested.length > 0) &&
+          hasChildren &&
+          typeof forwarded.children === 'function'
         if (followsPress) {
           forwarded.children = followPress(
             forwarded.children as (state: { pressed: boolean }) => ReactNode,
             scopeFor
           )
         }
-        if (held) Object.assign(forwarded, createHeldHandlers(heldNames, props, held))
         const element = createElement(component, forwarded)
         return hasChildren && !followsPress ? provideScope(element, scopeFor(false)) : element
       }
@@ -418,11 +425,11 @@ export function createStyled<T>(
       const StaticStyled = (props: Record<string, unknown>) => useRender(props)
       const WindowStyled = (props: Record<string, unknown>) =>
         useRender(props, useMediaKey(queries, false, remBase, isAnimated))
-      const useConditionalElement = (props: Record<string, unknown>, held?: HeldStates) => {
+      const ConditionalStyled = (props: Record<string, unknown>) => {
         const condition = useCondition()
         const shouldWatchScheme = hasScheme && condition.colorScheme === undefined
         const key = useMediaKey(queries, shouldWatchScheme, remBase, isAnimated)
-        return useRender(props, key, condition, undefined, readStateFor(queries), undefined, held)
+        return useRender(props, key, condition, undefined, readStateFor(queries))
       }
       const { run: runFunctionStyles, memo } = createFunctionStyles({
         name: settings.name,
@@ -432,7 +439,7 @@ export function createStyled<T>(
         isAnimated,
         isEnabled: options.inputMemo ?? hasInputMemo,
       })
-      const useDynamicElement = (props: Record<string, unknown>, held?: HeldStates) => {
+      const DynamicStyled = (props: Record<string, unknown>) => {
         const theme = useTheme()
         const condition = useCondition()
         // One argument for every function of the element in this render, frozen in development.
@@ -459,20 +466,13 @@ export function createStyled<T>(
           (hasScheme || !!found?.hasScheme) && condition.colorScheme === undefined
         // The same hook in every render: what it watches follows what the styles of this render name.
         const key = useMediaKey(all, shouldWatchScheme, remBase, isMoving)
-        return useRender(props, key, condition, results, readStateFor(all), found, held)
+        return useRender(props, key, condition, results, readStateFor(all), found)
       }
-      const ConditionalStyled = (props: Record<string, unknown>) => useConditionalElement(props)
-      const DynamicStyled = (props: Record<string, unknown>) => useDynamicElement(props)
-      const hasFunction = kinds.includes('function')
-      // Hover and focus are kept as state: one hook more, in every render of this component.
-      const useElement = hasFunction ? useDynamicElement : useConditionalElement
-      const HeldStyled = (props: Record<string, unknown>) => useElement(props, useHeldStates())
       // The component that reads only what the styles need.
       let Component: (props: Record<string, unknown>) => ReactNode =
         queries.length > 0 || isAnimated ? WindowStyled : StaticStyled
       if (kinds.includes('conditional')) Component = ConditionalStyled
-      if (hasFunction) Component = DynamicStyled
-      if (heldNames.length > 0) Component = HeldStyled
+      if (kinds.includes('function')) Component = DynamicStyled
       if (plugins.length > 0 || isHandled) {
         // With plugins the component calls their hooks first, then renders as it would have.
         const Inner = Component
@@ -484,8 +484,7 @@ export function createStyled<T>(
       }
       const parts = { base: tag, styles, options }
       if (mapProps === undefined) return registerStyled(Component, parts)
-      // The props are mapped before anything else; a handle in `style` renders `Component` again with its
-      // entry, which is already mapped, so that one stays the component itself.
+      // The props are mapped before anything else.
       const Mapped = Component
       return registerStyled(
         (props: Record<string, unknown>) =>

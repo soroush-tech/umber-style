@@ -6,4 +6,4 @@ export {
   type SwitchThemeName,
   type SwitchThemeResult,
 } from './useSwitchTheme'
-export { createThemedStyle, hasThemedEntry } from './themedStyle'
+export { replaceHandles, hasThemedEntry } from './themedStyle'

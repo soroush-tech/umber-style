@@ -4,7 +4,7 @@
 
 The small types and pure helpers that `styled.ts` shares with itself: the shapes of a style result, a function
 style and a press (`StyleResult`, `StyleFunction`, `PressState`, `OwnStyle`), the `Kind` of one style of a
-component, the order of the states in a cache key (`STATE_ORDER`), the name a component is known by, whether a
+component, the name a component is known by, whether a
 style animates, `joinItems`, and the window state a render reads when it has queries. Also the pieces of a
 render that need no closure: `addFound` (the states and attributes the function styles named, after those of the
 object styles), `toEntries` (a list of styles flattened without the empty ones), `isForwarded` `pickProps` (which
@@ -20,7 +20,7 @@ here; the decisions stay in `styled.ts`. It is read by `styled.ts` only.
 
 ```mermaid
 flowchart LR
-  styled["styled.ts: createStyled"] --> kinds["Kind, STATE_ORDER: how a style is resolved and cached"]
+  styled["styled.ts: createStyled"] --> kinds["Kind: how a style is resolved"]
   styled --> names["readComponentName: the name the warnings use"]
   styled --> moving["isMovingStyle: does a style animate (needs motion)"]
   styled --> join["joinItems: queries and states, each once, in order"]

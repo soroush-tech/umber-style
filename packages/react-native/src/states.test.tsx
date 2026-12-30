@@ -355,7 +355,7 @@ describe('hovered and focused', () => {
     expect(Object.keys(calls[0]).sort()).toEqual(['onBlur', 'onFocus', 'style'])
   })
 
-  it('keeps no state and adds no handler for a component that does not name them', () => {
+  it('adds no handler for a component that does not name them', () => {
     const { styled } = createStyle(theme)
     const { View, calls } = createStandIn()
     const onFocus = vi.fn()
@@ -369,7 +369,7 @@ describe('hovered and focused', () => {
       'StaticStyled',
       'ConditionalStyled',
       'DynamicStyled',
-      'HeldStyled',
+      'ConditionalStyled',
     ])
     const [Plain, Pressed] = shapes
     render(

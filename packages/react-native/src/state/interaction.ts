@@ -14,6 +14,14 @@ export interface HeldStates {
   readonly states: InteractionState
   /** Sets one state; nothing renders again when it is already so. */
   readonly set: (name: HeldName, value: boolean) => void
+  /** What the component remembers of its earlier renders; written in a render, and never rendered for. */
+  readonly memory: HeldMemory
+}
+
+/** What a component remembers beside its held states. */
+export interface HeldMemory {
+  /** Whether its `Pressable` was given a function `style` for a `pressed` that the `style` prop named. */
+  isPressFollowed: boolean
 }
 
 /** The props a component is told a state with, for a component that does not report it itself. */
@@ -69,12 +77,41 @@ function isOn(value: unknown): boolean {
   return value !== undefined && value !== null && value !== false
 }
 
+/** The states a component keeps and what it remembers, as one state. */
+function createSlot(): { states: InteractionState; memory: HeldMemory } {
+  return { states: NO_STATES, memory: { isPressFollowed: false } }
+}
+
 /** The hover and focus of a component, kept as its state. */
 export function useHeldStates(): HeldStates {
-  const [states, setStates] = useState(NO_STATES)
+  const [{ states, memory }, setSlot] = useState(createSlot)
   const set = (name: HeldName, value: boolean) =>
-    setStates((current) => (current[name] === value ? current : { ...current, [name]: value }))
-  return { states, set }
+    setSlot((current) =>
+      current.states[name] === value
+        ? current
+        : { memory: current.memory, states: { ...current.states, [name]: value } }
+    )
+  return { states, set, memory }
+}
+
+/**
+ * The states whose events a render listens for: `own` (those of the component's styles), those `inStyle`
+ * (the `style` prop names them; the press only where the component moves, whose `style` cannot be a
+ * function), and any that is still true, so that its end is heard. `own` itself when there are no others.
+ */
+export function listHeardStates(
+  own: readonly HeldName[],
+  inStyle: readonly StateName[],
+  isMoving: boolean,
+  held: InteractionState
+): readonly HeldName[] {
+  if (inStyle.length === 0 && held === NO_STATES) return own
+  return (Object.keys(HELD_EVENTS) as HeldName[]).filter(
+    (name) =>
+      own.includes(name) ||
+      held[name] === true ||
+      (inStyle.includes(name) && (name !== 'pressed' || isMoving))
+  )
 }
 
 /**
