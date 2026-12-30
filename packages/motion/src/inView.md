@@ -36,6 +36,11 @@ enters the viewport, which is what starts the paused animation of the fallback (
   `fixtures/spa-compiled` has the case (`enter-theme`). In the workspace the build already gives that base
   no plan, since it reads the sources of this package, so what guards the rule here is the unit tests of
   `extractBase.ts` in `@umber-style/compiler`, not the fixture.
+- **Server components.** No code of theirs runs in the browser, so neither place above starts anything on a
+  page on which only they use `on('enter')`. The handler's `browserEffect` is the component that a server
+  build renders for it (`InViewStarter.ts`), which calls `startInView()`: start, unless the browser has the
+  native trigger or the observer runs. It is given by `setServerStarter`, which only `index.server.ts`
+  calls, so no other build has the component in its graph; elsewhere the field is undefined.
 - **Nothing without a DOM that can run it.** With no `document`, `IntersectionObserver` or
   `MutationObserver` (a server, a test DOM) neither place starts anything.
 - **When it scans.** On start, at once and again in a microtask; after a handler call, in a microtask

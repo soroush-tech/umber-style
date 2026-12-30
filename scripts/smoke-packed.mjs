@@ -60,7 +60,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findLostDirectives, isShippedSource } from './client-directives.mjs'
+import { findLostDirectives, findMovedFunctions, isShippedSource } from './client-directives.mjs'
 import { measureReachable } from './client-size.mjs'
 import { readLinks } from './docs-check.mjs'
 import { pickPreviousPatch } from './previous-patch.mjs'
@@ -880,6 +880,18 @@ try {
         `${name}: 'use client' is kept in .mjs and .cjs (source files with it: ${directives.checked})${lost}`
       )
     }
+    // The component that a server renders for `on('enter')` has to be in the file that has the directive:
+    // the shared code of motion imports it from there (#394).
+    if (name === '@umber-style/motion') {
+      const moved = findMovedFunctions('InViewStarter.ts', 'InViewStarter', (file) =>
+        existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : undefined
+      )
+      const found = moved.length > 0 ? ` (not in ${moved.join(', ')})` : ''
+      check(
+        moved.length === 0,
+        `${name}: InViewStarter is in the .mjs and .cjs that say 'use client'${found}`
+      )
+    }
     // The client entry of the React binding and the files it imports, before minification: past
     // about 55,000 bytes the code a root layout and its client components share gets a chunk of its
     // own on Next.js, one more script on every page (#102).
@@ -1610,6 +1622,24 @@ if (expected !== 'server') {
 }
 `
   writeFileSync(join(consumer, 'conditions.cjs'), cjsConditions)
+  // The root entry of motion under `react-server` gives an enter value the component that a server
+  // renders; no other build has it in its graph (#394).
+  writeFileSync(
+    join(consumer, 'starter.cjs'),
+    `
+const { animation, on } = require('@umber-style/motion')
+const { handler } = on('enter', animation({ keyframes: 'x', duration: 1 })).animationTrigger
+if ((handler.browserEffect !== undefined) !== (process.argv[2] === 'server')) throw new Error('browserEffect: ' + handler.browserEffect)
+`
+  )
+  for (const [expected, flags] of [
+    ['client', []],
+    ['server', ['--conditions=react-server']],
+  ]) {
+    const result = run('node', [...flags, 'starter.cjs', expected], { cwd: consumer })
+    check(result.isOk, `@umber-style/motion: the ${expected} build and its enter starter`)
+    if (!result.isOk) console.error(result.out)
+  }
   for (const [expected, flags, what] of [
     ['client', [], 'no condition: the client build'],
     ['server', ['--conditions=react-server'], 'react-server: the server build'],

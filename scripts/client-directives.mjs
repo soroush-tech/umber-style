@@ -75,3 +75,13 @@ export function findLostDirectives(sources, readSource, readBuilt) {
   )
   return { checked: clientSources.length, lost }
 }
+
+/**
+ * Each built file of the client source `path` that does not declare its function `name` itself: missing,
+ * or one that only re-exports it from code with no directive. What calls the function from that code gets
+ * the function and no client reference, so a server renders it and no browser runs it.
+ */
+export function findMovedFunctions(path, name, readBuilt) {
+  const declaration = new RegExp(`\\bfunction ${name}\\s*\\(`)
+  return listBuiltFiles(path).filter((built) => !declaration.test(readBuilt(built) ?? ''))
+}

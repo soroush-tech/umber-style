@@ -205,6 +205,11 @@ reads the mark. A handler that does something in the browser beyond the text it 
 A [build plugin](vite.md#what-stays-at-run-time) then leaves a base that is a function and holds the value to the
 browser.
 
+A server component runs no code in the browser, so such a handler also gives `browserEffect` under the `react-server`
+condition: a client component, which the server build of `@umber-style/react` renders after each element of a
+`styled` component whose styles hold the value, and which starts the effect there. The core only carries it, and no
+other binding reads it. `on('enter')` of [`@umber-style/motion`](motion.md#enter) gives one.
+
 ## Everything `@umber-style/core` exports
 
 Every value the entry exports is in this table, once (`index.test.ts` of the core compares the table with the entry).

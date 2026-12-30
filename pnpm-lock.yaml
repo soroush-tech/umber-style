@@ -78,6 +78,9 @@ importers:
       '@umber-style/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@umber-style/motion':
+        specifier: workspace:*
+        version: link:../../packages/motion
       '@umber-style/next':
         specifier: workspace:*
         version: link:../../packages/next

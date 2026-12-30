@@ -69,6 +69,7 @@ describe('the server build', () => {
       'style/defaultStyled.ts',
       'style/index.server.ts',
       'styled/Direction.ts',
+      'styled/browserEffects.server.ts',
       'styled/index.server.ts',
       'styled/styled.server.ts',
       'styled/styledParts.ts',

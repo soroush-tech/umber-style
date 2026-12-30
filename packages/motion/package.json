@@ -23,13 +23,18 @@
     "url": "https://github.com/soroush-tech/umber-style/issues"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/index.server.*"
+  ],
   "files": [
     "dist",
     "release-notes"
   ],
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "react-server": "./src/index.server.ts",
+      "default": "./src/index.ts"
+    },
     "./react": "./src/react.ts",
     "./vue": "./src/vue.ts",
     "./react-native": "./src/react-native.ts",
@@ -49,6 +54,16 @@
     "access": "public",
     "exports": {
       ".": {
+        "react-server": {
+          "import": {
+            "types": "./dist/index.server.d.mts",
+            "default": "./dist/index.server.mjs"
+          },
+          "require": {
+            "types": "./dist/index.server.d.cts",
+            "default": "./dist/index.server.cjs"
+          }
+        },
         "import": {
           "types": "./dist/index.d.mts",
           "default": "./dist/index.mjs"

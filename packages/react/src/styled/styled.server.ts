@@ -7,6 +7,7 @@ import {
   type RequestNonce,
   collectStyleTexts,
 } from '../server/index.server'
+import { createEffectFinder } from './browserEffects.server'
 import { prepareStyled } from './styledParts'
 import type { Styled, StyledOptions } from '../types'
 
@@ -75,18 +76,35 @@ export function createStyled<T>(
         return real
       }
 
+      const findEffects = createEffectFinder(engine.cache, styler.styles)
+      // Where a class may hold more than the list: a function's result, or what came in with the render.
+      const hasOwnClasses = styler.isDynamic || statics._mapProps !== undefined
+
       const Styled = (props: Record<string, unknown>) => {
         const theme = styler.isDynamic ? engine.createThemeView(readViewTheme()) : undefined
         const { element, forwarded, className } = resolve(props, theme)
+        const isClassRead =
+          hasOwnClasses || props.style !== undefined || props.className !== undefined
+        // One for each element: with one for the request, an element that a client component does not
+        // show could be the one that has it.
+        const effects = findEffects(isClassRead ? className : undefined)
         // The nonce of the request: at once once it is known, else this component waits for it.
-        return withNonce(readNonce(), (nonce) =>
-          createElement(
+        return withNonce(readNonce(), (nonce) => {
+          const made = createElement(element, forwarded)
+          return createElement(
             Fragment,
             null,
             ...sendStyles(collectStyleTexts(engine.cache, className), nonce),
-            createElement(element, forwarded)
+            effects.length === 0
+              ? made
+              : createElement(
+                  Fragment,
+                  null,
+                  made,
+                  ...effects.map((effect) => createElement(effect))
+                )
           )
-        )
+        })
       }
 
       return Object.assign(Styled, statics)

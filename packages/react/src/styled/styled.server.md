@@ -6,7 +6,9 @@ Build: server (components build: no hook, no context). The client counterpart is
 
 `createStyled(engine, readTheme, readNonce, sendStyles)` makes `styled` for server components. The component
 it returns resolves its class from its props with `prepareStyled`, and renders the style of that class
-(`sendStyles` of the texts of `collectStyleTexts`, with the nonce of the request) followed by the element.
+(`sendStyles` of the texts of `collectStyleTexts`, with the nonce of the request) followed by the element,
+and by the component of each browser effect of its styles (`browserEffects.server.ts`, #394), one for each
+element and most often none.
 A function style reads the view of `readTheme()`; `styled` is typed `Styled<NoInfer<ThemeRefs<T>>>`, as in the
 client build (#117).
 
@@ -53,6 +55,8 @@ flowchart TD
   inline -->|yes| nonceStyles["one NonceStyles with the texts"]
   hoisted --> out["Fragment: the style, the element"]
   nonceStyles --> out
+  res --> effects["findEffects: the browser effects of the styles"] --> out2["after the element, a component for each"]
+  out --> out2
 ```
 
 ## What it guarantees
@@ -64,6 +68,8 @@ flowchart TD
   sends once for each `href`; in a request with a nonce (from a source or the cache) it is one `NonceStyles`, which
   shows a text in place once in the request (`../server/inlineStyles.server.ts`). While a source has not
   answered, the component returns a Promise of its element, which the render awaits.
+- A style with a browser effect renders its component after the element, which adds no DOM of its own.
+- Looking for one writes no rule: the class of a compiled base is not read.
 - Nothing is held or released: no `Hold`, and `resolve` is called without `canHold`.
 - The statics are those of `styled.ts`, so a component of this build can be wrapped by `styled`.
 - In development, a component whose style function would read the empty theme (no base theme given, and no

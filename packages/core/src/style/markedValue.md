@@ -13,6 +13,10 @@ core only carries the field and nothing in it reads it. The build of `@umber-sty
 build wrote into a CSS file is never written by the browser's cache, so it gives no plan to a base that is a function
 and holds such a value, and the browser runs the function.
 
+A server component runs no code in the browser, so such a handler may also give `browserEffect`: what the server build
+of a framework binding renders to start the effect there. Its type is `unknown`, as the core knows no framework; it only
+carries it (#394).
+
 It may also compose (the fourth argument, a `ValueComposition`): `carry` and `finish` see whole styles, where a plugin
 and a handler see one declaration (`composing.md`). It composes only at the top level of a style, not in a nested
 block. Such a value sets the flag `composing.isUsed`, one for every copy of

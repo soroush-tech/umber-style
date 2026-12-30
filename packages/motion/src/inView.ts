@@ -206,10 +206,24 @@ function start(): void {
   schedule()
 }
 
+/** Starts the observer for `InViewStarter`: nothing where the native trigger plays the animation. */
+export function startInView(): void {
+  if (typeof CSS !== 'undefined' && CSS.supports(NATIVE_TRIGGER)) return
+  if (observedRoot === undefined) start()
+}
+
 /** Forgets every selector and stops the observer: for tests. */
 export function resetInView(): void {
   registered.clear()
   stopObserving()
+}
+
+/** What a server build renders for an enter value: none but where `index.server.ts` gave one. */
+let serverStarter: unknown
+
+/** Gives the component that a server build renders to start the observer in the browser. */
+export function setServerStarter(starter: unknown): void {
+  serverStarter = starter
 }
 
 /** Writes the trigger of an `enter` declaration, and starts the observer in a browser. */
@@ -217,6 +231,10 @@ const ENTER_HANDLER: NonNullable<MarkedValue['handler']> = {
   name: 'motion-enter',
   // A base that a build compiled is otherwise never run in the browser.
   hasBrowserEffect: true,
+  // A server component runs no code in the browser: a server build renders this to start the observer.
+  get browserEffect() {
+    return serverStarter
+  },
   declaration(property, value) {
     start()
     return [property, (value as MarkedValue<string>).values.trigger]
