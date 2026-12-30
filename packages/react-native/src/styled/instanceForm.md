@@ -4,7 +4,8 @@
 
 Decides the form of one instance of a styled component: `noteInstanceForm` sets `memory.isAnimated` for a
 render, and
-`listOwnHeld` adds `pressed` to the states kept from events where an instance kept animated needs it.
+`keepsOwnPress` says whether a `Pressable` gets a function `style` for its own press alone, for good once its
+`style` prop named `pressed`. `listOwnHeld` adds `pressed` to the states kept from events where an instance kept animated needs it.
 
 ## Why it exists
 

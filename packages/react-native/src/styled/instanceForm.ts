@@ -23,6 +23,22 @@ export function noteInstanceForm(
   memory.isAnimated ??= isComponentAnimated
 }
 
+/**
+ * Whether a render gives its element a function `style` for the press alone. A `Pressable` keeps a press of
+ * its own, which only a function `style` updates: once its `style` prop named `pressed`
+ * (`isPressNamed`) it keeps getting one (`memory.isPressFollowed`), so that no press stays as it was.
+ */
+export function keepsOwnPress(
+  memory: HeldMemory,
+  component: ElementType,
+  isMoving: boolean,
+  isPressNamed: boolean
+): boolean {
+  if (isMoving || component !== platformPressable) return false
+  memory.isPressFollowed ||= isPressNamed
+  return memory.isPressFollowed
+}
+
 /** What `listOwnHeld` reads of a render. */
 export interface PressRender {
   memory: HeldMemory

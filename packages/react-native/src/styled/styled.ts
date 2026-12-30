@@ -34,7 +34,7 @@ import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './fla
 import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
 import { createOwnStyles } from './ownStyles'
-import { listOwnHeld, noteInstanceForm } from './instanceForm'
+import { keepsOwnPress, listOwnHeld, noteInstanceForm } from './instanceForm'
 import { useStyleProp } from './styleProp'
 import {
   extendScope,
@@ -249,6 +249,18 @@ export function createStyled<T>(
         return hasChildren ? provideScope(element, extendScope(parent, entries)) : element
       }
 
+      /**
+       * The props with the `style` that the rest of a render reads: a handle is the entry of its sheet for
+       * the theme, and a plain value of `useStyleValue` (a styling with no animated entry) is its number.
+       */
+      const resolveGivenStyle = (received: Record<string, unknown>): Record<string, unknown> => {
+        const given = hasThemedEntry(received.style)
+          ? replaceHandles(received.style, readTheme())
+          : received.style
+        const style = resolvePlainValues(given, motion)
+        return style === received.style ? received : { ...received, style }
+      }
+
       // Has hooks (the held states and the media key of `style`), the same ones in every render.
       const useRender = (
         received: Record<string, unknown>,
@@ -264,13 +276,8 @@ export function createStyled<T>(
         const { memory } = held
         noteInstanceForm(memory, isRunMoving, isWrapped, settings.name)
         isWrapped ||= isRunMoving
-        // A handle in `style` is the entry of its sheet for the theme from here on.
-        const given = hasThemedEntry(received.style)
-          ? replaceHandles(received.style, readTheme())
-          : received.style
-        // A plain value of `useStyleValue` (a styling with no animated entry) is its number from here on.
-        const style = resolvePlainValues(given, motion)
-        const props = style === received.style ? received : { ...received, style }
+        const props = resolveGivenStyle(received)
+        const { style } = props
         const propStyle = useStyleProp(style, settings, readCondition)
         // Motion in `style` keeps this instance in the animated form, from the first render that has it.
         if (propStyle.isMoving) memory.isKeptAnimated = true
@@ -298,11 +305,7 @@ export function createStyled<T>(
         const names = listOwnHeld(heldNames, press)
         const heard = listHeardStates(names, styleStates, isMoving, held.states)
         if (heard.length > 0) Object.assign(forwarded, createHeldHandlers(heard, props, held))
-        // A `Pressable` keeps a press of its own, which only a function `style` updates: once the `style`
-        // prop named `pressed` it keeps getting one, so that no press stays as it was.
-        const followsOwnPress = !isMoving && own === platformPressable
-        if (followsOwnPress && styleStates.includes('pressed')) held.memory.isPressFollowed = true
-        const isPressKept = followsOwnPress && held.memory.isPressFollowed
+        const isPressKept = keepsOwnPress(memory, own, isMoving, styleStates.includes('pressed'))
         if (!hasStates && !isPressKept) {
           const propEntries = propStyle.resolve()
           markEms(propEntries)
