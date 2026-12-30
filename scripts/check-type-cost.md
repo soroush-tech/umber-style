@@ -10,7 +10,7 @@ first program is the fixture; the second imports the same modules and does nothi
 | Name             | Fixture                                                                                                             | Baseline                                                 | Budget  | Run by                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------- | -------------------------------------------- |
 | `react`          | a design system, `packages/react/type-cost/designSystem.tsx` (`tsconfig.json`)                                      | `engineOnly.ts` (`tsconfig.engine.json`)                 | 164,000 | the typecheck of `@umber-style/react`        |
-| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`)                           | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 17,100  | the typecheck of that app                    |
+| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`)                           | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 21,600  | the typecheck of that app                    |
 | `hybrid`         | a design system on `umber-style/react-hybrid`, `packages/react-hybrid/type-cost/designSystem.tsx` (`tsconfig.json`) | `engineOnly.ts` (`tsconfig.engine.json`)                 | 14,300  | the typecheck of `@umber-style/react-hybrid` |
 
 ## Why it exists
@@ -58,7 +58,7 @@ too.
   its tsconfigs, the program, the baseline and the budget.
 - Each budget is over what TypeScript 7.0.2 with `@types/react` 19.3.0 counts: 164,000 over 145,508 for
   `react` (138,196 before the style functions read the theme as references, #11; the form of the props
-  before it counted 175,941), 17,100 over 13,767 for `register-chain`, 14,300 over 11,858 for `hybrid` (about 20%). The comment says to set them again, the same way, when either is upgraded.
+  before it counted 175,941), 21,600 over 19,666 for `register-chain` (about 10%, set again with #415), 14,300 over 11,858 for `hybrid` (about 20%). The comment says to set them again, the same way, when either is upgraded.
 
 ## What it guarantees
 

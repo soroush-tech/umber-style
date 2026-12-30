@@ -15,6 +15,16 @@ const Route = ({ to, className }: { to: string; className?: string }) => (
     {to}
   </a>
 )
+// A base component with a handler of its own, which no tag has, and a narrow prop.
+const Pressable = (_: {
+  as?: ElementType
+  onPress?: (times: number) => void
+  haspopup?: 'menu' | 'dialog'
+}) => null
+const Press = styled(Pressable)({})
+const Identified = styled((_: { id: string }) => null)({})
+/** A literal of a generic call: it is widened to `string` unless the call's type is known. */
+const pick = <T,>(choices: { web: T; native: T }): T => choices.web
 
 describe('the types of as', () => {
   it('take the props of a tag, with the own props of the component', () => {
@@ -56,6 +66,49 @@ describe('the types of as', () => {
     render(link)
     expect(anchor.current?.tagName).toBe('A')
     expect(wrongRef.type).toBe(Button)
+  })
+
+  it('type a handler that the component in as does not declare by the original', () => {
+    const elements = [
+      <Button
+        key="component"
+        as={Route}
+        to="/docs"
+        onClick={(event) => expectTypeOf(event.currentTarget).toExtend<HTMLButtonElement>()}
+      >
+        Docs
+      </Button>,
+      <Button key="both" as="a" href="/docs" formAction="/save" />,
+      <Press key="tag" as="svg" onPress={(times) => expectTypeOf(times).toEqualTypeOf<number>()} />,
+      <Press
+        key="own"
+        as={Route}
+        to="/docs"
+        onPress={(times) => expectTypeOf(times).toEqualTypeOf<number>()}
+      />,
+    ]
+    expect(elements).toHaveLength(4)
+  })
+
+  it('keep a literal of a generic call, whatever as is', () => {
+    const as = undefined as ElementType | undefined
+    const elements = [
+      <Button key="none" type={pick({ web: 'submit', native: undefined })} />,
+      <Button key="optional" as={as} type={pick({ web: 'submit', native: undefined })} />,
+      <Button key="tag" as="button" type={pick({ web: 'submit', native: undefined })} />,
+      <Press key="other" as="a" haspopup={pick({ web: 'menu', native: undefined })} />,
+      <Press key="component" as={Pressable} haspopup={pick({ web: 'menu', native: undefined })} />,
+    ]
+    expect(elements).toHaveLength(5)
+  })
+
+  it('ask for no required prop of the original with as', () => {
+    const tag = 'a' as ElementType
+    const elements = [
+      <Identified key="component" as={Route} to="/docs" />,
+      <Identified key="either" as={tag} />,
+    ]
+    expect(elements).toHaveLength(2)
   })
 
   it('refuse a prop of neither, and leave a component without as as it was', () => {
