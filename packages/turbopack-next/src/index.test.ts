@@ -145,4 +145,61 @@ describe('withUmber', () => {
     await read()
     expect(compileApp).toHaveBeenCalledTimes(2)
   })
+
+  describe('without the step before the build', () => {
+    // `doMock` stays for the file: the next import of the step gets the spy again.
+    afterEach(() => vi.doMock('@umber-style/compiler/turbopack', () => ({ compileApp })))
+
+    /** Reads the config of a build in which the import of the step before it fails with `error`. */
+    async function readWithFailedImport(error: Error, phase = BUILD) {
+      vi.resetModules()
+      vi.doMock('@umber-style/compiler/turbopack', () => ({
+        get compileApp(): never {
+          throw error
+        },
+      }))
+      const fresh = await import('./index')
+      return fresh.withUmber()(phase, { defaultConfig: {} })
+    }
+
+    const createError = (code: string, message: string) =>
+      Object.assign(new Error(message), { code })
+
+    it.each([
+      [
+        'import',
+        'ERR_MODULE_NOT_FOUND',
+        "Cannot find package 'vite' imported from /app/dist/x.mjs",
+      ],
+      [
+        'require',
+        'MODULE_NOT_FOUND',
+        "Cannot find module 'vite'\nRequire stack:\n- /app/dist/x.cjs",
+      ],
+    ])('names vite when the %s of it finds no package', async (_form, code, message) => {
+      const error = createError(code, message)
+      await expect(readWithFailedImport(error)).rejects.toMatchObject({
+        message:
+          '[umber-style:next] withUmber needs vite, which is not installed: add it to the dependencies of the app, as in npm install vite.',
+        cause: error,
+      })
+    })
+
+    it.each([
+      [
+        'ERR_MODULE_NOT_FOUND',
+        "Cannot find package 'rolldown' imported from /app/node_modules/vite/x",
+      ],
+      ['MODULE_NOT_FOUND', "Cannot find module 'vite/module-runner'\nRequire stack:\n- /app/x.cjs"],
+      ['ERR_PACKAGE_PATH_NOT_EXPORTED', "Cannot find package 'vite'"],
+    ])('passes another failure of the import on as it is: %s, %s', async (code, message) => {
+      const error = createError(code, message)
+      await expect(readWithFailedImport(error)).rejects.toBe(error)
+    })
+
+    it('needs no vite outside a build', async () => {
+      const error = createError('ERR_MODULE_NOT_FOUND', "Cannot find package 'vite'")
+      expect(await readWithFailedImport(error, DEVELOPMENT)).toEqual({})
+    })
+  })
 })

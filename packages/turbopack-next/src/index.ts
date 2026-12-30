@@ -4,8 +4,8 @@ import path from 'node:path'
 import type { NextConfig } from 'next'
 import { findEntries } from './findEntries'
 
-/** A config of Next.js in the form of a function. */
-type ConfigFunction = (
+/** A config of Next.js in the form of a function: what `withUmber` returns. */
+export type ConfigFunction = (
   phase: string,
   context: { defaultConfig: NextConfig }
 ) => NextConfig | Promise<NextConfig>
@@ -34,6 +34,27 @@ const LOADER = createRequire(import.meta.url).resolve('@umber-style/turbopack-ne
 /** The variable of the environment that holds the process which compiled the app, and the app. */
 const COMPILED_BY = '__UMBER_STYLE_COMPILED_BY'
 
+/** What Node says when `vite` itself is not there, to an `import` and to a `require`; not a subpath of it. */
+const NO_VITE = /^Cannot find (?:package|module) 'vite'/
+
+/** The step before the build, which imports `vite`: an optional peer, so an app may not have it. */
+async function loadCompiler(): Promise<
+  typeof import('@umber-style/compiler/turbopack').compileApp
+> {
+  try {
+    const { compileApp } = await import('@umber-style/compiler/turbopack')
+    return compileApp
+  } catch (error) {
+    const { code, message } = error as NodeJS.ErrnoException
+    const isNotFound = code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND'
+    if (!isNotFound || !NO_VITE.test(message)) throw error
+    throw new Error(
+      '[umber-style:next] withUmber needs vite, which is not installed: add it to the dependencies of the app, as in npm install vite.',
+      { cause: error }
+    )
+  }
+}
+
 /** Compiles the app in `root`, once for a build, and gives the version of what is in `out`. */
 async function compile(
   root: string,
@@ -47,7 +68,7 @@ async function compile(
   if ([process.pid, process.ppid].some((id) => process.env[COMPILED_BY] === `${id} ${root}`)) {
     return readFileSync(versionFile, 'utf8')
   }
-  const { compileApp } = await import('@umber-style/compiler/turbopack')
+  const compileApp = await loadCompiler()
   const define = Object.entries(env).map(([name, value]) => [
     `process.env.${name}`,
     JSON.stringify(value),

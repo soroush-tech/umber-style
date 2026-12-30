@@ -5,10 +5,10 @@ After this page you can have `next build` with Turbopack write the static CSS of
 A styled component is usually a base that never changes and a few styles that read props. The engine already gives the two a class each. `@umber-style/turbopack-next` writes the class of the base to a CSS file when the app is built, and tells the component its name. Next.js links the file on the routes that have the module. The server then sends no rule of that base in the HTML, and the browser does not work the class out. The class names, the rules and the components are the same. `next dev` is not changed.
 
 ```sh
-pnpm add @umber-style/turbopack-next @umber-style/react
+pnpm add @umber-style/turbopack-next vite @umber-style/react
 ```
 
-It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`. It brings Vite, which runs your component modules during the build: the app does not install it. Turbopack has no plugins that can do this, which is why it is a package of its own and not the [plugin of a Vite build](vite.md).
+It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`. The build also needs Vite 8, which runs your component modules: `vite` is an optional peer, so an app that calls `withUmber` installs it. An app that has this package through a component library and does not compile, one that uses `/runtime` alone, installs nothing for it. Turbopack has no plugins that can do this, which is why it is a package of its own and not the [plugin of a Vite build](vite.md).
 
 The files of the example below are written to a folder and compiled by `packages/turbopack-next/readme-examples/turbopack-next.test.ts`, which compares the CSS file with the one on this page.
 
@@ -139,6 +139,8 @@ The nonce is still for the style elements of the engine: see [A strict content s
 ## Errors of the build
 
 The errors are those of the [Vite plugin](vite.md#errors-of-the-build) about the setup module: no module uses `compiled()`, more than one does, it cannot run in Node, importing it does not configure the default style, and `hasLayers: false`. They stop `next build` while it reads the config.
+
+So does a missing `vite`, with an error that says to add it. `next dev` and `next start` work without it.
 
 ## What it exports
 

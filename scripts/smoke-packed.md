@@ -50,7 +50,8 @@ flowchart TD
   s5d --> s5e["5e: an app of @umber-style/motion and @umber-style/react from the tarballs with pnpm, no hoisting, no umbrella: react-hybrid renders a hook; without the binding it fails naming it"]
   s5e --> s5f["5f: an app of @umber-style/motion and react alone (pnpm, no hoisting): the layout hook's subpaths load, give no props and type-check with skipLibCheck off, with and without the react-native condition, with no react-native-reanimated installed"]
   s5f --> s6["6: the previous patch of the same minor: none (x.y.0) skips; else its bindings, cache and server on the packed core, and two copies of the core in one app"]
-  s6 --> end1{"any FAIL?"}
+  s6 --> s10["10: a Next.js app without vite builds with /runtime alone; withUmber stops naming vite; with vite it compiles"]
+  s10 --> end1{"any FAIL?"}
   end1 -->|yes| exit1["exit 1"]
   end1 -->|no| done["print success"]
 ```
@@ -205,4 +206,8 @@ GitHub does not list an expected error as one of the job, #414); and so is what 
 another version of `react-umber`. Step 9 installs `@umber-style/next` beside `react-umber`, with and without
 `umber-style`: one `@umber-style/react` and one `@umber-style/core`.
 `@umber-style/react-hybrid` (#410) is installed alone as the packages of the platforms are, and a `Theme` extended
-through it types `react-hybrid-umber` and `umber-style/react-hybrid` too.
+through it types `react-hybrid-umber` and `umber-style/react-hybrid` too. Step 10 (#417)
+is `vite`, an optional peer of `@umber-style/turbopack-next`, with npm and with a pnpm that hoists nothing: an app
+without it has no `vite` and no `rolldown` folder, loads `/runtime` and builds; with `withUmber` in its config
+`next build` stops with the error that names `vite`, and so does the CommonJS build; with `vite` added the static
+CSS is in a file.

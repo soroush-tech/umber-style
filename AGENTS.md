@@ -127,7 +127,7 @@ the fix turns out to move something that was being relied on.
   `vite build`, and `compiled()` of their `/runtime` entry tells the cache of the default style that they are written. What knows no framework is in `@umber-style/compiler`,
   an internal package that is never published: its entry `.` imports no value from `vite`, `./vite` is the plugin of a binding and `./runtime` the half that is in the app.
   `vite-react` and `vite-vue` take it as a `devDependency` and their builds bundle it.
-  `@umber-style/turbopack-next` is the same for `next build` with Turbopack, which has no plugins: `withUmber()` compiles the app with Vite (a `dependency`) before the build, and `compiled()` of its `/runtime` entry is the run time; it takes `next` and `react` as peers and bundles `compiler`.
+  `@umber-style/turbopack-next` is the same for `next build` with Turbopack, which has no plugins: `withUmber()` compiles the app with Vite (an optional peer: `/runtime` works without it) before the build, and `compiled()` of its `/runtime` entry is the run time; it takes `next` and `react` as peers and bundles `compiler`.
   `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.

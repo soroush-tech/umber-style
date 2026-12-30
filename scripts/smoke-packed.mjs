@@ -34,6 +34,8 @@
 //   - every entry of every package exports each type of the core that its declarations name (#108);
 //   - the layout hook's subpaths of motion load, and their declarations type-check, with no animation
 //     library installed (#309, #315);
+//   - a Next.js app with no `vite` installs none, builds with `/runtime` alone and is told to add it by
+//     `withUmber`, which compiles it once `vite` is there (#417);
 //   - `next build` of a small app with the packed `@umber-style/turbopack-next`, over the real `next`, writes
 //     the class of a component to a CSS file and leaves its rule out of the HTML, and the CommonJS build of
 //     the package compiles that app and its loader gives the compiled code (#368).
@@ -1555,6 +1557,8 @@ document.title = String(Box)
         next: readVersion('turbopack-next', 'devDependencies', 'next'),
         react: readVersion('react', 'devDependencies', 'react'),
         'react-dom': readVersion('react', 'devDependencies', 'react-dom'),
+        // The optional peer of `withUmber`.
+        vite: readVersion('turbopack-next', 'devDependencies', 'vite'),
       },
       overrides: Object.fromEntries(nextPackages.map((name) => [name, `$${name}`])),
     }),
@@ -3222,16 +3226,17 @@ import(${JSON.stringify(entry)}).then((esm) => { if (typeof esm.styled !== 'func
   const stubs = ['react-native', 'next', 'reanimated', 'worklets']
   const toolBin = (path) => join(consumer, 'node_modules', ...path)
   const plain = (text) => text.replaceAll(/\u001b\[[0-9;]*m/g, '')
-  const prepare = (tool, label, dependencies) => {
+  const prepare = (tool, label, dependencies, pinned = {}) => {
     const folder = join(work, `peer-${label}-${tool}`)
     mkdirSync(folder)
     for (const stubName of stubs)
       cpSync(join(consumer, `${stubName}-stub`), join(folder, `${stubName}-stub`), {
         recursive: true,
       })
+    // A direct dependency needs no override, but one that a sibling depends on too: `pinned` names it.
     const overrides = Object.fromEntries(
       Object.keys(files)
-        .filter((name) => !(name in dependencies))
+        .filter((name) => !(name in dependencies) || name in pinned)
         .map((name) => [name, tarballUrl(name)])
     )
     writeFileSync(
@@ -3559,6 +3564,132 @@ for (const [name, roots] of [['react', ${readRoots('/@umber-style/react/')}], ['
         `${what}: one @umber-style/react and one @umber-style/core are installed (${counts.join(', ')})`
       )
     }
+  }
+
+  // 10. `vite` is an optional peer of `@umber-style/turbopack-next` (#417): an app that only uses
+  // `/runtime` installs none and builds, `withUmber` without it stops the build and names it, and with it
+  // the app compiles. With npm, and with a pnpm that hoists nothing.
+  /** Every entry under `folder`. A link is listed and not followed: a recursive read follows a junction. */
+  const listEntries = (folder) =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) => [
+      entry,
+      ...(entry.isDirectory() ? listEntries(join(folder, entry.name)) : []),
+    ])
+  /** The size of the files of an install, each once: a link of pnpm is not followed. */
+  const measureInstall = (folder) =>
+    listEntries(join(folder, 'node_modules'))
+      .filter((entry) => entry.isFile())
+      .reduce((sum, entry) => sum + statSync(join(entry.parentPath, entry.name)).size, 0)
+  const listBundlers = (folder) =>
+    listEntries(join(folder, 'node_modules'))
+      .filter((entry) => !entry.isFile() && (entry.name === 'vite' || entry.name === 'rolldown'))
+      .map((entry) => join(entry.parentPath, entry.name))
+  /** `next build` of the app in `folder`, with the CSS files and the first page that it wrote. */
+  const buildNext = (folder) => {
+    const cwd = realpathSync.native(folder)
+    rmSync(join(cwd, '.next'), { recursive: true, force: true })
+    const built = run('node', ['node_modules/next/dist/bin/next', 'build'], {
+      cwd,
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    })
+    if (!built.isOk) return { ...built, css: '', html: '' }
+    const assets = join(cwd, '.next', 'static')
+    const css = readdirSync(assets, { recursive: true })
+      .filter((found) => found.endsWith('.css'))
+      .map((found) => readFileSync(join(assets, found), 'utf8'))
+      .join('')
+    return { ...built, css, html: readFileSync(join(cwd, '.next/server/app/index.html'), 'utf8') }
+  }
+  const NO_VITE_MESSAGE = 'withUmber needs vite, which is not installed'
+  for (const tool of ['npm', 'pnpm']) {
+    const dependencies = {
+      '@umber-style/react': tarballUrl('@umber-style/react'),
+      '@umber-style/turbopack-next': tarballUrl('@umber-style/turbopack-next'),
+      next: readVersion('turbopack-next', 'devDependencies', 'next'),
+      react,
+      'react-dom': versionOf('react-dom'),
+    }
+    // `turbopack-next` depends on `react` at a version that npm does not hold yet: pnpm takes the tarball.
+    const app = prepare(tool, 'no-vite', dependencies, {
+      '@umber-style/react': true,
+    })
+    check(app.installed.isOk, `${tool}: a Next.js app installs with no vite`)
+    if (!app.installed.isOk) {
+      console.error(app.installed.out)
+      continue
+    }
+    mkdirSync(join(app.folder, 'app'))
+    for (const name of ['app/setup.js', 'app/box.js', 'app/layout.jsx', 'app/page.jsx'])
+      writeFileSync(join(app.folder, name), nextFiles[name])
+    const bundlers = listBundlers(app.folder)
+    check(
+      bundlers.length === 0,
+      `${tool}: with no vite, no folder of vite or rolldown is installed ${bundlers.join(', ')}`
+    )
+    console.log(`     ${tool}: installed with no vite: ${measureInstall(app.folder)} bytes`)
+    writeFileSync(
+      join(app.folder, 'load.cjs'),
+      `const assert = require('node:assert/strict')
+assert.equal(typeof require('@umber-style/turbopack-next/runtime').compiled, 'function')
+import('@umber-style/turbopack-next/runtime').then((esm) => assert.equal(typeof esm.compiled, 'function'))
+`
+    )
+    const loaded = run('node', ['load.cjs'], { cwd: app.folder })
+    check(loaded.isOk, `${tool}: with no vite, /runtime loads with require and import`)
+    if (!loaded.isOk) console.error(loaded.out)
+
+    const config = join(app.folder, 'next.config.mjs')
+    writeFileSync(config, 'export default { turbopack: { root: import.meta.dirname } }\n')
+    const plain = buildNext(app.folder)
+    check(
+      plain.isOk && /class="smoke-box-root-\w+/.test(plain.html),
+      `${tool}: with no vite, next build of an app that uses /runtime alone passes`
+    )
+    if (!plain.isOk) console.error(plain.out)
+
+    writeFileSync(config, nextFiles['next.config.mjs'])
+    const refused = buildNext(app.folder)
+    check(
+      !refused.isOk && refused.out.includes(NO_VITE_MESSAGE),
+      `${tool}: with no vite, next build with withUmber stops and says to add vite`
+    )
+    if (refused.isOk || !refused.out.includes(NO_VITE_MESSAGE)) console.error(refused.out)
+    writeFileSync(
+      join(app.folder, 'refuse.cjs'),
+      `const assert = require('node:assert/strict')
+const { withUmber } = require('@umber-style/turbopack-next')
+assert.rejects(
+  () => withUmber({})('phase-production-build', { defaultConfig: {} }),
+  (error) => error.message.includes('${NO_VITE_MESSAGE}') && error.cause.code === 'MODULE_NOT_FOUND'
+).catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+`
+    )
+    const refusedCjs = run('node', ['refuse.cjs'], { cwd: app.folder })
+    check(refusedCjs.isOk, `${tool}: with no vite, the CommonJS build says to add vite`)
+    if (!refusedCjs.isOk) console.error(refusedCjs.out)
+
+    const manifestFile = join(app.folder, 'package.json')
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
+    manifest.dependencies.vite = readVersion('turbopack-next', 'devDependencies', 'vite')
+    writeFileSync(manifestFile, JSON.stringify(manifest))
+    const flags = tool === 'npm' ? ['--no-audit', '--no-fund'] : ['--no-frozen-lockfile']
+    readOutput(
+      run(tool, ['install', '--ignore-scripts', ...flags], { cwd: app.folder }),
+      `${tool} install of vite`
+    )
+    const compiled = buildNext(app.folder)
+    const [builtClass] = /smoke-box-root-\w+/.exec(compiled.css) ?? []
+    check(
+      builtClass !== undefined &&
+        compiled.html.includes(`class="${builtClass}"`) &&
+        !compiled.html.includes(`.${builtClass}{`),
+      `${tool}: with vite added, next build compiles the app and writes the CSS file`
+    )
+    if (!compiled.isOk) console.error(compiled.out)
+    console.log(`     ${tool}: installed with vite: ${measureInstall(app.folder)} bytes`)
   }
 } finally {
   if (shouldKeep) console.log(`kept ${work}`)

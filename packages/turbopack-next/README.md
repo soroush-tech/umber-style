@@ -20,9 +20,11 @@ The class names, the rules and the components stay as they are; the HTML is smal
 pnpm add @umber-style/turbopack-next next react
 ```
 
+Optional peer dependencies, installed for the platforms you use: `vite`.
+
 <!-- gen:readme end -->
 
-It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`.
+It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`. An app that calls `withUmber` also installs Vite 8: `npm install @umber-style/turbopack-next vite`. An app that has this package through a component library and does not compile installs nothing for it.
 
 ## Set-up
 
