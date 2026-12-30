@@ -102,11 +102,11 @@ function hasLayoutTransition(layout: unknown, motion: Motion | undefined): boole
 /**
  * The component one render of `own` renders, whether it moves and whether it was given a layout transition.
  * It renders the animated form that `motion` makes when the instance is animated by its styles
- * (`memory.isAnimated`), when the `style` of `received` holds a shared value (for that render), or when the
- * element is or was given the transition of `useLayoutTransition` (first put in `forwarded.layout`,
- * whatever name it came under): from the first such transition the instance keeps the form
- * (`memory.isKeptAnimated`). An animated component of the library takes `layout` itself, so it is not
- * wrapped, or kept, for that alone.
+ * (`memory.isAnimated`), when the `style` of `received` holds a shared value (for that render), when a
+ * prop keeps it (`memory.isKeptAnimated`: motion in `style`, or a transition given before), or when the
+ * element is given the transition of `useLayoutTransition` (first put in `forwarded.layout`, whatever name
+ * it came under), which keeps it from then on. An animated component of the library takes motion and
+ * `layout` itself, so it is not wrapped for them alone.
  */
 export function chooseForm(
   own: ElementType,

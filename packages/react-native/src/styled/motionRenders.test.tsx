@@ -99,7 +99,7 @@ const dark = { ink: '#ffffff' }
 const pulse = keyframes({ '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.4 } }, { label: 'pulse' })
 const animation = `${pulse} 1s infinite`
 const transition = 'opacity 150ms'
-/** A transition in the library's own form, as the `style` prop takes it: the prop is not translated. */
+/** A transition in the library's own form, which translating leaves as it is. */
 const rawTransition = { transitionProperty: 'opacity', transitionDuration: 150 }
 
 /** The props the parent is given: `label` is read by no style, `busy` by the styles that read a prop. */
@@ -174,6 +174,11 @@ const ways: Record<string, MakeWay> = {
 
   'e. the style prop, on a component with no motion of its own': withProps({ flex: 1 }, () => ({
     style: { ...rawTransition },
+  })),
+
+  'e. the style prop, given motion for some props only': withProps({ flex: 1 }, ({ busy }) => ({
+    style: busy ? { ...rawTransition } : undefined,
+    busy,
   })),
 
   'f. a function style that always returns motion': fromStyled(({ styled }, Host) =>
@@ -326,13 +331,11 @@ describe('what a render does to a component that animates', () => {
     ...rows('c. a sheet entry in style, on a component that animates', TWO, {
       theme: '1/0 mounts, 2 objects, 1 values, 1 renders, animated',
     }),
-    // The entry is given to the plain view, which runs no animation: only the styles of a component make
-    // it animated, not its style prop (docs/react-native.md, "Which components are wrapped"). The same
-    // holds for the style prop below.
+    // Motion in `style` makes the instance animated from its first render, as motion in the styles does.
     ...rows(
       'c. a sheet entry in style, on a component with no motion of its own',
-      '1/0 mounts, 1 objects, 1 values, 3 renders, plain',
-      { theme: '1/0 mounts, 1 objects, 1 values, 1 renders, plain' }
+      '1/0 mounts, 1 objects, 1 values, 3 renders, animated',
+      { theme: UNREAD }
     ),
     ...rows('d. a useStyle entry of a sheet of the theme', TWO, {
       // A sheet of the theme is made once for each theme object: new entries, the same keyframes rule.
@@ -348,8 +351,17 @@ describe('what a render does to a component that animates', () => {
     ),
     ...rows(
       'e. the style prop, on a component with no motion of its own',
-      '1/0 mounts, 3 objects, 1 values, 3 renders, plain',
-      { theme: '1/0 mounts, 1 objects, 1 values, 1 renders, plain' }
+      '1/0 mounts, 3 objects, 1 values, 3 renders, animated',
+      { theme: UNREAD }
+    ),
+    // One mount more than the first where motion first appears later, and none after that.
+    ...rows(
+      'e. the style prop, given motion for some props only',
+      '1/0 mounts, 0 objects, 0 values, 3 renders, plain',
+      {
+        'the prop a style reads': '2/1 mounts, 1 objects, 1 values, 3 renders, animated',
+        theme: '1/0 mounts, 0 objects, 0 values, 1 renders, plain',
+      }
     ),
     ...rows('f. a function style that always returns motion', REMADE),
     // Documented: the element becomes the animated one and mounts again, once, when a render first

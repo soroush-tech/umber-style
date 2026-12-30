@@ -14,8 +14,9 @@ A render whose `style` prop holds a shared value (`useStyleValue`, `useDerivedVa
 Without `motion`, a `useStyleValue` value is a plain value (the fallback of `liveStyle.ts`). The render, after the check for a handle of a sheet that needs its theme, swaps each plain value in the `style` prop for its number now (`resolvePlainValues`), in the same places the walk above looks at, so the component under it gets a number. The calling component renders again on each set, which gives the styled component a new `style`; until a plain value is first made the swap is one flag test.
 
 The `style` prop is resolved as the styles are (`styleProp.md`): its state, `&[data-on]`, media and condition
-keys, and those of the sheet entries and handles it holds, apply, after the component's own styles. It
-changes neither the hooks nor the element of a component. The states it names count as named for the render:
+keys, and those of the sheet entries and handles it holds, apply, after the component's own styles, and with
+`motion` its animation and transition keys are translated. It changes no hook of a component, and its element
+only for motion: an instance whose `style` holds some renders the animated form from then on. The states it names count as named for the render:
 `pressed`, `hovered` and `focused` props are read and not forwarded, a `Pressable` gets a function `style`
 for `pressed`, and hover and focus (the press of an animated component too) are kept from events. Once it
 named `pressed` on a `Pressable` that does not move, that component keeps getting a function, also after the
@@ -148,8 +149,12 @@ flowchart TD
   animatedYes --> renderNode["render"]
   flip --> renderNode
   keep --> renderNode
-  renderNode --> wrapQ{"an animated instance, a shared value in the style prop, or a marked layout prop now or before?"}
-  wrapQ -->|"yes, and not an animated component of the library given only a layout"| wrapped["element: motion.wrap(as or Component), made once for each component"]
+  renderNode --> styleMotion{"the style prop holds motion?"}
+  styleMotion -->|"yes"| keptNode["memory.isKeptAnimated, for good"]
+  keptNode --> wrapQ
+  styleMotion -->|"no"| wrapQ
+  wrapQ{"an animated instance, a shared value in the style prop, or a marked layout prop now or before?"}
+  wrapQ -->|"yes, and not an animated component of the library given only a layout or motion in style"| wrapped["element: motion.wrap(as or Component), made once for each component"]
   wrapQ -->|"no"| plain["element: as or Component"]
   wrapped --> reducedQ{"the system asks for reduced motion?"}
   reducedQ -->|"yes"| reduced["each entry of the list through motion.reduce"]
@@ -221,7 +226,8 @@ entry leaves with its theme object, and a component has at most 16 for each them
   the component is made, every shape keeps the held states and calls the media key of the `style` prop, and a
   state named only by a function style needs no more (`pressed` comes from the platform, `disabled` and the
   others from the props). What the `style` prop holds reads contexts with `use` only.
-- A component mounts its element again for nothing that its `style` holds, a handle included.
+- A component mounts its element again for nothing that its `style` holds, a handle included, but for the
+  first motion that appears in it: one mount more, and none after that.
 - A component renders again when its set of matching queries changes (or the system scheme, for a
   `whenScheme()` key that no provider decides), not when the width changes inside the same set.
 - The development warnings name the component: the `name` option, else `displayName`, else the function name.
@@ -305,12 +311,13 @@ entry leaves with its theme object, and a component has at most 16 for each them
 
 - A `Pressable` that animates only through a function style, or that is given a function `style` prop
   while it animates, does not report its press to the binding: the press is kept as state only for a
-  component whose object styles animate and name `pressed`, and an animated component is never given a
-  function `style`. Its `pressed` follows the prop of that name.
+  component whose object styles animate and name `pressed`, and for an instance that a prop keeps animated
+  (motion in `style`, a transition it was given before), and an animated component is never given a function
+  `style`. Its `pressed` follows the prop of that name.
 - A component an app made animated itself (`createAnimatedComponent`) is not known as one, and is wrapped a
   second time when it is given a `layout`.
-- A sheet entry or an object with animation keys given through the `style` prop does not make a component
-  animated: the component is wrapped only for its own styles.
+- What a function `style` prop returns is not read: motion in it is not translated and does not make the
+  instance animated.
 - A shared value, or a plain value of `useStyleValue`, inside a state, media or condition part of the `style`
   prop is not seen: the walk of `liveStyle.ts` reads the top level.
 - The `style` prop does not make a component a provider of the text scope, and the function children of a

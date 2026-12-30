@@ -421,12 +421,12 @@ describe('the style prop of an animated component', () => {
     expect(read()).toBe(1)
   })
 
-  it('does not make a component animated, and translates the motion of an entry with a part', () => {
+  it('makes the component animated, and translates the motion of an object with a part', () => {
     const { styled } = createStyle(theme, { animated })
     const { Host, log, style } = createHost()
     const Box = styled(Host)()
     render(<Box style={{ transition: 'opacity 200ms', ...at(state('pressed'), { flex: 1 }) }} />)
-    expect(log.calls.at(-1)).not.toHaveProperty('isAnimatedForm')
+    expect(log.calls.at(-1)).toHaveProperty('isAnimatedForm', true)
     expect(merged(style())).toMatchObject({ transitionDuration: 200 })
   })
 

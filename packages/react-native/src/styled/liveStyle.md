@@ -58,7 +58,8 @@ filter, so no `shouldForwardProp` has to know the name. What it does with a mark
 Going back to the plain component would mount the view each time, so from the first transition the instance
 keeps the animated form (`memory.isKeptAnimated`, `../state/interaction.ts`): one mount more than the first,
 at most. It is the instance's own, so no other instance of the component is touched, and it is not noted for
-an animated component of the library, whose element never changes.
+an animated component of the library, whose element never changes. Motion in the `style` prop keeps an
+instance the same way (`styleProp.md`): `styled.ts` notes it before this is called.
 
 `registerLayoutDriver(driver)` notes the driver of `createStyle` in the record beside `configure`'s options
 (`readConfigurationUse().layoutDriver`), where `useLayoutTransition` finds it: the hook imports nothing of the

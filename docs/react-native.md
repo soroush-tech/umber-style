@@ -556,14 +556,15 @@ const Button = styled(Pressable)({
 
 ### Which components are wrapped
 
-A styled component is rendered as the library's animated form of its component (`createAnimatedComponent`, made once for each component, `as` included) only when its styles animate:
+A styled component is rendered as the library's animated form of its component (`createAnimatedComponent`, made once for each component, `as` included) only when its styles or its `style` prop animate:
 
 - **An object style** with an animation or transition key, at any depth but the `web` part: from the start.
 - **A function style** that returns one: each instance from the first of its own renders in which it does, and the instances mounted after that from their mount. An instance that never returns one is left as it is, also when another one starts to animate. An instance that was mounted without motion mounts again once when it starts, because its element changes, and a development warning says so. Name an animation or transition key in an object style as well (`transitionProperty` is enough) to wrap it from the start. A wrapped instance whose function style stops animating stays wrapped, and the library stops the animation.
+- **The `style` prop** with an animation or transition key, in an object, a list, a sheet entry or a [handle](#handles-of-a-sheet-of-the-theme), also inside a state, media or condition part that does not apply at the time: that instance, from the first render that has it, and no other. Motion that first appears later mounts the instance again once, and it stays wrapped after the motion is gone. An animated component of the library (`styled(Animated.View)`) is not wrapped again for it. What a function `style` of a `Pressable` returns is not read.
 
 [`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native) takes its layout transition from the `animated` value given to `configure`, else from the one given to `createStyle`, and returns no props without one. A styled component given its `layout`, or its value [under another name](motion.md#a-component-with-its-own-layout-prop), renders the animated form too, whatever its styles, and passes `layout` to it; an animated component of the library (`styled(Animated.View)`) is not wrapped again for it. An instance keeps the animated form once it was given one, so a transition given for some props only mounts its element once more and not each time. A `Pressable` given it gets a list `style` and does not track the press; in the renders after that give it none, the binding follows the press itself where the styles name `pressed`.
 
-A component whose styles never animate, and that is given no such `layout` and no shared value, is the component it is without the entry: the same hooks, the same element, no wrapper. The hooks of a component do not change between renders either way.
+A component whose styles never animate, and that is given no motion in `style`, no such `layout` and no shared value, is the component it is without the entry: the same hooks, the same element, no wrapper. The hooks of a component do not change between renders either way.
 
 ### What a render does to an animation
 
@@ -572,7 +573,7 @@ An animation starts over when its view is mounted again, and when its keyframes 
 The view stays and the animation keeps running through a render with the same or other props, a render of the parent and a change of the theme by a provider, when the motion is written as:
 
 - an object style, also of a styled component that wraps another, and with `as`;
-- an entry of `StyleSheet.create` or `useStyle`, or an object in the `style` prop (the same one or a new equal one), on a component whose own styles animate. On a component whose styles do not, the plain view is rendered and nothing animates;
+- an entry of `StyleSheet.create` or `useStyle`, or an object in the `style` prop (the same one or a new equal one), given from the first render;
 - a function style that returns the motion in every render;
 - a function style that returns it for some props, when an object style of the component names an animation or transition key too;
 - [`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native): the same transition while its options are the same. Given for some props only, the first time it is given mounts the view once (see below), and never after that.
@@ -580,6 +581,7 @@ The view stays and the animation keeps running through a render with the same or
 The view is mounted again, and what runs on it starts over:
 
 - once, for an instance of a component with a function style that returns motion for some props and has no motion key in an object style: on its first render that returns one. The other instances are left as they are;
+- once, for an instance of a component with no motion of its own whose `style` prop holds motion after a render without any. The other instances are left as they are;
 - once, for an instance that is given the `layout` of `useLayoutTransition()` after a render without it (not on a component that animates already, nor on an animated one of the library). Give it from the first render to mount nothing again.
 
 In CSS, and so here, an animation that a style takes away and gives again starts over, without a new view. These are counted in `packages/react-native/src/styled/motionRenders.test.tsx` ([Limits](#limits)).
@@ -736,8 +738,9 @@ So a later plain value does not undo a state, a condition or a media block:
 ```
 
 - A sheet entry is the registered style without these parts, which is what a plain `View` takes; a styled component applies them from what the entry keeps. A copy you make of an entry (`{ ...entry }`, the platform's `flatten` and `compose`) and the result of `css()` keep none; an entry that `apply()` copies keeps them.
-- An object with such a key is turned into a native style whole, as a style of the component is: lengths become numbers, web-only keys are dropped, and animation and transition keys are translated (with the animated entry) or dropped with a warning (without it). An object with no such key is passed as it is. A transition written in `style` does not make a component animated.
-- The keys come and go without mounting the component again.
+- An object with such a key is turned into a native style whole, as a style of the component is: lengths become numbers, web-only keys are dropped, and animation and transition keys are translated (with the animated entry) or dropped with a warning (without it).
+- With the animated entry, an object with an animation or transition key is turned into a native style in the same way, and the instance renders [the animated form](#which-components-are-wrapped), so the motion runs. Any other object is passed as it is.
+- The keys come and go without mounting the component again, but for the first animation or transition key of an instance.
 
 ## Handles of a sheet of the theme
 
@@ -886,8 +889,9 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - The repository's tests run against react-native-reanimated 4.9.0 and react-native-worklets 0.15.0; the run against 4.7.1 and 0.13.0 was made once, by installing them in place of the newer ones. 4.7 does not animate five properties that 4.8 does (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`, `writingDirection`, `objectFit`): with 4.7 they are dropped from a step by the library without a warning.
 - Steps given to `keyframes` as a function of the theme are resolved against the base theme of the styling, once: a provider does not change them, as the raw values of steps on the web come from the base theme.
 - [What a render does to an animation](#what-a-render-does-to-an-animation) is counted with the library's mock, over a stand-in of the animated component: mounts, renders and the objects the view is given. What the library does with them is read from its source (4.9.0), and no frame was watched on a device.
-- Only a styled component is wrapped and watches reduced motion. A sheet entry with animation keys (`useStyle`, `StyleSheet.create`) is translated, but it animates only on a component the library animates, and reduced motion is not applied to it.
-- An instance that starts animating only through a function style after its first render mounts again once, when it starts, and what its element and the children in it keep (their state, the focus, a scroll position, a press in progress) starts over; the hover and focus the binding keeps for it stay. A `Pressable` that animates only through a function style, or that is given a function `style` prop while it animates, does not report its press to the binding (its `pressed` follows the prop).
+- Only a styled component is wrapped and watches reduced motion. A sheet entry with animation keys (`useStyle`, `StyleSheet.create`) is translated, but on a plain `View` it animates only where the library animates that component, and reduced motion is not applied to it.
+- Motion in what a function `style` prop returns (a `Pressable`'s) is not translated and does not make the instance animated.
+- An instance that starts animating only through a function style after its first render mounts again once, when it starts, and what its element and the children in it keep (their state, the focus, a scroll position, a press in progress) starts over; the hover and focus the binding keeps for it stay. A `Pressable` that animates only through a function style, or that is given a function `style` prop while it animates, does not report its press to the binding (its `pressed` follows the prop); one that is animated because of its `style` prop, or of a layout transition it is not given now, follows the press itself where its styles name `pressed`.
 - A `linear(...)` easing with an input below 0% or above 100% is not read (dropped with a warning). `animation-timeline` and `animation-range` are web-only as keys. `none` in a list of animation names is left out with its item of every other animation list; a later entry of a style list that gives only those lists is not cut to match.
 - The list of properties the library animates (`ANIMATED_KEYS` in `packages/react-native/src/motion/motionSteps.ts`) is copied from 4.9.0; a property it adds later is dropped from a step until the list follows. It holds the nine logical border properties that 4.9 added: `borderInlineColor`, `borderInlineStartColor`, `borderInlineEndColor`, `borderBlockWidth`, `borderBlockStartWidth`, `borderBlockEndWidth`, `borderInlineWidth`, `borderInlineStartWidth` and `borderInlineEndWidth`. The library's source marks them as React Native 0.90, the platform's style types (0.89) do not have them, so TypeScript does not offer them in a native style, and none was seen on a device. With 4.7 and 4.8 the library drops them from a step without a warning.
 - A transform written as text is checked in a step only: in the plain style of a component that animates it is passed as it is, and 4.7 throws for text it cannot read.

@@ -2,10 +2,12 @@ import type { NativeCondition, InteractionState } from '../state'
 import type { NativeStyleObject } from '../native'
 import { readWindowState, useMediaKey, type WindowState } from '../window'
 import { readEntryParts, type EntryParts } from './entryParts'
+import type { Motion } from '../types'
 import { registerStyles } from './registerStyles'
 import { toEntries } from './styledParts'
 import {
   collectKeys,
+  hasMotion,
   NO_KEYS,
   toNativeStyle,
   type NativeSettings,
@@ -47,6 +49,39 @@ export function readStyleKeys(
   return collectKeys(style as Record<string, unknown>, found)
 }
 
+/**
+ * Whether the `style` prop `style` has an animation or transition key, where `motion` runs them: in its
+ * objects and its sheet entries, in lists at any depth, and in their parts, whether they apply or not. A
+ * function and a shared value are not read.
+ */
+function holdsStyleMotion(style: unknown, motion: Motion): boolean {
+  if (typeof style !== 'object' || style === null) return false
+  if (Array.isArray(style)) return style.some((item) => holdsStyleMotion(item, motion))
+  const parts = readEntryParts(style)
+  if (parts !== undefined) return hasMotion(parts.source)
+  return !motion.isValue(style) && hasMotion(style as Record<string, unknown>)
+}
+
+/** Whether `made` holds under `key` what `item` does: the same value, or a list of the same items. */
+function isKept(item: Record<string, unknown>, made: Record<string, unknown>, key: string) {
+  const before = item[key]
+  const after = made[key]
+  if (!Array.isArray(before) || !Array.isArray(after)) return Object.is(before, after)
+  return before.length === after.length && before.every((value, i) => Object.is(value, after[i]))
+}
+
+/**
+ * The object `item`, which holds motion and no key to resolve, made a native style as a style of `styled`
+ * is; `item` itself where that changes nothing, as for a sheet entry, which is translated already.
+ */
+function translateItem(item: Record<string, unknown>, settings: NativeSettings): NativeStyleObject {
+  const made = toNativeStyle(item, undefined, settings) as Record<string, unknown>
+  const keys = Object.keys(made)
+  const isSame =
+    keys.length === Object.keys(item).length && keys.every((key) => isKept(item, made, key))
+  return (isSame ? item : made) as NativeStyleObject
+}
+
 /** What resolving a `style` prop reads. */
 interface PropContext {
   readonly condition: NativeCondition | undefined
@@ -72,8 +107,8 @@ function readMade(
 }
 
 /**
- * `style`, a `style` prop that has a key to resolve, resolved for `context`: its items in the order the
- * web gives (`webOrder.ts`). An item with nothing to resolve is the same value as given.
+ * `style`, a `style` prop that has a key to resolve or motion to translate, resolved for `context`: its
+ * items in the order the web gives (`webOrder.ts`). An item with neither is the same value as given.
  */
 function resolveStyle(style: unknown, context: PropContext): unknown[] {
   const { condition, state, interaction, settings } = context
@@ -97,7 +132,10 @@ function resolveStyle(style: unknown, context: PropContext): unknown[] {
         toNativeStyle(declarations, undefined, settings)
       addLayers(item as Record<string, unknown>, top, blocks, convert, layers)
     } else {
-      layers.push({ ...top, style: item as NativeStyleObject })
+      const { motion } = settings
+      const isMoving = motion !== undefined && holdsStyleMotion(item, motion)
+      const made = isMoving ? translateItem(item as Record<string, unknown>, settings) : item
+      layers.push({ ...top, style: made as NativeStyleObject })
     }
     return layers
   })
@@ -111,10 +149,10 @@ function resolveStyle(style: unknown, context: PropContext): unknown[] {
 }
 
 /**
- * The `style` prop of one render of a styled component: the keys it names, and the style for what the
- * component is doing. It calls one hook in every render, whatever `style` holds: the media key, which
- * subscribes to the window only while `style` names a media query or a color scheme that no provider
- * decides. The provider is read (`readCondition`, with `use`) only while `style` has a condition key.
+ * The `style` prop of one render of a styled component: the keys it names, whether it holds motion, and the
+ * style for what the component is doing. It calls one hook in every render, whatever `style` holds: the
+ * media key, which subscribes to the window only while `style` names a media query or a color scheme that
+ * no provider decides, or holds motion (for reduced motion). The provider is read (`readCondition`, with `use`) only while `style` has a condition key.
  */
 export function useStyleProp(
   style: unknown,
@@ -125,9 +163,13 @@ export function useStyleProp(
   const condition = keys?.isConditional ? readCondition() : undefined
   const queries = keys?.queries ?? NO_KEYS.queries
   const shouldWatchScheme = !!keys?.hasScheme && condition?.colorScheme === undefined
-  useMediaKey(queries, shouldWatchScheme, settings.remBase)
+  const { motion } = settings
+  const isMoving = motion !== undefined && holdsStyleMotion(style, motion)
+  useMediaKey(queries, shouldWatchScheme, settings.remBase, isMoving)
   const state = queries.length > 0 ? readWindowState() : undefined
   const resolve = (interaction?: InteractionState): unknown =>
-    keys === undefined ? style : resolveStyle(style, { condition, state, interaction, settings })
-  return { keys, resolve }
+    keys === undefined && !isMoving
+      ? style
+      : resolveStyle(style, { condition, state, interaction, settings })
+  return { keys, isMoving, resolve }
 }

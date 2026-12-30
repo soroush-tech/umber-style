@@ -98,9 +98,10 @@ export function assertNativeTag(tag: ElementType): asserts tag is Exclude<Elemen
  * events when its object styles name them, and follow the props of those names otherwise.
  *
  * The `style` prop is resolved as the styles are (`styleProp.ts`): its state, media and condition keys, and
- * those of the sheet entries and handles it holds, apply. What it holds changes neither the hooks of a
- * component nor the element it renders: every component keeps one state (`useHeldStates`) and calls one
- * media key for its `style`, which subscribes to nothing while the style names no query.
+ * those of the sheet entries and handles it holds, apply, and with `motion` its motion is translated. It
+ * changes no hook of a component, and no element but for motion, which keeps its instance in the animated
+ * form: every component keeps one state (`useHeldStates`) and calls one media key for its `style`, which
+ * subscribes to nothing while the style names no query and holds no motion.
  *
  * With `motion` (the `animated` option), a component whose styles have an animation or transition key
  * renders the animated form of its component that `motion` makes, and its styles keep those keys,
@@ -354,6 +355,8 @@ export function createStyled<T>(
         const style = resolvePlainValues(given, motion)
         const props = style === received.style ? received : { ...received, style }
         const propStyle = useStyleProp(style, settings, readCondition)
+        // Motion in `style` keeps this instance in the animated form, from the first render that has it.
+        if (propStyle.isMoving) memory.isKeptAnimated = true
         const styleStates = propStyle.keys?.states ?? []
         // The states of the function styles are known once they ran; they come after the others.
         const ownUsed = addFound(states, found?.states)
@@ -368,7 +371,7 @@ export function createStyled<T>(
           isForwarded(name, hasStates, tested, replaces, shouldForward)
         )
         const own = replaces ? (props.as as ElementType) : tag
-        // The animated form too for a render with a shared value in `style`, and once given a `layout` transition.
+        // The animated form too for a shared value in `style`, and for good after a `layout` or motion in it.
         const form = chooseForm(own, memory, props, forwarded, motion)
         const { isMoving, component } = form
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE

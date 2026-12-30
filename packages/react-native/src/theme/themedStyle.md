@@ -34,7 +34,8 @@ the one `StyleSheet.create` made, with `prepare(theme)` (its registration for th
 
 ## What it guarantees
 
-- A handle that comes or goes does not mount the component again: it renders the same element.
+- A handle that comes or goes does not mount the component again: it renders the same element, but for the
+  first entry with motion, as any motion in `style` (`../styled/styleProp.md`).
 - A component given no handle reads no theme for it.
 
 ## Decisions
