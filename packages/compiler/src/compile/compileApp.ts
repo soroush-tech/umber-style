@@ -60,6 +60,12 @@ function findLate(graph: ModuleGraph, entries: readonly AppEntry[]): Set<string>
   return late
 }
 
+/** The import of `file` in the module `id`, as text of code: a relative path, never the name of a package. */
+function toSpecifier(id: string, file: string): string {
+  const from = normalizePath(path.relative(path.dirname(id), file))
+  return JSON.stringify(from.startsWith('../') ? from : `./${from}`)
+}
+
 /**
  * Compiles an app for a build tool that has no plugins, before it builds: writes a CSS file for each module of
  * components, and the code of the module that imports it, which `loadCompiled` gives the tool. Returns the text
@@ -95,20 +101,26 @@ export async function compileApp(options: CompileAppOptions): Promise<string> {
     parse: (code) => parseAst(code),
   })
   const written: string[] = []
-  const save = (id: string, source: string, text: MagicString, css: string, end: string) => {
+  /** `end` gives the code after the import of the CSS file, for the import of the run time. */
+  const save = async (
+    id: string,
+    source: string,
+    text: MagicString,
+    css: string,
+    end: (from: string) => string
+  ) => {
     const name = `${path.basename(id)}-${hashString(id)}.css`
     writeFileSync(path.join(out, name), css)
-    const from = normalizePath(path.relative(path.dirname(id), path.join(out, name)))
-    const specifier = JSON.stringify(from.startsWith('../') ? from : `./${from}`)
-    text.append(`\nimport ${specifier};\n${end}`)
+    // An app may have the package only through a component library, or a module be in a package without it.
+    const from = (await graph.canImportRuntime(id))
+      ? JSON.stringify(runtime)
+      : toSpecifier(id, graph.runtimeId)
+    text.append(`\nimport ${toSpecifier(id, path.join(out, name))};\n${end(from)}`)
     writeFileSync(path.join(out, nameOutput(id, source)), text.toString())
     written.push(id, css, text.toString())
   }
   try {
-    const transformer = createModuleTransformer(graph, root, [
-      options.binding,
-      ...options.umbrellas,
-    ])
+    const transformer = createModuleTransformer(graph, root, options.binding)
     const late = findLate(graph, entries)
     const all: CompiledBase[] = []
     const unplanned: string[] = []
@@ -122,24 +134,26 @@ export async function compileApp(options: CompileAppOptions): Promise<string> {
       const text = new MagicString(source)
       const program = parseAst(source, { lang: /\.[cm]?ts$/.test(id) ? 'ts' : 'tsx' })
       unplanned.push(...transformer.writePlans(text, source, id, program, exports))
-      save(
+      await save(
         id,
         source,
         text,
         bases.map(({ css }) => css).join('\n'),
-        `import { registerLinked as __umberRegister, withPlan as ${WITH_PLAN} } from ${JSON.stringify(runtime)};\n__umberRegister(${toArguments(bases)});\n`
+        (from) =>
+          `import { registerLinked as __umberRegister, withPlan as ${WITH_PLAN} } from ${from};\n__umberRegister(${toArguments(bases)});\n`
       )
       all.push(...bases)
     }
     // The setup module is on every page, so its CSS file is the first: it puts the files in front of the style
     // elements. A browser never loads a module of server components, so it is told here what their files read.
     const source = readFileSync(graph.setupId, 'utf8')
-    save(
+    await save(
       graph.setupId,
       source,
       new MagicString(source),
       graph.engine.cache.layerOrder,
-      `import { registerLinked as __umberRegister } from ${JSON.stringify(runtime)};\n__umberRegister([], [], ${JSON.stringify(joinBases(all).variables)});\n`
+      (from) =>
+        `import { registerLinked as __umberRegister } from ${from};\n__umberRegister([], [], ${JSON.stringify(joinBases(all).variables)});\n`
     )
     if (unplanned.length > 0) info(describeUnplanned(unplanned))
   } finally {

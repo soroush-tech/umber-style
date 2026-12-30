@@ -36,7 +36,7 @@ flowchart TD
 ## What it guarantees
 
 - Both length lists are members of `SharedKey`, and they share no key.
-- `packages/umber-style/src/sharedStyleDrift.test.ts` checks that together they are exactly the shared keys
+- `packages/react-hybrid/src/sharedStyleDrift.test.ts` checks that together they are exactly the shared keys
   that the installed React Native types as a number and some text, less the time and ratio keys.
 
 ## Decisions

@@ -1,7 +1,7 @@
 {
   "name": "umber-style",
-  "version": "0.25.1",
-  "description": "UmberStyle in one package: the engine at the root, and the React, React Native and Vue bindings as subpaths.",
+  "version": "0.26.0",
+  "description": "UmberStyle under one name: React, Vue, React Native and web with mobile, each with its binding, motion, right to left and prop filter under its own path.",
   "keywords": [
     "styling",
     "theme",
@@ -31,46 +31,42 @@
     "release-notes"
   ],
   "exports": {
-    ".": "./src/index.ts",
     "./react": {
       "react-server": "./src/react.server.ts",
       "default": "./src/react.ts"
     },
-    "./react-hybrid": {
-      "react-server": {
-        "types": "./src/shared.server.ts",
-        "default": "./src/react.server.ts"
-      },
-      "react-native": {
-        "types": "./src/shared.native.ts",
-        "default": "./src/react-hybrid-native.ts"
-      },
-      "types": "./src/shared.ts",
-      "default": "./src/react.ts"
-    },
-    "./react/next": "./src/react-next.ts",
+    "./react/motion": "./src/react-motion.ts",
+    "./react/motion/hooks": "./src/react-motion-hooks.ts",
+    "./react/motion/hooks/*": "./src/hooks/react/*.ts",
+    "./react/rtl": "./src/react-rtl.ts",
+    "./react/is-prop-valid": "./src/react-is-prop-valid.ts",
+    "./react/testing": "./src/react-testing.ts",
+    "./vue": "./src/vue.ts",
+    "./vue/motion": "./src/vue-motion.ts",
+    "./vue/motion/hooks": "./src/vue-motion-hooks.ts",
+    "./vue/motion/hooks/*": "./src/hooks/vue/*.ts",
+    "./vue/rtl": "./src/vue-rtl.ts",
+    "./vue/is-prop-valid": "./src/vue-is-prop-valid.ts",
+    "./vue/testing": "./src/vue-testing.ts",
     "./react-native": "./src/react-native.ts",
     "./react-native/animated": "./src/react-native-animated.ts",
-    "./vue": "./src/vue.ts",
-    "./testing": "./src/testing.ts",
-    "./rtl": "./src/rtl.ts",
-    "./is-prop-valid/react": "./src/is-prop-valid-react.ts",
-    "./is-prop-valid/vue": "./src/is-prop-valid-vue.ts",
-    "./is-prop-valid/react-native": "./src/is-prop-valid-react-native.ts"
+    "./react-native/motion": "./src/react-native-motion.ts",
+    "./react-native/motion/hooks": "./src/react-native-motion-hooks.ts",
+    "./react-native/motion/hooks/*": "./src/hooks/react-native/*.ts",
+    "./react-native/rtl": "./src/react-native-rtl.ts",
+    "./react-native/is-prop-valid": "./src/react-native-is-prop-valid.ts",
+    "./react-native/testing": "./src/react-native-testing.ts",
+    "./react-hybrid": "./src/react-hybrid.ts",
+    "./react-hybrid/motion": "./src/react-hybrid-motion.ts",
+    "./react-hybrid/motion/hooks": "./src/react-hybrid-motion-hooks.ts",
+    "./react-hybrid/motion/hooks/*": "./src/hooks/react-hybrid/*.ts",
+    "./react-hybrid/rtl": "./src/react-hybrid-rtl.ts",
+    "./react-hybrid/is-prop-valid": "./src/react-hybrid-is-prop-valid.ts",
+    "./react-hybrid/testing": "./src/react-hybrid-testing.ts"
   },
   "publishConfig": {
     "access": "public",
     "exports": {
-      ".": {
-        "import": {
-          "types": "./dist/index.d.mts",
-          "default": "./dist/index.mjs"
-        },
-        "require": {
-          "types": "./dist/index.d.cts",
-          "default": "./dist/index.cjs"
-        }
-      },
       "./react": {
         "react-server": {
           "import": {
@@ -91,44 +87,134 @@
           "default": "./dist/react.cjs"
         }
       },
-      "./react-hybrid": {
-        "react-server": {
-          "import": {
-            "types": "./dist/shared.server.d.mts",
-            "default": "./dist/react.server.mjs"
-          },
-          "require": {
-            "types": "./dist/shared.server.d.cts",
-            "default": "./dist/react.server.cjs"
-          }
-        },
-        "react-native": {
-          "import": {
-            "types": "./dist/shared.native.d.mts",
-            "default": "./dist/react-hybrid-native.mjs"
-          },
-          "require": {
-            "types": "./dist/shared.native.d.cts",
-            "default": "./dist/react-hybrid-native.cjs"
-          }
-        },
+      "./react/motion": {
         "import": {
-          "types": "./dist/shared.d.mts",
-          "default": "./dist/react.mjs"
+          "types": "./dist/react-motion.d.mts",
+          "default": "./dist/react-motion.mjs"
         },
         "require": {
-          "types": "./dist/shared.d.cts",
-          "default": "./dist/react.cjs"
+          "types": "./dist/react-motion.d.cts",
+          "default": "./dist/react-motion.cjs"
         }
       },
-      "./react/next": {
+      "./react/motion/hooks": {
         "import": {
-          "types": "./dist/react-next.d.mts",
-          "default": "./dist/react-next.mjs"
+          "types": "./dist/react-motion-hooks.d.mts",
+          "default": "./dist/react-motion-hooks.mjs"
         },
         "require": {
-          "types": "./dist/react-next.d.cts",
-          "default": "./dist/react-next.cjs"
+          "types": "./dist/react-motion-hooks.d.cts",
+          "default": "./dist/react-motion-hooks.cjs"
+        }
+      },
+      "./react/motion/hooks/*": {
+        "import": {
+          "types": "./dist/hooks/react/*.d.mts",
+          "default": "./dist/hooks/react/*.mjs"
+        },
+        "require": {
+          "types": "./dist/hooks/react/*.d.cts",
+          "default": "./dist/hooks/react/*.cjs"
+        }
+      },
+      "./react/rtl": {
+        "import": {
+          "types": "./dist/react-rtl.d.mts",
+          "default": "./dist/react-rtl.mjs"
+        },
+        "require": {
+          "types": "./dist/react-rtl.d.cts",
+          "default": "./dist/react-rtl.cjs"
+        }
+      },
+      "./react/is-prop-valid": {
+        "import": {
+          "types": "./dist/react-is-prop-valid.d.mts",
+          "default": "./dist/react-is-prop-valid.mjs"
+        },
+        "require": {
+          "types": "./dist/react-is-prop-valid.d.cts",
+          "default": "./dist/react-is-prop-valid.cjs"
+        }
+      },
+      "./react/testing": {
+        "import": {
+          "types": "./dist/react-testing.d.mts",
+          "default": "./dist/react-testing.mjs"
+        },
+        "require": {
+          "types": "./dist/react-testing.d.cts",
+          "default": "./dist/react-testing.cjs"
+        }
+      },
+      "./vue": {
+        "import": {
+          "types": "./dist/vue.d.mts",
+          "default": "./dist/vue.mjs"
+        },
+        "require": {
+          "types": "./dist/vue.d.cts",
+          "default": "./dist/vue.cjs"
+        }
+      },
+      "./vue/motion": {
+        "import": {
+          "types": "./dist/vue-motion.d.mts",
+          "default": "./dist/vue-motion.mjs"
+        },
+        "require": {
+          "types": "./dist/vue-motion.d.cts",
+          "default": "./dist/vue-motion.cjs"
+        }
+      },
+      "./vue/motion/hooks": {
+        "import": {
+          "types": "./dist/vue-motion-hooks.d.mts",
+          "default": "./dist/vue-motion-hooks.mjs"
+        },
+        "require": {
+          "types": "./dist/vue-motion-hooks.d.cts",
+          "default": "./dist/vue-motion-hooks.cjs"
+        }
+      },
+      "./vue/motion/hooks/*": {
+        "import": {
+          "types": "./dist/hooks/vue/*.d.mts",
+          "default": "./dist/hooks/vue/*.mjs"
+        },
+        "require": {
+          "types": "./dist/hooks/vue/*.d.cts",
+          "default": "./dist/hooks/vue/*.cjs"
+        }
+      },
+      "./vue/rtl": {
+        "import": {
+          "types": "./dist/vue-rtl.d.mts",
+          "default": "./dist/vue-rtl.mjs"
+        },
+        "require": {
+          "types": "./dist/vue-rtl.d.cts",
+          "default": "./dist/vue-rtl.cjs"
+        }
+      },
+      "./vue/is-prop-valid": {
+        "import": {
+          "types": "./dist/vue-is-prop-valid.d.mts",
+          "default": "./dist/vue-is-prop-valid.mjs"
+        },
+        "require": {
+          "types": "./dist/vue-is-prop-valid.d.cts",
+          "default": "./dist/vue-is-prop-valid.cjs"
+        }
+      },
+      "./vue/testing": {
+        "import": {
+          "types": "./dist/vue-testing.d.mts",
+          "default": "./dist/vue-testing.mjs"
+        },
+        "require": {
+          "types": "./dist/vue-testing.d.cts",
+          "default": "./dist/vue-testing.cjs"
         }
       },
       "./react-native": {
@@ -151,115 +237,165 @@
           "default": "./dist/react-native-animated.cjs"
         }
       },
-      "./vue": {
+      "./react-native/motion": {
         "import": {
-          "types": "./dist/vue.d.mts",
-          "default": "./dist/vue.mjs"
+          "types": "./dist/react-native-motion.d.mts",
+          "default": "./dist/react-native-motion.mjs"
         },
         "require": {
-          "types": "./dist/vue.d.cts",
-          "default": "./dist/vue.cjs"
+          "types": "./dist/react-native-motion.d.cts",
+          "default": "./dist/react-native-motion.cjs"
         }
       },
-      "./testing": {
+      "./react-native/motion/hooks": {
         "import": {
-          "types": "./dist/testing.d.mts",
-          "default": "./dist/testing.mjs"
+          "types": "./dist/react-native-motion-hooks.d.mts",
+          "default": "./dist/react-native-motion-hooks.mjs"
         },
         "require": {
-          "types": "./dist/testing.d.cts",
-          "default": "./dist/testing.cjs"
+          "types": "./dist/react-native-motion-hooks.d.cts",
+          "default": "./dist/react-native-motion-hooks.cjs"
         }
       },
-      "./rtl": {
+      "./react-native/motion/hooks/*": {
         "import": {
-          "types": "./dist/rtl.d.mts",
-          "default": "./dist/rtl.mjs"
+          "types": "./dist/hooks/react-native/*.d.mts",
+          "default": "./dist/hooks/react-native/*.mjs"
         },
         "require": {
-          "types": "./dist/rtl.d.cts",
-          "default": "./dist/rtl.cjs"
+          "types": "./dist/hooks/react-native/*.d.cts",
+          "default": "./dist/hooks/react-native/*.cjs"
         }
       },
-      "./is-prop-valid/react": {
+      "./react-native/rtl": {
         "import": {
-          "types": "./dist/is-prop-valid-react.d.mts",
-          "default": "./dist/is-prop-valid-react.mjs"
+          "types": "./dist/react-native-rtl.d.mts",
+          "default": "./dist/react-native-rtl.mjs"
         },
         "require": {
-          "types": "./dist/is-prop-valid-react.d.cts",
-          "default": "./dist/is-prop-valid-react.cjs"
+          "types": "./dist/react-native-rtl.d.cts",
+          "default": "./dist/react-native-rtl.cjs"
         }
       },
-      "./is-prop-valid/vue": {
+      "./react-native/is-prop-valid": {
         "import": {
-          "types": "./dist/is-prop-valid-vue.d.mts",
-          "default": "./dist/is-prop-valid-vue.mjs"
+          "types": "./dist/react-native-is-prop-valid.d.mts",
+          "default": "./dist/react-native-is-prop-valid.mjs"
         },
         "require": {
-          "types": "./dist/is-prop-valid-vue.d.cts",
-          "default": "./dist/is-prop-valid-vue.cjs"
+          "types": "./dist/react-native-is-prop-valid.d.cts",
+          "default": "./dist/react-native-is-prop-valid.cjs"
         }
       },
-      "./is-prop-valid/react-native": {
+      "./react-native/testing": {
         "import": {
-          "types": "./dist/is-prop-valid-react-native.d.mts",
-          "default": "./dist/is-prop-valid-react-native.mjs"
+          "types": "./dist/react-native-testing.d.mts",
+          "default": "./dist/react-native-testing.mjs"
         },
         "require": {
-          "types": "./dist/is-prop-valid-react-native.d.cts",
-          "default": "./dist/is-prop-valid-react-native.cjs"
+          "types": "./dist/react-native-testing.d.cts",
+          "default": "./dist/react-native-testing.cjs"
+        }
+      },
+      "./react-hybrid": {
+        "import": {
+          "types": "./dist/react-hybrid.d.mts",
+          "default": "./dist/react-hybrid.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid.d.cts",
+          "default": "./dist/react-hybrid.cjs"
+        }
+      },
+      "./react-hybrid/motion": {
+        "import": {
+          "types": "./dist/react-hybrid-motion.d.mts",
+          "default": "./dist/react-hybrid-motion.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid-motion.d.cts",
+          "default": "./dist/react-hybrid-motion.cjs"
+        }
+      },
+      "./react-hybrid/motion/hooks": {
+        "import": {
+          "types": "./dist/react-hybrid-motion-hooks.d.mts",
+          "default": "./dist/react-hybrid-motion-hooks.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid-motion-hooks.d.cts",
+          "default": "./dist/react-hybrid-motion-hooks.cjs"
+        }
+      },
+      "./react-hybrid/motion/hooks/*": {
+        "import": {
+          "types": "./dist/hooks/react-hybrid/*.d.mts",
+          "default": "./dist/hooks/react-hybrid/*.mjs"
+        },
+        "require": {
+          "types": "./dist/hooks/react-hybrid/*.d.cts",
+          "default": "./dist/hooks/react-hybrid/*.cjs"
+        }
+      },
+      "./react-hybrid/rtl": {
+        "import": {
+          "types": "./dist/react-hybrid-rtl.d.mts",
+          "default": "./dist/react-hybrid-rtl.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid-rtl.d.cts",
+          "default": "./dist/react-hybrid-rtl.cjs"
+        }
+      },
+      "./react-hybrid/is-prop-valid": {
+        "import": {
+          "types": "./dist/react-hybrid-is-prop-valid.d.mts",
+          "default": "./dist/react-hybrid-is-prop-valid.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid-is-prop-valid.d.cts",
+          "default": "./dist/react-hybrid-is-prop-valid.cjs"
+        }
+      },
+      "./react-hybrid/testing": {
+        "import": {
+          "types": "./dist/react-hybrid-testing.d.mts",
+          "default": "./dist/react-hybrid-testing.mjs"
+        },
+        "require": {
+          "types": "./dist/react-hybrid-testing.d.cts",
+          "default": "./dist/react-hybrid-testing.cjs"
         }
       }
-    },
-    "main": "./dist/index.cjs",
-    "module": "./dist/index.mjs",
-    "types": "./dist/index.d.mts"
+    }
   },
   "scripts": {
     "build": "tsdown",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.strict.json && tsc --noEmit -p tsconfig.strict.native.json && tsc --noEmit -p theme-types/tsconfig.json && tsc --noEmit -p theme-types/tsconfig.strict.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && node ../../scripts/check-type-cost.mjs hybrid",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json && tsc --noEmit -p theme-types/tsconfig.json && tsc --noEmit -p theme-types/tsconfig.strict.json && tsc --noEmit -p register-types/tsconfig.theme.json && tsc --noEmit -p register-types/tsconfig.register.json && tsc --noEmit -p register-types/tsconfig.both.json && tsc --noEmit -p augment-types/umber-style-react-hybrid.tsconfig.json && tsc --noEmit -p augment-types/umber-style-react-hybrid.tsconfig.native.json && tsc --noEmit -p augment-types/umber-style-react-hybrid.tsconfig.server.json && tsc --noEmit -p augment-types/react-hybrid-umber.tsconfig.json && tsc --noEmit -p augment-types/react-hybrid-umber.tsconfig.native.json && tsc --noEmit -p augment-types/react-hybrid-umber.tsconfig.server.json && tsc --noEmit -p augment-types/umber-style-react.tsconfig.json && tsc --noEmit -p augment-types/umber-style-react.tsconfig.server.json && tsc --noEmit -p augment-types/react-umber.tsconfig.json && tsc --noEmit -p augment-types/react-umber.tsconfig.server.json && tsc --noEmit -p augment-types/umber-style-scoped-react.tsconfig.json && tsc --noEmit -p augment-types/umber-style-scoped-react.tsconfig.native.json && tsc --noEmit -p augment-types/umber-style-scoped-react.tsconfig.server.json && tsc --noEmit -p augment-types/umber-style-react-native.tsconfig.json && tsc --noEmit -p augment-types/react-native-umber.tsconfig.json && tsc --noEmit -p augment-types/umber-style-vue.tsconfig.json && tsc --noEmit -p augment-types/vue-umber.tsconfig.json && tsc --noEmit -p augment-types/scoped-react-hybrid.tsconfig.json && tsc --noEmit -p augment-types/scoped-react-hybrid.tsconfig.native.json && tsc --noEmit -p augment-types/scoped-react-hybrid.tsconfig.server.json && tsc --noEmit -p augment-types/scoped-react-hybrid-alone.tsconfig.json && tsc --noEmit -p augment-types/scoped-react-hybrid-alone.tsconfig.native.json && tsc --noEmit -p augment-types/scoped-react-hybrid-alone.tsconfig.server.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepublishOnly": "pnpm build",
     "prepack": "node ../../scripts/pack-manifest.mjs strip",
     "postpack": "node ../../scripts/pack-manifest.mjs restore"
   },
-  "dependencies": {
-    "@umber-style/core": "workspace:*",
-    "@umber-style/is-prop-valid": "workspace:*",
-    "@umber-style/next": "workspace:*",
-    "@umber-style/react": "workspace:*",
-    "@umber-style/react-native": "workspace:*",
-    "@umber-style/rtl": "workspace:*",
-    "@umber-style/vue": "workspace:*"
-  },
   "peerDependencies": {
-    "next": "^16.3.0",
-    "react": "^19.0.0",
-    "react-native": ">=0.76.0",
-    "react-native-reanimated": "~4.7.0 || ~4.8.0 || ~4.9.0",
-    "react-native-worklets": "~0.13.0 || ~0.14.0 || ~0.15.0",
-    "vue": "^3.5.0"
+    "react-hybrid-umber": "workspace:*",
+    "react-native-umber": "workspace:*",
+    "react-umber": "workspace:*",
+    "vue-umber": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "next": {
+    "react-hybrid-umber": {
       "optional": true
     },
-    "react": {
+    "react-native-umber": {
       "optional": true
     },
-    "react-native": {
+    "react-umber": {
       "optional": true
     },
-    "react-native-reanimated": {
-      "optional": true
-    },
-    "react-native-worklets": {
-      "optional": true
-    },
-    "vue": {
+    "vue-umber": {
       "optional": true
     }
   },
@@ -270,25 +406,35 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@umber-style/cache": "workspace:*",
+    "@umber-style/core": "workspace:*",
     "@umber-style/css": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/eslint-plugin": "workspace:*",
+    "@umber-style/is-prop-valid": "workspace:*",
     "@umber-style/motion": "workspace:*",
+    "@umber-style/react": "workspace:*",
+    "@umber-style/react-hybrid": "workspace:*",
+    "@umber-style/react-native": "workspace:*",
+    "@umber-style/rtl": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/styled": "workspace:*",
-    "@umber-style/turbopack-next": "workspace:*",
     "@umber-style/vite-react": "workspace:*",
     "@umber-style/vite-vue": "workspace:*",
+    "@umber-style/vue": "workspace:*",
     "@vitejs/plugin-vue": "6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "react-hybrid-umber": "workspace:*",
     "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-native": "^0.89.1",
+    "react-native-umber": "workspace:*",
+    "react-umber": "workspace:*",
     "tsdown": "^0.23.12",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2",
-    "vue": "^3.5.48"
+    "vue": "^3.5.48",
+    "vue-umber": "workspace:*"
   }
 }

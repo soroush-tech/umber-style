@@ -19,6 +19,6 @@ export {
   platformView,
   readPlatformElements,
 } from './platform'
-export { assignInOrder, dropCovered, dropCoveredKeys } from './shorthands'
+export { assignInOrder, COVERS, dropCovered, dropCoveredKeys } from './shorthands'
 export { convertValues, DEFAULT_REM_BASE } from './units'
 export { deg, em, ms, px, rem, s, turn, warnAboutLateRemBase } from './unitValues'

@@ -1,1 +1,1 @@
-export * from '@umber-style/react'
+export * from 'react-umber'

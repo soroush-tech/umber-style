@@ -59,7 +59,7 @@ tester.run('no-live-value-on-plain-element', noLiveValueOnPlainElement, {
     },
     {
       name: 'the whole result, an alias, a namespace, and a value used in two places',
-      code: "import { useStyleValue as live, css } from 'umber-style/react'\nimport * as U from 'umber-style'\nfunction S() {\n  const w = live(10)\n  const [x] = U.useStyleValue(1)\n  return <div className={css({ a: w, b: x, c: x })} />\n}",
+      code: "import { useStyleValue as live, css } from 'umber-style/react'\nimport * as U from '@umber-style/core'\nfunction S() {\n  const w = live(10)\n  const [x] = U.useStyleValue(1)\n  return <div className={css({ a: w, b: x, c: x })} />\n}",
       errors: [
         { message: message('w', 'css') },
         { message: message('x', 'css') },

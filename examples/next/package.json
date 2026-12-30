@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@umber-style/next": "0.25.1",
-    "@umber-style/react": "0.25.1",
+    "@umber-style/next": "0.26.0",
+    "@umber-style/react": "0.26.0",
     "next": "16.5.3",
     "react": "~19.3.0",
     "react-dom": "~19.3.0"

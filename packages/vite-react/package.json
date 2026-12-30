@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/vite-react",
-  "version": "0.25.1",
+  "version": "0.26.0",
   "description": "The Vite plugin of UmberStyle for React: vite build writes the static base class of each exported styled component to a CSS file, and the run time does not write it again.",
   "keywords": [
     "styling",
@@ -78,6 +78,11 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",

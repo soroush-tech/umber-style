@@ -46,7 +46,7 @@ flowchart TD
 ## The data
 
 `RegisteredSheet` holds `entries` (as registered with the platform StyleSheet), `source` (the styles before
-conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, `hasScheme` and a lazy
+conversion), `parts` (what each entry with a key keeps, `../styled/entryParts.md`), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, `hasScheme` and a lazy
 `byWindow` map from a window key to entries. The holder is a `ThemeHolder<T>` of `../theme/ThemeValue.tsx`,
 `{ baseTheme }`: `createStyle` makes one with its theme, `defaultStyle.ts` one that `configure` fills.
 `SheetSettings` is `NativeSettings` without the name, `{ remBase, motion, resolvesMarked }` (`resolvesMarked` when no plugin has `native`: a marked value whose handler resolves it is then kept for `useStyle`, which reads the direction for it): the name of each entry
@@ -58,6 +58,10 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
   what `toNativeStyle` made and warns with the entry (or `css()`) and the property. An entry is registered with
   the platform before any element exists, so there is no size to read it against.
 
+- Every object given out for an entry whose source has a state, attribute, media or condition key (registered,
+  for a window, or resolved for the providers) keeps that entry's parts, so that the `style` of a styled
+  component resolves them for itself. The object is the style a plain `View` takes, without the parts. A
+  copy that `apply()` makes without a covered key keeps them; the result of `css()` does not.
 - A function sheet is registered once for each native theme object (`WeakMap`), not on each render.
 - An object sheet registers on first read of a key, once, with no theme and no condition; it is its own
   registered styles and `useStyle` returns it unchanged.
@@ -77,7 +81,7 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
   conflicts. A handle is a `TypeError`
   there and in `css()`: no theme is known.
 - A sheet made from a function is wrapped by `createThemedSheet` (`packages/core/src/sheet/themedEntry.md` of the core): each name
-  is a handle that a styled component resolves through `ThemedStyle` (`../theme/themedStyle.md`), with this sheet's
+  is a handle that a styled component replaces by this sheet's entry (`../theme/themedStyle.md`), with this sheet's
   `prepare` and `resolve`, which pass through the wrapper. It gives no `readEntry` (nothing calls it here),
   and reading the key of a handle (a plain `View` flattens its `style`, `JSON.stringify` reads it) is the
   `TypeError` of a plain element.
@@ -104,6 +108,6 @@ conversion), `keys` (a `StyleKeys` for each entry), `isConditional`, `queries`, 
   registered entries stay kept by the theme itself.
 - A sheet entry is not a component: `useStyle` does not watch reduced motion for it, and nothing wraps the
   component it is given to (see `../styled/styled.md`).
-- A `state()` key in a sheet entry or in `css()` never applies here: an entry belongs to no component, so
-  there is no state to match, and the part is dropped without a warning. `StyleKeys` of an entry carries its
-  states, and nothing reads them. On the web the same entry is a class whose state rules the browser applies.
+- A `state()` key in a sheet entry applies where the entry is given to the `style` of a styled component,
+  which is the component it follows; on a plain view, and in `css()`, it never applies and is left out
+  without a warning.

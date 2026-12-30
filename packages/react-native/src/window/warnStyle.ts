@@ -221,13 +221,13 @@ export function warnAboutMotion(message: string, name: string | undefined): void
 
 /**
  * In development, warns (once for each component) that a function style starts an animation or a
- * transition in a component whose object styles name none: from then on the component is wrapped in the
- * animated component of the library, and an instance that was mounted without it mounts again once.
+ * transition in an instance that was mounted without one, of a component whose object styles name none:
+ * the instance renders the animated component of the library from then on, so it is mounted again once.
  */
 export function warnAboutLateMotion(component: string | undefined): void {
   if (!isDevelopment()) return
   warnOnce(
-    'a function style returns an animation or transition key, and no object style of the component names one: the component is wrapped in the animated component of the library from now on, and an instance that was already mounted mounts again once. Name an animation or transition key in an object style of the component as well (transitionProperty is enough) to wrap it from the start.',
+    'a function style returns an animation or transition key, and no object style of the component names one: this instance was mounted without motion, so it is mounted again once, as the animated component of the library. Name an animation or transition key in an object style of the component as well (transitionProperty is enough) to wrap it from the start.',
     component
   )
 }

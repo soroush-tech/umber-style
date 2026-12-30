@@ -59,7 +59,8 @@ you pass are the end.**
     as `dir()` does): when the engine writes the rule, the handler starts the runtime in a browser; the runtime finds the
     elements from the fallback rule in the stylesheets, not from the handler's selector (which is `&` on a
     page whose CSS came from the server). So no code in the app's root is needed. The handler writes the
-    same declaration the native form needs.
+    same declaration the native form needs. In a server component nothing of this runs in the browser:
+    there the handler gives the component that does (`browserEffect`, `InViewStarter.ts`).
   - **React Native runs it from a `native` part** of the same style (dropped on the web, so the CSS above
     is unchanged). The binding reads `&[data-umber-in-view]` as a state that the prop `data-umber-in-view`
     tells, which `useInView` of `@umber-style/motion/react-native` sets. Once: `animation-play-state:

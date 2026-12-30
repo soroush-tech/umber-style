@@ -67,7 +67,8 @@ flowchart TD
   valid -->|yes| tdata["same data, current is the text, unit empty; reference: var(name, text)"]
   declare["declareLiveValue(cache, value)"] --> page{"the cache has a document?"}
   page -->|no| none["a rule that does nothing: the fallback stands"]
-  page -->|yes| element{"style data-style='prefix-values' in the head?"}
+  page -->|yes| usable["cache.getRules: writes nothing; a refused cache throws"]
+  usable --> element{"style data-style='prefix-values' in the head?"}
   element -->|no| create["make it, with the nonce of the cache, else of the page (readPageNonce), before it is in the document"]
   element -->|yes| insert
   create --> insert["insertRule ':root{}' (empty) in the theme layer, or in none, then setProperty(name, text) on it"]
@@ -95,6 +96,10 @@ on every write (`assertDeclarationValue`), and it is a `TypeError` for:
   close the element and let what follows run as HTML;
 - a quote, parenthesis or bracket that is not closed, or closed out of order. Inside quotes nothing else
   counts (a backslash is refused, so a quote cannot be escaped).
+
+The rule goes into a style element of the values with no member of the cache that writes, so
+`declareLiveValue` calls `getRules` first: a cache whose options differ from the server's throws there, as at
+any other use (`../cache/refusedCache.md`).
 
 The declaration itself never takes the text as text of a rule: `declareLiveValue` inserts `:root{}` empty and
 then calls `setProperty(name, text)` on its style, for numbers as well, so there is one path. Both the

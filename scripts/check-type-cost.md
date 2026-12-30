@@ -7,11 +7,11 @@ with the TypeScript of the fixture's package, reads the number of instantiations
 `--extendedDiagnostics`, and fails when the difference between them is over the fixture's budget. The
 first program is the fixture; the second imports the same modules and does nothing with them.
 
-| Name             | Fixture                                                                                                            | Baseline                                                 | Budget  | Run by                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ------- | ------------------------------------- |
-| `react`          | a design system, `packages/react/type-cost/designSystem.tsx` (`tsconfig.json`)                                     | `engineOnly.ts` (`tsconfig.engine.json`)                 | 164,000 | the typecheck of `@umber-style/react` |
-| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`)                          | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 17,100  | the typecheck of that app             |
-| `hybrid`         | a design system on `umber-style/react-hybrid`, `packages/umber-style/type-cost/designSystem.tsx` (`tsconfig.json`) | `engineOnly.ts` (`tsconfig.engine.json`)                 | 14,300  | the typecheck of `umber-style`        |
+| Name             | Fixture                                                                                                             | Baseline                                                 | Budget  | Run by                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------- | -------------------------------------------- |
+| `react`          | a design system, `packages/react/type-cost/designSystem.tsx` (`tsconfig.json`)                                      | `engineOnly.ts` (`tsconfig.engine.json`)                 | 164,000 | the typecheck of `@umber-style/react`        |
+| `register-chain` | the app of the register chain, `fixtures/register-bridge/chain-app/src` (`tsconfig.json`)                           | `chain-app/baseline/index.ts` (`tsconfig.baseline.json`) | 17,100  | the typecheck of that app                    |
+| `hybrid`         | a design system on `umber-style/react-hybrid`, `packages/react-hybrid/type-cost/designSystem.tsx` (`tsconfig.json`) | `engineOnly.ts` (`tsconfig.engine.json`)                 | 14,300  | the typecheck of `@umber-style/react-hybrid` |
 
 ## Why it exists
 

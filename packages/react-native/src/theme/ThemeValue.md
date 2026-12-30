@@ -35,6 +35,9 @@ flowchart TD
   cond --> cc["ConditionContext value"]
 ```
 
+Both hooks read their context with `use`, so a styled component may call them only in the renders whose
+`style` needs them.
+
 `useTheme` returns the context value, or `toNative` of the base theme (or an empty theme) with no provider.
 `useCondition` returns the context value, or `{ theme: holder.baseTheme, colorScheme: undefined }`. The
 condition also holds `name`, the name of the nearest set (`name ?? outerSet?.name`: a provider with no `themes`

@@ -75,7 +75,7 @@ const tag = createStyleTag(engine.cache)
 <style data-style="umber" data-options="p=umber;x=;l=1;y=1;r=1;b=1;s=1;f=1;t=">@layer umber-theme,umber-global,umber-components,umber-overrides;@layer umber-components{.umber-sarboa{color:var(--umber-palette-primary);padding:var(--umber-space-2);}}@layer umber-components{.umber-sarboa:hover{opacity:0.8;}}@layer umber-theme{.umber-theme-jg3s2a{--umber-palette-primary:#1b5fd1;--umber-space-2:8px;color-scheme:light;}}@layer umber-theme{.umber-theme-l0twti{--umber-palette-primary:#8ab4ff;color-scheme:dark;}}@layer umber-components{.umber-1ntlncu{padding:var(--umber-space-2);color:var(--umber-palette-primary);opacity:0.9;}}</style>
 ```
 
-`cache.extract()` returns the same as `{ css, ids }`. `data-options` is the stamp of the options of the cache: a cache made later in a browser compares it with its own and throws one error that names the options that differ. The browser finds out which rules are already there by reading them, not from a list. See [Server rendering](server-rendering.md).
+`cache.extract()` returns the same as `{ css, ids }`. `data-options` is the stamp of the options of the cache: a cache made later in a browser compares it with its own and, when they differ, throws one error that names the options at its first use. The browser finds out which rules are already there by reading them, not from a list. See [Server rendering](server-rendering.md).
 
 ## A cache of your own
 
@@ -204,6 +204,11 @@ The third argument of `markValue` is a handler: a plugin of the value's own, whi
 reads the mark. A handler that does something in the browser beyond the text it returns sets `hasBrowserEffect: true`.
 A [build plugin](vite.md#what-stays-at-run-time) then leaves a base that is a function and holds the value to the
 browser.
+
+A server component runs no code in the browser, so such a handler also gives `browserEffect` under the `react-server`
+condition: a client component, which the server build of `@umber-style/react` renders after each element of a
+`styled` component whose styles hold the value, and which starts the effect there. The core only carries it, and no
+other binding reads it. `on('enter')` of [`@umber-style/motion`](motion.md#enter) gives one.
 
 ## Everything `@umber-style/core` exports
 

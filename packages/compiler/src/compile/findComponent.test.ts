@@ -1,5 +1,6 @@
 import { parseSync } from 'vite'
 import { findComponent } from './findComponent'
+import { STYLED_ENTRIES } from './packageNames'
 
 const IMPORT = `import { css, styled } from '@umber-style/react'\n`
 
@@ -47,5 +48,19 @@ describe('findComponent', () => {
         `import styled, * as all from '@umber-style/react'\nexport const X = styled('i')`
       )
     ).toBe(false)
+  })
+
+  it('knows styled from every entry of the binding, and as the default export of one', () => {
+    const entries = STYLED_ENTRIES['@umber-style/react']
+    const isStyledCall = (specifiers: string, from: string) => {
+      const code = `import ${specifiers} from '${from}'\nexport const X = styled('i')({})`
+      return findComponent(parseSync('a.js', code).program, 'X', entries)?.isStyledCall
+    }
+    for (const entry of entries) {
+      expect(isStyledCall('{ styled }', entry), entry).toBe(true)
+      expect(isStyledCall('styled', entry), entry).toBe(entry === '@umber-style/styled')
+    }
+    expect(isStyledCall('{ default as styled }', '@umber-style/styled')).toBe(true)
+    expect(isStyledCall('{ styled }', 'vue-umber')).toBe(false)
   })
 })

@@ -57,3 +57,6 @@ flowchart TD
 - One code is used for every name; it lasts about 30 seconds, so a long list can need a second run
   (names already published are skipped as taken).
 - It does not set up the trusted publisher.
+- npm stages the first version of a new name and shows `0.0.0-stage` until it is approved, by itself or with
+  `npm stage approve`. The script looks once after each publish and says `sent` where `0.0.0` is not there
+  yet; it does not wait for it.

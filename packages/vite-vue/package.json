@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/vite-vue",
-  "version": "0.25.1",
+  "version": "0.26.0",
   "description": "The Vite plugin of UmberStyle for Vue: vite build writes the static base class of each exported styled component to a CSS file, and the run time does not write it again.",
   "keywords": [
     "styling",
@@ -78,6 +78,11 @@
   "peerDependencies": {
     "vite": "^8.0.0",
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

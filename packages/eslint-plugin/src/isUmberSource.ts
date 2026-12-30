@@ -54,15 +54,28 @@ export function listedRealParts(context: Rule.RuleContext): string[] {
   return listedStrings(context, 'realParts')
 }
 
+/** The packages of one platform: a source is one of them when its first segment is the name. */
+const PLATFORM_PACKAGES = new Set([
+  'react-umber',
+  'vue-umber',
+  'react-native-umber',
+  'react-hybrid-umber',
+])
+
+/** The groups of paths of `umber-style`, which has no other path. */
+const PLATFORMS = new Set(['react', 'vue', 'react-native', 'react-hybrid'])
+
 /**
- * Whether an import source is UmberStyle's: `umber-style`, one of its subpaths, a package of the
+ * Whether an import source is UmberStyle's: `react-umber`, `vue-umber`,
+ * `react-native-umber`, `react-hybrid-umber`, a subpath of one of them, a path of `umber-style` under a platform, a package of the
  * `@umber-style` scope, or a module in `listed` (the `sources` setting): a package name, a path as it
  * is written in the import, or a glob of either. The rules match only what is imported from such a source.
  */
 export function isUmberSource(source: string, listed: readonly string[] = []): boolean {
+  const [name, platform = ''] = source.split('/', 2) as [string, string?]
   return (
-    source === 'umber-style' ||
-    source.startsWith('umber-style/') ||
+    PLATFORM_PACKAGES.has(name) ||
+    (name === 'umber-style' && PLATFORMS.has(platform)) ||
     source.startsWith('@umber-style/') ||
     listed.some((each) => matches(source, each))
   )

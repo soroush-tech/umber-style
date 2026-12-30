@@ -1,9 +1,15 @@
 import type { ElementType } from 'react'
 import type { StateName } from '@umber-style/core'
-import { readWindowState, type WindowState } from '../window'
+import { readWindowState, warnAboutUnheldState, type WindowState } from '../window'
 import type { Motion } from '../types'
 import { type NativeStyleObject, platformText } from '../native'
-import { type HeldStates, type InteractionState, isStateProp } from '../state'
+import {
+  type HeldName,
+  type HeldStates,
+  type InteractionState,
+  isHeldName,
+  isStateProp,
+} from '../state'
 import type { TextScope } from './textScope'
 import { hasMotion, hasTextKey } from './toNativeStyle'
 
@@ -33,7 +39,9 @@ export interface StateRender {
   props: Record<string, unknown>
   used: readonly StateName[]
   styleOf: (interaction: InteractionState) => NativeStyleObject[]
-  held: HeldStates | undefined
+  /** The `style` prop for what the component is doing, where it is not a function. */
+  propStyleOf: (interaction: InteractionState) => unknown
+  held: HeldStates
   isMoving: boolean
   tested: readonly string[]
   component: ElementType
@@ -43,14 +51,12 @@ export interface StateRender {
 /** What `renderPlain` of `styled.ts` is given: the element to render, its props, the entries of its style, the text scope above it, and whether it has children to give a scope. */
 export interface PlainRender {
   component: ElementType
+  isMoving: boolean
   forwarded: Record<string, unknown>
   entries: unknown[]
   parent: TextScope
   hasChildren: boolean
 }
-
-/** The states, in the order of the part of the key of a resolved style that says which of them hold. */
-export const STATE_ORDER: readonly StateName[] = ['hovered', 'pressed', 'focused', 'disabled']
 
 /** The name a component is known by: its `displayName`, else the name of its function; undefined when it has neither. */
 export function readComponentName(component: Exclude<ElementType, string>): string | undefined {
@@ -145,4 +151,15 @@ export function givePointerEvents(forwarded: Record<string, unknown>): void {
 /** The window now, when there are queries to evaluate. */
 export function readStateFor(queries: readonly string[]): WindowState | undefined {
   return queries.length > 0 ? readWindowState() : undefined
+}
+
+/** Warns, in development, about each state of `used` that is kept from events but that the render does not listen for. */
+export function warnAboutUnheldStates(
+  used: readonly StateName[],
+  heard: readonly HeldName[],
+  component: string | undefined
+): void {
+  for (const name of used) {
+    if (isHeldName(name) && !heard.includes(name)) warnAboutUnheldState(name, component)
+  }
 }

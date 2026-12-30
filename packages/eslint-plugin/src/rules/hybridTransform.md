@@ -3,6 +3,7 @@
 ## What it does
 
 `hybrid-transform` checks the function given to `useTransformValue` of `@umber-style/motion/react-hybrid`
+(or `motion/hooks` or `motion/hooks/useTransformValue` of `react-hybrid-umber` and of `umber-style/react-hybrid`)
 (or of a module of the `sources` setting): it must be written for the stricter platform. In `recommended`
 and the oxlint preset.
 

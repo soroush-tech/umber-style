@@ -7,6 +7,7 @@ import { type CompiledBase, createBaseExtractor } from './extractBase'
 import { findComponent } from './findComponent'
 import { readMessage } from './findSetup'
 import type { ModuleGraph } from './moduleGraph'
+import { type BindingPackage, STYLED_ENTRIES } from './packageNames'
 import { WITH_PLAN } from './registration'
 
 /** A call of `styled`, in any of its forms. */
@@ -32,11 +33,11 @@ export interface ModuleTransformer {
   ): string[]
 }
 
-/** The transformer of the app in `root`, whose modules `graph` runs; `bindings` are the packages that `styled` comes from. */
+/** The transformer of the app in `root`, whose modules `graph` runs; `binding` is the package that `styled` comes from. */
 export function createModuleTransformer(
   graph: ModuleGraph,
   root: string,
-  bindings: readonly string[]
+  binding: BindingPackage
 ): ModuleTransformer {
   const extractBase = createBaseExtractor(graph.engine)
   const showFile = (id: string): string => normalizePath(path.relative(root, id))
@@ -68,7 +69,7 @@ export function createModuleTransformer(
       const written = new Set<number>()
       for (const { name, base } of exports) {
         const { plan } = base
-        const found = findComponent(program, name, bindings)
+        const found = findComponent(program, name, STYLED_ENTRIES[binding])
         const used = found ? readDependencies(code, program, found.local) : ''
         const read = importedRead ?? findEnvironmentRead(used) ?? findStyleValue(used, program)
         if (typeof plan === 'string' || found === undefined || read !== undefined) {

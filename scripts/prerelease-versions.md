@@ -74,7 +74,8 @@ flowchart TD
 ```
 
 A dependency outside the run whose target is already released keeps its version. The dependencies read for
-the order and the pointing are `dependencies` and `peerDependencies` whose spec starts with `workspace:`;
+the order and the pointing are `dependencies`, `optionalDependencies` and `peerDependencies` whose spec
+starts with `workspace:` (`listPublishedRanges` of `versions-check.mjs`);
 `devDependencies` never reach a consumer and are left as they
 are.
 

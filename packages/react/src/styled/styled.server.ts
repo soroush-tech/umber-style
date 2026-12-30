@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ElementType } from 'react'
+import { createElement, Fragment, type ElementType, type ReactElement } from 'react'
 import { isDevelopment, type Engine, type ThemeRefs } from '@umber-style/core'
 import { EMPTY_THEME, readStyleArguments, withTagShorthands } from '@umber-style/core/internal'
 import {
@@ -7,6 +7,7 @@ import {
   type RequestNonce,
   collectStyleTexts,
 } from '../server/index.server'
+import { createEffectFinder } from './browserEffects.server'
 import { prepareStyled } from './styledParts'
 import type { Styled, StyledOptions } from '../types'
 
@@ -23,6 +24,12 @@ const CLIENT_REFERENCE = Symbol.for('react.client.reference')
 /** Whether `tag` is a component of a `'use client'` module, of whose styles this build knows nothing. */
 function isClientReference(tag: unknown): boolean {
   return (tag as { $$typeof?: unknown }).$$typeof === CLIENT_REFERENCE
+}
+
+/** `element` with what starts the browser effects of its styles beside it. */
+function withEffects(element: ReactElement, effects: readonly ElementType[]): ReactElement {
+  if (effects.length === 0) return element
+  return createElement(Fragment, null, element, ...effects.map((effect) => createElement(effect)))
 }
 
 /**
@@ -75,16 +82,25 @@ export function createStyled<T>(
         return real
       }
 
+      const findEffects = createEffectFinder(engine.cache, styler.styles)
+      // Where a class may hold more than the list: a function's result, or what came in with the render.
+      const hasOwnClasses = styler.isDynamic || statics._mapProps !== undefined
+
       const Styled = (props: Record<string, unknown>) => {
         const theme = styler.isDynamic ? engine.createThemeView(readViewTheme()) : undefined
         const { element, forwarded, className } = resolve(props, theme)
+        const isClassRead =
+          hasOwnClasses || props.style !== undefined || props.className !== undefined
+        // One for each element: with one for the request, an element that a client component does not
+        // show could be the one that has it.
+        const effects = findEffects(isClassRead ? className : undefined)
         // The nonce of the request: at once once it is known, else this component waits for it.
         return withNonce(readNonce(), (nonce) =>
           createElement(
             Fragment,
             null,
             ...sendStyles(collectStyleTexts(engine.cache, className), nonce),
-            createElement(element, forwarded)
+            withEffects(createElement(element, forwarded), effects)
           )
         )
       }

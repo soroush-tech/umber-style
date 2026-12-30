@@ -14,11 +14,13 @@
     "@umber-fixtures/shared": "workspace:*",
     "@umber-style/cache": "workspace:*",
     "@umber-style/core": "workspace:*",
+    "@umber-style/motion": "workspace:*",
     "@umber-style/next": "workspace:*",
     "@umber-style/react": "workspace:*",
     "next": "16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-umber": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

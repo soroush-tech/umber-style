@@ -2,24 +2,20 @@
 
 ## What it does
 
-Re-exports everything of `@umber-style/vue` (`export * from '@umber-style/vue'`). It is the file of the
-subpath `umber-style/vue`.
+Re-exports everything of `vue-umber`. It is the file of the subpath `umber-style/vue`.
 
 ## Why it exists
 
-The umbrella gives each binding as a subpath, so one install name serves every platform. Vue has no
-platform switch: one file, one export entry.
+The path is kept; the platform comes from its umbrella. Vue has no platform switch: one file, one export entry.
 
 ## The logic
 
 ```mermaid
 flowchart LR
-  pkg["@umber-style/vue"] --> file["vue.ts"]
-  file --> sub["umber-style/vue"]
+  a["import from umber-style/vue"] --> file["vue.ts"] --> umbrella["vue-umber"] --> pkg["@umber-style/vue"]
 ```
 
 ## What it guarantees
 
-- The names are those of the Vue binding, with the same identity (test "each binding exposes createStyle
-  and the default style").
+- The names of the Vue binding, with the same identity.
 - No code of its own.

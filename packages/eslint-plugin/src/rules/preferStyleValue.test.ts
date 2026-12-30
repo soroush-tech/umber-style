@@ -63,7 +63,7 @@ tester.run('prefer-style-value', preferStyleValue, {
     },
     {
       name: 'a styled component made as a member, a template, a namespace and a const of the file',
-      code: "import { styled } from 'umber-style/react'\nimport * as U from 'umber-style'\nconst A = styled.div({})\nconst B = styled('div')`a: b;`\nconst C = U.styled(A)({})\nfunction X(p) { return <><A style={{ a: p.a }} /><B style={{ b: p.b }} /><C style={{ c: p.c }} /></> }",
+      code: "import { styled } from 'umber-style/react'\nimport * as U from '@umber-style/core'\nconst A = styled.div({})\nconst B = styled('div')`a: b;`\nconst C = U.styled(A)({})\nfunction X(p) { return <><A style={{ a: p.a }} /><B style={{ b: p.b }} /><C style={{ c: p.c }} /></> }",
       errors: [
         { messageId: 'preferStyleValue' },
         { messageId: 'preferStyleValue' },

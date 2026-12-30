@@ -8,6 +8,9 @@ itself: condition keys, a scheme key, media queries and state keys. `hasMotion(s
 an animation or transition key (`isMotionKey`) anywhere a part is read, for `styled.ts` to know which
 components animate.
 
+`mergeNativePart`, `readPartKey` and `matchesMedia` are its steps that `webOrder.ts` takes too, to split a
+style of a `style` prop into its blocks.
+
 ## Why it exists
 
 A style may carry things a native style cannot: selectors, at-rules, custom properties, `animation*` and

@@ -8,7 +8,8 @@ Native. The rest of the package (motion tokens, keyframes, animations, transitio
 triggers) is added by the tasks of the epic #150.
 
 It holds no logic: it names what is public, and every other module of `src/` stays internal. The test
-beside it lists the exports, so a helper cannot become API by accident.
+beside it lists the exports, so a helper cannot become API by accident. Server components get the same
+exports through `index.server.ts`.
 
 ## The model of an easing value
 

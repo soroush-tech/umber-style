@@ -76,7 +76,6 @@ async function compile(
     out,
     entries: resolved,
     binding: '@umber-style/react',
-    umbrellas: ['umber-style/react'],
     runtime: RUNTIME,
     warn,
     info,
@@ -249,6 +248,49 @@ describe('compileApp', () => {
     const changed = await compile(root)
     expect(changed.version).not.toBe(first.version)
     expect(readdirSync(changed.out).filter((name) => name.endsWith('.txt'))).toHaveLength(1)
+  })
+
+  it('runs an installed package that the options name with the engine of the app', async () => {
+    const root = writeNextApp({
+      'setup.ts': SETUP.replace('@umber-style/vite-react/runtime', RUNTIME)
+        .replace('@umber-style/react', 'kit')
+        .replace(`prefix: 'app',`, ''),
+      'page.ts': `import './setup'\nimport './box'\n`,
+      'box.ts': component('Box'),
+      'node_modules/kit/package.json': '{ "name": "kit", "type": "module", "main": "index.js" }',
+      'node_modules/kit/index.js': `import { configure as configureEngine } from '@umber-style/react'
+export const configure = (options) => configureEngine({ prefix: 'kit', ...options })\n`,
+    })
+    mkdirSync(path.join(root, 'node_modules/@umber-style'))
+    const binding = path.join(root, 'node_modules/@umber-style/react')
+    symlinkSync(source('../../../react'), binding, 'junction')
+    const { readCss } = await compile(root, undefined, { packages: ['kit'] })
+    expect(readCss('box.ts')).toContain('.kit-box-root-')
+  })
+
+  it('imports the run time by the path of its file in a module that cannot resolve its name', async () => {
+    const { compilerOptions } = JSON.parse(TSCONFIG)
+    const { [RUNTIME]: _runtime, ...paths } = compilerOptions.paths
+    const root = writeNextApp({
+      'tsconfig.json': JSON.stringify({ compilerOptions: { ...compilerOptions, paths } }),
+      'setup.ts': SETUP.replace('@umber-style/vite-react/runtime', 'kit'),
+      'page.ts': `import './setup'\nimport './box'\n`,
+      'box.ts': component('Box'),
+      'node_modules/kit/package.json': '{ "name": "kit", "type": "module", "main": "index.js" }',
+      'node_modules/kit/index.js': `export { compiled } from '${RUNTIME}'\n`,
+    })
+    // Only the library has the package.
+    mkdirSync(path.join(root, 'node_modules/kit/node_modules/@umber-style'), { recursive: true })
+    symlinkSync(
+      source('../../../turbopack-next'),
+      path.join(root, 'node_modules/kit/node_modules', path.dirname(RUNTIME)),
+      'junction'
+    )
+    const { read } = await compile(root, undefined, { packages: ['kit'] })
+    for (const file of ['box.ts', 'setup.ts']) {
+      const [, specifier] = /__umberRegister\b.* from "([^"]+)";$/m.exec(read(file)) ?? []
+      expect(path.resolve(root, specifier)).toBe(source('../../../turbopack-next/src/runtime.ts'))
+    }
   })
 
   it('throws when the app has no setup module', async () => {

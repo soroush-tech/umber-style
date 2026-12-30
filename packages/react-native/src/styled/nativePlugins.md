@@ -26,6 +26,8 @@ flowchart TD
   render["a render of a styled component or useStyle"] --> any{"a plugin with native?"}
   any -->|no| plain["no hook, the styles as they are"]
   any -->|yes| read["useContext(DirectionContext)"]
+  each --> parts{"an entry with parts (useStyle)?"}
+  parts -->|yes| keep["its parts are resolved through the plugins too (entryParts.ts)"]
   read --> each["each resolved style"]
   each --> memo{"made before for this plugin list, style and direction?"}
   memo -->|yes| same["the same result object"]
@@ -46,7 +48,7 @@ flowchart TD
 ## Limits
 
 - A style given in the `style` prop of a component is not transformed: the plugins run over the styles of
-  the component and the entries `useStyle` returns. `css()` and `apply()` run no render, so no plugin
+  the component and the entries `useStyle` returns (their state, media and condition parts too). `css()` and `apply()` run no render, so no plugin
   runs there.
 - The result of a plugin is not checked: `native` must return a native style.
 - A plugin must be pure: it is called once for a style and a direction, and its result is reused.

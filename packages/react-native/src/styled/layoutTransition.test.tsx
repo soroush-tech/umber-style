@@ -377,4 +377,40 @@ describe('a styled component given the layout of useLayoutTransition', () => {
     act(() => platform.pressable('moving').pressIn())
     expect(platform.pressable('moving').props.style).toEqual([{ opacity: 1 }])
   })
+
+  it('keeps the animated form once given a layout, and follows the press of a Pressable where it is given none', () => {
+    const { styled } = createStyle(theme, { animated })
+    const Button = styled(Pressable)({ opacity: 1, ...at(state('pressed'), { opacity: 0.7 }) })
+    function Screen({ isOpen }: { isOpen?: boolean }) {
+      const layout = useLayoutTransition({ duration: 200 })
+      return <Button testID="drawer" {...(isOpen ? layout : undefined)} />
+    }
+    const view = render(<Screen />)
+    view.rerender(<Screen isOpen />)
+    view.rerender(<Screen />)
+    // An animated component reads a list, so the press is kept by the binding.
+    const record = platform.pressable('drawer')
+    expect(record.style).toEqual([{ opacity: 1 }])
+    act(() => record.pressIn())
+    expect(record.style).toEqual([{ opacity: 0.7 }])
+    act(() => record.pressOut())
+    expect(record.style).toEqual([{ opacity: 1 }])
+  })
+
+  it('calls a function style of a Pressable that was given a layout with the press the binding keeps', () => {
+    const { styled } = createStyle(theme, { animated })
+    const Button = styled(Pressable)({ ...at(state('disabled'), { opacity: 0.5 }) })
+    const own = (({ pressed }: { pressed: boolean }) => ({ flex: pressed ? 2 : 1 })) as never
+    function Screen({ isOpen }: { isOpen?: boolean }) {
+      const layout = useLayoutTransition({ duration: 200 })
+      return <Button testID="panel" style={own} {...(isOpen ? layout : undefined)} />
+    }
+    const view = render(<Screen isOpen />)
+    view.rerender(<Screen />)
+    const record = platform.pressable('panel')
+    act(() => record.pressIn())
+    expect(record.style).toEqual([{}, { flex: 2 }])
+    act(() => record.pressOut())
+    expect(record.style).toEqual([{}, { flex: 1 }])
+  })
 })

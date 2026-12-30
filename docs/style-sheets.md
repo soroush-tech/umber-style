@@ -78,7 +78,7 @@ const Page = () => <Button style={overrides.danger}>Delete</Button>
 
 An object sheet has no theme. It works with no theme set and with no provider above it, in the server components build (on a styled component or `Global`, not on [a plain element](#apply)) and before any provider has rendered, and a module can create one before the app calls `configure()`. Nothing is computed when `create` is called: an entry is made when its key is first read, and a sheet that is imported and never used writes nothing. `Object.keys` and a spread list the keys (the entries of a sheet that was only imported are not made until a spread reads them).
 
-Its limit is that it cannot use tokens. A token is a reference that comes from the theme, so a style that needs `theme.palette.primary` is written as a function: `StyleSheet.create((theme) => ({ ... }))`. An object can still use plain values and `var(--name)` strings that you write yourself. On React Native an object sheet is registered with the platform when its first key is read, and a `when()` or `whenScheme()` key in it is dropped, because there is no hook to read the providers: use a function sheet for those.
+Its limit is that it cannot use tokens. A token is a reference that comes from the theme, so a style that needs `theme.palette.primary` is written as a function: `StyleSheet.create((theme) => ({ ... }))`. An object can still use plain values and `var(--name)` strings that you write yourself. On React Native an object sheet is registered with the platform when its first key is read, and a `when()` or `whenScheme()` key in it is not in the registered entry, because there is no hook to read the providers: it applies where the entry is given to the `style` of a styled component (see [React Native](react-native.md#the-style-prop)), and elsewhere it takes a function sheet.
 
 ## A sheet of the theme without a hook
 
@@ -298,7 +298,7 @@ On React Native `css()` returns the merged native style: each style is turned in
 
 The same two rules hold on every platform: the later key wins, and a shorthand covers its longhands. `{ marginLeft: 8 }` and then `{ margin: 0 }` gives a left margin of `0`; `{ margin: 0 }` and then `{ marginLeft: 8 }` gives `8`. The `style` prop of a styled component comes after the styles of the component, so what it holds wins over them.
 
-On the web this is the cascade: a later declaration of the same class wins, and the class of the `style` prop is in a later layer than the component. On React Native the platform would let `marginLeft` win over a `margin` written after it, so the binding drops a key that a later one covers before it passes the list on (see [React Native](react-native.md#precedence)). The shorthands are `margin`, `padding`, `inset`, `borderWidth`, `borderColor`, `borderRadius` and `gap`; `flex` is not one. The test `packages/umber-style/src/sharedPrecedence.test.tsx` runs the same cases on both bindings.
+On the web this is the cascade: a later declaration of the same class wins, and the class of the `style` prop is in a later layer than the component. On React Native the platform would let `marginLeft` win over a `margin` written after it, so the binding drops a key that a later one covers before it passes the list on (see [React Native](react-native.md#precedence)). The shorthands are `margin`, `padding`, `inset`, `borderWidth`, `borderColor`, `borderRadius` and `gap`; `flex` is not one. The test `packages/react-hybrid/src/sharedPrecedence.test.tsx` runs the same cases on both bindings.
 
 `marginLeft` against `marginStart` is not decided here on React Native: it needs the direction, which the platform knows.
 
@@ -438,4 +438,4 @@ A sheet entry in the `style` prop only works on a component made by `styled()`. 
 - In a template a `css()` value is merged only when it stands alone on its line; see the limits of [Writing styles](writing-styles.md).
 - A shared source that uses `useStyle` or function sheets resolves them with the platform's own rules: on the web, entries are classes, on React Native they are registered objects.
 - The `host.native.ts` file was compiled in the React Native package, against the real `react-native` types, apart from the shared source that imports `./host`.
-- The shared source was run on the web in a test, and its React Native half is covered by the repository's test of one source on both platforms (`packages/umber-style/src/sharedSource.test.tsx`), which uses a stand-in for the platform.
+- The shared source was run on the web in a test, and its React Native half is covered by the repository's test of one source on both platforms (`packages/react-hybrid/src/sharedSource.test.tsx`), which uses a stand-in for the platform.

@@ -52,6 +52,11 @@ export interface MarkedValue<V = string | number> extends ValueComposition {
      * returns. The core only carries it: a build reads it and leaves the value to the browser.
      */
     readonly hasBrowserEffect?: boolean
+    /**
+     * What the server build of a framework binding renders so that the effect starts in a browser that
+     * runs no code of this value: a component of that framework. The core only carries it.
+     */
+    readonly browserEffect?: unknown
   }
 }
 

@@ -6,7 +6,7 @@ Lint rules for apps that use UmberStyle, for ESLint and oxlint: the mistakes the
 
 <!-- gen:readme end -->
 
-One set of rules for ESLint and for oxlint, written once against the ESLint rule API, in plain JavaScript, with no dependency and no type information. The rules match what is imported from `umber-style` and `@umber-style/*` only.
+One set of rules for ESLint and for oxlint, written once against the ESLint rule API, in plain JavaScript, with no dependency and no type information. The rules match what is imported from `umber-style`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber` and `@umber-style/*` only.
 
 `recommended` and `strict` are flat configs of ESLint, and the oxlint preset loads the rules of `recommended`. See [Set-up in ESLint](https://github.com/soroush-tech/umber-style/blob/main/docs/linting.md#set-up-in-eslint) and [in oxlint](https://github.com/soroush-tech/umber-style/blob/main/docs/linting.md#set-up-in-oxlint) for `strict`.
 

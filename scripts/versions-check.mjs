@@ -55,9 +55,20 @@ function findCoreMismatch(packages, coreVersion) {
   ]
 }
 
+/** The fields of a manifest that reach the app that installs the package: devDependencies never do. */
+const PUBLISHED_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies']
+
+/** Every dependency that the published manifest declares, as `{ field, name, range }`. */
+export function listPublishedRanges(manifest) {
+  return PUBLISHED_FIELDS.flatMap((field) =>
+    Object.entries(manifest[field] ?? {}).map(([name, range]) => ({ field, name, range }))
+  )
+}
+
 /** The form a sibling must be declared in, for each kind of dependency (packages/packages.md): exact on every channel. */
 const EXPECTED_RANGE = [
   ['dependencies', 'workspace:*'],
+  ['optionalDependencies', 'workspace:*'],
   ['peerDependencies', 'workspace:*'],
   ['devDependencies', 'workspace:*'],
 ]
@@ -77,9 +88,18 @@ function findWrongRanges(packages) {
   return lines
 }
 
+/** The packages of the family with no scope: the umbrellas. */
+const UNSCOPED = new Set([
+  'umber-style',
+  'react-umber',
+  'vue-umber',
+  'react-native-umber',
+  'react-hybrid-umber',
+])
+
 /** Whether a dependency of this name is a package of the family, as an app installs it. */
 function isFamilyName(name) {
-  return name === 'umber-style' || name.startsWith('@umber-style/')
+  return UNSCOPED.has(name) || name.startsWith('@umber-style/')
 }
 
 /** One line for each family dependency of an example that is not the version of the family, exactly. */

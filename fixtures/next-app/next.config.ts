@@ -7,6 +7,8 @@ const config: NextConfig = {
     '@umber-style/react',
     '@umber-style/next',
     '@umber-style/core',
+    '@umber-style/motion',
+    'react-umber',
     '@umber-style/cache',
     '@umber-style/is-prop-valid',
   ],

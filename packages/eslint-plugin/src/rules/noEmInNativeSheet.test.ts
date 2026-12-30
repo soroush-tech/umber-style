@@ -88,3 +88,13 @@ tester.run('no-em-in-native-sheet', noEmInNativeSheet, {
 it('links the rule to its section of the docs', () => {
   expect(noEmInNativeSheet.meta?.docs?.url).toBe(`${DOCS_URL}#no-em-in-native-sheet`)
 })
+
+tester.run('no-em-in-native-sheet, the package of each platform', noEmInNativeSheet, {
+  valid: ["import { css } from 'react-umber'\ncss({ letterSpacing: '1em' })"],
+  invalid: ['react-native-umber', 'react-hybrid-umber', '@umber-style/react-hybrid'].map(
+    (source) => ({
+      code: `import { css } from '${source}'\ncss({ letterSpacing: '1em' })`,
+      errors: [{ messageId: 'emInSheet' }],
+    })
+  ),
+})

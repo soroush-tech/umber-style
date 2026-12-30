@@ -12,6 +12,7 @@ import {
 } from 'vite'
 import { readWords } from './environment'
 import { readName } from './findComponent'
+import { createPackageFilter } from './packageFilter'
 
 /** What the build knows, which the search needs. */
 export interface BuildInput {
@@ -19,6 +20,8 @@ export interface BuildInput {
   entries: readonly string[]
   /** Parses the code of an ES module. */
   parse(code: string): ESTree.Program
+  /** The installed packages that are searched too, as `GraphOptions` has them. */
+  packages?: readonly string[]
 }
 
 /** The plugin that keeps the code of each module, and what it kept. */
@@ -164,16 +167,19 @@ function readUse(
  */
 async function followEntries(
   environment: DevEnvironment,
-  entries: readonly string[],
+  { entries, packages }: BuildInput,
   showFile: (id: string) => string
 ): Promise<string[]> {
   const { moduleGraph, pluginContainer } = environment
   const visited = new Set<string>()
   const problems: string[] = []
+  const isListed = createPackageFilter(packages)
+  const isFollowed = (id: string): boolean =>
+    !isCSSRequest(id) && (!id.includes('/node_modules/') || isListed(id))
 
   const visit = async (module: EnvironmentModuleNode): Promise<void> => {
     const id = module.id as string
-    if (visited.has(id) || id.includes('/node_modules/') || isCSSRequest(id)) return
+    if (visited.has(id) || !isFollowed(id)) return
     visited.add(id)
     try {
       await environment.transformRequest(module.url)
@@ -230,7 +236,8 @@ async function findUsers(
       const code = sources.get(id) as string
       const { body } = parse(code)
       const { isUsed, exported } = readUse(code, body, await readNamesOf(giver, id, body), name)
-      if (isUsed) users.set(id, entry)
+      // The build runs one module of the app; a package only passes the function on.
+      if (isUsed && !id.includes('/node_modules/')) users.set(id, entry)
       for (const own of exported) addGiver(id, own, entry)
     }
   }
@@ -239,24 +246,24 @@ async function findUsers(
 
 /**
  * The one module of the app that uses `compiled` of the entry `runtime`, found from the entries of
- * the build through static and dynamic imports. No module is run. The packages in `node_modules` are not
- * searched. Throws when there is none, or more than one.
+ * the build through static and dynamic imports. No module is run. Of the packages in `node_modules`, only
+ * those of `packages` are searched, for how they pass `compiled` on. Throws when there is none, or more than one.
  */
 export async function findSetup(
   environment: DevEnvironment,
   sources: ReadonlyMap<string, string>,
   runtime: string,
-  { entries, parse }: BuildInput
+  input: BuildInput
 ): Promise<FoundSetup> {
   const showFile = (id: string): string => normalizePath(path.relative(environment.config.root, id))
-  const problems = await followEntries(environment, entries, showFile)
-  const users = await findUsers(environment, sources, runtime, parse)
+  const problems = await followEntries(environment, input, showFile)
+  const users = await findUsers(environment, sources, runtime, input.parse)
 
   const [setup, ...others] = users
   if (setup === undefined) {
     const unread = problems.length > 0 ? ` It could not read ${problems.join(', ')}.` : ''
     throw new Error(
-      `no module that the entries of the build import uses compiled() of "${runtime}": add it to the plugins of configure, as in configure({ plugins: [compiled()] }), and import that module from the entry.${unread}`
+      `no module that the entries of the build import uses compiled() of "${runtime}": add it to the plugins of configure, as in configure({ plugins: [compiled()] }), and import that module from the entry. When compiled comes from an installed package, name that package in the option packages.${unread}`
     )
   }
   if (others.length > 0) {

@@ -5,6 +5,7 @@ import {
   readCoreVersion,
   selectPublishable,
   writeCoreVersion,
+  listPublishedRanges,
 } from './versions-check.mjs'
 
 const source = "// c\nexport const CORE_VERSION = '1.2.0'\n"
@@ -120,6 +121,19 @@ describe('findVersionProblems', () => {
     ])
   })
 
+  it('reads the package of each platform as one of the family', () => {
+    const names = ['react-umber', 'vue-umber', 'react-native-umber', 'react-hybrid-umber']
+    const examples = example({
+      dependencies: Object.fromEntries(names.map((name) => [name, '1.1.0'])),
+    })
+    assert.deepEqual(
+      findVersionProblems(family(), source, examples),
+      names.map(
+        (name) => `examples/e/package.json declares ${name} as 1.1.0 in dependencies, not 1.2.0`
+      )
+    )
+  })
+
   it('refuses a range and workspace:* in an example, in each dependency field', () => {
     const examples = example({
       dependencies: { '@umber-style/react': '^1.2.0' },
@@ -135,5 +149,30 @@ describe('findVersionProblems', () => {
 
   it('finds nothing without examples', () => {
     assert.deepEqual(findVersionProblems(family(), source, []), [])
+  })
+})
+
+describe('the dependencies that reach an app', () => {
+  it('are those of dependencies, optionalDependencies and peerDependencies, not devDependencies', () => {
+    const manifest = {
+      dependencies: { a: '1' },
+      optionalDependencies: { b: '2' },
+      peerDependencies: { c: '3' },
+      devDependencies: { d: '4' },
+    }
+    assert.deepEqual(listPublishedRanges(manifest), [
+      { field: 'dependencies', name: 'a', range: '1' },
+      { field: 'optionalDependencies', name: 'b', range: '2' },
+      { field: 'peerDependencies', name: 'c', range: '3' },
+    ])
+    assert.deepEqual(listPublishedRanges({}), [])
+  })
+
+  it('refuses a sibling in optionalDependencies that is not workspace:*', () => {
+    const manifests = family()
+    manifests[1].optionalDependencies = { [manifests[0].name]: '^1.2.0' }
+    assert.deepEqual(findVersionProblems(manifests, source), [
+      `${manifests[1].name} declares ${manifests[0].name} as ^1.2.0 in optionalDependencies, not workspace:*`,
+    ])
   })
 })

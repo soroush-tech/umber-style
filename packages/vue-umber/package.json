@@ -1,0 +1,154 @@
+{
+  "name": "vue-umber",
+  "version": "0.26.0",
+  "description": "UmberStyle for Vue in one install: the Vue binding, motion, right to left and the prop filter, with no React or React Native.",
+  "keywords": [
+    "styling",
+    "theme",
+    "design-tokens",
+    "css-variables",
+    "vue",
+    "ssr",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Masoud Soroush <masoud@soroush.tech>",
+  "homepage": "https://github.com/soroush-tech/umber-style/blob/main/docs/README.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soroush-tech/umber-style.git",
+    "directory": "packages/vue-umber"
+  },
+  "bugs": {
+    "url": "https://github.com/soroush-tech/umber-style/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "release-notes"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./motion": "./src/motion.ts",
+    "./motion/hooks": "./src/motion-hooks.ts",
+    "./motion/hooks/*": "./src/hooks/*.ts",
+    "./rtl": "./src/rtl.ts",
+    "./is-prop-valid": "./src/is-prop-valid.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/index.d.mts",
+          "default": "./dist/index.mjs"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
+      },
+      "./motion": {
+        "import": {
+          "types": "./dist/motion.d.mts",
+          "default": "./dist/motion.mjs"
+        },
+        "require": {
+          "types": "./dist/motion.d.cts",
+          "default": "./dist/motion.cjs"
+        }
+      },
+      "./motion/hooks": {
+        "import": {
+          "types": "./dist/motion-hooks.d.mts",
+          "default": "./dist/motion-hooks.mjs"
+        },
+        "require": {
+          "types": "./dist/motion-hooks.d.cts",
+          "default": "./dist/motion-hooks.cjs"
+        }
+      },
+      "./motion/hooks/*": {
+        "import": {
+          "types": "./dist/hooks/*.d.mts",
+          "default": "./dist/hooks/*.mjs"
+        },
+        "require": {
+          "types": "./dist/hooks/*.d.cts",
+          "default": "./dist/hooks/*.cjs"
+        }
+      },
+      "./rtl": {
+        "import": {
+          "types": "./dist/rtl.d.mts",
+          "default": "./dist/rtl.mjs"
+        },
+        "require": {
+          "types": "./dist/rtl.d.cts",
+          "default": "./dist/rtl.cjs"
+        }
+      },
+      "./is-prop-valid": {
+        "import": {
+          "types": "./dist/is-prop-valid.d.mts",
+          "default": "./dist/is-prop-valid.mjs"
+        },
+        "require": {
+          "types": "./dist/is-prop-valid.d.cts",
+          "default": "./dist/is-prop-valid.cjs"
+        }
+      },
+      "./testing": {
+        "import": {
+          "types": "./dist/testing.d.mts",
+          "default": "./dist/testing.mjs"
+        },
+        "require": {
+          "types": "./dist/testing.d.cts",
+          "default": "./dist/testing.cjs"
+        }
+      }
+    },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.mts"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
+  },
+  "dependencies": {
+    "@umber-style/core": "workspace:*",
+    "@umber-style/is-prop-valid": "workspace:*",
+    "@umber-style/motion": "workspace:*",
+    "@umber-style/rtl": "workspace:*",
+    "@umber-style/vue": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@umber-style/eslint-config": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.99.0",
+    "tsdown": "^0.23.12",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
+  }
+}

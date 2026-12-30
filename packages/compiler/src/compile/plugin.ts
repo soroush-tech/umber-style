@@ -91,7 +91,6 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
   const registered = new Map<string, readonly CompiledBase[]>()
   /** The exports that have a base and no plan, each with why. */
   const unplanned: string[] = []
-  const bindings = [options.binding, ...options.umbrellas]
 
   return {
     name: options.name,
@@ -105,7 +104,7 @@ function createEnvironmentPlugin(options: CompilePluginOptions, config: Resolved
       } catch (error) {
         this.error(readMessage(error))
       }
-      transformer = createModuleTransformer(graph, config.root, bindings)
+      transformer = createModuleTransformer(graph, config.root, options.binding)
     },
 
     resolveId(id) {

@@ -20,7 +20,11 @@ body:
         - motion
         - next
         - react
+        - react-hybrid
+        - react-hybrid-umber
         - react-native
+        - react-native-umber
+        - react-umber
         - rtl
         - server
         - styled
@@ -29,6 +33,7 @@ body:
         - vite-react
         - vite-vue
         - vue
+        - vue-umber
         # gen:issue-areas end
     validations:
       required: false

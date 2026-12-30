@@ -13,15 +13,19 @@ import {
 import type { EvaluatedModuleNode } from 'vite/module-runner'
 import { findEnvironmentRead, isStyleValue } from './environment'
 import { type BuildInput, createSourceRecorder, findSetup, readMessage } from './findSetup'
+import { type BindingPackage, ENGINE_PACKAGES } from './packageNames'
 
 /** What the module graph needs to know of the app and of the binding it uses. */
 export interface GraphOptions {
   /** The package of the binding, whose `getEngine()` is the engine of the default style. */
-  binding: string
-  /** The other entries that an app may import `styled` of the binding from. */
-  umbrellas: readonly string[]
+  binding: BindingPackage
   /** The entry that `compiled` and `registerCompiled` are in. */
   runtime: string
+  /**
+   * The installed packages that `compiled` or `configure` of the app come through: names, or patterns such as
+   * `@scope/*`. They run in the graph, with the engine of the app. Their components are not compiled.
+   */
+  packages?: readonly string[]
 }
 
 /** The modules of the app, run in Node. */
@@ -32,6 +36,10 @@ export interface ModuleGraph {
   readonly setupId: string
   /** A module of the app that can import the entry of the run time by its name. */
   readonly runtimeImporter: string
+  /** The file of the entry of the run time. */
+  readonly runtimeId: string
+  /** Whether the module `id` can import the entry of the run time by its name. */
+  canImportRuntime(id: string): Promise<boolean>
   /** The modules of the app that its entries lead to, those of packages and CSS files left out. */
   listModules(): string[]
   /** What the module `id` of `listModules` imports: at once, and with `import()` alone. */
@@ -91,7 +99,7 @@ function readPluginNames({ cache }: Engine<object>): readonly string[] {
  */
 export async function openModuleGraph(
   config: ResolvedConfig,
-  { binding, runtime }: GraphOptions,
+  { binding, runtime, packages = [] }: GraphOptions,
   input: BuildInput
 ): Promise<ModuleGraph> {
   const { plugin, sources } = createSourceRecorder()
@@ -101,7 +109,9 @@ export async function openModuleGraph(
       // Vite starts most plugins for the client alone, and its own for CSS fails on a CSS file when not started.
       server: { perEnvironmentStartEndDuringDev: true },
       // The engine runs in the graph too: loaded by Node it would be one for the whole process.
-      environments: { ssr: { resolve: { noExternal: [/^@umber-style\//, 'umber-style'] } } },
+      environments: {
+        ssr: { resolve: { noExternal: [...ENGINE_PACKAGES, ...packages] } },
+      },
     }),
     'serve',
     config.mode,
@@ -114,12 +124,10 @@ export async function openModuleGraph(
   try {
     await environment.init()
     const { pluginContainer, runner } = environment
-    const { setupId, runtimeId, runtimeImporter } = await findSetup(
-      environment,
-      sources,
-      runtime,
-      input
-    )
+    const { setupId, runtimeId, runtimeImporter } = await findSetup(environment, sources, runtime, {
+      ...input,
+      packages,
+    })
     const appModules = new Set([...sources.keys()].filter(isAppModule))
     sources.clear()
     const setup = `the setup module "${normalizePath(path.relative(config.root, setupId))}"`
@@ -150,7 +158,7 @@ export async function openModuleGraph(
     })
     if (!readPluginNames(engine).includes('compiled')) {
       throw new Error(
-        `${setup} uses compiled(), but importing it does not configure the default style with it. When configure is in a function, as in export function setup() { configure(...) }, call that function at the end of the same file: setup(). Otherwise call configure({ plugins: [compiled()] }) at the top level, with no engine or cache of its own.`
+        `${setup} uses compiled(), but importing it does not configure the default style with it. When configure is in a function, as in export function setup() { configure(...) }, call that function at the end of the same file: setup(). Otherwise call configure({ plugins: [compiled()] }) at the top level, with no engine or cache of its own. When configure comes from an installed package, name that package in the option packages.`
       )
     }
     if (!engine.cache.hasLayers) {
@@ -162,6 +170,8 @@ export async function openModuleGraph(
       engine,
       setupId,
       runtimeImporter,
+      runtimeId,
+      canImportRuntime: async (id) => (await pluginContainer.resolveId(runtime, id)) !== null,
       listModules: () => [...appModules],
       listImports(id) {
         const { importedModules, transformResult } = environment.moduleGraph.getModuleById(

@@ -10,6 +10,10 @@ The pure part of the `'use client'` check of `smoke-packed.mjs`, with no file ac
 - `readDirectives(source)`: the directives of a module, the string statements of its prologue.
 - `findLostDirectives(sources, readSource, readBuilt)`: the built files that lost the `'use client'`
   of their source, missing or without it, and how many client sources were checked.
+- `findMovedFunctions(path, name, readBuilt)`: the built files of a client source that do not declare
+  its function `name` themselves. `smoke-packed.mjs` asks it for `InViewStarter` of `@umber-style/motion`,
+  whose package is built into chunks: a build that moved the body into the shared chunk left a file with
+  the directive that only re-exported it, and the server rendered the plain function (#394).
 
 ## Why it exists
 
@@ -70,8 +74,10 @@ the end of the file after it, past spaces and tabs. A string followed by more of
 
 - A string statement followed by a comment on the same line (`'use client' // why`) ends the prologue
   there; the sources and the build write none.
-- It knows the layout of an unbundled build only. A package built into chunks would show each client
-  file as missing, which is the failure the check is for, but the message would not say where the code
-  went.
+- It knows a built file by the path of its source: that of an unbundled build, and of an entry of a
+  build into chunks. A client module of such a package that is no entry would show as missing, which is
+  the failure the check is for, but the message would not say where the code went.
+- `findLostDirectives` does not read where the code of a file is. `findMovedFunctions` does, for the one
+  function it is asked for.
 - It checks that the directive is in the tarball, not what a framework does with it: that is the
   App Router fixture's work, on source.

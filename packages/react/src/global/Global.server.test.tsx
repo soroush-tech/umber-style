@@ -16,6 +16,16 @@ function setup() {
   return bindEngine(engine, requestCache)
 }
 
+/** `rule`, a rule of the global layer, as a server component writes it: in the sub-layer `server`. */
+const inServerLayer = (rule: string) =>
+  rule.replace(/^@layer r-global\{(.*)\}$/, '@layer r-global{@layer server{$1}}')
+
+/** The id and the rules of a set of the engine, as the `Global` of a server component writes it. */
+const asServerSet = ({ id, rules }: { id: string; rules: readonly string[] }) => ({
+  id: `${id}-server`,
+  rules: rules.map(inServerLayer),
+})
+
 /** The href and the text of each style element of `tree`. */
 const readStyles = (tree: Awaited<ReturnType<typeof resolveTree>>) =>
   findAll(tree, 'style').map((element) => [element.props.href, element.children.join('')])
@@ -31,8 +41,33 @@ describe('Global in the server components build', () => {
     `
     const tree = await resolveTree(<Global styles={[reset]} />)
     expect(readStyles(tree).map(([, text]) => text)).toEqual([
-      '@layer r-theme,r-global,r-components,r-overrides;@layer r-global{html,body{color:var(--r-palette-text);}}',
+      '@layer r-theme,r-global,r-components,r-overrides;@layer r-global{@layer server{html,body{color:var(--r-palette-text);}}}',
     ])
+  })
+
+  it('puts each rule in the sub-layer server, an at-rule too, under an id of its own', async () => {
+    const { Global, engine } = setup()
+    const styles = { '@font-face': { fontFamily: 'f', src: 'url(f.woff2)' }, body: { margin: 0 } }
+    const tree = await resolveTree(<Global styles={styles} />)
+    const [client] = engine.resolveGlobal(styles)
+    expect(client.rules.join('')).not.toContain('@layer server')
+    expect(readStyles(tree)).toEqual([
+      [
+        `${client.id}-server`,
+        `${engine.cache.layerOrder}@layer r-global{@layer server{@font-face{font-family:f;src:url(f.woff2);}}}@layer r-global{@layer server{body{margin:0;}}}`,
+      ],
+    ])
+  })
+
+  it('writes no layer, and keeps the id of the set, without layers', async () => {
+    const engine = createEngine(theme, {
+      prefix: 'r',
+      cache: createCache({ prefix: 'r', hasLayers: false }),
+    })
+    const { Global } = bindEngine(engine, requestCache)
+    const tree = await resolveTree(<Global styles={{ body: { margin: 0 } }} />)
+    const [set] = engine.resolveGlobal({ body: { margin: 0 } })
+    expect(readStyles(tree)).toEqual([[set.id, 'body{margin:0;}']])
   })
 
   it('renders the style elements of each set and of its animations, with the base theme whatever the provider gives', async () => {
@@ -48,18 +83,17 @@ describe('Global in the server components build', () => {
         <Global styles={[base, { html: { margin: 0 } }]} />
       </ThemeProvider>
     )
-    const [set, other] = engine.resolveGlobal(
-      [base, { html: { margin: 0 } }],
-      engine.createThemeView(theme)
-    )
+    const [set, other] = engine
+      .resolveGlobal([base, { html: { margin: 0 } }], engine.createThemeView(theme))
+      .map(asServerSet)
     const order = engine.cache.layerOrder
     expect(readStyles(tree)).toEqual([
       [fade, `@keyframes ${fade}{0%{opacity:0;}}`],
       [
         set.id,
-        `${order}@layer r-global{@media (min-width: 768px){body{color:var(--r-palette-text);animation:${fade} 1s;}}}`,
+        `${order}@layer r-global{@layer server{@media (min-width: 768px){body{color:var(--r-palette-text);animation:${fade} 1s;}}}}`,
       ],
-      [other.id, `${order}@layer r-global{html{margin:0;}}`],
+      [other.id, `${order}@layer r-global{@layer server{html{margin:0;}}}`],
     ])
     expect(findAll(tree, 'style').map((element) => element.props.precedence)).toEqual([
       'r',
@@ -74,7 +108,7 @@ describe('Global in the server components build', () => {
     const { Global, engine } = setup()
     const styles = [{ body: { margin: 0 } }, { body: {} }, { html: { color: 'red' } }]
     const tree = await resolveTree(<Global styles={styles} />)
-    const [first, , third] = engine.resolveGlobal(styles)
+    const [first, , third] = engine.resolveGlobal(styles).map(asServerSet)
     const last = tree.at(-1) as Exclude<(typeof tree)[number], string>
     expect(last.type).toEqual(expect.objectContaining({ $$id: 'GlobalRelease' }))
     expect(last.props).toEqual({
@@ -119,7 +153,7 @@ describe('Global in the server components build', () => {
     expect(readStyles(tree)).toEqual([
       [
         expect.stringMatching(/^z-global-/),
-        `${style.cache.layerOrder}@layer z-global{body{margin:0;}}`,
+        `${style.cache.layerOrder}@layer z-global{@layer server{body{margin:0;}}}`,
       ],
     ])
     const seen: unknown[] = []

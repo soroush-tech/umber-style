@@ -5,16 +5,16 @@ After this page you can have `next build` with Turbopack write the static CSS of
 A styled component is usually a base that never changes and a few styles that read props. The engine already gives the two a class each. `@umber-style/turbopack-next` writes the class of the base to a CSS file when the app is built, and tells the component its name. Next.js links the file on the routes that have the module. The server then sends no rule of that base in the HTML, and the browser does not work the class out. The class names, the rules and the components are the same. `next dev` is not changed.
 
 ```sh
-pnpm add @umber-style/turbopack-next @umber-style/react
+pnpm add @umber-style/turbopack-next vite @umber-style/react
 ```
 
-It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`. It brings Vite, which runs your component modules during the build: the app does not install it. Turbopack has no plugins that can do this, which is why it is a package of its own and not the [plugin of a Vite build](vite.md).
+It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`. The build also needs Vite 8, which runs your component modules: `vite` is an optional peer, so an app that calls `withUmber` installs it. An app that has this package through a component library and does not compile, one that uses `/runtime` alone, installs nothing for it. Turbopack has no plugins that can do this, which is why it is a package of its own and not the [plugin of a Vite build](vite.md).
 
-The files of the example below are written to a folder and compiled by `packages/umber-style/readme-examples/turbopack-next.test.ts`, which compares the CSS file with the one on this page.
+The files of the example below are written to a folder and compiled by `packages/turbopack-next/readme-examples/turbopack-next.test.ts`, which compares the CSS file with the one on this page.
 
 ## Set-up
 
-Wrap the config of Next.js. `withUmber` has no options, and takes a config object or a config function:
+Wrap the config of Next.js. `withUmber` needs no options, and takes a config object or a config function:
 
 ```ts
 // next.config.ts
@@ -66,13 +66,23 @@ export default function Page() {
 }
 ```
 
-The build finds the module that uses `compiled()`: it follows the imports, static and dynamic, from the files of the `app` folder (or `src/app`) that Next.js loads by itself, such as `page`, `layout` and `error`, with the `pageExtensions` of your config, and not into `node_modules`. Then it runs that module in Node. So:
+The build finds the module that uses `compiled()`: it follows the imports, static and dynamic, from the files of the `app` folder (or `src/app`) that Next.js loads by itself, such as `page`, `layout` and `error`, with the `pageExtensions` of your config, and not into `node_modules`, but for the [packages you name](#a-set-up-through-a-component-library). Then it runs that module in Node. So:
 
 - **Use `compiled()` in one module.** Two are an error that names both.
 - **Keep `configure` in a file that can run in Node.**
 - **The module calls `configure` when it is imported.** If it exports a `setup()` function that others call, call it at the end of the same file too.
 
 The registry of a strict policy, the nonce source and the rest of a set-up of the App Router stay as they are: see [Next.js](nextjs.md).
+
+## A set-up through a component library
+
+A component library can pass `compiled` on to its apps, or wrap `configure`. The build does not read `node_modules`, so name the library:
+
+```ts
+withUmber(nextConfig, { packages: ['@acme/*'] })
+```
+
+It is the option of the [Vite plugin](vite.md#a-set-up-through-a-component-library), and has the same meaning. The components of the library are not compiled.
 
 ## What the build writes
 
@@ -130,17 +140,19 @@ The nonce is still for the style elements of the engine: see [A strict content s
 
 The errors are those of the [Vite plugin](vite.md#errors-of-the-build) about the setup module: no module uses `compiled()`, more than one does, it cannot run in Node, importing it does not configure the default style, and `hasLayers: false`. They stop `next build` while it reads the config.
 
+So does a missing `vite`, with an error that says to add it. `next dev` and `next start` work without it.
+
 ## What it exports
 
 <!-- readme:turbopack-api start -->
 
-| Export                                   | What it is                                                                                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `withUmber(nextConfig)`                  | For `next.config`: takes the config object or function of Next.js and returns a config function. It has no options                                     |
-| `compiled()` of the `/runtime` entry     | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files |
-| `registerLinked` of the `/runtime` entry | Internal to the build: the generated code calls it. An app does not                                                                                    |
-| `withPlan` of the `/runtime` entry       | Internal to the build: the generated code calls it. An app does not                                                                                    |
-| `/loader`                                | Internal to the build: the loader that `withUmber` gives Turbopack. An app does not name it                                                            |
+| Export                                   | What it is                                                                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `withUmber(nextConfig, options)`         | For `next.config`: takes the config object or function of Next.js and returns a config function. `packages` names the installed libraries that pass `compiled` or `configure` on |
+| `compiled()` of the `/runtime` entry     | The plugin of `configure({ plugins })`: takes the classes of the CSS files as written, and puts the others, and those a server sent, after those files                           |
+| `registerLinked` of the `/runtime` entry | Internal to the build: the generated code calls it. An app does not                                                                                                              |
+| `withPlan` of the `/runtime` entry       | Internal to the build: the generated code calls it. An app does not                                                                                                              |
+| `/loader`                                | Internal to the build: the loader that `withUmber` gives Turbopack. An app does not name it                                                                                      |
 
 <!-- readme:turbopack-api end -->
 

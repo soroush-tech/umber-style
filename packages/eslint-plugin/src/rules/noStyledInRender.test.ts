@@ -102,7 +102,7 @@ tester.run('no-styled-in-render', noStyledInRender, {
     },
     {
       name: 'aliases and namespaces',
-      code: "import { css as c } from '@umber-style/core'\nimport * as U from 'umber-style'\nfunction Card() { c({}); U.css({}); U.styled.div({}); U.StyleSheet.create({}); return <div /> }",
+      code: "import { css as c } from '@umber-style/core'\nimport * as U from '@umber-style/core'\nfunction Card() { c({}); U.css({}); U.styled.div({}); U.StyleSheet.create({}); return <div /> }",
       errors: [
         { message: message('css') },
         { message: message('css') },

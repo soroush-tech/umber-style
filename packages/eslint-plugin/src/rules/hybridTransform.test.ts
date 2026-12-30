@@ -124,6 +124,17 @@ tester.run('hybrid-transform', hybridTransform, {
   ],
 })
 
+tester.run('hybrid-transform, through the names of the umbrellas', hybridTransform, {
+  valid: [],
+  invalid: ['react-hybrid-umber', 'umber-style/react-hybrid']
+    .flatMap((name) => [`${name}/motion/hooks`, `${name}/motion/hooks/useTransformValue`])
+    .map((source) => ({
+      code: `import { useTransformValue } from '${source}'\nuseTransformValue(() => 1)`,
+      output: null,
+      errors: 1,
+    })),
+})
+
 describe('hybrid-transform', () => {
   it('links its documentation', () => {
     expect(hybridTransform.meta?.docs?.url).toBe(`${DOCS_URL}#hybrid-transform`)

@@ -51,7 +51,7 @@ tester.run('no-deprecated-options', noDeprecatedOptions, {
     },
     {
       name: 'a renamed import, a namespace, and options in a const (reported once)',
-      code: "import { createStyle as cs } from '@umber-style/core'\nimport * as U from 'umber-style'\nconst options = { lengthKeys: [] }\ncs(theme, options)\nU.createStyle(theme, options)\nU.configure(options)",
+      code: "import { createStyle as cs } from '@umber-style/core'\nimport * as U from '@umber-style/core'\nconst options = { lengthKeys: [] }\ncs(theme, options)\nU.createStyle(theme, options)\nU.configure(options)",
       errors: [{ messageId: 'deprecatedLengthKeys', line: 3 }],
     },
   ],

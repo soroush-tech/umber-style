@@ -82,6 +82,8 @@ code.**
   incomplete**, the same way one that breaks a test is.
 - **A wrong sidecar is worse than none.** If the logic has moved on and there is no time to
   rewrite it, delete the sidecar rather than leave it lying.
+- **A folder of one-line re-exports** (`hooks/` of the platform packages) has one `README.md` for the
+  folder instead of a sidecar for each file.
 - **Exempt:** tests and specs (`*.test.ts(x)`, `*.spec.ts(x)`, `*.bench.ts`, everything under
   `e2e/`), generated output (`dist/`, `coverage/`, `*.d.ts`), and config (`tsdown.config.ts`,
   `vitest.config.ts`, `playwright.config.ts`, set-up files, stubs).
@@ -107,9 +109,13 @@ the fix turns out to move something that was being relied on.
   module top level. It holds the engine - tokens as CSS variables, the class cache, theme classes.
   Anything that needs a platform lives in a binding.
 - **Bindings are thin:** `@umber-style/react`, `@umber-style/react-native` and `@umber-style/vue` adapt
-  the engine to one platform and keep the same names (`styled`, `ThemeProvider`, `useTheme`,
-  `StyleSheet`, `useStyle`, `apply`, `Direction`). Logic that two bindings need belongs in core. `umber-style` only
-  re-exports; it holds no logic. `@umber-style/css`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/rtl` and `@umber-style/motion`
+  the engine to one platform, and `@umber-style/react-hybrid` is the first two behind one set of types for one
+  source on both; all keep the same names (`styled`, `ThemeProvider`, `useTheme`,
+  `StyleSheet`, `useStyle`, `apply`, `Direction`). Logic that two bindings need belongs in core. `react-umber`, `vue-umber`, `react-native-umber`
+  and `react-hybrid-umber` are the one install of a platform, and `umber-style` takes each platform from them: all five only
+  re-export and hold no logic; the three build plugins and `@umber-style/next` are in none of them.
+  `umber-style` has its paths under a platform only (`umber-style/<platform>/*`, one to one with the package of the
+  platform), has no `dependencies`, and declares the four as optional peers, which an app installs beside it. `@umber-style/css`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/rtl` and `@umber-style/motion`
   are built on core and know no framework: class names with no theme, the cache that
   server-rendering set-ups read, the CSS of one page as `data-umber` chunks, and the plugin of
   `configure` that writes both directions of a class under `:dir()` (the plugin and `dir()` only: `Direction`,
@@ -117,11 +123,11 @@ the fix turns out to move something that was being relied on.
   `@umber-style/next` holds `StyleRegistry`, the one component that imports `next`, over `@umber-style/react` (the store of the
   registry comes through its `./internal` entry, for sibling packages only) and takes `next` as a peer.
   `@umber-style/react/next` holds no registry: its `StyleRegistry` throws when it renders and names `@umber-style/next`; the binding has no peer on `next`.
-  `@umber-style/vite-react` and `@umber-style/vite-vue` are the published packages that import `vite` (a peer): `umber()` of each writes the static base class of each exported styled component to CSS in
+  `@umber-style/vite-react` and `@umber-style/vite-vue` are the published packages that import `vite` (an optional peer: `/runtime` works without it): `umber()` of each writes the static base class of each exported styled component to CSS in
   `vite build`, and `compiled()` of their `/runtime` entry tells the cache of the default style that they are written. What knows no framework is in `@umber-style/compiler`,
   an internal package that is never published: its entry `.` imports no value from `vite`, `./vite` is the plugin of a binding and `./runtime` the half that is in the app.
   `vite-react` and `vite-vue` take it as a `devDependency` and their builds bundle it.
-  `@umber-style/turbopack-next` is the same for `next build` with Turbopack, which has no plugins: `withUmber()` compiles the app with Vite (a `dependency`) before the build, and `compiled()` of its `/runtime` entry is the run time; it takes `next` and `react` as peers and bundles `compiler`.
+  `@umber-style/turbopack-next` is the same for `next build` with Turbopack, which has no plugins: `withUmber()` compiles the app with Vite (an optional peer: `/runtime` works without it) before the build, and `compiled()` of its `/runtime` entry is the run time; it takes `next` and `react` as peers and bundles `compiler`.
   `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
@@ -166,12 +172,12 @@ the fix turns out to move something that was being relied on.
 - **Packages:** everything under `packages/` is a workspace package. `packages/packages.md` is the
   **standard** for packages - read it first, and follow it when creating or changing any package
   (structure, exports, publishing, registration chores). Every package but `compiler` and `eslint-config` is publishable
-  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`) and built with
+  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`) and built with
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
-  `compiler` and `eslint-config` stay `private`. A sibling in `dependencies` or `peerDependencies` (optional peers
-  included) is `workspace:*`, published as the exact version on every channel: one copy of the core, and the family moves
+  `compiler` and `eslint-config` stay `private`. A sibling in `dependencies`, `optionalDependencies` or `peerDependencies`
+  (optional peers included) is `workspace:*`, published as the exact version on every channel: one copy of the core, and the family moves
   together (every `@umber-style/*` package is released and installed at one version); a `devDependency` is `workspace:*` too.
 - **Releasing:** `.github/workflows/cd-packages.yml` is dispatched by hand with a `package` and a
   `channel` (`alpha` from a branch, `rc` and `stable` from `main`; on every channel only a commit whose `ci-ok` passed), and publishes by
@@ -203,27 +209,29 @@ the fix turns out to move something that was being relied on.
 
 ## Layer conventions
 
-| Layer            | Folder                                                    | What it covers                                                                                                                                                                                     |
-| ---------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Engine           | `packages/core`                                           | Tokens, class cache, theme classes, style serialization. No framework                                                                                                                              |
-| Bindings         | `packages/react`, `packages/react-native`, `packages/vue` | `styled`, `ThemeProvider`, theme hooks, sheets for one platform; thin over core                                                                                                                    |
-| Next.js registry | `packages/next`                                           | `StyleRegistry` of the App Router: the one package that imports `next`; over `@umber-style/react`                                                                                                  |
-| Vite plugins     | `packages/vite-react`, `packages/vite-vue`                | `umber()`: the static base classes of styled components in the CSS files of `vite build`; `/runtime`: `compiled()`, the plugin of `configure` that takes them as written                           |
-| Next.js build    | `packages/turbopack-next`                                 | `withUmber()`: the static base classes of styled components of the App Router in CSS files of `next build` with Turbopack; `/runtime`: `compiled()`; `/loader`: internal                           |
-| Compiler         | `packages/compiler`                                       | Private: what `vite-react`, `vite-vue` and `turbopack-next` are built on. The static base of a component, the Vite plugin of a binding and its run time; bundled by the package that uses it       |
-| Umbrella         | `packages/umber-style`                                    | Re-exports core and the bindings as subpaths (`umber-style/react` is the web; `umber-style/react-hybrid` is one source for the web and React Native). Its tests prove one source runs on every one |
-| Lint plugin      | `packages/eslint-plugin`                                  | Lint rules for ESLint and oxlint (one plugin, with the configs `recommended` and `strict` and an oxlint preset); matches imports from `umber-style` and `@umber-style/*` only; no dependency       |
-| Plain layer      | `packages/css`                                            | `css`, `cx`, `keyframes`, `injectGlobal`: class names with no theme and no framework                                                                                                               |
-| Cache            | `packages/cache`                                          | `createCache({ key })`: the engine's cache with the members server-rendering set-ups read                                                                                                          |
-| Server           | `packages/server`                                         | `/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                                                                    |
-| Right to left    | `packages/rtl`                                            | `rtl()`, the plugin of `configure` that writes both directions of a class under `:dir()`, and `dir()`: the plugin only, no framework, no peer; `Direction` is in each binding                      |
-| Motion           | `packages/motion`                                         | Easing values, motion tokens and the builders of animations, transitions, timelines and triggers, compiled to rules; no framework                                                                  |
-| Prop filters     | `packages/is-prop-valid`                                  | `/react`, `/vue`, `/react-native`: whether a prop is one an element takes. No dependency                                                                                                           |
-| Legacy entry     | `packages/styled`                                         | The `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                                                        |
-| Lint config      | `packages/eslint-config`                                  | Private oxlint base and React layers, shared by every package                                                                                                                                      |
-| Package standard | `packages/packages.md`                                    | Structure, exports, publishing, 100% coverage, licensing, linting                                                                                                                                  |
-| Releasing        | `docs/releasing.md`, `.github/workflows/cd-packages.yml`  | Channels, the order of the packages, installing a prerelease, verifying a tarball                                                                                                                  |
-| Documentation    | `docs/`                                                   | One set of pages by topic for every platform, written once; the index is `docs/README.md`                                                                                                          |
+| Layer            | Folder                                                    | What it covers                                                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Engine           | `packages/core`                                           | Tokens, class cache, theme classes, style serialization. No framework                                                                                                                                                    |
+| Bindings         | `packages/react`, `packages/react-native`, `packages/vue` | `styled`, `ThemeProvider`, theme hooks, sheets for one platform; thin over core                                                                                                                                          |
+| Next.js registry | `packages/next`                                           | `StyleRegistry` of the App Router: the one package that imports `next`; over `@umber-style/react`                                                                                                                        |
+| Vite plugins     | `packages/vite-react`, `packages/vite-vue`                | `umber()`: the static base classes of styled components in the CSS files of `vite build`; `/runtime`: `compiled()`, the plugin of `configure` that takes them as written                                                 |
+| Next.js build    | `packages/turbopack-next`                                 | `withUmber()`: the static base classes of styled components of the App Router in CSS files of `next build` with Turbopack; `/runtime`: `compiled()`; `/loader`: internal                                                 |
+| Compiler         | `packages/compiler`                                       | Private: what `vite-react`, `vite-vue` and `turbopack-next` are built on. The static base of a component, the Vite plugin of a binding and its run time; bundled by the package that uses it                             |
+| Hybrid binding   | `packages/react-hybrid`                                   | The React or the React Native binding by the condition of the bundler, with the shared types of web and React Native                                                                                                     |
+| Platform package | `packages/{react,vue,react-native,hybrid}-umber`          | One install for one platform: its binding at the root, motion, `rtl` and the prop filter as subpaths. Re-exports only; `react-hybrid-umber` is over `@umber-style/react-hybrid`                                          |
+| Umbrella         | `packages/umber-style`                                    | Re-exports core and the four platform packages as subpaths (`umber-style/react` is the web; `umber-style/react-hybrid` is one source for the web and React Native)                                                       |
+| Lint plugin      | `packages/eslint-plugin`                                  | Lint rules for ESLint and oxlint (one plugin, with the configs `recommended` and `strict` and an oxlint preset); matches imports from `umber-style`, the four platform packages and `@umber-style/*` only; no dependency |
+| Plain layer      | `packages/css`                                            | `css`, `cx`, `keyframes`, `injectGlobal`: class names with no theme and no framework                                                                                                                                     |
+| Cache            | `packages/cache`                                          | `createCache({ key })`: the engine's cache with the members server-rendering set-ups read                                                                                                                                |
+| Server           | `packages/server`                                         | `/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                                                                                          |
+| Right to left    | `packages/rtl`                                            | `rtl()`, the plugin of `configure` that writes both directions of a class under `:dir()`, and `dir()`: the plugin only, no framework, no peer; `Direction` is in each binding                                            |
+| Motion           | `packages/motion`                                         | Easing values, motion tokens and the builders of animations, transitions, timelines and triggers, compiled to rules; no framework                                                                                        |
+| Prop filters     | `packages/is-prop-valid`                                  | `/react`, `/vue`, `/react-native`: whether a prop is one an element takes. No dependency                                                                                                                                 |
+| Legacy entry     | `packages/styled`                                         | The `styled` of `@umber-style/react` as a default export, for code that imports it that way                                                                                                                              |
+| Lint config      | `packages/eslint-config`                                  | Private oxlint base and React layers, shared by every package                                                                                                                                                            |
+| Package standard | `packages/packages.md`                                    | Structure, exports, publishing, 100% coverage, licensing, linting                                                                                                                                                        |
+| Releasing        | `docs/releasing.md`, `.github/workflows/cd-packages.yml`  | Channels, the order of the packages, installing a prerelease, verifying a tarball                                                                                                                                        |
+| Documentation    | `docs/`                                                   | One set of pages by topic for every platform, written once; the index is `docs/README.md`                                                                                                                                |
 
 ## Quick checklist before pushing
 

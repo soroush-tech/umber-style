@@ -2,6 +2,7 @@ import { SourceMap, type SourceMapPayload } from 'node:module'
 import { createConfiguredEngine } from '@umber-style/core/internal'
 import type { InlineConfig, Plugin } from 'vite'
 import { compiled } from '../runtime'
+import type { UmberOptions } from '../vite'
 import { type BuiltApp, buildApp, removeApp, SETUP, writeApp } from '../vitest.app'
 
 const REGISTRY_KEY = Symbol.for('umber-style.registry')
@@ -28,10 +29,15 @@ type BuiltChunk = BuiltApp['chunks'][number]
 const roots: string[] = []
 
 /** Builds an app of `files`, removed after the test. */
-function buildFiles(files: Record<string, string>, config?: InlineConfig, plugins?: Plugin[]) {
+function buildFiles(
+  files: Record<string, string>,
+  config?: InlineConfig,
+  plugins?: Plugin[],
+  options?: UmberOptions
+) {
   const root = writeApp({ 'main.ts': MAIN, 'kit.ts': KIT, ...files })
   roots.push(root)
-  return buildApp(root, config, plugins)
+  return buildApp(root, config, plugins, options)
 }
 
 /** The arguments of each call of `registerCompiled` in `js`, the classes, the animations and the variables. */
@@ -465,11 +471,48 @@ describe('what stops the build', () => {
     expect(readRegistered(js)).toHaveLength(1)
   })
 
+  it('is not a configure of an installed package that the options name, with a prefix of its own', async () => {
+    const files = {
+      'setup.ts': SETUP.replace('@umber-style/react', 'kit').replace(`prefix: 'app',`, ''),
+      'node_modules/kit/package.json': '{ "name": "kit", "type": "module", "main": "index.js" }',
+      'node_modules/kit/index.js': `import { configure as configureEngine } from '@umber-style/react'
+export const configure = (options) => configureEngine({ prefix: 'kit', ...options })\n`,
+    }
+    const { css, js } = await buildFiles(files, undefined, undefined, { packages: ['kit'] })
+    expect(css['index.css']).toContain('.kit-button-root-')
+    expect(readRegistered(js)).toHaveLength(1)
+  })
+
+  it('is not an app on an installed platform package, by its own name or through umber-style', async () => {
+    const manifest = (name: string, exports: string) =>
+      `{ "name": "${name}", "type": "module", "exports": ${exports} }`
+    for (const entry of ['react-umber', 'umber-style/react']) {
+      const use = (code: string) => code.replaceAll("'@umber-style/react'", `'${entry}'`)
+      const { css, js } = await buildFiles({
+        'setup.ts': use(SETUP),
+        'kit.ts': use(KIT),
+        'node_modules/react-umber/package.json': manifest('react-umber', '"./index.js"'),
+        'node_modules/react-umber/index.js': `export * from '@umber-style/react'\n`,
+        'node_modules/umber-style/package.json': manifest(
+          'umber-style',
+          '{ "./react": "./react.js" }'
+        ),
+        'node_modules/umber-style/react.js': `export * from 'react-umber'\n`,
+      })
+      expect(css['index.css'], entry).toContain('.app-button-root-')
+      expect(readRegistered(js), entry).toHaveLength(1)
+      // The call of its `styled` is known to do nothing else.
+      expect(js, entry).not.toContain('Unused')
+    }
+  })
+
   it('is a configure over an engine of its own, which ignores compiled()', async () => {
     const setup = SETUP.replace('configure,', 'configure, createStyle,')
       .replace('import { configure }', 'import { configure, createStyle }')
       .replace('prefix:', `engine: createStyle({ prefix: 'own' }).engine, prefix:`)
-    await expect(failing(setup)).rejects.toThrow('with no engine or cache of its own')
+    await expect(failing(setup)).rejects.toThrow(
+      'with no engine or cache of its own. When configure comes from an installed package, name that package in the option packages.'
+    )
   })
 
   it('is hasLayers: false', async () => {

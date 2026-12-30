@@ -4,7 +4,7 @@ The theme of a component: the contexts and readers that give a style its theme, 
 
 `index.ts` re-exports the names that other folders use. Each file has its sidecar `.md` and its tests beside it.
 
-| File             | What it is for                                                                      |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `ThemeValue.tsx` | `createThemeValue`: the providers and the hooks that read the theme of one style.   |
-| `themedStyle.ts` | A sheet entry that is a function of the theme, resolved when the component renders. |
+| File             | What it is for                                                                    |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `ThemeValue.tsx` | `createThemeValue`: the providers and the hooks that read the theme of one style. |
+| `themedStyle.ts` | The handles of a sheet of the theme in a `style` prop, replaced by their entries. |

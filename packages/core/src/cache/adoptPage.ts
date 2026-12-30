@@ -26,12 +26,10 @@ function readServerStamp(page: Document, prefix: string): string | undefined {
   return element?.dataset.options ?? element?.getAttribute('content') ?? undefined
 }
 
-/** Throws when the page was written by a server whose engine was set up differently: its stamp says how. */
-export function assertServerStamp(page: Document, prefix: string, fingerprint: string): void {
+/** What says that the page was written by a server whose engine was set up differently, as its stamp tells; '' where it was not, or there is no stamp. */
+export function readStampDifference(page: Document, prefix: string, fingerprint: string): string {
   const stamp = readServerStamp(page, prefix)
-  if (stamp === undefined) return
-  const difference = describeFingerprintDifferences(stamp, fingerprint)
-  if (difference !== '') throw new Error(difference)
+  return stamp === undefined ? '' : describeFingerprintDifferences(stamp, fingerprint)
 }
 
 /** Reads the elements of `page` and takes in what a server wrote; `plugins`, those of the cache, are given the rules of components in it (`CachePlugin.takeServerRules`). */

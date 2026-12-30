@@ -8,6 +8,10 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     react: 'src/react.ts',
+    // The root entry of server components, and the client component it renders: a file of its own, so
+    // that its 'use client' directive stays with its code.
+    'index.server': 'src/index.server.ts',
+    InViewStarter: 'src/InViewStarter.ts',
     vue: 'src/vue.ts',
     'react-native': 'src/react-native.ts',
     'react-hybrid': 'src/react-hybrid.ts',

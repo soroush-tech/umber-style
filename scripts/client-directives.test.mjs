@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import {
   BYTE_ORDER_MARK,
   findLostDirectives,
+  findMovedFunctions,
   isShippedSource,
   listBuiltFiles,
   readDirectives,
@@ -108,5 +109,26 @@ describe('findLostDirectives', () => {
         lost: [],
       }
     )
+  })
+})
+
+describe('findMovedFunctions', () => {
+  const find = (built) => findMovedFunctions('Starter.ts', 'Starter', (path) => built[path])
+  const own = '"use client";\nfunction Starter() {\n\treturn null;\n}\nexport { Starter };\n'
+
+  it('passes files that declare the function themselves', () => {
+    assert.deepEqual(find({ 'dist/Starter.mjs': own, 'dist/Starter.cjs': own }), [])
+  })
+
+  it('names a file that only re-exports the function, and one that is missing', () => {
+    const facade = '"use client";\nexport { Starter } from "./shared.mjs";\n'
+    assert.deepEqual(find({ 'dist/Starter.mjs': facade }), ['dist/Starter.mjs', 'dist/Starter.cjs'])
+  })
+
+  it('does not take another function whose name starts the same', () => {
+    const other = 'function StarterOfAll() {}\n'
+    assert.deepEqual(find({ 'dist/Starter.mjs': other, 'dist/Starter.cjs': own }), [
+      'dist/Starter.mjs',
+    ])
   })
 })

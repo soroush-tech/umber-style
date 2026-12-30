@@ -38,6 +38,11 @@ describe('parseArgs', () => {
       isDryRun: true,
     })
     assert.deepEqual(parseArgs(['a']), { names: ['a'], otp: undefined, isDryRun: false })
+    assert.deepEqual(parseArgs(['a', '--otp=123456']), {
+      names: ['a'],
+      otp: '123456',
+      isDryRun: false,
+    })
   })
 
   it('needs a name', () => {
@@ -49,6 +54,7 @@ describe('parseArgs', () => {
     assert.match(parseArgs(['Bad']).error, /not a valid package name/)
     assert.match(parseArgs(['a', '--otp']).error, /--otp/)
     assert.match(parseArgs(['a', '--otp', 'abc']).error, /--otp/)
+    assert.match(parseArgs(['a', '--otp=']).error, /--otp/)
   })
 })
 
@@ -139,6 +145,22 @@ describe('publishPlaceholders', () => {
     )
     publishPlaceholders({ names: ['a'], isDryRun: false, run, licensePath, log })
     assert.match(commands[1], /^npm publish ".+" --access public$/)
+  })
+
+  it('says published only when npm shows the version, and else that it may wait for approval', () => {
+    for (const [shown, line] of [
+      [ok('0.0.0\n'), /^published  a@0\.0\.0$/],
+      [ok('0.0.0-stage\n'), /^sent     a@0\.0\.0 .*npm stage list/],
+      [fail('E404'), /^sent     a@0\.0\.0 .*npm stage list/],
+    ]) {
+      const { logs, run, log } = setup((command) => {
+        if (command.startsWith('npm publish')) return ok()
+        return command.includes('--prefer-online') ? shown : fail('E404')
+      })
+      const result = publishPlaceholders({ names: ['a'], isDryRun: false, run, licensePath, log })
+      assert.deepEqual(result.published, ['a'])
+      assert.match(logs[0], line)
+    }
   })
 
   it('skips a taken name and fails an unknown one', () => {

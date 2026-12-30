@@ -23,6 +23,6 @@ flowchart TD
 
 ## Decided
 
-- `isStyledCall` is true only when the call starts with a name that an `import` takes from the binding (`styled`, under any local name). The plugin marks such a call as pure, so the bundler drops the component when nothing uses it. Another function called `styled` may do anything, so it is never marked.
+- `isStyledCall` is true only when the call starts with a name that an `import` takes from an entry of the binding (`styled`, under any local name, or the default export of `@umber-style/styled`; the entries are in `packageNames.ts`). The plugin marks such a call as pure, so the bundler drops the component when nothing uses it. Another function called `styled` may do anything, so it is never marked.
 - A template (`styled.i` with a template literal) is wrapped, not marked: the bundler does not drop a tagged template.
 - Undefined is always a safe answer: the component works as it does without a plan.

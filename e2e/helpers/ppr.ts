@@ -14,7 +14,7 @@ import { openWithoutScript, readStyle, type RegistryTools } from './registry'
 // The scenarios of partial prerendering, in the fixture `next-ppr` (`cacheComponents` in its
 // next.config.ts): `/ppr` has a static shell, prerendered at build time, and a part that waits for the
 // request and streams in at request time; `/ppr/other` is prerendered whole; `StyleRegistry` comes from
-// the subpath `umber-style/react/next` of the umbrella. `/ppr-csp` is the same under a strict nonce policy
+// `@umber-style/next`. `/ppr-csp` is the same under a strict nonce policy
 // (proxy.ts), with the cache design: a cache with the nonce of the request, read inside a `Suspense`
 // boundary. Both tiers run them, from `tests/next-ppr.spec.ts` and `dev-tests/ppr.spec.ts`; the
 // development server prerenders nothing, so what is about the static shell runs on the production build.

@@ -40,7 +40,12 @@ export async function collectKeyframesAndGlobals(page: Page): Promise<KeyframesA
         for (const rule of element.sheet?.cssRules ?? []) {
           if (rule instanceof CSSKeyframesRule) keyframes.push(rule.name)
           if (rule instanceof CSSLayerBlockRule && rule.name === layer) {
-            for (const inner of rule.cssRules) globals.push(inner.cssText)
+            // The rules of a server component's `Global` are one layer further in (`server`).
+            for (const inner of rule.cssRules) {
+              const isServer = inner instanceof CSSLayerBlockRule && inner.name === 'server'
+              const found = isServer ? [...inner.cssRules] : [inner]
+              globals.push(...found.map(({ cssText }) => cssText))
+            }
           }
         }
       }

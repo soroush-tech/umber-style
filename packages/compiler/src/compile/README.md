@@ -8,6 +8,8 @@ What runs in Node during `vite build`, or before a build of a bundler that takes
 | `compileApp.ts`      | The compile of a whole app for a bundler that takes no plugin: CSS files and code, in a folder.   |
 | `transformModule.ts` | What both do with one module: the compiled exports, and their plans.                              |
 | `findSetup.ts`       | Finds the module of the app that uses `compiled()`, from the entries of the build.                |
+| `packageFilter.ts`   | Whether a module is of an installed package that the option `packages` names.                     |
+| `packageNames.ts`    | The packages of UmberStyle that the build knows by name.                                          |
 | `moduleGraph.ts`     | Runs the setup module and the modules of components in Node, in one graph, and checks the set-up. |
 | `extractBase.ts`     | The static base of a component, with its CSS, from its styles.                                    |
 | `findComponent.ts`   | Where the value of an export is made in the code of its module.                                   |

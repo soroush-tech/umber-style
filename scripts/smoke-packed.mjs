@@ -14,7 +14,12 @@
 //     `useThemeClass` as client references, loaded here with no bundler), the `react-native` condition gives the React Native binding for
 //     `umber-style/react-hybrid`, and `umber-style/react` is the web binding under it (no `react-native`
 //     condition on that entry);
-//   - the bindings and the umbrella share one copy of the core;
+//   - the bindings, the packages of the platforms and the umbrella share one copy of the core;
+//   - each package of a platform installs alone, with no binding of another platform, and one copy of
+//     the core is installed and loaded (#267);
+//   - `umber-style` alone installs nothing of the family; beside the package of a platform its paths load,
+//     build and type-check over one core, and without it they fail (#267);
+//   - a Theme extended through one name types useTheme and styled of every name of the same styling;
 //   - a styled React component renders on the server with a class and its CSS;
 //   - TypeScript resolves the declarations of every entry under `moduleResolution` bundler and
 //     node16, with `skipLibCheck` off, including a styled component with a typed theme;
@@ -29,6 +34,8 @@
 //   - every entry of every package exports each type of the core that its declarations name (#108);
 //   - the layout hook's subpaths of motion load, and their declarations type-check, with no animation
 //     library installed (#309, #315);
+//   - a Next.js app with no `vite` installs none, builds with `/runtime` alone and is told to add it by
+//     `withUmber`, which compiles it once `vite` is there (#417);
 //   - `next build` of a small app with the packed `@umber-style/turbopack-next`, over the real `next`, writes
 //     the class of a component to a CSS file and leaves its rule out of the HTML, and the CommonJS build of
 //     the package compiles that app and its loader gives the compiled code (#368).
@@ -40,7 +47,7 @@
 // umbrella is the same value, and it translates an animation.
 // `next`, the peer of `@umber-style/next`, is a stand-in too (but in the build of `@umber-style/turbopack-next`), at the newest version inside
 // the peer range (16.5.3), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
-// hook the package imports. Node loads that package and its subpath of the umbrella, `umber-style/react/next`,
+// hook the package imports. Node loads that package
 // with `require` only: an ES module cannot import `next/navigation` in Node, as the package has no exports
 // map; inside Next.js its bundler resolves it.
 // The React binding imports no `next`: an app with none installed loads every entry of it (#351).
@@ -55,17 +62,19 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findLostDirectives, isShippedSource } from './client-directives.mjs'
+import { findLostDirectives, findMovedFunctions, isShippedSource } from './client-directives.mjs'
 import { measureReachable } from './client-size.mjs'
 import { readLinks } from './docs-check.mjs'
 import { pickPreviousPatch } from './previous-patch.mjs'
 import { findUnexportedCoreTypes } from './public-types.mjs'
 import { findMinifiedExports } from './shared-exports.mjs'
+import { listPublishedRanges } from './versions-check.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const shouldKeep = process.argv.includes('--keep')
@@ -80,7 +89,6 @@ const REACT_CLIENT_LIMIT = 55_000
 const SECONDARY_ENTRIES = [
   './internal',
   './next',
-  './react/next',
   './animated',
   './react-native/animated',
   './testing',
@@ -103,6 +111,12 @@ const PACKAGES = [
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
+  { dir: 'react-hybrid', name: '@umber-style/react-hybrid' },
+  // The package of each platform: after the bindings, before the umbrella that re-exports them.
+  { dir: 'react-umber', name: 'react-umber' },
+  { dir: 'vue-umber', name: 'vue-umber' },
+  { dir: 'react-native-umber', name: 'react-native-umber' },
+  { dir: 'react-hybrid-umber', name: 'react-hybrid-umber' },
   { dir: 'umber-style', name: 'umber-style' },
 ]
 // Every value the main entry of the core exports: what an app uses (the table of docs/plain-javascript.md).
@@ -508,7 +522,34 @@ const ENTRIES = {
     'turn',
     'em',
   ],
-  'umber-style': ['createEngine', 'createCache', 'extractPageStyles', 'state'],
+  '@umber-style/react-hybrid': [
+    'createStyle',
+    'styled',
+    'useStyleValue',
+    'ThemeProvider',
+    'useSwitchTheme',
+    'useSelectTheme',
+    'StyleSheet',
+    'withTheme',
+    'withStyle',
+    'Global',
+    'keyframes',
+    'css',
+    'createCache',
+    'variable',
+    'fallback',
+    'val',
+    'asIs',
+    'defineTheme',
+    'rem',
+    'px',
+    'ms',
+    's',
+    'deg',
+    'turn',
+    'em',
+  ],
+  '@umber-style/react-hybrid/testing': ['resetForTests'],
   'umber-style/react-hybrid': [
     'createStyle',
     'styled',
@@ -625,13 +666,94 @@ const ENTRIES = {
   '@umber-style/react/next': ['StyleRegistry'],
   '@umber-style/react-native/testing': ['resetForTests'],
   '@umber-style/vue/testing': ['resetForTests'],
-  'umber-style/testing': ['resetForTests'],
   // The subpaths that re-export a package: the names of the package, a default export included.
-  'umber-style/rtl': ['rtl', 'dir'],
-  'umber-style/is-prop-valid/react': ['default', 'isPropValid'],
-  'umber-style/is-prop-valid/vue': ['default', 'isPropValid'],
-  'umber-style/is-prop-valid/react-native': ['default', 'isPropValid'],
 }
+// Each entry of the package of a platform, and the entry it re-exports: the same names, and the very
+// same values (#267).
+const PLATFORM_ENTRIES = {
+  'react-umber': '@umber-style/react',
+  'react-umber/motion': '@umber-style/motion',
+  'react-umber/motion/hooks': '@umber-style/motion/react',
+  'react-umber/rtl': '@umber-style/rtl',
+  'react-umber/is-prop-valid': '@umber-style/is-prop-valid/react',
+  'react-umber/testing': '@umber-style/core/testing',
+  'vue-umber': '@umber-style/vue',
+  'vue-umber/motion': '@umber-style/motion',
+  'vue-umber/motion/hooks': '@umber-style/motion/vue',
+  'vue-umber/rtl': '@umber-style/rtl',
+  'vue-umber/is-prop-valid': '@umber-style/is-prop-valid/vue',
+  'vue-umber/testing': '@umber-style/core/testing',
+  'react-native-umber': '@umber-style/react-native',
+  'react-native-umber/animated': '@umber-style/react-native/animated',
+  'react-native-umber/motion': '@umber-style/motion',
+  'react-native-umber/motion/hooks': '@umber-style/motion/react-native',
+  'react-native-umber/rtl': '@umber-style/rtl',
+  'react-native-umber/is-prop-valid': '@umber-style/is-prop-valid/react-native',
+  'react-native-umber/testing': '@umber-style/core/testing',
+  'react-hybrid-umber': '@umber-style/react-hybrid',
+  'react-hybrid-umber/motion': '@umber-style/motion',
+  'react-hybrid-umber/motion/hooks': '@umber-style/motion/react-hybrid',
+  'react-hybrid-umber/rtl': '@umber-style/rtl',
+  'react-hybrid-umber/is-prop-valid': '@umber-style/is-prop-valid/react',
+  'react-hybrid-umber/testing': '@umber-style/react-hybrid/testing',
+  // The paths of the umbrella: each is the path of the package of its platform (#267).
+  'umber-style/react/motion': 'react-umber/motion',
+  'umber-style/react/motion/hooks': 'react-umber/motion/hooks',
+  'umber-style/react/rtl': 'react-umber/rtl',
+  'umber-style/react/is-prop-valid': 'react-umber/is-prop-valid',
+  'umber-style/react/testing': 'react-umber/testing',
+  'umber-style/vue/motion': 'vue-umber/motion',
+  'umber-style/vue/motion/hooks': 'vue-umber/motion/hooks',
+  'umber-style/vue/rtl': 'vue-umber/rtl',
+  'umber-style/vue/is-prop-valid': 'vue-umber/is-prop-valid',
+  'umber-style/vue/testing': 'vue-umber/testing',
+  'umber-style/react-native/motion': 'react-native-umber/motion',
+  'umber-style/react-native/motion/hooks': 'react-native-umber/motion/hooks',
+  'umber-style/react-native/rtl': 'react-native-umber/rtl',
+  'umber-style/react-native/is-prop-valid': 'react-native-umber/is-prop-valid',
+  'umber-style/react-native/testing': 'react-native-umber/testing',
+  'umber-style/react-hybrid/motion': 'react-hybrid-umber/motion',
+  'umber-style/react-hybrid/motion/hooks': 'react-hybrid-umber/motion/hooks',
+  'umber-style/react-hybrid/rtl': 'react-hybrid-umber/rtl',
+  'umber-style/react-hybrid/is-prop-valid': 'react-hybrid-umber/is-prop-valid',
+  'umber-style/react-hybrid/testing': 'react-hybrid-umber/testing',
+}
+for (const [specifier, source] of Object.entries(PLATFORM_ENTRIES))
+  ENTRIES[specifier] = ENTRIES[source]
+// Each motion hook has a path of its own in the package of every platform and in the umbrella: the hook
+// by name, the very function of the entry of motion that has it. `useLayoutTransition` is the one of the
+// layout entry, which needs no animation library.
+const WEB_HOOKS = [
+  'useAnimate',
+  'useInView',
+  'useMotionValue',
+  'useSpringValue',
+  'useToggle',
+  'useTransformValue',
+]
+const NATIVE_HOOKS = [
+  ...WEB_HOOKS,
+  'useLayoutTransition',
+  'useScrollProgress',
+  'useTimelineProgress',
+]
+const PLATFORM_HOOKS = [
+  ['react', 'react-umber', '@umber-style/motion/react', WEB_HOOKS],
+  ['vue', 'vue-umber', '@umber-style/motion/vue', WEB_HOOKS],
+  ['react-native', 'react-native-umber', '@umber-style/motion/react-native', NATIVE_HOOKS],
+  ['react-hybrid', 'react-hybrid-umber', '@umber-style/motion/react-hybrid', NATIVE_HOOKS],
+]
+// Each path of one hook, with the hook and the entry of motion it comes from.
+const HOOK_ENTRIES = PLATFORM_HOOKS.flatMap(([platform, umbrella, entry, hooks]) =>
+  hooks.flatMap((hook) =>
+    [umbrella, `umber-style/${platform}`].map((base) => ({
+      specifier: `${base}/motion/hooks/${hook}`,
+      hook,
+      source: hook === 'useLayoutTransition' ? `${entry}/layout` : entry,
+    }))
+  )
+)
+for (const { specifier, hook } of HOOK_ENTRIES) ENTRIES[specifier] = [hook]
 // Each entry with a default export, and the name it also exports that function by: a CommonJS build
 // of a library imports it by that name, since its interop takes the whole `module.exports` as the
 // default.
@@ -643,9 +765,14 @@ const NAMED_DEFAULTS = {
   '@umber-style/is-prop-valid/react': 'isPropValid',
   '@umber-style/is-prop-valid/vue': 'isPropValid',
   '@umber-style/is-prop-valid/react-native': 'isPropValid',
-  'umber-style/is-prop-valid/react': 'isPropValid',
-  'umber-style/is-prop-valid/vue': 'isPropValid',
-  'umber-style/is-prop-valid/react-native': 'isPropValid',
+  'react-umber/is-prop-valid': 'isPropValid',
+  'vue-umber/is-prop-valid': 'isPropValid',
+  'react-native-umber/is-prop-valid': 'isPropValid',
+  'react-hybrid-umber/is-prop-valid': 'isPropValid',
+  'umber-style/react/is-prop-valid': 'isPropValid',
+  'umber-style/vue/is-prop-valid': 'isPropValid',
+  'umber-style/react-native/is-prop-valid': 'isPropValid',
+  'umber-style/react-hybrid/is-prop-valid': 'isPropValid',
 }
 
 const isWindows = process.platform === 'win32'
@@ -678,6 +805,22 @@ const readOutput = (result, what) => {
   throw new Error(`${what} failed`)
 }
 
+/** An exports map with each `*` subpath written out, one for each file that the pattern names under `root`. */
+const expandPatterns = (map, root) =>
+  Object.fromEntries(
+    Object.entries(map ?? {}).flatMap(([key, target]) => {
+      if (!key.includes('*')) return [[key, target]]
+      const [{ path }] = listLeaves(target)
+      const [before, after] = path.split('*')
+      return readdirSync(join(root, before))
+        .filter((file) => file.endsWith(after))
+        .map((file) => file.slice(0, -after.length))
+        .map((name) => [
+          key.replace('*', name),
+          JSON.parse(JSON.stringify(target).replaceAll('*', name)),
+        ])
+    })
+  )
 /** Every string in a package.json field (an exports map, a path), with its place. */
 const listLeaves = (value, place = []) =>
   typeof value === 'string'
@@ -690,12 +833,7 @@ const listLeaves = (value, place = []) =>
 const SIBLINGS = new Set(PACKAGES.map(({ name }) => name))
 const readManifest = (dir) =>
   JSON.parse(readFileSync(join(repoRoot, 'packages', dir, 'package.json'), 'utf8'))
-const listSiblingRanges = (pkg) =>
-  ['dependencies', 'peerDependencies'].flatMap((field) =>
-    Object.entries(pkg[field] ?? {})
-      .filter(([name]) => SIBLINGS.has(name))
-      .map(([name, range]) => ({ field, name, range }))
-  )
+const listSiblingRanges = (pkg) => listPublishedRanges(pkg).filter(({ name }) => SIBLINGS.has(name))
 // The private packages of the workspace (@umber-style/compiler, @umber-style/eslint-config): not on npm, so no
 // packed manifest and no built file names one.
 const PRIVATE_NAMES = readdirSync(join(repoRoot, 'packages'), { withFileTypes: true })
@@ -751,7 +889,7 @@ try {
     // A package with no root entry (`is-prop-valid`) has no main, module or types to point at.
     const hasRoot = '.' in (pkg.exports ?? {})
     const paths = [
-      ...listLeaves(pkg.exports),
+      ...listLeaves(expandPatterns(pkg.exports, root)),
       ...['main', 'module', 'types']
         .filter((key) => hasRoot || pkg[key] !== undefined)
         .map((key) => ({ place: key, path: pkg[key] })),
@@ -778,8 +916,7 @@ try {
       `${name}: no relative link in its README`
     )
     check(
-      !JSON.stringify(pkg.dependencies ?? {}).includes('workspace:') &&
-        !JSON.stringify(pkg.peerDependencies ?? {}).includes('workspace:'),
+      listPublishedRanges(pkg).every(({ range }) => !range.startsWith('workspace:')),
       `${name}: no workspace range left in its dependencies`
     )
     for (const { field, name: sibling, range } of listSiblingRanges(pkg)) {
@@ -823,7 +960,7 @@ try {
     // `next` is the peer of `@umber-style/next` alone (#351).
     if (name === '@umber-style/react') {
       check(
-        pkg.dependencies?.next === undefined && pkg.peerDependencies?.next === undefined,
+        listPublishedRanges(pkg).every((entry) => entry.name !== 'next'),
         `${name}: no dependency and no peer on next`
       )
     }
@@ -878,6 +1015,18 @@ try {
       check(
         directives.lost.length === 0,
         `${name}: 'use client' is kept in .mjs and .cjs (source files with it: ${directives.checked})${lost}`
+      )
+    }
+    // The component that a server renders for `on('enter')` has to be in the file that has the directive:
+    // the shared code of motion imports it from there (#394).
+    if (name === '@umber-style/motion') {
+      const moved = findMovedFunctions('InViewStarter.ts', 'InViewStarter', (file) =>
+        existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : undefined
+      )
+      const found = moved.length > 0 ? ` (not in ${moved.join(', ')})` : ''
+      check(
+        moved.length === 0,
+        `${name}: InViewStarter is in the .mjs and .cjs that say 'use client'${found}`
       )
     }
     // The client entry of the React binding and the files it imports, before minification: past
@@ -1111,12 +1260,11 @@ const need = async (specifier, names) => {
 const entries = ${JSON.stringify(ENTRIES)}
 const mods = {}
 for (const [specifier, names] of Object.entries(entries)) mods[specifier] = await need(specifier, names)
-// The three entries of the core export exactly their lists, and the root of the umbrella is the main one.
+// The three entries of the core export exactly their lists.
 for (const specifier of ['@umber-style/core', '@umber-style/core/internal', '@umber-style/core/testing']) {
   const extra = results[specifier].filter((name) => !entries[specifier].includes(name))
   if (extra.length) throw new Error(specifier + ' also exports ' + extra.join(', '))
 }
-if (results['umber-style'].join() !== results['@umber-style/core'].join()) throw new Error('umber-style exports other names than @umber-style/core: ' + results['umber-style'].join(', '))
 // Each default export is also exported by name: the same function.
 for (const [specifier, name] of Object.entries(${JSON.stringify(NAMED_DEFAULTS)})) {
   const mod = mods[specifier]
@@ -1124,13 +1272,12 @@ for (const [specifier, name] of Object.entries(${JSON.stringify(NAMED_DEFAULTS)}
 }
 // One engine: the bindings and the umbrella hand out the very functions of the one core.
 const same = (a, b, what) => { if (a !== b) throw new Error('two copies: ' + what) }
-same(mods['umber-style'].createEngine, mods['@umber-style/core'].createEngine, 'umber-style and core')
 same(mods['@umber-style/react'].at, mods['@umber-style/core'].at, 'react and core')
 same(mods['umber-style/react'].styled, mods['@umber-style/react'].styled, 'umber-style/react and react')
 same(mods['@umber-style/styled'].default, mods['@umber-style/react'].styled, '@umber-style/styled and react')
 same(mods['umber-style/react-native'].styled, mods['@umber-style/react-native'].styled, 'umber-style/react-native')
 same(mods['umber-style/vue'].styled, mods['@umber-style/vue'].styled, 'umber-style/vue')
-for (const specifier of ['@umber-style/react', '@umber-style/react-native', '@umber-style/vue', 'umber-style']) {
+for (const specifier of ['@umber-style/react', '@umber-style/react-native', '@umber-style/vue']) {
   same(mods[specifier + '/testing'].resetForTests, mods['@umber-style/core/testing'].resetForTests, specifier + '/testing and core/testing')
 }
 same(mods['umber-style/react-native/animated'].animated, mods['@umber-style/react-native/animated'].animated, 'umber-style/react-native/animated')
@@ -1145,10 +1292,19 @@ for (const [platform, prop] of [['react', 'tabIndex'], ['vue', 'tabindex'], ['re
   const isPropValid = mods['@umber-style/is-prop-valid/' + platform].default
   if (isPropValid(prop) !== true || isPropValid('variant') !== false) throw new Error('is-prop-valid/' + platform + ' answers wrong')
 }
-// The umbrella's subpaths hand out the very functions of the packages.
-same(mods['umber-style/rtl'].rtl, mods['@umber-style/rtl'].rtl, 'umber-style/rtl and rtl')
-for (const platform of ['react', 'vue', 'react-native']) {
-  same(mods['umber-style/is-prop-valid/' + platform].default, mods['@umber-style/is-prop-valid/' + platform].default, 'umber-style/is-prop-valid/' + platform)
+// The packages of the platforms hand out the very values of the packages they re-export, and the
+// umbrella those of the packages of the platforms.
+for (const [specifier, source] of Object.entries(${JSON.stringify(PLATFORM_ENTRIES)})) {
+  for (const name of results[specifier]) same(mods[specifier][name], mods[source][name], specifier + ' and ' + source + ': ' + name)
+  if (results[specifier].join() !== results[source].join()) throw new Error(specifier + ' exports other names than ' + source)
+}
+same(mods['umber-style/react'].styled, mods['react-umber'].styled, 'umber-style/react and react-umber')
+same(mods['umber-style/react-hybrid'].styled, mods['react-hybrid-umber'].styled, 'umber-style/react-hybrid and react-hybrid-umber')
+same(mods['umber-style/react-native'].styled, mods['react-native-umber'].styled, 'umber-style/react-native and react-native-umber')
+same(mods['umber-style/vue'].styled, mods['vue-umber'].styled, 'umber-style/vue and vue-umber')
+for (const { specifier, hook, source } of ${JSON.stringify(HOOK_ENTRIES)}) {
+  if (results[specifier].join() !== hook) throw new Error(specifier + ' exports ' + results[specifier].join(', '))
+  same(mods[specifier][hook], mods[source][hook], specifier + ' and ' + source)
 }
 const hasRoot = await load('@umber-style/is-prop-valid').then(() => true, () => false)
 if (hasRoot) throw new Error('@umber-style/is-prop-valid has a root entry')
@@ -1227,7 +1383,7 @@ writeFileSync('keys-${format}.json', JSON.stringify(results, null, 2))
 
   // 3a. The package of the Next.js registry, from CommonJS: the component, which renders its children, and
   // one copy of the core: the package and the binding resolve the same core, and a component of the binding
-  // writes its styles into the registry of the package. The subpath of the umbrella gives the same component.
+  // writes its styles into the registry of the package.
   // Then the placeholder of the binding, which throws when it renders and names that package.
   writeFileSync(
     join(consumer, 'next.cjs'),
@@ -1239,8 +1395,6 @@ const { StyleRegistry } = require('@umber-style/next')
 if (typeof StyleRegistry !== 'function') throw new Error('no StyleRegistry')
 const html = renderToStaticMarkup(React.createElement(StyleRegistry, null, React.createElement('p', null, 'x')))
 if (html !== '<p>x</p>') throw new Error('StyleRegistry rendered ' + html)
-const umbrella = require('umber-style/react/next')
-if (umbrella.StyleRegistry !== StyleRegistry) throw new Error('umber-style/react/next is another StyleRegistry')
 const resolveCore = (from) => require.resolve('@umber-style/core', { paths: [path.dirname(require.resolve(from))] })
 if (resolveCore('@umber-style/next') !== resolveCore('@umber-style/react')) throw new Error('@umber-style/next and @umber-style/react load two copies of the core')
 const { styled } = require('@umber-style/react')
@@ -1264,7 +1418,7 @@ if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) thro
   const nextEntry = run('node', ['next.cjs'], { cwd: consumer })
   check(
     nextEntry.isOk,
-    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; umber-style/react/next gives the same; the placeholder of @umber-style/react/next throws naming @umber-style/next'
+    '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; the placeholder of @umber-style/react/next throws naming @umber-style/next'
   )
   if (!nextEntry.isOk) console.error(nextEntry.out)
   const nextDevelopment = run('node', ['next.cjs'], {
@@ -1403,6 +1557,8 @@ document.title = String(Box)
         next: readVersion('turbopack-next', 'devDependencies', 'next'),
         react: readVersion('react', 'devDependencies', 'react'),
         'react-dom': readVersion('react', 'devDependencies', 'react-dom'),
+        // The optional peer of `withUmber`.
+        vite: readVersion('turbopack-next', 'devDependencies', 'vite'),
       },
       overrides: Object.fromEntries(nextPackages.map((name) => [name, `$${name}`])),
     }),
@@ -1529,9 +1685,14 @@ const calls = {
   '@umber-style/is-prop-valid/react': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
   '@umber-style/is-prop-valid/vue': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
   '@umber-style/is-prop-valid/react-native': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
-  'umber-style/is-prop-valid/react': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
-  'umber-style/is-prop-valid/vue': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
-  'umber-style/is-prop-valid/react-native': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
+  'react-umber/is-prop-valid': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
+  'vue-umber/is-prop-valid': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
+  'react-native-umber/is-prop-valid': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
+  'react-hybrid-umber/is-prop-valid': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
+  'umber-style/react/is-prop-valid': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
+  'umber-style/vue/is-prop-valid': (isPropValid) => isPropValid('tabindex') && !isPropValid('variant'),
+  'umber-style/react-native/is-prop-valid': (isPropValid) => isPropValid('testID') && !isPropValid('variant'),
+  'umber-style/react-hybrid/is-prop-valid': (isPropValid) => isPropValid('tabIndex') && !isPropValid('variant'),
 }
 if (!calls[specifier](value)) throw new Error(specifier + ': ' + name + ' answers wrong')
 `
@@ -1554,10 +1715,13 @@ const names = async (specifier) => Object.keys(await import(specifier))
 const react = await names('@umber-style/react')
 const web = await names('umber-style/react')
 const shared = await names('umber-style/react-hybrid')
+const platform = await names('react-umber')
+const hybridPackage = await names('react-hybrid-umber')
+const hybridBinding = await names('@umber-style/react-hybrid')
 const styledDefault = (await import('@umber-style/styled')).default
 if (styledDefault !== (await import('@umber-style/react')).styled) throw new Error('@umber-style/styled is not the styled of @umber-style/react')
 if (expected === 'server') {
-  for (const keys of [react, web, shared]) {
+  for (const keys of [react, web, shared, platform, hybridPackage, hybridBinding]) {
     if (!keys.includes('readTheme') || !keys.includes('useTheme') || keys.includes('ThemeContext')) throw new Error('not the server build: ' + keys)
     // The client references: loaded here with no bundler, with the server build of React.
     for (const name of ['useMediaQuery', 'useSwitchTheme', 'useSelectTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
@@ -1571,6 +1735,11 @@ if (expected === 'server') {
   const umbrella = await import('umber-style/react')
   if (hybrid.styled !== native.styled || binding.styled === native.styled) throw new Error('not the React Native binding')
   if (umbrella.styled !== binding.styled) throw new Error('umber-style/react is not the web binding under react-native')
+  if ((await import('react-hybrid-umber')).styled !== native.styled) throw new Error('react-hybrid-umber is not the React Native binding')
+  if ((await import('@umber-style/react-hybrid')).styled !== native.styled) throw new Error('@umber-style/react-hybrid is not the React Native binding')
+  const filter = (await import('react-hybrid-umber/is-prop-valid')).default
+  if (filter !== (await import('@umber-style/is-prop-valid/react-native')).default) throw new Error('react-hybrid-umber/is-prop-valid is not the filter of React Native')
+  if ((await import('umber-style/react-hybrid/is-prop-valid')).default !== filter) throw new Error('umber-style/react-hybrid/is-prop-valid is not the filter of React Native')
 } else if (react.includes('readTheme') || !react.includes('useTheme') || !web.includes('useTheme') || !shared.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
 }
@@ -1589,9 +1758,12 @@ const expected = process.argv[2]
 const react = keys('@umber-style/react')
 const web = keys('umber-style/react')
 const shared = keys('umber-style/react-hybrid')
+const platform = keys('react-umber')
+const hybridPackage = keys('react-hybrid-umber')
+const hybridBinding = keys('@umber-style/react-hybrid')
 if (require('@umber-style/styled').default !== require('@umber-style/react').styled) throw new Error('@umber-style/styled is not the styled of @umber-style/react')
 if (expected === 'server') {
-  for (const names of [react, web, shared]) {
+  for (const names of [react, web, shared, platform, hybridPackage, hybridBinding]) {
     if (!names.includes('readTheme') || !names.includes('useTheme') || names.includes('ThemeContext')) throw new Error('not the server build: ' + names)
     for (const name of ['useMediaQuery', 'useSwitchTheme', 'useSelectTheme', 'CacheProvider', 'ThemeScope', 'useThemeClass']) {
       if (!names.includes(name)) throw new Error('the server build lacks the client reference ' + name + ': ' + names)
@@ -1600,6 +1772,10 @@ if (expected === 'server') {
 } else if (expected === 'native') {
   if (require('umber-style/react-hybrid').styled !== require('@umber-style/react-native').styled) throw new Error('not the React Native binding')
   if (require('umber-style/react').styled !== require('@umber-style/react').styled) throw new Error('umber-style/react is not the web binding under react-native')
+  if (require('react-hybrid-umber').styled !== require('@umber-style/react-native').styled) throw new Error('react-hybrid-umber is not the React Native binding')
+  if (require('@umber-style/react-hybrid').styled !== require('@umber-style/react-native').styled) throw new Error('@umber-style/react-hybrid is not the React Native binding')
+  if (require('react-hybrid-umber/is-prop-valid').default !== require('@umber-style/is-prop-valid/react-native').default) throw new Error('react-hybrid-umber/is-prop-valid is not the filter of React Native')
+  if (require('umber-style/react-hybrid/is-prop-valid').default !== require('@umber-style/is-prop-valid/react-native').default) throw new Error('umber-style/react-hybrid/is-prop-valid is not the filter of React Native')
 } else if (react.includes('readTheme') || !react.includes('useTheme')) {
   throw new Error('not the client build: ' + react)
 }
@@ -1610,6 +1786,26 @@ if (expected !== 'server') {
 }
 `
   writeFileSync(join(consumer, 'conditions.cjs'), cjsConditions)
+  // The root entry of motion under `react-server` gives an enter value the component that a server
+  // renders; no other build has it in its graph (#394).
+  writeFileSync(
+    join(consumer, 'starter.cjs'),
+    `
+const { animation, on } = require(process.argv[3])
+const { handler } = on('enter', animation({ keyframes: 'x', duration: 1 })).animationTrigger
+if ((handler.browserEffect !== undefined) !== (process.argv[2] === 'server')) throw new Error('browserEffect: ' + handler.browserEffect)
+`
+  )
+  for (const [expected, flags] of [
+    ['client', []],
+    ['server', ['--conditions=react-server']],
+  ]) {
+    for (const entry of ['@umber-style/motion', 'react-umber/motion', 'umber-style/react/motion']) {
+      const result = run('node', [...flags, 'starter.cjs', expected, entry], { cwd: consumer })
+      check(result.isOk, `${entry}: the ${expected} build and its enter starter`)
+      if (!result.isOk) console.error(result.out)
+    }
+  }
   for (const [expected, flags, what] of [
     ['client', [], 'no condition: the client build'],
     ['server', ['--conditions=react-server'], 'react-server: the server build'],
@@ -1649,7 +1845,6 @@ import { createStyle as createNative, Direction as NativeDirection } from '@umbe
 import { createStyle as createVue, Direction as VueDirection } from '@umber-style/vue'
 import type { DirectionProps as VueDirectionProps } from '@umber-style/vue'
 import type { DirectionProps as UmbrellaVueDirectionProps } from 'umber-style/vue'
-import { createEngine as createUmbrellaEngine } from 'umber-style'
 import createCache from '@umber-style/cache'
 import type { UmberCache } from '@umber-style/cache'
 import createInstance from '@umber-style/server/create-instance'
@@ -1669,6 +1864,54 @@ import { createStyle as createUmbrellaVue } from 'umber-style/vue'
 import { animated } from '@umber-style/react-native/animated'
 import { animated as umbrellaAnimated } from 'umber-style/react-native/animated'
 import type { ComponentProps, CSSProperties } from 'react'
+import { createStyle as createReactUmber } from 'react-umber'
+import { transition as platformTransition } from 'react-umber/motion'
+import { useToggle as platformToggle } from 'react-umber/motion/hooks/useToggle'
+import { rtl as platformRtl } from 'react-umber/rtl'
+import platformFilter from 'react-umber/is-prop-valid'
+import { resetForTests as platformReset } from 'react-umber/testing'
+import { createStyle as createVueUmber } from 'vue-umber'
+import { useToggle as vueToggle } from 'vue-umber/motion/hooks/useToggle'
+import vueFilter from 'vue-umber/is-prop-valid'
+import { createStyle as createNativeUmber } from 'react-native-umber'
+import { animated as platformAnimated } from 'react-native-umber/animated'
+import { useToggle as nativeToggle } from 'react-native-umber/motion/hooks/useToggle'
+import { useLayoutTransition as nativeLayout } from 'react-native-umber/motion/hooks/useLayoutTransition'
+import nativeFilter from 'react-native-umber/is-prop-valid'
+import { createStyle as createHybridUmber } from 'react-hybrid-umber'
+import { useToggle as hybridToggle } from 'react-hybrid-umber/motion/hooks/useToggle'
+import { useLayoutTransition as hybridLayout } from 'react-hybrid-umber/motion/hooks/useLayoutTransition'
+import hybridFilter from 'react-hybrid-umber/is-prop-valid'
+
+import * as grouped0 from 'umber-style/react/motion'
+import * as grouped1 from 'umber-style/react/motion/hooks'
+import * as grouped2 from 'umber-style/react/rtl'
+import * as grouped3 from 'umber-style/react/is-prop-valid'
+import * as grouped4 from 'umber-style/react/testing'
+import * as grouped5 from 'umber-style/vue/motion'
+import * as grouped6 from 'umber-style/vue/motion/hooks'
+import * as grouped7 from 'umber-style/vue/rtl'
+import * as grouped8 from 'umber-style/vue/is-prop-valid'
+import * as grouped9 from 'umber-style/vue/testing'
+import * as grouped10 from 'umber-style/react-native/motion'
+import * as grouped11 from 'umber-style/react-native/motion/hooks'
+import * as grouped12 from 'umber-style/react-native/motion/hooks/useLayoutTransition'
+import * as grouped13 from 'umber-style/react-native/rtl'
+import * as grouped14 from 'umber-style/react-native/is-prop-valid'
+import * as grouped15 from 'umber-style/react-native/testing'
+import * as grouped16 from 'umber-style/react-hybrid/motion'
+import * as grouped17 from 'umber-style/react-hybrid/motion/hooks'
+import * as grouped18 from 'umber-style/react-hybrid/motion/hooks/useLayoutTransition'
+import * as grouped19 from 'umber-style/react-hybrid/rtl'
+import * as grouped20 from 'umber-style/react-hybrid/is-prop-valid'
+import * as grouped21 from 'umber-style/react-hybrid/testing'
+
+export const groupedEntries: unknown[] = [grouped0, grouped1, grouped2, grouped3, grouped4, grouped5, grouped6, grouped7, grouped8, grouped9, grouped10, grouped11, grouped12, grouped13, grouped14, grouped15, grouped16, grouped17, grouped18, grouped19, grouped20, grouped21]
+export const platformEntries: unknown[] = [
+  createReactUmber, platformTransition, platformToggle, platformRtl, platformFilter, platformReset,
+  createVueUmber, vueToggle, vueFilter, createNativeUmber, platformAnimated, nativeToggle, nativeLayout, nativeFilter,
+  createHybridUmber, hybridToggle, hybridLayout, hybridFilter,
+]
 
 const theme = { palette: { primary: '#1b5fd1', onPrimary: '#ffffff' }, space: [0, 4, 8] }
 
@@ -1677,7 +1920,6 @@ export const guard: ThemeGuard = createThemeGuard('smoke')
 export const checked: unknown = callCheckedStyle
 export const cssEntry: unknown = [createCssEntry, mainCssEntry]
 export const liveRules: [LiveRule?, MainLiveRule?] = []
-export const umbrellaEngine = createUmbrellaEngine(theme)
 export const umberCache: UmberCache = createCache({ key: 'smoke' })
 const rtlOptions: RtlOptions = { urls: true }
 const plugin: CachePlugin = rtl(rtlOptions)
@@ -2044,6 +2286,68 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
     ].join('\n')
   )
   writeFileSync(join(ts, 'library.cts'), library)
+  // A theme that an app or a library extends through one name types every name of the same styling (#267).
+  // A module augmentation is global to its program: each case is a program of its own.
+  mkdirSync(join(ts, 'augment'))
+  const AUGMENTED = {
+    '@umber-style/react-hybrid': [
+      '@umber-style/react-hybrid',
+      'react-hybrid-umber',
+      'umber-style/react-hybrid',
+    ],
+    'umber-style/react-hybrid': ['umber-style/react-hybrid', 'react-hybrid-umber'],
+    'react-hybrid-umber': [
+      'react-hybrid-umber',
+      '@umber-style/react-hybrid',
+      'umber-style/react-hybrid',
+    ],
+    'umber-style/react': [
+      'umber-style/react',
+      'react-umber',
+      '@umber-style/react',
+      'umber-style/react-hybrid',
+    ],
+    'react-umber': ['react-umber', 'umber-style/react', 'react-hybrid-umber'],
+    '@umber-style/react': [
+      'umber-style/react',
+      'react-umber',
+      'umber-style/react-hybrid',
+      'react-hybrid-umber',
+    ],
+    'umber-style/react-native': [
+      'umber-style/react-native',
+      'react-native-umber',
+      '@umber-style/react-native',
+    ],
+    'react-native-umber': ['react-native-umber', 'umber-style/react-native'],
+  }
+  const augmentFiles = Object.entries(AUGMENTED).map(([augmented, entries]) => {
+    const name = augmented.replace(/[@/]/g, '-')
+    writeFileSync(
+      join(ts, 'augment', `${name}.ts`),
+      [
+        ...entries.map(
+          (entry, i) => `import { styled as styled${i}, useTheme as useTheme${i} } from '${entry}'`
+        ),
+        `declare module '${augmented}' { interface Theme { augmented: { size: number } } }`,
+        ...entries.map((_, i) =>
+          [
+            `export const size${i}: number = useTheme${i}().augmented.size`,
+            '// @ts-expect-error a key that no theme has: the theme is not any',
+            `export const missing${i} = useTheme${i}().missing`,
+            `export const Box${i} = styled${i}('div')(({ theme }) => {`,
+            '  void theme.augmented.size',
+            '  // @ts-expect-error a key that no theme has',
+            '  void theme.missing',
+            '  return {}',
+            '})',
+          ].join('\n')
+        ),
+        '',
+      ].join('\n')
+    )
+    return { augmented, name }
+  })
   mkdirSync(join(ts, 'bridge'))
   writeFileSync(join(ts, 'bridge', 'lib.d.ts'), bridgeLibrary)
   writeFileSync(join(ts, 'bridge', 'app.ts'), bridgeApp)
@@ -2060,16 +2364,12 @@ import { createElement } from 'react'
 import createCache from '@umber-style/cache'
 import { StyleRegistry } from '@umber-style/next'
 import type { StyleRegistryProps, UmberCache } from '@umber-style/next'
-import { StyleRegistry as UmbrellaRegistry } from 'umber-style/react/next'
-import type { StyleRegistryProps as UmbrellaProps } from 'umber-style/react/next'
 import lintPlugin, { createRule, isUmberSource, plugin } from '@umber-style/eslint-plugin'
 import type { RuleDefinition } from '@umber-style/eslint-plugin'
 
 const cache: UmberCache = createCache({ key: 'smoke' })
 const props: StyleRegistryProps = { cache, children: 'x' }
 export const registry = createElement(StyleRegistry, props)
-const umbrellaProps: UmbrellaProps = props
-export const umbrellaRegistry = createElement(UmbrellaRegistry, umbrellaProps)
 
 const definition: RuleDefinition = { name: 'smoke', meta: { type: 'problem' }, create: () => ({}) }
 export const rule = createRule(definition)
@@ -2086,7 +2386,23 @@ export const recommended = plugin.configs.recommended
     types: ['node'],
     jsx: 'react-jsx',
   }
+  const bundler = { ...options, module: 'esnext', moduleResolution: 'bundler' }
+  const augmentPrograms = augmentFiles.flatMap(({ augmented, name }) => {
+    // The binding of React Native has no server build, and the web binding no react-native one.
+    const conditions = /hybrid|^@umber-style\/react$/.test(augmented)
+      ? [undefined, 'react-native', 'react-server']
+      : augmented.includes('native')
+        ? [undefined]
+        : [undefined, 'react-server']
+    return conditions.map((condition) => [
+      `tsconfig.augment-${name}-${condition ?? 'default'}.json`,
+      { ...bundler, ...(condition && { customConditions: [condition] }) },
+      [`ts/augment/${name}.ts`],
+      `a Theme extended through ${augmented} types useTheme and styled, ${condition ?? 'no custom'} condition`,
+    ])
+  })
   for (const [file, compilerOptions, include, what] of [
+    ...augmentPrograms,
     [
       'tsconfig.bundler.json',
       { ...options, module: 'esnext', moduleResolution: 'bundler' },
@@ -2282,8 +2598,8 @@ for (const specifier of ['umber-style/react', 'umber-style/react-hybrid']) {
   if (!/class="[^"]*-box-root-\\w+/.test(html) || html.includes('style=')) throw new Error(specifier + ' rendered ' + html)
 }
 const failure = await import('umber-style/vue').then(() => undefined, (error) => error)
-if (!failure) throw new Error('umber-style/vue loaded with no vue installed')
-if (!String(failure.message).includes("'vue'")) throw new Error('the error of umber-style/vue does not name vue: ' + failure.message)
+if (!failure) throw new Error('umber-style/vue loaded with no vue-umber installed')
+if (!String(failure.message).includes("'vue-umber'")) throw new Error('the error of umber-style/vue does not name vue-umber: ' + failure.message)
 `
   const vueAppCheck = `import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -2351,7 +2667,12 @@ if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) thro
     const { folder, installed } = prepareApp(
       tool,
       'react',
-      { ...reactApp, '@umber-style/react': tarballUrl('@umber-style/react') },
+      {
+        ...reactApp,
+        '@umber-style/react': tarballUrl('@umber-style/react'),
+        'react-umber': tarballUrl('react-umber'),
+        'react-hybrid-umber': tarballUrl('react-hybrid-umber'),
+      },
       reactAppCheck
     )
     check(
@@ -2372,7 +2693,7 @@ if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) thro
     const ran = run('node', ['check.mjs'], { cwd: folder })
     check(
       ran.isOk,
-      `${tool}: in the React app umber-style/react and umber-style/react-hybrid render, and umber-style/vue fails naming vue`
+      `${tool}: in the React app umber-style/react and umber-style/react-hybrid render, and umber-style/vue fails naming vue-umber`
     )
     if (!ran.isOk) console.error(ran.out)
 
@@ -2387,7 +2708,7 @@ if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) thro
     const vueApp = prepareApp(
       tool,
       'vue',
-      { vue: readVersion('vue', 'devDependencies', 'vue') },
+      { vue: readVersion('vue', 'devDependencies', 'vue'), 'vue-umber': tarballUrl('vue-umber') },
       vueAppCheck
     )
     const vueRan = vueApp.installed.isOk
@@ -2410,6 +2731,7 @@ if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) thro
     'web-types',
     {
       ...reactApp,
+      'react-hybrid-umber': tarballUrl('react-hybrid-umber'),
       typescript: readVersion('react', 'devDependencies', 'typescript'),
       '@types/react': readVersion('react', 'devDependencies', '@types/react'),
     },
@@ -2772,6 +3094,602 @@ if (!warning) throw new Error('no warning naming both versions in ' + JSON.strin
       twoDir,
       `two copies of the core, ${previousCore} pinned by a dependency and ${coreVersion} in the app: both render, and the warning names both versions`
     )
+  }
+  // 7. Each package of a platform installs alone, with its framework: no binding of another platform
+  // comes with it, and one copy of the core is installed and loaded (#267).
+  const BINDINGS = ['@umber-style/react', '@umber-style/vue', '@umber-style/react-native']
+  const react = readVersion('react', 'devDependencies', 'react')
+  const ALONE = [
+    {
+      name: '@umber-style/react-hybrid',
+      frameworks: { react, 'react-native': 'file:./react-native-stub' },
+      bindings: ['@umber-style/react', '@umber-style/react-native'],
+      entry: '@umber-style/react-hybrid',
+    },
+    {
+      name: 'react-umber',
+      frameworks: { react },
+      bindings: ['@umber-style/react'],
+      entry: 'react-umber',
+    },
+    {
+      name: 'vue-umber',
+      frameworks: { vue: readVersion('vue', 'devDependencies', 'vue') },
+      bindings: ['@umber-style/vue'],
+      entry: 'vue-umber',
+    },
+    {
+      name: 'react-native-umber',
+      frameworks: { react, 'react-native': 'file:./react-native-stub' },
+      bindings: ['@umber-style/react-native'],
+      entry: 'react-native-umber',
+    },
+    {
+      name: 'react-hybrid-umber',
+      frameworks: { react, 'react-native': 'file:./react-native-stub' },
+      bindings: ['@umber-style/react', '@umber-style/react-native'],
+      entry: 'react-hybrid-umber',
+    },
+  ]
+  /** Every package of a `node_modules` folder, nested ones too, as `{ name, dir }`. */
+  const listInstalled = (modules) =>
+    !existsSync(modules)
+      ? []
+      : readdirSync(modules, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+          .flatMap((entry) =>
+            entry.name.startsWith('@')
+              ? readdirSync(join(modules, entry.name)).map((child) => `${entry.name}/${child}`)
+              : [entry.name]
+          )
+          .flatMap((name) => {
+            const dir = join(modules, ...name.split('/'))
+            return [{ name, dir }, ...listInstalled(join(dir, 'node_modules'))]
+          })
+  const measureFolder = (dir) =>
+    readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .reduce((sum, entry) => sum + statSync(join(entry.parentPath, entry.name)).size, 0)
+  const familyNames = new Set(PACKAGES.map((entry) => entry.name))
+  for (const { name, frameworks, bindings, entry } of ALONE) {
+    const app = join(work, `alone-${name.replace('/', '-')}`)
+    mkdirSync(app)
+    writeFileSync(
+      join(app, 'package.json'),
+      JSON.stringify({
+        name: `umber-smoke-alone-${name.replace(/[@/]/g, '')}`,
+        private: true,
+        dependencies: { [name]: `file:../tarballs/${files[name]}`, ...frameworks },
+        // The siblings at the tarballs: an override adds nothing to the tree, it only says where from.
+        overrides: Object.fromEntries(
+          Object.entries(files)
+            .filter(([other]) => other !== name)
+            .map(([other, tarball]) => [other, `file:../tarballs/${tarball}`])
+        ),
+      })
+    )
+    if ('react-native' in frameworks)
+      cpSync(join(consumer, 'react-native-stub'), join(app, 'react-native-stub'), {
+        recursive: true,
+      })
+    // With the stand-in for react-native, npm 11 fails to place peers ("reading 'matches'"): those
+    // installs take no peer, so what they bring is what the dependencies of the packages name. Every peer
+    // of the family's platform packages is optional, which is checked below.
+    const flags = ['install', '--no-audit', '--no-fund', '--ignore-scripts']
+    if ('react-native' in frameworks) flags.push('--legacy-peer-deps')
+    readOutput(run('npm', flags, { cwd: app }), `npm install of ${name} alone`)
+    const manifest = readManifest(PACKAGES.find((item) => item.name === name).dir)
+    check(
+      Object.keys(manifest.peerDependencies ?? {}).every(
+        (peer) => manifest.peerDependenciesMeta?.[peer]?.optional === true
+      ),
+      `${name}: every peer is optional`
+    )
+    const installed = listInstalled(join(app, 'node_modules'))
+    const family = installed.filter((item) => familyNames.has(item.name))
+    const names = family.map((item) => item.name)
+    const found = BINDINGS.filter((binding) => names.includes(binding))
+    check(
+      found.sort().join() === [...bindings].sort().join(),
+      `${name} alone brings the bindings of its platform only (${found.join(', ')})`
+    )
+    const others = ['react', 'vue', 'react-native', 'next'].filter(
+      (framework) => !(framework in frameworks) && installed.some((item) => item.name === framework)
+    )
+    check(others.length === 0, `${name} alone installs no other framework ${others.join(', ')}`)
+    const cores = names.filter((installedName) => installedName === '@umber-style/core')
+    check(
+      cores.length === 1,
+      `${name} alone installs one copy of @umber-style/core (${cores.length})`
+    )
+    writeFileSync(
+      join(app, 'load.cjs'),
+      `const entry = require(${JSON.stringify(entry)})
+if (typeof entry.styled !== 'function') throw new Error('no styled')
+const roots = new Set(Object.keys(require.cache).map((file) => file.replaceAll('\\\\', '/')).filter((file) => file.includes('/@umber-style/core/')).map((file) => file.slice(0, file.indexOf('/@umber-style/core/'))))
+if (roots.size !== 1) throw new Error('copies of the core loaded: ' + [...roots].join(', '))
+import(${JSON.stringify(entry)}).then((esm) => { if (typeof esm.styled !== 'function') throw new Error('no styled from import') })
+`
+    )
+    const load = run('node', ['load.cjs'], { cwd: app })
+    check(load.isOk, `${name} alone: ${entry} loads, with one copy of @umber-style/core`)
+    if (!load.isOk) console.error(load.out)
+    const bytes = family.reduce((sum, item) => sum + measureFolder(item.dir), 0)
+    console.log(
+      `     ${name} alone: ${family.length} packages of the family, ${bytes} bytes (${names.sort().join(', ')})`
+    )
+  }
+
+  // 8. The umbrella takes the package of each platform as an optional peer (#267): an app installs
+  // `umber-style` and the package of its platform. Each install is strict: npm as it is, pnpm with no
+  // hoisting. The frameworks are the app's own.
+  const stubs = ['react-native', 'next', 'reanimated', 'worklets']
+  const toolBin = (path) => join(consumer, 'node_modules', ...path)
+  const plain = (text) => text.replaceAll(/\u001b\[[0-9;]*m/g, '')
+  const prepare = (tool, label, dependencies, pinned = {}) => {
+    const folder = join(work, `peer-${label}-${tool}`)
+    mkdirSync(folder)
+    for (const stubName of stubs)
+      cpSync(join(consumer, `${stubName}-stub`), join(folder, `${stubName}-stub`), {
+        recursive: true,
+      })
+    // A direct dependency needs no override, but one that a sibling depends on too: `pinned` names it.
+    const overrides = Object.fromEntries(
+      Object.keys(files)
+        .filter((name) => !(name in dependencies) || name in pinned)
+        .map((name) => [name, tarballUrl(name)])
+    )
+    writeFileSync(
+      join(folder, 'package.json'),
+      JSON.stringify({
+        name: `umber-smoke-peer-${label}`,
+        private: true,
+        type: 'module',
+        dependencies,
+        ...(tool === 'npm' ? { overrides } : { pnpm: { overrides } }),
+      })
+    )
+    // pnpm with no hoisting; npm has no such settings and warns about them.
+    if (tool === 'pnpm')
+      writeFileSync(
+        join(folder, '.npmrc'),
+        'node-linker=isolated\nhoist=false\npublic-hoist-pattern=\n'
+      )
+    const args = ['install', '--ignore-scripts']
+    if (tool === 'npm') {
+      args.push('--no-audit', '--no-fund')
+      // With the stand-in for react-native, npm 11 fails to place peers ("reading 'matches'").
+      if ('react-native' in dependencies) args.push('--legacy-peer-deps')
+    }
+    return { folder, installed: run(tool, args, { cwd: folder }) }
+  }
+  const family = new Set(PACKAGES.map((item) => item.name))
+  /** The packages of the family that an install put on disk, one for each copy. */
+  const listFamily = (tool, folder) =>
+    tool === 'npm'
+      ? listInstalled(join(folder, 'node_modules'))
+          .map((item) => item.name)
+          .filter((name) => family.has(name))
+      : readdirSync(join(folder, 'node_modules', '.pnpm'))
+          .map((entry) => entry.slice(0, entry.indexOf('@', 1)).replace('+', '/'))
+          .filter((name) => family.has(name))
+  const versionOf = (name) => readVersion('react', 'devDependencies', name)
+  const reactDeps = {
+    react,
+    'react-dom': versionOf('react-dom'),
+    '@types/react': versionOf('@types/react'),
+  }
+  const nativeDeps = {
+    react,
+    '@types/react': versionOf('@types/react'),
+    'react-native': 'file:./react-native-stub',
+    'react-native-reanimated': 'file:./reanimated-stub',
+    'react-native-worklets': 'file:./worklets-stub',
+  }
+  const vueDeps = { vue: readVersion('vue', 'devDependencies', 'vue') }
+  const PLATFORMS = {
+    react: { umbrella: 'react-umber', frameworks: reactDeps },
+    vue: { umbrella: 'vue-umber', frameworks: vueDeps },
+    'react-native': { umbrella: 'react-native-umber', frameworks: nativeDeps },
+    'react-hybrid': { umbrella: 'react-hybrid-umber', frameworks: { ...reactDeps, ...nativeDeps } },
+  }
+  // A name that each path has, by what follows the platform in the path.
+  const NAMES = {
+    '': 'createStyle',
+    motion: 'transition',
+    'motion/hooks': 'useToggle',
+    ...Object.fromEntries(NATIVE_HOOKS.map((hook) => [`motion/hooks/${hook}`, hook])),
+    animated: 'animated',
+    rtl: 'rtl',
+    'is-prop-valid': 'isPropValid',
+    testing: 'resetForTests',
+  }
+  const umbrellaPackage = join(extracted, 'umber-style', 'package')
+  const umbrellaPaths = Object.keys(
+    expandPatterns(
+      JSON.parse(readFileSync(join(umbrellaPackage, 'package.json'), 'utf8')).exports,
+      umbrellaPackage
+    )
+  ).map((subpath) => subpath.slice(2))
+  const pathsOf = (platform) =>
+    umbrellaPaths.filter((path) => path === platform || path.startsWith(`${platform}/`))
+  const createUse = (platform) => {
+    const imports = pathsOf(platform).map(
+      (path, i) =>
+        `import { ${NAMES[path.slice(platform.length + 1)]} as n${i} } from 'umber-style/${path}'`
+    )
+    const list = imports.map((_, i) => `n${i}`).join(', ')
+    return `${imports.join('\n')}\nexport const used: unknown[] = [${list}]\n`
+  }
+  const compile = (folder, extra) =>
+    run(
+      'node',
+      [
+        toolBin(['typescript', 'bin', 'tsc']),
+        ...[
+          '--noEmit',
+          '--strict',
+          '--module',
+          'esnext',
+          '--moduleResolution',
+          'bundler',
+          '--ignoreConfig',
+        ],
+        ...extra,
+        'use.ts',
+      ],
+      { cwd: folder }
+    )
+  const build = (folder) =>
+    run('node', [toolBin(['vite', 'bin', 'vite.js']), 'build'], { cwd: folder })
+  const writeUse = (folder, source) => {
+    writeFileSync(join(folder, 'use.ts'), source)
+    writeFileSync(
+      join(folder, 'main.js'),
+      source.replace('export const used: unknown[] =', 'document.title =')
+    )
+    writeFileSync(join(folder, 'index.html'), '<script type="module" src="/main.js"></script>')
+  }
+  const readRoots = (marker) =>
+    `new Set(Object.keys(require.cache).map((file) => file.replaceAll('\\\\', '/')).filter((file) => file.includes('${marker}')).map((file) => file.slice(0, file.lastIndexOf('${marker}'))))`
+  for (const tool of ['npm', 'pnpm']) {
+    const alone = prepare(tool, 'alone', { 'umber-style': tarballUrl('umber-style') })
+    check(alone.installed.isOk, `${tool}: umber-style installs alone`)
+    if (!alone.installed.isOk) console.error(alone.installed.out)
+    else {
+      const found = listFamily(tool, alone.folder)
+      check(
+        found.join() === 'umber-style',
+        `${tool}: umber-style alone installs nothing else of the family (${found.join(', ')})`
+      )
+      const warned = alone.installed.out
+        .split('\n')
+        .filter((line) => /peer|ERESOLVE|warn/i.test(line))
+      check(
+        warned.length === 0,
+        `${tool}: the install of umber-style alone warns nothing ${warned.join(' | ')}`
+      )
+    }
+
+    for (const [platform, { umbrella, frameworks }] of Object.entries(PLATFORMS)) {
+      const app = prepare(tool, platform, {
+        'umber-style': tarballUrl('umber-style'),
+        [umbrella]: tarballUrl(umbrella),
+        ...frameworks,
+      })
+      check(app.installed.isOk, `${tool}: umber-style and ${umbrella} install`)
+      if (!app.installed.isOk) {
+        console.error(app.installed.out)
+        continue
+      }
+      const names = pathsOf(platform).map((path) => `umber-style/${path}`)
+      writeFileSync(
+        join(app.folder, 'load.mjs'),
+        `import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+for (const specifier of ${JSON.stringify(names)}) {
+  require(specifier)
+  await import(specifier)
+}
+const roots = ${readRoots('/@umber-style/core/')}
+if (roots.size !== 1) throw new Error('copies of the core loaded: ' + [...roots].join(', '))
+`
+      )
+      const loaded = run('node', ['load.mjs'], { cwd: app.folder })
+      check(
+        loaded.isOk,
+        `${tool}: with ${umbrella} every path of umber-style/${platform} loads, over one core (${names.length})`
+      )
+      if (!loaded.isOk) console.error(loaded.out)
+      const cores = listFamily(tool, app.folder).filter((name) => name === '@umber-style/core')
+      check(
+        cores.length === 1,
+        `${tool}: umber-style and ${umbrella} install one @umber-style/core (${cores.length})`
+      )
+      writeUse(app.folder, createUse(platform))
+      const built = build(app.folder)
+      check(
+        built.isOk,
+        `${tool}: with ${umbrella} vite build of every path of umber-style/${platform}`
+      )
+      if (!built.isOk) console.error(plain(built.out))
+      const typed = compile(app.folder, ['--skipLibCheck'])
+      check(
+        typed.isOk,
+        `${tool}: with ${umbrella} every path of umber-style/${platform} type-checks`
+      )
+      if (!typed.isOk) console.error(typed.out)
+    }
+
+    const both = prepare(tool, 'both', {
+      'umber-style': tarballUrl('umber-style'),
+      'react-umber': tarballUrl('react-umber'),
+      'vue-umber': tarballUrl('vue-umber'),
+      ...reactDeps,
+      ...vueDeps,
+    })
+    const bothCores = both.installed.isOk
+      ? listFamily(tool, both.folder).filter((name) => name === '@umber-style/core').length
+      : 0
+    check(
+      bothCores === 1,
+      `${tool}: two platforms side by side share one @umber-style/core (${bothCores})`
+    )
+
+    // The package of the platform forgotten: what each tool says.
+    const missing = prepare(tool, 'missing', {
+      'umber-style': tarballUrl('umber-style'),
+      ...reactDeps,
+    })
+    writeUse(
+      missing.folder,
+      "import { styled } from 'umber-style/react'\nexport const used: unknown[] = [styled]\n"
+    )
+    writeFileSync(
+      join(missing.folder, 'load.mjs'),
+      `import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const fromImport = await import('umber-style/react').then(() => undefined, (error) => error)
+let fromRequire
+try {
+  require('umber-style/react')
+} catch (error) {
+  fromRequire = error
+}
+for (const error of [fromImport, fromRequire]) {
+  if (!error?.message.includes("'react-umber'")) throw new Error('the error does not name react-umber: ' + error?.message)
+}
+console.log('     node import: ' + fromImport.code + ': ' + fromImport.message.split('\\n')[0])
+console.log('     node require: ' + fromRequire.code + ': ' + fromRequire.message.split('\\n')[0])
+`
+    )
+    const loaded = run('node', ['load.mjs'], { cwd: missing.folder })
+    check(
+      loaded.isOk,
+      `${tool}: without react-umber, Node fails to load umber-style/react and names it`
+    )
+    console.log(loaded.out)
+    const built = build(missing.folder)
+    check(!built.isOk, `${tool}: without react-umber, vite build of umber-style/react fails`)
+    console.log(
+      plain(built.out)
+        .split('\n')
+        .filter((line) => line.includes('MISSING') || line.includes('react-umber'))
+        .join('\n')
+    )
+    for (const [label, extra] of [
+      ['skipLibCheck', ['--skipLibCheck']],
+      ['no skipLibCheck', []],
+    ]) {
+      const typed = compile(missing.folder, extra)
+      check(
+        !typed.isOk,
+        `${tool}: without react-umber, umber-style/react does not type-check (${label})`
+      )
+      console.log(
+        typed.out
+          .split('\n')
+          .filter((line) => line.includes('TS2'))
+          // Indented: GitHub reports a line that starts as an error of the compiler, also an expected one.
+          .map((line) => `       expected: ${line}`)
+          .join('\n')
+      )
+    }
+
+    // Another version of react-umber than the one umber-style names.
+    const other = join(work, `other-version-${tool}`)
+    mkdirSync(other)
+    cpSync(join(extracted, 'react-umber', 'package'), join(other, 'package'), { recursive: true })
+    const manifest = JSON.parse(readFileSync(join(other, 'package', 'package.json'), 'utf8'))
+    writeFileSync(
+      join(other, 'package', 'package.json'),
+      JSON.stringify({ ...manifest, version: '0.0.1' })
+    )
+    readOutput(
+      run('npm', ['pack', '--ignore-scripts'], { cwd: join(other, 'package') }),
+      'npm pack'
+    )
+    const mismatch = prepare(tool, 'mismatch', {
+      'umber-style': tarballUrl('umber-style'),
+      'react-umber': `file:${join(other, 'package', 'react-umber-0.0.1.tgz').replaceAll('\\', '/')}`,
+      ...reactDeps,
+    })
+    const said = plain(mismatch.installed.out)
+      .split('\n')
+      .filter((line) => /ERESOLVE|peer|react-umber/i.test(line))
+      .slice(0, 12)
+    check(
+      said.length > 0,
+      `${tool}: an install with another version of react-umber says so (the install ${mismatch.installed.isOk ? 'succeeds' : 'fails'})`
+    )
+    console.log(said.join('\n'))
+  }
+
+  // 9. A Next.js app installs `@umber-style/next` itself (#267): beside `react-umber`, with or without
+  // `umber-style`, one copy of the binding and one of the core, with npm and with a pnpm that hoists nothing.
+  for (const [label, direct] of [
+    ['react-umber', ['react-umber', '@umber-style/next']],
+    ['umber-style', ['umber-style', 'react-umber', '@umber-style/next']],
+  ]) {
+    for (const tool of ['npm', 'pnpm']) {
+      const app = prepare(tool, `next-${label}`, {
+        ...Object.fromEntries(direct.map((name) => [name, tarballUrl(name)])),
+        react,
+        'react-dom': versionOf('react-dom'),
+        next: 'file:./next-stub',
+      })
+      const what = `${tool}: ${direct.join(' + ')}`
+      check(app.installed.isOk, `${what} install side by side`)
+      if (!app.installed.isOk) {
+        console.error(app.installed.out)
+        continue
+      }
+      writeFileSync(
+        join(app.folder, 'copies.cjs'),
+        `require('${label === 'umber-style' ? 'umber-style/react' : 'react-umber'}')
+require('@umber-style/next')
+for (const [name, roots] of [['react', ${readRoots('/@umber-style/react/')}], ['core', ${readRoots('/@umber-style/core/')}]]) {
+  if (roots.size !== 1) throw new Error('copies of @umber-style/' + name + ' loaded: ' + [...roots].join(', '))
+}
+`
+      )
+      const loaded = run('node', ['copies.cjs'], { cwd: app.folder })
+      check(loaded.isOk, `${what} load one @umber-style/react and one @umber-style/core`)
+      if (!loaded.isOk) console.error(loaded.out)
+      const counts = ['@umber-style/react', '@umber-style/core'].map(
+        (name) => listFamily(tool, app.folder).filter((found) => found === name).length
+      )
+      check(
+        counts.every((count) => count === 1),
+        `${what}: one @umber-style/react and one @umber-style/core are installed (${counts.join(', ')})`
+      )
+    }
+  }
+
+  // 10. `vite` is an optional peer of `@umber-style/turbopack-next` (#417): an app that only uses
+  // `/runtime` installs none and builds, `withUmber` without it stops the build and names it, and with it
+  // the app compiles. With npm, and with a pnpm that hoists nothing.
+  /** Every entry under `folder`. A link is listed and not followed: a recursive read follows a junction. */
+  const listEntries = (folder) =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) => [
+      entry,
+      ...(entry.isDirectory() ? listEntries(join(folder, entry.name)) : []),
+    ])
+  /** The size of the files of an install, each once: a link of pnpm is not followed. */
+  const measureInstall = (folder) =>
+    listEntries(join(folder, 'node_modules'))
+      .filter((entry) => entry.isFile())
+      .reduce((sum, entry) => sum + statSync(join(entry.parentPath, entry.name)).size, 0)
+  const listBundlers = (folder) =>
+    listEntries(join(folder, 'node_modules'))
+      .filter((entry) => !entry.isFile() && (entry.name === 'vite' || entry.name === 'rolldown'))
+      .map((entry) => join(entry.parentPath, entry.name))
+  /** `next build` of the app in `folder`, with the CSS files and the first page that it wrote. */
+  const buildNext = (folder) => {
+    const cwd = realpathSync.native(folder)
+    rmSync(join(cwd, '.next'), { recursive: true, force: true })
+    const built = run('node', ['node_modules/next/dist/bin/next', 'build'], {
+      cwd,
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    })
+    if (!built.isOk) return { ...built, css: '', html: '' }
+    const assets = join(cwd, '.next', 'static')
+    const css = readdirSync(assets, { recursive: true })
+      .filter((found) => found.endsWith('.css'))
+      .map((found) => readFileSync(join(assets, found), 'utf8'))
+      .join('')
+    return { ...built, css, html: readFileSync(join(cwd, '.next/server/app/index.html'), 'utf8') }
+  }
+  const NO_VITE_MESSAGE = 'withUmber needs vite, which is not installed'
+  for (const tool of ['npm', 'pnpm']) {
+    const dependencies = {
+      '@umber-style/react': tarballUrl('@umber-style/react'),
+      '@umber-style/turbopack-next': tarballUrl('@umber-style/turbopack-next'),
+      next: readVersion('turbopack-next', 'devDependencies', 'next'),
+      react,
+      'react-dom': versionOf('react-dom'),
+    }
+    // `turbopack-next` depends on `react` at a version that npm does not hold yet: pnpm takes the tarball.
+    const app = prepare(tool, 'no-vite', dependencies, {
+      '@umber-style/react': true,
+    })
+    check(app.installed.isOk, `${tool}: a Next.js app installs with no vite`)
+    if (!app.installed.isOk) {
+      console.error(app.installed.out)
+      continue
+    }
+    mkdirSync(join(app.folder, 'app'))
+    for (const name of ['app/setup.js', 'app/box.js', 'app/layout.jsx', 'app/page.jsx'])
+      writeFileSync(join(app.folder, name), nextFiles[name])
+    const bundlers = listBundlers(app.folder)
+    check(
+      bundlers.length === 0,
+      `${tool}: with no vite, no folder of vite or rolldown is installed ${bundlers.join(', ')}`
+    )
+    console.log(`     ${tool}: installed with no vite: ${measureInstall(app.folder)} bytes`)
+    writeFileSync(
+      join(app.folder, 'load.cjs'),
+      `const assert = require('node:assert/strict')
+assert.equal(typeof require('@umber-style/turbopack-next/runtime').compiled, 'function')
+import('@umber-style/turbopack-next/runtime').then((esm) => assert.equal(typeof esm.compiled, 'function'))
+`
+    )
+    const loaded = run('node', ['load.cjs'], { cwd: app.folder })
+    check(loaded.isOk, `${tool}: with no vite, /runtime loads with require and import`)
+    if (!loaded.isOk) console.error(loaded.out)
+
+    const config = join(app.folder, 'next.config.mjs')
+    writeFileSync(config, 'export default { turbopack: { root: import.meta.dirname } }\n')
+    const plain = buildNext(app.folder)
+    check(
+      plain.isOk && /class="smoke-box-root-\w+/.test(plain.html),
+      `${tool}: with no vite, next build of an app that uses /runtime alone passes`
+    )
+    if (!plain.isOk) console.error(plain.out)
+
+    writeFileSync(config, nextFiles['next.config.mjs'])
+    const refused = buildNext(app.folder)
+    check(
+      !refused.isOk && refused.out.includes(NO_VITE_MESSAGE),
+      `${tool}: with no vite, next build with withUmber stops and says to add vite`
+    )
+    if (refused.isOk || !refused.out.includes(NO_VITE_MESSAGE)) console.error(refused.out)
+    writeFileSync(
+      join(app.folder, 'refuse.cjs'),
+      `const assert = require('node:assert/strict')
+const { withUmber } = require('@umber-style/turbopack-next')
+assert.rejects(
+  () => withUmber({})('phase-production-build', { defaultConfig: {} }),
+  (error) => error.message.includes('${NO_VITE_MESSAGE}') && error.cause.code === 'MODULE_NOT_FOUND'
+).catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+`
+    )
+    const refusedCjs = run('node', ['refuse.cjs'], { cwd: app.folder })
+    check(refusedCjs.isOk, `${tool}: with no vite, the CommonJS build says to add vite`)
+    if (!refusedCjs.isOk) console.error(refusedCjs.out)
+
+    const manifestFile = join(app.folder, 'package.json')
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
+    manifest.dependencies.vite = readVersion('turbopack-next', 'devDependencies', 'vite')
+    writeFileSync(manifestFile, JSON.stringify(manifest))
+    const flags = tool === 'npm' ? ['--no-audit', '--no-fund'] : ['--no-frozen-lockfile']
+    readOutput(
+      run(tool, ['install', '--ignore-scripts', ...flags], { cwd: app.folder }),
+      `${tool} install of vite`
+    )
+    const compiled = buildNext(app.folder)
+    const [builtClass] = /smoke-box-root-\w+/.exec(compiled.css) ?? []
+    check(
+      builtClass !== undefined &&
+        compiled.html.includes(`class="${builtClass}"`) &&
+        !compiled.html.includes(`.${builtClass}{`),
+      `${tool}: with vite added, next build compiles the app and writes the CSS file`
+    )
+    if (!compiled.isOk) console.error(compiled.out)
+    console.log(`     ${tool}: installed with vite: ${measureInstall(app.folder)} bytes`)
   }
 } finally {
   if (shouldKeep) console.log(`kept ${work}`)

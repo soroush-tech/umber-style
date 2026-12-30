@@ -1,1 +1,1 @@
-export * from '@umber-style/react-native/animated'
+export * from 'react-native-umber/animated'

@@ -2,7 +2,7 @@
 
 UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript. Every theme token becomes a CSS variable, so a style is the same for every theme and is computed once. A theme is a class on an element: switching it re-renders nothing. React Native has no CSS, so there the same API hands your styles the real values.
 
-**Status:** UmberStyle is at version 0.25.1 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
+**Status:** UmberStyle is at version 0.26.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
 These pages are the one set of documentation for every package below. A documentation site will be built from them later; until then they are read in this folder.
 
@@ -55,7 +55,12 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | `@umber-style/react`          | `styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply` for React                                                                                  |
 | `@umber-style/react-native`   | The same names for React Native, over the real theme values                                                                                                         |
 | `@umber-style/vue`            | The same names for Vue, with a reactive `useTheme`                                                                                                                  |
-| `umber-style`                 | Re-exports the core at its root and each binding as `umber-style/react`, `/react-hybrid`, `/react-native`, `/vue`                                                   |
+| `@umber-style/react-hybrid`   | One source for the web and React Native: the binding of the platform, picked by the bundler, with one set of types                                                  |
+| `react-umber`                 | React on the web in one install: the binding, `/motion`, `/rtl`, `/is-prop-valid`                                                                                   |
+| `vue-umber`                   | Vue in one install: the binding, `/motion`, `/rtl`, `/is-prop-valid`                                                                                                |
+| `react-native-umber`          | React Native in one install: the binding, `/animated`, `/motion`, `/rtl`, `/is-prop-valid`                                                                          |
+| `react-hybrid-umber`          | One source for the web and React Native in one install: the two bindings, `/motion`, `/rtl`, `/is-prop-valid`                                                       |
+| `umber-style`                 | The paths `umber-style/<platform>/*`, each the entry of a package above, installed beside it                                                                        |
 | `@umber-style/css`            | Class names from styles, with no framework and no theme: `css`, `cx`, `keyframes`, `injectGlobal`                                                                   |
 | `@umber-style/cache`          | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
 | `@umber-style/server`         | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |

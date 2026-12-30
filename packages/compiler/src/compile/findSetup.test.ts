@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import type { InlineConfig, Plugin } from 'vite'
+import type { UmberOptions } from '../vite'
 import { buildApp, removeApp, SETUP, writeApp } from '../vitest.app'
 
 const KIT = `import { styled } from '@umber-style/react'
@@ -18,10 +19,15 @@ const RUNTIME = '@umber-style/vite-react/runtime'
 const roots: string[] = []
 
 /** Builds an app of `files` whose `main.ts` does not import the setup module, unless `files` says so. */
-function buildFiles(files: Record<string, string>, config?: InlineConfig, plugins?: Plugin[]) {
+function buildFiles(
+  files: Record<string, string>,
+  config?: InlineConfig,
+  plugins?: Plugin[],
+  options?: UmberOptions
+) {
   const root = writeApp({ 'kit.ts': KIT, 'main.ts': USE, ...files })
   roots.push(root)
-  return buildApp(root, config, plugins)
+  return buildApp(root, config, plugins, options)
 }
 
 /** Expects that the setup module of an app of `files` is found, and so the prefix of the class. */
@@ -128,6 +134,38 @@ describe('the way to the setup module', () => {
         'node_modules/kit/index.js': SETUP,
       })
     ).rejects.toThrow('no module that the entries of the build import uses compiled()')
+  })
+
+  it('goes through the installed packages that the options name, for how they pass compiled on', async () => {
+    const library = {
+      'node_modules/@lib/kit/package.json': JSON.stringify({
+        name: '@lib/kit',
+        type: 'module',
+        exports: { './compiled': './compiled.js' },
+      }),
+      'node_modules/@lib/kit/compiled.js': `export { compiled } from '${RUNTIME}'\n`,
+    }
+    const files = {
+      'main.ts': MAIN,
+      'setup.ts': SETUP.replace(RUNTIME, '@lib/kit/compiled'),
+      ...library,
+    }
+    for (const packages of [['@lib/kit'], ['@lib/*']]) {
+      await expectFound(files, undefined, undefined, { packages })
+    }
+    await expect(buildFiles(files)).rejects.toThrow(
+      'When compiled comes from an installed package, name that package in the option packages.'
+    )
+  })
+
+  it('takes no use in a package for the setup of the app', async () => {
+    const files = {
+      'main.ts': `import './node_modules/kit/index.js'\n${USE}`,
+      'node_modules/kit/index.js': SETUP,
+    }
+    await expect(buildFiles(files, undefined, undefined, { packages: ['kit'] })).rejects.toThrow(
+      'no module that the entries of the build import uses compiled()'
+    )
   })
 
   it('goes on after a module that cannot be read in Node, which the build itself reads', async () => {

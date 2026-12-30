@@ -50,7 +50,11 @@ import {
 } from '../native'
 import {
   createStyled,
+  createEntryParts,
   createUseStyleValue,
+  keepEntryParts,
+  setEntryParts,
+  type EntryParts,
   registerLayoutDriver,
   registerStyles,
   collectKeys,
@@ -81,6 +85,8 @@ interface NativeSheet<S extends NativeSheetStyles, T> extends SheetDefinition<S,
 interface RegisteredSheet<S extends NativeSheetStyles> {
   entries: { [K in keyof S]: NativeStyleObject }
   source: S
+  /** What each entry that has a key to resolve keeps for the `style` of a styled component. */
+  parts: Record<string, EntryParts>
   /** The condition and media keys of each entry. */
   keys: Record<string, StyleKeys>
   /** Whether an entry has a condition key, so that the entries depend on the providers. */
@@ -125,6 +131,14 @@ function toSheetStyle(
   }) as NativeStyleObject
 }
 
+/** Gives each object of `entries` the parts of its name, so that it can be resolved again. */
+function linkEntries(
+  entries: Record<string, NativeStyleObject>,
+  parts: Record<string, EntryParts>
+): void {
+  for (const [name, found] of Object.entries(parts)) setEntryParts(entries[name], found)
+}
+
 /** Registers `source` with the platform StyleSheet, without the keys that only the web has; a `rem` length is `remBase` times its number. */
 function register<S extends NativeSheetStyles>(source: S, base: SheetSettings): RegisteredSheet<S> {
   const pairs = Object.entries(source).map(([key, style]) => [
@@ -138,10 +152,23 @@ function register<S extends NativeSheetStyles>(source: S, base: SheetSettings): 
   let all: StyleKeys | undefined
   for (const key in source) all = collectKeys(source[key], all)
   const keys: Record<string, StyleKeys> = {}
-  if (all !== undefined) for (const key in source) keys[key] = collectKeys(source[key]) ?? NO_KEYS
+  const parts: Record<string, EntryParts> = {}
+  if (all !== undefined) {
+    for (const key in source) {
+      const found = collectKeys(source[key])
+      keys[key] = found ?? NO_KEYS
+      if (found === undefined) continue
+      const settings = toEntrySettings(base, key)
+      parts[key] = createEntryParts(found, base.remBase, source[key], (declarations) =>
+        toSheetStyle(declarations, settings)
+      )
+    }
+    linkEntries(entries, parts)
+  }
   return {
     entries,
     source,
+    parts,
     keys,
     isConditional: all?.isConditional ?? false,
     queries: all?.queries ?? NO_QUERIES,
@@ -167,6 +194,7 @@ function readWindowEntries<S extends NativeSheetStyles>(
         : []
     )
     found = { ...entries, ...registerStyles(pairs as [string, NativeStyleObject][]) }
+    linkEntries(found, sheet.parts)
     byWindow.set(windowKey, found)
   }
   return found
@@ -194,7 +222,9 @@ function resolveEntries<S extends NativeSheetStyles>(
       ? toSheetStyle(style, toEntrySettings(base, name), condition, state)
       : entries[name],
   ])
-  return Object.fromEntries(pairs) as { [K in keyof S]: NativeStyleObject }
+  const resolved = Object.fromEntries(pairs) as { [K in keyof S]: NativeStyleObject }
+  linkEntries(resolved, sheet.parts)
+  return resolved
 }
 
 /**
@@ -347,7 +377,13 @@ export function bindHolder<T extends object>(
     withStyle: withStyle as NativeStyle<T>['withStyle'],
     apply: (...entries) => {
       rejectThemedEntries(entries, 'apply()')
-      return { style: dropCovered(entries.filter((entry) => !!entry)) as NativeStyleObject[] }
+      const list = entries.filter((entry) => !!entry) as NativeStyleObject[]
+      const style = dropCovered(list) as NativeStyleObject[]
+      // An entry that was copied without a covered key keeps its parts.
+      style.forEach((made, index) => {
+        if (made !== list[index]) keepEntryParts(made, list[index])
+      })
+      return { style }
     },
     css: ((...args: unknown[]) => mergeNativeStyles(args, base)) as NativeStyle<T>['css'],
     ThemeProvider,
