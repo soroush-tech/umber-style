@@ -3,8 +3,8 @@
 ## What it does
 
 The root entry of `@umber-style/motion` under the `react-server` condition. It exports what `index.ts`
-exports, and gives `inView.ts` the component that a server build renders for `on('enter')`
-(`setServerStarter(InViewStarter)`).
+exports, with an `on` of its own: it gives `inView.ts` the component that a server build renders for
+`on('enter')` (`setServerStarter(InViewStarter)`) and calls the `on` of `trigger.ts`.
 
 ## Why it exists
 
@@ -13,14 +13,17 @@ would be in the graph of every app of the package: a Vite build of a Vue or a pl
 directive may not be preserved. Metro and Node never set the condition, so they resolve the root entry as
 they did.
 
-The import is a side effect, so `package.json` names the built and the source file of this entry in
-`sideEffects`, as `**/index.server.*`: a bundler may not skip it for its re-exports.
+The component is given in the call of `on`, not when the module loads. As a side effect of the import it was
+lost through a package that re-exports motion and says `"sideEffects": false` (`react-umber/motion`, or a
+component library): the bundler takes each name from the module that declares it and skips those between,
+even where `sideEffects` of this package named this file. Declared here, `on` cannot be had without its
+module, whoever re-exports it.
 
 ```mermaid
 flowchart TD
   import["import of @umber-style/motion"] --> cond{"react-server condition?"}
   cond -->|no| index["index.ts: handler.browserEffect is undefined"]
-  cond -->|yes| server["index.server.ts"] --> set["setServerStarter(InViewStarter): a client reference in a bundler"]
+  cond -->|yes| server["index.server.ts: its own on()"] --> set["a call: setServerStarter(InViewStarter), a client reference in a bundler"]
   set --> index
 ```
 

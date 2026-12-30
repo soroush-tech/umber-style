@@ -29,4 +29,12 @@ export const SERVER_ENTER_SCENARIOS = [
       await expect(page.locator('body[data-kept]')).toHaveCount(1)
     },
   },
+  {
+    title: 'an element whose on() comes through a package that re-exports motion plays too',
+    async run(page: Page, base: string): Promise<void> {
+      await page.goto(`${base}/enter/umbrella`)
+      await expect(page.locator('html[data-hydrated]')).toHaveCount(1)
+      await expectEnter(page, 'Entering through an umbrella')
+    },
+  },
 ]

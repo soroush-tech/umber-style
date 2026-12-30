@@ -23,9 +23,7 @@
     "url": "https://github.com/soroush-tech/umber-style/issues"
   },
   "type": "module",
-  "sideEffects": [
-    "**/index.server.*"
-  ],
+  "sideEffects": false,
   "files": [
     "dist",
     "release-notes"
