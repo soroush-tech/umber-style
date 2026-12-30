@@ -60,7 +60,6 @@ describe('withUmber', () => {
       out,
       entries: [{ file: path.join(root, 'app/page.tsx'), parents: [] }],
       binding: '@umber-style/react',
-      umbrellas: ['umber-style/react'],
       runtime: '@umber-style/turbopack-next/runtime',
       define: {},
     })

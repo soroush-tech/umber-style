@@ -1,4 +1,5 @@
 import type { ESTree } from 'vite'
+import { DEFAULT_STYLED_ENTRY } from './packageNames'
 
 /** Where the value of an export is made in the code of its module. */
 export interface FoundComponent {
@@ -15,17 +16,20 @@ export function readName(node: ESTree.ModuleExportName): string {
   return node.type === 'Literal' ? node.value : node.name
 }
 
-/** The names in the module of `styled` of the `bindings`. */
-function readStyledNames(body: ESTree.Program['body'], bindings: readonly string[]): Set<string> {
+/** The names in the module of `styled` from one of `entries`. */
+function readStyledNames(body: ESTree.Program['body'], entries: readonly string[]): Set<string> {
   const names = body.flatMap((statement) => {
-    if (statement.type !== 'ImportDeclaration' || !bindings.includes(statement.source.value)) {
+    if (statement.type !== 'ImportDeclaration' || !entries.includes(statement.source.value)) {
       return []
     }
-    return statement.specifiers.flatMap((specifier) =>
-      specifier.type === 'ImportSpecifier' && readName(specifier.imported) === 'styled'
-        ? [specifier.local.name]
-        : []
-    )
+    const exports =
+      statement.source.value === DEFAULT_STYLED_ENTRY ? ['styled', 'default'] : ['styled']
+    return statement.specifiers.flatMap((specifier) => {
+      if (specifier.type === 'ImportNamespaceSpecifier') return []
+      const isNamed = specifier.type === 'ImportSpecifier'
+      const imported = isNamed ? readName(specifier.imported) : 'default'
+      return exports.includes(imported) ? [specifier.local.name] : []
+    })
   })
   return new Set(names)
 }
@@ -78,12 +82,12 @@ function readLocal(statement: ESTree.Program['body'][number], name: string): str
 /**
  * Where the export `name` of a module gets its value: the initialiser of a top-level `const`, or the
  * expression of a default export. Undefined for any other, as its value may be another one later or be
- * made in another module.
+ * made in another module. `entries` are those that `styled` may be imported from.
  */
 export function findComponent(
   { body }: ESTree.Program,
   name: string,
-  bindings: readonly string[]
+  entries: readonly string[]
 ): FoundComponent | undefined {
   // A module exports a name once.
   const [local] = body.flatMap((statement) => readLocal(statement, name) ?? [])
@@ -91,6 +95,6 @@ export function findComponent(
   if (value === undefined) return undefined
   const { start, end } = value
   const called = readCalled(value)
-  const isStyledCall = called !== undefined && readStyledNames(body, bindings).has(called)
+  const isStyledCall = called !== undefined && readStyledNames(body, entries).has(called)
   return { local, start, end, isStyledCall }
 }

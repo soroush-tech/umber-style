@@ -76,7 +76,6 @@ async function compile(
     out,
     entries: resolved,
     binding: '@umber-style/react',
-    umbrellas: ['umber-style/react'],
     runtime: RUNTIME,
     warn,
     info,

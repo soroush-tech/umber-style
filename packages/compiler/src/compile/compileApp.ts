@@ -120,10 +120,7 @@ export async function compileApp(options: CompileAppOptions): Promise<string> {
     written.push(id, css, text.toString())
   }
   try {
-    const transformer = createModuleTransformer(graph, root, [
-      options.binding,
-      ...options.umbrellas,
-    ])
+    const transformer = createModuleTransformer(graph, root, options.binding)
     const late = findLate(graph, entries)
     const all: CompiledBase[] = []
     const unplanned: string[] = []

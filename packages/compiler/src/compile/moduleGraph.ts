@@ -13,13 +13,12 @@ import {
 import type { EvaluatedModuleNode } from 'vite/module-runner'
 import { findEnvironmentRead, isStyleValue } from './environment'
 import { type BuildInput, createSourceRecorder, findSetup, readMessage } from './findSetup'
+import { type BindingPackage, ENGINE_PACKAGES } from './packageNames'
 
 /** What the module graph needs to know of the app and of the binding it uses. */
 export interface GraphOptions {
   /** The package of the binding, whose `getEngine()` is the engine of the default style. */
-  binding: string
-  /** The other entries that an app may import `styled` of the binding from. */
-  umbrellas: readonly string[]
+  binding: BindingPackage
   /** The entry that `compiled` and `registerCompiled` are in. */
   runtime: string
   /**
@@ -111,7 +110,7 @@ export async function openModuleGraph(
       server: { perEnvironmentStartEndDuringDev: true },
       // The engine runs in the graph too: loaded by Node it would be one for the whole process.
       environments: {
-        ssr: { resolve: { noExternal: [/^@umber-style\//, 'umber-style', ...packages] } },
+        ssr: { resolve: { noExternal: [...ENGINE_PACKAGES, ...packages] } },
       },
     }),
     'serve',

@@ -19,7 +19,6 @@ export function createUmber(binding: 'react' | 'vue', { packages }: UmberOptions
   return createCompilePlugin({
     name: `umber-style:${binding}`,
     binding: `@umber-style/${binding}`,
-    umbrellas: [`umber-style/${binding}`],
     runtime: `@umber-style/vite-${binding}/runtime`,
     packages,
   })

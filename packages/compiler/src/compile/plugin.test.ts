@@ -483,6 +483,29 @@ export const configure = (options) => configureEngine({ prefix: 'kit', ...option
     expect(readRegistered(js)).toHaveLength(1)
   })
 
+  it('is not an app on an installed platform package, by its own name or through umber-style', async () => {
+    const manifest = (name: string, exports: string) =>
+      `{ "name": "${name}", "type": "module", "exports": ${exports} }`
+    for (const entry of ['react-umber', 'umber-style/react']) {
+      const use = (code: string) => code.replaceAll("'@umber-style/react'", `'${entry}'`)
+      const { css, js } = await buildFiles({
+        'setup.ts': use(SETUP),
+        'kit.ts': use(KIT),
+        'node_modules/react-umber/package.json': manifest('react-umber', '"./index.js"'),
+        'node_modules/react-umber/index.js': `export * from '@umber-style/react'\n`,
+        'node_modules/umber-style/package.json': manifest(
+          'umber-style',
+          '{ "./react": "./react.js" }'
+        ),
+        'node_modules/umber-style/react.js': `export * from 'react-umber'\n`,
+      })
+      expect(css['index.css'], entry).toContain('.app-button-root-')
+      expect(readRegistered(js), entry).toHaveLength(1)
+      // The call of its `styled` is known to do nothing else.
+      expect(js, entry).not.toContain('Unused')
+    }
+  })
+
   it('is a configure over an engine of its own, which ignores compiled()', async () => {
     const setup = SETUP.replace('configure,', 'configure, createStyle,')
       .replace('import { configure }', 'import { configure, createStyle }')

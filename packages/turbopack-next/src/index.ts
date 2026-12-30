@@ -57,7 +57,6 @@ async function compile(
     out,
     entries: findEntries(root, pageExtensions),
     binding: '@umber-style/react',
-    umbrellas: ['umber-style/react'],
     runtime: '@umber-style/turbopack-next/runtime',
     packages,
     define: Object.fromEntries(define),
