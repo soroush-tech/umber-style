@@ -170,7 +170,7 @@ React Native follows the web: the later key wins, and a shorthand covers its lon
 
 The shorthands are `margin`, `padding`, `inset`, `borderWidth`, `borderColor`, `borderRadius` and `gap`, with their axes and logical forms: `marginHorizontal` covers `marginLeft`, `marginRight`, `marginStart` and `marginEnd`; `margin` covers the axes and every side; `borderRadius` covers the corners, physical and logical; `gap` covers `rowGap` and `columnGap`. `flex` is not one: React Native's `flex` is not the CSS one.
 
-It holds wherever styles meet: the keys of one object, the parts of one style (`native`, `when()`, `state()` and `@media` blocks, which are written after the plain keys), the styles of a component (base, function styles, then the `style` prop last), and `css()`. In the list that `styled` passes, an earlier entry that holds a covered key is copied without it; when nothing conflicts nothing is copied. `apply()` does the same for its entries. `useStyle` gives the entries as they are, so a plain `View` given `[styles.a, styles.b]` is left to the platform: put the entries in `style` of a styled component, or in `apply()` or `css()`.
+It holds wherever styles meet: the keys of one object, the parts of one style (`native`, `when()`, `state()` and `@media` blocks, which are written after the plain keys), the styles of a component (base, function styles, then the `style` prop last), and `css()`. Among the styles of a component, a block that applies also wins over a plain value written after it ([The order](#the-order)). In the list that `styled` passes, an earlier entry that holds a covered key is copied without it; when nothing conflicts nothing is copied. `apply()` does the same for its entries. `useStyle` gives the entries as they are, so a plain `View` given `[styles.a, styles.b]` is left to the platform: put the entries in `style` of a styled component, or in `apply()` or `css()`.
 
 `marginLeft` against `marginStart` (and the other physical and logical pairs) is left to the platform: which of them wins needs the direction. See [Style sheets](style-sheets.md#precedence).
 
@@ -314,7 +314,22 @@ A query is read once for each text and remembered, wherever it is written.
 
 ### The order
 
-The blocks that match are merged over every plain key of the same style object, in the order the blocks are written: a later block wins over an earlier one, and a plain key wins over none of them, even one written after the block. That is what the web does: the base rule of the object comes first in the style sheet and each nested media rule after it, with the same specificity. `when()` and `whenScheme()` blocks take their turn in the same order. The width blocks are first put in the order the web writes them, which makes the widest match win whatever order they were named in: those with one lower bound (`min-width`, `width >= `) in ascending order of their width, those with one upper bound (`max-width`, `width <= `) in descending order, each within the places those blocks already hold, so every other key keeps its place (the rule is in [Writing styles](writing-styles.md#object-styles-and-function-styles), and `packages/react-native/src/media.test.tsx` runs it).
+The styles of a component are ordered as the web orders the class it writes for them, whether they are keys of one object, several styles (`styled(Box)(a, b)`), function styles or components over each other (`styled(styled(Box)(a))(b)`). Where two declarations of one key both apply:
+
+1. the one under more `state()` and `&[data-name]` keys wins;
+2. else the one under a theme condition (`when()`, or `whenScheme()` where a provider gives the color scheme) wins over one under none;
+3. else the one whose block comes later wins: plain keys first, then each block where its key first came.
+
+So a plain value wins over no block that applies, even one written after it, in a later style or in a component over this one. From `packages/react-native/src/styled/ownStyles.test.tsx`:
+
+```tsx
+const Inner = styled(Pressable)({ ...at(state('pressed'), { opacity: 0.5 }) })
+
+// opacity 1, and 0.5 while pressed, on the web and on React Native
+const Button = styled(Inner)({ opacity: 1 })
+```
+
+The [`style` prop](#the-style-prop) comes after all of them and wins over them. The width blocks are first put in the order the web writes them, which makes the widest match win whatever order they were named in: those with one lower bound (`min-width`, `width >= `) in ascending order of their width, those with one upper bound (`max-width`, `width <= `) in descending order, each within the places those blocks already hold, so every other key keeps its place (the rule is in [Writing styles](writing-styles.md#object-styles-and-function-styles), and `packages/react-native/src/media.test.tsx` runs it).
 
 ```tsx
 const style = {
@@ -328,7 +343,7 @@ const style = {
 
 This style resolves to `{ padding: 1, margin: 1, opacity: 1 }` at a width of 400, to `{ padding: 1, margin: 3, opacity: 0.5 }` at 550, and to `{ padding: 2, margin: 2, opacity: 0.5 }` at 700: the 500px block is put before the 600px one, so the wider block wins.
 
-A block in the `native` part of a shared style, a block inside another block, and a block inside a `when()` block are evaluated too. The values inside a block are converted as any value is (`'8px'` is `8`), with the same warnings. Each style given to `styled` is its own entry of the style array, so a later style wins over an earlier one, its media blocks included.
+A block in the `native` part of a shared style, a block inside another block, and a block inside a `when()` block are evaluated too. The values inside a block are converted as any value is (`'8px'` is `8`), with the same warnings. Each style given to `styled` is its own entry of the style array, so a later plain value wins over an earlier one and a later block over an earlier block of the same kind. Where that would differ from the order above, the entries are what the web's order makes of them, and may be one for each block.
 
 ### What is cached and what renders again
 
@@ -357,7 +372,7 @@ The React binding has the same hook, `useMediaQuery(query, { defaultMatches })`,
 
 ## Interaction states
 
-A `state()` key ([Writing styles](writing-styles.md#interaction-states)) is a condition here, evaluated on each render of the component against what it is doing. Its part is merged over the plain keys in the order it is written, as a `when()` part or a media block is, and it nests in them, and they in it.
+A `state()` key ([Writing styles](writing-styles.md#interaction-states)) is a condition here, evaluated on each render of the component against what it is doing. Its part is merged over the plain keys, it wins over a `when()` part and a media block that sets the same key ([The order](#the-order)), and it nests in them, and they in it.
 
 ```tsx
 import { Pressable } from 'react-native'
@@ -904,8 +919,8 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - A `style` prop that is a function is composed only on a component whose styles name a state; on another it is put in the style list as it is. What the function returns is not resolved: a state, media or theme-condition key in it does not apply.
 - In [the `style` prop](#the-style-prop), a `hovered` or `focused` key that appears under a pointer or a focus that is already there applies from the next event, and an animated `Pressable` hears a press from its next one. A press that only the `style` prop names is not followed by the function children of a `Pressable`, and a text key that only it names does not reach what the component holds.
 - A shared value, or a plain value of `useStyleValue`, inside a state, media or theme-condition part of the `style` prop is not seen.
-- The [order of the web](#the-style-prop) between states, conditions and media blocks holds in the `style` prop only. In the component's own styles the later one wins: a plain key of a later style, or of a component that wraps another, wins over an earlier style's state, condition or media part, and in one object a media block written after a state block wins over it, where the web lets the part win in the first case and the state in the second.
-- In the `style` prop every theme condition that holds counts as equally near: under nested providers, where the web lets the nearer theme's rule win between a `when()` and a `whenScheme()` key, here the one that came later wins.
+- Where the styles of a component have to be put in [the order of the web](#the-order), each block is made a native style apart: a `'none'` in a list of animation names of one block is not cut from the other animation lists of another.
+- In the styles of a component and in the `style` prop every theme condition that holds counts as equally near: under nested providers, where the web lets the nearer theme's rule win between a `when()` and a `whenScheme()` key, here the one that came later wins.
 - The `style` prop was tested with the stand-ins of the platform only: it was not seen on a device or in a web build of an app.
 - Media queries: only the subset in [What is evaluated](#what-is-evaluated); anything else never matches. A query with one part the binding does not evaluate is dropped whole, also when another query of its comma list would match on the web (`print, (min-width: 1px)`).
 - `prefers-reduced-motion` is `no-preference` until the platform answers, so a component that reads it may render once with motion before it renders without.

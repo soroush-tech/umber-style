@@ -5,7 +5,6 @@ import {
   readStyleOwner,
   type WindowState,
   readReducedMotion,
-  readWindowState,
   useMediaKey,
 } from '../window'
 import {
@@ -25,13 +24,7 @@ import {
   type NativeStyleObject,
   platformPressable,
 } from '../native'
-import {
-  collectKeys,
-  NO_KEYS,
-  toNativeStyle,
-  type NativeSettings,
-  type StyleKeys,
-} from './toNativeStyle'
+import { collectKeys, NO_KEYS, type NativeSettings, type StyleKeys } from './toNativeStyle'
 import { hasThemedEntry, replaceHandles } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
 import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
@@ -40,8 +33,7 @@ import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
-import { registerStyles } from './registerStyles'
-import { createResolvedCache } from './entryParts'
+import { createOwnStyles } from './ownStyles'
 import { listOwnHeld, noteInstanceForm } from './instanceForm'
 import { useStyleProp } from './styleProp'
 import {
@@ -95,7 +87,8 @@ export function assertNativeTag(tag: ElementType): asserts tag is Exclude<Elemen
  * A style with a `state()` key is resolved on each render too, against what the component is doing: a
  * `Pressable` that names `pressed` gets `style` as a function of its `{ pressed }`, so that it renders
  * again on a press; `disabled` follows the props; `hovered` and `focused` are kept from the component's
- * events when its object styles name them, and follow the props of those names otherwise.
+ * events when its object styles name them, and follow the props of those names otherwise. Where a later
+ * style or block would hide what the web lets win, the styles are put in the web's order (`ownStyles.ts`).
  *
  * The `style` prop is resolved as the styles are (`styleProp.ts`): its state, media and condition keys, and
  * those of the sheet entries and handles it holds, apply, and with `motion` its motion is translated. It
@@ -182,55 +175,6 @@ export function createStyled<T>(
       // What an instance that mounts now starts as: animated from the start, or once a function style animated in any instance.
       let isWrapped = isAnimated
 
-      /** The object styles of `kind`, resolved for `state` and registered with the platform. */
-      const register = (kind: Kind, state?: WindowState): Record<string, NativeStyleObject> => {
-        const pairs = styles.flatMap((style, index) =>
-          kinds[index] === kind && style
-            ? [
-                [
-                  `s${index}`,
-                  toNativeStyle(style as Record<string, unknown>, undefined, settings, state),
-                ],
-              ]
-            : []
-        )
-        return registerStyles(pairs as [string, NativeStyleObject][])
-      }
-      const registered = register('fixed')
-      const byWindow = new Map<string, Record<string, NativeStyleObject>>()
-
-      /** The styles that depend on the window only, for the key of a render: registered once for each set of matching queries. */
-      const readWindowStyles = (key: string) => {
-        const windowKey = key.slice(0, queries.length)
-        let found = byWindow.get(windowKey)
-        if (found === undefined) {
-          found = register('window', readWindowState())
-          byWindow.set(windowKey, found)
-        }
-        return found
-      }
-
-      const readCached = createResolvedCache()
-
-      /**
-       * The object style at `index`, which has condition or state keys, resolved for the render: made once
-       * for each theme of the condition, color scheme of the provider, key of the window (the queries that
-       * match, and the system color scheme where it is read) and set of states, and the same object after.
-       * The style is fixed when the component is made, as the fixed styles are, and what resolves it reads
-       * nothing else, so the resolved style is the same.
-       */
-      const readResolved = (
-        index: number,
-        key: string,
-        condition: NativeCondition,
-        state: WindowState | undefined,
-        interaction: InteractionState | undefined
-      ): NativeStyleObject =>
-        readCached(`${index}|${key}`, condition, interaction, () => {
-          const style = styles[index] as Record<string, unknown>
-          return toNativeStyle(style, condition, settings, state, interaction)
-        })
-
       // The direction of the render in progress: set by the component just before its render, which reads it at once.
       let direction: NativeDirection | undefined
 
@@ -245,35 +189,8 @@ export function createStyled<T>(
       /** The entries of a render with their ems as points: the last step of the styles. */
       const sized = createElementEms(remBase, settings.name, isProvider)
 
-      /** The styles of a render, in order, for the key of the render, the providers, the window and what the component is doing. */
-      const resolve = (
-        key: string,
-        condition: NativeCondition | undefined,
-        results: StyleResult[] | undefined,
-        state: WindowState | undefined,
-        interaction?: InteractionState
-      ) =>
-        styles.flatMap((_style, index) => {
-          switch (kinds[index]) {
-            case 'fixed':
-              return [directed(registered[`s${index}`])]
-            case 'window':
-              return [directed(readWindowStyles(key)[`s${index}`])]
-            case 'conditional':
-              // A conditional style is rendered by a component that reads the condition: there is one.
-              return [
-                directed(
-                  readResolved(index, key, condition as NativeCondition, state, interaction)
-                ),
-              ]
-            default: {
-              const result = (results as StyleResult[])[index]
-              return result
-                ? [directed(toNativeStyle(result, condition, settings, state, interaction))]
-                : []
-            }
-          }
-        })
+      /** The styles of a render, in the order the element is given them. */
+      const resolve = createOwnStyles({ styles, kinds, queries, settings, directed })
 
       /** `list` as the component is given it: for reduced motion when the render animates and the system asks for less. */
       const finishList = (given: unknown[], isMoving: boolean) => {

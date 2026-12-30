@@ -30,6 +30,8 @@ export interface BlockContext {
   readonly state: WindowState | undefined
   readonly interaction: InteractionState | undefined
   readonly remBase: number
+  /** Every block is taken to apply: for what the order of styles can be, whatever a render is like. */
+  readonly isEvery?: boolean
 }
 
 /** An empty block at `path`. */
@@ -61,7 +63,11 @@ export function addLayers(
   for (const [key, value] of Object.entries(mergeNativePart(source))) {
     const part = typeof value === 'object' && value !== null ? readPartKey(key) : undefined
     if (part === undefined) plain[key] = value
-    else if (matchesCondition(key, condition, interaction) || matchesMedia(key, state, remBase)) {
+    else if (
+      context.isEvery ||
+      matchesCondition(key, condition, interaction) ||
+      matchesMedia(key, state, remBase)
+    ) {
       applied.push([key, part, value as Record<string, unknown>])
     }
   }
@@ -125,6 +131,15 @@ function isOvertaken(items: readonly (readonly Layer[])[]): boolean {
     earlier.push(...layers)
   }
   return false
+}
+
+/**
+ * Whether the layers of `items` as written, one after the other, give some key another value than the
+ * web does: a later layer writes what an earlier one must win.
+ */
+export function isMisordered(items: readonly (readonly Layer[])[], root: Block): boolean {
+  numberBlocks(root, 0)
+  return isOvertaken(items.flat().map((layer) => [layer]))
 }
 
 /**

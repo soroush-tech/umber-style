@@ -13,6 +13,9 @@ A render whose `style` prop holds a shared value (`useStyleValue`, `useDerivedVa
 
 Without `motion`, a `useStyleValue` value is a plain value (the fallback of `liveStyle.ts`). The render, after the check for a handle of a sheet that needs its theme, swaps each plain value in the `style` prop for its number now (`resolvePlainValues`), in the same places the walk above looks at, so the component under it gets a number. The calling component renders again on each set, which gives the styled component a new `style`; until a plain value is first made the swap is one flag test.
 
+The styles themselves are registered, resolved for a render and, where the order matters, put in the order
+of the web by `createOwnStyles` (`ownStyles.md`).
+
 The `style` prop is resolved as the styles are (`styleProp.md`): its state, `&[data-on]`, media and condition
 keys, and those of the sheet entries and handles it holds, apply, after the component's own styles, and with
 `motion` its animation and transition keys are translated. It changes no hook of a component, and its element
@@ -287,7 +290,7 @@ entry leaves with its theme object, and a component has at most 16 for each them
   `style` prop names them (an empty part is enough). A function style that names them otherwise follows the
   props of those names alone, with a development warning (`warnAboutUnheldState`).
 - A state style is not registered: it changes with the press. It is resolved once for each combination of
-  what resolving it reads (`readResolved`): the theme of the condition, the color scheme of the provider,
+  what resolving it reads (`readResolved` of `ownStyles.ts`): the theme of the condition, the color scheme of the provider,
   the media key of the render (which holds the matching queries, and the system scheme where a scheme key
   reads it) and the states; the style itself is fixed when the component is made, as the fixed styles are.
   The values are those `toNativeStyle` gives (`gives each render the values that resolving it gives`), and

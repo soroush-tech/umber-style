@@ -5,7 +5,7 @@
 Keeps, beside each sheet entry that depends on the render, what is needed to resolve it again where the
 `style` of a styled component is given it (`EntryParts`: its source, the keys of it, `convert`, which makes
 one block of it a native style as the sheet does, and `made`, the styles made so far by their blocks).
-`createResolvedCache` keeps the conditional object styles of a component as resolved (`styled.ts`).
+`createResolvedCache` keeps the conditional object styles of a component as resolved (`ownStyles.ts`).
 
 ## Why it exists
 

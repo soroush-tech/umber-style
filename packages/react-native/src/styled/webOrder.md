@@ -2,14 +2,15 @@
 
 ## What it does
 
-Orders the styles of a `style` prop as the web orders them. `addLayers` splits one item into layers: the
+Orders the styles of a `style` prop, and the styles of a component (`ownStyles.md`), as the web orders them. `addLayers` splits one item into layers: the
 declarations of each of its blocks that applies, with the block of the list it belongs to.
 `orderAsWeb(items, root, merge)` gives the styles to put on the element, so that for each key the value
-that the platform takes (the last) is the one the web computes.
+that the platform takes (the last) is the one the web computes. `isMisordered(items, root)` says whether the
+items as written would give some key another value.
 
 ## Why it exists
 
-The web writes the items of a `style` list into one class. Which declaration wins is then the cascade's
+The web writes the items of a `style` list, and the styles of a component, into one class each. Which declaration wins is then the cascade's
 answer, not the order of the list: a state rule beats a plain declaration written after it. The platform
 merges a list item by item, so the binding has to put the declarations in the cascade's order itself.
 
@@ -43,8 +44,8 @@ flowchart TD
 
 ## Decisions
 
-- Only the `style` prop is ordered this way. The component's own styles keep the order they are written
-  in (the later wins), which apps already rely on.
+- The component's own styles and the `style` prop are ordered apart, each by this rule, and the prop comes
+  after the component: it wins over its styles, their states included, as on the web.
 - Items stay apart where they can, so that a registered style reaches the platform as it is.
 
 ## Limits
