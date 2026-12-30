@@ -23,8 +23,8 @@ export const parseArgs = (args) => {
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]
     if (arg === '--dry-run') isDryRun = true
-    else if (arg === '--otp') {
-      otp = args[++index]
+    else if (arg === '--otp' || arg.startsWith('--otp=')) {
+      otp = arg === '--otp' ? args[++index] : arg.slice('--otp='.length)
       if (!otp || !OTP.test(otp)) return { error: '--otp takes a code of 6 to 8 digits.' }
     } else names.push(arg)
   }
@@ -50,6 +50,13 @@ export const checkName = (name, run) => {
   if (result.stderr.includes('E404')) return { state: 'free' }
   return { state: 'unknown', detail: result.stderr.trim() }
 }
+
+/**
+ * Whether npm shows `0.0.0` of `name`. For a new name npm may only have staged it: until it is approved
+ * the registry has nothing, or a `0.0.0-stage` of npm's own.
+ */
+const isLive = (name, run) =>
+  run(`npm view --prefer-online "${name}" version`).stdout.trim() === '0.0.0'
 
 /** Writes the files of the placeholder of `name` into a new temporary folder; returns its path. */
 export const buildFolder = (name, licensePath) => {
@@ -97,7 +104,12 @@ export const publishPlaceholders = ({ names, otp, isDryRun, run, licensePath, lo
         result.failed.push(name)
       } else {
         if (isDryRun) log(`${done.stdout}${done.stderr}`.trim())
-        log(`${isDryRun ? 'would publish' : 'published'}  ${name}@0.0.0`)
+        if (isDryRun) log(`would publish  ${name}@0.0.0`)
+        else if (isLive(name, run)) log(`published  ${name}@0.0.0`)
+        else
+          log(
+            `sent     ${name}@0.0.0  (npm does not show it yet: it may wait for approval, npm stage list)`
+          )
         result.published.push(name)
       }
     } finally {
