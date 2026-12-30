@@ -370,6 +370,15 @@ describe('what a render does to a component that animates', () => {
       { 'the prop a style reads': '2/1 mounts, 1 objects, 1 values, 3 renders, animated' }
     ),
     ...rows('g. useLayoutTransition', STILL, { theme: UNREAD }),
+    // Once given a layout the component keeps its animated form: one mount more than the first.
+    ...rows(
+      'g. useLayoutTransition, given for some props only',
+      '1/0 mounts, 0 objects, 0 values, 3 renders, plain',
+      {
+        'the prop a style reads': '2/1 mounts, 1 objects, 1 values, 3 renders, animated',
+        theme: '1/0 mounts, 0 objects, 0 values, 1 renders, plain',
+      }
+    ),
     ...rows('h. a styled component over one that animates', STILL, { theme: UNREAD }),
     ...rows('h. a function style over a styled component with one', REMADE),
     ...rows('h. as, on a built-in component with an object style that animates', STILL, {
@@ -378,21 +387,6 @@ describe('what a render does to a component that animates', () => {
   ])('%s | %s: %s', (way, kind, counts) => {
     expect(run(way, kind)).toBe(counts)
   })
-
-  // The given layout decides the element of each render: no layout renders the plain view, a layout the
-  // animated one. The counts are what a steady component would give.
-  it.fails.each<Row>([
-    [
-      'g. useLayoutTransition, given for some props only',
-      'the prop a style reads',
-      '2/1 mounts, 1 objects, 1 values, 3 renders, animated',
-    ],
-  ])(
-    'KNOWN: 3 mounts and 2 unmounts where one mount more is enough, the view is mounted again each time layout comes or goes | %s | %s',
-    (way, kind, counts) => {
-      expect(run(way, kind)).toBe(counts)
-    }
-  )
 })
 
 describe('which instances of a component render the animated form', () => {

@@ -3,7 +3,8 @@
 ## What it does
 
 Decides the form of one instance of a styled component: `noteInstanceForm` sets `memory.isAnimated` for a
-render.
+render, and
+`listOwnHeld` adds `pressed` to the states kept from events where an instance kept animated needs it.
 
 ## Why it exists
 
@@ -23,6 +24,8 @@ flowchart TD
   run -->|"no"| first{"the first render of the instance?"}
   first -->|"yes"| flag["what its component is now"]
   first -->|"no"| same["as it was"]
+  render --> kept{"a Pressable kept animated by a prop, no layout in this render, pressed named or a function style?"}
+  kept -->|"yes"| press["pressed is kept from onPressIn and onPressOut"]
 ```
 
 ## What it guarantees

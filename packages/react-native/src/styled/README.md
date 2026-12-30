@@ -15,7 +15,7 @@ The `styled` factory and the step that turns a style into the one the platform t
 | `nativePlugins.ts`    | Runs the native plugins (`native(style, { dir })`) over resolved styles, keeping what they made. |
 | `Direction.ts`        | `Direction`: a `View` with the style of a direction, which provides the context below.           |
 | `DirectionContext.ts` | The direction of the nearest `Direction`, a style input of the binding; internal.                |
-| `instanceForm.ts`     | The form of one instance of a component, plain or animated.                                      |
+| `instanceForm.ts`     | The form of one instance, plain or animated, and the press an animated one keeps.                |
 | `styleProp.ts`        | The `style` prop of a render: its states, media and condition keys, and those of its entries.    |
 | `webOrder.ts`         | The order of the web for the styles of a `style` prop: states, conditions, media blocks.         |
 | `entryParts.ts`       | What a sheet entry keeps to be resolved again in a `style` prop, and the cache of resolved ones. |

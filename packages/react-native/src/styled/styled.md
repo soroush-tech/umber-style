@@ -148,7 +148,7 @@ flowchart TD
   animatedYes --> renderNode["render"]
   flip --> renderNode
   keep --> renderNode
-  renderNode --> wrapQ{"an animated instance, a shared value in the style prop, or a marked layout prop?"}
+  renderNode --> wrapQ{"an animated instance, a shared value in the style prop, or a marked layout prop now or before?"}
   wrapQ -->|"yes, and not an animated component of the library given only a layout"| wrapped["element: motion.wrap(as or Component), made once for each component"]
   wrapQ -->|"no"| plain["element: as or Component"]
   wrapped --> reducedQ{"the system asks for reduced motion?"}
@@ -241,8 +241,12 @@ entry leaves with its theme object, and a component has at most 16 for each them
 - A render given the `layout` of `useLayoutTransition` (the forwarded props, so a filter that drops it
   wraps nothing) renders the animated form too and is treated as one that moves: a `Pressable` gets a list
   and not a function of its press. An animated component of the library (`motion.isAnimated`,
-  `Animated.View` and the others) takes `layout` itself and is not wrapped for it alone. The hook gives
-  `layout` in every render, so the element type does not change between renders.
+  `Animated.View` and the others) takes `layout` itself and is not wrapped for it alone.
+- An instance keeps the animated form once given a `layout` (`memory.isKeptAnimated`, `liveStyle.md`), so a
+  transition given for some props only mounts the element once more, not each time it comes and goes. A
+  `Pressable` kept that way and given no `layout` in a render keeps its press with `onPressIn` and
+  `onPressOut` where its styles name `pressed` or its `style` is a function, since no function `style` can
+  reach the animated component.
 - A component whose object styles animate and name `pressed` keeps the press with `onPressIn` and
   `onPressOut` (`../state/interaction.ts`) and is never given a function `style`: the animated component of the
   library reads the style of its props as a list, and a function there would hide the transition from it.

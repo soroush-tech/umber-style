@@ -1,4 +1,7 @@
-import { type HeldMemory } from '../state'
+import type { ElementType } from 'react'
+import type { StateName } from '@umber-style/core'
+import { platformPressable } from '../native'
+import { type HeldMemory, type HeldName } from '../state'
 import { warnAboutLateMotion } from '../window'
 
 /**
@@ -18,4 +21,32 @@ export function noteInstanceForm(
     memory.isAnimated = true
   }
   memory.isAnimated ??= isComponentAnimated
+}
+
+/** What `listOwnHeld` reads of a render. */
+export interface PressRender {
+  memory: HeldMemory
+  /** Whether the render was given a layout transition. */
+  isTransitioning: boolean
+  component: ElementType
+  /** The states the styles of the render name. */
+  used: readonly StateName[]
+  /** The `style` prop. */
+  style: unknown
+}
+
+/**
+ * The states a render keeps from events beside those its `style` names: `own`, and `pressed` for a
+ * `Pressable` kept animated by a prop (`memory.isKeptAnimated`) in a render with no layout transition, whose
+ * styles name `pressed` or whose `style` is a function. The animated component calls no function `style`,
+ * so the press is kept as state instead.
+ */
+export function listOwnHeld(own: readonly HeldName[], render: PressRender): readonly HeldName[] {
+  const { memory, isTransitioning, component, used, style } = render
+  const keepsPress =
+    !!memory.isKeptAnimated &&
+    !isTransitioning &&
+    component === platformPressable &&
+    (used.includes('pressed') || typeof style === 'function')
+  return keepsPress ? [...own, 'pressed'] : own
 }

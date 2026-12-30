@@ -24,6 +24,8 @@ export interface HeldMemory {
   isPressFollowed: boolean
   /** Whether this instance renders the animated form of its component for good; undefined before its first render. */
   isAnimated?: boolean
+  /** Whether a prop it was given once (a layout transition) keeps this instance in the animated form. */
+  isKeptAnimated?: boolean
 }
 
 /** The props a component is told a state with, for a component that does not report it itself. */

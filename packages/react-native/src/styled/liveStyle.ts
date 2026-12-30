@@ -1,6 +1,7 @@
 import { type ElementType, useReducer, useState } from 'react'
 import { readConfigurationUse, readSharedState } from '@umber-style/core/internal'
 import { isPlatformElement } from './flatStyled'
+import type { HeldMemory } from '../state'
 import type { Percent } from '../native'
 import type { AnimatedDriver, Motion, NativeStyleValue, UseStyleValue } from '../types'
 import { warnAboutLayoutTransition } from '../window'
@@ -99,25 +100,30 @@ function hasLayoutTransition(layout: unknown, motion: Motion | undefined): boole
 }
 
 /**
- * The component one render of `own` renders, and whether it moves. It renders the animated form that
- * `motion` makes when the type is animated already (`isWrapped`), when the `style` of `received` holds a
- * shared value, or when the element is given the transition of `useLayoutTransition` (first put in
- * `forwarded.layout`, whatever name it came under): per render, not per component. An animated component
- * of the library takes `layout` itself, so it is not wrapped for that alone.
+ * The component one render of `own` renders, whether it moves and whether it was given a layout transition.
+ * It renders the animated form that `motion` makes when the instance is animated by its styles
+ * (`memory.isAnimated`), when the `style` of `received` holds a shared value (for that render), or when the
+ * element is or was given the transition of `useLayoutTransition` (first put in `forwarded.layout`,
+ * whatever name it came under): from the first such transition the instance keeps the form
+ * (`memory.isKeptAnimated`). An animated component of the library takes `layout` itself, so it is not
+ * wrapped, or kept, for that alone.
  */
 export function chooseForm(
   own: ElementType,
-  isWrapped: boolean,
+  memory: HeldMemory,
   received: Record<string, unknown>,
   forwarded: Record<string, unknown>,
   motion: Motion | undefined
-): { isMoving: boolean; component: ElementType } {
+): { isMoving: boolean; isTransitioning: boolean; component: ElementType } {
   placeLayoutTransition(own, received, forwarded, motion)
-  const isLive = isWrapped || hasLiveValue(received.style, motion)
+  const isLive = memory.isAnimated === true || hasLiveValue(received.style, motion)
   const isTransitioning = hasLayoutTransition(forwarded.layout, motion)
-  const isWrapping = isLive || (isTransitioning && !(motion as Motion).isAnimated(own))
+  if (isTransitioning && !(motion as Motion).isAnimated(own)) memory.isKeptAnimated = true
+  const isKept = memory.isKeptAnimated === true
+  const isWrapping = isLive || (isKept && !(motion as Motion).isAnimated(own))
   return {
-    isMoving: isLive || isTransitioning,
+    isMoving: isLive || isKept || isTransitioning,
+    isTransitioning,
     component: isWrapping ? (motion as Motion).wrap(own) : own,
   }
 }

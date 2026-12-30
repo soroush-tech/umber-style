@@ -561,7 +561,7 @@ A styled component is rendered as the library's animated form of its component (
 - **An object style** with an animation or transition key, at any depth but the `web` part: from the start.
 - **A function style** that returns one: each instance from the first of its own renders in which it does, and the instances mounted after that from their mount. An instance that never returns one is left as it is, also when another one starts to animate. An instance that was mounted without motion mounts again once when it starts, because its element changes, and a development warning says so. Name an animation or transition key in an object style as well (`transitionProperty` is enough) to wrap it from the start. A wrapped instance whose function style stops animating stays wrapped, and the library stops the animation.
 
-[`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native) takes its layout transition from the `animated` value given to `configure`, else from the one given to `createStyle`, and returns no props without one. A styled component given its `layout`, or its value [under another name](motion.md#a-component-with-its-own-layout-prop), renders the animated form too, whatever its styles, and passes `layout` to it; an animated component of the library (`styled(Animated.View)`) is not wrapped again for it. A `Pressable` given it gets a list `style` and does not track the press.
+[`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native) takes its layout transition from the `animated` value given to `configure`, else from the one given to `createStyle`, and returns no props without one. A styled component given its `layout`, or its value [under another name](motion.md#a-component-with-its-own-layout-prop), renders the animated form too, whatever its styles, and passes `layout` to it; an animated component of the library (`styled(Animated.View)`) is not wrapped again for it. An instance keeps the animated form once it was given one, so a transition given for some props only mounts its element once more and not each time. A `Pressable` given it gets a list `style` and does not track the press; in the renders after that give it none, the binding follows the press itself where the styles name `pressed`.
 
 A component whose styles never animate, and that is given no such `layout` and no shared value, is the component it is without the entry: the same hooks, the same element, no wrapper. The hooks of a component do not change between renders either way.
 
@@ -575,12 +575,12 @@ The view stays and the animation keeps running through a render with the same or
 - an entry of `StyleSheet.create` or `useStyle`, or an object in the `style` prop (the same one or a new equal one), on a component whose own styles animate. On a component whose styles do not, the plain view is rendered and nothing animates;
 - a function style that returns the motion in every render;
 - a function style that returns it for some props, when an object style of the component names an animation or transition key too;
-- [`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native), given in every render: the same transition while its options are the same.
+- [`useLayoutTransition()`](motion.md#one-source-for-the-web-and-react-native): the same transition while its options are the same. Given for some props only, the first time it is given mounts the view once (see below), and never after that.
 
 The view is mounted again, and what runs on it starts over:
 
 - once, for an instance of a component with a function style that returns motion for some props and has no motion key in an object style: on its first render that returns one. The other instances are left as they are;
-- each time the `layout` of `useLayoutTransition()` comes or goes, when it is given for some props only. Give it in every render.
+- once, for an instance that is given the `layout` of `useLayoutTransition()` after a render without it (not on a component that animates already, nor on an animated one of the library). Give it from the first render to mount nothing again.
 
 In CSS, and so here, an animation that a style takes away and gives again starts over, without a new view. These are counted in `packages/react-native/src/styled/motionRenders.test.tsx` ([Limits](#limits)).
 

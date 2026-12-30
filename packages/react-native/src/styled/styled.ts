@@ -42,7 +42,7 @@ import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
 import { registerStyles } from './registerStyles'
 import { createResolvedCache } from './entryParts'
-import { noteInstanceForm } from './instanceForm'
+import { listOwnHeld, noteInstanceForm } from './instanceForm'
 import { useStyleProp } from './styleProp'
 import {
   extendScope,
@@ -368,17 +368,15 @@ export function createStyled<T>(
           isForwarded(name, hasStates, tested, replaces, shouldForward)
         )
         const own = replaces ? (props.as as ElementType) : tag
-        // The animated form too for a render with a shared value in `style` or a `layout` transition.
-        const { isMoving, component } = chooseForm(
-          own,
-          memory.isAnimated === true,
-          props,
-          forwarded,
-          motion
-        )
+        // The animated form too for a render with a shared value in `style`, and once given a `layout` transition.
+        const form = chooseForm(own, memory, props, forwarded, motion)
+        const { isMoving, component } = form
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE
         const hasChildren = isProvider && forwarded.children != null
-        const heard = listHeardStates(heldNames, styleStates, isMoving, held.states)
+        const { isTransitioning } = form
+        const press = { memory, isTransitioning, component: own, used, style: props.style }
+        const names = listOwnHeld(heldNames, press)
+        const heard = listHeardStates(names, styleStates, isMoving, held.states)
         if (heard.length > 0) Object.assign(forwarded, createHeldHandlers(heard, props, held))
         // A `Pressable` keeps a press of its own, which only a function `style` updates: once the `style`
         // prop named `pressed` it keeps getting one, so that no press stays as it was.

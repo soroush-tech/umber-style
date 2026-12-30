@@ -4,9 +4,9 @@
 
 Four things that belong together: `createUseStyleValue(motion)`, which makes the `useStyleValue` of one
 styling, `hasLiveValue(style, motion)`, which says whether the `style` prop of one render holds a shared
-value of the animation library, `chooseForm(own, isWrapped, received, forwarded, motion)`, which says which
+value of the animation library, `chooseForm(own, memory, received, forwarded, motion)`, which says which
 component one render renders (the animated form for a shared value in `style` or for a `layout` of
-`useLayoutTransition`), and `resolvePlainValues(style, motion)`, which swaps the plain values of the
+`useLayoutTransition`, kept for the instance once it was given one), and `resolvePlainValues(style, motion)`, which swaps the plain values of the
 fallback (below) for their numbers.
 
 `useStyleValue(initial)` returns `[value, setValue]`. `value` is the library's own shared value, made by
@@ -54,6 +54,12 @@ filter, so no `shouldForwardProp` has to know the name. What it does with a mark
   Decided for every render, by the component, so a tree never changes form because a `layout` came or went.
   A third-party native component (and `SafeAreaView`) is one of these, so it needs the default name.
 
+**A transition that comes and goes** (#346). A component may be given its `layout` for some props only.
+Going back to the plain component would mount the view each time, so from the first transition the instance
+keeps the animated form (`memory.isKeptAnimated`, `../state/interaction.ts`): one mount more than the first,
+at most. It is the instance's own, so no other instance of the component is touched, and it is not noted for
+an animated component of the library, whose element never changes.
+
 `registerLayoutDriver(driver)` notes the driver of `createStyle` in the record beside `configure`'s options
 (`readConfigurationUse().layoutDriver`), where `useLayoutTransition` finds it: the hook imports nothing of the
 animation library, so the driver is where its transition comes from. `configure`'s driver is not noted: the
@@ -82,7 +88,7 @@ flowchart TD
   shape -->|"an object"| keys["each top-level value: motion.isValue?"]
   keys --> tr{"the key transform, a list?"}
   tr -->|"yes"| items["each value of each item: motion.isValue?"]
-  form["chooseForm(own, isWrapped, received, forwarded, motion)"] --> place{"a marked value under a noted name?"}
+  form["chooseForm(own, memory, received, forwarded, motion)"] --> place{"a marked value under a noted name?"}
   place -->|"yes, own is built in or animated"| moved["forwarded.layout = value, the name taken off"]
   place -->|"yes, a component of the app"| kept["forwarded[name] = value"]
   place --> layout["hasLayoutTransition(forwarded.layout, motion)"]
@@ -93,6 +99,8 @@ flowchart TD
   marked -->|"yes"| entryQ{"motion given?"}
   entryQ -->|"no"| warned["false, and a development warning once"]
   entryQ -->|"yes"| yes["true"]
+  yes --> ownQ{"own is an animated component of the library?"}
+  ownQ -->|"no"| note["memory.isKeptAnimated, for good"]
   resolve["resolvePlainValues(style, motion)"] --> made{"a plain value was ever made?"}
   made -->|"no"| same["the style as it is"]
   made -->|"yes"| walk2["the same places: lists, top-level keys, items of transform"]
