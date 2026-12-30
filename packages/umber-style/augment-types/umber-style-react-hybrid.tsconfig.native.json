@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "customConditions": ["react-native"] },
+  "include": ["umber-style-react-hybrid.types.test.ts"],
+  "exclude": []
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["scoped-react-hybrid-alone.types.test.ts"],
+  "exclude": []
+}

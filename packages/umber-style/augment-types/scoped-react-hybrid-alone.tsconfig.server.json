@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "customConditions": ["react-server"] },
+  "include": ["scoped-react-hybrid-alone.types.test.ts"],
+  "exclude": []
+}

@@ -133,7 +133,7 @@ tester.run('no-layout-animation', noLayoutAnimation, {
     },
     {
       name: 'aliases and namespaces',
-      code: "import { keyframes as kf } from '@umber-style/core'\nimport * as U from 'umber-style'\nkf({ from: { top: 0 } })\nU.keyframes({ from: { left: 0 } })\nU.css({ transition: 'right 1s' })\nU.StyleSheet.create({ a: { transition: 'bottom 1s' } })",
+      code: "import { keyframes as kf } from '@umber-style/core'\nimport * as U from '@umber-style/core'\nkf({ from: { top: 0 } })\nU.keyframes({ from: { left: 0 } })\nU.css({ transition: 'right 1s' })\nU.StyleSheet.create({ a: { transition: 'bottom 1s' } })",
       errors: [
         { message: message('top'), line: 3 },
         { message: message('left'), line: 4 },

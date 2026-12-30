@@ -1,12 +1,13 @@
 # Packages
 
 Conventions for everything under `packages/` - the workspace's code. UmberStyle is a styling engine
-(`core`) with one thin binding per platform (`react`, `react-native`, `vue`) and an umbrella
-(`umber-style`) that re-exports them. Five packages build on `core` with no framework: `css`
+(`core`) with one thin binding per platform (`react`, `react-native`, `vue`) one package for each platform
+(`react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`) that re-exports the binding with what goes beside it, and an umbrella
+(`umber-style`) that re-exports those. Five packages build on `core` with no framework: `css`
 (class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap),
 `server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
 class under `:dir()`) and `motion` (easing values and the builders of animations, transitions, timelines and triggers). `is-prop-valid` depends on nothing: one prop filter for each
-platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`: its home (`turbopack-next` also has `next` as a peer) (`@umber-style/react/next` holds a component that throws and names it). `styled` is a legacy entry for React that gives the
+platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`: its home (`turbopack-next` also has `next` as a peer) (`@umber-style/react/next` holds a component that throws and names it; no platform package and not `umber-style` holds anything of Next.js). `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `vite-react` and `vite-vue` are the Vite plugins that write the static classes of styled components to CSS files, and `turbopack-next` does the same for `next build` with Turbopack, all built on `compiler`, the private package that holds what knows no framework. `eslint-plugin` is the published lint plugin for apps that use UmberStyle (ESLint and oxlint). `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
 other packages via `workspace:*`.
@@ -21,7 +22,8 @@ published on its own. Until then, keep the code where it is used - don't pre-ext
 - `core` has no framework in it. A binding that needs logic a second binding also needs moves that
   logic into `core`.
 - A binding is thin: it adapts the engine to one platform and keeps the shared names.
-- The umbrella holds no logic, only re-exports and the tests that prove the bindings agree.
+- The umbrella and the four platform packages hold no logic, only re-exports and the tests that prove the
+  bindings agree. The build plugins (`vite-react`, `vite-vue`, `turbopack-next`) are in none of them.
 
 ---
 
@@ -98,7 +100,8 @@ fails the check until the entry is removed, so the list only shrinks.
 ## Naming & scope
 
 - The engine and the bindings are scoped **`@umber-style/*`**; the umbrella is the unscoped
-  **`umber-style`**.
+  **`umber-style`**, and the package of each platform is unscoped too: **`react-umber`**, **`vue-umber`**,
+  **`react-native-umber`** and **`react-hybrid-umber`**, each in the folder of its name.
 - The folder, the package name and the Codecov flag agree: the flag is the folder name.
 
 ---
@@ -117,16 +120,19 @@ fails the check until the entry is removed, so the list only shrinks.
   `NAMED_DEFAULTS`. A package with no root entry exports only its subpaths
   (`server` has `./create-instance` and no `.`; `is-prop-valid` has `./react`, `./vue` and
   `./react-native`, and no `main`, `module` or `types` either, so that its bare name does not resolve).
-- A binding that has a server build adds the `react-server` condition ahead of `default`. The umbrella
-  re-exports each binding as a subpath (`umber-style/react`, `umber-style/react-native`,
-  `umber-style/vue`), and `umber-style/react-hybrid` is the one source for the web and React Native. It
-  re-exports `@umber-style/rtl` as `umber-style/rtl` and the three prop filters as
-  `umber-style/is-prop-valid/react`, `/vue` and `/react-native` (the default export too, so they are in
-  `NAMED_DEFAULTS` as well); `umber-style/is-prop-valid` has no root entry, as the package has none.
+- A binding that has a server build adds the `react-server` condition ahead of `default`. Each platform
+  package re-exports its binding at its root and `motion`, `rtl`, `is-prop-valid` and the testing entry as
+  subpaths (`/motion` is the root of motion; the hooks of a platform are `/motion/hooks`, and each hook is also `/motion/hooks/<hook>`). The umbrella
+  re-exports each platform package as a subpath (`umber-style/react`, `umber-style/react-native`,
+  `umber-style/vue`), and `umber-style/react-hybrid` is the one source for the web and React Native (the
+  conditions and the shared types are `react-hybrid-umber`'s). It
+  groups its paths by platform, `umber-style/<platform>/*` for `react`, `vue`, `react-native` and `react-hybrid`,
+  each mirroring its platform package one to one, and has no other path: a new entry of a platform package gets its
+  path in the umbrella. `is-prop-valid` has a default export, so its paths are in `NAMED_DEFAULTS` too.
 - A test entry: the core has `@umber-style/core/testing` (`resetForTests`, which clears the one
   configuration of the program and throws in production), and each binding re-exports it as its own
   `./testing` (`@umber-style/react/testing`, `@umber-style/react-native/testing`,
-  `@umber-style/vue/testing`, and `umber-style/testing`). A new entry is a line in each of: the `exports`
+  `@umber-style/vue/testing`). A new entry is a line in each of: the `exports`
   map and `publishConfig.exports`, the `entry` of `tsdown.config.ts`, `ENTRIES` (and `SECONDARY_ENTRIES`
   when its declarations name no type of the core) in `scripts/smoke-packed.mjs`, and a sidecar.
 - Export supporting **types as named** exports next to the values they describe.
@@ -136,7 +142,7 @@ fails the check until the entry is removed, so the list only shrinks.
 ## Publishing
 
 Every package but `compiler` and `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`,
-`next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `styled`, `eslint-plugin`, `umber-style`); `compiler` and `eslint-config` stay `"private": true` and are never built by themselves. Internal-only packages consume source directly. A publishable package that uses the code of a private one lists it as a `devDependency`, so its build bundles it, and lists what that code imports among its own `dependencies` and peers (`vite-react`, `vite-vue` and `turbopack-next` with `compiler`). A
+`next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`); `compiler` and `eslint-config` stay `"private": true` and are never built by themselves. Internal-only packages consume source directly. A publishable package that uses the code of a private one lists it as a `devDependency`, so its build bundles it, and lists what that code imports among its own `dependencies` and peers (`vite-react`, `vite-vue` and `turbopack-next` with `compiler`). A
 publishable package has:
 
 - No `private`; a `description`, `keywords`, `files: ["dist", "release-notes"]`, `license`, `author`, `homepage`,
@@ -175,12 +181,16 @@ publishable package has:
   ```
 
 - Declare the host framework as a **`peerDependency`** (`react`, `react-native`, `vue`); never bundle
-  the peer. Every framework peer of a binding is **optional** (`peerDependenciesMeta`): npm 7+ and pnpm install a required peer of every package in the tree, so a required `vue` would put Vue in a React app that installs the umbrella `umber-style`, and `optional` applies only to the package that declares it. The umbrella lists the same peers (`react`, `vue`, `react-native`, `react-native-reanimated`, `react-native-worklets`, `next`) as optional, with the bindings' ranges, so a strict layout lets the bindings inside it resolve them. A new binding follows the same rule.
-- `@umber-style/core` is a `dependency` of every other publishable package but `styled` and
-  `is-prop-valid`, never bundled into them: one engine is shared. `styled` depends on
+  the peer. Every framework peer of a binding is **optional** (`peerDependenciesMeta`): npm 7+ and pnpm install a required peer of every package in the tree, so a required `vue` would put Vue in a React app, and `optional` applies only to the package that declares it. Each platform package lists the ones of its platform the same way, and the umbrella lists none. A new binding follows the same rule.
+- **`umber-style` has no `dependencies`:** `react-umber`, `vue-umber`, `react-native-umber` and `react-hybrid-umber` are
+  its optional peers (`workspace:*`, published as the exact version), and its `devDependencies` for its own tests. An
+  app installs `umber-style` with the package of its platform, whose own peers name the frameworks, so
+  `umber-style` declares none. It has no root entry, and nothing of Next.js.
+- `@umber-style/core` is a `dependency` of every other publishable package but `styled`,
+  `is-prop-valid` and `umber-style`, never bundled into them: one engine is shared. `styled` depends on
   `@umber-style/react` alone, which brings the core; `react` depends on `is-prop-valid` too, and `react`,
   `react-native` and `vue` on `cache`, whose `createCache` they re-export.
-- A sibling in `dependencies` or `peerDependencies` (optional peers included) is declared
+- A sibling in `dependencies`, `optionalDependencies` or `peerDependencies` (optional peers included) is declared
   **`workspace:*`**, which pnpm publishes as the exact version of the sibling, on every channel: a
   package never takes another version of a sibling through a range, so an app, or a library that pins
   the core exactly, gets one copy of it. The family is released together at one version, so a patch of

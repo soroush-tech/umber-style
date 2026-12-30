@@ -91,7 +91,7 @@ flowchart TD
 - With no binding loaded, the top level of a shared style is checked (`display: 'grid'` is an error) and the
   `native` part takes any keys.
 - With `isStrict` in `StyleTypeOptions` the web side is strict, and so is the shared style.
-- `packages/umber-style/src/sharedStyleDrift.test.ts` compares the declaration with the installed React
+- `packages/react-hybrid/src/sharedStyleDrift.test.ts` compares the declaration with the installed React
   Native, in the default and the strict programs: the keys are equal, no value takes what the platform
   does not, and the only forms left out are the ones above.
 

@@ -2,7 +2,7 @@
 
 import createCache from '@umber-style/cache'
 import { useState, type ReactNode } from 'react'
-import { StyleRegistry } from 'umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import { Global, ThemeProvider } from '../style'
 
 // The providers file of /ppr-csp: a cache for each request with the nonce of the response, given to

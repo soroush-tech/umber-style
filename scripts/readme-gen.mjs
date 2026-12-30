@@ -121,8 +121,10 @@ function renderInstall(manifest, arg) {
 
 function renderExample(arg, { readFile, repoBase }) {
   const [file, name] = arg.split('#')
-  const text = readFile(`${EXAMPLES_DIR}/${file}`)
-  if (text === null) return { problem: `no example file ${EXAMPLES_DIR}/${file}` }
+  // An example of a package that the umbrella must not depend on is in that package, named by its path.
+  const path = file.startsWith('packages/') ? file : `${EXAMPLES_DIR}/${file}`
+  const text = readFile(path)
+  if (text === null) return { problem: `no example file ${path}` }
   const tag = name === undefined ? 'readme' : `readme:${name}`
   const code = readBetween(splitLines(text), `// ${tag} start`, `// ${tag} end`)
   if (code === null)
@@ -136,7 +138,7 @@ function renderExample(arg, { readFile, repoBase }) {
       ...body,
       FENCE,
       '',
-      `From the passing test [\`${file}\`](${repoBase}/${EXAMPLES_DIR}/${file}).`,
+      `From the passing test [\`${path.slice(path.lastIndexOf('/') + 1)}\`](${repoBase}/${path}).`,
     ],
   }
 }

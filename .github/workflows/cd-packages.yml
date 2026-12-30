@@ -43,7 +43,11 @@ on:
           - motion
           - next
           - react
+          - react-hybrid
+          - react-hybrid-umber
           - react-native
+          - react-native-umber
+          - react-umber
           - rtl
           - server
           - styled
@@ -52,6 +56,7 @@ on:
           - vite-react
           - vite-vue
           - vue
+          - vue-umber
         # gen:publish-options end
       channel:
         description: Release channel (`alpha` from a branch, `rc` and `stable` from main; the commit has passed CI)

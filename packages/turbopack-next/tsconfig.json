@@ -9,12 +9,14 @@
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true,
-    "types": ["vitest/globals", "node"]
+    "types": ["vitest/globals", "node"],
+    "jsx": "react-jsx"
   },
   // The entries of the compiler that the build bundles: the declaration generator emits a file that is
   // not the root of a project of this config from the config beside the file, where it gives nothing.
   "include": [
     "src",
+    "readme-examples",
     "../compiler/src/turbopack.ts",
     "../compiler/src/loader.ts",
     "../compiler/src/runtime.ts"

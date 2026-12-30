@@ -300,3 +300,19 @@ describe('renderReadme: the links of the README itself', () => {
     assert.deepEqual(problems, ['packages/demo/README.md: the link ../docs/x.md is not absolute'])
   })
 })
+
+describe('an example that is in its own package', () => {
+  it('is read and linked by its path from the root', () => {
+    const file = 'packages/demo/readme-examples/demo.test.ts'
+    const manifest = { repository: { url: 'https://github.com/o/r.git' } }
+    const readFile = (path) =>
+      path === file ? '// readme start\nconst a = 1\n// readme end\n' : null
+    const text = `<!-- gen:readme example ${file} start -->\n<!-- gen:readme end -->`
+    const rendered = renderReadme(text, { file: 'packages/demo/README.md', manifest, readFile })
+    assert.deepEqual(rendered.problems, [])
+    assert.match(
+      rendered.text,
+      /From the passing test \[`demo\.test\.ts`\]\(https:\/\/github\.com\/o\/r\/blob\/main\/packages\/demo\/readme-examples\/demo\.test\.ts\)/
+    )
+  })
+})

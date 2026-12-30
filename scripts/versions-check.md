@@ -42,7 +42,7 @@ flowchart TD
   missing --> ranges["each sibling in each dependency field"]
   differs --> ranges
   ranges --> form{"the form of its field?"}
-  form -->|"dependencies, peerDependencies, devDependencies: workspace:*"| ok["no line"]
+  form -->|"dependencies, optionalDependencies, peerDependencies, devDependencies: workspace:*"| ok["no line"]
   form -->|another| rangeLine["line: package, sibling, found, expected"]
   examples["examples"] --> each["each family dependency in each dependency field"]
   each --> exact{"exactly the family's version?"}
@@ -54,7 +54,7 @@ flowchart TD
 
 - A package of another version is named with the versions found and the packages that have each.
 - `CORE_VERSION` is compared with every version of the family, so a split family also fails it.
-- A sibling in `dependencies` or `peerDependencies` or `devDependencies` that is not `workspace:*` (the exact version on every channel, #143), is named with its package and field (AGENTS.md and `packages/packages.md`).
+- A sibling in `dependencies`, `optionalDependencies`, `peerDependencies` or `devDependencies` that is not `workspace:*` (the exact version on every channel, #143), is named with its package and field (AGENTS.md and `packages/packages.md`).
 - A family dependency of an example that is not exactly the family's version (another version, a range,
   `workspace:*`) is named with its file and field.
 

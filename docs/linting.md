@@ -4,7 +4,7 @@ After this page you can lint an app that uses UmberStyle with ESLint or oxlint, 
 
 The engine warns in development about a few mistakes (a number with no unit in a theme, the deprecated `lengthKeys` and `timeKeys`), and the pages of these docs call a few patterns costly (a `styled` component made in a render, a live value read where the engine cannot see the element, a layout property in an animation). Those warnings are text in a console, and those pages are read once. `@umber-style/eslint-plugin` says the same where the code is written: in the editor, and in CI before a build that runs no development check.
 
-It is one set of rules for both tools, written once against the ESLint rule API, with no dependency. The rules match what is imported from `umber-style` and `@umber-style/*` only: a `styled` of another package is left alone.
+It is one set of rules for both tools, written once against the ESLint rule API, with no dependency. The rules match what is imported from `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style/<platform>` and `@umber-style/*` only: a `styled` of another package is left alone.
 
 ```sh
 pnpm add -D @umber-style/eslint-plugin
@@ -100,7 +100,7 @@ oxlint's JS plugins are in alpha and are not subject to semver: pin the `oxlint`
 
 ## Settings
 
-The rules match what is imported from `umber-style`, `umber-style/*` and `@umber-style/*`. A library that re-exports UmberStyle, or a module of your own that does, is not one of them, so a file that imports `styled` and `transition` from it gets no finding. The `sources` setting lists more modules to treat as UmberStyle, and every rule that reads an import (all but `no-deprecated-imports` and `no-inline-style`) sees an import from a listed one as it sees one from `@umber-style/*` (a library can build the list into [a plugin of its own](#a-plugin-for-a-library)):
+The rules match what is imported from `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, their subpaths, `umber-style/<platform>/*` and `@umber-style/*`. A library that re-exports UmberStyle, or a module of your own that does, is not one of them, so a file that imports `styled` and `transition` from it gets no finding. The `sources` setting lists more modules to treat as UmberStyle, and every rule that reads an import (all but `no-deprecated-imports` and `no-inline-style`) sees an import from a listed one as it sees one from `@umber-style/*` (a library can build the list into [a plugin of its own](#a-plugin-for-a-library)):
 
 ```js
 // eslint.config.js
@@ -141,7 +141,7 @@ export default [
 ]
 ```
 
-`no-em-in-native-sheet` reads a listed module as React Native when its specifier ends in `react-native` or `react-hybrid` (`@gild-ui/react-native`), and as the web otherwise.
+`no-em-in-native-sheet` reads a listed module as React Native when its specifier ends in `react-native` or `react-hybrid` (`@gild-ui/react-native`) or is `react-native-umber` or `react-hybrid-umber`, and as the web otherwise.
 
 A setting of another shape (not an array, or an entry that is not a string) is ignored, with no error: the rules then match their own packages only. `no-deprecated-imports` keeps its own list of deprecated entries, which a source does not add to.
 
@@ -360,7 +360,7 @@ export const Title = styled('h1')({ fontSize: 20, letterSpacing: em(-0.05) })
 
 In `recommended`.
 
-**Catches** a module source that is a deprecated entry: `@umber-style/react/next`, in an `import` (also `import type`), an `export { } from`, an `export * from` and a dynamic `import('...')` with a string literal. The message names the entry, the release that removes it (1.0) and the replacement, `@umber-style/next`. `umber-style/react/next`, the subpath of the umbrella, is not deprecated and is left alone.
+**Catches** a module source that is a deprecated entry: `@umber-style/react/next`, in an `import` (also `import type`), an `export { } from`, an `export * from` and a dynamic `import('...')` with a string literal. The message names the entry, the release that removes it (1.0) and the replacement, `@umber-style/next`.
 
 **Why.** The entry holds no registry any more: rendering its `StyleRegistry` throws, and 1.0 removes the entry. The rule says it in the editor and in CI, before a page renders it.
 
@@ -630,7 +630,7 @@ export const slide = keyframes({
 
 <!-- readme:linting-limits end -->
 
-- Only imports from `umber-style`, `umber-style/*`, `@umber-style/*` and the modules listed in the `sources` setting (or built into a plugin of `createPlugin`) are matched: a `styled` renamed through a wrapper of your own, or re-exported from another file, is not seen unless the module that holds the re-export is listed. A source is compared with the specifier as written in the import, so one local module imported by two paths needs a glob or two entries, and the rules do not follow the file's own re-exports.
+- Only imports from the packages of the platforms, `umber-style/<platform>/*`, `@umber-style/*` and the modules listed in the `sources` setting (or built into a plugin of `createPlugin`) are matched: a `styled` renamed through a wrapper of your own, or re-exported from another file, is not seen unless the module that holds the re-export is listed. A source is compared with the specifier as written in the import, so one local module imported by two paths needs a glob or two entries, and the rules do not follow the file's own re-exports.
 - In oxlint, `settings` written in a config that the run reaches through `extends` does not reach the plugin (observed with oxlint 1.98 on 2026-12-21 and 1.99 on 2026-12-22, a shared config with `sources` against the same setting in the app's own file): write `sources` in the `.oxlintrc.json` oxlint runs with. A later oxlint may pass it on.
 - `prefer-style-value` reads the `style` of a styled component made in the same file, with an object written there; a component of another file may be anything, and a plain element's `style` is React's own. `no-live-value-on-plain-element` follows the variable of a `useStyleValue` of the same file, and judges a `css()` by where it lands: one kept in a variable is left alone.
 - `no-token-arithmetic` reads the theme through the parameter of a style function given to an UmberStyle call (`({ theme })` or `(props)` for `styled`, the first parameter for `StyleSheet.create`, `keyframes` and `globalStyles`). A function that is not given to one of them, or a theme read through another name, is not a style function to it.

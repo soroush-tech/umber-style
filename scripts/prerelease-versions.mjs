@@ -39,7 +39,7 @@ import {
   readPrereleaseNumbers,
   splitCoreFirst,
 } from './release-plan.mjs'
-import { writeCoreVersion } from './versions-check.mjs'
+import { listPublishedRanges, writeCoreVersion } from './versions-check.mjs'
 
 const CHANNELS = ['alpha', 'rc', 'stable']
 const REGISTRY = 'https://registry.npmjs.org'
@@ -70,9 +70,9 @@ const byDir = new Map(workspace.map((entry) => [entry.dir, entry]))
 
 // Published dependencies only - devDependencies never reach a consumer's install.
 const getWorkspaceDeps = ({ pkg }) =>
-  Object.entries({ ...pkg.dependencies, ...pkg.peerDependencies })
-    .filter(([, spec]) => spec.startsWith('workspace:'))
-    .map(([name]) => byName.get(name))
+  listPublishedRanges(pkg)
+    .filter(({ range }) => range.startsWith('workspace:'))
+    .map(({ name }) => byName.get(name))
     .filter(Boolean)
 
 // Every version of a package on npm; [] before its first publish. Read from the registry, as

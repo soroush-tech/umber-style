@@ -273,7 +273,7 @@ The engine reads `$modes` from each theme it is given, every time: it keeps noth
 
 #### `defineTheme` and the marks
 
-`defineTheme(theme)` of `@umber-style/core` (and of every binding and of `umber-style`) writes `$modes` for you. It reads the marks `variable()`, `fallback()`, `val()` and `asIs()`, which mark an object of the theme where it is written, and turns each into the dotted path of that object in `$modes`. It gives back a copy of the theme with no mark and no symbol key anywhere, so what it gives back is plain data:
+`defineTheme(theme)` of `@umber-style/core` (and of every binding) writes `$modes` for you. It reads the marks `variable()`, `fallback()`, `val()` and `asIs()`, which mark an object of the theme where it is written, and turns each into the dotted path of that object in `$modes`. It gives back a copy of the theme with no mark and no symbol key anywhere, so what it gives back is plain data:
 
 ```ts
 import { asIs, defineTheme, val, variable } from '@umber-style/core'

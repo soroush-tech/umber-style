@@ -14,9 +14,10 @@ const SHEET_CALLS = new Set(['StyleSheet.create', 'css', 'useStyle', 'apply'])
 
 /**
  * A module whose styles run on React Native: `@umber-style/react-native`, `umber-style/react-native`,
- * `umber-style/react-hybrid`, and a module of the `sources` setting named the same way.
+ * `umber-style/react-hybrid`, `react-native-umber`, `react-hybrid-umber`, and a module of the `sources`
+ * setting named the same way.
  */
-const NATIVE_SOURCE = /react-(?:native|hybrid)$/
+const NATIVE_SOURCE = /react-(?:native|hybrid)$|^(?:react-native|react-hybrid)-umber$/
 
 /** The values a `const` can hold that are styles written there; any other call makes something else. */
 const WRITTEN = new Set([

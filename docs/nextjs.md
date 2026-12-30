@@ -26,7 +26,9 @@ The scenarios are named by their letter in the file that holds them: (h) to (x) 
 pnpm add @umber-style/react @umber-style/next
 ```
 
-Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-style/next`, which depends on `@umber-style/react` at the same version (one copy of the engine) and adds the one peer, `next`; everything else is imported from `@umber-style/react`. The umbrella has the same registry as `umber-style/react/next`, which the partial prerendering fixture imports (`fixtures/next-ppr/app/(ppr)/layout.tsx`), and `pnpm smoke:packed` checks that both give the same component.
+Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-style/next`, which depends on `@umber-style/react` at the same version (one copy of the engine) and adds the one peer, `next`; everything else is imported from `@umber-style/react`. `umber-style` has no registry: an app on it adds `@umber-style/next` the same way.
+
+An app on `react-umber` adds the same package beside it, `pnpm add react-umber @umber-style/next`, and writes `import { StyleRegistry } from '@umber-style/next'` in the root layout; the rest comes from `react-umber`, over one copy of the binding and of the engine.
 
 ### Moving from `@umber-style/react/next`
 
@@ -45,7 +47,7 @@ import { StyleRegistry } from '@umber-style/react/next'
 import { StyleRegistry } from '@umber-style/next'
 ```
 
-The props are the same. The types `StyleRegistryProps` and `UmberCache` are still exported by the old entry, deprecated, so a type import compiles. `umber-style/react/next` of the umbrella is the registry of `@umber-style/next`.
+The props are the same. The types `StyleRegistryProps` and `UmberCache` are still exported by the old entry, deprecated, so a type import compiles.
 
 The files of the server components routes of the fixture, `fixtures/next-app/app/(csp-server)`:
 
@@ -590,7 +592,7 @@ A page that Next.js prerenders at build time is rendered with no request, so it 
 
 ### Partial prerendering
 
-Partial prerendering (`cacheComponents: true`, with `partialPrefetching`, in `next.config.ts`) is a switch of the whole app, so it has a fixture of its own, `fixtures/next-ppr`, run on Next.js 16.4.6 with `StyleRegistry` from `umber-style/react/next`. What works there, on the production build and on the development server:
+Partial prerendering (`cacheComponents: true`, with `partialPrefetching`, in `next.config.ts`) is a switch of the whole app, so it has a fixture of its own, `fixtures/next-ppr`, run on Next.js 16.4.6 with `StyleRegistry` from `@umber-style/next`. What works there, on the production build and on the development server:
 
 - `/ppr` is sent with a static shell from the build and a part that waits for the request (`connection()`) and streams in (p1).
 - The first load is styled with JavaScript on, the shell and the part streamed (p2), and off, the shell and the fallback; the part streamed stays hidden, as with any boundary and no script (p3).
@@ -634,7 +636,7 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 ## Limits
 
 - Everything on this page ran in Chromium only. Firefox and WebKit were not run.
-- The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/next` and `umber-style/react/next` from the tarballs in Node, with a stand-in for `next`.
+- The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/next` from the tarballs in Node, with a stand-in for `next`.
 - `apply()` and `.className` with an entry of a sheet give a plain element a class whose rule `StyleRegistry` does not send: in a client component it is there only once the browser's script has run. Give the entry to a styled component in `style`, or use an entry of `useStyle` under a registry with a cache for each request ([A class of `apply()` and `.className`](cache-and-server.md#a-class-of-apply-and-classname)).
 - The fixtures run the React that Next.js bundles. What the React an app installs would do on the App Router is not observed, on any row.
 - Partial prerendering runs on Next.js 16.4.6 only, the lockfile's; the CI rows of 16.3 run `next-app`, not `next-ppr`. The edge runtime runs on both rows.

@@ -15,7 +15,6 @@ const config: NextConfig = {
     '@umber-style/core',
     '@umber-style/cache',
     '@umber-style/is-prop-valid',
-    'umber-style',
   ],
   reactStrictMode: true,
 }

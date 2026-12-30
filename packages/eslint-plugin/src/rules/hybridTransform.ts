@@ -4,8 +4,14 @@ import { findImport, findVariable } from '../findImport'
 import { isUmberSource } from '../isUmberSource'
 import type { Node } from '../ast'
 
-/** The entry whose `useTransformValue` the rule reads, besides the modules of the `sources` setting. */
-const HYBRID_SOURCE = '@umber-style/motion/react-hybrid'
+/** The entries whose `useTransformValue` the rule reads, besides the modules of the `sources` setting. */
+const HYBRID_SOURCES = new Set([
+  '@umber-style/motion/react-hybrid',
+  'react-hybrid-umber/motion/hooks',
+  'react-hybrid-umber/motion/hooks/useTransformValue',
+  'umber-style/react-hybrid/motion/hooks',
+  'umber-style/react-hybrid/motion/hooks/useTransformValue',
+])
 
 /** What the rule reads of the nodes it looks at. */
 interface Loose {
@@ -140,7 +146,7 @@ export const hybridTransform = createRule({
           })
           return
         }
-        if (imported.source !== HYBRID_SOURCE && isUmberSource(imported.source)) return
+        if (!HYBRID_SOURCES.has(imported.source) && isUmberSource(imported.source)) return
         const fn = call.arguments?.[0]
         if (!isFunction(fn)) return
         computes.add(fn)

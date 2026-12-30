@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["umber-style-react.types.test.ts"],
+  "exclude": []
+}

@@ -18,7 +18,7 @@ flowchart TD
   em["em(), em text, or a css template declaration in em"] --> up["climb to the parents"]
   up --> web{"under a web part?"}
   web -->|yes| keep["left alone"]
-  web -->|no| sheet{"argument of a sheet call from a react-native or react-hybrid module?"}
+  web -->|no| sheet{"argument of a sheet call from a React Native or hybrid module?"}
   sheet -->|yes| report["report"]
   sheet -->|no| const{"the value of a const, written there?"}
   const -->|yes| refs["climb from each use of the const"]
@@ -28,7 +28,7 @@ flowchart TD
 
 ## Decisions
 
-- **The module's name says the platform.** A source that ends in `react-native` or `react-hybrid` is native:
+- **The module's name says the platform.** A source that ends in `react-native` or `react-hybrid`, or is `react-native-umber` or `react-hybrid-umber`, is native:
   the two entries of UmberStyle, and a module of the `sources` setting named the same way. A listed module
   of another name is read as the web, so that a web re-export is never reported.
 - **A `const` is followed** when it holds the em itself, or styles written there (an object, a list, a

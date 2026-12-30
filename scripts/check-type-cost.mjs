@@ -8,7 +8,7 @@
 //   its registered themes through the built declarations of two libraries. `pnpm typecheck` of that app
 //   runs it, after the two layers are built.
 // - hybrid: the shapes of a design system written once on `umber-style/react-hybrid`
-//   (packages/umber-style/type-cost/designSystem.tsx). `pnpm typecheck` of `umber-style` runs it.
+//   (packages/react-hybrid/type-cost/designSystem.tsx). `pnpm typecheck` of `@umber-style/react-hybrid` runs it.
 //
 // Each compiles two programs with the TypeScript of the fixture's package, `--extendedDiagnostics` and
 // `--singleThreaded` (with several checkers, a type that two files need is counted once in each, and
@@ -46,8 +46,8 @@ const FIXTURES = {
   },
   hybrid: {
     what: 'the hybrid design system',
-    packageDir: join(repoRoot, 'packages', 'umber-style'),
-    projectDir: join(repoRoot, 'packages', 'umber-style', 'type-cost'),
+    packageDir: join(repoRoot, 'packages', 'react-hybrid'),
+    projectDir: join(repoRoot, 'packages', 'react-hybrid', 'type-cost'),
     program: 'tsconfig.json',
     baseline: 'tsconfig.engine.json',
     // 11,858 counted: about 7,500 for the components over the three hosts, the rest for the theme and the sheet.

@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["umber-style-vue.types.test.ts"],
+  "exclude": []
+}

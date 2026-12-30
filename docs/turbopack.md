@@ -10,7 +10,7 @@ pnpm add @umber-style/turbopack-next @umber-style/react
 
 It needs Next.js 16.3 or later, the App Router and Turbopack, and `@umber-style/react`. It brings Vite, which runs your component modules during the build: the app does not install it. Turbopack has no plugins that can do this, which is why it is a package of its own and not the [plugin of a Vite build](vite.md).
 
-The files of the example below are written to a folder and compiled by `packages/umber-style/readme-examples/turbopack-next.test.ts`, which compares the CSS file with the one on this page.
+The files of the example below are written to a folder and compiled by `packages/turbopack-next/readme-examples/turbopack-next.test.ts`, which compares the CSS file with the one on this page.
 
 ## Set-up
 

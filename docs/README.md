@@ -55,7 +55,12 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | `@umber-style/react`          | `styled`, `ThemeProvider`, `useTheme`, `StyleSheet`, `useStyle`, `apply` for React                                                                                  |
 | `@umber-style/react-native`   | The same names for React Native, over the real theme values                                                                                                         |
 | `@umber-style/vue`            | The same names for Vue, with a reactive `useTheme`                                                                                                                  |
-| `umber-style`                 | Re-exports the core at its root and each binding as `umber-style/react`, `/react-hybrid`, `/react-native`, `/vue`                                                   |
+| `@umber-style/react-hybrid`   | One source for the web and React Native: the binding of the platform, picked by the bundler, with one set of types                                                  |
+| `react-umber`                 | React on the web in one install: the binding, `/motion`, `/rtl`, `/is-prop-valid`                                                                                   |
+| `vue-umber`                   | Vue in one install: the binding, `/motion`, `/rtl`, `/is-prop-valid`                                                                                                |
+| `react-native-umber`          | React Native in one install: the binding, `/animated`, `/motion`, `/rtl`, `/is-prop-valid`                                                                          |
+| `react-hybrid-umber`          | One source for the web and React Native in one install: the two bindings, `/motion`, `/rtl`, `/is-prop-valid`                                                       |
+| `umber-style`                 | The paths `umber-style/<platform>/*`, each the entry of a package above, installed beside it                                                                        |
 | `@umber-style/css`            | Class names from styles, with no framework and no theme: `css`, `cx`, `keyframes`, `injectGlobal`                                                                   |
 | `@umber-style/cache`          | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
 | `@umber-style/server`         | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |

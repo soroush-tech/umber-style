@@ -1,6 +1,6 @@
 import { Hydrated } from '@umber-fixtures/shared/interactive'
 import type { ReactNode } from 'react'
-import { StyleRegistry } from 'umber-style/react/next'
+import { StyleRegistry } from '@umber-style/next'
 import { Global, ThemeProvider } from '../style'
 
 export const metadata = { title: 'UmberStyle partial prerendering', icons: { icon: 'data:,' } }

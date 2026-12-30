@@ -24,7 +24,11 @@ coverage:
           - motion
           - next
           - react
+          - react-hybrid
+          - react-hybrid-umber
           - react-native
+          - react-native-umber
+          - react-umber
           - rtl
           - server
           - styled
@@ -33,6 +37,7 @@ coverage:
           - vite-react
           - vite-vue
           - vue
+          - vue-umber
           # gen:codecov-patch-flags end
 
 # Carry the last known report forward so a flag that didn't upload on a commit keeps
@@ -73,9 +78,21 @@ flag_management:
     - name: react
       paths:
         - packages/react/
+    - name: react-hybrid
+      paths:
+        - packages/react-hybrid/
+    - name: react-hybrid-umber
+      paths:
+        - packages/react-hybrid-umber/
     - name: react-native
       paths:
         - packages/react-native/
+    - name: react-native-umber
+      paths:
+        - packages/react-native-umber/
+    - name: react-umber
+      paths:
+        - packages/react-umber/
     - name: rtl
       paths:
         - packages/rtl/
@@ -100,6 +117,9 @@ flag_management:
     - name: vue
       paths:
         - packages/vue/
+    - name: vue-umber
+      paths:
+        - packages/vue-umber/
     # gen:codecov-flags end
 
 component_management:
@@ -151,10 +171,26 @@ component_management:
       name: react
       paths:
         - packages/react/**
+    - component_id: react-hybrid
+      name: react-hybrid
+      paths:
+        - packages/react-hybrid/**
+    - component_id: react-hybrid-umber
+      name: react-hybrid-umber
+      paths:
+        - packages/react-hybrid-umber/**
     - component_id: react-native
       name: react-native
       paths:
         - packages/react-native/**
+    - component_id: react-native-umber
+      name: react-native-umber
+      paths:
+        - packages/react-native-umber/**
+    - component_id: react-umber
+      name: react-umber
+      paths:
+        - packages/react-umber/**
     - component_id: rtl
       name: rtl
       paths:
@@ -187,4 +223,8 @@ component_management:
       name: vue
       paths:
         - packages/vue/**
+    - component_id: vue-umber
+      name: vue-umber
+      paths:
+        - packages/vue-umber/**
     # gen:codecov-components end

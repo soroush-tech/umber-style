@@ -551,7 +551,7 @@ const Button = styled(Pressable)({
 })
 ```
 
-`state` is exported by `@umber-style/core`, by every binding and by every entry of `umber-style`, and it is the same function in each: the key it gives (`@state pressed`) is the same data wherever the style is made. The set is fixed: `hovered`, `pressed`, `focused`, `disabled`. Any other name is a type error, and in development, from plain JavaScript, a warning: `[umber-style] state("pressd") names no state: ...`.
+`state` is exported by `@umber-style/core`, by every binding and by the root of every platform of `umber-style`, and it is the same function in each: the key it gives (`@state pressed`) is the same data wherever the style is made. The set is fixed: `hovered`, `pressed`, `focused`, `disabled`. Any other name is a type error, and in development, from plain JavaScript, a warning: `[umber-style] state("pressd") names no state: ...`.
 
 | Key                 | On the web, the selector it is written as | On React Native, it applies while                                                                                                                                         |
 | ------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -656,7 +656,7 @@ setLeft('40%')                                 // or setLeft((previous) => ...)
 left.get()                                     // outside a render
 ```
 
-`useStyleValue(initial)` takes a number or a percentage (`'10%'`) and returns `[value, setValue]`, as `useState` does. `value` goes as it is into a style: at the top level, in a nested selector or an at-rule, in the result of a style function, in a sheet entry or in `css()`. `setValue(next)` takes a value or a function of the previous one, and changes it with no render. A number stays a number and a percentage stays a percentage: `get()` returns `10` or `'10%'` as the first value was, and so does the `previous` that a setter function gets. The same source runs on both platforms through `umber-style/react-hybrid`, which has this form and nothing more (see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)); `packages/umber-style/src/sharedStyleValue.test.tsx` runs one component on the web and on React Native.
+`useStyleValue(initial)` takes a number or a percentage (`'10%'`) and returns `[value, setValue]`, as `useState` does. `value` goes as it is into a style: at the top level, in a nested selector or an at-rule, in the result of a style function, in a sheet entry or in `css()`. `setValue(next)` takes a value or a function of the previous one, and changes it with no render. A number stays a number and a percentage stays a percentage: `get()` returns `10` or `'10%'` as the first value was, and so does the `previous` that a setter function gets. The same source runs on both platforms through `umber-style/react-hybrid`, which has this form and nothing more (see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)); `packages/react-hybrid/src/sharedStyleValue.test.tsx` runs one component on the web and on React Native.
 
 The two differences from `useState`:
 

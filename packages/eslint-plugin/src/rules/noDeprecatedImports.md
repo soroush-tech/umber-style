@@ -26,8 +26,7 @@ flowchart TD
 
 - **One table, one line per entry** (`DEPRECATED`): a later deprecation is a line, with where it is
   removed and what replaces it, and the message and the fix come from it.
-- **The source is matched whole.** `umber-style/react/next`, the subpath of the umbrella, is not the
-  deprecated entry and is left alone; so is a source that only starts with a listed one.
+- **The source is matched whole.** A source that only starts with a listed one is left alone.
 - **A template literal or a variable in `import()` is not read**: a linter with no types cannot know
   its value.
 - The own-key test (`Object.hasOwn`) keeps a source called `toString` from being read as an entry.

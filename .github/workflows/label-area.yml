@@ -30,7 +30,11 @@ jobs:
             motion
             next
             react
+            react-hybrid
+            react-hybrid-umber
             react-native
+            react-native-umber
+            react-umber
             rtl
             server
             styled
@@ -39,6 +43,7 @@ jobs:
             vite-react
             vite-vue
             vue
+            vue-umber
             # gen:issue-areas end
         with:
           script: |

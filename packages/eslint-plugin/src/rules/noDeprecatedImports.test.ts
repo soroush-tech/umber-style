@@ -14,7 +14,6 @@ tester.run('no-deprecated-imports', noDeprecatedImports, {
     "import { StyleRegistry } from '@umber-style/next'",
     "import { styled } from '@umber-style/react'",
     // the umbrella's subpath is not deprecated
-    "import { StyleRegistry } from 'umber-style/react/next'",
     "export { a } from 'other'",
     "export * from 'other'",
     'export const a = 1',

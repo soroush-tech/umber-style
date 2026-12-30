@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import * as root from './index'
+import * as core from '@umber-style/core'
 import * as react from './react'
 import * as reactNative from './react-native'
 import * as reactServer from './react.server'
@@ -9,6 +9,7 @@ import * as vue from './vue'
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
   exports: Record<string, Target>
+  dependencies?: Record<string, string>
 }
 
 type Target = string | { [condition: string]: Target }
@@ -19,20 +20,6 @@ function collectTargets(target: Target): string[] {
 }
 
 describe('the entries of umber-style', () => {
-  it('the root is the engine', () => {
-    for (const name of [
-      'createEngine',
-      'createLazyEngine',
-      'createCache',
-      'mergeDeep',
-      'alpha',
-      'isSheetEntry',
-    ]) {
-      expect(root).toHaveProperty(name)
-    }
-    expect(root).not.toHaveProperty('createStyle')
-  })
-
   it('the react-server entry exposes createStyle too (it re-exports the package, which picks its own build)', () => {
     expect(reactServer).toHaveProperty('createStyle')
     expect(reactServer).toHaveProperty('Global')
@@ -95,33 +82,79 @@ describe('the entries of umber-style', () => {
     expect(react.createCache).toBe(vue.createCache)
     expect(react.createCache).toBe(reactNative.createCache)
     expect(react.createCache).toBe(reactServer.createCache)
-    expect(react.asIs).toBe(root.asIs)
-    expect(react.defineTheme).toBe(root.defineTheme)
+    expect(react.asIs).toBe(core.asIs)
+    expect(react.defineTheme).toBe(core.defineTheme)
     expect(String(react.alpha('red', 0.5))).toBe('color-mix(in srgb, red 50%, transparent)')
     expect(react.alpha('red', 1)).toBe('red')
     expect(reactNative.alpha('#fff', 1)).toBe('#fff')
     expect(reactNative.alpha('#fff', 0.5)).toBe('rgba(255, 255, 255, 0.5)')
   })
 
-  it('the exports map points at files that exist, with the platform switch on /react-hybrid', () => {
-    const targets = Object.values(manifest.exports).flatMap(collectTargets)
-    expect(targets).toHaveLength(18)
-    for (const target of targets) {
-      expect(existsSync(fileURLToPath(new URL(`../${target}`, import.meta.url)))).toBe(true)
+  it('re-exports the umbrella of each platform on the paths of that platform', async () => {
+    const pairs: [object, object][] = [
+      [react, await import('react-umber')],
+      [reactServer, await import('react-umber')],
+      [await import('./react-hybrid'), await import('react-hybrid-umber')],
+      [reactNative, await import('react-native-umber')],
+      [vue, await import('vue-umber')],
+      [await import('./react-motion-hooks'), await import('react-umber/motion/hooks')],
+      [await import('./vue-motion-hooks'), await import('vue-umber/motion/hooks')],
+      [
+        await import('./react-native-motion-hooks'),
+        await import('react-native-umber/motion/hooks'),
+      ],
+      [
+        await import('./react-hybrid-motion-hooks'),
+        await import('react-hybrid-umber/motion/hooks'),
+      ],
+      [await import('./react-motion'), await import('react-umber/motion')],
+      [await import('./react-rtl'), await import('react-umber/rtl')],
+      [await import('./react-is-prop-valid'), await import('react-umber/is-prop-valid')],
+      [await import('./react-testing'), await import('react-umber/testing')],
+      [await import('./vue-motion'), await import('vue-umber/motion')],
+      [await import('./vue-rtl'), await import('vue-umber/rtl')],
+      [await import('./vue-is-prop-valid'), await import('vue-umber/is-prop-valid')],
+      [await import('./vue-testing'), await import('vue-umber/testing')],
+      [await import('./react-native-animated'), await import('react-native-umber/animated')],
+      [await import('./react-native-motion'), await import('react-native-umber/motion')],
+      [await import('./react-native-rtl'), await import('react-native-umber/rtl')],
+      [
+        await import('./react-native-is-prop-valid'),
+        await import('react-native-umber/is-prop-valid'),
+      ],
+      [await import('./react-native-testing'), await import('react-native-umber/testing')],
+      [await import('./react-hybrid-motion'), await import('react-hybrid-umber/motion')],
+      [await import('./react-hybrid-rtl'), await import('react-hybrid-umber/rtl')],
+      [
+        await import('./react-hybrid-is-prop-valid'),
+        await import('react-hybrid-umber/is-prop-valid'),
+      ],
+      [await import('./react-hybrid-testing'), await import('react-hybrid-umber/testing')],
+    ]
+    for (const [own, source] of pairs) {
+      expect(Object.keys(own).sort()).toEqual(Object.keys(source).sort())
+      for (const [name, value] of Object.entries(source)) {
+        expect((own as Record<string, unknown>)[name]).toBe(value)
+      }
     }
-    // The `react-server` condition is first, with its own types: under the custom condition the compiler
-    // reads `shared.server.ts` (`useTheme` and `readTheme`), else the `types` condition reads the shared types, and a
-    // bundler skips `types`. Under `react-native` the types are `shared.native.ts`: the shared types with the
-    // React Native binding loaded, which fills the `native` part.
+  })
+
+  it('has paths under a platform only, each with a file, and no regular dependency', () => {
+    for (const subpath of Object.keys(manifest.exports)) {
+      expect(subpath).toMatch(/^\.\/(react|vue|react-native|react-hybrid)(\/|$)/)
+    }
+    for (const target of Object.values(manifest.exports).flatMap(collectTargets)) {
+      // A pattern names a folder of files.
+      expect(
+        existsSync(fileURLToPath(new URL(`../${target.replace('/*.ts', '')}`, import.meta.url)))
+      ).toBe(true)
+    }
+    expect(manifest.dependencies).toBeUndefined()
     expect(manifest.exports['./react']).toEqual({
       'react-server': './src/react.server.ts',
       default: './src/react.ts',
     })
-    expect(manifest.exports['./react-hybrid']).toEqual({
-      'react-server': { types: './src/shared.server.ts', default: './src/react.server.ts' },
-      'react-native': { types: './src/shared.native.ts', default: './src/react-hybrid-native.ts' },
-      types: './src/shared.ts',
-      default: './src/react.ts',
-    })
+    // One file: the conditions of `react-hybrid-umber` pick the build and the declarations.
+    expect(manifest.exports['./react-hybrid']).toBe('./src/react-hybrid.ts')
   })
 })

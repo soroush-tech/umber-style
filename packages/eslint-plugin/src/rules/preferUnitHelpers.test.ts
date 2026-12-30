@@ -19,7 +19,7 @@ const message = (text: string, call: string) =>
 tester.run('prefer-unit-helpers', preferUnitHelpers, {
   valid: [
     // the core has no createTheme: a function of that name is not a theme
-    "import { createTheme } from 'umber-style'\ncreateTheme({ a: '4px' })",
+    "import { createTheme } from '@umber-style/core'\ncreateTheme({ a: '4px' })",
     // not from UmberStyle
     "import { createStyle } from 'other'\ncreateStyle({ space: ['4px'] })",
     "import { createStyle } from 'umber-styles'\ncreateStyle({ space: ['4px'] })",

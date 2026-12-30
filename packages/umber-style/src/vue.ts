@@ -1,1 +1,1 @@
-export * from '@umber-style/vue'
+export * from 'vue-umber'
