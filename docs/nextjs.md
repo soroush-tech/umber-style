@@ -269,6 +269,22 @@ The badge's class in the first HTML is its class after hydration, and its border
 
 The root layout above renders `Global` in a server component, with a function of the theme: the tokens are variables, so the `body` rule follows the theme declared on `:root`. The scenarios that compare the whole `body` with the page sent with no policy ((h), (p), (s)) read its computed background and margin. A `Global` works the same in a client component, in a server component and in a client component that streams late: the promo pages under `(app)` render it the three ways, and scenario M checks that its rule is there on the page, gone after a navigation away, and back once on return. A global rule that a page's server component wrote is gone after a navigation away from that page, and one that the root layout renders stays on every page (checks (vi) and (vii) of `next-app.spec.ts`). Under partial prerendering a page left by a navigation keeps its global rule; see [Partial prerendering](#partial-prerendering).
 
+#### A server component against a client component
+
+Where a `Global` of a server component and a `Global` of a client component set one property of the same selector, the client component's wins: on a first load, with scripting disabled, after a navigation, in a part that streams late and under a nonce. The order of the two style elements does not decide it. A server component's global rules are in a sub-layer of the global layer, `@layer umber-global{@layer server{...}}`, and a rule of `umber-global` itself wins over its sub-layer. When the client's `Global` unmounts, the server's value shows again. (`e2e/tests/next-app.global-order.spec.ts` runs the first load, scripting disabled, the late part of a stream after a navigation and the unmount, on the production build; see [Limits](#limits).)
+
+Because a layer decides before specificity does, every rule of a client `Global` that matches an element wins over the server's, a less specific one too: a client reset `*{margin:0}` takes away the margin that a server `Global` gives `h1`.
+
+To have a server component's value win on purpose, write it in one of these places:
+
+- The `Global` of a client component: leave the property out there, or write the value there.
+- A styled component of the server component, which is in the components layer. For `body`, a styled `body` in a server layout wins over every `Global`: `const Body = styled('body')({ textIndent: '2px' })`, rendered in place of `<body>`. It hydrates, and it stays through a navigation that keeps the layout. Under a nonce put `StyleRegistry` around it, between `<html>` and the styled `body`: with the registry inside it, the styled component writes its `<style>` element in place, a child of `<html>`, and the development server reports a hydration error.
+- A layer declared after the engine's, or CSS outside every layer: see [Cascade layers](cascade-layers.md#unlayered-css-and-resets).
+
+`!important` turns the order of layers round, so an `!important` of a server `Global` wins over an `!important` of a client one.
+
+With `hasLayers: false` there is no layer, and the order of the style elements decides. The server's element comes after the client's when the server `Global` is rendered later in the page than the client's, after a navigation and in a late part of a stream, so no side wins every time. Keep one property of one selector in one of the two, or keep layers.
+
 ## Server components and client components
 
 ### What each one reads
@@ -461,7 +477,7 @@ export default function Page() {
 }
 ```
 
-`html` is written the same way, `<Global styles={{ html: styles.html }} />` for an entry `html` of the sheet. The rules of every `Global` for one selector are in one cascade layer, so where two of them set one property of `body`, the order of their style elements decides which wins. `packages/react/src/styled/plainElement.server.test.tsx` runs these forms on the server components build, and pins that `apply` and `.className` render no style element. See also [`apply`](style-sheets.md#apply) and [Server components](server-rendering.md#server-components).
+`html` is written the same way, `<Global styles={{ html: styles.html }} />` for an entry `html` of the sheet. Where a `Global` of a server component and one of a client component set one property of `body`, [the client's wins](#a-server-component-against-a-client-component); between two of server components, the order of their style elements decides. `packages/react/src/styled/plainElement.server.test.tsx` runs these forms on the server components build, and pins that `apply` and `.className` render no style element. See also [`apply`](style-sheets.md#apply) and [Server components](server-rendering.md#server-components).
 
 ## A strict content security policy
 
@@ -651,4 +667,7 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 - Other frameworks with server components were not run.
 - A plain element in a server component given a handle in `style` writes nothing and raises no error (the client build throws): the handles of the server components build hold `null` in their key, because React reads every key of a prop for its development messages, and a key that throws made the page fail on the development server. The types reject it.
 - A class that `apply()` or `.className` puts on a plain element of a server component has no CSS: see [A plain element in a server component](#a-plain-element-in-a-server-component).
+- The order of a server and a client `Global` under a nonce, with no `StyleRegistry`, with a registry `cache` and on the development server was measured by hand on 2026-12-30, and no test repeats it: the unit tests pin the text of the server's rules, which is the same in all of them. Without scripting, a part that streams late is not shown, so its server `Global` has no effect there.
+- A styled `body` under a nonce was run by hand only; the test runs it without one.
+- What the order of the elements decides with `hasLayers: false` was not run with layers off: it is read from runs where both rules were in one layer, which the browser orders in the same way.
 - A style passed from a server component to a client component is unstyled; the warning that says so is given in development only, for an object of one key.
