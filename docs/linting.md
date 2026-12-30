@@ -171,7 +171,7 @@ The library publishes a package of its own, which depends on `@umber-style/eslin
   "type": "module",
   "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
   "files": ["index.js", "oxlint.json"],
-  "dependencies": { "@umber-style/eslint-plugin": "^0.26.0" }
+  "dependencies": { "@umber-style/eslint-plugin": "^0.27.0" }
 }
 ```
 

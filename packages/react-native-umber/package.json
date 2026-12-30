@@ -1,6 +1,6 @@
 {
   "name": "react-native-umber",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "UmberStyle for React Native in one install: the React Native binding, its animated entry, motion, right to left and the prop filter, with no web binding.",
   "keywords": [
     "styling",
