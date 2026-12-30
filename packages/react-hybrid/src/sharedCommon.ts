@@ -148,12 +148,14 @@ type AsTargetProps<As> =
   As extends JSXElementConstructor<infer Props> ? (0 extends 1 & Props ? object : Props) : object
 
 /**
- * The props of `Base` that neither the component in `as` nor `P` names. A conditional on `As`, so they are
- * not computed where two styled component types are compared, which costs the type checker much.
+ * The props of `Base` that neither the component in `as` nor `P` names, required where `Base` requires
+ * them: a component that takes the props of the styled component is assignable to its type only where this
+ * form asks for no less. A conditional on `As`, so they are not computed where two styled component types
+ * are compared, which costs the type checker much.
  */
 type BaseProps<Base, P, As> =
   As extends JSXElementConstructor<never>
-    ? Partial<Omit<Base, keyof P | keyof AsTargetProps<As> | 'as' | 'style'>>
+    ? Omit<Base, keyof P | keyof AsTargetProps<As> | 'as' | 'style'>
     : object
 
 /**
@@ -163,8 +165,13 @@ type BaseProps<Base, P, As> =
  * handler: JSX keeps the first form that takes a call, also one that does not name the handler, whose
  * parameter would then have no type. Where the props do not fit this form, the next one is tried: the
  * props of `Base`.
+ *
+ * The constraint of `As` is every component type of `ElementType`. A narrower one, such as
+ * `JSXElementConstructor<never>`, refuses a component that takes the props of the styled component where
+ * its type is expected. And where no component is inferred, `As` is the constraint, whose props are `any`:
+ * the form then has the props of `Base`, which give a literal of a generic call in the call its type.
  */
-type CallWithAs<P extends object, Base> = <As extends JSXElementConstructor<never>>(
+type CallWithAs<P extends object, Base> = <As extends Exclude<ElementType, string>>(
   props: { as: As; style?: SharedStyleProp } & P &
     Omit<AsTargetProps<As>, keyof P | 'as' | 'style'> &
     BaseProps<Base, P, As>

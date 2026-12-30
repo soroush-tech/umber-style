@@ -4,8 +4,11 @@
 import { render } from '@testing-library/react'
 import {
   createElement,
+  forwardRef,
+  memo,
   type ComponentProps,
   type ElementType,
+  type ReactNode,
   type Ref,
   type RefObject,
 } from 'react'
@@ -137,6 +140,51 @@ describe('the types of as on React Native', () => {
       />
     )
     expect(element.type).toBe(Button)
+  })
+
+  it('take a wrapper of a styled component as its type, as before as was typed', () => {
+    const Wrapper = (props: ComponentProps<typeof Button>) => <Button {...props} />
+    const More = (props: ComponentProps<typeof Button> & { extra?: number }) => (
+      <Button {...props} />
+    )
+    const given: (typeof Button)[] = [
+      Wrapper,
+      More,
+      memo(Wrapper),
+      forwardRef((props: ComponentProps<typeof Button>, _ref) => <Button {...props} />),
+      styled(Wrapper)({}),
+    ]
+    const Required = (_props: { label: string; as?: ElementType }) => null
+    const Labelled = styled(Required)({})
+    const required: typeof Labelled = (props: ComponentProps<typeof Labelled>) => (
+      <Labelled {...props} />
+    )
+    // @ts-expect-error: a prop that the component it was made from requires is required with as too
+    const missing = <Labelled as={View} />
+    expect([...given, required, missing]).toHaveLength(7)
+  })
+
+  it('keep the literal of a generic call beside an as that is absent, optional or a union', () => {
+    const Base = (_props: {
+      as?: ElementType
+      'aria-haspopup'?: 'menu' | 'dialog'
+      children?: ReactNode
+    }) => null
+    const Other = (_props: { 'aria-haspopup'?: boolean; children?: ReactNode }) => null
+    const Menu = styled(Base)<{ tone?: 'a' | 'b'; onPick?: (tone: 'a' | 'b') => void }>({})
+    const pick = <T,>(choices: { web: T; native: T }): T => choices.web
+    const Given = ({ as, union }: { as?: ElementType; union: typeof View | typeof Text }) => (
+      <>
+        <Menu aria-haspopup={pick({ web: 'menu', native: 'dialog' })} />
+        <Menu as={as} aria-haspopup={pick({ web: 'menu', native: 'dialog' })} />
+        <Menu as={union} aria-haspopup={pick({ web: 'menu', native: 'dialog' })} />
+        <Menu as={Other} aria-haspopup={pick({ web: 'menu', native: 'dialog' })} />
+        <Menu as={as} tone={pick({ web: 'a', native: 'b' })} />
+        <Menu as={as} style={{ position: pick({ web: 'absolute', native: 'relative' }) }} />
+        <Menu as={as} onPick={(tone) => pick({ web: tone, native: 'a' })} />
+      </>
+    )
+    expect(<Given union={View} />).toBeDefined()
   })
 
   it('leave an as that the component declares as it was', () => {

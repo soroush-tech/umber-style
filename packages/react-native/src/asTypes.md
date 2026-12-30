@@ -37,8 +37,15 @@ flowchart TD
   stopped calls that compile, such as a generic `as={as}` of `C extends ElementType`.
 - The props of the tag that the target does not name are in this form (`BaseProps`), unlike on React: JSX
   keeps the first signature also when it lacks an inline handler of the call, whose parameter is then an
-  implicit `any`. So props of both can be mixed. A name both have takes the target's type. They are optional.
+  implicit `any`. So props of both can be mixed. A name both have takes the target's type. One that the tag requires is required here too.
 - `BaseProps` is a conditional on `As` so that it is not computed where two styled component types are
   compared (the type-cost budget of the hybrid design system).
+- Two calls that type-checked before `as` typed the props must go on doing so (#419), and both hang on
+  this form, since the compiler checks it too and tries it first. A component that takes the props of a
+  styled component is given as its type: the constraint of `As` is every component type
+  (`Exclude<ElementType, string>`), and the tag's required props stay required. A literal that a generic
+  call gives a prop of the tag keeps its type where `as` is absent, optional or a union: with no component
+  inferred, `As` is the constraint, whose `any` props add nothing, so the form has the tag's props. A
+  literal for a prop that only the component in `as` declares is widened.
 - A component whose props are `any` adds none, so that the handlers of the call keep the tag's types.
 - The props of the tag are the last signature, so `ComponentProps` of a styled component is unchanged.
