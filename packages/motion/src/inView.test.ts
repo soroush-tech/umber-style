@@ -202,6 +202,28 @@ describe('the start by a call of on()', () => {
     expect(FakeMutationObserver.last).toBeUndefined()
   })
 
+  it('starts nothing when a rule is written where the browser has the native trigger', async () => {
+    const element = new FakeElement('a')
+    page = [element]
+    sheets = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]
+    stubNative(true)
+    write('.a', 't')
+    await settle()
+    expect(FakeIntersectionObserver.last).toBeUndefined()
+    expect(FakeMutationObserver.last).toBeUndefined()
+  })
+
+  it('still looks for a rule that is written while an observer started by hand runs there', async () => {
+    const element = new FakeElement('a')
+    page = [element]
+    stubNative(true)
+    observeInView(documentStub as never)
+    sheets = [fallbackSheet(styleRule('.a[data-umber-in-view]'))]
+    write('.a', 't')
+    await settle()
+    expect(FakeIntersectionObserver.last?.observed).toEqual(new Set([element]))
+  })
+
   it.each(['document', 'IntersectionObserver', 'MutationObserver'])(
     'does nothing, and does not throw, where there is no %s',
     async (name) => {

@@ -19,6 +19,19 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /** Whether this Chromium has the native trigger, which the rules prefer over the observer. */
 const hasNativeTrigger = CSS.supports('(timeline-trigger: --x view())')
 
+/**
+ * Answers the run time as a browser with no native trigger does, so that the handler of an enter value
+ * starts the observer here too. The rules of the page are read by the browser as they are.
+ */
+function asWithoutNativeTrigger(): void {
+  beforeEach(() => {
+    vi.spyOn(CSS, 'supports').mockReturnValue(false)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+}
+
 describe('transition triggers in a real browser', () => {
   it('moves to the end values on hover, and back when the pointer leaves', async () => {
     const engine = createEngine({}, { prefix: nextPrefix() })
@@ -85,6 +98,8 @@ function pageWith(engine: ReturnType<typeof createEngine>, className: string): H
 }
 
 describe('enter in a real browser', () => {
+  asWithoutNativeTrigger()
+
   it('writes the native trigger, or the held fallback where the browser has none', () => {
     const engine = createEngine({}, { prefix: nextPrefix() })
     const appear = engine.keyframes(
@@ -223,6 +238,8 @@ function fallbackStyle(name: string, repeat: boolean): WebStyleObject {
 }
 
 describe('the fallback of enter, run in any browser', () => {
+  asWithoutNativeTrigger()
+
   it('holds the first keyframe until the element is in view, then plays it', async () => {
     const engine = createEngine({}, { prefix: nextPrefix() })
     const appear = engine.keyframes(
@@ -347,6 +364,8 @@ function hydrate(): void {
 }
 
 describe('the fallback of enter on a page whose CSS came from the server', () => {
+  asWithoutNativeTrigger()
+
   /** The rules a server wrote into the first HTML, written without the `@supports` that only a browser with no native trigger applies. */
   function serverPage(repeat: boolean): HTMLElement {
     const style = document.createElement('style')
