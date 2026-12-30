@@ -70,11 +70,11 @@ describe('a cache whose sheet is in another document', () => {
     meta.name = 'u-options'
     meta.content = 'p=other'
     frame.head.appendChild(meta)
-    expect(() => createCache({ prefix: 'u', sheet: createDomSheet('u', frame.head) })).toThrow(
-      /prefix/
-    )
+    const framed = createCache({ prefix: 'u', sheet: createDomSheet('u', frame.head) })
+    expect(() => framed.css({ color: 'red' })).toThrow(/prefix/)
     // The page itself has no stamp.
-    expect(() => createCache({ prefix: 'u', sheet: createMemorySheet() })).not.toThrow()
+    const own = createCache({ prefix: 'u', sheet: createMemorySheet() })
+    expect(() => own.css({ color: 'red' })).not.toThrow()
   })
 
   it('notices the elements that arrive in that document later, in its head or its body', async () => {

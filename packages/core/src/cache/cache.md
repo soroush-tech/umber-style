@@ -28,8 +28,10 @@ flowchart TD
   prefix -->|no| throwP["throw"]
   prefix -->|yes| suffix{"every character of suffix a name of CSS can hold as it is (isNameCode)?"}
   suffix -->|no| throwS["throw a TypeError"]
-  suffix -->|yes| stamp["fingerprint of the options; with a page, assertServerStamp (adoptPage.ts)"]
-  stamp --> sheet["the sheet: the one in the options; else, with a page, the first a plugin gives (createSheet); else its own (sheets.ts)"]
+  suffix -->|yes| stamp["fingerprint of the options; with a page, readStampDifference (adoptPage.ts)"]
+  stamp --> differs{"does the stamp of the server differ?"}
+  differs -->|yes| refused["createRefusedCache (refusedCache.ts): nothing is read, asked or recorded"]
+  differs -->|no| sheet["the sheet: the one in the options; else, with a page, the first a plugin gives (createSheet); else its own (sheets.ts)"]
   sheet --> state["the state the parts share: sheet, maps, own style options (cacheState.ts types)"]
   state --> writer["createRuleWriter: layers, themes, root, @property, @keyframes, global rules (writeRules.ts)"]
   writer --> maker["createClassMaker: the class of the values given to css, held classes, entries (makeClass.ts)"]
@@ -86,6 +88,10 @@ there is a page) and be told of the cache (`connect`, the last thing `createPlug
 the page was read and the cache was registered). Both belong to the making of a cache: a view made by `makeView`
 shares the sheet of its cache, and neither is called for it, nor for a cache that `withPlugins` is given. The same
 holds for `takeServerRules`: `adoptPage` is given the plugins that the cache was made with.
+
+**Other options than the server's.** With a stamp on the page that differs from the cache's own, `createPluginCache`
+returns early with the cache of `refusedCache.ts`: it takes nothing from the page and throws at its first use, not
+when it is made (`refusedCache.md`). Its maker of views is recorded, so that `withPlugins` throws the same error.
 
 ## The data
 

@@ -3,8 +3,8 @@
 ## What it does
 
 Reads what a server wrote into the page, and keeps reading as more arrives. `readPage(options)` is the
-document a cache serves (that of its sheet, else the global one, none on a server). `assertServerStamp`
-compares the stamp of the options that the server wrote with the cache's own and throws on a difference.
+document a cache serves (that of its sheet, else the global one, none on a server). `readStampDifference`
+compares the stamp of the options that the server wrote with the cache's own and says what differs, or `''`.
 `adoptPage(state, page, markUsed, plugins)` scans the style elements of the cache's prefix once (`scanStyleText`),
 then every one that arrives later (a `MutationObserver` on `head` and `body`), and marks what it finds as
 inserted, so nothing from a server render is written again.
@@ -69,8 +69,8 @@ has not reported yet, for `insertGlobal`.
 - `takeServerRules` of a plugin (`../style/plugins.md`) is called once for each element that is read, in the order
   of the page at the start and in the order of arrival after that, also with an empty list. Whether a plugin has
   the member is looked up once for the cache; with none the rules are not listed.
-- Before it reads the page, `createCache` compares the options stamp of the server with its own and throws on
-  a difference.
+- Before it reads the page, `createCache` compares the options stamp of the server with its own. On a difference
+  the page is not read at all (`refusedCache.md`).
 
 ## Decisions
 

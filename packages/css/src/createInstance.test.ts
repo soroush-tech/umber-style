@@ -308,7 +308,8 @@ describe('hydrate', () => {
     const server = createInstance({ key: 'other', sheet: createMemorySheet(), hasLayers: true })
     server.css({ color: 'red' })
     document.head.insertAdjacentHTML('beforeend', createStyleTag(server.cache))
-    expect(() => createInstance({ key: 'other' })).toThrow(
+    const client = createInstance({ key: 'other' })
+    expect(() => client.css({ color: 'red' })).toThrow(
       'Differing options: hasLayers (server: 1, browser: 0)'
     )
   })

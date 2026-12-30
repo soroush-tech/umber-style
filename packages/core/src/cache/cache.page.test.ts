@@ -193,7 +193,8 @@ describe('the stamp of the options', () => {
       sheet: createMemorySheet(),
     })
     document.head.innerHTML = createStyleTag(server)
-    expect(() => createCache({ prefix: 'u', sheet: createMemorySheet() })).toThrow(
+    const browser = createCache({ prefix: 'u', sheet: createMemorySheet() })
+    expect(() => browser.css({ color: 'red' })).toThrow(
       /Differing options: hasLayers \(server: 0, browser: 1\); hasScope \(server: 0, browser: 1\)\./
     )
   })
@@ -201,12 +202,10 @@ describe('the stamp of the options', () => {
   it('reads the stamp from the meta element of a server render, too', () => {
     const server = createCache({ prefix: 'u', suffix: '-s', sheet: createMemorySheet() })
     document.head.innerHTML = `<meta name="u-options" content="${server.fingerprint}">`
-    expect(() =>
-      createCache({ prefix: 'u', suffix: '-s', sheet: createMemorySheet() })
-    ).not.toThrow()
-    expect(() => createCache({ prefix: 'u', sheet: createMemorySheet() })).toThrow(
-      /suffix \(server: -s, browser: \)/
-    )
+    const same = createCache({ prefix: 'u', suffix: '-s', sheet: createMemorySheet() })
+    expect(() => same.css({ color: 'red' })).not.toThrow()
+    const other = createCache({ prefix: 'u', sheet: createMemorySheet() })
+    expect(() => other.css({ color: 'red' })).toThrow(/suffix \(server: -s, browser: \)/)
   })
 
   it('includes the token options of an engine', () => {

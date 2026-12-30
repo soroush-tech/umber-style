@@ -34,13 +34,14 @@ import {
   type WebStyleObject,
 } from '../style'
 import { isNameCode } from '../text'
-import { adoptPage, assertServerStamp, readPage } from './adoptPage'
+import { adoptPage, readPage, readStampDifference } from './adoptPage'
 import { joinPageCheck, registerCache } from './cacheRegistry'
 import { type CacheState, type MergeMemo, RULE_LAYERS, type WrittenAs } from './cacheState'
 import { createContentMemo } from './contentMemo'
 import { createExtractor } from './extractPage'
 import { createFingerprint } from './fingerprint'
 import { createClassMaker } from './makeClass'
+import { createRefusedCache } from './refusedCache'
 import { createOwnSheet } from './sheets'
 import { createRuleWriter } from './writeRules'
 
@@ -170,8 +171,32 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     plugins: plugins.map((plugin) => plugin.name).join(','),
   })
   const page = readPage(options)
-  if (page) assertServerStamp(page, prefix, fingerprint)
   const { hasDevChecks = isDevelopment(), onInsert } = options
+  const layerNames = RULE_LAYERS.map((layer) => `${prefix}-${layer}`).join(',')
+  const layerOrder = hasLayers ? `@layer ${layerNames};` : ''
+  // Other options than the server's: the cache is made all the same, takes nothing from the page, and
+  // says so when it is used.
+  const difference = page ? readStampDifference(page, prefix, fingerprint) : ''
+  if (difference !== '') {
+    const refused = createRefusedCache(
+      {
+        prefix,
+        hasLayers,
+        nonce: options.nonce,
+        document: page,
+        layerOrder,
+        hasBaseClass,
+        hasDevChecks,
+        hasScope,
+        hasPruning,
+        fingerprint,
+      },
+      difference
+    )
+    // So that `withPlugins` throws the same error, and says nothing of a cache it cannot view.
+    readPluginViews().set(refused, refused.withStyleOptions)
+    return refused
+  }
   const registered = new Map<string, StyleObject>()
   const readClassLabel = (className: string): string => readLabel(registered.get(className) ?? {})
   const warnValue = hasDevChecks ? createWarner(prefix) : undefined
@@ -265,7 +290,6 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     }
     return written
   }
-  const layerNames = RULE_LAYERS.map((layer) => `${prefix}-${layer}`).join(',')
   const state: CacheState = {
     prefix,
     suffix,
@@ -277,7 +301,7 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     onInsert,
     warnValue,
     checkLater,
-    layerOrder: hasLayers ? `@layer ${layerNames};` : '',
+    layerOrder,
     layerOrderId: `${prefix}-layers`,
     insertedIds: new Set(),
     insertedRules: new Map(),

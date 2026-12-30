@@ -295,6 +295,9 @@ function findValuesElement(page: Document, prefix: string, nonce: string | undef
 export function declareLiveValue(cache: Cache, value: AnyLiveValue): LiveRule {
   const page = cache.document
   if (page === undefined) return NO_RULE
+  // The rule goes in past the members of the cache: this one writes nothing, and a cache with other
+  // options than the server's throws from it.
+  cache.getRules('')
   const name = readLiveName(value)
   const element = findValuesElement(page, cache.prefix, cache.nonce)
   const sheet = element.sheet as CSSStyleSheet

@@ -591,7 +591,8 @@ describe('a server render and the browser of the default style with plugins', ()
     const server = createPluginCache({ prefix: 'u', sheet: createMemorySheet() }, [swap])
     server.css({ marginLeft: 1 })
     document.head.innerHTML = createStyleTag(server)
-    expect(() => createCache({ prefix: 'u', sheet: createMemorySheet() })).toThrow(
+    const browser = createCache({ prefix: 'u', sheet: createMemorySheet() })
+    expect(() => browser.css({ marginLeft: 1 })).toThrow(
       /Differing options: plugins \(server: swap, browser: \)\./
     )
   })

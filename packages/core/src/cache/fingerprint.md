@@ -12,8 +12,9 @@ The server renders a page with one cache and the browser then makes its own. If 
 prefix, whether layers are used, whether pruning is on) the class names or the CSS differ, and the page
 breaks in a way that is hard to trace. The server puts the stamp on its style element as `data-options`
 (`../server/extractStyles.ts`); a cache made in the browser reads that stamp (or a `<meta name="<prefix>-options">`)
-and, when it differs from its own, throws an `Error` whose message names the options (`assertServerStamp`
-in `cache.ts`). The stamp must be short enough for an attribute and must stay the same text for the same
+and, when it differs from its own (`readStampDifference` in
+`adoptPage.ts`), takes nothing from the page and throws an `Error` whose message names the options at its first
+use (`refusedCache.md`). The stamp must be short enough for an attribute and must stay the same text for the same
 options across releases, so it is its own small file.
 
 ## The logic
