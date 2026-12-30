@@ -16,6 +16,7 @@ The `styled` factory and the step that turns a style into the one the platform t
 | `Direction.ts`        | `Direction`: a `View` with the style of a direction, which provides the context below.           |
 | `DirectionContext.ts` | The direction of the nearest `Direction`, a style input of the binding; internal.                |
 | `styleProp.ts`        | The `style` prop of a render: its states, media and condition keys, and those of its entries.    |
+| `webOrder.ts`         | The order of the web for the styles of a `style` prop: states, conditions, media blocks.         |
 | `entryParts.ts`       | What a sheet entry keeps to be resolved again in a `style` prop, and the cache of resolved ones. |
 | `registerStyles.ts`   | Registers object styles with the platform; keeps motion keys and `em` out of it.                 |
 | `toNativeStyle.ts`    | Turns one style object into the platform's style for the current theme, window and state.        |

@@ -1,5 +1,5 @@
 import { createElement, Fragment, type Context, type ReactElement } from 'react'
-import { createNativeThemeKey, type InteractionState, type NativeCondition } from '../state'
+import { createNativeThemeKey, type NativeCondition } from '../state'
 import { globalStyles, isThemedSheet, keyframes, type ThemedEntries } from '@umber-style/core'
 import {
   createLazyRecord,
@@ -121,10 +121,9 @@ function toSheetStyle(
   style: Record<string, unknown>,
   settings: NativeSettings,
   condition?: NativeCondition,
-  state?: WindowState,
-  interaction?: InteractionState
+  state?: WindowState
 ): NativeStyleObject {
-  const made = toNativeStyle(style, condition, settings, state, interaction)
+  const made = toNativeStyle(style, condition, settings, state)
   if (!isEmStyle(made)) return made
   return mapEms(made, (key, _em, value) => {
     warnAboutSheetEm(key, value, settings.name)
@@ -160,8 +159,8 @@ function register<S extends NativeSheetStyles>(source: S, base: SheetSettings): 
       keys[key] = found ?? NO_KEYS
       if (found === undefined) continue
       const settings = toEntrySettings(base, key)
-      parts[key] = createEntryParts(found, base.remBase, (condition, state, interaction) =>
-        toSheetStyle(source[key], settings, condition, state, interaction)
+      parts[key] = createEntryParts(found, base.remBase, source[key], (declarations) =>
+        toSheetStyle(declarations, settings)
       )
     }
     linkEntries(entries, parts)

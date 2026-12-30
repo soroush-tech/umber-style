@@ -2,7 +2,6 @@ import type { StateName } from '@umber-style/core'
 import { readSharedState } from '@umber-style/core/internal'
 import type { NativeCondition, InteractionState } from '../state'
 import type { NativeStyleObject } from '../native'
-import type { WindowState } from '../window'
 import type { StyleKeys } from './toNativeStyle'
 
 /** The states, in the order of the part of the key of a resolved style that says which of them hold. */
@@ -43,14 +42,12 @@ export interface EntryParts {
   readonly keys: StyleKeys
   /** What `1rem` is in the styling of the sheet. */
   readonly remBase: number
-  /** The entry for the providers, the window and what the component is doing. */
-  readonly resolve: (
-    condition: NativeCondition | undefined,
-    state: WindowState | undefined,
-    interaction: InteractionState | undefined
-  ) => NativeStyleObject
-  /** The entries resolved so far. */
-  readonly read: ReturnType<typeof createResolvedCache>
+  /** The style the entry was made from, with its parts. */
+  readonly source: Record<string, unknown>
+  /** The declarations of one block of the source as a native style, as the sheet makes them. */
+  readonly convert: (declarations: Record<string, unknown>) => NativeStyleObject
+  /** The styles made of the source so far, by the blocks they were made of. */
+  readonly made: Map<string, NativeStyleObject>
 }
 
 // The parts of each entry that has any, by the entry: shared by every copy of the binding, since an app
@@ -64,9 +61,10 @@ const partsByEntry = readSharedState(
 export function createEntryParts(
   keys: StyleKeys,
   remBase: number,
-  resolve: EntryParts['resolve']
+  source: Record<string, unknown>,
+  convert: EntryParts['convert']
 ): EntryParts {
-  return { keys, remBase, resolve, read: createResolvedCache() }
+  return { keys, remBase, source, convert, made: new Map() }
 }
 
 /** The parts of the sheet entry `entry`; undefined for any other object, and for an entry with nothing to resolve. */
@@ -96,10 +94,10 @@ export function keepEntryParts(
     return made
   }
   const own = made === entry ? { ...made } : made
-  const { keys, remBase, resolve } = parts
+  const { keys, remBase, source, convert } = parts
   partsByEntry.set(
     own,
-    createEntryParts(keys, remBase, (...given) => transform(resolve(...given)))
+    createEntryParts(keys, remBase, source, (declarations) => transform(convert(declarations)))
   )
   return own
 }

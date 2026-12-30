@@ -27,17 +27,21 @@ flowchart TD
   none --> hook
   hook --> any{"any key?"}
   any -->|"no"| same["the style as it is"]
-  any -->|"yes"| item{"each item"}
-  item -->|"a sheet entry with parts"| entry["resolved from its source, made once for each theme, scheme, window and states; registered with the platform while no state holds"]
-  item -->|"an object with a key"| object["toNativeStyle, as a style of the component is"]
-  item -->|"anything else"| kept["the same value"]
+  any -->|"yes"| item{"each item, the list flattened"}
+  item -->|"a sheet entry with parts"| entry["a layer for each block of its source that applies, made once; registered with the platform unless a state leads to it"]
+  item -->|"an object with a key"| object["a layer for each block that applies, each through toNativeStyle"]
+  item -->|"anything else"| kept["one layer: the same value"]
+  entry --> order["orderAsWeb (webOrder.md)"]
+  object --> order
+  kept --> order
 ```
 
 ## What it guarantees
 
 - An item with no key to resolve is the same value as given: a registered style stays registered, a plain
   object is not converted, a shared value is not read.
-- An object with a key is turned into a native style whole, so its plain keys are converted too, web-only
+- The order is the web's for the whole prop: a list is one style, ordered as `webOrder.md` says.
+- An object with a key is turned into a native style whole, block by block, so its plain keys are converted too, web-only
   keys are dropped and, with `motion`, its animation and transition keys are translated. An object with no
   key is left as written.
 - A key is what `toNativeStyle.ts` reads, at any depth of the condition, state, media and `native` parts.

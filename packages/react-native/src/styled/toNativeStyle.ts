@@ -71,7 +71,7 @@ export const NO_KEYS: StyleKeys = {
 }
 
 /** What a key of a part stands for: a media query, a state, or a condition of the providers. */
-type PartKey =
+export type PartKey =
   | { readonly kind: 'media' }
   | { readonly kind: 'state'; readonly name: StateName }
   | { readonly kind: 'attribute'; readonly name: string }
@@ -161,7 +161,7 @@ export function collectKeys(
 }
 
 /** What the key `key` of a part stands for, or undefined when it is not a media, state or condition key. */
-function readPartKey(key: string): PartKey | undefined {
+export function readPartKey(key: string): PartKey | undefined {
   if (isMediaKey(key)) return MEDIA_PART
   const name = readState(key)
   if (name !== undefined) return { kind: 'state', name }
@@ -184,7 +184,11 @@ function addKey(found: StyleKeys, key: string, part: PartKey): void {
 }
 
 /** Whether the key `key` of a part is a media query that holds for `state`; with no `state` none does. */
-function matchesMedia(key: string, state: WindowState | undefined, remBase: number): boolean {
+export function matchesMedia(
+  key: string,
+  state: WindowState | undefined,
+  remBase: number
+): boolean {
   return state !== undefined && isMediaKey(key) && readMediaQuery(key).matches(state, remBase)
 }
 
@@ -241,6 +245,15 @@ export function toNativeStyle(
   return resolved as NativeStyleObject
 }
 
+/**
+ * A copy of `style` without its `web` part and with its `native` part merged over the rest. A key written
+ * after a shorthand that covers it stays; one written before is dropped, as on the web.
+ */
+export function mergeNativePart(style: Record<string, unknown>): Record<string, unknown> {
+  const { web: _web, native, ...rest } = style
+  return dropCoveredKeys(isNested(native) ? assignInOrder(rest, native) : rest)
+}
+
 /** `toNativeStyle` of one level and of the parts that apply to it, the animation names at their places. */
 function resolveParts(
   style: Record<string, unknown>,
@@ -249,10 +262,8 @@ function resolveParts(
   state: WindowState | undefined,
   interaction: InteractionState | undefined
 ): Record<string, unknown> {
-  const { web: _web, native, ...rest } = style
   const { name, remBase, motion } = settings
-  // A key written after a shorthand that covers it stays; one written before is dropped, as on the web.
-  const merged = dropCoveredKeys(isNested(native) ? assignInOrder(rest, native) : rest)
+  const merged = mergeNativePart(style)
   const resolved = Object.fromEntries(
     Object.entries(merged).filter(([key]) => {
       if (!isWebOnlyKey(key) || (motion !== undefined && isMotionKey(key))) return true

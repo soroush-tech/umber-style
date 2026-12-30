@@ -723,6 +723,19 @@ const Screen = () => <Button testID="card" style={sheet.card} />
 
 It holds for an object, a list, an entry of `StyleSheet.create` or `useStyle`, and a [handle](#handles-of-a-sheet-of-the-theme). The `style` prop comes after the styles of the component, so it wins over them, their states included.
 
+Inside the `style` prop, a list is one style, ordered as the web orders the class it writes for it, not item by item. Where two declarations of one key both apply:
+
+1. the one under more `state()` and `&[data-name]` keys wins;
+2. else the one under a theme condition (`when()`, or `whenScheme()` where a provider gives the color scheme) wins over one under none;
+3. else the one whose block comes later wins: plain keys first, then each block where its key first came, the width blocks in [their order](#the-order).
+
+So a later plain value does not undo a state, a condition or a media block:
+
+```tsx
+// opacity 0.5 while pressed, on the web and on React Native
+<Button style={[{ ...at(state('pressed'), { opacity: 0.5 }) }, { opacity: 0.75 }]} />
+```
+
 - A sheet entry is the registered style without these parts, which is what a plain `View` takes; a styled component applies them from what the entry keeps. A copy you make of an entry (`{ ...entry }`, the platform's `flatten` and `compose`) and the result of `css()` keep none; an entry that `apply()` copies keeps them.
 - An object with such a key is turned into a native style whole, as a style of the component is: lengths become numbers, web-only keys are dropped, and animation and transition keys are translated (with the animated entry) or dropped with a warning (without it). An object with no such key is passed as it is. A transition written in `style` does not make a component animated.
 - The keys come and go without mounting the component again.
@@ -888,7 +901,8 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - A `style` prop that is a function is composed only on a component whose styles name a state; on another it is put in the style list as it is. What the function returns is not resolved: a state, media or theme-condition key in it does not apply.
 - In [the `style` prop](#the-style-prop), a `hovered` or `focused` key that appears under a pointer or a focus that is already there applies from the next event, and an animated `Pressable` hears a press from its next one. A press that only the `style` prop names is not followed by the function children of a `Pressable`, and a text key that only it names does not reach what the component holds.
 - A shared value, or a plain value of `useStyleValue`, inside a state, media or theme-condition part of the `style` prop is not seen.
-- In one list in `style`, a later item's plain key wins over an earlier item's state part, where the web, which writes the list as one class, lets the state rule win.
+- The [order of the web](#the-style-prop) between states, conditions and media blocks holds in the `style` prop only. In the component's own styles the later one wins: a plain key of a later style, or of a component that wraps another, wins over an earlier style's state, condition or media part, and in one object a media block written after a state block wins over it, where the web lets the part win in the first case and the state in the second.
+- In the `style` prop every theme condition that holds counts as equally near: under nested providers, where the web lets the nearer theme's rule win between a `when()` and a `whenScheme()` key, here the one that came later wins.
 - The `style` prop was tested with the stand-ins of the platform only: it was not seen on a device or in a web build of an app.
 - Media queries: only the subset in [What is evaluated](#what-is-evaluated); anything else never matches. A query with one part the binding does not evaluate is dropped whole, also when another query of its comma list would match on the web (`print, (min-width: 1px)`).
 - `prefers-reduced-motion` is `no-preference` until the platform answers, so a component that reads it may render once with motion before it renders without.

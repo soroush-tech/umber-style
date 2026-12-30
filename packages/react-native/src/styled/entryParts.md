@@ -3,9 +3,9 @@
 ## What it does
 
 Keeps, beside each sheet entry that depends on the render, what is needed to resolve it again where the
-`style` of a styled component is given it (`EntryParts`: the keys of its source, and a `resolve` for the
-providers, the window and what the component is doing). `createResolvedCache` keeps the styles resolved so
-far, for an entry and for the conditional object styles of a component (`styled.ts`).
+`style` of a styled component is given it (`EntryParts`: its source, the keys of it, `convert`, which makes
+one block of it a native style as the sheet does, and `made`, the styles made so far by their blocks).
+`createResolvedCache` keeps the conditional object styles of a component as resolved (`styled.ts`).
 
 ## Why it exists
 
@@ -19,7 +19,7 @@ here by the identity of the entry, in a `WeakMap` shared by every copy of the bi
 flowchart TD
   made["createStyle makes an entry whose source has a key"] --> set["setEntryParts(entry, parts)"]
   apply["apply(): an entry copied without a covered key"] --> keep["keepEntryParts(copy, entry)"]
-  plugins["useStyle through the plugins"] --> keep2["keepEntryParts(made, entry, transform): the resolved parts go through the plugins too"]
+  plugins["useStyle through the plugins"] --> keep2["keepEntryParts(made, entry, transform): the blocks of the source go through the plugins too"]
   set --> prop["styleProp.ts: readEntryParts(item) of the style prop"]
   keep --> prop
   keep2 --> prop
@@ -28,7 +28,7 @@ flowchart TD
 ## The data
 
 `createResolvedCache` is a `WeakMap` from the theme of the condition (a `Map` without one) to a `Map` keyed
-by the given id (the index and media key of a component's style, or the window key of an entry), the color
+by the given id (the index and media key of a component's style), the color
 scheme and theme name of the provider, the states that hold (`STATE_ORDER`) and the data attributes that
 are on.
 

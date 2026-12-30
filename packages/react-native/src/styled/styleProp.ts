@@ -1,8 +1,9 @@
 import type { NativeCondition, InteractionState } from '../state'
 import type { NativeStyleObject } from '../native'
-import { readMediaKey, readWindowState, useMediaKey, type WindowState } from '../window'
-import { readEntryParts, STATE_ORDER, type EntryParts } from './entryParts'
+import { readWindowState, useMediaKey, type WindowState } from '../window'
+import { readEntryParts, type EntryParts } from './entryParts'
 import { registerStyles } from './registerStyles'
+import { toEntries } from './styledParts'
 import {
   collectKeys,
   NO_KEYS,
@@ -10,6 +11,7 @@ import {
   type NativeSettings,
   type StyleKeys,
 } from './toNativeStyle'
+import { addLayers, createBlock, mergeLayers, orderAsWeb, type Layer } from './webOrder'
 
 /** `found`, or a new set of keys when there is none, with `keys` added to it. */
 function addKeys(found: StyleKeys | undefined, keys: StyleKeys): StyleKeys {
@@ -53,29 +55,59 @@ interface PropContext {
   readonly settings: NativeSettings
 }
 
-/** A sheet entry resolved for `context`: registered with the platform while no state holds, and the same object for the same context. */
-function resolveEntry(parts: EntryParts, context: PropContext): NativeStyleObject {
-  const { condition, state, interaction } = context
-  const { keys, remBase, read, resolve } = parts
-  const hasScheme = keys.hasScheme && condition?.colorScheme === undefined
-  const window = readMediaKey(keys.queries, hasScheme, remBase)
-  return read(window, condition, interaction, () => {
-    const made = resolve(condition, state, interaction)
-    const isResting =
-      !interaction?.attributes?.length && STATE_ORDER.every((name) => !interaction?.[name])
-    return isResting ? registerStyles([['style', made]]).style : made
-  })
+/** The style at `id` of a sheet entry: made once, and registered with the platform unless a state leads to it. */
+function readMade(
+  parts: EntryParts,
+  id: string,
+  isResting: boolean,
+  make: () => NativeStyleObject
+): NativeStyleObject {
+  let style = parts.made.get(id)
+  if (style === undefined) {
+    const made = make()
+    style = isResting ? registerStyles([['style', made]]).style : made
+    parts.made.set(id, style)
+  }
+  return style
 }
 
-/** `style`, a `style` prop, with each object or sheet entry that has a key to resolve resolved for `context`; the others are the same objects. */
-function resolveStyle(style: unknown, context: PropContext): unknown {
-  if (typeof style !== 'object' || style === null) return style
-  if (Array.isArray(style)) return style.map((item) => resolveStyle(item, context))
-  const parts = readEntryParts(style)
-  if (parts !== undefined) return resolveEntry(parts, context)
-  const { condition, settings, state, interaction } = context
-  if (readStyleKeys(style, settings.motion?.isValue) === undefined) return style
-  return toNativeStyle(style as Record<string, unknown>, condition, settings, state, interaction)
+/**
+ * `style`, a `style` prop that has a key to resolve, resolved for `context`: its items in the order the
+ * web gives (`webOrder.ts`). An item with nothing to resolve is the same value as given.
+ */
+function resolveStyle(style: unknown, context: PropContext): unknown[] {
+  const { condition, state, interaction, settings } = context
+  const root = createBlock()
+  const top = { block: root, states: 0, isScoped: false }
+  const blocks = { condition, state, interaction, remBase: settings.remBase }
+  // The sheet entry each item of layers came from, for one that did.
+  const entries = new Map<readonly Layer[], EntryParts>()
+  const items = toEntries([style]).map((item) => {
+    const layers: Layer[] = []
+    const parts = typeof item === 'object' ? readEntryParts(item as object) : undefined
+    if (parts !== undefined) {
+      const convert = (declarations: Record<string, unknown>, path: string) =>
+        readMade(parts, path, !path.includes('@state') && !path.includes('&['), () =>
+          parts.convert(declarations)
+        )
+      addLayers(parts.source, top, { ...blocks, remBase: parts.remBase }, convert, layers)
+      entries.set(layers, parts)
+    } else if (readStyleKeys(item, settings.motion?.isValue) !== undefined) {
+      const convert = (declarations: Record<string, unknown>) =>
+        toNativeStyle(declarations, undefined, settings)
+      addLayers(item as Record<string, unknown>, top, blocks, convert, layers)
+    } else {
+      layers.push({ ...top, style: item as NativeStyleObject })
+    }
+    return layers
+  })
+  return orderAsWeb(items, root, (layers) => {
+    const parts = entries.get(layers)
+    if (parts === undefined || layers.length === 1) return mergeLayers(layers)
+    const id = layers.map((layer) => layer.block.path).join('|')
+    const isResting = layers.every((layer) => layer.states === 0)
+    return readMade(parts, id, isResting, () => mergeLayers(layers))
+  })
 }
 
 /**
