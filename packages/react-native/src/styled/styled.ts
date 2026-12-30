@@ -1,12 +1,9 @@
 import { createElement, type ElementType, type ReactNode, use } from 'react'
-import { type StateName } from '@umber-style/core'
 import { rejectThemedEntries, type Watch } from '@umber-style/core/internal'
 import {
   guardTheme,
   readStyleOwner,
   type WindowState,
-  warnAboutLateMotion,
-  warnAboutUnheldState,
   readReducedMotion,
   readWindowState,
   useMediaKey,
@@ -45,6 +42,7 @@ import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
 import { registerStyles } from './registerStyles'
 import { createResolvedCache } from './entryParts'
+import { noteInstanceForm } from './instanceForm'
 import { useStyleProp } from './styleProp'
 import {
   extendScope,
@@ -73,6 +71,7 @@ import {
   type StateRender,
   type StyleResult,
   toEntries,
+  warnAboutUnheldStates,
 } from './styledParts'
 
 /** Throws the `TypeError` of a tag name: `styled` on React Native takes a component. */
@@ -106,7 +105,7 @@ export function assertNativeTag(tag: ElementType): asserts tag is Exclude<Elemen
  * With `motion` (the `animated` option), a component whose styles have an animation or transition key
  * renders the animated form of its component that `motion` makes, and its styles keep those keys,
  * translated. Whether it animates is known from its object styles when it is made, or from a function
- * style the first time one returns such a key; from then on the component stays animated. A component
+ * style when one returns such a key, which is kept for each instance (`instanceForm.ts`). A component
  * that animates renders again when the system's reduced motion changes, and is given `motion.reduce` of
  * its styles while it is on; one whose object styles name `pressed` keeps the press as state, so that
  * its `style` stays a list the library reads.
@@ -179,7 +178,7 @@ export function createStyled<T>(
       // A component that animates keeps its press too, so that its style is a list and not a function.
       const heldNames: HeldName[] = states.filter(isHeldName)
       if (isAnimated && states.includes('pressed')) heldNames.push('pressed')
-      // Whether it renders the animated form: from the start, or from the first function style that animates.
+      // What an instance that mounts now starts as: animated from the start, or once a function style animated in any instance.
       let isWrapped = isAnimated
 
       /** The object styles of `kind`, resolved for `state` and registered with the platform. */
@@ -275,11 +274,11 @@ export function createStyled<T>(
           }
         })
 
-      /** `list` as the component is given it: for reduced motion when it animates and the system asks for less. */
-      const finishList = (given: unknown[]) => {
+      /** `list` as the component is given it: for reduced motion when the render animates and the system asks for less. */
+      const finishList = (given: unknown[], isMoving: boolean) => {
         // An entry that has a key that a later one covers (`marginLeft` before `margin`) is copied without it.
         const list = dropCovered(given)
-        return isWrapped && readReducedMotion()
+        return isMoving && readReducedMotion()
           ? list.map((entry) => (motion as Motion).reduce(entry as NativeStyleObject))
           : (list as unknown[])
       }
@@ -313,7 +312,7 @@ export function createStyled<T>(
             : entriesOf({ ...base, pressed: pressed || base.pressed === true }, { pressed })
         const build = (pressed: boolean | undefined) => {
           const entries = entriesAt(pressed)
-          return finishList(isReader ? withScope(parent, entries) : entries)
+          return finishList(isReader ? withScope(parent, entries) : entries, isMoving)
         }
         return {
           style: isPressDriven ? ({ pressed }: PressState) => build(pressed) : build(undefined),
@@ -323,18 +322,10 @@ export function createStyled<T>(
         }
       }
 
-      /** Warns, in development, about each state of `used` that is kept from events but that the render does not listen for. */
-      const warnAboutUnheldStates = (used: readonly StateName[], heard: readonly HeldName[]) => {
-        for (const name of used) {
-          if (isHeldName(name) && !heard.includes(name)) {
-            warnAboutUnheldState(name, settings.name)
-          }
-        }
-      }
-
       /** The element of a component with no states: its entries are the same for every press, and its children get the scope they make. */
-      const renderPlain = ({ component, forwarded, entries, parent, hasChildren }: PlainRender) => {
-        forwarded.style = finishList(isReader ? withScope(parent, entries) : entries)
+      const renderPlain = (parts: PlainRender) => {
+        const { component, isMoving, forwarded, entries, parent, hasChildren } = parts
+        forwarded.style = finishList(isReader ? withScope(parent, entries) : entries, isMoving)
         givePointerEvents(forwarded)
         const element = createElement(component, forwarded)
         return hasChildren ? provideScope(element, extendScope(parent, entries)) : element
@@ -347,9 +338,14 @@ export function createStyled<T>(
         condition?: NativeCondition,
         results?: StyleResult[],
         state?: WindowState,
-        found?: StyleKeys
+        found?: StyleKeys,
+        isRunMoving = false
       ): ReactNode => {
         const held = useHeldStates()
+        // The form is this instance's own; once one of its renders animates, later instances start so.
+        const { memory } = held
+        noteInstanceForm(memory, isRunMoving, isWrapped, settings.name)
+        isWrapped ||= isRunMoving
         // A handle in `style` is the entry of its sheet for the theme from here on.
         const given = hasThemedEntry(received.style)
           ? replaceHandles(received.style, readTheme())
@@ -373,7 +369,13 @@ export function createStyled<T>(
         )
         const own = replaces ? (props.as as ElementType) : tag
         // The animated form too for a render with a shared value in `style` or a `layout` transition.
-        const { isMoving, component } = chooseForm(own, isWrapped, props, forwarded, motion)
+        const { isMoving, component } = chooseForm(
+          own,
+          memory.isAnimated === true,
+          props,
+          forwarded,
+          motion
+        )
         const parent = isProvider ? use(TextScopeContext) : NO_SCOPE
         const hasChildren = isProvider && forwarded.children != null
         const heard = listHeardStates(heldNames, styleStates, isMoving, held.states)
@@ -388,9 +390,9 @@ export function createStyled<T>(
           markEms(propEntries)
           const list = toEntries([...resolve(key, condition, results, state), propEntries])
           const entries = sized(list, parent)
-          return renderPlain({ component, forwarded, entries, parent, hasChildren })
+          return renderPlain({ component, isMoving, forwarded, entries, parent, hasChildren })
         }
-        warnAboutUnheldStates(used, heard)
+        warnAboutUnheldStates(used, heard, settings.name)
         const styleOf = (interaction: InteractionState) =>
           resolve(key, condition, results, state, interaction)
         const { style: stateStyle, scopeFor } = createStateStyle({
@@ -451,10 +453,6 @@ export function createStyled<T>(
         }
         const { results, found, isMoving } =
           memo === undefined ? run() : (memo.recall(props, theme) ?? memo.record(props, theme, run))
-        if (isMoving && !isWrapped) {
-          isWrapped = true
-          warnAboutLateMotion(settings.name)
-        }
         // Without plugins, a function style that returns a value that its handler resolves makes this render read the direction.
         if (plugins.length === 0 && !isHandled) {
           direction = results.some((result) => !!result && holdsHandledValue(result))
@@ -466,7 +464,7 @@ export function createStyled<T>(
           (hasScheme || !!found?.hasScheme) && condition.colorScheme === undefined
         // The same hook in every render: what it watches follows what the styles of this render name.
         const key = useMediaKey(all, shouldWatchScheme, remBase, isMoving)
-        return useRender(props, key, condition, results, readStateFor(all), found)
+        return useRender(props, key, condition, results, readStateFor(all), found, isMoving)
       }
       // The component that reads only what the styles need.
       let Component: (props: Record<string, unknown>) => ReactNode =

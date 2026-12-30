@@ -42,8 +42,8 @@ flowchart TD
 
 `InteractionState` (from `conditions.ts`) is `{ hovered?, pressed?, focused?, disabled? }`. `HeldStates` is
 `{ states, set, memory }`: the hover and focus kept now, the setter the handlers call, and what the
-component remembers of earlier renders (`isPressFollowed`, `../styled/styled.md`), written in a render and
-never rendered for. `listHeardStates(own, inStyle, isMoving, held)` gives the states a render listens for. `HELD_EVENTS` maps
+component remembers of earlier renders (`isPressFollowed`, and `isAnimated`, the form of the instance,
+`../styled/styled.md`), written in a render and never rendered for. `listHeardStates(own, inStyle, isMoving, held)` gives the states a render listens for. `HELD_EVENTS` maps
 `hovered` to `['onHoverIn', 'onHoverOut']`, `focused` to `['onFocus', 'onBlur']` and `pressed` to
 `['onPressIn', 'onPressOut']`, the names `Pressable`, `TextInput` and the touchables take. `HeldName` is
 the three; `isHeldName` answers for hover and focus only, the states that every component naming them

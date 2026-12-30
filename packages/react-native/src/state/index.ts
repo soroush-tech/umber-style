@@ -13,6 +13,7 @@ export {
   listHeardStates,
   readInteraction,
   useHeldStates,
+  type HeldMemory,
   type HeldName,
   type HeldStates,
 } from './interaction'

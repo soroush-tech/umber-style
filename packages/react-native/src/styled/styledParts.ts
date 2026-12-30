@@ -1,9 +1,15 @@
 import type { ElementType } from 'react'
 import type { StateName } from '@umber-style/core'
-import { readWindowState, type WindowState } from '../window'
+import { readWindowState, warnAboutUnheldState, type WindowState } from '../window'
 import type { Motion } from '../types'
 import { type NativeStyleObject, platformText } from '../native'
-import { type HeldStates, type InteractionState, isStateProp } from '../state'
+import {
+  type HeldName,
+  type HeldStates,
+  type InteractionState,
+  isHeldName,
+  isStateProp,
+} from '../state'
 import type { TextScope } from './textScope'
 import { hasMotion, hasTextKey } from './toNativeStyle'
 
@@ -45,6 +51,7 @@ export interface StateRender {
 /** What `renderPlain` of `styled.ts` is given: the element to render, its props, the entries of its style, the text scope above it, and whether it has children to give a scope. */
 export interface PlainRender {
   component: ElementType
+  isMoving: boolean
   forwarded: Record<string, unknown>
   entries: unknown[]
   parent: TextScope
@@ -144,4 +151,15 @@ export function givePointerEvents(forwarded: Record<string, unknown>): void {
 /** The window now, when there are queries to evaluate. */
 export function readStateFor(queries: readonly string[]): WindowState | undefined {
   return queries.length > 0 ? readWindowState() : undefined
+}
+
+/** Warns, in development, about each state of `used` that is kept from events but that the render does not listen for. */
+export function warnAboutUnheldStates(
+  used: readonly StateName[],
+  heard: readonly HeldName[],
+  component: string | undefined
+): void {
+  for (const name of used) {
+    if (isHeldName(name) && !heard.includes(name)) warnAboutUnheldState(name, component)
+  }
 }

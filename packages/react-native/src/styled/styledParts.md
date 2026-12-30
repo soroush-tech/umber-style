@@ -8,7 +8,8 @@ component, the name a component is known by, whether a
 style animates, `joinItems`, and the window state a render reads when it has queries. Also the pieces of a
 render that need no closure: `addFound` (the states and attributes the function styles named, after those of the
 object styles), `toEntries` (a list of styles flattened without the empty ones), `isForwarded` `pickProps` (which
-props reach the element), `givePointerEvents` (the `pointerEvents` prop from the style), and the parts objects `StateRender` and `PlainRender` that the two ends of a render are given.
+props reach the element), `givePointerEvents` (the `pointerEvents` prop from the style), `warnAboutUnheldStates` (the
+development warning for a state a render does not listen for), and the parts objects `StateRender` and `PlainRender` that the two ends of a render are given.
 
 ## Why it exists
 

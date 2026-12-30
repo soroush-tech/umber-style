@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import { createElement, type ElementType, type ReactNode, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import * as library from 'react-native-reanimated'
-import { keyframes } from '@umber-style/core'
+import { at, keyframes, state } from '@umber-style/core'
 import { useLayoutTransition } from '@umber-style/motion/react-native/layout'
 import { animated } from '../animated'
 import { createStyle } from '../style'
@@ -362,11 +362,11 @@ describe('what a render does to a component that animates', () => {
     ...rows('f. the same, with a transitionProperty in an object style', STILL, {
       'the prop a style reads': '1/0 mounts, 2 objects, 2 values, 3 renders, animated',
     }),
-    // Documented: an instance mounted before the component became animated mounts again once, on its
-    // next render, whatever that render is for.
+    // Each instance keeps its own form: one that never returns motion is not mounted again because
+    // another one started.
     ...rows(
       'f. a function style, after another instance started to animate',
-      '2/1 mounts, 0 objects, 0 values, 3 renders, animated',
+      '1/0 mounts, 0 objects, 0 values, 3 renders, plain',
       { 'the prop a style reads': '2/1 mounts, 1 objects, 1 values, 3 renders, animated' }
     ),
     ...rows('g. useLayoutTransition', STILL, { theme: UNREAD }),
@@ -393,4 +393,69 @@ describe('what a render does to a component that animates', () => {
       expect(run(way, kind)).toBe(counts)
     }
   )
+})
+
+describe('which instances of a component render the animated form', () => {
+  /** A component whose function style returns motion while `busy` is set, over a host that says its form. */
+  function make(name?: string) {
+    const { styled } = createStyle(light, { animated })
+    const mounts: string[] = []
+    const forms: Record<string, unknown> = {}
+    function Host({ testID, isAnimatedForm, onHoverIn, style }: Props) {
+      useEffect(() => void mounts.push(testID as string), [testID])
+      forms[testID as string] = isAnimatedForm ? 'animated' : 'plain'
+      hosts[testID as string] = { onHoverIn: onHoverIn as () => void, style }
+      return null
+    }
+    const hosts: Record<string, { onHoverIn: () => void; style: unknown }> = {}
+    const Box = styled(Host, { name })<{ busy?: boolean; testID: string }>(
+      { opacity: 1, ...at(state('hovered'), { opacity: 0.5 }) },
+      ({ busy }) => ({ ...(busy && { animation }) })
+    )
+    return { Box, mounts, forms, hosts }
+  }
+
+  it('leaves an instance that never animates as it is, and starts the ones mounted later animated', () => {
+    const { Box, mounts, forms } = make()
+    const tree = (busy: boolean, hasLater: boolean) => (
+      <>
+        <Box testID="idle" />
+        <Box testID="busy" busy={busy} />
+        {hasLater && <Box testID="later" />}
+      </>
+    )
+    const view = render(tree(false, false))
+    view.rerender(tree(true, false))
+    view.rerender(tree(true, true))
+    view.rerender(tree(false, true))
+    expect(forms).toEqual({ idle: 'plain', busy: 'animated', later: 'animated' })
+    expect(mounts).toEqual(['idle', 'busy', 'busy', 'later'])
+    view.unmount()
+  })
+
+  it('keeps the hover of an instance when its form changes', () => {
+    const { Box, mounts, hosts } = make()
+    const view = render(<Box testID="card" />)
+    act(() => hosts.card.onHoverIn())
+    view.rerender(<Box testID="card" busy />)
+    expect(mounts).toEqual(['card', 'card'])
+    expect([hosts.card.style].flat(Infinity)).toContainEqual({ opacity: 0.5 })
+    view.unmount()
+  })
+
+  it('warns only when a mounted instance changes its form', () => {
+    const warn = vi.mocked(console.warn)
+    warn.mockClear()
+    const fromStart = make('FromStart')
+    const view = render(<fromStart.Box testID="card" busy />)
+    view.rerender(<fromStart.Box testID="card" />)
+    render(<fromStart.Box testID="other" />).unmount()
+    view.unmount()
+    expect(warn).not.toHaveBeenCalled()
+    const late = make('Late')
+    const next = render(<late.Box testID="card" />)
+    next.rerender(<late.Box testID="card" busy />)
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('mounted again once')]])
+    next.unmount()
+  })
 })
