@@ -89,8 +89,8 @@
     "@umber-style/is-prop-valid": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
-    "oxlint": "^1.99.0",
-    "tsdown": "^0.23.12",
+    "oxlint": "^1.100.0",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.48"

@@ -85,7 +85,7 @@
   "dependencies": {
     "@umber-style/core": "workspace:*",
     "@umber-style/react": "workspace:*",
-    "magic-string": "^1.5.3"
+    "magic-string": "^1.5.4"
   },
   "peerDependencies": {
     "next": "^16.3.0",
@@ -107,10 +107,10 @@
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "next": "16.5.3",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vite": "8.4.6",
     "vitest": "^5.1.2"
