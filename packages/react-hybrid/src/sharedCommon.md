@@ -97,6 +97,12 @@ flowchart TD
 - `SharedStyledComponent` takes the state props `pressed`, `hovered` and `focused` (`StateProps` of the core, which the
   React Native binding re-exports), so shared code can tell a component its state; React Native reads them, the web does not
   (its selectors decide). `state(name)` is declared with the core's `StateName` and `StateKey`.
+- With a component in `as`, both also take that component's props (#322), through the call signature `CallWithAs`, the
+  same form as the React Native binding's (`packages/react-native/src/asTypes.md`): components only,
+  because React Native takes no tag name, with the props of the tag that the target does not name, and ahead of the
+  props of the tag with `as?: ElementType`, which every call without a component in `as` keeps. The types are written
+  here and not imported: these declarations load no binding's but the React one. On the web a host such as `View` gets
+  `as` as a prop unless its filter rejects it, which the types do not see.
 - `SharedPublicComponent<C, P>` is `SharedStyledComponent<C, P>` without the state props (both are built on one private
   `SharedComponentProps`). A library exports its component with it, `export const Button: SharedPublicComponent<typeof
   Pressable, Props> = Root`, with no cast: a component that takes the state props is assignable to one that does not,

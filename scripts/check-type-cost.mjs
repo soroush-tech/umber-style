@@ -50,7 +50,7 @@ const FIXTURES = {
     projectDir: join(repoRoot, 'packages', 'react-hybrid', 'type-cost'),
     program: 'tsconfig.json',
     baseline: 'tsconfig.engine.json',
-    // 11,858 counted: about 7,500 for the components over the three hosts, the rest for the theme and the sheet.
+    // 12,508 counted (10,567 before `as` took the props of the component it names, #322; 11,858 when the budget was set): about 7,500 for the components over the three hosts, the rest for the theme and the sheet.
     budget: 14_300,
   },
 }

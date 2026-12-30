@@ -44,6 +44,7 @@ import type {
   ReactElement,
   ReactNode,
 } from 'react'
+import type { StyledComponent } from './asTypes'
 
 /**
  * The options of `createStyle`: the same as on the web, so one call runs on both, and `remBase`. Only
@@ -202,14 +203,7 @@ export type SheetStyleProp<S extends ViewStyle | TextStyle | ImageStyle = ViewSt
   | undefined
   | readonly SheetStyleProp<S>[]
 
-export type { StateProps }
-
-/** A component made by `styled`: it takes the props of the tag, its own props `P`, the state props, `as` and `style`. */
-export type StyledComponent<C extends ElementType, P extends object> = FunctionComponent<
-  Omit<ComponentProps<C>, keyof P | 'as' | 'style'> &
-    P &
-    StateProps & { as?: ElementType; style?: StyleItem }
->
+export type { StateProps, StyledComponent }
 
 /** `styled` of a theme `T`: a tag and options, then the styles of the component. */
 export type Styled<T> = <C extends ElementType, In = unknown>(

@@ -8,7 +8,9 @@ import type {
   ComponentType,
   ElementType,
   FunctionComponent,
+  JSXElementConstructor,
   ReactElement,
+  ReactNode,
 } from 'react'
 import type {
   asIs as coreAsIs,
@@ -127,15 +129,67 @@ type SharedComponentProps<C extends ElementType, P extends object> = Omit<
 > &
   P & { as?: ElementType; style?: SharedStyleProp }
 
-/** A component that `styled` made in shared code: the props of its tag and its own, the state props, with `as` and a shared `style`. */
-export type SharedStyledComponent<C extends ElementType, P extends object> = FunctionComponent<
-  SharedComponentProps<C, P> & StateProps
->
+/**
+ * The `as` that the component whose props are `Base` declares itself, else `ElementType`: it has none, or
+ * one of any element type, as a styled component has.
+ */
+type AsProp<Base> = Base extends { as?: infer As }
+  ? unknown extends As
+    ? ElementType
+    : As
+  : ElementType
+
+/**
+ * The props of the component that is given to `as`. Written as a conditional, not as `ComponentProps<As>`,
+ * so it is not computed for an element that gives no `as`. A component whose props are `any` adds none:
+ * with them, an inline handler of the call would have no type.
+ */
+type AsTargetProps<As> =
+  As extends JSXElementConstructor<infer Props> ? (0 extends 1 & Props ? object : Props) : object
+
+/**
+ * The props of `Base` that neither the component in `as` nor `P` names. A conditional on `As`, so they are
+ * not computed where two styled component types are compared, which costs the type checker much.
+ */
+type BaseProps<Base, P, As> =
+  As extends JSXElementConstructor<never>
+    ? Partial<Omit<Base, keyof P | keyof AsTargetProps<As> | 'as' | 'style'>>
+    : object
+
+/**
+ * The call of a shared component with a component in `as`, which both platforms take (React Native takes
+ * no tag name): the props of that component, the component's own `P` over them, a shared `style`, and the
+ * props of `Base`, the component it was made from, that neither names. Those are there for an inline
+ * handler: JSX keeps the first form that takes a call, also one that does not name the handler, whose
+ * parameter would then have no type. Where the props do not fit this form, the next one is tried: the
+ * props of `Base`.
+ */
+type CallWithAs<P extends object, Base> = <As extends JSXElementConstructor<never>>(
+  props: { as: As; style?: SharedStyleProp } & P &
+    Omit<AsTargetProps<As>, keyof P | 'as' | 'style'> &
+    BaseProps<Base, P, As>
+) => ReactNode
+
+/**
+ * A component that `styled` made in shared code: the props of its tag and its own, the state props, with
+ * `as` and a shared `style`. With a component in `as`, it also takes the props of that component, unless
+ * the tag declares an `as` of its own that is narrower than `ElementType`.
+ */
+export type SharedStyledComponent<
+  C extends ElementType,
+  P extends object,
+> = (ElementType extends AsProp<ComponentProps<C>>
+  ? CallWithAs<P & StateProps, ComponentProps<C>>
+  : unknown) &
+  // Last, so `ComponentProps` of a styled component reads the props of its tag.
+  FunctionComponent<SharedComponentProps<C, P> & StateProps>
 
 /** What a library exports of a shared styled component: the same props without the state props. */
-export type SharedPublicComponent<C extends ElementType, P extends object> = FunctionComponent<
-  SharedComponentProps<C, P>
->
+export type SharedPublicComponent<
+  C extends ElementType,
+  P extends object,
+> = (ElementType extends AsProp<ComponentProps<C>> ? CallWithAs<P, ComponentProps<C>> : unknown) &
+  FunctionComponent<SharedComponentProps<C, P>>
 
 /**
  * The props `P` of a shared style function as it reads them: `theme` is `unknown`, so it is the theme of

@@ -112,6 +112,16 @@ A `Pressable` given as `as` makes the styled component follow the press, so `pre
 
 A styled component made from a styled component is one component, as on the web: the inner styles first, then the outer ones, over the base at the end of the chain. The outer `shouldForwardProp` replaces the inner one (the inner one stays when the outer gives none), and the `mapProps` of the two are composed, the outer first. So `as` on a wrapper keeps the styles of the component it wraps, the styles of the inner component are given the props the outer one received (before any filter), and the tree has one element where it used to have two. A styled `Pressable` wrapped by another keeps its press: the `pressed` parts of the wrapper follow it as those of the inner component do. The default style's `styled`, which makes its component when it first renders, flattens in the same way.
 
+The types of a styled component accept, with a component in `as`, the props of that component with those of its own type argument, and type a handler and `ref` by it, on React Native and through `umber-style/react-hybrid`. From `packages/react-native/src/styled/asProps.types.test.tsx`:
+
+```tsx
+const Box = styled(View)({ margin: 1 })
+
+const box = <Box as={Route} to="/box" />
+```
+
+The props of the component it was made from stay accepted with `as`, also next to props of the new one, and an inline handler that only the original declares is typed by the original; a prop that both declare has the type of the component in `as`. A tag name in `as` type-checks, also where it throws the `TypeError` above. In the types, a component whose props are `any` adds no props, a component that declares a narrower `as` of its own keeps the form without them, and `shouldForwardProp` is not seen: the props of the component in `as` are accepted also where `as` is forwarded. On the web, `umber-style/react-hybrid` forwards `as` of `View`, `Text` or `Pressable` to it as a prop, as of any component: a `shouldForwardProp` that is false for `as` makes it replace the component there too.
+
 ## Direction
 
 `<Direction dir="rtl">` renders its children in a `View` whose style is `{ direction: 'rtl' }` (or `'ltr'`): the platform lays that subtree out in that direction at once, with no `I18nManager` and no reload. `dir` is `'ltr'` or `'rtl'`. A `Direction` inside another sets its own subtree. It also gives the direction to the styled components and `useStyle` below it: they read it when a plugin of `configure` has `native` (`rtl()` of `@umber-style/rtl` does) or when their styles hold a `dir()` or `keep()` value of `@umber-style/rtl`, and a component whose styles hold none reads no context. The context that carries it is the binding's own and is not exported (`packages/react-native/src/styled/Direction.test.tsx`). Without the plugin the layout follows the direction and `dir()` takes the side of it; with it, transforms, shadow offsets and `textAlign` flip as well: see [Right to left](right-to-left.md#react-native), with the example and the table of what `Direction` does with and without the plugin.

@@ -51,7 +51,9 @@ flowchart TD
   `animated` along.
 - `StyledOptions` extends `StylerOptions` with `shouldForwardProp` (default: every prop but `as`, `theme`,
   `style`).
-- `StyledComponent<C, P>` takes the props of the tag, `P`, the state props, `as` and `style`.
+- `StyledComponent<C, P>` takes the props of the tag, `P`, the state props, `as` (any element type) and `style`. With a
+  component in `as` it also takes that component's props (#322), declared in
+  `asTypes.ts` (`asTypes.md`).
 - `StateProps` (declared in the core, re-exported here, #278) is `{ pressed?, hovered?, focused? }`, booleans: what tells a styled component a state its
   `state()` keys name, for a component that does not report it itself (`./styled/styled.ts` reads them).
 - The `style` prop takes style objects, handles of a sheet made from a function of the theme
