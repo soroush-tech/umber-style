@@ -27,7 +27,8 @@ function holdsInObject(style: object, isValue: (value: unknown) => boolean): boo
     if (isLive(value, isValue)) return true
     if (key === 'transform' && Array.isArray(value)) {
       const items = value.filter((item) => typeof item === 'object' && item !== null)
-      if (items.some((item) => Object.values(item).some(isValue))) return true
+      const holds = (item: object) => Object.values(item).some((part) => isLive(part, isValue))
+      if (items.some(holds)) return true
     }
   }
   return false

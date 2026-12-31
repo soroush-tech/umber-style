@@ -173,4 +173,68 @@ describe('transformNativeStyle', () => {
     const plain = { transform: null, textAlign: undefined }
     expect(transformNativeStyle(plain, 'rtl', ON)).toBe(plain)
   })
+
+  it('resolves dir() and keep() as a value of a transform item, and flips the others', () => {
+    const style = {
+      transform: [
+        { translateX: dir({ ltr: 8, rtl: -8 }) },
+        { translateY: keep(2) },
+        { translateX: keep(3) },
+        { translateX: 5 },
+      ],
+    }
+    expect(transformNativeStyle(style, 'ltr', ON)).toEqual({
+      transform: [{ translateX: 8 }, { translateY: 2 }, { translateX: 3 }, { translateX: 5 }],
+    })
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({
+      transform: [{ translateX: -8 }, { translateY: 2 }, { translateX: 3 }, { translateX: -5 }],
+    })
+    expect(transformNativeStyle(style, 'rtl')).toEqual({
+      transform: [{ translateX: -8 }, { translateY: 2 }, { translateX: 3 }, { translateX: 5 }],
+    })
+  })
+
+  it('leaves out a key with no side, then an item with no key, then an empty list', () => {
+    const style = {
+      transform: [
+        { translateX: dir({ rtl: 6 }) },
+        { scale: 2, rotate: dir({ rtl: '1deg' }) },
+        null,
+      ],
+      opacity: 1,
+    }
+    expect(transformNativeStyle(style, 'ltr', ON)).toEqual({
+      transform: [{ scale: 2 }, null],
+      opacity: 1,
+    })
+    const only = { transform: [{ translateX: dir({ rtl: 6 }) }], opacity: 1 }
+    expect(transformNativeStyle(only, 'ltr', ON)).toStrictEqual({ opacity: 1 })
+    expect(transformNativeStyle(only, 'rtl', ON)).toEqual({
+      transform: [{ translateX: 6 }],
+      opacity: 1,
+    })
+  })
+
+  it('resolves dir() and keep() in a translate list, where a side left out is 0', () => {
+    const style = { transform: [{ translate: [dir({ rtl: 6 }), 4] }] }
+    expect(transformNativeStyle(style, 'ltr', ON)).toEqual({ transform: [{ translate: [0, 4] }] })
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({ transform: [{ translate: [6, 4] }] })
+    const mixed = { transform: [{ translate: [8, dir({ ltr: 1, rtl: 2 })] }] }
+    expect(transformNativeStyle(mixed, 'rtl', ON)).toEqual({ transform: [{ translate: [-8, 2] }] })
+    const kept = { transform: [{ translate: [keep(8), 0] }] }
+    expect(transformNativeStyle(kept, 'rtl', ON)).toEqual({ transform: [{ translate: [8, 0] }] })
+  })
+
+  it('resolves a dir() inside a kept list, and flips nothing of the list', () => {
+    const style = { transform: keep([{ translateX: dir({ ltr: 1, rtl: 2 }) }, { translateX: 8 }]) }
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({
+      transform: [{ translateX: 2 }, { translateX: 8 }],
+    })
+  })
+
+  it('gives a list with no marked value back as it is', () => {
+    const style = { transform: [{ translateX: 8 }, { translate: [1, 2] }, null, 'x'] }
+    expect(transformNativeStyle(style, 'ltr', ON)).toBe(style)
+    expect(transformNativeStyle(style, 'rtl')).toBe(style)
+  })
 })

@@ -82,3 +82,27 @@ describe('a live value in dir() of one source', () => {
     expect(calls.at(-1)?.style).toEqual([{}, { marginLeft: 0 }])
   })
 })
+
+describe('dir() in a transform list of one source', () => {
+  it('gives the element the value of the side on React Native', () => {
+    const native = createStyle({})
+    const calls: Record<string, unknown>[] = []
+    const View = (props: Record<string, unknown>) => {
+      calls.push(props)
+      return createElement('view')
+    }
+    const style: SharedStyleObject = {
+      native: { transform: [{ translateX: dir({ ltr: 8, rtl: -8 }) }] },
+    }
+    const Box = native.styled(View)(style as never)
+    const tree = (direction: 'ltr' | 'rtl') => (
+      <Direction dir={direction}>
+        <Box />
+      </Direction>
+    )
+    const { rerender } = render(tree('ltr'))
+    expect(calls.at(-1)?.style).toEqual([{ transform: [{ translateX: 8 }] }])
+    rerender(tree('rtl'))
+    expect(calls.at(-1)?.style).toEqual([{ transform: [{ translateX: -8 }] }])
+  })
+})

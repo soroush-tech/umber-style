@@ -15,6 +15,8 @@ On the web, `left: keep(0)` writes one plain declaration, as it is given, for bo
 
 On React Native the value stays as it is given in both directions too. There it also takes a transform list, for a translation that the platform has already mirrored (a shift measured from a layout, which React Native has laid out from the right): `transform: keep([{ translateX: shift }, { scaleX: scale }])` stays as written under `rtl()`, where `transform: [{ translateX: shift }]` is flipped. A list goes in a style of `@umber-style/react-native` and in the `native` part of a shared style. A web style and the top of a shared style reject it, since a web `transform` is text.
 
+There `keep()` is also a value of a key in an item of a list (`transform: [{ translateX: keep(shift) }, { translateX: 8 }]`), and `rtl()` flips the other items only.
+
 ## Examples
 
 A translation that the platform has mirrored already:

@@ -26,8 +26,8 @@ the web), writes the box, then renders the component that called the hook; sever
 it once. The value is a plain object, so it is no use to a native element: the styled component swaps it in
 its `style` prop for the number it holds, in `resolvePlainValues`.
 
-A marked value (`dir()`) counts when a side of it is a shared value, whichever side the direction picks: the
-element is the same one in both directions. Only the `values` of the mark are read; the side is picked later
+A marked value (`dir()`), at a top-level key or in an item of `transform`, counts when a side of it is a shared
+value, whichever side the direction picks: the element is the same one in both directions. Only the `values` of the mark are read; the side is picked later
 (`nativePlugins.md`).
 
 ## Why it exists
@@ -92,7 +92,7 @@ flowchart TD
   shape -->|"a shared value itself, or not an object"| no
   shape -->|"an object"| keys["each top-level value: motion.isValue?"]
   keys --> tr{"the key transform, a list?"}
-  tr -->|"yes"| items["each value of each item: motion.isValue?"]
+  tr -->|"yes"| items["each value of each item: motion.isValue, or on a side of a marked value?"]
   form["chooseForm(own, memory, received, forwarded, motion)"] --> place{"a marked value under a noted name?"}
   place -->|"yes, own is built in or animated"| moved["forwarded.layout = value, the name taken off"]
   place -->|"yes, a component of the app"| kept["forwarded[name] = value"]

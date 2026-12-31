@@ -5,7 +5,8 @@
 `dir({ ltr, rtl })` gives a property a value for each direction: `marginTop: dir({ ltr: 2, rtl: 4 })`. It
 returns a marked value of the core (`markValue('dir', values, handler)`), typed as the values it is given, so it
 goes wherever they go in a style. Each side is written under its `:where(:dir())` (no specificity of its own), as it is given and never flipped; a
-side left out writes nothing for that direction. A side may be a live value of `useStyleValue`. It works with the plugin `rtl()` (`index.ts`) and without it.
+side left out writes nothing for that direction. A side may be a live value of `useStyleValue`. On React Native it is resolved at a top-level key and in the
+items of a `transform` list (`nativeFlips.md`). It works with the plugin `rtl()` (`index.ts`) and without it.
 The file also holds what `index.ts` shares with it: the two conditions (`LTR`, `RTL`: `:where(:dir(ltr))` and `:where(:dir(rtl))`), the `:dir(ltr)` that the fallback asks about (`SUPPORTS_DIR`), `toSides` (the pairs of a
 `dir()` value) and the `DirectionHandler` type.
 

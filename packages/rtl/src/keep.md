@@ -33,7 +33,7 @@ flowchart LR
 - No development error.
 - On React Native the handler's `native` gives the value as it is given, for either direction (`nativeFlips.ts`).
   That holds for a transform list too: the key is a marked value, so `transformNativeStyle` resolves it and never
-  runs the flip of `transform` over it (#275).
+  runs the flip of `transform` over it (#275). A `dir()` or `keep()` value inside the list is still resolved.
 
 ## The type
 

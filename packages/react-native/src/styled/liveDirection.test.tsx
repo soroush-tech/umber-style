@@ -2,6 +2,7 @@
 import { act, render, renderHook } from '@testing-library/react'
 import { createElement, useEffect, type ElementType } from 'react'
 import * as library from 'react-native-reanimated'
+import { useDerivedValue } from 'react-native-reanimated'
 import { Pressable } from 'react-native'
 import { state } from '@umber-style/core'
 import { dir, keep, rtl } from '@umber-style/rtl'
@@ -225,5 +226,183 @@ describe('a live value on a side of dir()', () => {
     renderIn(() => <Box style={value as never} />)
     expect((calls[0].style as unknown[]).at(-1)).toBe(value)
     expect(reads).not.toHaveBeenCalled()
+  })
+})
+
+/** `translateX` of `dir()` in an item of `transform`, with one side or both. */
+const shifted = (values: { ltr?: number; rtl?: number }) => ({
+  transform: [{ translateX: dir(values) }],
+})
+
+describe('dir() and keep() in an item of transform', () => {
+  it.each([false, true])(
+    'takes the side of the Direction in every place of a style (rtl(): %s)',
+    (plugin) => {
+      const { styled, useStyle, StyleSheet } = setup({ plugin })
+      const sheet = StyleSheet.create({ box: shifted({ ltr: 1, rtl: -1 }) })
+      const stand = [createStandIn(), createStandIn(), createStandIn(), createStandIn()]
+      const Base = styled(stand[0].View)(shifted({ ltr: 2, rtl: -2 }))
+      const Computed = styled(stand[1].View)(() => shifted({ ltr: 3, rtl: -3 }))
+      const Part = styled(stand[2].View)({ '&[data-on]': shifted({ ltr: 4, rtl: -4 }) } as never)
+      const Plain = styled(stand[3].View)({})
+      function Entry() {
+        return <Plain style={useStyle(sheet).box} />
+      }
+      const turn = renderIn(() => (
+        <>
+          <Base />
+          <Computed />
+          <Part data-on />
+          <Entry />
+        </>
+      ))
+      const read = () => stand.map((item) => last(item.calls))
+      const at = (...values: number[]) => values.map((x) => ({ transform: [{ translateX: x }] }))
+      expect(read()).toEqual(at(2, 3, 4, 1))
+      turn('rtl')
+      expect(read()).toEqual(at(-2, -3, -4, -1))
+      turn('ltr')
+      expect(read()).toEqual(at(2, 3, 4, 1))
+    }
+  )
+
+  it.each([false, true])(
+    'takes it in the style prop, in an object and in nested lists (rtl(): %s)',
+    (plugin) => {
+      const { styled } = setup({ plugin })
+      const { View, calls } = createStandIn()
+      const Box = styled(View)({})
+      const style: StyleProp = [
+        [{ transform: [{ translateX: dir({ ltr: 8, rtl: -8 }) }, { translateY: keep(2) }] }],
+      ]
+      const turn = renderIn(() => <Box style={style} />)
+      expect(last(calls)).toEqual({ transform: [{ translateX: 8 }, { translateY: 2 }] })
+      turn('rtl')
+      expect(last(calls)).toEqual({ transform: [{ translateX: -8 }, { translateY: 2 }] })
+    }
+  )
+
+  it('flips the other items of the list, and not the value of keep()', () => {
+    const { styled } = setup({ plugin: true })
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({
+      transform: [{ translateX: keep(1) }, { translateX: 2 }],
+    })
+    const turn = renderIn(() => <Box />)
+    turn('rtl')
+    expect(last(calls)).toEqual({ transform: [{ translateX: 1 }, { translateX: -2 }] })
+  })
+
+  it('leaves out the transform of a direction with no side', () => {
+    const { styled } = setup()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)(shifted({ rtl: 6 }))
+    const turn = renderIn(() => <Box />)
+    expect(last(calls)).toEqual({})
+    turn('rtl')
+    expect(last(calls)).toEqual({ transform: [{ translateX: 6 }] })
+  })
+
+  it('does not read the direction for a list with no marked value', () => {
+    const { styled } = setup()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({})
+    const style = { transform: [{ translateX: 8 }] }
+    // The same element both times: only a component that reads the direction renders again.
+    const box = <Box style={style} />
+    const turn = renderIn(() => box)
+    turn('rtl')
+    expect(calls).toHaveLength(1)
+    expect((calls[0].style as unknown[]).at(-1)).toBe(style)
+  })
+
+  it.each([false, true])(
+    'follows a live value on a side, and keeps the element (rtl(): %s)',
+    (plugin) => {
+      const { styled, useStyleValue } = setup({ plugin })
+      const { View, calls, mounts } = createStandIn()
+      const Box = styled(View)({})
+      const [value, set] = renderHook(() => useStyleValue(10)).result.current as Pair
+      const turn = renderIn(() => (
+        <Box style={{ transform: [{ translateX: dir({ ltr: 0, rtl: value }) }] }} />
+      ))
+      expect(last(calls)).toEqual({ transform: [{ translateX: 0 }] })
+      expect(calls.at(-1)?.isAnimatedForm).toBe(true)
+      turn('rtl')
+      expect(last(calls)).toEqual({ transform: [{ translateX: value }] })
+      act(() => set(30))
+      turn('ltr')
+      expect(calls.at(-1)?.isAnimatedForm).toBe(true)
+      expect(mounts).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it.each([false, true])(
+    'is a number without the animated entry, rendered again on a set (rtl(): %s)',
+    (plugin) => {
+      const { styled, useStyleValue } = setup({ entry: false, plugin })
+      const { View, calls } = createStandIn()
+      const Box = styled(View)({})
+      let set: Pair[1] = () => {}
+      function Slider() {
+        const [value, setValue] = useStyleValue(10)
+        useEffect(() => {
+          set = setValue
+        })
+        return <Box style={{ transform: [{ translateX: dir({ ltr: value, rtl: 0 }) }] }} />
+      }
+      const turn = renderIn(() => <Slider />)
+      expect(last(calls)).toEqual({ transform: [{ translateX: 10 }] })
+      act(() => set(30))
+      expect(last(calls)).toEqual({ transform: [{ translateX: 30 }] })
+      turn('rtl')
+      expect(last(calls)).toEqual({ transform: [{ translateX: 0 }] })
+    }
+  )
+})
+
+describe('the types of dir() and keep() in a transform', () => {
+  it('take a translate list and a kept list, and no list given to dir()', () => {
+    const { styled } = setup()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({ transform: [{ translate: [dir({ ltr: 8, rtl: -8 }), 0] }] })
+    const Kept = styled(View)({ transform: keep([{ translateX: dir({ ltr: 1, rtl: 2 }) }]) })
+    // @ts-expect-error a side of dir() is a string, a number or a live value, never a list
+    const list = () => dir({ ltr: [{ translateX: 8 }] })
+    expect(list).not.toThrow()
+    const turn = renderIn(() => (
+      <>
+        <Box />
+        <Kept />
+      </>
+    ))
+    turn('rtl')
+    expect(calls.slice(-2).map((call) => call.style)).toEqual([
+      [{ transform: [{ translate: [-8, 0] }] }],
+      [{ transform: [{ translateX: 2 }] }],
+    ])
+  })
+})
+
+describe('the example of dir.docs.md with a live translateX', () => {
+  it('mirrors it with a derived value', () => {
+    const { styled, useStyleValue } = setup({ plugin: true })
+    const { View, calls } = createStandIn()
+    // ex dir live translate
+    const Dot = styled(View)({ width: 8, height: 8 })
+
+    function Progress() {
+      const [x] = useStyleValue(40)
+      const mirrored = useDerivedValue(() => 0 - x.value)
+      return <Dot style={{ transform: [{ translateX: dir({ ltr: x, rtl: mirrored }) }] }} />
+    }
+    // end
+
+    const read = () =>
+      (last(calls).transform as { translateX: { value: number } }[])[0].translateX.value
+    const turn = renderIn(() => <Progress />)
+    expect(read()).toBe(40)
+    turn('rtl')
+    expect(read()).toBe(-40)
   })
 })
