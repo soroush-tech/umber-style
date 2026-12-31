@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/server",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Server rendering with UmberStyle: the CSS of one page as chunks and as style tags, and the theme that the visitor chose, read from a cookie.",
   "keywords": [
     "styling",

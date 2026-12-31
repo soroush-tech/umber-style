@@ -2,7 +2,7 @@
 
 UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript. Every theme token becomes a CSS variable, so a style is the same for every theme and is computed once. A theme is a class on an element: switching it re-renders nothing. React Native has no CSS, so there the same API hands your styles the real values.
 
-**Status:** UmberStyle is at version 0.27.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
+**Status:** UmberStyle is at version 0.28.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
 These pages are the guides for every package below. The reference of each API is beside its code, as `<Name>.docs.md` with a page of live demos, and the guide of its topic links to it; `@umber-style/motion` has its references so far, from [Motion](motion.md). A documentation site will be built from them later; until then they are read in this folder.
 

@@ -1,6 +1,6 @@
 {
   "name": "react-umber",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "UmberStyle for React in one install: the React binding, motion, right to left and the prop filter, with no Vue or React Native.",
   "keywords": [
     "styling",

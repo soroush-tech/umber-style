@@ -1,6 +1,6 @@
 {
   "name": "react-hybrid-umber",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "UmberStyle for one source on the web and React Native in one install: the two bindings behind one set of types, motion, right to left and the prop filter.",
   "keywords": [
     "styling",

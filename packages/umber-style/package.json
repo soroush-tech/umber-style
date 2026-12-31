@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "UmberStyle under one name: React, Vue, React Native and web with mobile, each with its binding, motion, right to left and prop filter under its own path.",
   "keywords": [
     "styling",
