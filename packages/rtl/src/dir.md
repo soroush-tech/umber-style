@@ -43,6 +43,9 @@ that a side that is itself `number | live value` is taken. `NoInfer` on the retu
 left out is inferred from where the result goes. A side of two different plain kinds (`2` and `'auto'`), an
 error before, is now taken as their union.
 
+`Side` (a string, a number or a live value) is exported from the file for `keep()`, which takes the same as
+one value; the entry does not export it.
+
 A live value is held as it is. On the web the core writes its reference; on React Native the binding gives the
 value itself to the element.
 

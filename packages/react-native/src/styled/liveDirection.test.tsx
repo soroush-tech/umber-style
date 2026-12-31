@@ -184,7 +184,7 @@ describe('a live value on a side of dir()', () => {
     const { View, calls } = createStandIn()
     const Box = styled(View)({})
     const [value] = renderHook(() => useStyleValue(10)).result.current as Pair
-    renderIn(() => <Box style={{ left: keep(value as unknown as number) }} />)
+    renderIn(() => <Box style={{ left: keep(value) }} />)
     expect(last(calls)).toEqual({ left: value })
   })
 
@@ -404,5 +404,112 @@ describe('the example of dir.docs.md with a live translateX', () => {
     expect(read()).toBe(40)
     turn('rtl')
     expect(read()).toBe(-40)
+  })
+})
+
+describe('a live value in a list of keep()', () => {
+  it.each([false, true])(
+    'gives the element the value itself in both directions, and keeps the element (rtl(): %s)',
+    (plugin) => {
+      const { styled, useStyleValue } = setup({ plugin })
+      const { View, calls, mounts } = createStandIn()
+      const Box = styled(View)({})
+      const { result } = renderHook(() => [useStyleValue(10), useStyleValue(20)])
+      const [[first, setFirst], [second]] = result.current as Pair[]
+      const turn = renderIn(() => (
+        <Box
+          style={{
+            transform: keep([
+              { translateX: first },
+              { translateY: dir({ ltr: second, rtl: 4 }) },
+              { scaleX: 2 },
+            ]),
+          }}
+        />
+      ))
+      const ltr = { transform: [{ translateX: first }, { translateY: second }, { scaleX: 2 }] }
+      expect(last(calls)).toEqual(ltr)
+      expect((last(calls).transform as { translateX: unknown }[])[0].translateX).toBe(first)
+      expect(calls.at(-1)?.isAnimatedForm).toBe(true)
+      const renders = calls.length
+      act(() => setFirst(30))
+      expect(first.get()).toBe(30)
+      expect(calls).toHaveLength(renders)
+      turn('rtl')
+      expect(last(calls)).toEqual({
+        transform: [{ translateX: first }, { translateY: 4 }, { scaleX: 2 }],
+      })
+      turn('ltr')
+      expect(last(calls)).toEqual(ltr)
+      expect(mounts).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('is found on a side of dir() alone, and in a nested list of the prop', () => {
+    const { styled, useStyleValue } = setup()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({})
+    const [value] = renderHook(() => useStyleValue(10)).result.current as Pair
+    const turn = renderIn(() => (
+      <Box style={[[{ transform: keep([{ translateX: dir({ ltr: 0, rtl: value }) }]) }]]} />
+    ))
+    expect(last(calls)).toEqual({ transform: [{ translateX: 0 }] })
+    expect(calls.at(-1)?.isAnimatedForm).toBe(true)
+    turn('rtl')
+    expect(last(calls)).toEqual({ transform: [{ translateX: value }] })
+  })
+
+  it('renders the plain form for a list with no live value', () => {
+    const { styled } = setup()
+    const { View, calls } = createStandIn()
+    const Box = styled(View)({})
+    renderIn(() => <Box style={{ transform: keep([{ translateX: 8 }]) }} />)
+    expect(last(calls)).toEqual({ transform: [{ translateX: 8 }] })
+    expect(calls.at(-1)?.isAnimatedForm).toBeUndefined()
+  })
+
+  it.each([false, true])(
+    'is a number without the animated entry, rendered again on a set (rtl(): %s)',
+    (plugin) => {
+      const { styled, useStyleValue } = setup({ entry: false, plugin })
+      const { View, calls } = createStandIn()
+      const Box = styled(View)({})
+      let set: Pair[1] = () => {}
+      function Slider() {
+        const [value, setValue] = useStyleValue(10)
+        useEffect(() => {
+          set = setValue
+        })
+        return <Box style={{ transform: keep([{ translateX: value }]) }} />
+      }
+      const turn = renderIn(() => <Slider />)
+      expect(last(calls)).toEqual({ transform: [{ translateX: 10 }] })
+      act(() => set(30))
+      expect(last(calls)).toEqual({ transform: [{ translateX: 30 }] })
+      turn('rtl')
+      expect(last(calls)).toEqual({ transform: [{ translateX: 30 }] })
+    }
+  )
+})
+
+describe('the example of keep.docs.md with a live translateX', () => {
+  it('follows it, and does not flip it', () => {
+    const { styled, useStyleValue } = setup({ plugin: true })
+    const { View, calls } = createStandIn()
+    // ex keep live translate
+    const Indicator = styled(View)({ width: 100, height: 2 })
+
+    function TabIndicator() {
+      const [shift] = useStyleValue(40)
+      return <Indicator style={{ transform: keep([{ translateX: shift }, { scaleX: 2 }]) }} />
+    }
+    // end
+
+    const read = () =>
+      (last(calls).transform as { translateX: { value: number } }[])[0].translateX.value
+    const turn = renderIn(() => <TabIndicator />)
+    expect(read()).toBe(40)
+    turn('rtl')
+    expect(read()).toBe(40)
   })
 })

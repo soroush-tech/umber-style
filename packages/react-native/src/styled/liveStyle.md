@@ -28,7 +28,8 @@ its `style` prop for the number it holds, in `resolvePlainValues`.
 
 A marked value (`dir()`), at a top-level key or in an item of `transform`, counts when a side of it is a shared
 value, whichever side the direction picks: the element is the same one in both directions. Only the `values` of the mark are read; the side is picked later
-(`nativePlugins.md`).
+(`nativePlugins.md`). The list of `transform` may itself be the value a mark holds (`keep([...])` of
+`@umber-style/rtl`): its items are looked at as those of a list written in the style.
 
 ## Why it exists
 
@@ -91,7 +92,7 @@ flowchart TD
   shape -->|"a list"| each["each item, nested"]
   shape -->|"a shared value itself, or not an object"| no
   shape -->|"an object"| keys["each top-level value: motion.isValue?"]
-  keys --> tr{"the key transform, a list?"}
+  keys --> tr{"the key transform, a list or a mark that holds one?"}
   tr -->|"yes"| items["each value of each item: motion.isValue, or on a side of a marked value?"]
   form["chooseForm(own, memory, received, forwarded, motion)"] --> place{"a marked value under a noted name?"}
   place -->|"yes, own is built in or animated"| moved["forwarded.layout = value, the name taken off"]
@@ -118,7 +119,8 @@ flowchart TD
 
 - A shared value is found by `motion.isValue`, which reads a flag; the walk never reads `.value`, which the
   library warns about during a render.
-- Nothing is walked deeper than a list, the top-level keys and the items of `transform`.
+- Nothing is walked deeper than a list, the top-level keys and the items of `transform` (also of the list a
+  marked value holds there). A style with no such list makes nothing for this.
 - Which hook a styling has is decided once, when it is made, so the order of hooks of a component never
   changes.
 - Without `motion`, `hasLiveValue` is one `undefined` check.

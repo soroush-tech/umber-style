@@ -34,8 +34,11 @@ export interface DirValues<T> {
 /** A live value of `useStyleValue` (of either platform) or of a derived value: what has `get()`. */
 type LiveSide = SharedStyleValue | { get(): string }
 
-/** What one side of `dir()` takes where the two sides are of different kinds: a live value on one, say. */
-type Side = string | number | LiveSide
+/**
+ * What one side of `dir()` takes where the two sides are of different kinds (a live value on one, say),
+ * and what `keep()` takes as one value.
+ */
+export type Side = string | number | LiveSide
 
 /** The declarations of a `dir()` value: each side it has, under its own condition, as it was given. */
 export function toSides(property: string, value: MarkedValue<string>): PluginDeclaration[] {

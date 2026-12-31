@@ -21,12 +21,18 @@ function isLive(value: unknown, isValue: (value: unknown) => boolean): boolean {
   return isValue(value) || (isMarkedValue(value) && Object.values(value.values).some(isValue))
 }
 
+/** The list of `value`, the `transform` of a style: the value itself, or the one a marked value (`keep()`) holds. */
+function readList(value: unknown): unknown {
+  return isMarkedValue(value) ? (value.values as { value?: unknown }).value : value
+}
+
 /** Whether the object `style` holds a shared value at its top level or in an item of `transform`. */
 function holdsInObject(style: object, isValue: (value: unknown) => boolean): boolean {
   for (const [key, value] of Object.entries(style)) {
     if (isLive(value, isValue)) return true
-    if (key === 'transform' && Array.isArray(value)) {
-      const items = value.filter((item) => typeof item === 'object' && item !== null)
+    const list = key === 'transform' ? readList(value) : undefined
+    if (Array.isArray(list)) {
+      const items = list.filter((item) => typeof item === 'object' && item !== null)
       const holds = (item: object) => Object.values(item).some((part) => isLive(part, isValue))
       if (items.some(holds)) return true
     }

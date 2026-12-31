@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
-import { dir, rtl } from '@umber-style/rtl'
+import { dir, keep, rtl } from '@umber-style/rtl'
 import type { SharedStyleObject, SharedStyleValue } from '@umber-style/react-hybrid'
 import { animated } from '@umber-style/react-native/animated'
 import { configure as configureWeb, getEngine, styled as styledWeb } from './index'
@@ -104,5 +104,42 @@ describe('dir() in a transform list of one source', () => {
     expect(calls.at(-1)?.style).toEqual([{ transform: [{ translateX: 8 }] }])
     rerender(tree('rtl'))
     expect(calls.at(-1)?.style).toEqual([{ transform: [{ translateX: -8 }] }])
+  })
+})
+
+describe('keep() of a live value in one source', () => {
+  it('is typed as a value of a shared style and of a transform of its native part', () => {
+    const live = { get: () => 1 } as SharedStyleValue<number>
+    const styles: SharedStyleObject[] = [
+      { marginLeft: keep(live) },
+      { native: { transform: keep([{ translateX: 8 }, { scaleX: 2 }]) } },
+    ]
+    expect(styles).toHaveLength(2)
+  })
+
+  it('gives the element the value in both directions on React Native', () => {
+    const native = createStyle({}, { animated })
+    const calls: Record<string, unknown>[] = []
+    const View = (props: Record<string, unknown>) => {
+      calls.push(props)
+      return createElement('view')
+    }
+    const Box = native.styled(View)({})
+    const seen: { value?: unknown } = {}
+    function Item() {
+      const [value] = native.useStyleValue(8)
+      seen.value = value
+      return <Box style={{ transform: keep([{ translateX: value }, { scaleX: 2 }]) }} />
+    }
+    const tree = (direction: 'ltr' | 'rtl') => (
+      <Direction dir={direction}>
+        <Item />
+      </Direction>
+    )
+    const { rerender } = render(tree('ltr'))
+    const expected = [{}, { transform: [{ translateX: seen.value }, { scaleX: 2 }] }]
+    expect(calls.at(-1)?.style).toEqual(expected)
+    rerender(tree('rtl'))
+    expect(calls.at(-1)?.style).toEqual(expected)
   })
 })
