@@ -23,7 +23,7 @@ export default defineConfig({
     {
       name: 'client-entry-of-server-build',
       resolveId: (source, importer) =>
-        source === './index' && importer && /index\.server\.tsx$/.test(importer)
+        source === './index' && importer?.endsWith('index.server.tsx')
           ? { id: './index', external: true }
           : null,
     },

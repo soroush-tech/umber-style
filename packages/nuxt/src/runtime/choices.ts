@@ -14,7 +14,8 @@ export default defineNuxtPlugin({
   dependsOn: ['umber:setup'],
   setup(nuxtApp) {
     if (!hasChoiceReader()) return
-    ;(nuxtApp as AppWithChoices).$umberChoices = useThemeChoices()
+    const app = nuxtApp as AppWithChoices
+    app.$umberChoices = useThemeChoices()
     // The app is that of the component that asks, so requests at the same time each get their own.
     setChoiceSource(() => (tryUseNuxtApp() as AppWithChoices | null)?.$umberChoices)
   },
