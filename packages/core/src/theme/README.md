@@ -6,6 +6,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 
 | File                   | What it is for                                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `choiceListeners.ts`   | The plugins of `configure` that take theme choices, told of each one.                              |
 | `defineTheme.ts`       | `defineTheme`: makes the token modes of a theme part of it.                                        |
 | `deviceScheme.ts`      | Whether the device prefers dark, and when that changes.                                            |
 | `documentNonce.ts`     | The nonce of a page in the browser, read from a style or a script element.                         |
@@ -18,6 +19,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 | `sameTheme.ts`         | Whether two themes have the same contents, and the memo that finds the first one seen.             |
 | `sameView.ts`          | Whether two theme views hold the same thing.                                                       |
 | `theme.ts`             | Turns the variable declarations of a theme into theme classes, root rules and names.               |
+| `themeChoices.ts`      | The theme choices of a request: their keys, their check, and the attributes of `<html>`.           |
 | `themeScript.ts`       | The text of the inline script that puts the stored theme name on `<html>` before the first paint.  |
 | `themeSet.ts`          | Reads the props of a provider with `themes`: its settings, and the name it shows.                  |
 | `themeSetBlocks.ts`    | The blocks of CSS of a theme set, at the root and for a nested provider.                           |

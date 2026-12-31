@@ -19,7 +19,7 @@ provider need not be in one tree. The binding adapts it to Vue: a ref that follo
 
 ```mermaid
 flowchart TD
-  hook["useSwitchTheme(key)"] --> ref["name: ref, undefined"]
+  hook["useSwitchTheme(key)"] --> ref["name: ref, injectGivenName(key)"]
   hook --> mounted["onMounted"]
   mounted --> read["name = store.read(key)"]
   mounted --> sub["subscribe: name = store.read(key) on each change"]
@@ -35,7 +35,8 @@ flowchart TD
 
 ## What it guarantees
 
-- The ref is `undefined` on a server and until the component is mounted, so a server render and the first client
+- The ref is `undefined` on a server and until the component is mounted, or, with `choices` on the provider of
+  the switch above, the choice of the request (`themeChoices.md`), so a server render and the first client
   render agree; after mount it holds the stored choice, else the default's name (`'system'` while the switch
   follows the device).
 - `setTheme` changes the store, `localStorage` and the attribute, and no styled component renders again: they read

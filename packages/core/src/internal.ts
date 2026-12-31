@@ -35,6 +35,8 @@ export {
   type SwitchElement,
   themeSwitch,
   themeSwitchScript,
+  readGivenChoice,
+  toChoiceKey,
   type ThemeSetDraft,
   type ThemeSetProps,
   type ThemeSetSettings,

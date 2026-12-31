@@ -1,0 +1,21 @@
+# rtl()
+
+What the plugin writes for `margin-left` on the web.
+
+```tsx live
+import { rtl } from '@umber-style/rtl'
+import { useState } from 'react'
+
+const plugin = rtl()
+
+export default function Demo() {
+  const [value, setValue] = useState('8px')
+  const written = plugin.declaration('margin-left', value, '.card')
+  return (
+    <>
+      <button onClick={() => setValue(value === '8px' ? '16px' : '8px')}>change</button>
+      <pre>{JSON.stringify(written, null, 2)}</pre>
+    </>
+  )
+}
+```

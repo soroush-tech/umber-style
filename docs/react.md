@@ -145,119 +145,45 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 
 <!-- readme:react-api start -->
 
-| Name                                                       | What it is                                                                             |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `createStyle(theme, options?)`                             | A new style for one theme: returns everything below, plus `engine` and `cache`         |
-| `bindEngine(engine)`                                       | The same over an engine you made yourself                                              |
-| `createDefaultStyle()`                                     | Makes one default style; the direct imports are made with it                           |
-| `configure(options)`                                       | Options and `serverTheme` of the default style, once for the program, before first use |
-| `getEngine()`                                              | The engine of the default style                                                        |
-| `styled`, `StyleSheet`, `useStyle`, `apply`                | Styling, sheets (an object sheet needs no `useStyle`), and putting entries on elements |
-| `css`                                                      | One style made once and passed around: see [Style sheets](style-sheets.md)             |
-| `keyframes`, `globalStyles`, `Global`                      | [Animations and global styles](animations-and-global-styles.md)                        |
-| `ThemeProvider`, `useTheme`, `themeClass`                  | The theme                                                                              |
-| `withTheme`, `withStyle`                                   | `useTheme()` and `useStyle(sheet)` as props, for a class component                     |
-| `ThemeScope`, `useThemeClass`                              | The wrapper of the nearest nested provider, again, for portal content                  |
-| `Direction`                                                | An area in one direction: see [`Direction`](#direction)                                |
-| `ThemeContext`                                             | The React context of the real theme, for `useContext` or a consumer                    |
-| `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)    |
-| `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                       |
-| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | The helpers of [Tokens](tokens.md)                                                     |
+| Name                                                       | What it is                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `createStyle(theme, options?)`                             | A new style for one theme: returns everything below, plus `engine` and `cache`                   |
+| `bindEngine(engine)`                                       | The same over an engine you made yourself                                                        |
+| `createDefaultStyle()`                                     | Makes one default style; the direct imports are made with it                                     |
+| `configure(options)`                                       | Options and `serverTheme` of the default style, once for the program, before first use           |
+| `getEngine()`                                              | The engine of the default style                                                                  |
+| `styled`, `StyleSheet`, `useStyle`, `apply`                | Styling, sheets (an object sheet needs no `useStyle`), and putting entries on elements           |
+| `css`                                                      | One style made once and passed around: see [Style sheets](style-sheets.md)                       |
+| `keyframes`, `globalStyles`, `Global`                      | [Animations and global styles](animations-and-global-styles.md)                                  |
+| `ThemeProvider`, `useTheme`, `themeClass`                  | The theme                                                                                        |
+| `withTheme`, `withStyle`                                   | `useTheme()` and `useStyle(sheet)` as props, for a class component                               |
+| `themeScript`, `ThemeScript`, `themeAttributes`            | The stored or chosen theme at the first paint: see [The root theme and switching](root-theme.md) |
+| `ThemeScope`, `useThemeClass`                              | The wrapper of the nearest nested provider, again, for portal content                            |
+| `Direction`                                                | An area in one direction: see [`Direction`](#direction)                                          |
+| `ThemeContext`                                             | The React context of the real theme, for `useContext` or a consumer                              |
+| `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)              |
+| `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                                 |
+| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | The helpers of [Tokens](tokens.md)                                                               |
 
 <!-- readme:react-api end -->
 
-Types: `StyleOptions`, `DefaultStyleOptions`, `WrappedComponent`, `StyleWrapper`, `PropsTaking`, `StyledOptions`, `FilteringStyledOptions`, `StyledStatics`, `StyleProp`, `StyledComponent`, `Styled`, `CreateStyled`, `StyledCall`, `StyledFactory`, `StyledTags`, `PropsOf`, `CssFunction`, `SheetDefinition`, `ThemeProviderProps`, `WebThemeProviderProps`, `ThemeScopeProps`, `CacheProviderProps`, `Style`, `WebStyle`, `ServerStyle`, `Theme` (the theme of the default style), `Interpolation`, and `ThemeInput` (the type of `theme`). The style types of the core are re-exported too: `CSSObject`, `SerializedStyles`, `Keyframes`, `UmberCache` and the others listed in [Typed styles](typed-styles.md).
-
-`createStyle` returns a `WebStyle`. The `theme` of a function given to `styled`, `StyleSheet.create`, `keyframes`, `globalStyles` and `Global` is typed `ThemeRefs<AppTheme>`, the references that it is at run time, so arithmetic on a token is a type error; `useTheme`, `withTheme`, `ThemeProvider` and `ThemeContext` keep the real theme ([Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)). It has `styled`, `StyleSheet`, `useStyle`, `withStyle`, `useStyleValue` (see [Writing styles](writing-styles.md#a-value-that-changes-without-a-render)), `useCache` (the cache of the nearest `CacheProvider`, else the style's own: see [Cache and server](cache-and-server.md#usecache-the-cache-of-a-component)), `apply`, `css`, `keyframes`, `globalStyles`, `Global`, `ThemeProvider`, `ThemeScope`, `ThemeContext`, `useTheme`, `withTheme`, `useThemeClass`, `themeClass`, `when`, `whenScheme`, and `engine` and `cache`, the engine and its cache. The default style creates its `ThemeContext` before its engine, so the direct import exists before `configure`. The direct imports have no `engine` or `cache`: use `getEngine()` and `getEngine().cache`. `WebStyleObject` and the other style types (`WebProperties`, `WebNested`, `NestedKey`, `StyleObject`, `AlphaColor`, `SheetEntry`) are re-exported from this package as types, in both builds, and `at` and `alpha` and the arithmetic helpers are exported as values. See [Typed styles](typed-styles.md).
+Each name, with its signature, options and types, is on a reference page beside the code in [`packages/react/src`](../packages/react/src/): [`createStyle`](../packages/react/src/createStyle.docs.md) lists what a style has, [`configure`](../packages/react/src/configure.docs.md) is the default style, and [`styled`](../packages/react/src/styled.docs.md) has its types. The style types of the core are exported again, in both builds, and are listed in [Typed styles](typed-styles.md).
 
 ## `ThemeProvider`
 
-| Prop          | Type                                | Default | Effect                                                                                                                                  |
-| ------------- | ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`       | `ThemeInput<Theme>`                 | none    | The theme, or the part of it that this subtree changes, or a function of the theme above that returns it                                |
-| `colorScheme` | `'light' \| 'dark' \| 'light dark'` | none    | Sets `color-scheme` (on `:root`, or in the theme class) and, for a nested provider with `light` or `dark`, adds the scheme marker class |
-| `className`   | `string`                            | none    | Added to the classes of the wrapper of a nested provider                                                                                |
-| `as`          | `string`                            | `'div'` | The element of the wrapper of a nested provider                                                                                         |
-| `isRoot`      | `boolean`                           | `false` | Renders no element, no class and no rule: see [The root theme and switching](root-theme.md)                                             |
-| `children`    | `ReactNode`                         | none    | The subtree                                                                                                                             |
-
-Give `themes` and `defaultTheme` instead of `theme` for several named themes (the outermost provider may leave `defaultTheme` out: `'system'` when `system` is given, else the first name; it is required on a provider with a `switchKey`; a nested provider that follows the switch above takes that switch's default when it has none), switched by an attribute on `<html>` with no render (with `colorSchemes`, `system`, `attribute`, `storageKey`, `theme` as the name to show, and `switchKey` on a nested provider that has a switch of its own): see [The root theme and switching](root-theme.md#several-themes-themes). `ThemeProvider` has two call signatures, one for `theme` and one for `themes`, which keeps the names of `themes` for `defaultTheme`, `theme` and `colorSchemes`.
-
-`useSwitchTheme(switchKey?)` returns `[name, setTheme]` for the switch of a set: the page's with no key, a nested provider's with its `switchKey`. `name` is `undefined` in a server render and in the render of a hydration, `'system'` while the switch follows the system, and the default's name while nothing is chosen under a named default; `setTheme` stores the choice and writes the attribute, and no styled component renders again; Where the provider follows the device (`system`, or `defaultTheme="system"`), `setTheme('system')` returns to the system's scheme ([Following the device](root-theme.md#following-the-device-system)). `useSelectTheme(switchKey?)` returns `[current, setTheme, themes]`, what a picker needs. `useSwitchTheme<typeof themes>(key)` limits the names in the types. They are hooks: the server components build exports them as client references. See [Switching: `useSwitchTheme` and `useSelectTheme`](root-theme.md#switching-useswitchtheme-and-useselecttheme).
-
-The outermost provider (no provider of its engine above it in the page, of either build: a provider that a server component renders counts) renders no element: its theme is declared on `:root`. A nested provider renders a wrapper with `display: contents` and its theme classes. See [Themes](themes.md), which also shows `ThemeScope` and `useThemeClass` for portal content.
-
-`ThemeScope` takes `children` only. `useThemeClass()` returns a `string`, or `undefined` under the outermost provider or none.
+Its props, and what each does, are on the reference page of [`ThemeProvider`](../packages/react/src/ThemeProvider.docs.md). The switch of several named themes is [`useSwitchTheme` and `useSelectTheme`](../packages/react/src/useSwitchTheme.docs.md), and the wrapper of a nested provider in a portal is [`ThemeScope`](../packages/react/src/ThemeScope.docs.md). See also [Themes](themes.md) and [The root theme and switching](root-theme.md).
 
 ## `Direction`
 
-`<Direction dir="ltr">` renders what it holds in a `div` with that `dir` attribute, for an area of the other direction than the page (a canvas, a code sample in a right-to-left page), or around the whole app. The wrapper has the class of a styled component of the default style with `display: contents`, so it takes no space and has no `style` attribute.
-
-| Prop       | Type        | Default | Effect                    |
-| ---------- | ----------- | ------- | ------------------------- |
-| `dir`      | `'ltr'      | 'rtl'`  | none                      | The `dir` attribute of the wrapper, which `:dir()` reads |
-| `children` | `ReactNode` | none    | What is in that direction |
-
-It has no context and no hook, so the same component is in both builds of the package and renders the same in a server component, a server render and the browser (`packages/react/src/styled/Direction.test.tsx`, `Direction.ssr.test.tsx` and `Direction.server.test.tsx`). Alone it sets the attribute: text direction and logical properties follow it. With the plugin `rtl()` of `@umber-style/rtl` in `configure`, the classes that hold both directions follow it too: see [Right to left](right-to-left.md), which has the example and says what `Direction` does with and without the plugin.
+An area of the other direction than the page: see [`Direction`](../packages/react/src/Direction.docs.md), and [Right to left](right-to-left.md) for what it does with the plugin `rtl()`.
 
 ## `styled` in React
 
-- A string tag receives the attributes of HTML and SVG by their React names, `data-*`, `aria-*`, event handlers and React's own props; `shouldForwardProp` replaces that default, for a tag and for a component alike. A custom element and a component tag receive every prop. `theme`, `className` and `style` are never passed on; `as` replaces a string tag (also at the end of a chain of styled components), and is passed on as a prop to a component that is not made by `styled`, which is rendered unless a `shouldForwardProp` keeps `as` off (then `as` replaces it) and is typed by that component's own `as`. See [Writing styles](writing-styles.md#as).
-- `styled.div(...)` and the other HTML and SVG tags are shorthands for `styled('div')(...)`, typed as the tag, in both builds. `target` adds a class of your own to the element.
-- `style` is typed `StyleProp`: sheet entries and web style objects in arrays, with falsy values dropped, and by default React's `CSSProperties` too, so props spread from `HTMLAttributes` fit (not with the strict switch of [Typed styles](typed-styles.md#the-default-types-and-the-strict-switch)). It never renders an attribute: see [No inline styles](no-inline-styles.md). In the browser, an element given a plain object counts the class that the object made, from the commit that shows it to the one that drops it (an insertion effect in a child that renders nothing, only for such an element), and the class is removed when no element uses it. A server renders an empty place where the browser renders this child, so that the server and the browser render the same tree: React's `useId` makes an id from the place of a component in the tree, and an id below the element is the one the server wrote (see [Server rendering](server-rendering.md#the-server-render-of-a-client-component)). A component that is never given a plain object has no such child and no extra hook.
-- A component that has only object styles reads no context. One with a function style reads the view of the nearest provider's theme through a hook. The view stays the same object while only the values of tokens change, so such a component renders again only when a value that is not a token changes (a breakpoint, an `inline` token, a function in the theme).
+Which props reach the element, `as`, the `style` prop, the options and the types are on the reference page of [`styled`](../packages/react/src/styled.docs.md). See also [Writing styles](writing-styles.md) and [No inline styles](no-inline-styles.md).
 
 ## Class components: `withTheme` and `withStyle`
 
-A class component cannot call a hook. `withTheme(Component)` renders `Component` with `theme` set to `useTheme()`, and `withStyle(sheet)(Component)` renders it with `styles` set to `useStyle(sheet)`: the wrapper is a function component that calls the hook in its own render. From `packages/react/src/styled/wrappers.types.test.tsx`, which compiles it and renders it:
-
-```tsx
-import { Component } from 'react'
-import { createStyle, type SheetEntry } from '@umber-style/react'
-
-const lightTheme = { palette: { primary: '#1b5fd1', surface: '#ffffff' }, space: [0, 4, 8, 16] }
-
-const { StyleSheet, apply, withStyle, withTheme } = createStyle(lightTheme, { prefix: 'doc' })
-
-const sheet = StyleSheet.create((theme) => ({
-  card: { padding: theme.space[3], background: theme.palette.surface },
-}))
-
-interface CardProps {
-  title: string
-  theme: typeof lightTheme
-  styles: { card: SheetEntry }
-}
-
-class Card extends Component<CardProps> {
-  static variant = 'outlined'
-
-  render() {
-    const { title, theme, styles } = this.props
-    return (
-      <section {...apply(styles.card)} data-accent={theme.palette.primary}>
-        {title}
-      </section>
-    )
-  }
-}
-
-// The props of Card without theme and styles, its ref, and its statics.
-export const ThemedCard = withTheme(withStyle(sheet)(Card))
-```
-
-`<ThemedCard title="Plan" ref={ref} />` renders the section with the class of `styles.card` and `data-accent="#1b5fd1"`, and `ref.current` is the instance of `Card`.
-
-- **The values are the hooks' own.** `theme` is what `useTheme()` returns in the same place: the nearest provider in a client component and in its server render, the base theme in a server component. `styles` is what `useStyle(sheet)` returns there: an object sheet itself, or the entries of a sheet made from a function of the theme, resolved against the nearest provider (under a `CacheProvider`, written in its cache). Give an entry to a styled component (`style={styles.card}`) or to a plain element (`apply(styles.card)`).
-- **The sheet is made once, at module level**, as for `useStyle`.
-- **The props.** The wrapper takes the props of the component without `theme` (or `styles`): passing one is a type error, and at run time the wrapper's value wins. `theme` is typed as `useTheme()` returns it (the registered `Theme` with the direct imports, the type of the theme with `createStyle`), and a component whose `theme` is of another type is a type error. `styles` is typed as `useStyle(sheet)` returns it: a component whose `styles` names an entry the sheet does not have is a type error.
-- **`ref` is forwarded.** In React 19 `ref` is a prop: the wrapper passes it on with the others, so it reaches the instance of a class component, or the element a function component gives its own `ref` prop to.
-- **Statics are kept.** The wrapper has the statics of the component (`Card.variant` above, static methods, symbols), but not those React reads (`defaultProps`, `propTypes`, `contextType`, `displayName`, `getDerivedStateFromProps` and the like), which the component keeps and reads itself when it renders.
-- **The display name** is `withTheme(Card)` or `withStyle(Card)`, after the component's `displayName`, else its name, else `Component`; the example above is `withTheme(withStyle(Card))`.
-- **The default style.** The direct imports `withTheme` and `withStyle` read the style when the wrapper renders: wrapping a component at module level leaves `configure` open, as every definition does.
-- **Both builds.** In the server components build the wrappers call the plain `useTheme` and `useStyle` of that build, and use no hook and no context.
-
-`withStyle` pairs with `useStyle`: a component library that offers a `withStyles` of its own, with another signature (one entry), builds it on this one.
+A class component cannot call a hook: [`withTheme` and `withStyle`](../packages/react/src/withTheme.docs.md) give it the theme and the styles of a sheet as props.
 
 ## Sharing one engine with another binding
 
@@ -279,23 +205,7 @@ A `span` styled with the same style in both bindings gets the same class name (t
 
 ## A cache for a subtree
 
-`<CacheProvider value={cache}>` gives the subtree below it its cache: the classes, sheet entries, global rules, keyframes, root theme and theme classes of the components below are written there, by the engine of the same theme over that cache, whose prefix is the cache's. A `ThemeProvider` below it, under a provider outside it, is the outermost one of its cache and declares its theme on `:root` there. On a server it turns the automatic style elements off below it, so that a registry is the only output. A cache whose sheet is in an iframe styles a subtree that a portal renders there. One `CacheProvider` serves every style (the default one and those of `createStyle`). Under it the engine keeps the options of the style that describe how the styles are written (the token options, `hasValueRepair`, `hasColorFallbacks`, `hasBaseClass`) and takes from the cache what the cache holds (the prefix, the suffix, labels, layers, pruning, `hasScope`, the sheet):
-
-| Option                                                                      | Follows   | Why                                                                                                                                                                         |
-| --------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rawKeys`, `lengthKeys`, `timeKeys`, `modes`, `registered`, `alwaysDeclare` | the style | They decide what a token is in the author's styles                                                                                                                          |
-| `hasValueRepair`                                                            | the style | The author wrote `var(--x)1F` and `-var(--x)` for it: without it the declaration is invalid and the browser drops it                                                        |
-| `hasColorFallbacks`                                                         | the style | How the author's `alpha()` values are written                                                                                                                               |
-| `hasBaseClass`                                                              | the style | How a component's style list is split into classes                                                                                                                          |
-| `hasDevChecks`                                                              | both      | The engine's own checks (what a style function returns, global styles) follow the engine's option; the cache's checks (the page, `CSS.supports`, values) follow the cache's |
-| `prefix`                                                                    | the cache | Classes and variables use the cache's prefix                                                                                                                                |
-| `suffix`, `hasLabels`                                                       | the cache | How the cache names its classes                                                                                                                                             |
-| `hasLayers`, `hasPruning`, `hasScope`                                       | the cache | How and where the cache stores its rules and themes                                                                                                                         |
-| `speedy`, `sheet`, `onInsert`                                               | the cache | Where the rules go                                                                                                                                                          |
-
-See [The cache and server packages](cache-and-server.md#cacheprovider-a-cache-for-a-subtree) for the details.
-
-Until the first `CacheProvider` renders, no component reads it. From then on each styled component reads its context with `use`, which React lets a mounted component start to read without a change in the order of its hooks.
+`<CacheProvider value={cache}>` gives the subtree below it its cache: see [`CacheProvider`](../packages/react/src/CacheProvider.docs.md), which says which options follow the style and which the cache, and [The cache and server packages](cache-and-server.md#cacheprovider-a-cache-for-a-subtree).
 
 ## Server components
 

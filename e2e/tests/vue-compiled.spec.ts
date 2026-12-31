@@ -41,6 +41,8 @@ async function walkPage(page: Page, base: string, name: (typeof PAGES)[number]):
   await page.goto(base + name, { waitUntil: 'commit' })
   if (isSent) {
     await waitForWhole(page)
+    // The text can be there before the CSS file that the HTML links.
+    await waitForFiles(page, isCompiled ? 1 : 0)
     expect(await page.evaluate(() => window.marks), 'nothing has hydrated').toBeUndefined()
     await read('before hydration')
   }

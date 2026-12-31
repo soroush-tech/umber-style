@@ -32,7 +32,7 @@ const FIXTURES = {
     projectDir: join(repoRoot, 'packages', 'react', 'type-cost'),
     program: 'tsconfig.json',
     baseline: 'tsconfig.engine.json',
-    // 169,874 counted (165,045 before `as` took the props of what it names, #322; 152,811 before the case of two different themes related, #140, which counted 2,382,172 when the search for a mode below a node walked the theme; 149,358 before the props were inferred from an annotated function style, #117; 145,508 before `defineTheme` typed the marks into `$modes`, #121): about 136,500 for the components, the theme of `defineTheme` with its typed `$modes`, about 7,300 for the style functions that read it as references (#11). The form of the props before it counted 175,941.
+    // 175,511 counted (169,874 before `as` kept the props of the original next to those of what it names, #415; 165,045 before `as` took the props of what it names, #322; 152,811 before the case of two different themes related, #140, which counted 2,382,172 when the search for a mode below a node walked the theme; 149,358 before the props were inferred from an annotated function style, #117; 145,508 before `defineTheme` typed the marks into `$modes`, #121): about 136,500 for the components, the theme of `defineTheme` with its typed `$modes`, about 7,300 for the style functions that read it as references (#11). The form of the props before it counted 175,941.
     budget: 177_000,
   },
   'register-chain': {
@@ -41,8 +41,8 @@ const FIXTURES = {
     projectDir: join(repoRoot, 'fixtures', 'register-bridge', 'chain-app'),
     program: 'tsconfig.json',
     baseline: 'tsconfig.baseline.json',
-    // 15,595 counted (14,334 before `as` took the props of what it names, #322; 13,720 before the props were inferred from an annotated function style, #117).
-    budget: 17_100,
+    // 19,666 counted (15,595 before `as` kept the props of the original next to those of what it names, #415; 14,334 before `as` took the props of what it names, #322; 13,720 before the props were inferred from an annotated function style, #117).
+    budget: 21_600,
   },
   hybrid: {
     what: 'the hybrid design system',

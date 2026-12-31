@@ -38,4 +38,11 @@ describe('ThemeScript', () => {
     expect(script?.textContent).toBe(themeScript(options))
     expect(script?.nonce).toBe('n')
   })
+
+  it('renders the text that corrects a server, with choices', async () => {
+    const chosen = { ...options, choices: { 'umber-theme': 'dark' } }
+    const html = await renderToString(createSSRApp(ThemeScript, chosen))
+    expect(html).toBe(`<script>${themeScript(chosen)}</script>`)
+    expect(html).not.toBe(`<script>${themeScript(options)}</script>`)
+  })
 })

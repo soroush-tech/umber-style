@@ -1,0 +1,34 @@
+# useSwitchTheme() and useSelectTheme()
+
+A switch of two themes.
+
+```tsx live
+import { createStyle, useSwitchTheme } from '@umber-style/react'
+
+const light = { palette: { text: 'navy' } }
+const dark = { palette: { text: 'orange' } }
+const { styled, ThemeProvider } = createStyle(light, { prefix: 'demo-switch' })
+const Text = styled.p(({ theme }) => ({ color: theme.palette.text }))
+
+function Toggle() {
+  const [name, setTheme] = useSwitchTheme('demo-switch')
+  return <button onClick={() => setTheme(name === 'dark' ? 'light' : 'dark')}>{name}</button>
+}
+
+export default function Demo() {
+  return (
+    <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+      <ThemeProvider
+        themes={{ light, dark }}
+        defaultTheme="light"
+        switchKey="demo-switch"
+        attribute="data-demo-switch"
+        storageKey="demo-switch"
+      >
+        <Toggle />
+        <Text>themed text</Text>
+      </ThemeProvider>
+    </ThemeProvider>
+  )
+}
+```

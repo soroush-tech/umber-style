@@ -1,6 +1,6 @@
 # The root theme and switching
 
-After this page you can give the whole page several themes and switch between them with no render of a styled component, store the choice and apply it before the first paint, give an area its own colours or its own switch, add a theme while the page runs, and render a static page with its CSS.
+After this page you can give the whole page several themes and switch between them with no render of a styled component, store the choice and apply it before the first paint, give an area its own colours or its own switch, render the chosen theme on a server, add a theme while the page runs, and render a static page with its CSS.
 
 There are three ways to put the theme of the page on the document. The first gives the provider several named themes and keys them to an attribute on `<html>`: it needs no render to switch, and it is where this page starts. The second needs nothing from you: the outermost provider declares one theme on `:root`. The third, the lower level, is yours to drive: a theme class on `<html>`, with `isRoot` on the provider. All work in every binding, and on one page they meet in a stated way: a class on `<html>` wins over `:root`.
 
@@ -75,6 +75,7 @@ The names are letters, digits, underscores and hyphens, and none is `system`. `d
 | `system`       | Turns on [following the device](#following-the-device-system): `true` for the themes `light` and `dark`, or `{ light, dark }` names; both must be in `themes`.             |
 | `attribute`    | The attribute that holds the name, `data-` and lowercase letters, digits and hyphens. Default `data-theme`.                                                                |
 | `storageKey`   | The `localStorage` key of the stored choice, which `themeScript` reads. Default `umber-theme`; `umber-theme:<switchKey>` for a nested provider with a `switchKey`.         |
+| `choices`      | The theme choices of a request, for a server that renders them: see [theme cookies](#the-chosen-theme-from-a-server-theme-cookies).                                        |
 | `theme`        | The name to show: it controls the provider, which then ignores its switch (below). One of the names.                                                                       |
 | `switchKey`    | For a nested provider: a key, unique in the app, that gives the provider a switch of its own (below).                                                                      |
 
@@ -154,7 +155,7 @@ The engine writes these texts (`packages/core/src/engine/createEngine.themeSet.t
 | on, `'system'` default | none: CSS follows the system      | the same: the stored name is removed from `localStorage` and the attribute from the element        |
 | on, named default      | the default name                  | `'system'` is stored and the attribute is `system`; `themeScript` writes it before the first paint |
 
-`useTheme()` reads the theme of the name that the switch shows: the default while no name is known, then the chosen one. While the switch follows the system (its name is `'system'`) it is the theme of the system's scheme, read with `matchMedia` once the provider has mounted and again when it changes; in a server render and the render of a hydration it is the light choice. On React Native, where there is no attribute, the outermost provider renders the theme of the chosen name, else its `defaultTheme` and, for `'system'`, the one that the platform's colour scheme picks, and renders again when that scheme changes.
+`useTheme()` reads the theme of the name that the switch shows: the default while no name is known, then the chosen one. While the switch follows the system (its name is `'system'`) it is the theme of the system's scheme, read with `matchMedia` once the provider has mounted and again when it changes; in a server render and the render of a hydration it is the light choice, unless the server was [given a name](#the-chosen-theme-from-a-server-theme-cookies). On React Native, where there is no attribute, the outermost provider renders the theme of the chosen name, else its `defaultTheme` and, for `'system'`, the one that the platform's colour scheme picks, and renders again when that scheme changes.
 
 A provider below another gets the set that the one above gave, in a context that the binding keeps for what nests below it: its names, default, attribute, storage key, system choice, colour schemes, and the whole theme of each name. A nested provider starts each of its names from the theme that name has above. The context is not part of the API.
 
@@ -171,7 +172,7 @@ const [panelName, setPanelTheme] = useSwitchTheme('panel') // the provider with 
 - `switchKey` is an id that finds the provider. It has nothing to do with the theme names, and two panels with the same names have two keys.
 - The generic is for the types only. `useSwitchTheme<typeof themes>(key)` limits `setTheme` to the names of `themes` and `'system'` (the type cannot tell whether the provider follows the device), and types `name` as one of those or `undefined` (`useSelectTheme` the same, and `themes` as a list of them); without it `setTheme` takes any string, and the provider checks the name at run time: an unknown name (or a key that no provider holds) is a warning in development and is ignored.
 - `setTheme(name)` stores the choice (`localStorage`, key `umber-theme` for the page and `umber-theme:<switchKey>` for a panel, or the provider's `storageKey`; a blocked storage keeps it in memory) and writes the attribute: `<html>` for the page, the provider's element for a panel. Nothing renders again but what reads the name and `useTheme()` under that provider. A styled component reads variables, not the name, so none of them renders again (`packages/react/src/theme/themeSwitch.browser.test.tsx`, with a counter). On React Native there is no attribute, so a component reads the theme through context and renders again.
-- With `theme={name}` on the provider the switch is yours: the provider shows that name, writes it, and ignores the store. `useSwitchTheme` gives that name too (after mount; on a server and in the render of a hydration it is `undefined`, as everywhere), and follows the prop when it changes. `setTheme` there stores the choice (`localStorage`, and what the hook shows once the provider is no longer controlled) but the shown name stays the prop's: the app decides.
+- With `theme={name}` on the provider the switch is yours: the provider shows that name, writes it, and ignores the store. `useSwitchTheme` gives that name too (after mount; on a server and in the render of a hydration it is `undefined`, unless the provider was given [`choices`](#the-chosen-theme-from-a-server-theme-cookies)), and follows the prop when it changes. `setTheme` there stores the choice (`localStorage`, and what the hook shows once the provider is no longer controlled) but the shown name stays the prop's: the app decides.
 - A nested provider without a `switchKey` has no switch: it follows the nearest element above that has the attribute, the panel's if it is inside one.
 - A nested provider with a `switchKey` has the attribute on its element (the chosen name, else its default; none while it follows the system under a `'system'` default, and `system` when that was chosen under a named one) and, as its first child, a tiny inline script that reads its stored choice and sets the attribute before the first paint of that element. The script is in the HTML a server sends, and stays through its hydration; a provider that the browser renders first (a page with no server render, a navigation or a part shown later) renders none, as a script would not run there, and takes the stored choice when it mounts. Both scripts, this one and `ThemeScript`, take the nonce of the page (the cache's, or the request's under `setNonceSource`). Its class has a rule for each name under `[data-theme="<name>"]`, written as below.
 
@@ -195,11 +196,11 @@ function ThemePicker() {
 
 With `light`, `dark` and `system` the buttons are `light`, `dark` and `system`, and `system` is pressed until another is chosen. With more themes (`{ light, dark, pink }`) there is a button for each, then `system`. Without `system` there is no `system` button, and the first theme is the default (`{ pink, blue }`: `pink`). In Vue the composable is called in `setup` and `current` and `themes` are refs (`current.value`, `themes.value`).
 
-The list is empty, and `current` is `undefined`, in a server render and in the render of a hydration (in Vue, until the component is mounted): keep the space of the picker, or it arrives and moves what is below it.
+The list is empty, and `current` is `undefined`, in a server render and in the render of a hydration (in Vue, until the component is mounted): keep the space of the picker, or it arrives and moves what is below it. A server that was [given the choices](#the-chosen-theme-from-a-server-theme-cookies) fills `current`; the list is still empty.
 
 ### What is right at the first paint, and what is corrected after
 
-The server cannot read `localStorage`, and a script that sets the attribute runs before React does. So at the first paint the page is the stored choice (or, with none, the default, or the system's scheme under a `'system'` default) in everything that CSS decides, and a moment later (the hydration, which reads the stored choice) it is that in everything that JavaScript decides:
+The server cannot read `localStorage` ([theme cookies](#the-chosen-theme-from-a-server-theme-cookies) tell it the choice; what follows is without them). A script that sets the attribute runs before React does. So at the first paint the page is the stored choice (or, with none, the default, or the system's scheme under a `'system'` default) in everything that CSS decides, and a moment later (the hydration, which reads the stored choice) it is that in everything that JavaScript decides:
 
 | Right at the first paint (CSS)                                                           | Corrected right after hydration (JavaScript)                                                   |
 | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -477,8 +478,9 @@ const text = themeScript({ names: ['light', 'dark'], defaultTheme: 'light' })
 | `attribute`    | `data-theme`  | The attribute of `<html>`. It must be `data-` and lowercase letters, digits and hyphens.                                                                           |
 | `storageKey`   | `umber-theme` | The `localStorage` key that holds the stored choice.                                                                                                               |
 | `system`       | off           | Turns on following the device: `true` for `light` and `dark`, or the two names. Both must be in `names`.                                                           |
+| `choices`      | none          | What a server rendered with ([theme cookies](#the-chosen-theme-from-a-server-theme-cookies)). The script then also corrects a stale attribute.                     |
 
-The script sets the attribute to the stored choice when it is one of `names` (or `'system'`, a choice under a named default that follows the device), else to the default. Under a `'system'` default with nothing valid stored it sets nothing, and the CSS follows the system. So the CSS of a page is the default theme on `:where(:root)` (specificity 0, which is what the outermost provider writes), for a `'system'` default the dark theme in `@media (prefers-color-scheme: dark)` on a root with no attribute (the provider writes that too), and each theme on `:root[data-theme="<name>"]`, which wins by specificity. A page that styles its themes by hand, with no provider, writes those rules itself. A blocked storage leaves the default; with no script at all the attribute is absent and the CSS shows the default. The text depends only on the options, so a policy can allow it by hash, or by a nonce on the element.
+The script sets the attribute to the stored choice when it is one of `names` (or `'system'`, a choice under a named default that follows the device), else to the default. Under a `'system'` default with nothing valid stored it sets nothing, and the CSS follows the system. So the CSS of a page is the default theme on `:where(:root)` (specificity 0, which is what the outermost provider writes), for a `'system'` default the dark theme in `@media (prefers-color-scheme: dark)` on a root with no attribute (the provider writes that too), and each theme on `:root[data-theme="<name>"]`, which wins by specificity. A page that styles its themes by hand, with no provider, writes those rules itself. A blocked storage leaves the default; with no script at all the attribute is absent and the CSS shows the default. The text depends only on the options (of `choices`, only on whether it was given, not on what it holds), so a policy can allow it by hash, or by a nonce on the element.
 
 `ThemeScript` of `@umber-style/react` and of `@umber-style/vue` renders it, with a `nonce` prop and the options as props. Put it in the head of a server render; in React, put `suppressHydrationWarning` on `<html>`, since the attribute is set after the server's HTML was made:
 
@@ -488,7 +490,117 @@ The script sets the attribute to the stored choice when it is one of `names` (or
 </head>
 ```
 
-React Native has no document, so `@umber-style/react-native` has no `ThemeScript`; `ThemeScript` of `umber-style/react-hybrid` is the one above on the web and renders nothing on React Native, so one source can put it in its head for both (`packages/react-hybrid/src/themeScript.test.tsx`). A client-side render of the component does not run the script (the browser runs only the scripts of the HTML it parses): a page that only mounts on the client puts the text of `themeScript(...)` in its `index.html`. The script is tested in `packages/core/src/theme/themeScript.test.ts` against stand-ins for `document`, `localStorage` and `matchMedia`, and the markup in `packages/react/src/script/ThemeScript.test.tsx` and `packages/vue/src/ThemeScript.test.ts`; and Chromium ran it in the end-to-end tests of `/themes` (a page with its scripts refused still has the stored choice).
+React Native has no document, so `@umber-style/react-native` has no `ThemeScript`; `ThemeScript` of `@umber-style/react-hybrid` is the one above on the web and renders nothing on React Native, so one source can put it in its head for both (`packages/react-hybrid/src/themeScript.test.tsx`). A client-side render of the component does not run the script (the browser runs only the scripts of the HTML it parses): a page that only mounts on the client puts the text of `themeScript(...)` in its `index.html`. The script is tested in `packages/core/src/theme/themeScript.test.ts` against stand-ins for `document`, `localStorage` and `matchMedia`, and the markup in `packages/react/src/script/ThemeScript.test.tsx` and `packages/vue/src/ThemeScript.test.ts`; and Chromium ran it in the end-to-end tests of `/themes` (a page with its scripts refused still has the stored choice).
+
+## The chosen theme from a server: theme cookies
+
+The choice is stored in `localStorage`, which no server sees. So the first HTML of a server has the default theme until a script runs: `themeScript` corrects the attribute before the first paint, and what JavaScript decides (the name, `useTheme()`, markup chosen from them) is the default until the hydration. A browser sends its cookies with every request, so a cookie lets the server render the chosen theme.
+
+Two functions of `@umber-style/server/cookie` do it (on Next.js, of `@umber-style/next/cookie`: see [Next.js](nextjs.md#theme-cookies)):
+
+- `themeCookie()`, a plugin of `configure`, keeps the choice of each theme switch in a cookie too.
+- `readThemeChoices(cookieHeader)` reads the `Cookie` header of a request. What it returns is the `choices`.
+
+```sh
+pnpm add @umber-style/server
+```
+
+A whole page, for any server that has the header. This is `packages/umber-style/readme-examples/server.cookie.react.test.tsx`, which renders it, hydrates it and switches it:
+
+```tsx
+import {
+  configure,
+  createStyle,
+  themeAttributes,
+  ThemeScript,
+  useSwitchTheme,
+  type ThemeChoices,
+} from '@umber-style/react'
+import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
+
+// The module that the server and the browser both import. The plugin keeps each choice in a cookie.
+configure({ plugins: [themeCookie()] })
+
+const themes = {
+  light: { palette: { surface: '#ffffff', text: '#1a1a1a' } },
+  dark: { palette: { surface: '#101114', text: '#f2f2f2' } },
+}
+const { styled, ThemeProvider } = createStyle(themes.light)
+
+const Main = styled('main')(({ theme }) => ({
+  backgroundColor: theme.palette.surface,
+  color: theme.palette.text,
+}))
+
+function Toggle() {
+  const [name, setTheme] = useSwitchTheme<typeof themes>()
+  return (
+    <button onClick={() => setTheme(name === 'dark' ? 'light' : 'dark')}>{name ?? 'light'}</button>
+  )
+}
+
+export const App = ({ choices }: { choices: ThemeChoices }) => (
+  <ThemeProvider themes={themes} defaultTheme="light" choices={choices}>
+    <Main>
+      <Toggle />
+    </Main>
+  </ThemeProvider>
+)
+
+// On the server, for each request: render with the choices of its Cookie header.
+export function render(cookieHeader: string | undefined) {
+  const choices = readThemeChoices(cookieHeader)
+  const options = { names: Object.keys(themes), defaultTheme: 'light', choices }
+  const attributes = Object.entries(themeAttributes(options))
+    .map(([name, value]) => ` ${name}="${value}"`)
+    .join('')
+  const script = renderToStaticMarkup(<ThemeScript {...options} />)
+  const html = renderToString(<App choices={choices} />)
+  // The browser needs the same choices. readThemeChoices lets no `<` through.
+  const data = `<script>window.themeChoices = ${JSON.stringify(choices)}</script>`
+  return `<!doctype html><html${attributes}><head>${script}${data}</head><body><div id="root">${html}</div></body></html>`
+}
+
+// In the browser:
+// hydrateRoot(document.getElementById('root')!, <App choices={window.themeChoices} />)
+```
+
+In the browser, `window.themeChoices` is what the server wrote into the page; with TypeScript, declare `themeChoices: ThemeChoices` on `Window`. The HTML differs from one visitor to the next, so send it with `Cache-Control: private` or `Vary: Cookie`, or a shared cache gives one visitor the theme of another. Vue has its own example in [Vue](vue.md#the-theme-the-visitor-chose-on-a-server), and a Vike app in [Server rendering](server-rendering.md#the-theme-the-visitor-chose).
+
+Three things make it work:
+
+- **One `configure`.** Give `themeCookie()` to the `plugins` of the app's one [`configure`](react.md#configure-once-at-the-top-of-the-app), beside any other plugin, also when the app makes its styles with `createStyle`. The module that calls it runs in the browser before a switch mounts. On a server and on React Native the plugin does nothing.
+- **The same `choices` on both sides.** The provider gets on the server and in the browser what the server read. With different values the hydration does not match the HTML.
+- **`choices` on the script too.** `<html>` is the app's element, so no provider writes it on a server: spread `themeAttributes(options)` on it. Then give the same options, `choices` included, to `ThemeScript` or `themeScript`. Without that script, a stale cookie leaves its attribute on the page, and with a named default the provider takes it for a choice.
+
+### What takes `choices`
+
+| What                                          | What it does with them                                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `ThemeProvider` with `themes` (React and Vue) | Renders the chosen name of its switch, and hands the choices to the providers and hooks below it.                   |
+| `ThemeScript`, `themeScript`                  | Corrects a stale attribute of `<html>` before the first paint: the stored choice, else the default.                 |
+| `themeAttributes(options)`                    | The attributes of `<html>`: the chosen name, else the default. `{}` under a `'system'` default with nothing chosen. |
+
+`themeAttributes` takes the options of `themeScript` and throws a `TypeError` for the same mistakes. `themeAttributes` and the type `ThemeChoices` are exported by `@umber-style/react`, `@umber-style/vue` and `@umber-style/core`. React Native has no server to tell: its provider ignores `choices`.
+
+What the server renders with them, and the browser while it hydrates:
+
+- `useSwitchTheme` gives the chosen name, and `useTheme()` the theme of that name (for `'system'`, the light choice). `themes` of `useSelectTheme` is still empty. With nothing chosen the name is `undefined`, as with no `choices`.
+- A hook sees the name only below the provider of that switch.
+- `choices` counts at the first render of a provider. It says what the server rendered; after that the store is the truth, so read the current name with `useSwitchTheme`, never from `choices`. A later value changes nothing in the provider, and a provider that the browser mounts later reads the store.
+- A nested provider with a `switchKey` reads the choices from the provider above, or takes its own `choices` prop. The server writes its attribute, and the inline script of the provider corrects a stale one.
+- A controlled provider (given `theme`) shows `theme`, not the choice. It writes no cookie, and its script gets no choices.
+
+### What the cookie holds
+
+One cookie for each switch. Its name, value and attributes, when it is written and what `readThemeChoices` takes are in [the reference](../packages/server/src/cookie.docs.md#the-cookie).
+
+**Which wins: the browser's stored choice.** The cookie only tells the server what to render. Where they differ, say after `localStorage` was cleared, the script corrects the attribute before the first paint, the provider shows the stored choice (else the default) once it has mounted, and the cookie is written or expired.
+
+### When not to use it
+
+A page built ahead of time (prerendered, static) has no request to read: keep `ThemeScript` alone, with no `choices`. A server that reads the cookie renders the page for each request. An app with no server needs none of this.
 
 ## Client-only apps
 
@@ -510,7 +622,7 @@ The `spa` fixture does exactly this (`fixtures/spa/index.html`), and end-to-end 
 - `switchKey` on the outermost provider is an error where the provider is rendered, which the server components build only knows in the tree: there the error is thrown by the browser part, on the server render of the first HTML as in the browser.
 - Two mounted providers with the same `switchKey`: the last one to mount holds the key, and development warns once for the key.
 - After mount the switch also reads `localStorage` under its storage key (a blocked storage is ignored), so a page that is only rendered on the client restores the stored choice in the layout phase of its first commit, before the first paint (Vue: in the mounted hook, with the re-render in the same microtask checkpoint). The first render itself has the default, so that a hydration matches the server's HTML. The static script of [Client-only apps](#client-only-apps) still gives the first paint, before any script of the app loads, the right colours.
-- `useTheme()` shows the light choice in a server render and in the render of a hydration while the default is `'system'`, even when the system is dark: the CSS is right at the first paint, and `useTheme()` follows once the provider has mounted. Where there is no `matchMedia` it stays light. Under a named default with `'system'` chosen it shows the named default until then.
+- With no [`choices`](#the-chosen-theme-from-a-server-theme-cookies), `useTheme()` shows the light choice in a server render and in the render of a hydration while the default is `'system'`, even when the system is dark: the CSS is right at the first paint, and `useTheme()` follows once the provider has mounted. Where there is no `matchMedia` it stays light. Under a named default with `'system'` chosen it shows the named default until then.
 - A follower reads the attribute. Under a `'system'` default with no choice there is none, so a follower shows its own default, and follows the device only if that is `'system'`. A follower inside a panel that has no attribute follows the page's attribute if the page has one.
 - A follower takes `system` from the switch above only when its own themes have both names, and `system={false}` on a follower is the same as leaving it out.
 - The conditions `when(name)` and `whenScheme()` of an element marked `system` are written when the page's set has a named default and follows the device. A panel that does, on a page that does not, has its theme by CSS but not those conditions while marked.
@@ -525,6 +637,12 @@ The `spa` fixture does exactly this (`fixtures/spa/index.html`), and end-to-end 
 - The `:root` rule of a server render is removed from the page, where the browser kept it as it was sent, when the browser cache declares its own root theme, at hydration. A rule the browser could not tell apart (its style element lost a rule) stays, and a later rule with the same selector wins over it only by its place in the document.
 - "No flash" was observed in Chromium on the page of the four cases: with the scripts of the bundles refused, the stored choices are on `<html>` and on the panel and the computed colours are those of the choices (`e2e/helpers/themes.ts`, on the Vike and the App Router fixtures), and a reload shifts nothing. No other browser, and no slow device, was used.
 - The switch was checked in jsdom and in Chromium (`packages/react/src/theme/themeSwitch.browser.test.tsx`, `themeSystem.browser.test.tsx` and the end-to-end tests above). On React Native it was checked over the stand-in of the platform only, not on a device.
+- Theme cookies are shared by every port of one host, and by every app on it that uses the same storage key; `localStorage` is not.
+- Nothing follows a cookie that another tab or a server changes: the next mount or `setTheme` writes it again.
+- With `localStorage` blocked, a choice is in the memory of the page only: its cookie is written at `setTheme` and expired at the next mount. A document that takes no cookie (a sandboxed frame) keeps the choice in `localStorage` alone.
+- `themeAttributes` gives an attribute of the app's own `<html>`. When the app renders it again with other choices, its framework writes that value over what the switch wrote.
+- `choices` is not checked against what another provider of the same `switchKey` holds. A `storageKey` with an unpaired surrogate cannot be encoded (`URIError`).
+- Theme cookies were run in jsdom (the unit tests and the example above) and have end-to-end specs for Chromium on the Vike, Vue and App Router fixtures (`e2e/helpers/themeCookie.ts`). Not checked: Firefox, WebKit, a content security policy with a nonce on such a page, and the edge runtime.
 - The inline script needs a content security policy nonce or hash: `ThemeScript` takes a `nonce`, and the text of `themeScript` is stable, so it can be hashed.
 - With `isRoot`, the provider renders no wrapper, no theme class and makes no theme rule, and no `:root` rule. If the class is not on an ancestor, or `themeClass` was not called for it, the variables are not declared and styles that use them have no values.
 - Scenario H was run on Chromium only, on the fixtures' own theme switch (a class on `<html>`).

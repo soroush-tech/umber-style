@@ -69,10 +69,14 @@ below it, and only where the raw values of `given` are the same as there. Where 
 the theme below is taken with its enumerable members only, with a development warning that names the path,
 both values and the fix (#81).
 
+In the render of a hydration it reads the mark, the theme and the set above as the server rendered them,
+and it keeps what it gives at its first render for what hydrates below it later (`hydratedContext.md`, #424).
+
 ## The data
 
 - `ProviderMarks`: a `Map` from a key (the cache prefix, or a `Cache` when a `CacheProvider` gave another)
-  to `{ scope, nested }`, where `scope` is `{ as, className }` of the nearest nested wrapper, or `null`,
+  to `{ scope, nested, rendered }`, where `rendered` is the `scope` and `nested` of its provider's first render,
+  `scope` is `{ as, className }` of the nearest nested wrapper, or `null`,
   and `nested` the themes of the nested providers down to the nearest one, merged (undefined when none is
   above). A nested `ProviderScope` adds its given theme to the `nested` above, the outermost one adds
   nothing, and one with no rules (`isRoot`) passes the one above on. It makes no class of it: a nested
@@ -169,3 +173,6 @@ only, a ref for the store to read the attribute the script set, and the inline s
 (`themeSwitchScript`, with the nonce of the theme), which is there only in a server render and in the hydration of
 one (`useIsServerHtml`): a provider mounted by a client-side navigation has none. Its class is made from every name's whole merged theme and the
 themes the provider above can show (`createNestedSetStyles`).
+
+`choices`, the `choices` prop of a server-build provider with `themes`, is read as the client provider reads its
+own (`useProviderChoices`, `../choices/themeChoices.md`): from the prop, else from above.

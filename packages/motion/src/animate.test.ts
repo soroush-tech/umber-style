@@ -5,7 +5,7 @@ import { startManualClock, type ManualClock } from './frame'
 import { easeOut } from './presets'
 import { styleValue } from './styleValue'
 
-// The examples of docs/motion.md#animate. Each region is copied into the page as it is.
+// The examples of animate.docs.md. Each region is copied into the page as it is.
 
 let clock: ManualClock
 let count = 0

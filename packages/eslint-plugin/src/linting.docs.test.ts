@@ -5,14 +5,15 @@ import { Linter } from 'eslint'
 import plugin, { createPlugin } from './index'
 import pkg from '../package.json'
 
-// The examples of docs/linting.md. Each one is run by the rules here, and the page is checked
-// against this file: every fenced example of the page must be one of these, character for
-// character, so a snippet of the page that no rule has seen fails the run.
+// The examples of docs/linting.md and of the page of the rules, rules.docs.md. Each one is run by the
+// rules here, and the pages are checked against this file: every fenced example of them must be one of
+// these, character for character, so a snippet that no rule has seen fails the run.
 
 const page = readFileSync(
   fileURLToPath(new URL('../../../docs/linting.md', import.meta.url)),
   'utf8'
 )
+const rulesPage = readFileSync(fileURLToPath(new URL('./rules.docs.md', import.meta.url)), 'utf8')
 const readmeExamples = readFileSync(
   fileURLToPath(
     new URL('../../umber-style/readme-examples/eslint-plugin.test.ts', import.meta.url)
@@ -30,7 +31,7 @@ interface Example {
 const examples: Record<string, Example> = {
   // region: prefer-unit-helpers
   'prefer-unit-helpers': {
-    invalid: `import { createStyle } from 'umber-style/react'
+    invalid: `import { createStyle } from '@umber-style/react'
 
 const theme = {
   space: ['4px', '8px'],
@@ -38,7 +39,7 @@ const theme = {
   motion: { duration: { fast: '150ms', slow: '2.02s' } },
 }
 export const style = createStyle(theme)`,
-    valid: `import { createStyle, px, em, ms, s } from 'umber-style/react'
+    valid: `import { createStyle, px, em, ms, s } from '@umber-style/react'
 
 const theme = {
   space: [px(4), px(8)],
@@ -50,10 +51,10 @@ export const style = createStyle(theme)`,
   // endregion: prefer-unit-helpers
   // region: no-bare-theme-length
   'no-bare-theme-length': {
-    invalid: `import { createStyle } from 'umber-style/react'
+    invalid: `import { createStyle } from '@umber-style/react'
 
 export const style = createStyle({ space: [0, 4, 8], motion: { duration: { fast: 150 } } })`,
-    valid: `import { createStyle, px, ms } from 'umber-style/react'
+    valid: `import { createStyle, px, ms } from '@umber-style/react'
 
 export const style = createStyle({
   space: [0, px(4), px(8)],
@@ -63,10 +64,10 @@ export const style = createStyle({
   // endregion: no-bare-theme-length
   // region: no-deprecated-options
   'no-deprecated-options': {
-    invalid: `import { createStyle, px } from 'umber-style/react'
+    invalid: `import { createStyle, px } from '@umber-style/react'
 
 export const style = createStyle({ space: [px(0), px(4)] }, { lengthKeys: ['space'] })`,
-    valid: `import { createStyle, px } from 'umber-style/react'
+    valid: `import { createStyle, px } from '@umber-style/react'
 
 export const style = createStyle({ space: [px(0), px(4)] })`,
   },
@@ -116,33 +117,33 @@ createRoot(document.getElementById('root')).render(<App />)`,
   // endregion: configure-in-own-file
   // region: no-token-arithmetic
   'no-token-arithmetic': {
-    invalid: `import { styled } from 'umber-style/react'
+    invalid: `import { styled } from '@umber-style/react'
 
 export const Box = styled('div')(({ theme }) => ({ padding: theme.space[1] * 2 }))`,
-    valid: `import { styled, multiply } from 'umber-style/react'
+    valid: `import { styled, multiply } from '@umber-style/react'
 
 export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space[1], 2) }))`,
   },
   // endregion: no-token-arithmetic
   // region: no-em-in-native-sheet
   'no-em-in-native-sheet': {
-    invalid: `import { StyleSheet, em } from 'umber-style/react-hybrid'
+    invalid: `import { StyleSheet, em } from '@umber-style/react-hybrid'
 
 export const sheet = StyleSheet.create({ title: { fontSize: 20, letterSpacing: em(-0.05) } })`,
-    valid: `import { styled, em } from 'umber-style/react-hybrid'
+    valid: `import { styled, em } from '@umber-style/react-hybrid'
 
 export const Title = styled('h1')({ fontSize: 20, letterSpacing: em(-0.05) })`,
   },
   // endregion: no-em-in-native-sheet
   // region: no-styled-in-render
   'no-styled-in-render': {
-    invalid: `import { styled } from 'umber-style/react'
+    invalid: `import { styled } from '@umber-style/react'
 
 export function Card({ children }) {
   const Box = styled('div')({ padding: 8 })
   return <Box>{children}</Box>
 }`,
-    valid: `import { styled } from 'umber-style/react'
+    valid: `import { styled } from '@umber-style/react'
 
 const Box = styled('div')({ padding: 8 })
 
@@ -153,14 +154,14 @@ export function Card({ children }) {
   // endregion: no-styled-in-render
   // region: prefer-style-value
   'prefer-style-value': {
-    invalid: `import { styled } from 'umber-style/react'
+    invalid: `import { styled } from '@umber-style/react'
 
 const Bar = styled('div')({ height: 4 })
 
 export function Progress({ percent }) {
   return <Bar style={{ width: \`\${percent}%\` }} />
 }`,
-    valid: `import { styled, useStyleValue } from 'umber-style/react'
+    valid: `import { styled, useStyleValue } from '@umber-style/react'
 
 const Bar = styled('div')({ height: 4 })
 
@@ -172,13 +173,13 @@ export function Progress() {
   // endregion: prefer-style-value
   // region: no-live-value-on-plain-element
   'no-live-value-on-plain-element': {
-    invalid: `import { apply, useStyleValue } from 'umber-style/react'
+    invalid: `import { apply, useStyleValue } from '@umber-style/react'
 
 export function Thumb() {
   const [left] = useStyleValue('10%')
   return <div {...apply({ left })} />
 }`,
-    valid: `import { styled, useStyleValue } from 'umber-style/react'
+    valid: `import { styled, useStyleValue } from '@umber-style/react'
 
 const Box = styled('div')({ position: 'absolute' })
 
@@ -190,10 +191,10 @@ export function Thumb() {
   // endregion: no-live-value-on-plain-element
   // region: no-layout-animation
   'no-layout-animation': {
-    invalid: `import { keyframes } from 'umber-style/react'
+    invalid: `import { keyframes } from '@umber-style/react'
 
 export const slide = keyframes({ from: { left: 0 }, to: { left: 200 } })`,
-    valid: `import { keyframes } from 'umber-style/react'
+    valid: `import { keyframes } from '@umber-style/react'
 
 export const slide = keyframes({
   from: { transform: 'translateX(0)' },
@@ -206,7 +207,7 @@ export const slide = keyframes({
     invalid: `export function Card() {
   return <div style={{ width: 240 }}>Card</div>
 }`,
-    valid: `import { styled } from 'umber-style/react'
+    valid: `import { styled } from '@umber-style/react'
 
 const Box = styled('div')({ width: 240 })
 
@@ -310,7 +311,7 @@ const libraryPackage = `{
   "type": "module",
   "exports": { ".": "./index.js", "./oxlint.json": "./oxlint.json" },
   "files": ["index.js", "oxlint.json"],
-  "dependencies": { "@umber-style/eslint-plugin": "^0.26.0" }
+  "dependencies": { "@umber-style/eslint-plugin": "^0.27.0" }
 }`
 // endregion: library-package
 
@@ -584,7 +585,7 @@ describe('the grid track examples of docs/motion.md', () => {
   // example is the source shared by the web and React Native.
   const files = examplesOfTracks.map(([, body]) => {
     const styled = body!.includes('useLayoutTransition(')
-      ? "import { styled } from 'umber-style/react-hybrid'\nimport { useLayoutTransition } from '@umber-style/motion/react-hybrid'"
+      ? "import { styled } from '@umber-style/react-hybrid'\nimport { useLayoutTransition } from '@umber-style/motion/react-hybrid'"
       : "import { styled } from '@umber-style/react'"
     // The linter here reads JavaScript: the types of the props are cut.
     const code = body!.replace(/\}: \{ \w+: boolean \}/g, '}')
@@ -607,8 +608,12 @@ describe('the grid track examples of docs/motion.md', () => {
   })
 })
 
-describe('docs/linting.md', () => {
-  const fences = [...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)].map(([, language, body]) => ({
+describe('docs/linting.md and rules.docs.md', () => {
+  // The TypeScript and text fences of the page of the rules are its API: reference.docs.test.ts has its examples.
+  const fences = [
+    ...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm),
+    ...rulesPage.matchAll(/^```(js|jsx)\n([\s\S]*?)^```$/gm),
+  ].map(([, language, body]) => ({
     language: language!,
     body: body!.trim(),
   }))

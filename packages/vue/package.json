@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/vue",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "UmberStyle for Vue: the same names as the React binding, with a reactive useTheme.",
   "keywords": [
     "styling",
@@ -85,12 +85,13 @@
   "devDependencies": {
     "@soroush.tech/bench": "^2.4.0",
     "@types/node": "^26.6.12",
+    "@umber-style/docs-registry": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/is-prop-valid": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
-    "oxlint": "^1.99.0",
-    "tsdown": "^0.23.12",
+    "oxlint": "^1.100.0",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.48"

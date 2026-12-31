@@ -1,6 +1,9 @@
-import { codeAt } from './codeAt'
-
 const VARIABLE_OPEN = 'var('
+
+/** `codePointAt`, NaN past the end. Kept here, not imported from `./codeAt`, so that no call crosses a chunk (#382). */
+function codeAt(text: string, index: number): number {
+  return text.codePointAt(index) ?? Number.NaN
+}
 
 /** Whether `code` is a character of a variable name: a lowercase letter, a digit, '-' or '_'. */
 function isNameCode(code: number): boolean {

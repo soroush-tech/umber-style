@@ -40,6 +40,8 @@ flowchart TD
   okName -->|yes| store["write localStorage in a try"]
   store --> assign
   tell --> render
+  assign --> told["not controlled: tellChoice(storageKey, name); 'system' under a system default is none"]
+  adopt --> told
   assign --> render["listeners read: the provider writes the attribute; for 'system' under a system default it removes it"]
 ```
 
@@ -68,6 +70,12 @@ flowchart TD
 - **A name is checked against the provider that holds the key.** An unknown key or name is a warning in
   development and is ignored in production; nothing is stored, nothing is told.
 - **A blocked or missing `localStorage` never throws.** The choice stays in memory for the page.
+- **The plugins are told what is stored** (`choiceListeners.ts`), after each `set` and at each `adopt`, that is at
+  each mount of a provider with a switch: the name, or none where nothing is chosen. So a plugin that mirrors the
+  choice (a cookie) is also brought up to date by a page that only loads. At a mount the name is the one `adopt`
+  finds (the stored one, else a chosen one in the attribute), also when it is taken already; what only the
+  memory of the page holds (a blocked storage) is not told there, as a reload would not have it. A controlled
+  switch tells nothing.
 - **`adopt` stores nothing.** It takes the stored name (read from `localStorage` in a try, so a page with no script restores its choice after mount), else, only for a switch with a named default, the attribute of the element; it writes nothing back. Under a system default an attribute is not a choice.
 - **An attribute that holds a default is no choice.** `adopt` skips an attribute that holds a default name the key was
   ever registered with: a script or a provider wrote it unchosen. Taken as a choice it would outlive a change of

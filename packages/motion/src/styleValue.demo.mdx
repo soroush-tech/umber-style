@@ -1,0 +1,21 @@
+# styleValue()
+
+A click moves the box without a new class or a render.
+
+```tsx live
+import { useMotionValue } from '@umber-style/motion/react'
+import { styled } from '@umber-style/react'
+
+const Box = styled('div')({ width: 48, height: 48, background: 'currentColor' })
+
+export default function Demo() {
+  // In a component, useMotionValue() makes a styleValue() and ends it with the component.
+  const x = useMotionValue(0, { unit: 'px' })
+  return (
+    <>
+      <button onClick={() => x.set(x.get() === 0 ? 200 : 0)}>move</button>
+      <Box style={{ translate: `${x} 0px` }} />
+    </>
+  )
+}
+```

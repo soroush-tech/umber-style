@@ -1,0 +1,23 @@
+# Global
+
+Global styles while the demo is mounted.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { defineComponent, h, ref } from 'vue'
+
+const { globalStyles, keyframes, Global } = createStyle({}, { prefix: 'demo-global' })
+const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
+const styles = globalStyles({ '.demo-global': { animation: `${fade} 1s` } })
+
+export default defineComponent({
+  setup() {
+    const isOn = ref(true)
+    return () => [
+      isOn.value ? h(Global, { styles }) : null,
+      h('p', { class: 'demo-global' }, 'Plan'),
+      h('button', { onClick: () => (isOn.value = !isOn.value) }, 'toggle'),
+    ]
+  },
+})
+```

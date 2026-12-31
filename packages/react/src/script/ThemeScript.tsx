@@ -1,10 +1,12 @@
 import { createElement, type ReactElement } from 'react'
-import { themeScript, type ThemeScriptOptions } from '@umber-style/core'
+import { themeScript, type ThemeChoices, type ThemeScriptOptions } from '@umber-style/core'
 
-/** The props of `ThemeScript`: the options of `themeScript`, and the nonce of the page's content security policy. */
+/** The props of `ThemeScript`: the options of `themeScript` (`choices` included), and the nonce of the page's content security policy. */
 export interface ThemeScriptProps extends ThemeScriptOptions {
   /** The nonce of the request, when the policy allows scripts by nonce. */
   readonly nonce?: string
+  /** The theme choices that the server was given: the script then corrects a stale one (see `themeScript`). */
+  readonly choices?: ThemeChoices
 }
 
 /**

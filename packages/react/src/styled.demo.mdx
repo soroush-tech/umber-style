@@ -1,0 +1,25 @@
+# styled()
+
+A prop that changes the style.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { styled } = createStyle({ space: [0, 8] }, { prefix: 'demo-styled' })
+const Button = styled('button', { shouldForwardProp: (prop) => prop !== 'isActive' })<{
+  isActive: boolean
+}>(({ isActive }) => ({
+  color: isActive ? 'white' : 'black',
+  background: isActive ? 'teal' : 'white',
+}))
+
+export default function Demo() {
+  const [isActive, setIsActive] = useState(false)
+  return (
+    <Button isActive={isActive} onClick={() => setIsActive(!isActive)}>
+      toggle
+    </Button>
+  )
+}
+```

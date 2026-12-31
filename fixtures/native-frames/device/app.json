@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Umber frames",
+    "slug": "umber-frames",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": { "package": "tech.soroush.umberframes" },
+    "ios": {
+      "bundleIdentifier": "tech.soroush.umberframes",
+      "infoPlist": { "CADisableMinimumFrameDurationOnPhone": true }
+    }
+  }
+}

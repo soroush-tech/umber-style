@@ -1,3 +1,5 @@
+import type { ThemeChoices } from './themeChoices'
+
 /** What `themeScript` is given. */
 export interface ThemeScriptOptions {
   /** Every theme name the page can show. A stored choice is accepted only when it is one of these. */
@@ -45,19 +47,23 @@ export const THEME_NAME_PATTERN = /^[A-Za-z0-9_-]+$/
 /**
  * The text of a script that puts a name on `element`, an expression of the page, with the one object of its
  * settings in place of `$`: the stored value when it is one of `settings.names`, else `settings.base`, else
- * nothing. It never throws: a blocked or missing storage is nothing stored.
+ * nothing; with `isCorrecting`, "nothing" removes the attribute, which a server may have written from a
+ * choice that is no longer stored. It never throws: a blocked or missing storage is nothing stored.
  */
-export function createChoiceScript(element: string): string {
+export function createChoiceScript(element: string, isCorrecting = false): string {
+  const write = isCorrecting
+    ? `var t=${element};if(s)t.setAttribute(c.attribute,s);else t.removeAttribute(c.attribute)`
+    : `if(s)${element}.setAttribute(c.attribute,s)`
   return (
     '(function(c){var s=null;try{s=localStorage.getItem(c.key)}catch(e){}' +
     'if(c.names.indexOf(s)===-1)s=c.base;' +
-    'if(s)' +
-    element +
-    '.setAttribute(c.attribute,s)}($))'
+    write +
+    '}($))'
   )
 }
 
 const BODY = createChoiceScript('document.documentElement')
+const CORRECTING_BODY = createChoiceScript('document.documentElement', true)
 
 /**
  * The names the device's preferences pick when it is followed, else undefined: those of `system` (`light` and
@@ -144,18 +150,36 @@ export function embedScriptSettings(body: string, settings: object): string {
 
 /** Checks the default and the names that following the device needs. */
 function checkScriptDefault(
+  label: string,
   names: readonly string[],
   defaultTheme: string,
   system: SystemNames | undefined
 ): void {
   if (defaultTheme !== SYSTEM_THEME && !names.includes(defaultTheme)) {
-    throw new TypeError('themeScript: defaultTheme must be one of names, or "system".')
+    throw new TypeError(`${label}: defaultTheme must be one of names, or "system".`)
   }
   if (system && !hasSystemNames(names, system)) {
     throw new TypeError(
-      'themeScript: system must name two of the names, "light" and "dark" by default.'
+      `${label}: system must name two of the names, "light" and "dark" by default.`
     )
   }
+}
+
+/**
+ * `options` with every default filled in, checked: throws a `TypeError` that starts with `label`. Left out,
+ * `defaultTheme` is `'system'` with `system`, else the first name, and `system` is what `readSystemNames` says.
+ */
+export function readScriptOptions(label: string, options: ThemeScriptOptions) {
+  const {
+    names,
+    attribute = DEFAULT_THEME_ATTRIBUTE,
+    storageKey = DEFAULT_THEME_STORAGE_KEY,
+  } = options
+  checkScriptOptions(label, { names, attribute, storageKey })
+  const defaultTheme = options.defaultTheme ?? (options.system ? SYSTEM_THEME : names[0])
+  const system = readSystemNames(options.system, defaultTheme)
+  checkScriptDefault(label, names, defaultTheme, system)
+  return { names, attribute, storageKey, defaultTheme, system }
 }
 
 /**
@@ -166,18 +190,21 @@ function checkScriptDefault(
  * a root with no attribute) and each other theme with `:root[data-theme="<name>"]`. The text holds no
  * `<script>` tag and depends only on the options, so a content security policy can allow it by hash. Throws a
  * `TypeError` for options it cannot embed safely.
+ *
+ * With `choices` (a server that rendered the choices of the request) the script also corrects what the server
+ * wrote: with nothing valid stored it writes the default, or removes the attribute under a `'system'` default.
+ * What the choices hold does not change the text.
  */
-export function themeScript(options: ThemeScriptOptions): string {
-  const {
-    names,
-    attribute = DEFAULT_THEME_ATTRIBUTE,
-    storageKey = DEFAULT_THEME_STORAGE_KEY,
-  } = options
-  checkScriptOptions('themeScript', { names, attribute, storageKey })
-  const defaultTheme = options.defaultTheme ?? (options.system ? SYSTEM_THEME : names[0])
-  const system = readSystemNames(options.system, defaultTheme)
-  checkScriptDefault(names, defaultTheme, system)
-  return embedScriptSettings(BODY, {
+export function themeScript(
+  options: ThemeScriptOptions & { readonly choices?: ThemeChoices }
+): string {
+  const { names, attribute, storageKey, defaultTheme, system } = readScriptOptions(
+    'themeScript',
+    options
+  )
+  // What the choices hold does not reach the text: only that a server was given some.
+  const body = options.choices === undefined ? BODY : CORRECTING_BODY
+  return embedScriptSettings(body, {
     names: readScriptNames(names, system, defaultTheme),
     base: defaultTheme === SYSTEM_THEME ? null : defaultTheme,
     key: storageKey,

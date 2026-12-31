@@ -8,6 +8,7 @@ import {
   type ConfigurationHooks,
 } from './configuration'
 import { asIs, defineTheme } from '../theme'
+import { tellChoice } from '../theme/choiceListeners'
 
 beforeEach(() => {
   resetConfiguration()
@@ -405,6 +406,54 @@ describe('resetConfiguration', () => {
     expect(first.hooks.replace).toHaveBeenCalledTimes(1)
     expect(second.hooks.replace).toHaveBeenCalled()
     expect(() => second.configuration.set({ prefix: 'b' })).not.toThrow()
+  })
+})
+
+describe('the plugins that take theme choices', () => {
+  const hooks: ConfigurationHooks = { isBound: () => false, replace: () => {} }
+
+  /** A plugin that takes theme choices, and what it took. */
+  function createTaker(name = 'taker') {
+    const takeThemeChoice = vi.fn()
+    return { plugin: { name, declaration: () => undefined, takeThemeChoice }, takeThemeChoice }
+  }
+
+  it('are told of a choice from configure on, until resetConfiguration', () => {
+    const { plugin, takeThemeChoice } = createTaker()
+    tellChoice('key', 'dark')
+    createConfiguration(hooks).set({ plugins: [plugin] })
+    tellChoice('key', 'light')
+    resetConfiguration()
+    tellChoice('key', 'dark')
+    expect(takeThemeChoice.mock.calls).toEqual([['key', 'light']])
+  })
+
+  it('are those of the second configure that replaces the first in development', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const first = createTaker('first')
+    const second = createTaker('second')
+    const configuration = createConfiguration(hooks)
+    configuration.set({ plugins: [first.plugin] })
+    configuration.set({ plugins: [second.plugin] })
+    tellChoice('key', 'dark')
+    expect(first.takeThemeChoice).not.toHaveBeenCalled()
+    expect(second.takeThemeChoice).toHaveBeenCalledOnce()
+    configuration.set({})
+    tellChoice('key', 'light')
+    expect(second.takeThemeChoice).toHaveBeenCalledOnce()
+  })
+
+  it('stay those of the first configure where a later call changes nothing', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const first = createTaker('first')
+    const second = createTaker('second')
+    const configuration = createConfiguration(hooks)
+    configuration.set({ plugins: [first.plugin] })
+    configuration.set({ plugins: [second.plugin] })
+    tellChoice('key', 'dark')
+    expect(first.takeThemeChoice).toHaveBeenCalledOnce()
+    expect(second.takeThemeChoice).not.toHaveBeenCalled()
   })
 })
 

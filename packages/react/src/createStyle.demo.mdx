@@ -1,0 +1,21 @@
+# createStyle() and bindEngine()
+
+A style with its own theme and prefix.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { styled } = createStyle({ palette: { primary: 'teal' } }, { prefix: 'demo-create' })
+const Title = styled.h3(({ theme }) => ({ color: theme.palette.primary }))
+
+export default function Demo() {
+  const [count, setCount] = useState(0)
+  return (
+    <>
+      <button onClick={() => setCount(count + 1)}>count</button>
+      <Title>clicked {count}</Title>
+    </>
+  )
+}
+```

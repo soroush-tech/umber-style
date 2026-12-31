@@ -1,6 +1,6 @@
 {
   "name": "react-umber",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "UmberStyle for React in one install: the React binding, motion, right to left and the prop filter, with no Vue or React Native.",
   "keywords": [
     "styling",
@@ -148,10 +148,10 @@
     "@umber-style/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }

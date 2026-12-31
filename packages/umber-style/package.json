@@ -1,6 +1,6 @@
 {
   "name": "umber-style",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "UmberStyle under one name: React, Vue, React Native and web with mobile, each with its binding, motion, right to left and prop filter under its own path.",
   "keywords": [
     "styling",
@@ -425,13 +425,13 @@
     "@vitest/coverage-v8": "^5.1.2",
     "react-hybrid-umber": "workspace:*",
     "jsdom": "^31.3.0",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-native": "^0.89.1",
     "react-native-umber": "workspace:*",
     "react-umber": "workspace:*",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.48",

@@ -1,14 +1,18 @@
+import { join } from 'node:path'
 import { coverageConfigDefaults, defineConfig } from 'vitest/config'
+import { liveDemos } from '../docs-registry/src/liveDemos'
 
 export default defineConfig({
+  plugins: [liveDemos(join(import.meta.dirname, 'src'))],
   test: {
     globals: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
-      // A test helper, run by the tests that import it and by its own.
-      exclude: [...coverageConfigDefaults.exclude, 'src/**/vitest.*.ts'],
+      // A test helper, run by the tests that import it and by its own; and the demos of the .demo.mdx
+      // pages, which are not source files.
+      exclude: [...coverageConfigDefaults.exclude, 'src/**/vitest.*.ts', '**/*.demo.mdx.tsx'],
       thresholds: { 100: true },
     },
     projects: [

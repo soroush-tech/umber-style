@@ -14,6 +14,11 @@ experimental until 1.0. This file only declares the four; `../cache/cache.ts`, `
 or text under a condition into the `ConditionalDeclarations` of the rule. `readPluginConditions` lists the
 conditions of the plugins once each.
 
+One more member is about neither: `takeThemeChoice(storageKey, name)` is told of the choice of each theme switch
+in a browser (`../theme/themeSwitch.ts` calls it through `../theme/choiceListeners.ts`). It is optional, asked of
+the plugins of `configure` only, and writes no CSS; a plugin that has only it gives a `declaration` that returns
+undefined.
+
 ## Why it exists
 
 The serializer turns a style object into declarations, each a property and a value, and joins them into

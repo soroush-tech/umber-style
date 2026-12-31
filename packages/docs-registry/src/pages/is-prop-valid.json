@@ -1,0 +1,17 @@
+{
+  "react": {
+    "exports": {
+      "./react": ["isPropValid"]
+    }
+  },
+  "vue": {
+    "exports": {
+      "./vue": ["isPropValid"]
+    }
+  },
+  "react-native": {
+    "exports": {
+      "./react-native": ["isPropValid"]
+    }
+  }
+}

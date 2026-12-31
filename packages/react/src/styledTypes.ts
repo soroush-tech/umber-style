@@ -142,13 +142,21 @@ type AsTargetProps<As> = As extends keyof JSX.IntrinsicElements
 
 /**
  * The call of a styled component with `as`: the props of what `as` names, the component's own `P` over
- * them, and `style`. The props of the tag the component was made from are not part of it: merged in,
- * they cost the checker more than the type-cost budget, and an event handler would get the element of
- * both tags. Where the props do not fit this form, the next one is tried: the props of the tag.
+ * them, `style`, and, all optional, the props of the tag `Base` that neither names. Those are there for
+ * an inline handler: JSX keeps the first form that takes a call, also one that does not name the handler,
+ * whose parameter would then have no type. Where the props do not fit this form, the next one is tried:
+ * the props of the tag.
+ *
+ * The props of `Base` are left out where `As` is the constraint: no `as` was inferred, or one that names
+ * no one element, and the two styled component types that are compared do not compute them, which costs
+ * the checker much. They are optional, so an `as` typed `ElementType` asks for no more than without them.
  */
-type CallWithAs<P extends object> = <As extends ElementType>(
+type CallWithAs<P extends object, Base extends object> = <As extends ElementType>(
   props: { as: As; style?: StyleProp } & OwnProps<P> &
-    Omit<AsTargetProps<As>, keyof P | 'as' | 'style'>
+    Omit<AsTargetProps<As>, keyof P | 'as' | 'style'> &
+    ([ElementType] extends [As]
+      ? object
+      : Partial<Omit<Base, keyof P | keyof AsTargetProps<As> | 'as' | 'style'>>)
 ) => ReactNode
 
 /** The props that a styled component takes with the props of its tag. */
@@ -172,7 +180,12 @@ export type StyledComponent<
   C extends ElementType,
   P extends object,
   Base extends object = ComponentProps<C>,
-> = (ElementType extends AsProp<Base> ? CallWithAs<P> : unknown) &
+> = (ElementType extends AsProp<Base>
+  ? // The first form, for no `as`. A call in a prop is typed by the first form that is tried and keeps
+    // that type for the others, so a literal of a generic call is not widened only where that form has
+    // the prop's type.
+    FunctionComponent<TagProps<P, Base> & { as?: undefined }> & CallWithAs<P, Base>
+  : unknown) &
   // Last, so `ComponentProps` of a styled component reads the props of its tag.
   FunctionComponent<TagProps<P, Base>> &
   StyledStatics

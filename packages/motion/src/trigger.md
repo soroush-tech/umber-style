@@ -56,7 +56,7 @@ you pass are the end.**
     and sets other properties, so it still decides what moves. A script that fails while scripting is on
     does not match the query, and the element stays held.
   - **The observer starts itself.** `animation-trigger` is a marked value with a handler (`enterTrigger`,
-    as `dir()` does): when the engine writes the rule, the handler starts the runtime in a browser; the runtime finds the
+    as `dir()` does): when the engine writes the rule, the handler starts the runtime in a browser with no native trigger; the runtime finds the
     elements from the fallback rule in the stylesheets, not from the handler's selector (which is `&` on a
     page whose CSS came from the server). So no code in the app's root is needed. The handler writes the
     same declaration the native form needs. In a server component nothing of this runs in the browser:
@@ -86,7 +86,7 @@ flowchart TD
   t -->|enter| en["effect + timeline-trigger + animation-trigger (marked)"]
   en --> nat["native part: paused + held fill (or name none with repeat), '&[data-umber-in-view]': running (or the name)"]
   en --> fb["@supports not (timeline-trigger): paused + held fill, '&[data-umber-in-view]': running, '@media (scripting: none)': running"]
-  en --> rule["engine writes the rule: the handler starts the runtime, which reads the fallback rule from the stylesheets"]
+  en --> rule["engine writes the rule: with no native trigger, the handler starts the runtime, which reads the fallback rule from the stylesheets"]
   st --> rd{"reduce is end?"}
   tg --> rd
   fb --> rd

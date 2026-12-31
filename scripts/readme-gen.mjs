@@ -148,7 +148,7 @@ function renderDocs(arg, { readFile, repoBase }, problems) {
   if (hash === -1) return { problem: `"docs ${arg}" needs a page and a part: page.md#anchor` }
   const page = arg.slice(0, hash)
   const part = arg.slice(hash + 1)
-  const path = `${DOCS_DIR}/${page}`
+  const path = page.startsWith('packages/') ? page : `${DOCS_DIR}/${page}`
   const text = readFile(path)
   if (text === null) return { problem: `no page ${path}` }
   const lines = splitLines(text)

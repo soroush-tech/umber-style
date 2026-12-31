@@ -1,0 +1,24 @@
+# createEngine() and createLazyEngine()
+
+The classes of one style under two themes.
+
+```tsx live
+import { createEngine } from '@umber-style/core'
+import { useState } from 'react'
+
+const light = { palette: { text: 'navy' } }
+const dark = { palette: { text: 'orange' } }
+const engine = createEngine(light, { prefix: 'demo-engine' })
+const text = engine.css({ color: engine.refs.palette.text })
+const themes = [engine.themeClass(light, 'light'), engine.themeClass(dark, 'dark')]
+
+export default function Demo() {
+  const [index, setIndex] = useState(0)
+  return (
+    <div className={themes[index]}>
+      <button onClick={() => setIndex(1 - index)}>change the theme</button>
+      <p className={text}>the same class: {text}</p>
+    </div>
+  )
+}
+```

@@ -156,6 +156,8 @@ So does a missing `vite`, with an error that says to add it. `next dev` and `nex
 
 <!-- readme:turbopack-api end -->
 
+The signatures and options: [`withUmber()`](../packages/turbopack-next/src/withUmber.docs.md), [the `/runtime` entry](../packages/turbopack-next/src/runtime.docs.md) and [the loader](../packages/turbopack-next/src/loader.docs.md).
+
 ## Limits
 
 <!-- readme:turbopack-limits start -->

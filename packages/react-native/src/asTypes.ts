@@ -74,3 +74,9 @@ export type StyledComponent<C extends ElementType, P extends object> = (ElementT
       P &
       StateProps & { as?: ElementType; style?: StyleProp }
   >
+
+/**
+ * The props `P` with their `theme` optional, for the second form that `styled` adds where `P` names a
+ * `theme`. Each member of a union of props is taken alone, so the union stays one.
+ */
+export type OptionalTheme<P> = P extends unknown ? Omit<P, 'theme'> & { theme?: unknown } : never

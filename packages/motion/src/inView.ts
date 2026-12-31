@@ -206,9 +206,14 @@ function start(): void {
   schedule()
 }
 
+/** Whether the browser plays the animation by itself, so that nothing has to set the attribute. */
+function hasNativeTrigger(): boolean {
+  return typeof CSS !== 'undefined' && CSS.supports(NATIVE_TRIGGER)
+}
+
 /** Starts the observer for `InViewStarter`: nothing where the native trigger plays the animation. */
 export function startInView(): void {
-  if (typeof CSS !== 'undefined' && CSS.supports(NATIVE_TRIGGER)) return
+  if (hasNativeTrigger()) return
   if (observedRoot === undefined) start()
 }
 
@@ -236,7 +241,9 @@ const ENTER_HANDLER: NonNullable<MarkedValue['handler']> = {
     return serverStarter
   },
   declaration(property, value) {
-    start()
+    // Not with the native trigger: the attribute would change nothing, and React reports one that is set
+    // on an element before it has hydrated it. An observer started by hand still looks for the rule.
+    if (observedRoot !== undefined || !hasNativeTrigger()) start()
     return [property, (value as MarkedValue<string>).values.trigger]
   },
 }
@@ -246,7 +253,6 @@ const ENTER_HANDLER: NonNullable<MarkedValue['handler']> = {
  * with no native trigger starts the observer: a rule that a build or a server wrote runs no handler.
  */
 export function enterTrigger(trigger: string): string {
-  const isNative = typeof CSS !== 'undefined' && CSS.supports(NATIVE_TRIGGER)
-  if (observedRoot === undefined && !isNative) start()
+  if (observedRoot === undefined && !hasNativeTrigger()) start()
   return markValue('motion-enter', { trigger }, ENTER_HANDLER) as unknown as string
 }

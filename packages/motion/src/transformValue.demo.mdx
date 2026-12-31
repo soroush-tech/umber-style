@@ -1,0 +1,21 @@
+# transformValue() and mapValue()
+
+The opacity is worked out of the position.
+
+```tsx live
+import { useMotionValue, useTransformValue } from '@umber-style/motion/react'
+import { styled } from '@umber-style/react'
+
+const Box = styled('div')({ width: 48, height: 48, background: 'currentColor' })
+
+export default function Demo() {
+  const x = useMotionValue(0, { unit: 'px' })
+  const opacity = useTransformValue(() => 1 - x.get() / 300)
+  return (
+    <>
+      <button onClick={() => x.set(x.get() === 0 ? 200 : 0)}>move</button>
+      <Box style={{ translate: `${x} 0px`, opacity }} />
+    </>
+  )
+}
+```

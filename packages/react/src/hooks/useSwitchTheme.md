@@ -21,7 +21,7 @@ the provider follows it, and any component reads or sets it by the key. The hook
 ```mermaid
 flowchart TD
   use["useSwitchTheme(key)"] --> key["key = switchKey or the page's"]
-  key --> read["useSyncExternalStore: store.read(key), undefined on the server"]
+  key --> read["useSyncExternalStore: store.read(key); on the server useGivenName(key)"]
   key --> setter["setTheme(name) = store.set(key, name)"]
   read --> tuple["[name, setTheme]"]
   setter --> tuple
@@ -34,7 +34,8 @@ flowchart TD
 
 ## What it guarantees
 
-- `name` is undefined in a server render and in a hydration render, then the stored choice, or `'system'` while
+- `name` is undefined in a server render and in a hydration render, unless the provider of the switch above was
+  given `choices` with one for it (`../choices/themeChoices.md`); then the stored choice, or `'system'` while
   the switch follows the device; with a named default and nothing chosen it is the default's name (`store.read`).
 - `themes` is empty in a server render and in a hydration render (the names are the mounted provider's), and
   is the same array until the provider registers again.

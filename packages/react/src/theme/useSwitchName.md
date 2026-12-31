@@ -2,7 +2,7 @@
 
 ## What it does
 
-`useSwitchName({ key, set, controlled, element })`, the hook that both providers of the client build
+`useSwitchName({ key, set, controlled, given, element })`, the hook that both providers of the client build
 (`ThemeProvider` and the browser part of the server one, `ProviderScope`) call: the name that the switch of the
 provider shows, undefined while none is chosen (the provider shows its default), and `'system'` while the
 switch follows the device; and whether that device is dark, for `useTheme()` and the attribute
@@ -17,14 +17,14 @@ and write the attribute of the page. Two providers do it; one hook keeps them eq
 
 ```mermaid
 flowchart TD
-  render["render"] --> read["useSyncExternalStore: the store's chosen name of the key (readChosen); undefined on the server and in a hydration render"]
+  render["render"] --> read["useSyncExternalStore: the store's chosen name of the key (readChosen); on the server and in a hydration render it is given, the choice of the request"]
   read --> controlled{"the theme prop gave a name?"}
   controlled -->|yes| name["that name"]
   controlled -->|no| name2["the stored name"]
   mount["layout phase of the first commit"] --> register["register(key, names, storageKey, isSystem, defaultName, canFollow, controlled)"]
   register --> adopt{"controlled?"}
   adopt -->|no| take["adopt the stored choice, else, with a named default, the attribute of the element, or of <html> for the page"]
-  take --> changed{"the name is not what was rendered?"}
+  take --> changed{"the name is not what was rendered, or a given choice is not the store's?"}
   changed -->|yes| again["render again now, in the same commit"]
   adopt -->|yes| none["nothing is taken"]
   name --> page{"the page's switch and a name?"}
@@ -37,7 +37,11 @@ flowchart TD
 
 ## What it guarantees
 
-- The first render of a hydration agrees with the HTML: the store is read with `undefined` as the server snapshot.
+- The first render of a hydration agrees with the HTML: the server snapshot of the store is `given`, the choice
+  of the request (`../choices/themeChoices.md`), undefined without `choices`.
+- A stale `given` is replaced before the paint. The store never held it, so comparing the store before and after
+  the registration does not show the change: the hook also renders again when what the first render was given is
+  not what the store holds.
 - The page's `<html>` always holds a name once the provider has mounted: the chosen one, else the default,
   read from the store after the registration and `adopt` of the same commit, so a stored choice that the script
   wrote is not overwritten first. While a `'system'` default follows the device the attribute is removed,

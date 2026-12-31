@@ -1,0 +1,23 @@
+# when() and whenScheme()
+
+A border under the dark scheme of a provider.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { styled, ThemeProvider, whenScheme } = createStyle({}, { prefix: 'demo-when' })
+const Card = styled.p({ [whenScheme('dark')]: { background: 'black', color: 'white' } })
+
+export default function Demo() {
+  const [isDark, setIsDark] = useState(false)
+  return (
+    <ThemeProvider theme={{}}>
+      <button onClick={() => setIsDark(!isDark)}>change the scheme</button>
+      <ThemeProvider theme={{}} colorScheme={isDark ? 'dark' : 'light'}>
+        <Card>Plan</Card>
+      </ThemeProvider>
+    </ThemeProvider>
+  )
+}
+```

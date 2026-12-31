@@ -1,0 +1,30 @@
+# ThemeScope and useThemeClass()
+
+A scoped element keeps the nested theme.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { styled, ThemeProvider, ThemeScope } = createStyle(
+  { palette: { text: 'teal' } },
+  { prefix: 'demo-scope' }
+)
+const Text = styled.p(({ theme }) => ({ color: theme.palette.text }))
+
+export default function Demo() {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <ThemeProvider theme={{ palette: { text: 'teal' } }}>
+      <ThemeProvider theme={{ palette: { text: 'crimson' } }}>
+        <button onClick={() => setIsOpen(!isOpen)}>open</button>
+        {isOpen && (
+          <ThemeScope>
+            <Text>in the scope</Text>
+          </ThemeScope>
+        )}
+      </ThemeProvider>
+    </ThemeProvider>
+  )
+}
+```

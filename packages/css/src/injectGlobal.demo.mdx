@@ -1,0 +1,13 @@
+# injectGlobal()
+
+A global rule for one class name of the demo.
+
+```tsx live
+import { injectGlobal } from '@umber-style/css'
+
+injectGlobal({ '.inject-global-demo': { borderLeft: '4px solid', paddingLeft: 8 } })
+
+export default function Demo() {
+  return <p className="inject-global-demo">styled by a global rule</p>
+}
+```

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import {
   findDeadLinks,
   findReservedIds,
+  isReferencePage,
   readAnchors,
   readLinks,
   readNodeIds,
@@ -170,5 +171,14 @@ describe('findDeadLinks', () => {
 
   it('finds nothing wrong in a page whose links all land', () => {
     assert.deepEqual(findDeadLinks('docs/b.md', '# Top\n[a](a.md) [t](#top)', context), [])
+  })
+})
+
+describe('isReferencePage', () => {
+  it('is true for the two files beside the code, and false for a sidecar or a demo of another kind', () => {
+    assert.equal(isReferencePage('packages/motion/src/spring.docs.md'), true)
+    assert.equal(isReferencePage('packages/motion/src/spring.demo.mdx'), true)
+    assert.equal(isReferencePage('packages/motion/src/spring.md'), false)
+    assert.equal(isReferencePage('packages/motion/src/spring.demo.tsx'), false)
   })
 })

@@ -1,0 +1,29 @@
+# Drivers
+
+The pointer puts the animation at its place.
+
+```tsx live
+import { pointerValue, scrub, type StyleValue } from '@umber-style/motion'
+import { keyframes, styled, useCache } from '@umber-style/react'
+import { useEffect, useState } from 'react'
+
+const grow = keyframes({ from: { scale: '0 1' }, to: { scale: '1 1' } })
+
+const Bar = styled('div')<{ progress: StyleValue }>(({ progress }) => ({
+  height: 8,
+  transformOrigin: 'left',
+  background: 'currentColor',
+  ...scrub(progress, { keyframes: grow, duration: 600 }),
+}))
+
+export default function Demo() {
+  const cache = useCache()
+  const [progress, setProgress] = useState<StyleValue>()
+  useEffect(() => {
+    const value = pointerValue({ cache })
+    setProgress(value)
+    return () => value.destroy()
+  }, [cache])
+  return progress ? <Bar progress={progress} /> : null
+}
+```

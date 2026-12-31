@@ -1,0 +1,31 @@
+# Timelines
+
+The bar grows as the box scrolls.
+
+```tsx live
+import { animation, scroll } from '@umber-style/motion'
+import { keyframes, styled } from '@umber-style/react'
+
+const grow = keyframes({ from: { scale: '0 1' }, to: { scale: '1 1' } })
+
+const Frame = styled('div')({ height: 160, overflow: 'auto' })
+const Bar = styled('div')({
+  position: 'sticky',
+  insetBlockStart: 0,
+  height: 4,
+  transformOrigin: 'left',
+  background: 'currentColor',
+  ...animation({ keyframes: grow, timeline: scroll(), fill: 'both' }),
+})
+
+export default function Demo() {
+  return (
+    <Frame tabIndex={0}>
+      <Bar />
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((line) => (
+        <p key={line}>Line {line}</p>
+      ))}
+    </Frame>
+  )
+}
+```

@@ -1,0 +1,28 @@
+# Triggers: on() and toggle()
+
+Hover, focus or press the first button; the second one toggles.
+
+```tsx live
+import { on, toggle, transitions } from '@umber-style/motion'
+import { styled } from '@umber-style/react'
+
+const hover = on('hover', { opacity: 1 }, { duration: 200 })
+const active = on('active', { scale: 0.96 }, { duration: 100 })
+
+const Press = styled('button')({
+  opacity: 0.7,
+  ...hover,
+  ...active,
+  ...transitions([hover, active]),
+})
+const Flip = styled('button')({ ...on('toggle', { rotate: '6deg' }, { duration: 200 }) })
+
+export default function Demo() {
+  return (
+    <>
+      <Press>press</Press>
+      <Flip onClick={(event) => toggle(event.currentTarget)}>toggle</Flip>
+    </>
+  )
+}
+```

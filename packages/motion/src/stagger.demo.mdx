@@ -1,0 +1,33 @@
+# stagger()
+
+Each item starts after the one before it.
+
+```tsx live
+import { animation, easeOut, stagger } from '@umber-style/motion'
+import { keyframes, styled } from '@umber-style/react'
+import { useState } from 'react'
+
+const rise = keyframes({ from: { opacity: 0, translate: '0px 8px' }, to: { opacity: 1 } })
+const delay = stagger({ step: 80, from: 'center' })
+
+const Item = styled('li')<{ index: number }>(({ index }) => ({
+  ...animation({ keyframes: rise, duration: 400, easing: easeOut, fill: 'both' }),
+  animationDelay: delay(index, 5),
+}))
+
+export default function Demo() {
+  const [run, setRun] = useState(0)
+  return (
+    <>
+      <button onClick={() => setRun(run + 1)}>play</button>
+      <ul key={run}>
+        {[0, 1, 2, 3, 4].map((index) => (
+          <Item key={index} index={index}>
+            Item {index + 1}
+          </Item>
+        ))}
+      </ul>
+    </>
+  )
+}
+```

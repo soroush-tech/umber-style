@@ -1,0 +1,31 @@
+# Turning an easing round
+
+One curve, and the three made from it.
+
+```tsx live
+import { anticipate, mirrorEasing, quadIn, reverseEasing, transition } from '@umber-style/motion'
+import { styled } from '@umber-style/react'
+import { useState } from 'react'
+
+const curves = [quadIn, reverseEasing(quadIn), mirrorEasing(quadIn), anticipate]
+
+const Box = styled('div')<{ easing: string; isMoved: boolean }>(({ easing, isMoved }) => ({
+  width: 48,
+  height: 24,
+  background: 'currentColor',
+  translate: isMoved ? '200px 0px' : '0px 0px',
+  ...transition({ property: 'translate', duration: 900, easing }),
+}))
+
+export default function Demo() {
+  const [isMoved, setIsMoved] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsMoved(!isMoved)}>move</button>
+      {curves.map((curve) => (
+        <Box key={curve} easing={curve} isMoved={isMoved} />
+      ))}
+    </>
+  )
+}
+```

@@ -41,6 +41,8 @@ async function walkPage(page: Page, base: string, name: string): Promise<Steps> 
   // The scripts are part of the load, so its end is not waited for.
   await page.goto(base + name, { waitUntil: 'commit' })
   await waitForWhole(page)
+  // The text can be there before the CSS file that the HTML links.
+  await waitForFiles(page, isCompiled ? 1 : 0)
   expect(await page.evaluate(() => window.marks), 'nothing has hydrated').toBeUndefined()
   await read('before hydration')
   all.open()

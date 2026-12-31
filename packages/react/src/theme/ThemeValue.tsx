@@ -1,10 +1,16 @@
 'use client'
 
-import { createElement, Fragment, use, useContext } from 'react'
+import { createElement, Fragment, use } from 'react'
 import { type Cache, type Engine } from '@umber-style/core'
 import { readThemeOrEmpty, type ThemeScopeValue } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
-import { completeTheme, getMarksContext, type ThemeContexts } from './providerState'
+import { useHydratedContext } from './hydratedContext'
+import {
+  completeTheme,
+  getMarksContext,
+  useProviderMark,
+  type ThemeContexts,
+} from './providerState'
 import type { ThemeScopeProps } from '../types'
 
 // The contexts of a style are shared by every style of its prefix, and by the browser part of a provider
@@ -41,9 +47,13 @@ export function createThemeValue<T extends object>(
    */
   const readOwnTheme = () => readThemeOrEmpty(holder.givenTheme)
 
-  /** The real theme of the nearest provider, the given base theme, or an empty object. */
+  /**
+   * The real theme of the nearest provider, the given base theme, or an empty object. In the render of a
+   * hydration it is the theme that the server rendered.
+   */
   function useTheme(): T {
-    return completeTheme(useContext(ThemeContext), holder, holder.cache.prefix) ?? readOwnTheme()
+    const theme = useHydratedContext(ThemeContext)
+    return completeTheme(theme, holder, holder.cache.prefix) ?? readOwnTheme()
   }
 
   /**
@@ -68,7 +78,7 @@ export function createThemeValue<T extends object>(
   /** The wrapper of the nearest nested provider of either build: null under the outermost one, undefined with none. */
   function useScope(): ThemeScopeValue | null | undefined {
     const marks = use(getMarksContext())
-    return marks.get(readMarkKey(holder, useProvidedCache()))?.scope
+    return useProviderMark(marks, readMarkKey(holder, useProvidedCache()))?.scope
   }
 
   /** The class string of the wrapper of the nearest nested provider; undefined under the outermost one or none. */

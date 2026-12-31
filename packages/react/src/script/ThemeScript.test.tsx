@@ -35,4 +35,11 @@ describe('ThemeScript', () => {
       'names must be'
     )
   })
+
+  it('renders the text that corrects a server, with choices', () => {
+    const chosen = { ...options, choices: { 'umber-theme': 'dark' } }
+    const html = renderToStaticMarkup(<ThemeScript {...chosen} />)
+    expect(html).toBe(`<script>${themeScript(chosen)}</script>`)
+    expect(html).not.toBe(`<script>${themeScript(options)}</script>`)
+  })
 })

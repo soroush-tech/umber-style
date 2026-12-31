@@ -46,6 +46,7 @@ describe('the server entry of @umber-style/react', () => {
       'at',
       'ThemeScript',
       'themeScript',
+      'themeAttributes',
     ]) {
       expect(entry).toHaveProperty(name)
     }

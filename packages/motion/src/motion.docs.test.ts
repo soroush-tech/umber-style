@@ -50,7 +50,8 @@ import {
   type AnimateOptions,
 } from '@umber-style/motion'
 
-// The examples of docs/motion.md. Each region is copied into the page as it is.
+// The examples of docs/motion.md and of the reference pages (*.docs.md). Each region is copied into its
+// page as it is.
 
 /** The rules the engine writes for a style, with the class name written as `&`. */
 function compile(style: WebStyleObject): string[] {

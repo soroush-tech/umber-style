@@ -7,7 +7,7 @@ Conventions for everything under `packages/` - the workspace's code. UmberStyle 
 (class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap),
 `server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
 class under `:dir()`) and `motion` (easing values and the builders of animations, transitions, timelines and triggers). `is-prop-valid` depends on nothing: one prop filter for each
-platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`: its home (`turbopack-next` also has `next` as a peer) (`@umber-style/react/next` holds a component that throws and names it; no platform package and not `umber-style` holds anything of Next.js). `styled` is a legacy entry for React that gives the
+platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`, and `/cookie`, the theme cookies of a request over `server`: its home (`turbopack-next` also has `next` as a peer) (`@umber-style/react/next` holds a component that throws and names it; no platform package and not `umber-style` holds anything of Next.js). `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `vite-react` and `vite-vue` are the Vite plugins that write the static classes of styled components to CSS files, and `turbopack-next` does the same for `next build` with Turbopack, all built on `compiler`, the private package that holds what knows no framework. `eslint-plugin` is the published lint plugin for apps that use UmberStyle (ESLint and oxlint). `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
 other packages via `workspace:*`.
@@ -32,7 +32,7 @@ published on its own. Until then, keep the code where it is used - don't pre-ext
 The folder is the package name without the `@umber-style/` scope: `core`, `cache`, `server`, `css`,
 `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `styled`, `eslint-plugin`. The unscoped package `umber-style` lives in `packages/umber-style`. A private tooling package
 follows the same rule (`@umber-style/eslint-config` is `packages/eslint-config`, `@umber-style/compiler` is
-`packages/compiler`).
+`packages/compiler`, `@umber-style/docs-registry` is `packages/docs-registry`).
 
 ```
 packages/
@@ -118,7 +118,7 @@ fails the check until the entry is removed, so the list only shrinks.
   package and ships a CommonJS build reaches our CommonJS file through Node's interop, where the default
   is the whole `module.exports`, so it imports by name. `scripts/smoke-packed.mjs` lists these entries in
   `NAMED_DEFAULTS`. A package with no root entry exports only its subpaths
-  (`server` has `./create-instance` and no `.`; `is-prop-valid` has `./react`, `./vue` and
+  (`server` has `./create-instance` and `./cookie` and no `.`; `is-prop-valid` has `./react`, `./vue` and
   `./react-native`, and no `main`, `module` or `types` either, so that its bare name does not resolve).
 - A binding that has a server build adds the `react-server` condition ahead of `default`. Each platform
   package re-exports its binding at its root and `motion`, `rtl`, `is-prop-valid` and the testing entry as
@@ -141,8 +141,8 @@ fails the check until the entry is removed, so the list only shrinks.
 
 ## Publishing
 
-Every package but `compiler` and `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`,
-`next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`); `compiler` and `eslint-config` stay `"private": true` and are never built by themselves. Internal-only packages consume source directly. A publishable package that uses the code of a private one lists it as a `devDependency`, so its build bundles it, and lists what that code imports among its own `dependencies` and peers (`vite-react`, `vite-vue` and `turbopack-next` with `compiler`). A
+Every package but `compiler`, `docs-registry` and `eslint-config` is publishable (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`,
+`next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`); `compiler`, `docs-registry` and `eslint-config` stay `"private": true` and are never built by themselves. Internal-only packages consume source directly. A publishable package that uses the code of a private one lists it as a `devDependency`, so its build bundles it, and lists what that code imports among its own `dependencies` and peers (`vite-react`, `vite-vue` and `turbopack-next` with `compiler`). A
 publishable package has:
 
 - No `private`; a `description`, `keywords`, `files: ["dist", "release-notes"]`, `license`, `author`, `homepage`,
@@ -256,12 +256,14 @@ coverage-ignore comments.
 
 ## Documentation
 
-Documentation is not kept in a package. It lives once, organised by topic, in [`docs/`](../docs/README.md)
-at the repository root, and is written for all platforms together.
+Guides live once, organised by topic, in [`docs/`](../docs/README.md) at the repository root, and are
+written for all platforms together. The reference of each public API lives beside its code.
 
-- A feature's documentation goes in the page of `docs/` for its topic, written once. A package gets no
-  `docs/` folder of its own and no conventions file.
-- Every code example in `docs/` is verified against the code: compiled, run, or copied from a passing
+- A guide goes in the page of `docs/` for its topic, written once. A package gets no `docs/` folder of
+  its own and no conventions file.
+- **The reference of an API** is two files in the `src` of its package, `<Name>.docs.md` and
+  `<Name>.demo.mdx`; see "Reference pages" below.
+- Every code example in `docs/` and in a reference page is verified against the code: compiled, run, or copied from a passing
   test. A page ends with a "Limits" section for what is not checked or not observed.
 - The package `README.md` is its page on npm: about 100 lines with what the package is and why, the
   install line, an example for each platform it supports, its API at a glance, its limits and links
@@ -269,11 +271,39 @@ at the repository root, and is written for all platforms together.
   code is copied from regions of passing tests in `packages/umber-style/readme-examples/`
   (`<package>.<platform>.test.ts(x)`, the example at the top level of the file between
   `// readme start` and `// readme end`, or `// readme:<name> start`), and its tables and limits from
-  sections of `docs/`, or from regions between `<!-- readme:<name> start -->` and
+  sections of `docs/` or of a `.docs.md`, or from regions between `<!-- readme:<name> start -->` and
   `<!-- readme:<name> end -->`, by `pnpm gen:readmes` between `<!-- gen:readme -->` markers; the
   pre-commit hook and the CI lint job run it with `--check`. Its links are absolute GitHub URLs to
   `main`, checked by `pnpm check:docs`, and a change to a README alone does not call for a release
   (`pnpm check:release-notes`).
+
+### Reference pages
+
+- **One page for each public API**, names that belong together sharing it. Every value and type that
+  an entry exports is on exactly one page.
+- **`<Name>.docs.md`:** `# Title`, an intro, `## API` (what each name takes and does, and the types),
+  `## Examples`, and `## Limits` last where there are limits. It names every export of its page.
+  The two parts stand alone: `## API` has the signature (in a `text` fence), each option or parameter
+  with its default, what is returned and what throws; `## Examples` has only the examples, each after
+  a sentence that says what it shows.
+- **`<Name>.demo.mdx`:** the same title and the live demos: a fenced block marked `live`
+  (` ```tsx live `), with its imports and a default export (a React or a Vue component). The tests of
+  the package run each one: `src/demos.docs.test.ts` calls `readDemoPages` and `runDemo` of `@umber-style/docs-registry/run-demos`, and
+  `vitest.config.ts` has the `liveDemos` plugin of that package. A page with nothing to run in a web page
+  (React Native alone, a server, types) says so and is `isLive: false` in the registry.
+- **The route is the import path:** `/motion/spring/` for a page of the root entry, `/motion/react/`
+  for the page of another entry, which is named after it (`react.docs.md`).
+- **A name exported again** by another package (`alpha` of the core from `@umber-style/react`) has no page
+  of its own: the page of the package it comes from lists it in `also`. `./internal` entries have no pages.
+- **The registry:** add the page to the list of its package in `packages/docs-registry/src/pages/`. Its test fails on
+  an export with no page, a file with no record, an example that is in no test, and a page that names a
+  test file or links to itself.
+- **A package that only exports others again** (the platform packages, `umber-style`) has no pages: each of
+  its entries is a record in `packages/docs-registry/src/reexports.ts`, and its source is only
+  `export ... from` statements of documented entries, which the test checks.
+- **Not a sidecar:** a `.docs.md` is for the people who use the package and follows the rules of
+  `docs/`; the sidecar `<Name>.md` of a source file stays for whoever changes it.
+- **Not published:** `files` of a package is `dist` and `release-notes`.
 
 ### Sidecars
 

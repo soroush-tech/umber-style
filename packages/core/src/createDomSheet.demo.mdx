@@ -1,0 +1,29 @@
+# createDomSheet() and createMemorySheet()
+
+The rules of a sheet in memory.
+
+```tsx live
+import { createCache, createMemorySheet } from '@umber-style/core'
+import { useState } from 'react'
+
+const sheet = createMemorySheet()
+const cache = createCache({ prefix: 'demo-memory', sheet })
+cache.css({ color: 'teal' })
+
+export default function Demo() {
+  const [count, setCount] = useState(1)
+  return (
+    <>
+      <button
+        onClick={() => {
+          cache.css({ margin: count })
+          setCount(count + 1)
+        }}
+      >
+        add a style
+      </button>
+      <pre>{sheet.rules.join('\n')}</pre>
+    </>
+  )
+}
+```

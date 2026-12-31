@@ -54,6 +54,12 @@ flowchart TD
 - `StyledComponent<C, P>` takes the props of the tag, `P`, the state props, `as` (any element type) and `style`. With a
   component in `as` it also takes that component's props (#322), declared in
   `asTypes.ts` (`asTypes.md`).
+- A function style that annotates `theme` names it in `P`, but the component reads the theme of its provider and
+  takes none from a prop (#294). Where `P` names a `theme`, `Styled` returns `StyledComponent<C, P>` and a second
+  form of it with `theme` optional (`OptionalTheme<P>`, each member of a union taken alone), so an element needs
+  no `theme` and `ComponentProps` reads it as optional. The form is added, not put in place of `P`: a wrapper of
+  `styled` that is generic over `P` still returns a `StyledComponent<C, P>`, and a call that passes a `theme`
+  still type-checks. React and the hybrid leave `theme` out of the props instead.
 - `StateProps` (declared in the core, re-exported here, #278) is `{ pressed?, hovered?, focused? }`, booleans: what tells a styled component a state its
   `state()` keys name, for a component that does not report it itself (`./styled/styled.ts` reads them).
 - The `style` prop takes style objects, handles of a sheet made from a function of the theme

@@ -1,4 +1,5 @@
 import { asIs, configure, defineTheme, px } from '@umber-style/react'
+import { themeCookie } from '@umber-style/server/cookie'
 
 // The theme of the page that uses the default style, marked and defined once. The breakpoints have the
 // mode asIs: the engine writes no variable for them, on the server and in the browser.
@@ -14,7 +15,9 @@ export const configTheme = defineTheme({
  * any page renders. `serverTheme` is the theme of anything with no provider.
  */
 export function setup(): void {
-  configure({ prefix: 'cfg', serverTheme: configTheme })
+  // The cookie plugin keeps the choice of each theme switch of the app where the server reads it, for the page
+  // at /themes-cookie.
+  configure({ prefix: 'cfg', serverTheme: configTheme, plugins: [themeCookie()] })
 }
 
 // The type of the theme of the default style, declared once for the files of the page that uses it.

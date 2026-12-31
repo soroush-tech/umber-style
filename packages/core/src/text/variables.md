@@ -47,6 +47,7 @@ From the test: `scanVariables('x:var(--u-a, 8px);y:var(--u-b,var(--u-c,var(--oth
 
 ## Decisions
 
+- Codes are read with a private `codeAt`, not the one of `codeAt.ts`: see `codeAt.md` (#382).
 - A name ends at the first character that is not a lowercase letter, a digit, `-` or `_`, so `--u-aB`
   gives `--u-a`: engine variables are lowercase by construction (`toSegment` in `../theme/tokens.ts` lowers them).
 

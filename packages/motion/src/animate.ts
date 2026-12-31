@@ -27,7 +27,7 @@ import type { StyleValue } from './styleValue'
  * there are no frames.
  *
  * A sequence is an array of segments `[target, keyframes, { at, duration, ... }]` and labels (strings):
- * see docs/motion.md for where `at` puts a segment.
+ * see animate.docs.md for where `at` puts a segment.
  *
  * Throws a `RangeError` for a duration, delay or iteration count that is not valid, and a `TypeError`
  * for keyframes the value cannot take, an easing that is not one and an unknown label.

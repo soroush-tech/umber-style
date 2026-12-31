@@ -28,7 +28,7 @@ flowchart TD
   role -->|none above| outer["outermost: declareRoot in insertion effect"]
   role -->|above| nested["nested: wrapper"]
   props --> given["given = resolveThemeInput(theme, outer theme, engine.guardTheme): a function gets the theme above guarded with the checks"]
-  props --> outerTheme["outer = completeTheme(ThemeContext, engine, prefix) or engine.givenTheme"]
+  props --> outerTheme["outer = completeTheme(useHydratedContext(ThemeContext), engine, prefix) or engine.givenTheme"]
   outerTheme --> given
   given --> adopt["engine.adoptTheme(given)"]
   adopt --> merged["merged = mergeTheme(outer, given)"]
@@ -70,6 +70,10 @@ flowchart TD
   above. It never declares the theme of the outermost provider, which is on `:root` or on the class of
   `<html>`: a switch of that class reaches the tokens that no nested provider changes.
 - `useTheme()`, the contexts and the view are the whole merged theme (`merged`), as before.
+- What is above (the mark, the theme, the set) is read as the server rendered it in the render of a
+  hydration, and what this provider gives at its first render is kept for what hydrates below it later
+  (`hydratedContext.md`, #424). So a provider or a reader in a `Suspense` boundary agrees with the HTML, then
+  renders with the current theme.
 - Under a `CacheProvider` it uses the engine over that cache, sends no style element, and is outermost when
   no provider of that cache is above. The outermost one declares its root `isRendered` in a server render and
   renders the marker of it, `<meta name="<key>-root" content="<root id>">` (`createRootMarkerElement`), in front of
@@ -147,3 +151,18 @@ The outermost provider with a set also tells the engine the set in the render it
 before any child renders: the root rule is written in an insertion effect, which runs after the children, and a
 style with `when(name)` or `whenScheme()` that a child compiles while it renders reads the set (the attribute,
 the scheme of each name, the default) to write its rules. A style compiled before keeps its rules.
+
+## Theme choices of a request
+
+A provider with `themes` takes `choices` (`ThemeChoices` of the core). `useProviderChoices`
+(`../choices/themeChoices.md`) gives the choice of the switch it holds to `useSwitchName` as its server snapshot,
+passes the choices to the providers and hooks below, and gives `createSwitchScript` the choices, so that the
+script of a panel corrects a stale attribute.
+
+```mermaid
+flowchart LR
+  prop["choices prop, else from above"] --> use["useProviderChoices"]
+  use --> given["given: useSwitchName"]
+  use --> context["context for what is below"]
+  use --> script["themeSwitchScript({ ...set, choices })"]
+```

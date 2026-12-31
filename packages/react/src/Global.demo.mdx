@@ -1,0 +1,22 @@
+# Global
+
+Global styles that come and go.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { Global, globalStyles } = createStyle({}, { prefix: 'demo-react-global' })
+const marked = globalStyles({ '[data-demo-react-global]': { color: 'crimson' } })
+
+export default function Demo() {
+  const [isOn, setIsOn] = useState(false)
+  return (
+    <>
+      {isOn && <Global styles={marked} />}
+      <button onClick={() => setIsOn(!isOn)}>{isOn ? 'remove' : 'add'}</button>
+      <p data-demo-react-global="">styled while Global is rendered</p>
+    </>
+  )
+}
+```

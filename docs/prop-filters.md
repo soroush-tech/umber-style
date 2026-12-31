@@ -18,13 +18,7 @@ Each is false for `as`, `theme` and any name it does not know: `variant`, `isAct
 
 ## React
 
-`@umber-style/is-prop-valid/react` is true for:
-
-- the attributes of HTML and SVG, by their React names: `id`, `tabIndex`, `htmlFor`, `className`, `readOnly`, `autoPlay`, `srcSet`, `fetchPriority`, `popoverTarget`, `inert`, `strokeWidth`, `fillOpacity`, `viewBox`, `xlinkHref`, `xmlLang` and the rest;
-- `data-*` and `aria-*`, in any case (`DATA-row` too: an HTML attribute name is not case-sensitive), and `x-*`;
-- event handlers: `on` followed by any character whose code is below 91 (`[`). That is an upper-case letter (`onClick`, `onPointerDownCapture`), and also a digit, a space, `-`, `:`, `@` and the other ASCII signs below `[` (`on-click`, `on1`, `on:x`), which the predicate apps use today accepts too. React itself writes no prop of that second shape to a host element;
-- React's own props: `children`, `ref`, `key`, `style`, `dangerouslySetInnerHTML`, `defaultValue`, `defaultChecked`, `suppressHydrationWarning`, `suppressContentEditableWarning`, `precedence`;
-- older and other spellings that apps forward: `class`, `for`, `autofocus`, `fetchpriority`, `innerHTML`, `allowTransparency`, `valueLink`.
+What `@umber-style/is-prop-valid/react` is `true` for is in [its reference](../packages/is-prop-valid/src/react.docs.md).
 
 It is the default filter of a string tag in the React binding (see [Which props reach the element](writing-styles.md#which-props-reach-the-element)). Give it yourself where the binding forwards every prop, to a component, or build a filter of your own on it (`packages/react/src/styled/propFilters.docs.test.tsx`):
 
@@ -53,16 +47,7 @@ const Swatch = styled('div', {
 
 ## Vue
 
-`@umber-style/is-prop-valid/vue` is true for:
-
-- the attributes of HTML in their HTML form: `class`, `for`, `tabindex`, `readonly`, `maxlength`, `http-equiv`, `accept-charset`, `autoplay`, `srcset`, `popover`, `popovertarget`;
-- the attributes of SVG in their XML form: kebab-case for the presentation attributes (`stroke-width`, `fill-opacity`), camelCase where SVG has it (`viewBox`, `preserveAspectRatio`, `stdDeviation`), and the namespaced ones (`xlink:href`, `xml:lang`, `xmlns:xlink`);
-- the DOM properties that Vue sets by their name on an element: `tabIndex`, `readOnly`, `maxLength`, `className`, `htmlFor`, `innerHTML`, `innerText`, `textContent`, `defaultValue`;
-- `data-*` and `aria-*`, in lower case;
-- listeners: `on` followed by an upper-case letter, with any suffix (`onClick`, `onClickOnce`, `onScrollPassive`, `onUpdate:modelValue`);
-- `class`, `style`, `key`, `ref`, `is`, and the `ref_for` and `ref_key` of Vue's types.
-
-It is false for React's spellings that Vue writes as they are given and an element does not know (`strokeWidth`, `xmlLang`, `children`, `dangerouslySetInnerHTML`), and for `x-*`.
+What `@umber-style/is-prop-valid/vue` is `true` for is in [its reference](../packages/is-prop-valid/src/vue.docs.md).
 
 The Vue binding has no default filter: a string tag gets every attribute (see [Vue](vue.md)), and it stays so. The entry is opt-in: give it as `shouldForwardProp` to keep the attributes that only the styles read off the element. It applies to a string tag; a component gets every attribute, as before (`packages/vue/src/propFilters.docs.test.ts`):
 
@@ -87,7 +72,7 @@ The app renders `<div tabindex="0" class="umber-...">`, with the listener and wi
 
 ## React Native
 
-`@umber-style/is-prop-valid/react-native` is true for the props of React Native's built-in components: `View`, `Text`, `Image`, `ImageBackground`, `TextInput`, `ScrollView`, `FlatList`, `SectionList`, `VirtualizedList`, `Pressable`, `Button`, `Switch`, `Modal`, `ActivityIndicator`, `KeyboardAvoidingView`, `SafeAreaView`, `RefreshControl`, `StatusBar`, `TouchableOpacity`, `TouchableHighlight` and `TouchableWithoutFeedback`. That is the union of their props: `testID`, `nativeID`, `hitSlop`, `pointerEvents`, `numberOfLines`, `source`, `keyboardType`, `renderItem`, and the rest; with `aria-*`, `accessibility` followed by an upper-case letter (`accessibilityLabel`), handlers (`onPress`, `onLayout`), `style`, `children`, `ref` and `key`; and with `layout`, which the animated components take and [`useLayoutTransition()`](motion.md) returns; and with `dataSet`, which the web build of a React Native app writes as `data-*` attributes on the element and a native view ignores (it is not a prop of React Native's own built-in components). It is false for the attributes of the web: `className`, `htmlFor`, `data-*`.
+What `@umber-style/is-prop-valid/react-native` is `true` for is in [its reference](../packages/is-prop-valid/src/react-native.docs.md).
 
 The React Native binding forwards every prop to the component but `as`, `theme` and `style` (see [React Native](react-native.md)), and it stays so. The entry is opt-in: give it to keep the props that only the styles read off a built-in component (`packages/react-native/src/propFilters.docs.test.tsx`, with a stand-in for `View`):
 
@@ -159,15 +144,14 @@ The package has no root entry: its bare name does not resolve, and it depends on
 
 ## Limits
 
+What is particular to one entry is in the Limits of its reference: [React](../packages/is-prop-valid/src/react.docs.md#limits), [Vue](../packages/is-prop-valid/src/vue.docs.md#limits), [React Native](../packages/is-prop-valid/src/react-native.docs.md#limits).
+
 <!-- readme:prop-filters-limits start -->
 
 - The lists follow the versions they were read from: `@types/react` 19.3.0 for `/react`, `vue` 3.5.45 (`@vue/runtime-dom`) for `/vue`, `react-native` 0.88.1 for `/react-native`, with the DOM properties of the `lib.dom.d.ts` of TypeScript 6.0.3. An attribute added after them is false until the list is updated. The tests compare each list with the installed type definitions both ways, so an update of those definitions names what changed.
-- `/react-native` knows only the built-in components that [React Native](#react-native) lists. `TouchableNativeFeedback` and `InputAccessoryView` are not in it (their own props, such as `background` and `useForeground`, are false), and a native component that is not built in (from a library or your own native module) takes the props it declares, which the entry does not know: give that component a filter of its own.
-- `/react-native` is the union of the props of every built-in component: a prop of one (`numberOfLines` of `Text`) is true for all of them (`View`).
 
 <!-- readme:prop-filters-limits end -->
 
-- `/vue` is checked against Vue's types and the HTML and SVG names; no test renders every name in a browser. It does not accept the camelCase forms that the browser lower-cases (`autoPlay` on an HTML element works in Vue, and is false here), and it does not accept `x-*`.
 - None of the entries knows which element a prop goes to: `size` is true for a `div` too.
 - The comparison with the predicate apps use today was a one-off run outside the repository; no test of the repository runs it again.
 - The React Native example ran against a stand-in for `View`; the platform itself is not run here.

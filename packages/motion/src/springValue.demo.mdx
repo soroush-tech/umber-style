@@ -1,0 +1,21 @@
+# springValue() and followValue()
+
+The box follows its target on a spring.
+
+```tsx live
+import { useMotionValue, useSpringValue } from '@umber-style/motion/react'
+import { styled } from '@umber-style/react'
+
+const Box = styled('div')({ width: 48, height: 48, background: 'currentColor' })
+
+export default function Demo() {
+  const target = useMotionValue(0, { unit: 'px' })
+  const x = useSpringValue(target, { stiffness: 170, damping: 26, mass: 1, unit: 'px' })
+  return (
+    <>
+      <button onClick={() => target.set(target.get() === 0 ? 200 : 0)}>move</button>
+      <Box style={{ translate: `${x} 0px` }} />
+    </>
+  )
+}
+```

@@ -49,15 +49,15 @@ flowchart TD
   set["set(options)"] --> first{"configured before, by any style?"}
   first -->|no| bound{"any style's isBound()?"}
   bound -->|yes| e1["throw: configure must be called before the default style is used. ... (and where it was first used, when noted)"]
-  bound -->|no| keep["keep the options in the shared registry"]
+  bound -->|no| keep["keep the options in the shared registry; setChoiceTakers(options.plugins)"]
   first -->|yes| compared{"isDevOrTestBuild()? NODE_ENV development or test, read in a try"}
   compared -->|no| noop["return: the first options stay (production, no NODE_ENV, no process and no replacement)"]
   compared -->|yes| same{"isSameConfiguration(kept, next)?"}
   same -->|yes| noop
   same -->|no| dev{"isDevBuild()?"}
   dev -->|no| e2["throw (test): configure was already called."]
-  dev -->|yes| warn["warn once, replace() of every style that is bound, keep the new options"]
-  reset["resetConfiguration()"] --> clear["options = {}, not configured, replace() of every style"]
+  dev -->|yes| warn["warn once, replace() of every style that is bound, keep the new options and their takers"]
+  reset["resetConfiguration()"] --> clear["options = {}, not configured, no takers, replace() of every style"]
   cmp["isSameValue(first, second)"] --> eq{"Object.is?"}
   eq -->|yes| t["same"]
   eq -->|no| fn{"two functions?"}
@@ -116,6 +116,10 @@ read in development only, and the first one stays, whichever binding or copy use
   that a helper that is no component can read `configure`'s `remBase`; it gives `{}` before `configure`.
 - `resetConfiguration` (the `resetForTests` of `../testing.ts`) forgets the options and unbinds every style, so
   the next `configure` is a first call.
+
+The plugins of the options kept that take theme choices go to `../theme/choiceListeners.ts`, from where a
+theme switch tells them: whichever style the app renders with, a plugin given to `configure` is told of every
+switch of the program.
 
 ## Decisions
 

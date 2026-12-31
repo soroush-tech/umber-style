@@ -1,0 +1,23 @@
+# keyframes()
+
+An animation that starts again.
+
+```tsx live
+import { createCache, keyframes } from '@umber-style/core'
+import { useState } from 'react'
+
+const cache = createCache({ prefix: 'demo-kf' })
+const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'demo-fade' })
+
+export default function Demo() {
+  const [run, setRun] = useState(0)
+  return (
+    <>
+      <button onClick={() => setRun(run + 1)}>again</button>
+      <p key={run} className={cache.css({ animation: `${fade} 1s` })}>
+        {fade}
+      </p>
+    </>
+  )
+}
+```

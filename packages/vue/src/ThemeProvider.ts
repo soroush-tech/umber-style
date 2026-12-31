@@ -21,6 +21,7 @@ import {
   type DeepPartial,
   type Engine,
   type SystemOption,
+  type ThemeChoices,
   type ThemeInput,
 } from '@umber-style/core'
 import {
@@ -45,6 +46,8 @@ import {
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
+import { holdRenderedTheme, provideRenderedTheme, type RenderedTheme } from './hydratedTheme'
+import { provideChoices } from './themeChoices'
 import type { ThemeProviderProps, ThemeSet, ThemeSetProviderProps } from './types'
 
 /**
@@ -67,6 +70,8 @@ export interface ThemeKeys<T> {
   engine: InjectionKey<Engine<T>>
   /** The theme set of the nearest provider that was given `themes`: what a switch of the theme reads. */
   set: InjectionKey<Readonly<Ref<ThemeSet<T> | undefined>>>
+  /** What the server rendered, under a switch that hydrated. */
+  rendered: InjectionKey<RenderedTheme<T>>
 }
 
 /** Makes the keys of one style. */
@@ -78,6 +83,7 @@ export function createThemeKeys<T>(): ThemeKeys<T> {
     nested: Symbol('nested'),
     engine: Symbol('engine'),
     set: Symbol('set'),
+    rendered: Symbol('rendered'),
   }
 }
 
@@ -273,16 +279,22 @@ export function createThemeProvider<T extends object>(
       },
       attribute: { type: String, default: undefined },
       storageKey: { type: String, default: undefined },
+      /** The theme choices of the request, from a server that knows them; given to the providers below. */
+      choices: { type: Object as PropType<ThemeChoices>, default: undefined },
     },
     setup(props, { attrs, slots }) {
       const cache = injectCache()
       const engine = cache === undefined ? baseEngine : baseEngine.withCache(cache)
-      const outer = inject(keys.theme, null)
+      // A provider that hydrates late reads above it what the server rendered, until it has mounted.
+      const rendered = inject(keys.rendered, undefined)
+      const outer = holdRenderedTheme(inject(keys.theme, null), rendered, 'theme')
       const outerSet = inject(keys.set, noSet)
       // The scope of a provider of another engine (another cache) is not this one's: it starts its own.
       const isSameEngine = inject(keys.engine, null) === engine
       const scope = isSameEngine ? inject(keys.scope, null) : null
-      const above = isSameEngine ? inject(keys.nested, null) : null
+      const above = isSameEngine
+        ? holdRenderedTheme(inject(keys.nested, null), rendered, 'nested')
+        : null
       const isNested = scope !== null && !props.isRoot
       // Every build throws for what cannot be a set; a provider given `theme` alone gets undefined.
       const set = readThemeSet(props as unknown as ThemeSetProps, {
@@ -299,8 +311,15 @@ export function createThemeProvider<T extends object>(
       const controlled = computed(() =>
         set !== undefined && typeof props.theme === 'string' ? props.theme : undefined
       )
-      // The name in the store: undefined on a server and until the provider is mounted, so the markup is the server's.
-      const stored = ref<string | undefined>(undefined)
+      const choices = provideChoices({
+        choices: props.choices,
+        key: switchKey,
+        set,
+        controlled: controlled.value,
+      })
+      // The name in the store. On a server and until the provider is mounted it is the choice of the request
+      // (undefined without one), so the markup is the server's.
+      const stored = ref(choices.given)
       const current = computed(() => controlled.value ?? stored.value)
       const isDeviceDark = ref(false)
       const element = ref<Element | null>(null)
@@ -390,7 +409,13 @@ export function createThemeProvider<T extends object>(
         keys.view,
         computed(() => engine.createThemeView(merged.value))
       )
-      provide(keys.scope, isNested ? wrapper : (scope ?? computed(() => null)))
+      const scopeBelow = isNested ? wrapper : (scope ?? computed(() => null))
+      provide(keys.scope, scopeBelow)
+      provideRenderedTheme(keys.rendered, hasSwitch || rendered !== undefined, () => ({
+        theme: readable.value as T,
+        nested: nested.value,
+        wrapper: scopeBelow.value,
+      }))
       if (scope === null && !props.isRoot) {
         const declare = () =>
           set === undefined
@@ -416,7 +441,7 @@ export function createThemeProvider<T extends object>(
           : h('script', {
               nonce: engine.cache.nonce,
               'data-allow-mismatch': 'attribute',
-              innerHTML: themeSwitchScript(set),
+              innerHTML: themeSwitchScript({ ...set, choices: choices.scriptChoices }),
             })
       return () => {
         const content = slots.default?.()
@@ -439,9 +464,13 @@ export function createThemeProvider<T extends object>(
 
 /** Makes `ThemeScope` and `useThemeClass` over the keys of one style. */
 export function createThemeScope<T>(keys: ThemeKeys<T>) {
+  /** The wrapper of the nearest nested provider; in a component that hydrates, the one the server rendered first. */
+  const injectScope = () =>
+    holdRenderedTheme(inject(keys.scope, null), inject(keys.rendered, undefined), 'wrapper')
+
   /** The class string of the wrapper of the nearest nested provider, reactive; undefined under the outermost provider, or none. Call it in `setup`. */
   const useThemeClass = (): ComputedRef<string | undefined> => {
-    const scope = inject(keys.scope, null)
+    const scope = injectScope()
     return computed(() => scope?.value?.className)
   }
 
@@ -449,7 +478,7 @@ export function createThemeScope<T>(keys: ThemeKeys<T>) {
   const ThemeScope = defineComponent({
     name: 'ThemeScope',
     setup(_props, { slots }) {
-      const scope = inject(keys.scope, null)
+      const scope = injectScope()
       return () => {
         const value = scope?.value
         return value

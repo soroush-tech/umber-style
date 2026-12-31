@@ -1,0 +1,22 @@
+# createCache()
+
+The names of the groups of rules that a cache has written.
+
+```tsx live
+import createCache from '@umber-style/cache'
+import { useState } from 'react'
+
+const cache = createCache({ key: 'demo' })
+const colors = ['crimson', 'teal']
+
+export default function Demo() {
+  const [index, setIndex] = useState(0)
+  const name = cache.css({ color: colors[index] })
+  return (
+    <>
+      <button onClick={() => setIndex(1 - index)}>change</button>
+      <p className={name}>{Object.keys(cache.inserted).join(' ')}</p>
+    </>
+  )
+}
+```

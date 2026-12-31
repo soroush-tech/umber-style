@@ -1,0 +1,27 @@
+# ThemeProvider and useTheme()
+
+A nested provider with a theme that changes.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { defineComponent, h, ref } from 'vue'
+
+const theme = { palette: { text: 'teal' } }
+const { styled, ThemeProvider } = createStyle(theme, { prefix: 'demo-provider' })
+const Text = styled.p(({ theme }) => ({ color: theme.palette.text }))
+
+export default defineComponent({
+  setup() {
+    const text = ref('crimson')
+    const change = () => (text.value = text.value === 'crimson' ? 'navy' : 'crimson')
+    return () =>
+      h(ThemeProvider, { theme }, () => [
+        h(Text, null, () => 'outer'),
+        h(ThemeProvider, { theme: { palette: { text: text.value } } }, () =>
+          h(Text, null, () => 'inner')
+        ),
+        h('button', { onClick: change }, 'change'),
+      ])
+  },
+})
+```

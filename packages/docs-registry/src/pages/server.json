@@ -1,0 +1,23 @@
+{
+  "createInstance": {
+    "entry": "create-instance",
+    "isLive": false,
+    "exports": {
+      "./create-instance": [
+        "createInstance",
+        "Cache",
+        "StyleChunk",
+        "CriticalOptions",
+        "CriticalStyles",
+        "CriticalChunks",
+        "ServerInstance"
+      ]
+    }
+  },
+  "cookie": {
+    "isLive": false,
+    "exports": {
+      "./cookie": ["themeCookie", "readThemeChoices", "CachePlugin", "ThemeChoices"]
+    }
+  }
+}

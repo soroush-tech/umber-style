@@ -1,7 +1,7 @@
 {
   "name": "@umber-style/server",
-  "version": "0.26.0",
-  "description": "Server rendering over an UmberStyle cache: the CSS of one page as chunks and as style tags.",
+  "version": "0.27.0",
+  "description": "Server rendering with UmberStyle: the CSS of one page as chunks and as style tags, and the theme that the visitor chose, read from a cookie.",
   "keywords": [
     "styling",
     "ssr",
@@ -27,11 +27,22 @@
     "release-notes"
   ],
   "exports": {
+    "./cookie": "./src/cookie.ts",
     "./create-instance": "./src/createInstance.ts"
   },
   "publishConfig": {
     "access": "public",
     "exports": {
+      "./cookie": {
+        "import": {
+          "types": "./dist/cookie.d.mts",
+          "default": "./dist/cookie.mjs"
+        },
+        "require": {
+          "types": "./dist/cookie.d.cts",
+          "default": "./dist/cookie.cjs"
+        }
+      },
       "./create-instance": {
         "import": {
           "types": "./dist/createInstance.d.mts",
@@ -70,10 +81,10 @@
     "@umber-style/react": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }

@@ -1,12 +1,13 @@
 // Fails when the source layout breaks the rules of packages/packages.md ("Source layout"): a source
 // file over 500 lines beyond the baseline, a file importing its own folder's index.ts, an import
-// cycle between folders, a folder without an index.ts or a README.md, a path named in docs/ or in a
-// sidecar that does not exist. Run it with `pnpm check:structure`; the pre-commit hook and the lint
+// cycle between folders, a folder without an index.ts or a README.md, a path named in docs/, in a
+// sidecar or in a reference page (.docs.md, .demo.mdx) that does not exist. Run it with `pnpm check:structure`; the pre-commit hook and the lint
 // job of CI run it. The decisions are in structure-check.mjs.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isReferencePage } from './docs-check.mjs'
 import { LAYOUT_PACKAGES, findStructureProblems } from './structure-check.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -39,7 +40,11 @@ const files = tracked
   .filter(isLayoutSource)
   .map((path) => ({ path, text: /\.tsx?$/.test(path) ? read(path) : '' }))
 const pages = tracked
-  .filter((file) => file.endsWith('.md') && (file.startsWith('docs/') || isLayoutSource(file)))
+  .filter(
+    (file) =>
+      isReferencePage(file) ||
+      (file.endsWith('.md') && (file.startsWith('docs/') || isLayoutSource(file)))
+  )
   .map((path) => ({ path, text: read(path) }))
 const baseline = JSON.parse(read('scripts/check-structure.baseline.json'))
 

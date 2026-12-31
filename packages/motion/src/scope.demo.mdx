@@ -1,0 +1,24 @@
+# scope(), delay(), pipe() and snap()
+
+One call ends the listener and the delay together.
+
+```tsx live
+import { delay, hover, pipe, scope, snap } from '@umber-style/motion'
+import { useEffect, useRef, useState } from 'react'
+
+const toStep = pipe(snap(10), (value: number) => `${value}px`)
+
+export default function Demo() {
+  const card = useRef<HTMLButtonElement>(null)
+  const [text, setText] = useState(toStep(47))
+  useEffect(
+    () =>
+      scope(() => {
+        hover(card.current!, () => setText('hover'))
+        delay(() => setText('a second later'), 1000)
+      }),
+    []
+  )
+  return <button ref={card}>{text}</button>
+}
+```

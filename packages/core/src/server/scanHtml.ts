@@ -1,5 +1,3 @@
-import { codeAt } from '../text'
-
 /** The class tokens of a finished HTML document. */
 export interface HtmlTokens {
   /** The tokens of every `class` (and `className`) attribute. */
@@ -75,6 +73,11 @@ function findWord(
     }
     return true
   })
+}
+
+/** `codePointAt`, NaN past the end. Kept here, not imported from `../text`, so that no call crosses a chunk (#382). */
+function codeAt(text: string, index: number): number {
+  return text.codePointAt(index) ?? Number.NaN
 }
 
 /** Whether `code` is whitespace in HTML: tab, line feed, vertical tab, form feed, carriage return, space. */

@@ -336,7 +336,7 @@ describe('destroy', () => {
   })
 })
 
-describe('the example of docs/motion.md', () => {
+describe('the example of styleValue.docs.md', () => {
   it('moves a value and renders nothing', () => {
     const cache = createCache({ prefix: 'sv20' })
     // region: style-value

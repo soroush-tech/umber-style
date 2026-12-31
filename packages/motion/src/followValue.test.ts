@@ -125,7 +125,7 @@ describe('followValue', () => {
   })
 })
 
-describe('the example of docs/motion.md', () => {
+describe('the example of springValue.docs.md', () => {
   it('follows a value with a transition', () => {
     const cache = nextCache()
     // region: follow-value

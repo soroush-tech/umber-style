@@ -1,0 +1,27 @@
+# findMissingStyles()
+
+Looks at the demo itself.
+
+```tsx live
+import { createCache, findMissingStyles } from '@umber-style/core'
+import { useRef, useState } from 'react'
+
+const cache = createCache({ prefix: 'demo-missing' })
+const known = cache.css({ color: 'teal' })
+
+export default function Demo() {
+  const root = useRef<HTMLDivElement>(null)
+  const [found, setFound] = useState('')
+  const look = () => {
+    const problems = findMissingStyles(root.current!, { prefix: 'demo-missing' })
+    setFound(problems.map(({ kind, name }) => `${kind} ${name}`).join())
+  }
+  return (
+    <div ref={root}>
+      <p className={`${known} demo-missing-none`}>one class has no rule</p>
+      <button onClick={look}>check</button>
+      <pre>{found}</pre>
+    </div>
+  )
+}
+```

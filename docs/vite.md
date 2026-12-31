@@ -10,8 +10,6 @@ pnpm add -D @umber-style/vite-react
 
 It needs Vite 8 and `@umber-style/react`. `vite` is an optional peer: only the plugin loads it, so a component library can depend on the package for its `/runtime` entry and not bring Vite into its apps.
 
-The files of the React example below are built by `packages/vite-react/src/docs.test.ts`, which compares the CSS file with the one on this page.
-
 ## Set-up
 
 Add the plugin. It needs no options:
@@ -134,7 +132,7 @@ Install the plugin of Vue instead:
 pnpm add -D @umber-style/vite-vue
 ```
 
-It needs Vite 8 and `@umber-style/vue`. Everything on this page holds with `vue` where it says `react`. The files below are built by `packages/vite-vue/src/docs.test.ts`, which compares the CSS file with the one in [What the build writes](#what-the-build-writes): it is the same.
+It needs Vite 8 and `@umber-style/vue`. Everything on this page holds with `vue` where it says `react`. The CSS file is the one in [What the build writes](#what-the-build-writes).
 
 ```ts
 // vite.config.ts
@@ -253,10 +251,8 @@ if (import.meta.env.PROD) {
 ```
 
 - **Name only the files that every page links.** A component has no static style on a page that does not link its file, until the script has run, and never with scripts off. The file of a lazy chunk is not one of them: Vite links it from the script, so its styles have to stay in the HTML.
-- The names are those of the manifest: `assets/index-C5dYwqkH.css`, with no slash in front. A name that `umber.json` does not have changes nothing.
 - Call it in the code that the build of the server bundles, as above. A script beside that bundle may load another copy of the `/runtime` entry, which knows nothing of the cache of the app; export `leaveOut` from the entry for such a script, as `fixtures/ssr-compiled` does.
 - What stays in the HTML: the classes made from props, the theme classes with every variable that the files read, and each base that is in none of the files.
-- It leaves styles out of the default style only, not out of the cache of a `CacheProvider`.
 
 On the pages of the fixtures (2026-12-26) the HTML went from 8,759 to 6,526 bytes for the prerendered page of React (gzip: 1,827 to 1,576), from 11,289 to 9,056 for the streamed one (2,971 to 2,725), and from 6,153 to 4,784 for the prerendered page of Vue (1,742 to 1,530).
 
@@ -330,7 +326,7 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 <!-- readme:vite-api end -->
 
-The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime`, the one of the package the app installs.
+The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime`, the one of the package the app installs. The signatures and options: [`umber()`](../packages/vite-react/src/umber.docs.md) and [the `/runtime` entry](../packages/vite-react/src/runtime.docs.md).
 
 ## Errors of the build
 
@@ -356,7 +352,8 @@ The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-
 - A `CacheProvider` whose cache has the prefix of the default style writes into a style element of its own, so the base of a lazy chunk can win over a props class there too.
 - The modules that call `styled` run in Node during the build, with everything they import: an effect of an import happens there too. The other plugins of your config apply to them, except those with `apply: 'build'`; a plugin given inline has its `configResolved` called a second time.
 - `styled` is found by its name: a component made by `styled` under another name (`import { styled as s }`) in a module that has no call of `styled` stays at run time, and so do the modules of `node_modules` and those imported with a query.
-- A package in `node_modules` that calls `styled` or `configure` and that your modules import needs to be in `packages` of the plugin, or in `ssr.noExternal`, or it uses another copy of the engine in the build.
+- A package in `node_modules` that calls `styled` or `configure` and that your modules import needs to be in `packages` of the plugin, or in `ssr.noExternal`, or it uses another copy of the engine while the plugin compiles.
+- `packages` is for that compile step alone. It does not change how the server build or the development server of your app loads these packages: where your app needs them bundled there, set `ssr.noExternal` yourself.
 - The JavaScript does not get smaller, unless it held components that nothing uses: the styles stay in it, for the nested themes and for what merges them, and each component also has the name of its class. The CSS files come on top.
 - **A style function must give the browser what it gives the build.** The build looks for code that asks where it runs, but it does not see two things: a value that your app changes before the first render and that a style function reads from its module, and a package in `node_modules` that answers differently in Node. A base that depends on one of them has the class, and so the style, of the build. The same goes for a function in the theme. Put such a style in a function that reads a prop.
 - A component that adds only props to a static component (`styled(Title)(({ size }) => ...)`) has the class of that component in its CSS as well, so the same rule may be written twice.

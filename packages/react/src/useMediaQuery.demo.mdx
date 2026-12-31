@@ -1,0 +1,12 @@
+# useMediaQuery()
+
+Whether the window is wide.
+
+```tsx live
+import { useMediaQuery } from '@umber-style/react'
+
+export default function Demo() {
+  const isWide = useMediaQuery('(min-width: 600px)')
+  return <p>{isWide ? 'wide' : 'narrow'}</p>
+}
+```

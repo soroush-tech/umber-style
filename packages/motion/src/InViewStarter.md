@@ -46,5 +46,5 @@ flowchart TD
 ## Limits
 
 - Starting during the render, the observer can set `data-umber-in-view` before React has hydrated an
-  element, which a development build warns about (`docs/motion.md`, Limits).
+  element, which a development build warns about (`packages/motion/src/observeInView.docs.md`, Limits).
 - A page whose server components import `@umber-style/motion` loads this code, also when it renders none.

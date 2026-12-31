@@ -24,6 +24,7 @@ jobs:
             compiler
             core
             css
+            docs-registry
             eslint-config
             eslint-plugin
             is-prop-valid

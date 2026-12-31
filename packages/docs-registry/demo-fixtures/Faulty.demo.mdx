@@ -1,0 +1,12 @@
+# Faulty
+
+What a demo must not do.
+
+```tsx live
+export default function Demo() {
+  console.error('a fault')
+  return null
+}
+
+export const Styled = () => <p style={{ color: 'red' }}>a style attribute</p>
+```

@@ -4,7 +4,7 @@
 // loads the server build of this package with no bundler (which would make this module a reference)
 // still loads this module. So nothing here calls React when the module loads.
 import * as React from 'react'
-import { type ColorScheme, type TokenOptions } from '@umber-style/core'
+import { type ColorScheme, type ThemeChoices, type TokenOptions } from '@umber-style/core'
 import {
   mergeTheme,
   readImplicitDefault,
@@ -16,9 +16,18 @@ import {
   type ThemeSetDraft,
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
+import { useProviderChoices } from '../choices'
 import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
-import { addMark, completeTheme, getMarksContext, readPrefixStyle, unbased } from './providerState'
+import { useHydratedContext, useKeptContext } from './hydratedContext'
+import {
+  addMark,
+  completeTheme,
+  getMarksContext,
+  readPrefixStyle,
+  unbased,
+  useProviderMark,
+} from './providerState'
 import { keepRootRule } from './keepRootRule'
 import { resolveScopeSet } from './resolveScopeSet'
 import { createScopeStyles } from './setStyles'
@@ -120,6 +129,8 @@ export interface ProviderScopeProps {
   readonly given: object
   /** The name that the `theme` prop of a provider with `themes` gave: it controls the provider, which ignores the switch. */
   readonly controlled?: string
+  /** The `choices` of a provider with `themes`: the theme choices of the request, which the providers below read too. */
+  readonly choices?: ThemeChoices
   /** The rules and the wrapper; none for a provider with `isRoot`, which renders neither. */
   readonly theme?: ScopeTheme
   /** The subtree that the theme applies to. */
@@ -157,12 +168,13 @@ function createStyleElements(
 function createSwitchScript(
   settings: ThemeSetSettings | undefined,
   nonce: string | undefined,
-  isServerHtml: boolean
+  isServerHtml: boolean,
+  choices: ThemeChoices | undefined
 ) {
   if (settings?.switchKey === undefined || !isServerHtml) return undefined
   return React.createElement('script', {
     nonce,
-    dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
+    dangerouslySetInnerHTML: { __html: themeSwitchScript({ ...settings, choices }) },
   })
 }
 
@@ -193,12 +205,14 @@ export function ProviderScope({
   prefix,
   given: sentGiven,
   controlled,
+  choices: sentChoices,
   theme,
   children,
 }: ProviderScopeProps): React.ReactElement {
   const MarksContext = getMarksContext()
   const marks = React.use(MarksContext)
-  const above = marks.get(prefix)
+  // What is above, as a hydration reads it: a provider that hydrates late renders as the server did.
+  const above = useProviderMark(marks, prefix)
   // A provider that rendered after another one in its request, with a partial theme, has no base theme
   // for a root rule: where nothing is above it (beside the outermost one), it renders its wrapper too.
   const isNested =
@@ -210,7 +224,7 @@ export function ProviderScope({
     )
   }
   const { contexts, holder } = readPrefixStyle(prefix)
-  const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
+  const outerSet = useHydratedContext(contexts.SetContext) as ThemeSet<object> | undefined
   // What a provider with no default takes: the one of the set above, and the outermost one the implicit one.
   const draft = theme?.set?.settings
   const inherit = isNested
@@ -229,10 +243,18 @@ export function ProviderScope({
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
   const isServerHtml = useIsServerHtml()
-  const [current, isDeviceDark] = useSwitchName({
-    key: readSwitchKey(hasSwitch, !isNested, settings?.switchKey),
+  const switchKey = readSwitchKey(hasSwitch, !isNested, settings?.switchKey)
+  const choices = useProviderChoices({
+    choices: sentChoices,
+    key: switchKey,
     set: settings,
     controlled,
+  })
+  const [current, isDeviceDark] = useSwitchName({
+    key: switchKey,
+    set: settings,
+    controlled,
+    given: choices.given,
     element,
   })
   // The wrapper stays the same object while its element and classes do, for the marks below.
@@ -261,12 +283,14 @@ export function ProviderScope({
     if (isNested) return mergeTheme(above?.nested, given)
     return theme === undefined ? above?.nested : undefined
   }, [isNested, above, given, theme])
+  // What this provider rendered first, for what hydrates below it later.
+  const [rendered] = React.useState(() => ({ scope, nested }))
   const below = React.useMemo(
-    () => addMark(marks, prefix, { scope, nested }),
-    [marks, prefix, scope, nested]
+    () => addMark(marks, prefix, { scope, nested, rendered }),
+    [marks, prefix, scope, nested, rendered]
   )
   const base = holder?.givenTheme as object | undefined
-  const context = React.use(contexts.ThemeContext) as object | undefined
+  const context = useHydratedContext(contexts.ThemeContext as React.Context<object | undefined>)
   const outer = completeTheme(context, holder, prefix) ?? base
   const tokens = holder?.tokenOptions
   // The outermost provider with themes is the page's: the conditions that the styles of this prefix compile read its set.
@@ -321,13 +345,16 @@ export function ProviderScope({
       }),
     [prefix, given, theme, own, set, isNested, mergedByName, inherited]
   )
+  const setBelow = setValue ?? outerSet
+  const keepTheme = useKeptContext(contexts.ThemeContext, readable as never)
+  const keepSet = useKeptContext(contexts.SetContext as React.Context<unknown>, setBelow)
   const rootRule = styles.rule
   const rootId = theme?.rootId
   React.useLayoutEffect(() => {
     if (rootRule !== undefined) keepRootRule(prefix, rootId as string, rootRule, document)
   }, [prefix, rootId, rootRule])
 
-  const content = React.createElement(
+  const marked = React.createElement(
     MarksContext.Provider,
     { value: below },
     React.createElement(
@@ -335,12 +362,17 @@ export function ProviderScope({
       { value: readable },
       React.createElement(
         contexts.SetContext.Provider,
-        { value: setValue ?? outerSet },
-        React.createElement(contexts.ViewContext.Provider, { value: undefined }, children)
+        { value: setBelow },
+        React.createElement(
+          contexts.ViewContext.Provider,
+          { value: undefined },
+          keepTheme(keepSet(children))
+        )
       )
     )
   )
-  const script = createSwitchScript(settings, theme?.nonce, isServerHtml)
+  const content = choices.provide(marked)
+  const script = createSwitchScript(settings, theme?.nonce, isServerHtml, choices.scriptChoices)
   return React.createElement(
     React.Fragment,
     null,

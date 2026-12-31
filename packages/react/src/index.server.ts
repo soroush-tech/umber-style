@@ -59,7 +59,12 @@ export {
 } from '@umber-style/core'
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export { setNonceSource, type NonceSource } from '@umber-style/core'
-export { themeScript, type ThemeScriptOptions } from '@umber-style/core'
+export {
+  themeAttributes,
+  themeScript,
+  type ThemeChoices,
+  type ThemeScriptOptions,
+} from '@umber-style/core'
 export { ThemeScript, type ThemeScriptProps } from './script/index.server'
 // Client references: each is a `'use client'` module, so a server component that imports one gets a
 // reference to it, not its code.

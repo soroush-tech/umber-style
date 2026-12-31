@@ -2,9 +2,9 @@
 
 UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript. Every theme token becomes a CSS variable, so a style is the same for every theme and is computed once. A theme is a class on an element: switching it re-renders nothing. React Native has no CSS, so there the same API hands your styles the real values.
 
-**Status:** UmberStyle is at version 0.26.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
+**Status:** UmberStyle is at version 0.27.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
-These pages are the one set of documentation for every package below. A documentation site will be built from them later; until then they are read in this folder.
+These pages are the guides for every package below. The reference of each API is beside its code, as `<Name>.docs.md` with a page of live demos, and the guide of its topic links to it; `@umber-style/motion` has its references so far, from [Motion](motion.md). A documentation site will be built from them later; until then they are read in this folder.
 
 One page with the web scenarios of `styled` and motion, running in an app: [the showcase example](../examples/showcase/README.md). Smaller ones: [Vue](../examples/vue/README.md), [Next.js](../examples/next/README.md) and [React Native](../examples/react-native/README.md).
 
@@ -18,7 +18,7 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | [Prop filters](prop-filters.md)                                 | Keep the props of a component off the element on each platform with `@umber-style/is-prop-valid`                                                                                   |
 | [Style sheets and the style prop](style-sheets.md)              | Share styles with `StyleSheet`, `useStyle` and `apply`, and override a component                                                                                                   |
 | [Themes](themes.md)                                             | Nest providers, read values, and type your theme                                                                                                                                   |
-| [The root theme and switching](root-theme.md)                   | Switch light and dark with no render, add a theme at run time, render a static page                                                                                                |
+| [The root theme and switching](root-theme.md)                   | Switch light and dark with no render, render the chosen theme on a server, add a theme at run time, render a static page                                                           |
 | [Theme conditions](theme-conditions.md)                         | Write a rule that applies only in one theme or colour scheme                                                                                                                       |
 | [Tokens](tokens.md)                                             | Do arithmetic on tokens, use `alpha`, pick token modes, animate tokens                                                                                                             |
 | [Animations and global styles](animations-and-global-styles.md) | Define an animation with `keyframes`, write `body` rules and resets with `globalStyles` and `Global`                                                                               |
@@ -63,7 +63,7 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | `umber-style`                 | The paths `umber-style/<platform>/*`, each the entry of a package above, installed beside it                                                                        |
 | `@umber-style/css`            | Class names from styles, with no framework and no theme: `css`, `cx`, `keyframes`, `injectGlobal`                                                                   |
 | `@umber-style/cache`          | `createCache({ key })`: the engine's cache with the members a server-rendering set-up reads                                                                         |
-| `@umber-style/server`         | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags                                                                  |
+| `@umber-style/server`         | `@umber-style/server/create-instance`: the CSS of one page as chunks and `<style data-umber>` tags; `/cookie`: theme cookies                                        |
 | `@umber-style/rtl`            | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
 | `@umber-style/motion`         | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
 | `@umber-style/is-prop-valid`  | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |

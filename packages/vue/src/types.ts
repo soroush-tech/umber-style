@@ -29,6 +29,7 @@ import type {
   Theme as CoreTheme,
   ThemedEntries,
   ThemedEntry,
+  ThemeChoices,
   ThemeInput,
   ThemeRefs,
   WebStyleObject,
@@ -355,22 +356,19 @@ export interface ThemeSetProviderProps<T> {
   attribute?: `data-${string}`
   /** The `localStorage` key of the stored choice. Default `umber-theme`. */
   storageKey?: string
+  /**
+   * The theme choices of the request, from a server that knows them: it renders them, and the browser
+   * corrects what is stale before the paint. Give the same on both sides. A provider passes them to the
+   * providers below it; a controlled provider keeps its `theme`.
+   */
+  choices?: ThemeChoices
   /** The element of the wrapper of a nested provider. Default 'div'. */
   as?: string
   colorScheme?: never
   isRoot?: never
 }
 
-/** The theme set of a provider that was given `themes`: what `ThemeScript` takes, and the whole merged theme of each name. */
-export interface ThemeSet<T> {
-  names: readonly string[]
-  defaultTheme: string
-  attribute: string
-  storageKey: string
-  system: { light: string; dark: string } | undefined // the device's two names; undefined when not followed
-  colorSchemes: Record<string, ColorScheme>
-  themes: Record<string, T>
-}
+export type { ThemeSet } from './themeTypes'
 
 /** The props of `Global`. */
 export interface GlobalProps<T> {

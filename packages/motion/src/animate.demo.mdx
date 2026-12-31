@@ -1,0 +1,23 @@
+# animate()
+
+Script runs the value, and the component stops it when it leaves.
+
+```tsx live
+import { useAnimate, useMotionValue } from '@umber-style/motion/react'
+import { styled } from '@umber-style/react'
+
+const Box = styled('div')({ width: 48, height: 48, background: 'currentColor' })
+
+export default function Demo() {
+  const animate = useAnimate()
+  const x = useMotionValue(0, { unit: 'px' })
+  return (
+    <>
+      <button onClick={() => animate(x, [0, 200, 100], { duration: 900, easing: 'ease-out' })}>
+        play
+      </button>
+      <Box style={{ translate: `${x} 0px` }} />
+    </>
+  )
+}
+```

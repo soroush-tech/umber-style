@@ -1,0 +1,21 @@
+# styled()
+
+A component with a prop of its own.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { defineComponent, h, ref } from 'vue'
+
+const { styled } = createStyle({}, { prefix: 'demo-styled' })
+const Button = styled('button', { shouldForwardProp: (prop) => prop !== 'isActive' })(
+  ({ isActive }) => ({ fontWeight: isActive ? 700 : 400 })
+)
+
+export default defineComponent({
+  setup() {
+    const isActive = ref(false)
+    const toggle = () => (isActive.value = !isActive.value)
+    return () => h(Button, { isActive: isActive.value, onClick: toggle }, () => 'toggle')
+  },
+})
+```

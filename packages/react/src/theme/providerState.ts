@@ -9,10 +9,13 @@ import {
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { mergeCrossed } from './crossedTheme'
+import { useHydrationValue } from './hydratedContext'
 import type { ThemeSet } from '../themeTypes'
 
 /** What a provider tells the components below it about itself, for its engine. */
 export interface ProviderMark {
+  /** The mark of the provider's first render, which the render of a hydration below reads (`useProviderMark`). */
+  readonly rendered?: Omit<ProviderMark, 'rendered'>
   /** The wrapper of the nearest nested provider, or null when there is none below the outermost one. */
   readonly scope: ThemeScopeValue | null
   /**
@@ -39,6 +42,14 @@ const sharedMarks = readSharedState('react.marks@1', () => ({
 export function getMarksContext(): React.Context<ProviderMarks> {
   sharedMarks.context ??= React.createContext(NO_MARKS)
   return sharedMarks.context
+}
+
+/** The mark of `key`, but in the render of a hydration the one that its provider rendered first. */
+export function useProviderMark(marks: ProviderMarks, key: unknown): ProviderMark | undefined {
+  const mark = marks.get(key)
+  const first = mark?.rendered
+  const hasChanged = first && (first.scope !== mark?.scope || first.nested !== mark?.nested)
+  return useHydrationValue(mark, hasChanged ? first : mark)
 }
 
 /** `marks`, with `mark` as the nearest provider of `key`. */

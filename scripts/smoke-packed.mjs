@@ -47,9 +47,9 @@
 // umbrella is the same value, and it translates an animation.
 // `next`, the peer of `@umber-style/next`, is a stand-in too (but in the build of `@umber-style/turbopack-next`), at the newest version inside
 // the peer range (16.5.3), packaged as `next` is (no exports map, `navigation.js` at its root) with the one
-// hook the package imports. Node loads that package
-// with `require` only: an ES module cannot import `next/navigation` in Node, as the package has no exports
-// map; inside Next.js its bundler resolves it.
+// hook of `navigation.js` and the one function of `headers.js` that the package imports. Node loads them
+// with `require` only: an ES module cannot import `next/navigation` or `next/headers` in Node, as the
+// package has no exports map; inside Next.js its bundler resolves them.
 // The React binding imports no `next`: an app with none installed loads every entry of it (#351).
 // The temporary folder is removed at the end, unless `--keep` is given. Needs the network (npm).
 import { spawnSync } from 'node:child_process'
@@ -168,6 +168,7 @@ const CORE_EXPORTS = [
   'setNonceSource',
   'state',
   'subtract',
+  'themeAttributes',
   'themeScript',
   'turn',
   'em',
@@ -250,6 +251,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readConfigurationUse',
   'readDefaultName',
   'readDeviceDark',
+  'readGivenChoice',
   'readEntrySource',
   'readImplicitDefault',
   'readKeyframesSteps',
@@ -278,6 +280,7 @@ const CORE_INTERNAL_EXPORTS = [
   'splitLeading',
   'themeSwitch',
   'themeSwitchScript',
+  'toChoiceKey',
   'toDeclarationText',
   'toRgba',
   'watchDeviceScheme',
@@ -290,6 +293,8 @@ const ENTRIES = {
   '@umber-style/core/internal': CORE_INTERNAL_EXPORTS,
   '@umber-style/cache': ['default', 'createCache'],
   '@umber-style/server/create-instance': ['default', 'createInstance'],
+  '@umber-style/server/cookie': ['readThemeChoices', 'themeCookie'],
+  '@umber-style/next/cookie': ['readThemeChoices', 'themeCookie'],
   '@umber-style/css': [
     'css',
     'cx',
@@ -437,6 +442,7 @@ const ENTRIES = {
     'useSelectTheme',
     'ThemeScript',
     'themeScript',
+    'themeAttributes',
     'useCache',
     'useTheme',
     'withTheme',
@@ -501,6 +507,7 @@ const ENTRIES = {
     'useSelectTheme',
     'ThemeScript',
     'themeScript',
+    'themeAttributes',
     'useCache',
     'useTheme',
     'StyleSheet',
@@ -985,6 +992,17 @@ try {
         )
       }
     }
+    // `next/headers` is in the server components build of `./cookie` only: a browser bundle gets the other.
+    if (name === '@umber-style/next') {
+      for (const format of ['mjs', 'cjs']) {
+        const namesHeaders = (file) =>
+          readFileSync(join(root, 'dist', `${file}.${format}`), 'utf8').includes('next/headers')
+        check(
+          namesHeaders('cookie.server') && !namesHeaders('cookie'),
+          `${name}: next/headers is imported by cookie.server.${format} and not by cookie.${format}`
+        )
+      }
+    }
     // An ES module no export points at is code the entries share: it keeps its own export names, as
     // a renamed re-export makes Turbopack add a module per imported name (#84).
     const entryFiles = new Set(paths.map(({ path }) => join(root, path)))
@@ -1116,6 +1134,11 @@ try {
   writeFileSync(
     join(nextStub, 'navigation.d.ts'),
     'export declare function useServerInsertedHTML(callback: () => unknown): void\n'
+  )
+  // The store of a request that has one theme cookie, as `cookies` of `next/headers` gives it.
+  writeFileSync(
+    join(nextStub, 'headers.js'),
+    "exports.cookies = async () => ({ toString: () => 'umber.umber-theme=dark' })\n"
   )
   // The stand-in for `react-native-reanimated`, which Node cannot load either.
   const reanimated = join(consumer, 'reanimated-stub')
@@ -1342,6 +1365,10 @@ const page = createStyle(theme, { cache: umberCache, hasServerStyleElements: fal
 const Card = page.styled('div', { name: 'Card' })({ margin: 2 })
 const cardHtml = renderToStaticMarkup(React.createElement(Card, null, 'x'))
 const tags = mods['@umber-style/server/create-instance'].default(umberCache).renderStylesToString(cardHtml)
+const { readThemeChoices, themeCookie } = mods['@umber-style/server/cookie']
+// The cookie entry in Node: the plugin does nothing with no document, and the reader reads a header.
+themeCookie().takeThemeChoice('umber-theme', 'dark')
+if (readThemeChoices('umber.umber-theme=dark')['umber-theme'] !== 'dark') throw new Error('readThemeChoices read no choice')
 if (!/^<style data-umber="smoke-global">@layer [^<]+<\\/style><style data-umber="smoke smoke-card-root-\\w+">@layer smoke-components/.test(tags)) throw new Error('no data-umber tags in ' + tags)
 ${format === 'esm' ? "const { writeFileSync } = await import('node:fs')" : "const { writeFileSync } = require('node:fs')"}
 writeFileSync('keys-${format}.json', JSON.stringify(results, null, 2))
@@ -1420,6 +1447,30 @@ if (!thrown?.includes("import { StyleRegistry } from '@umber-style/next'")) thro
     nextEntry.isOk,
     '@umber-style/next: require gives StyleRegistry, which renders its children and takes the styles of a component of the binding, over one core; the placeholder of @umber-style/react/next throws naming @umber-style/next'
   )
+  // The two builds of its cookie entry: the server components one reads the request, the other throws.
+  writeFileSync(
+    join(consumer, 'next-cookie.cjs'),
+    `
+const { readThemeChoices } = require('@umber-style/next/cookie')
+const read = async () => readThemeChoices()
+read().then(
+  (choices) => {
+    if (process.argv[2] !== 'server' || choices['umber-theme'] !== 'dark') throw new Error('read ' + JSON.stringify(choices))
+  },
+  (error) => {
+    if (process.argv[2] === 'server' || !error.message.includes('server component')) throw error
+  }
+)
+`
+  )
+  for (const [expected, flags] of [
+    ['client', []],
+    ['server', ['--conditions=react-server']],
+  ]) {
+    const result = run('node', [...flags, 'next-cookie.cjs', expected], { cwd: consumer })
+    check(result.isOk, `@umber-style/next/cookie: readThemeChoices of the ${expected} build`)
+    if (!result.isOk) console.error(result.out)
+  }
   if (!nextEntry.isOk) console.error(nextEntry.out)
   const nextDevelopment = run('node', ['next.cjs'], {
     cwd: consumer,
@@ -1848,6 +1899,7 @@ import type { DirectionProps as UmbrellaVueDirectionProps } from 'umber-style/vu
 import createCache from '@umber-style/cache'
 import type { UmberCache } from '@umber-style/cache'
 import createInstance from '@umber-style/server/create-instance'
+import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
 import { dir, rtl } from '@umber-style/rtl'
 import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import { compiled } from '@umber-style/vite-react/runtime'
@@ -1939,6 +1991,8 @@ export const noCachePlugins = createCache({ key: 'smoke-x', plugins: [plugin] })
 export const tags: string = createInstance(umberCache).constructStyleTagsFromChunks(
   createInstance(umberCache).extractCriticalToChunks('<p></p>')
 )
+export const cookiePlugin: CachePlugin = themeCookie()
+export const choices: Record<string, string> = { ...readThemeChoices(undefined) }
 export const base: Theme | undefined = undefined
 export const plainClass: string = cx(css({ padding: 4 }), false, { open: true })
 export const ownClass: string = createCssInstance({ key: 'typed' }).css\`color: red;\`
@@ -2358,6 +2412,16 @@ export const page: string = createInstance(cache).renderStylesToString('<p></p>'
   writeFileSync(join(ts, 'fallback', 'registered.ts'), fallbackRegistered)
   writeFileSync(join(ts, 'fallback', 'default.ts'), fallbackDefault)
   writeFileSync(
+    join(ts, 'cookie.ts'),
+    `
+import { readThemeChoices, themeCookie } from '@umber-style/next/cookie'
+import type { CachePlugin, ThemeChoices } from '@umber-style/next/cookie'
+
+export const plugin: CachePlugin = themeCookie()
+export const choices: Promise<ThemeChoices> = readThemeChoices()
+`
+  )
+  writeFileSync(
     join(ts, 'next.ts'),
     `
 import { createElement } from 'react'
@@ -2406,13 +2470,13 @@ export const recommended = plugin.configs.recommended
     [
       'tsconfig.bundler.json',
       { ...options, module: 'esnext', moduleResolution: 'bundler' },
-      ['ts/entries.ts', 'ts/next.ts'],
+      ['ts/entries.ts', 'ts/next.ts', 'ts/cookie.ts'],
       'moduleResolution bundler, the Next.js registry included',
     ],
     [
       'tsconfig.node16.json',
       { ...options, module: 'node16', moduleResolution: 'node16' },
-      ['ts/entries.mts', 'ts/entries.cts', 'ts/library.cts'],
+      ['ts/entries.mts', 'ts/entries.cts', 'ts/library.cts', 'ts/cookie.ts'],
       'moduleResolution node16, from an ES module and from a CommonJS file, and the default exports by name',
     ],
     [
@@ -2423,7 +2487,7 @@ export const recommended = plugin.configs.recommended
         moduleResolution: 'bundler',
         customConditions: ['react-server'],
       },
-      ['ts/server.ts'],
+      ['ts/server.ts', 'ts/cookie.ts'],
       'the react-server condition: useTheme and readTheme, and no ThemeContext',
     ],
     [

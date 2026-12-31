@@ -120,6 +120,14 @@ export interface CachePlugin {
    * cache made with the plugin only, as `connect` is. Experimental until 1.0: it may change in any release.
    */
   takeServerRules?(rules: readonly PluginServerRule[], sheet: Sheet): void
+  /**
+   * Called in a browser with the choice of a theme switch: after `setTheme` stored or removed it, and at each
+   * mount of a provider with a switch that is not controlled. `storageKey` is the `localStorage` key of the
+   * switch and `name` the theme name, `'system'` chosen under a named default, or undefined when nothing
+   * is chosen. Asked of the plugins of `configure` only, for every style of the program. What it throws is
+   * caught, with a warning in development.
+   */
+  takeThemeChoice?(storageKey: string, name: string | undefined): void
 }
 
 /**

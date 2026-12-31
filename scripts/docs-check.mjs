@@ -3,6 +3,9 @@
 
 export const RESERVED_IDS = ['style', 'call', 'class', 'default', 'end', 'click', 'graph']
 
+/** Whether a file is a reference page beside its code: `<Name>.docs.md` or `<Name>.demo.mdx`. */
+export const isReferencePage = (file) => /\.(docs\.md|demo\.mdx)$/.test(file)
+
 const BRACKETS = { '[': ']', '(': ')', '{': '}' }
 const EDGE_CHARS = '-=.~<>'
 const FENCE = '```'

@@ -240,6 +240,15 @@ describe('renderReadme: the regions', () => {
     assert.ok(!text.includes('readme:part'))
   })
 
+  it('writes a region of a reference page beside its code, named from the root', () => {
+    const source = 'packages/demo/src/a.docs.md'
+    const { text, problems } = render(region('docs', `${source}#a`), {
+      readFile: (path) => (path === source ? '# A\n\nSee [b](b.docs.md).\n' : null),
+    })
+    assert.deepEqual(problems, [])
+    assert.ok(text.includes(`See [b](${BASE}/packages/demo/src/b.docs.md).`))
+  })
+
   it('reports a page, a heading or a region that is missing, and a wrong argument', () => {
     assert.deepEqual(render(region('docs', 'gone.md#a')).problems, [
       'packages/demo/README.md:1: docs gone.md#a: no page docs/gone.md',

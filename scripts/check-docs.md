@@ -4,7 +4,7 @@
 
 The `check:docs` script of the root `package.json`: lists the tracked and untracked-but-not-ignored
 Markdown files (`git ls-files --cached --others --exclude-standard`), runs `findReservedIds` over every
-one and `findDeadLinks` over those under `docs/` and the `README.md` of each package (with the GitHub base
+one and `findDeadLinks` over those under `docs/`, the `README.md` of each package and the reference pages beside the code (`*.docs.md`, and `*.demo.mdx`, which is listed for this) (with the GitHub base
 of the repository, so its absolute links are checked as the files they name), prints one line for each problem and exits 1, or
 prints a count and exits 0.
 
@@ -20,7 +20,7 @@ paths, so it has none. `.husky/pre-commit` and the lint job of `.github/workflow
 flowchart TD
   list["git ls-files: Markdown pages"] --> each["each page"]
   each --> ids["findReservedIds"]
-  each --> underDocs{"under docs/?"}
+  each --> underDocs{"docs/, a README or a reference page?"}
   underDocs -->|yes| links["findDeadLinks, paths resolved from the repository root"]
   ids --> any{"any problem?"}
   links --> any
@@ -31,4 +31,4 @@ flowchart TD
 ## Limits
 
 - It has no test file: the logic worth testing is in `docs-check.mjs`.
-- Only `docs/` is checked for links; sidecars and package pages are checked for graphs only.
+- Links are checked in `docs/`, the package READMEs and the reference pages; sidecars are checked for graphs only.

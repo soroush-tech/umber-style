@@ -1,0 +1,29 @@
+# globalStyles()
+
+A global rule that is added and released.
+
+```tsx live
+import { createEngine, globalStyles } from '@umber-style/core'
+import { useRef, useState } from 'react'
+
+const engine = createEngine({}, { prefix: 'demo-global' })
+const marked = globalStyles({ '[data-demo-global]': { color: 'crimson' } })
+
+export default function Demo() {
+  const release = useRef<(() => void) | undefined>(undefined)
+  const [isOn, setIsOn] = useState(false)
+  const toggle = () => {
+    if (release.current) {
+      release.current()
+      release.current = undefined
+    } else release.current = engine.insertGlobal(marked)
+    setIsOn(!isOn)
+  }
+  return (
+    <>
+      <button onClick={toggle}>{isOn ? 'release' : 'insert'}</button>
+      <p data-demo-global="">styled by a global rule</p>
+    </>
+  )
+}
+```

@@ -1,0 +1,14 @@
+# keyframes()
+
+A text that fades in.
+
+```tsx live
+import { css, keyframes } from '@umber-style/css'
+
+const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
+const name = css({ animation: `${fade} 1s` })
+
+export default function Demo() {
+  return <p className={name}>{fade}</p>
+}
+```

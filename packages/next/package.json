@@ -1,7 +1,7 @@
 {
   "name": "@umber-style/next",
-  "version": "0.26.0",
-  "description": "StyleRegistry of UmberStyle for the Next.js App Router: writes the styles of a request into the stream of the first HTML, so a page has them with no script.",
+  "version": "0.27.0",
+  "description": "UmberStyle for the Next.js App Router: StyleRegistry writes the styles of a request into the stream of the first HTML, and theme cookies let a server component render the theme that the visitor chose.",
   "keywords": [
     "styling",
     "theme",
@@ -30,7 +30,11 @@
     "release-notes"
   ],
   "exports": {
-    ".": "./src/index.tsx"
+    ".": "./src/index.tsx",
+    "./cookie": {
+      "react-server": "./src/cookie.server.ts",
+      "default": "./src/cookie.ts"
+    }
   },
   "publishConfig": {
     "access": "public",
@@ -43,6 +47,26 @@
         "require": {
           "types": "./dist/index.d.cts",
           "default": "./dist/index.cjs"
+        }
+      },
+      "./cookie": {
+        "react-server": {
+          "import": {
+            "types": "./dist/cookie.server.d.mts",
+            "default": "./dist/cookie.server.mjs"
+          },
+          "require": {
+            "types": "./dist/cookie.server.d.cts",
+            "default": "./dist/cookie.server.cjs"
+          }
+        },
+        "import": {
+          "types": "./dist/cookie.d.mts",
+          "default": "./dist/cookie.mjs"
+        },
+        "require": {
+          "types": "./dist/cookie.d.cts",
+          "default": "./dist/cookie.cjs"
         }
       }
     },
@@ -62,7 +86,8 @@
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",
-    "@umber-style/react": "workspace:*"
+    "@umber-style/react": "workspace:*",
+    "@umber-style/server": "workspace:*"
   },
   "peerDependencies": {
     "next": "^16.3.0",
@@ -85,10 +110,10 @@
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "next": "16.5.3",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }

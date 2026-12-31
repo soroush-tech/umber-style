@@ -1,0 +1,20 @@
+# defineTheme() and the marks
+
+The modes that the marks give.
+
+```tsx live
+import { defineTheme, val } from '@umber-style/core'
+import { useState } from 'react'
+
+const theme = defineTheme({ zIndex: val({ modal: 1300 }), space: [0, 4] })
+
+export default function Demo() {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsOpen(!isOpen)}>show $modes</button>
+      {isOpen && <pre>{JSON.stringify(theme.$modes)}</pre>}
+    </>
+  )
+}
+```

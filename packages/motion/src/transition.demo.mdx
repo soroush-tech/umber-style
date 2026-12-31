@@ -1,0 +1,21 @@
+# transition() and transitions()
+
+The button changes its opacity and size over a transition.
+
+```tsx live
+import { easeOut, transition, transitions } from '@umber-style/motion'
+import { styled } from '@umber-style/react'
+
+const Button = styled('button')({
+  opacity: 0.7,
+  ...transitions([
+    transition({ property: 'opacity', duration: 300 }),
+    transition({ property: 'scale', duration: 200, easing: easeOut }),
+  ]),
+  '&:hover': { opacity: 1, scale: 1.05 },
+})
+
+export default function Demo() {
+  return <Button>hover me</Button>
+}
+```

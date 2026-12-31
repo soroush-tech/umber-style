@@ -1,0 +1,21 @@
+# alpha()
+
+A background at three opacities.
+
+```tsx live
+import { alpha, createCache } from '@umber-style/core'
+import { useState } from 'react'
+
+const cache = createCache({ prefix: 'demo-alpha' })
+
+export default function Demo() {
+  const [opacity, setOpacity] = useState(1)
+  const name = cache.css({ background: alpha('teal', opacity) })
+  return (
+    <>
+      <button onClick={() => setOpacity(opacity > 0.25 ? opacity / 2 : 1)}>change</button>
+      <p className={name}>{opacity}</p>
+    </>
+  )
+}
+```

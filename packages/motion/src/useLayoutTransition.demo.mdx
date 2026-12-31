@@ -1,0 +1,28 @@
+# useLayoutTransition()
+
+On the web the hook gives no props: the transition of the style moves the rail.
+
+```tsx live
+import { transition } from '@umber-style/motion'
+import { useLayoutTransition } from '@umber-style/motion/react-hybrid/layout'
+import { styled } from '@umber-style/react'
+import { useState } from 'react'
+
+const Shell = styled('div')<{ isCollapsed: boolean }>(({ isCollapsed }) => ({
+  display: 'grid',
+  gridTemplateColumns: isCollapsed ? '64px 1fr' : '240px 1fr',
+  ...transition({ property: 'grid-template-columns', duration: 200 }),
+}))
+const Rail = styled('nav')({ overflow: 'hidden', whiteSpace: 'nowrap' })
+
+export default function Demo() {
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  const layout = useLayoutTransition({ duration: 200 })
+  return (
+    <Shell isCollapsed={isCollapsed}>
+      <Rail {...layout}>Navigation</Rail>
+      <button onClick={() => setIsCollapsed(!isCollapsed)}>collapse</button>
+    </Shell>
+  )
+}
+```

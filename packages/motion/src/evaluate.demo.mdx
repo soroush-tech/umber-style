@@ -1,0 +1,30 @@
+# Calculation for JavaScript
+
+Move the slider: the values are worked out in script.
+
+```tsx live
+import { easeInOut, evaluate, interpolate, mix } from '@umber-style/motion'
+import { useState } from 'react'
+
+const width = interpolate([0, 1], [40, 240])
+
+export default function Demo() {
+  const [time, setTime] = useState(0.3)
+  const eased = evaluate(easeInOut, time)
+  return (
+    <>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={time}
+        onChange={(event) => setTime(Number(event.target.value))}
+      />
+      <output>
+        {eased.toFixed(2)} {width(eased).toFixed(0)} {mix('#000000', '#ffffff', eased)}
+      </output>
+    </>
+  )
+}
+```

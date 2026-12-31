@@ -1,0 +1,23 @@
+# useSwitchTheme() and useSelectTheme()
+
+A toggle between two themes.
+
+```ts live
+import { createStyle, useSwitchTheme } from '@umber-style/vue'
+import { defineComponent, h } from 'vue'
+
+const themes = { light: { palette: { text: 'black' } }, dark: { palette: { text: 'gray' } } }
+const { styled, ThemeProvider } = createStyle(themes.light, { prefix: 'demo-switch' })
+const Button = styled.button(({ theme }) => ({ color: theme.palette.text }))
+
+const Toggle = defineComponent({
+  setup() {
+    const [name, setTheme] = useSwitchTheme()
+    const toggle = () => setTheme(name.value === 'dark' ? 'light' : 'dark')
+    return () => h(Button, { onClick: toggle }, () => name.value ?? 'light')
+  },
+})
+
+export default () =>
+  h(ThemeProvider, { themes, defaultTheme: 'light', storageKey: 'demo-switch' }, () => h(Toggle))
+```

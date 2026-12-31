@@ -44,7 +44,7 @@ import type {
   ReactElement,
   ReactNode,
 } from 'react'
-import type { StyledComponent } from './asTypes'
+import type { OptionalTheme, StyledComponent } from './asTypes'
 
 /**
  * The options of `createStyle`: the same as on the web, so one call runs on both, and `remBase`. Only
@@ -205,14 +205,19 @@ export type SheetStyleProp<S extends ViewStyle | TextStyle | ImageStyle = ViewSt
 
 export type { StateProps, StyledComponent }
 
-/** `styled` of a theme `T`: a tag and options, then the styles of the component. */
+/**
+ * `styled` of a theme `T`: a tag and options, then the styles of the component. A function style that annotates
+ * `theme` names it among the props `P`, and the component reads the theme of its provider, not a prop: a second
+ * form, added so a generic wrapper keeps its `StyledComponent<C, P>`, takes an element with no `theme`.
+ */
 export type Styled<T> = <C extends ElementType, In = unknown>(
   tag: C,
   options?: StyledOptions<In>
 ) => <P extends object = object>(
   this: MapPropsFits<ComponentProps<C> & P & StateProps, In>,
   ...styles: NativeStyleInput<T, P>[]
-) => StyledComponent<C, P>
+) => StyledComponent<C, P> &
+  ('theme' extends keyof P ? StyledComponent<C, OptionalTheme<P>> : unknown)
 
 /** A set of named styles; `E` is what one of them becomes. */
 export interface SheetDefinition<S extends NativeSheetStyles, E> {

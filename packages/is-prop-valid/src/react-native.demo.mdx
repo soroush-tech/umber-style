@@ -1,0 +1,26 @@
+# isPropValid for React Native
+
+Each button asks about one name.
+
+```tsx live
+import isPropValid from '@umber-style/is-prop-valid/react-native'
+import { useState } from 'react'
+
+const names = ['testID', 'onPress', 'className', 'data-row']
+
+export default function Demo() {
+  const [name, setName] = useState(names[0])
+  return (
+    <>
+      {names.map((each) => (
+        <button key={each} onClick={() => setName(each)}>
+          {each}
+        </button>
+      ))}
+      <p>
+        isPropValid('{name}') is {String(isPropValid(name))}
+      </p>
+    </>
+  )
+}
+```

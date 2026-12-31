@@ -29,6 +29,9 @@ flowchart TD
   gt -->|"yes"| bind["bindEngine(engine)"]
   st --> bind
   bind --> keys["createThemeKeys, ThemeScope, useThemeClass"]
+  utheme["useTheme()"] --> prov{"a provider above?"}
+  prov -->|"yes"| held["its ref, held at the server's theme in a component that hydrates late (hydratedTheme.md)"]
+  prov -->|"no"| own["computed(readOwnTheme)"]
   ustyle["useStyle(sheet)"] --> th{"themed sheet?"}
   th -->|"yes"| res["sheet.resolve(theme view)"]
   th -->|"no"| ent["the sheet is its own entries"]
@@ -53,7 +56,9 @@ theme.
 
 ## What it guarantees
 
-- `useTheme()` returns a `ComputedRef` of the injected theme, or of the base theme with no provider.
+- `useTheme()` returns a `ComputedRef` of the injected theme, or of the base theme with no provider. In a
+  component that hydrates under a switch it is a computed ref of its own: the server's theme until the
+  component is mounted, then the injected one.
 - An object sheet is returned by `useStyle` unchanged; a function sheet is resolved against the nearest
   provider's view. Both must be called in `setup`.
 - Under a `CacheProvider`, entries are adopted into the engine over its cache, so what uses them writes there.

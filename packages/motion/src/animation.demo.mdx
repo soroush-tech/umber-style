@@ -1,0 +1,29 @@
+# animation() and animations()
+
+A card rises and fades in; the button mounts it again.
+
+```tsx live
+import { animation, animations, easeOut } from '@umber-style/motion'
+import { keyframes, styled } from '@umber-style/react'
+import { useState } from 'react'
+
+const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
+const rise = keyframes({ from: { translate: '0px 16px' }, to: { translate: '0px 0px' } })
+
+const Card = styled('section')({
+  ...animations([
+    animation({ keyframes: fade, duration: 400, fill: 'both' }),
+    animation({ keyframes: rise, duration: 600, easing: easeOut, fill: 'both' }),
+  ]),
+})
+
+export default function Demo() {
+  const [run, setRun] = useState(0)
+  return (
+    <>
+      <button onClick={() => setRun(run + 1)}>play</button>
+      <Card key={run}>Card</Card>
+    </>
+  )
+}
+```

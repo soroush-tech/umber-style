@@ -14,9 +14,9 @@ enters the viewport, which is what starts the paused animation of the fallback (
   (into every grouping rule: `@supports`, `@media`, `@layer`), takes each style rule whose selector, in
   each part of a comma list, ends with `[data-umber-in-view]`, and strips the suffix: what is left is the
   selector of the elements to watch. It skips a sheet whose `cssRules` throws (another origin). In a
-  browser with the native trigger the rules are found all the same once the observer runs there (a rule
-  written by the cache starts it, with no check of the trigger), and the attribute is set; it changes
-  nothing, since the rules that read it are inside the block that such a browser ignores.
+  browser with the native trigger nothing starts it but `observeInView()`. Once it runs there the rules are
+  found all the same and the attribute is set; it changes nothing, since the rules that read it are inside
+  the block that such a browser ignores.
 - **Why not the selector the handler is given.** The core calls the handler with `&` and, at insertion,
   with the real selector. On a page whose CSS came from the server the browser's cache already holds the
   rule, so only the `&` call happens: registering it would watch `:scope` and never the real class. The
@@ -25,7 +25,8 @@ enters the viewport, which is what starts the paused animation of the fallback (
   runtime when it is not running and the browser has no native trigger
   (`CSS.supports('(timeline-trigger: --x view())')`, the condition of the fallback block). It also makes
   the value of `animation-trigger` a marked value with a handler, as `dir()` does: the handler writes
-  the declaration, starts the runtime and asks for a scan, and ignores the selector. The handler alone is
+  the declaration, starts the runtime under the same condition and asks for a scan (also of a running
+  observer, whatever the browser), and ignores the selector. The handler alone is
   not enough: a cache runs it only when it writes the rule as text in the browser, and a rule that a
   build compiled into a CSS file, or that only a server wrote, is never written there. The call alone is
   not enough either: a rule written later needs its scan.
@@ -41,6 +42,13 @@ enters the viewport, which is what starts the paused animation of the fallback (
   build renders for it (`InViewStarter.ts`), which calls `startInView()`: start, unless the browser has the
   native trigger or the observer runs. It is given by `setServerStarter`, which only `index.server.ts`
   calls, so no other build has the component in its graph; elsewhere the field is undefined.
+- **Not with the native trigger, because of React (#404).** The attribute can be set before React has
+  hydrated the element, and its development build reports an attribute that it did not render. A production
+  build does not compare them: measured with `next start`, the attribute stays and the animation plays once.
+  So it is set only where the fallback needs it, and there the warning can still come. Rejected, measured on
+  a page of 4,000 elements, a streamed part and one that hydrates late: starting from an effect or when the
+  page is idle (the content waits for hydration, and a late part still warns), and playing the paused
+  animation with `getAnimations()` and no attribute (an element that is hidden and shown again never appears).
 - **Nothing without a DOM that can run it.** With no `document`, `IntersectionObserver` or
   `MutationObserver` (a server, a test DOM) neither place starts anything.
 - **When it scans.** On start, at once and again in a microtask; after a handler call, in a microtask
@@ -71,8 +79,9 @@ flowchart TD
   made["on('enter'): enterTrigger()"] --> n{"observer running, or native trigger?"}
   n -->|yes| nothing["nothing"]
   n -->|no| d
-  rule["a cache writes the rule as text"] --> h["handler: start, schedule a scan"]
-  h --> d{"document and both observers exist?"}
+  rule["a cache writes the rule as text"] --> h{"native trigger, and no observer running?"}
+  h -->|yes| nothing
+  h -->|"no: start, schedule a scan"| d{"document and both observers exist?"}
   d -->|no| out["nothing starts"]
   d -->|yes| s["start both observers if not running"]
   s --> sc

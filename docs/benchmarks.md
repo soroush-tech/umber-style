@@ -2,7 +2,7 @@
 
 For a reading of the results, how fast the engine is and where it is slow, see [Performance](performance.md).
 
-After this page you can run the benchmark suite on your machine, read the table it prints, run the gate that a pull request must pass, read the report that follows a release, and tell which figures are steady enough to rely on and which are not.
+After this page you can run the benchmark suite on your machine, read the table it prints, run the gate that a pull request must pass, read the report that follows a release, and tell which figures are steady enough to rely on and which are not; and you can measure the frames of animations on a phone.
 
 The suite measures UmberStyle against itself: it has no other library in it. Its purpose is to notice that a change made something slower, and to show where the time of a render goes. Every benchmark is a file for [soroush-bench](https://soroush.tech/bench/) (the package `@soroush.tech/bench`), which runs it in a Docker sandbox pinned to one CPU and 512 MB.
 
@@ -207,7 +207,7 @@ Each file in `bench/gate/` is one scenario with two cases:
 - `current` runs `packages/core/dist/index.cjs`, the build of this checkout (`pnpm build` first).
 - `previous` runs `.bench-previous/packages/core/dist/index.cjs`: the core of the last release, checked out from its git tag and built in the same job.
 
-Both are files in the repository that the sandbox mounts, and `bench/gate/support.ts` loads both with `require` by path, the same way, when the file loads. A file whose two builds are not both there fails before it measures anything, so the job fails: the gate never passes without a comparison.
+Both are files in the repository that the sandbox mounts, and `bench/gate/support.ts` loads both with `require` by path, the same way, when the file loads, `previous` first (see "Limits"). A file whose two builds are not both there fails before it measures anything, so the job fails: the gate never passes without a comparison.
 
 `previous` is the baseline: soroush-bench takes `previous.avg / current.avg` as a percent, and a case below `min-ratio` (80, so anything slower than 1.25 times the release) fails its file. Each file is run 5 times and the median of each case is compared (`rounds: '5'`), so that one busy moment of a shared runner does not decide.
 
@@ -348,15 +348,93 @@ The command line prints its own table for the file, not the action's summary acr
 
 These benchmarks measure parts. The numbers of a whole page (first HTML, hydration in a browser, the size of the CSS, a Lighthouse run) come from the end-to-end fixtures: see [Testing](testing.md), tier 3.
 
+## Frames of animations on a device
+
+`fixtures/native-frames` is an app that plays animations on a phone and records, on the UI thread, the time between frames. Each scenario is played twice in one run on one device: once written with react-native-reanimated alone and once through `@umber-style/react-native` with its animated entry, with the same visible result. The report is the difference, since the speed and the load of the device are the same for both. It is run by hand before a release; CI checks its types and the tests of its report, and no device.
+
+| Scenario     | What plays                                                                            |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `loop`       | 60 looping boxes while the screen renders each of them again, 10 times a second       |
+| `transition` | a transition on a changed prop, 16 boxes, twice a second                              |
+| `list`       | 1000 rows with a looping box each, scrolled by a script                               |
+| `layout`     | rows that grow and push the rows below: `useLayoutTransition` against the library's   |
+| `busy`       | 60 looping boxes while the JavaScript thread is held for 200 of every 250 ms          |
+| `fault`      | 150 boxes, of which the engine's arm is mounted again every second, put in on purpose |
+
+### What it needs
+
+- A real phone. An emulator or a simulator draws with the computer's hardware at an uneven pace.
+- Charged, not in a battery saver, not hot, other apps closed. A phone of 90 or 120 Hz should keep its high refresh rate on: the app reads the rate and takes the budget of a frame from it.
+- For Android: Android Studio with its SDK and JDK, `ANDROID_HOME` set, and on the phone "USB debugging" in the developer options.
+- For iOS: a Mac with Xcode, and an Apple account to sign with (a free one signs a build that runs for 7 days). No build for iOS can be made on Windows or Linux.
+- No account of a store or of a build service.
+
+### Android, with a cable
+
+From the root of the repository, with the phone plugged in (`adb devices` lists it):
+
+```sh
+pnpm install
+node fixtures/native-frames/scripts/prepare.mjs C:\uf   # a new or empty folder, a short path on Windows
+cd C:\uf
+npm run android                                        # a release build, installed and started
+```
+
+`prepare.mjs` builds the packages, packs them as they would be published, and makes an app of its own in that folder with them. After a change of a package, give it another folder. The first build takes several minutes. On Linux and macOS give it a path such as `/tmp/uf`.
+
+On the phone press **Run** and do not touch it until it says Done (about 7 minutes). **Quick check** takes under 2 minutes and shows that the app works; its report says that it is not a result. **Copy report** puts the text on the clipboard, and the log has the same run as one line:
+
+```sh
+adb logcat -d -s ReactNativeJS      # the line that starts with UMBER_FRAMES
+```
+
+### iOS
+
+On a Mac with the phone plugged in: the same `prepare.mjs` with a folder of the Mac, then `npm run ios` there, which asks for the phone. Xcode may ask for a signing team once. The line is in the log of the phone (the app Console, filtered by `UMBER_FRAMES`).
+
+### A first look with no SDK
+
+In the folder of `prepare.mjs`, `npm run preview` and the QR code in Expo Go run the app on a phone with nothing installed on the computer but Node. The JavaScript is built for production, but the app around it is Expo Go, so the report says that it is not a result.
+
+### Reading the report
+
+For each scenario and each arm the report has the mean over the measured rounds of: `frames` recorded; `overBudget`, the frames that took more than 1.5 budgets (25 ms at 60 Hz, 12.5 ms at 120 Hz); `missed`, the refreshes of the screen that had no new frame; `longest` and `p95`, the longest and the 95th percentile of the times between frames, in milliseconds; and `mounts`, the items mounted while it was recorded. A full run is a warm-up round, dropped, and 6 measured rounds of 4 seconds, with the arm that goes first changed each round.
+
+A difference is read round by round, engine minus alone. `engine higher` or `engine lower` says that the mean difference is larger than its 95% spread (and than one frame or 1 ms); everything else is `noise`, whatever its size.
+
+The line `Fault:` comes first. It names the metrics in which the fault shows. Where it says NOT SHOWN, the run cannot be trusted to show a real fault either. On a fast phone the fault can show in `mounts` alone: the mounts are cheap enough to fit a frame, which is also what a real remount of this size would cost there.
+
+A difference that matters shows again in a second run. Confirm it with the tools of the platform: under the buttons of a run, each arm of each scenario plays alone until **Stop**.
+
+```sh
+adb shell dumpsys gfxinfo tech.soroush.umberframes reset
+# play "list alone" for 30 seconds, stop, then:
+adb shell dumpsys gfxinfo tech.soroush.umberframes
+```
+
+On iOS, profile the app in Instruments with the Animation Hitches template while one arm plays.
+
+### What it does not show
+
+- It times the frames of the UI thread. A frame that the render thread or the GPU delivered late, while the UI thread was on time, is not counted; `gfxinfo` and Instruments see it.
+- It is not the memory, the battery, the start of the app or the time of a render.
+- One phone is one phone: the difference on a slow one can be larger.
+- A difference is between these scenarios' own code in both arms, on the versions the report names (the ones Expo SDK 58 has, not the newest of the library's range).
+- With 36 comparisons in a run, about two of a run with no real difference can read as one.
+- A screen with an adaptive refresh rate can change it during a run; the budget is the one read at the start.
+- The web target (`npm run web`) only shows that the app works: there the frames are timed on the JavaScript thread.
+- No run on a device or an emulator is recorded here yet: the app was built to a bundle for Android and iOS, and run whole on the web only.
+
 ## Limits
 
-- Nothing here runs in a real browser or on a device. Node's V8 in a Docker sandbox is not what a user's browser or phone runs, and jsdom is not a browser's DOM, so an absolute figure is not a promise about a page.
+- No benchmark of soroush-bench runs in a real browser or on a device (the app of [Frames of animations on a device](#frames-of-animations-on-a-device) is run by hand, on one). Node's V8 in a Docker sandbox is not what a user's browser or phone runs, and jsdom is not a browser's DOM, so an absolute figure is not a promise about a page.
 - The development checks are not measured by any benchmark (see "Not measured").
 - The React Native binding is measured against a stand-in for the platform, so what the platform does with a style is not in it.
 - `scanHtml`, `scanVariables` and `scanStyleText` are measured from the source compiled by tsx, not from the build; the difference between the two was not measured.
 - The figure of a new variable in `pruning-mark-used.bench.ts` includes 1/127 of a fresh cache with five theme classes, which is most of it; the cost of the marking alone is the difference of two figures, each with its own noise. The same holds for the setup cases of the `dom-*` files.
 - `sheets-dom.bench.ts` has no case of 3200 classes written as text: jsdom keeps every style element it removed, and 6401 elements an operation run the sandbox out of memory. How text mode grows in a browser is checked by `packages/core/src/cache/sheetText.browser.test.ts` of the core (1600 rules in Chromium), outside the benchmarks.
 - The gate on identical code differed by up to 8.3% on a laptop, and by up to 11.6% in time and 21.4% in allocation on the desktop machine of the runs of 0.8.0; a hosted runner was not measured, and the first runs in continuous integration are the real test of the ratio. The action of the job (`soroush-tech/bench-action` 1.3.0) vendors soroush-bench 2.4.0, the version the workspace (and so `pnpm bench:gate`) has; their gate rule is the same, and only what is printed differs.
+- Two builds of the core in one process are not independent. Up to 0.26, the CommonJS build loaded second extracted a page about twice as slowly as the first, whichever version it was (#382). The gate loads `previous` first, so that its figure is not the slowed one. A smaller effect remains with the builds after the fix: on identical code, the build loaded second read 2% to 14% slower in `extract-page` (six runs of five rounds, a laptop), so `current` can read that much slower than it is; its cause is not established. The report loads the versions oldest first, so there a version up to 0.26 that is not the first still reads about twice as slow in `extract-page`. Whether one build affects another in some other way is not checked: a process for each case would be needed, which the tool does not have.
 - The gate builds the release from its git tag: a release whose lockfile can no longer be installed stops the gate.
 - The `bench-report` job runs in GitHub Actions after each release through bench-action in report-only mode; its report of 0.8.0 is appended to the GitHub Release of `@umber-style/core@0.8.0`. The report compares versions measured in one job on one runner.
 - `pnpm bench` was run on Windows with Docker Desktop only. On Linux and macOS it mounts the repository at its own path for the `node_modules` links; that was not tried.

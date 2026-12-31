@@ -52,11 +52,13 @@ function loadBuild(path: string, remedy: string): CoreModule {
  * loaded when the file is.
  */
 export function createGate(scenario: Scenario) {
-  const current = loadBuild('packages/core/dist/index.cjs', 'run pnpm build')
+  // `previous` is loaded first: up to 0.26, the CommonJS build loaded second extracted a page about twice
+  // as slowly (#382), which would hide a slower `current`.
   const previous = loadBuild(
     `${PREVIOUS_DIR}/packages/core/dist/index.cjs`,
     'run node bench/bin/previous.mjs'
   )
+  const current = loadBuild('packages/core/dist/index.cjs', 'run pnpm build')
   return {
     name: scenario.name,
     cases: {
