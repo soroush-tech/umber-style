@@ -61,5 +61,4 @@ const page = () => h(Link, { as: 'a', href: '/plan', isActive: true }, () => 'Pl
 - The types of `style` apply to `h()` and to TSX. A template is checked only by `vue-tsc`, which this repository does not run.
 - A string in a list in `style`, and a static `style="..."` in a template, work at run time but are type errors where they are checked.
 - A component that forwards its `attrs` to a styled one declares `style` as a prop of its own, typed `StyleProp`, and passes it on, since `attrs.style` is `unknown`.
-- A `ref<StyleProp>` is "excessively deep" to TypeScript 7.0.2: hold one with `shallowRef<StyleProp>`.
 - An element given a plain object in `style` gets a function ref of the binding, which counts the class. A `ref` you put on the styled component is not affected.

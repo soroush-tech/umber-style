@@ -200,7 +200,7 @@ export async function render(cookieHeader: string | undefined) {
 
 <!-- readme:vue-limits start -->
 
-- Examples use render functions. A template of a single-file component that names styled components and providers is compiled with `vue/compiler-sfc` in `packages/vue/src/template.node.test.ts` and gives the class names of the same tree written with `h`; that test renders it on a server. The compiled template in a browser, and the other blocks of a single-file component (`<script setup>`, `<style>`), are not run in this repository.
+- Examples use render functions. A template of a single-file component that names styled components and providers is compiled with `vue/compiler-sfc` in `packages/vue/src/template.node.test.ts` and gives the class names of the same tree written with `h`; that test renders it on a server. Single-file components with `<script setup>`, one of them with a `<style>` block, run in Chromium in the Nuxt fixture.
 - The outermost provider and one with `isRoot` render their slot with no element. A `class` attribute given to them has no element to go to, and is dropped.
 - Whether a provider is the outermost one, and `isRoot`, are read once, in `setup`.
 
@@ -219,7 +219,6 @@ export async function render(cookieHeader: string | undefined) {
   ```
 
 - `choices` is read once, in `setup`. A component that the browser mounts takes no name from it, which the binding tells by the context of a server render and by `vnode.el`: that is how Vue hydrates, not a documented API of it. The other limits of theme cookies are in [The root theme and switching](root-theme.md#limits).
-- A `ref<StyleProp>` is "excessively deep" to TypeScript 7.0.2: hold one with `shallowRef<StyleProp>`.
 - The `value` of `CacheProvider` is read once, in `setup`. `apply`, `themeClass` and `when` do not see a `CacheProvider`: read a sheet with `useStyle` under it.
 - An element given a plain object in `style` gets a function ref of the binding, which counts the class. A `ref` you put on the styled component is not affected.
 - Vue merges the objects of a `style` array by key before the binding sees them, so a sheet entry that appears twice in one array counts once, at its first place: `[a, b, a]` is the same class as `[a, b]`, and `b` wins over `a`, where in React the last `a` wins. Checked with Vue 3.5.45 in jsdom.

@@ -416,7 +416,7 @@ A cache made where there is a `document` reads the style elements that a server 
 
 ## Limits
 
-- `CacheProvider` was checked in jsdom with React and Vue, in headless Chromium for the iframe, and in two fixture apps: the registry above in the App Router fixture (Next.js 16.3.8 and 16.4.6 with Turbopack, production build and development server), and `createInstance` on the prerendered page `/chunks` of the Vike fixture. Vue was not run with either package in a fixture.
+- `CacheProvider` was checked in jsdom with React and Vue, in headless Chromium for the iframe, and in two fixture apps: the registry above in the App Router fixture (Next.js 16.3.8 and 16.4.6 with Turbopack, production build and development server), and `createInstance` on the prerendered page `/chunks` of the Vike fixture. In a fixture Vue was run with the cookies of `@umber-style/server` only, not with its chunks or with `@umber-style/cache`.
 - The root rules of a style element are removed by their place in the element's sheet, which the cache knows only when the browser kept every rule of the text. Where it dropped one (a rule it does not know), the root rules of that element stay, whether the element was there at the start or arrived later (`packages/core/src/cache/cache.root.test.ts`).
 
 - The root theme is written anew each time a rule uses a variable it had not declared, and a registry that sends every new group sends each of those rules whole: the first flush of the fixture's stream page holds six `:where(:root)` rules, each one the last with more variables. Only the last one is needed.

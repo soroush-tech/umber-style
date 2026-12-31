@@ -80,7 +80,7 @@ A responsive array is written by the parser as a media key in the range form (`@
 
 - **Negative space before 6.1.0.** From `@soroush.tech/styled-system` 6.1.0, `m={-2}` makes `margin:calc(var(--umber-space-2) * -1)`, valid CSS. Up to 6.0.x it made `margin:-var(--umber-space-2)`, which is not: the parser turned a negative key into `-` followed by the scale value, and the value is a `var()` here. On 6.0.x, use a style with `negate` for a negative margin.
 - **Numbers in a variant scale.** A number in a scale that is not under a length key (`space`, `sizes`, `radii`, `fontSizes`, `borderWidths`) is declared without `px`. With `buttons: { primary: { padding: 8 } }` the variable is `--umber-buttons-primary-padding:8`, and `padding: var(--umber-buttons-primary-padding)` is a unitless number. Add the key to `lengthKeys`, or write the value as a string with its unit.
-- **Media queries.** The responsive output uses the range syntax (`@media (width >= 600px)`). That is what the package writes, not what the engine writes, and it needs a browser that supports it: the versions are to be confirmed.
+- **Media queries.** The responsive output uses the range syntax (`@media (width >= 600px)`). That is what the package writes, not what the engine writes, and it needs a browser that supports it: Chrome 104, Edge 104, Firefox 102 or Safari 16.4, and later.
 - **Other platforms.** The examples were run with the React binding, and `space`, `system()` and `variant` with the React Native binding (above). The parsers were not tried with the Vue binding.
 
 These gaps are recorded in `packages/react/src/styled/styledSystem.test.tsx`, and what React Native gives in `packages/react-native/src/styledSystem.test.tsx`.
