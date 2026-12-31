@@ -5,13 +5,13 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
+    "build": "node build.mjs",
     "start": "node start.mjs",
     "typecheck": "nuxt prepare && tsc --noEmit"
   },
   "dependencies": {
     "@umber-fixtures/shared": "workspace:*",
-    "@umber-style/core": "workspace:*",
+    "@umber-style/nuxt": "workspace:*",
     "@umber-style/server": "workspace:*",
     "@umber-style/vite-vue": "workspace:*",
     "@umber-style/vue": "workspace:*",

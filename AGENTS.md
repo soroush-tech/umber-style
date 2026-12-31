@@ -131,6 +131,7 @@ the fix turns out to move something that was being relied on.
   an internal package that is never published: its entry `.` imports no value from `vite`, `./vite` is the plugin of a binding and `./runtime` the half that is in the app.
   `vite-react` and `vite-vue` take it as a `devDependency` and their builds bundle it.
   `@umber-style/turbopack-next` is the same for `next build` with Turbopack, which has no plugins: `withUmber()` compiles the app with Vite (an optional peer: `/runtime` works without it) before the build, and `compiled()` of its `/runtime` entry is the run time; it takes `next` and `react` as peers and bundles `compiler`.
+  `@umber-style/nuxt` is the Nuxt module of the Vue binding: its files in `runtime/` are built one for each, and it takes `nuxt`, `@umber-style/vue` and, for its option `compile`, `@umber-style/vite-vue` as peers (`nuxt` and `vite-vue` optional); it is in no platform package and not in `umber-style`.
   `@umber-style/eslint-plugin` holds the lint rules for apps that use UmberStyle, one plugin for ESLint and oxlint (`eslint` and `oxlint` are optional peers; no dependency, not even core).
   `@umber-style/is-prop-valid` depends on nothing, not even core: one prop filter for each platform
   (`/react`, `/vue`, `/react-native`, no root entry), which the React binding uses as its default.
@@ -175,7 +176,7 @@ the fix turns out to move something that was being relied on.
 - **Packages:** everything under `packages/` is a workspace package. `packages/packages.md` is the
   **standard** for packages - read it first, and follow it when creating or changing any package
   (structure, exports, publishing, registration chores). Every package but `compiler`, `docs-registry` and `eslint-config` is publishable
-  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`) and built with
+  (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `turbopack-next`, `nuxt`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`) and built with
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
@@ -225,6 +226,7 @@ the fix turns out to move something that was being relied on.
 | Next.js registry | `packages/next`                                           | `StyleRegistry` of the App Router and `/cookie`: the one package that imports `next`; over `@umber-style/react` and `server`                                                                                             |
 | Vite plugins     | `packages/vite-react`, `packages/vite-vue`                | `umber()`: the static base classes of styled components in the CSS files of `vite build`; `/runtime`: `compiled()`, the plugin of `configure` that takes them as written                                                 |
 | Next.js build    | `packages/turbopack-next`                                 | `withUmber()`: the static base classes of styled components of the App Router in CSS files of `next build` with Turbopack; `/runtime`: `compiled()`; `/loader`: internal                                                 |
+| Nuxt module      | `packages/nuxt`                                           | `@umber-style/nuxt`: the set-up file, the styles of each page, the theme script and cookies, the nonce, and `compile`; `runtime/` is bundled by the app                                                                  |
 | Compiler         | `packages/compiler`                                       | Private: what `vite-react`, `vite-vue` and `turbopack-next` are built on. The static base of a component, the Vite plugin of a binding and its run time; bundled by the package that uses it                             |
 | Hybrid binding   | `packages/react-hybrid`                                   | The React or the React Native binding by the condition of the bundler, with the shared types of web and React Native                                                                                                     |
 | Platform package | `packages/{react,vue,react-native,hybrid}-umber`          | One install for one platform: its binding at the root, motion, `rtl` and the prop filter as subpaths. Re-exports only; `react-hybrid-umber` is over `@umber-style/react-hybrid`                                          |

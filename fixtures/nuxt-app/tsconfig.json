@@ -11,5 +11,12 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": [".nuxt/nuxt.d.ts", "app", "vite", "server", "nuxt.config.ts", "shims.d.ts"]
+  "include": [
+    ".nuxt/nuxt.d.ts",
+    ".nuxt/nuxt.node.d.ts",
+    "../../packages/nuxt/src/virtual.d.ts",
+    "app",
+    "server",
+    "nuxt.config.ts"
+  ]
 }

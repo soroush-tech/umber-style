@@ -1,0 +1,95 @@
+{
+  "name": "@umber-style/nuxt",
+  "version": "0.28.0",
+  "description": "The Nuxt module of UmberStyle: each page is styled in its first HTML, with the theme script, theme cookies, the nonce of the request and, when asked for, static styles in CSS files.",
+  "keywords": [
+    "styling",
+    "theme",
+    "css-variables",
+    "nuxt",
+    "nuxt-module",
+    "vue",
+    "ssr",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Masoud Soroush <masoud@soroush.tech>",
+  "homepage": "https://github.com/soroush-tech/umber-style/blob/main/docs/README.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soroush-tech/umber-style.git",
+    "directory": "packages/nuxt"
+  },
+  "bugs": {
+    "url": "https://github.com/soroush-tech/umber-style/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "release-notes"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/index.d.mts",
+          "default": "./dist/index.mjs"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
+      }
+    },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.mts"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "prepublishOnly": "pnpm build",
+    "prepack": "node ../../scripts/pack-manifest.mjs strip",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.7.1",
+    "@umber-style/core": "workspace:*",
+    "@umber-style/server": "workspace:*"
+  },
+  "peerDependencies": {
+    "@umber-style/vite-vue": "workspace:*",
+    "@umber-style/vue": "workspace:*",
+    "nuxt": "^4.7.1"
+  },
+  "peerDependenciesMeta": {
+    "@umber-style/vite-vue": {
+      "optional": true
+    },
+    "nuxt": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@umber-style/eslint-config": "workspace:*",
+    "@umber-style/vite-vue": "workspace:*",
+    "@umber-style/vue": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "nuxt": "^4.7.1",
+    "oxlint": "^1.100.0",
+    "tsdown": "^0.23.13",
+    "typescript": "~7.1.2",
+    "vite": "8.4.6",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
+  }
+}

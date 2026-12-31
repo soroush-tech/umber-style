@@ -214,8 +214,8 @@ export const fixtures: readonly FixtureConfig[] = [
     isolated: true,
   },
   {
-    // A Nuxt app that connects the Vue binding by hand, with `umber()`: its own pages, so it runs its own
-    // specs only (docs/testing.md).
+    // A Nuxt app with `@umber-style/nuxt`: built as it is, and on the next port with `compile` and the theme
+    // script off. Its own pages, so it runs its own specs only (docs/testing.md).
     name: 'nuxt-app',
     port: 4120,
     filter: '@umber-fixtures/nuxt-app',
@@ -224,10 +224,7 @@ export const fixtures: readonly FixtureConfig[] = [
     hasClientNavigation: true,
     sharesProcess: true,
     scenarios: [],
-    known: {
-      streamed:
-        'KNOWN: Nuxt sends the head of a streamed page before the app renders, and the Vue binding has no styles for each part of a stream, so the first HTML of a streamed page has no style element of the engine',
-    },
+    known: {},
     only: 'nuxt-app*.spec.ts',
     isolated: true,
   },

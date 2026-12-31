@@ -99,6 +99,8 @@ There is no theme context to export in Vue: the providers use `provide` and `inj
 
 ## Server rendering
 
+In a Nuxt app, the module `@umber-style/nuxt` does what this section and the next show: see [Nuxt](nuxt.md).
+
 `createSSRApp` and `renderToString` from `vue/server-renderer` work, and `extractPageStyles(cache, html, { context })` gives the CSS of a page, given the `context` that `renderToString(app, context)` ran with, which holds the root theme of that page: see [Server rendering](server-rendering.md). There is no second build for Vue.
 
 ## The theme the visitor chose, on a server
