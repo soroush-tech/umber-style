@@ -1,0 +1,30 @@
+{
+  "name": "@umber-fixtures/native-frames",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "prepare:device": "node scripts/prepare.mjs"
+  },
+  "dependencies": {
+    "@umber-style/motion": "workspace:*",
+    "@umber-style/react-native": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.100.0",
+    "react": "^19.3.1",
+    "react-native": "^0.89.1",
+    "react-native-reanimated": "4.9.0",
+    "react-native-worklets": "0.15.0",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -149,7 +149,9 @@ jobs:
             if (bundled(fixture, pkg)) return once({ fixture }, ", runs the React of Next.js")
             return rowsOf({ fixture }, pkg)
           }
-          const fixtures = folders("fixtures").filter((fixture) => fixture !== "shared")
+          // native-frames is an app for a device: no page to drive. Its tests run in the lint job.
+          const noApp = ["shared", "native-frames"]
+          const fixtures = folders("fixtures").filter((fixture) => !noApp.includes(fixture))
           // The fixtures with a devPort in e2e/fixtures.ts.
           const devFixtures = ["vike-ssg", "next-app", "next-ppr", "next-config", "next-rtl", "spa"]
 
@@ -213,6 +215,11 @@ jobs:
 
       - name: Run Typecheck
         run: ${{ needs.prepare.outputs.runner }} run typecheck
+
+      # The pure functions of the report of fixtures/native-frames, at 100%. The app itself is run by hand
+      # on a device (docs/benchmarks.md).
+      - name: Test the frames fixture
+        run: ${{ needs.prepare.outputs.runner }} --filter @umber-fixtures/native-frames test:coverage
 
       # The unit test of the scripts' pure logic (scripts/*.test.mjs, Node's test runner), at 100%.
       - name: Test the scripts

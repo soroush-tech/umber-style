@@ -2,7 +2,7 @@
 
 For a reading of the results, how fast the engine is and where it is slow, see [Performance](performance.md).
 
-After this page you can run the benchmark suite on your machine, read the table it prints, run the gate that a pull request must pass, read the report that follows a release, and tell which figures are steady enough to rely on and which are not.
+After this page you can run the benchmark suite on your machine, read the table it prints, run the gate that a pull request must pass, read the report that follows a release, and tell which figures are steady enough to rely on and which are not; and you can measure the frames of animations on a phone.
 
 The suite measures UmberStyle against itself: it has no other library in it. Its purpose is to notice that a change made something slower, and to show where the time of a render goes. Every benchmark is a file for [soroush-bench](https://soroush.tech/bench/) (the package `@soroush.tech/bench`), which runs it in a Docker sandbox pinned to one CPU and 512 MB.
 
@@ -348,9 +348,86 @@ The command line prints its own table for the file, not the action's summary acr
 
 These benchmarks measure parts. The numbers of a whole page (first HTML, hydration in a browser, the size of the CSS, a Lighthouse run) come from the end-to-end fixtures: see [Testing](testing.md), tier 3.
 
+## Frames of animations on a device
+
+`fixtures/native-frames` is an app that plays animations on a phone and records, on the UI thread, the time between frames. Each scenario is played twice in one run on one device: once written with react-native-reanimated alone and once through `@umber-style/react-native` with its animated entry, with the same visible result. The report is the difference, since the speed and the load of the device are the same for both. It is run by hand before a release; CI checks its types and the tests of its report, and no device.
+
+| Scenario     | What plays                                                                            |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `loop`       | 60 looping boxes while the screen renders each of them again, 10 times a second       |
+| `transition` | a transition on a changed prop, 16 boxes, twice a second                              |
+| `list`       | 1000 rows with a looping box each, scrolled by a script                               |
+| `layout`     | rows that grow and push the rows below: `useLayoutTransition` against the library's   |
+| `busy`       | 60 looping boxes while the JavaScript thread is held for 200 of every 250 ms          |
+| `fault`      | 150 boxes, of which the engine's arm is mounted again every second, put in on purpose |
+
+### What it needs
+
+- A real phone. An emulator or a simulator draws with the computer's hardware at an uneven pace.
+- Charged, not in a battery saver, not hot, other apps closed. A phone of 90 or 120 Hz should keep its high refresh rate on: the app reads the rate and takes the budget of a frame from it.
+- For Android: Android Studio with its SDK and JDK, `ANDROID_HOME` set, and on the phone "USB debugging" in the developer options.
+- For iOS: a Mac with Xcode, and an Apple account to sign with (a free one signs a build that runs for 7 days). No build for iOS can be made on Windows or Linux.
+- No account of a store or of a build service.
+
+### Android, with a cable
+
+From the root of the repository, with the phone plugged in (`adb devices` lists it):
+
+```sh
+pnpm install
+node fixtures/native-frames/scripts/prepare.mjs C:\uf   # a new or empty folder, a short path on Windows
+cd C:\uf
+npm run android                                        # a release build, installed and started
+```
+
+`prepare.mjs` builds the packages, packs them as they would be published, and makes an app of its own in that folder with them. After a change of a package, give it another folder. The first build takes several minutes. On Linux and macOS give it a path such as `/tmp/uf`.
+
+On the phone press **Run** and do not touch it until it says Done (about 7 minutes). **Quick check** takes under 2 minutes and shows that the app works; its report says that it is not a result. **Copy report** puts the text on the clipboard, and the log has the same run as one line:
+
+```sh
+adb logcat -d -s ReactNativeJS      # the line that starts with UMBER_FRAMES
+```
+
+### iOS
+
+On a Mac with the phone plugged in: the same `prepare.mjs` with a folder of the Mac, then `npm run ios` there, which asks for the phone. Xcode may ask for a signing team once. The line is in the log of the phone (the app Console, filtered by `UMBER_FRAMES`).
+
+### A first look with no SDK
+
+In the folder of `prepare.mjs`, `npm run preview` and the QR code in Expo Go run the app on a phone with nothing installed on the computer but Node. The JavaScript is built for production, but the app around it is Expo Go, so the report says that it is not a result.
+
+### Reading the report
+
+For each scenario and each arm the report has the mean over the measured rounds of: `frames` recorded; `overBudget`, the frames that took more than 1.5 budgets (25 ms at 60 Hz, 12.5 ms at 120 Hz); `missed`, the refreshes of the screen that had no new frame; `longest` and `p95`, the longest and the 95th percentile of the times between frames, in milliseconds; and `mounts`, the items mounted while it was recorded. A full run is a warm-up round, dropped, and 6 measured rounds of 4 seconds, with the arm that goes first changed each round.
+
+A difference is read round by round, engine minus alone. `engine higher` or `engine lower` says that the mean difference is larger than its 95% spread (and than one frame or 1 ms); everything else is `noise`, whatever its size.
+
+The line `Fault:` comes first. It names the metrics in which the fault shows. Where it says NOT SHOWN, the run cannot be trusted to show a real fault either. On a fast phone the fault can show in `mounts` alone: the mounts are cheap enough to fit a frame, which is also what a real remount of this size would cost there.
+
+A difference that matters shows again in a second run. Confirm it with the tools of the platform: under the buttons of a run, each arm of each scenario plays alone until **Stop**.
+
+```sh
+adb shell dumpsys gfxinfo tech.soroush.umberframes reset
+# play "list alone" for 30 seconds, stop, then:
+adb shell dumpsys gfxinfo tech.soroush.umberframes
+```
+
+On iOS, profile the app in Instruments with the Animation Hitches template while one arm plays.
+
+### What it does not show
+
+- It times the frames of the UI thread. A frame that the render thread or the GPU delivered late, while the UI thread was on time, is not counted; `gfxinfo` and Instruments see it.
+- It is not the memory, the battery, the start of the app or the time of a render.
+- One phone is one phone: the difference on a slow one can be larger.
+- A difference is between these scenarios' own code in both arms, on the versions the report names (the ones Expo SDK 58 has, not the newest of the library's range).
+- With 36 comparisons in a run, about two of a run with no real difference can read as one.
+- A screen with an adaptive refresh rate can change it during a run; the budget is the one read at the start.
+- The web target (`npm run web`) only shows that the app works: there the frames are timed on the JavaScript thread.
+- No run on a device or an emulator is recorded here yet: the app was built to a bundle for Android and iOS, and run whole on the web only.
+
 ## Limits
 
-- Nothing here runs in a real browser or on a device. Node's V8 in a Docker sandbox is not what a user's browser or phone runs, and jsdom is not a browser's DOM, so an absolute figure is not a promise about a page.
+- No benchmark of soroush-bench runs in a real browser or on a device (the app of [Frames of animations on a device](#frames-of-animations-on-a-device) is run by hand, on one). Node's V8 in a Docker sandbox is not what a user's browser or phone runs, and jsdom is not a browser's DOM, so an absolute figure is not a promise about a page.
 - The development checks are not measured by any benchmark (see "Not measured").
 - The React Native binding is measured against a stand-in for the platform, so what the platform does with a style is not in it.
 - `scanHtml`, `scanVariables` and `scanStyleText` are measured from the source compiled by tsx, not from the build; the difference between the two was not measured.
