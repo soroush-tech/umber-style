@@ -1,5 +1,5 @@
 import { type ElementType, useReducer, useState } from 'react'
-import { readConfigurationUse, readSharedState } from '@umber-style/core/internal'
+import { isMarkedValue, readConfigurationUse, readSharedState } from '@umber-style/core/internal'
 import { isPlatformElement } from './flatStyled'
 import type { HeldMemory } from '../state'
 import type { Percent } from '../native'
@@ -13,10 +13,18 @@ const PERCENT = /^-?(?:\d+(?:\.\d*)?|\.\d+)%$/
 const NEEDS_ENTRY =
   "useStyleValue needs the animated entry: with react-native-reanimated installed, import { animated } from '@umber-style/react-native/animated' and pass it: createStyle(theme, { animated }) or configure({ animated })."
 
+/**
+ * Whether `value` is a shared value, or a marked value (`dir()`) with one on a side: whichever side the
+ * direction picks, the element is the same one.
+ */
+function isLive(value: unknown, isValue: (value: unknown) => boolean): boolean {
+  return isValue(value) || (isMarkedValue(value) && Object.values(value.values).some(isValue))
+}
+
 /** Whether the object `style` holds a shared value at its top level or in an item of `transform`. */
 function holdsInObject(style: object, isValue: (value: unknown) => boolean): boolean {
   for (const [key, value] of Object.entries(style)) {
-    if (isValue(value)) return true
+    if (isLive(value, isValue)) return true
     if (key === 'transform' && Array.isArray(value)) {
       const items = value.filter((item) => typeof item === 'object' && item !== null)
       if (items.some((item) => Object.values(item).some(isValue))) return true

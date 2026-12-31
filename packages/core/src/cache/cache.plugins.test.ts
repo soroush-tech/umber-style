@@ -5,6 +5,7 @@ import { createConfiguredEngine, createEngine } from '../engine'
 import { createStyleTag, extractPageStyles } from '../server'
 import { keyframes } from '../sheet/keyframes'
 import { alpha, type CachePlugin, markValue, type WebStyleObject } from '../style'
+import { createLiveValue } from '../theme'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -621,5 +622,25 @@ describe('plugins given for a cache that no copy of the core made', () => {
     vi.stubEnv('NODE_ENV', 'production')
     withPlugins(makeForeign(), {}, [swap])
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('a live value in a marked value', () => {
+  it('is given to a plugin as its reference, with no unit added', () => {
+    const seen: unknown[] = []
+    const read: CachePlugin = {
+      name: 'read',
+      declaration(property, value) {
+        if (typeof value === 'string') return undefined
+        seen.push(value.values)
+        return [property, value.values.ltr]
+      },
+    }
+    const live = createLiveValue('--p-value-a', 10, 'px')
+    const engine = createConfiguredEngine({ prefix: 'p', plugins: [read] })
+    engine.css({
+      marginTop: markValue('side', { ltr: live as unknown as number, rtl: 4 }) as never,
+    })
+    expect(seen.at(-1)).toEqual({ ltr: 'var(--p-value-a, 10px)', rtl: '4px' })
   })
 })

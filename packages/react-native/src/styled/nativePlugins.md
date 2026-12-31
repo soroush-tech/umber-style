@@ -12,6 +12,10 @@ handler that has `native`, as `dir()` and `keep()` of `@umber-style/rtl` carry),
 one style through `native(style, { dir })` of each plugin and then of the handler of each marked value left in it; `applyPluginsToEntries` does it for each entry of a sheet
 that `useStyle` returns.
 
+`resolveDirected` is for the `style` prop: it resolves only the marked values that have a handler, in a list at
+any depth and at the top level of each object, and reads the direction (with `use`) only when there is one. No
+plugin runs over the prop. A live value on the side picked goes through as it is.
+
 ## Why it exists
 
 The binding's job is to turn styles into native styles. What a plugin does to one (flip a transform for a
@@ -47,7 +51,7 @@ flowchart TD
 
 ## Limits
 
-- A style given in the `style` prop of a component is not transformed: the plugins run over the styles of
+- A style given in the `style` prop of a component is not transformed by plugins (its `dir()` and `keep()` values are resolved): the plugins run over the styles of
   the component and the entries `useStyle` returns (their state, media and condition parts too). `css()` and `apply()` run no render, so no plugin
   runs there.
 - The result of a plugin is not checked: `native` must return a native style.

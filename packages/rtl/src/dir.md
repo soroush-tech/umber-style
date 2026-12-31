@@ -5,7 +5,7 @@
 `dir({ ltr, rtl })` gives a property a value for each direction: `marginTop: dir({ ltr: 2, rtl: 4 })`. It
 returns a marked value of the core (`markValue('dir', values, handler)`), typed as the values it is given, so it
 goes wherever they go in a style. Each side is written under its `:where(:dir())` (no specificity of its own), as it is given and never flipped; a
-side left out writes nothing for that direction. It works with the plugin `rtl()` (`index.ts`) and without it.
+side left out writes nothing for that direction. A side may be a live value of `useStyleValue`. It works with the plugin `rtl()` (`index.ts`) and without it.
 The file also holds what `index.ts` shares with it: the two conditions (`LTR`, `RTL`: `:where(:dir(ltr))` and `:where(:dir(rtl))`), the `:dir(ltr)` that the fallback asks about (`SUPPORTS_DIR`), `toSides` (the pairs of a
 `dir()` value) and the `DirectionHandler` type.
 
@@ -31,6 +31,19 @@ flowchart LR
   same -->|yes| plain["one plain declaration"]
   same -->|no| own["each side under :where(:dir(ltr)) or :where(:dir(rtl)), with the fallback"]
 ```
+
+## The type
+
+Two signatures. The first is the plain one (`dir<T extends string | number>`, returns `T`), so what compiled
+before resolves to it as before. The second takes a side that is live (`LiveSide`: anything with `get()`, the
+shape of a live value of the web, of a shared and of a derived value), and returns the union of the sides, so
+the result goes only where both go. One overload for two sides of different kinds, not one for each shape, so
+that a side that is itself `number | live value` is taken. `NoInfer` on the return: without it a side that is
+left out is inferred from where the result goes. A side of two different plain kinds (`2` and `'auto'`), an
+error before, is now taken as their union.
+
+A live value is held as it is. On the web the core writes its reference; on React Native the binding gives the
+value itself to the element.
 
 ## What it guarantees
 

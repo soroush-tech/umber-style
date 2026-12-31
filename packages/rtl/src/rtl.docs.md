@@ -81,6 +81,6 @@ configure({ plugins: [rtl({ cursor: false, urls: true })] })
 - A value held in a theme token is not seen: the plugin is given `var(--shadow)`, not the shadow. Use `dir()` for a value that differs by direction, or `keep()` for one that must not flip.
 - Where a shadow has no colour written, a `var()` that is its offset can be [taken for the colour](#the-switches): `var(--x) 0 0` is not flipped. Write the colour, or the offset as `calc(var(--x))`.
 - Not flipped: the `background` shorthand, `rotate()`, `skewX()`, `scroll-margin-*` and `scroll-padding-*`, a value that holds four sides in one `var()`, and words in another case than lowercase (`url(Left.png)`).
-- The native plugin runs over the styles of styled components and the entries `useStyle` returns. `css()` and `apply()` run no render, so no plugin runs there, and a `dir()` or `keep()` value in them stays an object. The `style` prop of a component is not transformed.
+- The native plugin runs over the styles of styled components and the entries `useStyle` returns. `css()` and `apply()` run no render, so no plugin runs there, and a `dir()` or `keep()` value in them stays an object. The `style` prop of a component is not flipped; a `dir()` or `keep()` value in it is resolved.
 - The warning for a rule that names a direction tests the text `[dir` or `:dir(` in its selector: `[direction=...]` matches too. A step of an animation is flat and its selector is its offset, so it never names a direction.
 - With `urls` on, a word of the host name of an address (`left.example.com`) flips too.

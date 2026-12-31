@@ -1,4 +1,12 @@
-import { markValue, type StyleObject } from '@umber-style/core'
+import {
+  markValue,
+  type LivePercent,
+  type LiveValue,
+  type SharedStyleValue,
+  type StyleObject,
+} from '@umber-style/core'
+import { createLiveValue } from '@umber-style/core/internal'
+import { expectTypeOf } from 'vitest'
 import { createConfiguredEngine } from '@umber-style/core/internal'
 import { dir } from './dir'
 import { rtl } from './index'
@@ -27,6 +35,44 @@ describe('dir', () => {
     const margin: number = dir({ ltr: 2, rtl: 4 })
     const align: 'left' | 'right' = dir<'left' | 'right'>({ ltr: 'left', rtl: 'right' })
     expect([typeof margin, typeof align]).toEqual(['object', 'object'])
+  })
+
+  it('is typed as either side when a side is live', () => {
+    const live = { get: () => 1 } as SharedStyleValue<number>
+    const text = { get: () => '1%' } as LiveValue<LivePercent>
+    const either = live as number | SharedStyleValue<number>
+    function check() {
+      const one = dir({ ltr: live, rtl: 0 })
+      const right = dir({ rtl: live })
+      const left = dir({ ltr: live })
+      const mixed = dir({ ltr: text, rtl: 'auto' })
+      const both = dir({ ltr: either, rtl: either })
+      expectTypeOf(one).toEqualTypeOf<SharedStyleValue<number> | 0>()
+      expectTypeOf(right).toEqualTypeOf<SharedStyleValue<number>>()
+      expectTypeOf(left).toEqualTypeOf<SharedStyleValue<number>>()
+      expectTypeOf(mixed).toEqualTypeOf<LiveValue<LivePercent> | 'auto'>()
+      expectTypeOf(both).toEqualTypeOf<typeof either>()
+      // @ts-expect-error an object with no get() is no value
+      dir({ ltr: {}, rtl: 0 })
+      // @ts-expect-error a boolean is no value, beside a live one too
+      dir({ ltr: live, rtl: false })
+      // @ts-expect-error there is no third side
+      dir({ ltr: live, start: 1 })
+      // @ts-expect-error a result with a live side is not a number
+      const margin: number = dir({ ltr: live, rtl: 0 })
+      return margin
+    }
+    expectTypeOf(check).toBeFunction()
+  })
+
+  it.each([
+    ['no plugin', []],
+    ['rtl()', [rtl()]],
+  ])('writes a live value as its reference, with no unit, with %s', (_name, plugins) => {
+    const live = createLiveValue('--r-value-a', 10, 'px')
+    expect(write({ marginTop: dir({ ltr: live, rtl: 4 }) }, plugins)).toBe(
+      '.c:where(:dir(ltr)){margin-top:var(--r-value-a, 10px);}.c:where(:dir(rtl)){margin-top:4px;}@supports not selector(:dir(ltr)){.c{margin-top:var(--r-value-a, 10px);}}'
+    )
   })
 
   it('writes each side under its :dir() with no plugin, with the fallback of the plugin', () => {

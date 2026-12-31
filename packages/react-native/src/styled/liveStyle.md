@@ -26,6 +26,10 @@ the web), writes the box, then renders the component that called the hook; sever
 it once. The value is a plain object, so it is no use to a native element: the styled component swaps it in
 its `style` prop for the number it holds, in `resolvePlainValues`.
 
+A marked value (`dir()`) counts when a side of it is a shared value, whichever side the direction picks: the
+element is the same one in both directions. Only the `values` of the mark are read; the side is picked later
+(`nativePlugins.md`).
+
 ## Why it exists
 
 On the web a value that changes every frame is a CSS variable, because a class per value is costly. React

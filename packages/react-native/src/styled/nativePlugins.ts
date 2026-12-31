@@ -45,6 +45,27 @@ function resolveHandled(style: NativeStyleObject, dir: NativeDirection): NativeS
   return result
 }
 
+/**
+ * `style`, a `style` prop, or a copy of it where each marked value that its handler resolves (`dir()`) is
+ * resolved for the direction, in a list at any depth and at the top level of an object; the same value when
+ * it holds none, and then the direction is not read. No plugin runs: the prop is not flipped. A shared
+ * value given as the whole style (`isValue`) is not walked.
+ */
+export function resolveDirected(
+  style: unknown,
+  isValue: ((value: unknown) => boolean) | undefined,
+  readDirection: () => NativeDirection
+): unknown {
+  if (Array.isArray(style)) {
+    const items = style.map((item) => resolveDirected(item, isValue, readDirection))
+    return items.every((item, index) => item === style[index]) ? style : items
+  }
+  if (typeof style !== 'object' || style === null || isValue?.(style)) return style
+  return hasHandledValue(style)
+    ? resolveHandled(style as NativeStyleObject, readDirection())
+    : style
+}
+
 /** The direction of the nearest provider. */
 export function useDirection(): NativeDirection {
   return useContext(DirectionContext)

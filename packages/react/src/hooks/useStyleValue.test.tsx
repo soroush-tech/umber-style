@@ -11,6 +11,7 @@ import {
   type LivePercent,
   type LiveValue,
 } from '@umber-style/core'
+import { dir } from '@umber-style/rtl'
 import { CacheProvider } from '../cache/CacheProvider'
 import { createStyle } from '../style/createStyle'
 import type { StyleValueSetter } from '../types'
@@ -296,5 +297,29 @@ describe('useStyleValue given straight into a style, and with a percentage', () 
     }
     render(<Slider />)
     expect(() => set?.('40px' as LivePercent)).toThrow(TypeError)
+  })
+})
+
+describe('useStyleValue in dir()', () => {
+  it('writes the reference under the direction, and a set writes the element', () => {
+    const style = createStyle({}, { prefix: 'rd' })
+    const Thumb = style.styled('div')({ position: 'absolute' })
+    let set: StyleValueSetter = () => {}
+    let name = ''
+    function Slider() {
+      const [left, setLeft] = style.useStyleValue(10, 'px')
+      set = setLeft
+      name = String(left).slice(4).split(',')[0]
+      return <Thumb style={{ marginLeft: dir({ ltr: left, rtl: 0 }) }} />
+    }
+    const { container } = render(<Slider />)
+    act(() => set(30))
+    const element = container.firstElementChild as HTMLElement
+    expect(readThumb(element)).toEqual({ [name]: '30px' })
+    const rules = Array.from(document.head.querySelectorAll('style'))
+      .flatMap((sheet) => Array.from(sheet.sheet?.cssRules ?? [], (rule) => rule.cssText))
+      .join('')
+    expect(rules).toContain(`margin-left: var(${name}, 10px);`)
+    expect(rules).not.toContain(')px')
   })
 })

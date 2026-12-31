@@ -27,7 +27,7 @@ import {
 import { collectKeys, NO_KEYS, type NativeSettings, type StyleKeys } from './toNativeStyle'
 import { hasThemedEntry, replaceHandles } from '../theme'
 import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
-import { applyPlugins, holdsHandledValue, useDirection } from './nativePlugins'
+import { applyPlugins, holdsHandledValue, resolveDirected, useDirection } from './nativePlugins'
 import { chooseForm, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
@@ -186,6 +186,15 @@ export function createStyled<T>(
         return result
       }
 
+      /**
+       * What the `style` prop resolved to, with each `dir()` value the side of the nearest `Direction`, which
+       * is read only then. A side may be a plain value of `useStyleValue`, which is swapped after.
+       */
+      const directedProp = (style: unknown) => {
+        const made = resolveDirected(style, motion?.isValue, () => use(DirectionContext))
+        return made === style ? style : resolvePlainValues(made, motion)
+      }
+
       /** The entries of a render with their ems as points: the last step of the styles. */
       const sized = createElementEms(remBase, settings.name, isProvider)
 
@@ -214,7 +223,9 @@ export function createStyled<T>(
         const own = props.style
         const entriesOf = (interaction: InteractionState, press: PressState) => {
           const given =
-            typeof own === 'function' ? (own as OwnStyle)(press) : propStyleOf(interaction)
+            typeof own === 'function'
+              ? (own as OwnStyle)(press)
+              : directedProp(propStyleOf(interaction))
           markEms(given)
           return sized(toEntries([...styleOf(interaction), given]), parent)
         }
@@ -307,7 +318,7 @@ export function createStyled<T>(
         if (heard.length > 0) Object.assign(forwarded, createHeldHandlers(heard, props, held))
         const isPressKept = keepsOwnPress(memory, own, isMoving, styleStates.includes('pressed'))
         if (!hasStates && !isPressKept) {
-          const propEntries = propStyle.resolve()
+          const propEntries = directedProp(propStyle.resolve())
           markEms(propEntries)
           const list = toEntries([...resolve(key, condition, results, state), propEntries])
           const entries = sized(list, parent)
