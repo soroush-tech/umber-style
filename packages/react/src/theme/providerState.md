@@ -27,6 +27,8 @@ flowchart TD
   client["client ThemeProvider, ThemeValue, createStyle"] --> state["providerState.ts"]
   scope["ProviderScope.tsx (client module, by reference from the server build)"] --> state
   state --> marks["getMarksContext, addMark: one context shared by every copy"]
+  state --> mark["useProviderMark: the mark of a key; in a hydration its provider's first one"]
+  mark --> hydrated["hydratedContext.ts: useHydrationValue"]
   state --> prefix["readPrefixStyle, claimPrefixStyle: contexts and holder of a prefix"]
   state --> complete["completeTheme: a theme in unbased gets mergeCrossed over the holder's base theme"]
   complete --> crossed["crossedTheme.ts"]

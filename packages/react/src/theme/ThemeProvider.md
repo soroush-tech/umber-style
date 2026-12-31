@@ -28,7 +28,7 @@ flowchart TD
   role -->|none above| outer["outermost: declareRoot in insertion effect"]
   role -->|above| nested["nested: wrapper"]
   props --> given["given = resolveThemeInput(theme, outer theme, engine.guardTheme): a function gets the theme above guarded with the checks"]
-  props --> outerTheme["outer = completeTheme(ThemeContext, engine, prefix) or engine.givenTheme"]
+  props --> outerTheme["outer = completeTheme(useHydratedContext(ThemeContext), engine, prefix) or engine.givenTheme"]
   outerTheme --> given
   given --> adopt["engine.adoptTheme(given)"]
   adopt --> merged["merged = mergeTheme(outer, given)"]
@@ -70,6 +70,10 @@ flowchart TD
   above. It never declares the theme of the outermost provider, which is on `:root` or on the class of
   `<html>`: a switch of that class reaches the tokens that no nested provider changes.
 - `useTheme()`, the contexts and the view are the whole merged theme (`merged`), as before.
+- What is above (the mark, the theme, the set) is read as the server rendered it in the render of a
+  hydration, and what this provider gives at its first render is kept for what hydrates below it later
+  (`hydratedContext.md`, #424). So a provider or a reader in a `Suspense` boundary agrees with the HTML, then
+  renders with the current theme.
 - Under a `CacheProvider` it uses the engine over that cache, sends no style element, and is outermost when
   no provider of that cache is above. The outermost one declares its root `isRendered` in a server render and
   renders the marker of it, `<meta name="<key>-root" content="<root id>">` (`createRootMarkerElement`), in front of

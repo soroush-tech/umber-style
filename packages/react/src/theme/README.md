@@ -7,6 +7,7 @@ The providers of a theme: the `ThemeProvider` of the client build and its server
 | File                      | What it is for                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `providerState.ts`        | What every provider shares: the marks, the contexts of a prefix, `completeTheme`.                            |
+| `hydratedContext.ts`      | What a provider gave at its first render, which the render of a late hydration reads.                        |
 | `ProviderScope.tsx`       | The browser part of a server provider (re-exports what `providerState.ts` holds).                            |
 | `useIsServerHtml.ts`      | Whether a provider is in the HTML a server sent, so whether its inline script can run.                       |
 | `useSwitchName.ts`        | The name that the switch of a provider shows, and what the provider does to hold the switch.                 |

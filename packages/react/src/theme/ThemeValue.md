@@ -19,7 +19,8 @@ one file keeps that rule in one place. `../style/createStyle.ts` and `ThemeProvi
 
 ```mermaid
 flowchart TD
-  useTheme["useTheme()"] --> ctx{"ThemeContext set?"}
+  useTheme["useTheme()"] --> hydrating["useHydratedContext(ThemeContext): in a hydration the theme the server rendered"]
+  hydrating --> ctx{"ThemeContext set?"}
   ctx -->|yes| real["completeTheme(that theme, holder, prefix)"]
   ctx -->|no| own["holder.givenTheme or empty theme"]
   view["useThemeView(cache)"] --> local{"cache given?"}
@@ -27,7 +28,7 @@ flowchart TD
   viewctx -->|yes| given["return the view of the provider"]
   viewctx -->|no| build["createThemeView(completeTheme(use(ThemeContext), holder, prefix) or own)"]
   local -->|yes| build2["holder.withCache(cache).createThemeView(...)"]
-  scope["useScope()"] --> marks["use(marks).get(readMarkKey)"]
+  scope["useScope()"] --> marks["useProviderMark(use(marks), readMarkKey)"]
   marks --> cls["useThemeClass: scope.className"]
   marks --> wrap["ThemeScope: wrapper element again, or Fragment"]
 ```
@@ -41,6 +42,9 @@ engine's own.
 
 ## What it guarantees
 
+- In the render of a hydration `useTheme`, `useThemeClass` and `ThemeScope` give what the server rendered,
+  also in a `Suspense` boundary that hydrates after the providers took the stored theme; then the current one
+  (`hydratedContext.md`, #424). A component that the browser mounts gets the current one at once.
 - The theme given as a base theme is read; a theme that a provider gave through `adoptTheme` is not, since it
   would outlive that provider.
 - `useThemeView` reads `ThemeContext` with `use` and only when it must build a view, so a component that
@@ -67,5 +71,9 @@ engine's own.
 
 ## Limits
 
+- The view has no such read, as it would take a hook in every styled component. The views of two themes are
+  the same object where only variables differ, so class names agree. Where they differ in a part that is not a
+  variable, a styled component that hydrates late under a nested provider, or under a provider of the server
+  build, is given the class of the current theme while the DOM keeps the server's.
 - `useTheme` below a server-build provider reads the theme the browser part of that provider puts in
   `ThemeContext`; it holds plain data only (what `plainTheme.ts` keeps).

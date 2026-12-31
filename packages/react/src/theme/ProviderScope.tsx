@@ -19,7 +19,15 @@ import {
 import { useProviderChoices } from '../choices'
 import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
-import { addMark, completeTheme, getMarksContext, readPrefixStyle, unbased } from './providerState'
+import { useHydratedContext, useKeptContext } from './hydratedContext'
+import {
+  addMark,
+  completeTheme,
+  getMarksContext,
+  readPrefixStyle,
+  unbased,
+  useProviderMark,
+} from './providerState'
 import { keepRootRule } from './keepRootRule'
 import { resolveScopeSet } from './resolveScopeSet'
 import { createScopeStyles } from './setStyles'
@@ -203,7 +211,8 @@ export function ProviderScope({
 }: ProviderScopeProps): React.ReactElement {
   const MarksContext = getMarksContext()
   const marks = React.use(MarksContext)
-  const above = marks.get(prefix)
+  // What is above, as a hydration reads it: a provider that hydrates late renders as the server did.
+  const above = useProviderMark(marks, prefix)
   // A provider that rendered after another one in its request, with a partial theme, has no base theme
   // for a root rule: where nothing is above it (beside the outermost one), it renders its wrapper too.
   const isNested =
@@ -215,7 +224,7 @@ export function ProviderScope({
     )
   }
   const { contexts, holder } = readPrefixStyle(prefix)
-  const outerSet = React.use(contexts.SetContext) as ThemeSet<object> | undefined
+  const outerSet = useHydratedContext(contexts.SetContext) as ThemeSet<object> | undefined
   // What a provider with no default takes: the one of the set above, and the outermost one the implicit one.
   const draft = theme?.set?.settings
   const inherit = isNested
@@ -274,12 +283,14 @@ export function ProviderScope({
     if (isNested) return mergeTheme(above?.nested, given)
     return theme === undefined ? above?.nested : undefined
   }, [isNested, above, given, theme])
+  // What this provider rendered first, for what hydrates below it later.
+  const [rendered] = React.useState(() => ({ scope, nested }))
   const below = React.useMemo(
-    () => addMark(marks, prefix, { scope, nested }),
-    [marks, prefix, scope, nested]
+    () => addMark(marks, prefix, { scope, nested, rendered }),
+    [marks, prefix, scope, nested, rendered]
   )
   const base = holder?.givenTheme as object | undefined
-  const context = React.use(contexts.ThemeContext) as object | undefined
+  const context = useHydratedContext(contexts.ThemeContext as React.Context<object | undefined>)
   const outer = completeTheme(context, holder, prefix) ?? base
   const tokens = holder?.tokenOptions
   // The outermost provider with themes is the page's: the conditions that the styles of this prefix compile read its set.
@@ -334,6 +345,9 @@ export function ProviderScope({
       }),
     [prefix, given, theme, own, set, isNested, mergedByName, inherited]
   )
+  const setBelow = setValue ?? outerSet
+  const keepTheme = useKeptContext(contexts.ThemeContext, readable as never)
+  const keepSet = useKeptContext(contexts.SetContext as React.Context<unknown>, setBelow)
   const rootRule = styles.rule
   const rootId = theme?.rootId
   React.useLayoutEffect(() => {
@@ -348,8 +362,12 @@ export function ProviderScope({
       { value: readable },
       React.createElement(
         contexts.SetContext.Provider,
-        { value: setValue ?? outerSet },
-        React.createElement(contexts.ViewContext.Provider, { value: undefined }, children)
+        { value: setBelow },
+        React.createElement(
+          contexts.ViewContext.Provider,
+          { value: undefined },
+          keepTheme(keepSet(children))
+        )
       )
     )
   )

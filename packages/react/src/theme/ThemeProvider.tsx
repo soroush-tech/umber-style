@@ -4,10 +4,10 @@ import {
   createElement,
   Fragment,
   use,
-  useContext,
   useInsertionEffect,
   useMemo,
   useRef,
+  useState,
   type ReactElement,
 } from 'react'
 import {
@@ -34,7 +34,8 @@ import {
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
 import { useProviderChoices } from '../choices'
-import { addMark, completeTheme, getMarksContext } from './providerState'
+import { useHydratedContext, useKeptContext } from './hydratedContext'
+import { addMark, completeTheme, getMarksContext, useProviderMark } from './providerState'
 import { createRootMarkerElement, useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import { useIsServerHtml } from './useIsServerHtml'
@@ -271,10 +272,11 @@ export function createThemeProvider<T extends object>({
     const marks = use(MarksContext)
     // A provider of another cache is not of this engine: with none of this one above, it starts its own.
     const key = readMarkKey(baseEngine, cache)
-    const above = marks.get(key)
-    const outer =
-      completeTheme(useContext(ThemeContext), engine, engine.cache.prefix) ?? engine.givenTheme
-    const outerSet = useContext(SetContext)
+    // What is above, as a hydration reads it: a provider that hydrates late renders as the server did.
+    const above = useProviderMark(marks, key)
+    const themeAbove = useHydratedContext(ThemeContext)
+    const outer = completeTheme(themeAbove, engine, engine.cache.prefix) ?? engine.givenTheme
+    const outerSet = useHydratedContext(SetContext)
     const element = useRef<Element | null>(null)
     const isServerHtml = useIsServerHtml()
     const { isOutermost, isNested } = readPlace(above !== undefined, isRoot)
@@ -373,11 +375,17 @@ export function createThemeProvider<T extends object>({
       className,
       as,
     ])
+    const scope = wrapper ?? above?.scope ?? null
+    // What this provider rendered first, for what hydrates below it later.
+    const [firstMark] = useState(() => ({ scope, nested }))
     const below = useMemo(
-      () => addMark(marks, key, { scope: wrapper ?? above?.scope ?? null, nested }),
-      [marks, key, wrapper, above, nested]
+      () => addMark(marks, key, { scope, nested, rendered: firstMark }),
+      [marks, key, scope, nested, firstMark]
     )
     const setValue = useMemo(() => createSetValue(set, mergedByName), [set, mergedByName])
+    const setBelow = setValue ?? outerSet
+    const keepTheme = useKeptContext(ThemeContext, readable as T | undefined)
+    const keepSet = useKeptContext(SetContext, setBelow)
     // A server render that names its root in the page declares it for that page: the style element, or
     // the marker (under a cache provider, and in the classic mode), is in the page's markup, and the page's CSS holds the root only
     // when its markup has it.
@@ -395,9 +403,9 @@ export function createThemeProvider<T extends object>({
     const content = (
       <MarksContext.Provider value={below}>
         <ThemeContext.Provider value={readable}>
-          <SetContext.Provider value={setValue ?? outerSet}>
+          <SetContext.Provider value={setBelow}>
             <ViewContext.Provider value={engine.createThemeView(merged)}>
-              {children}
+              {keepTheme(keepSet(children))}
             </ViewContext.Provider>
           </SetContext.Provider>
         </ThemeContext.Provider>
