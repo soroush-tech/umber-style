@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { Suspense, use } from 'react'
-import { renderToReadableStream } from 'react-dom/server'
+// The Web Streams build: the Node entry of `react-dom/server` has `renderToReadableStream` from React
+// 19.2 on only.
+import { renderToReadableStream } from 'react-dom/server.browser'
 import { useSwitchTheme } from '../hooks'
 import { createStyle } from '../style/createStyle'
 
