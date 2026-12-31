@@ -1,0 +1,27 @@
+{
+  "name": "@umber-fixtures/nuxt-app",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "start": "node start.mjs",
+    "typecheck": "nuxt prepare && tsc --noEmit"
+  },
+  "dependencies": {
+    "@umber-fixtures/shared": "workspace:*",
+    "@umber-style/core": "workspace:*",
+    "@umber-style/server": "workspace:*",
+    "@umber-style/vite-vue": "workspace:*",
+    "@umber-style/vue": "workspace:*",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "h3": "^1.15.11",
+    "typescript": "~7.1.2",
+    "vite": "8.4.6"
+  }
+}
