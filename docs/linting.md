@@ -12,7 +12,7 @@ pnpm add -D @umber-style/eslint-plugin
 
 Install the tool you lint with too: `eslint` 10 or `oxlint` 1.97 and later (both are optional peer dependencies of the plugin).
 
-Every example on this page is a string of `packages/eslint-plugin/src/linting.docs.test.ts`, which lints it with the rule and the config it names: the first example of a rule is reported by that rule and by no other, the second is not reported by any rule. The same test reads this page and fails when a fenced example of it is not one of its strings, so an example cannot change here and stay unchecked. The `eslint.config.js` that has `recommended` is the one of the test `packages/umber-style/readme-examples/eslint-plugin.test.ts`. The imports are from `umber-style/react`; the rules read the other bindings and `@umber-style/*` in the same way.
+Every example on this page is a string of `packages/eslint-plugin/src/linting.docs.test.ts`, which lints it with the rule and the config it names: the first example of a rule is reported by that rule and by no other, the second is not reported by any rule. The same test reads this page and fails when a fenced example of it is not one of its strings, so an example cannot change here and stay unchecked. The `eslint.config.js` that has `recommended` is the one of the test `packages/umber-style/readme-examples/eslint-plugin.test.ts`. The imports are from `@umber-style/*`; the rules read the umbrella packages in the same way.
 
 ## The two configs
 
@@ -232,7 +232,7 @@ In `recommended`.
 **Fix.** The rule fixes it, and keeps the unit that was written: `'4px'` is `px(4)`, `'1.5rem'` is `rem(1.5)`, `'-0.05em'` is `em(-0.05)`, `'150ms'` is `ms(150)` and `'2.02s'` is `s(2.02)`. The import is added to the one from UmberStyle that the file already has.
 
 ```js
-import { createStyle } from 'umber-style/react'
+import { createStyle } from '@umber-style/react'
 
 const theme = {
   space: ['4px', '8px'],
@@ -245,7 +245,7 @@ export const style = createStyle(theme)
 The fix of the code above:
 
 ```js
-import { createStyle, px, em, ms, s } from 'umber-style/react'
+import { createStyle, px, em, ms, s } from '@umber-style/react'
 
 const theme = {
   space: [px(4), px(8)],
@@ -266,7 +266,7 @@ In `recommended`.
 **Suggestion.** Each report has a suggestion, not a fix, that wraps the number in `px()` (or `ms()` for a duration) and adds the import: only the author knows if a number was meant as `rem`.
 
 ```js
-import { createStyle } from 'umber-style/react'
+import { createStyle } from '@umber-style/react'
 
 export const style = createStyle({ space: [0, 4, 8], motion: { duration: { fast: 150 } } })
 ```
@@ -274,7 +274,7 @@ export const style = createStyle({ space: [0, 4, 8], motion: { duration: { fast:
 Written with the helpers:
 
 ```js
-import { createStyle, px, ms } from 'umber-style/react'
+import { createStyle, px, ms } from '@umber-style/react'
 
 export const style = createStyle({
   space: [0, px(4), px(8)],
@@ -293,7 +293,7 @@ In `recommended`.
 **Fix.** None: delete the option and write the units in the theme (see `no-bare-theme-length`).
 
 ```js
-import { createStyle, px } from 'umber-style/react'
+import { createStyle, px } from '@umber-style/react'
 
 export const style = createStyle({ space: [px(0), px(4)] }, { lengthKeys: ['space'] })
 ```
@@ -301,7 +301,7 @@ export const style = createStyle({ space: [px(0), px(4)] }, { lengthKeys: ['spac
 Without the option:
 
 ```js
-import { createStyle, px } from 'umber-style/react'
+import { createStyle, px } from '@umber-style/react'
 
 export const style = createStyle({ space: [px(0), px(4)] })
 ```
@@ -319,7 +319,7 @@ In `recommended`.
 **Suggestion.** Each report has a suggestion, not a fix, that writes the call and adds the import: `T * n` is `multiply(T, n)`, `T / n` is `divide(T, n)`, `a - b` is `subtract(a, b)`, `T + n` is `add(T, n)` and `-T` is `negate(T)`. There is none for `%` (no helper is a remainder), nor where a helper cannot take the operands (`T * T`, `n / T`).
 
 ```js
-import { styled } from 'umber-style/react'
+import { styled } from '@umber-style/react'
 
 export const Box = styled('div')(({ theme }) => ({ padding: theme.space[1] * 2 }))
 ```
@@ -327,7 +327,7 @@ export const Box = styled('div')(({ theme }) => ({ padding: theme.space[1] * 2 }
 With the suggestion applied:
 
 ```js
-import { styled, multiply } from 'umber-style/react'
+import { styled, multiply } from '@umber-style/react'
 
 export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space[1], 2) }))
 ```
@@ -336,14 +336,14 @@ export const Box = styled('div')(({ theme }) => ({ padding: multiply(theme.space
 
 In `recommended`.
 
-**Catches** a length in `em`, as `em()` or as text (`'-0.05em'`), in `StyleSheet.create`, `css()` (also in its template), `useStyle` and `apply()`, where the call is imported from `@umber-style/react-native`, `umber-style/react-native` or `umber-style/react-hybrid`. A `const` of the file that is given to one of these calls is read too. A sheet of a web entry is not reported, and neither is a `web` part.
+**Catches** a length in `em`, as `em()` or as text (`'-0.05em'`), in `StyleSheet.create`, `css()` (also in its template), `useStyle` and `apply()`, where the call is imported from `@umber-style/react-native` or `@umber-style/react-hybrid`, or from a path of an umbrella package for one of them. A `const` of the file that is given to one of these calls is read too. A sheet of a web entry is not reported, and neither is a `web` part.
 
 **Why.** An em is relative to the font size of the element it is on, and a style sheet on React Native is made before any element exists. The value is left out, with a warning in development. React Native's own types cannot refuse it under every key (sizes, margins, paddings, gaps, radii, translations and colors among them).
 
 **Fix.** None: move the style into a styled component, where the em is read against the element's font size.
 
 ```js
-import { StyleSheet, em } from 'umber-style/react-hybrid'
+import { StyleSheet, em } from '@umber-style/react-hybrid'
 
 export const sheet = StyleSheet.create({ title: { fontSize: 20, letterSpacing: em(-0.05) } })
 ```
@@ -351,7 +351,7 @@ export const sheet = StyleSheet.create({ title: { fontSize: 20, letterSpacing: e
 In a styled component:
 
 ```js
-import { styled, em } from 'umber-style/react-hybrid'
+import { styled, em } from '@umber-style/react-hybrid'
 
 export const Title = styled('h1')({ fontSize: 20, letterSpacing: em(-0.05) })
 ```
@@ -468,7 +468,7 @@ export function Card() {
 With a styled component:
 
 ```js
-import { styled } from 'umber-style/react'
+import { styled } from '@umber-style/react'
 
 const Box = styled('div')({ width: 240 })
 
@@ -490,7 +490,7 @@ In `recommended`.
 **Fix.** None: move the call to module scope. A value that depends on props goes in a function of props or in `style` (see `prefer-style-value`).
 
 ```js
-import { styled } from 'umber-style/react'
+import { styled } from '@umber-style/react'
 
 export function Card({ children }) {
   const Box = styled('div')({ padding: 8 })
@@ -501,7 +501,7 @@ export function Card({ children }) {
 At module scope:
 
 ```js
-import { styled } from 'umber-style/react'
+import { styled } from '@umber-style/react'
 
 const Box = styled('div')({ padding: 8 })
 
@@ -521,7 +521,7 @@ In `strict` only.
 **Fix.** None: the value becomes a `useStyleValue` and its setter is called where the value changes.
 
 ```js
-import { styled } from 'umber-style/react'
+import { styled } from '@umber-style/react'
 
 const Bar = styled('div')({ height: 4 })
 
@@ -533,7 +533,7 @@ export function Progress({ percent }) {
 With a live value:
 
 ```js
-import { styled, useStyleValue } from 'umber-style/react'
+import { styled, useStyleValue } from '@umber-style/react'
 
 const Bar = styled('div')({ height: 4 })
 
@@ -554,7 +554,7 @@ In `recommended`.
 **Fix.** None: give the value to the `style` of a styled component.
 
 ```js
-import { apply, useStyleValue } from 'umber-style/react'
+import { apply, useStyleValue } from '@umber-style/react'
 
 export function Thumb() {
   const [left] = useStyleValue('10%')
@@ -565,7 +565,7 @@ export function Thumb() {
 With a styled component:
 
 ```js
-import { styled, useStyleValue } from 'umber-style/react'
+import { styled, useStyleValue } from '@umber-style/react'
 
 const Box = styled('div')({ position: 'absolute' })
 
@@ -602,7 +602,7 @@ export default [
 oxlint takes the same option in `rules`: `"umber-style/no-layout-animation": ["error", { "allow": ["height", "width"] }]`.
 
 ```js
-import { keyframes } from 'umber-style/react'
+import { keyframes } from '@umber-style/react'
 
 export const slide = keyframes({ from: { left: 0 }, to: { left: 200 } })
 ```
@@ -610,7 +610,7 @@ export const slide = keyframes({ from: { left: 0 }, to: { left: 200 } })
 With `transform`:
 
 ```js
-import { keyframes } from 'umber-style/react'
+import { keyframes } from '@umber-style/react'
 
 export const slide = keyframes({
   from: { transform: 'translateX(0)' },

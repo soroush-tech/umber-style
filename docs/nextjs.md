@@ -26,9 +26,7 @@ The scenarios are named by their letter in the file that holds them: (h) to (x) 
 pnpm add @umber-style/react @umber-style/next
 ```
 
-Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-style/next`, which depends on `@umber-style/react` at the same version (one copy of the engine) and adds the one peer, `next`; everything else is imported from `@umber-style/react`. `umber-style` has no registry: an app on it adds `@umber-style/next` the same way.
-
-An app on `react-umber` adds the same package beside it, `pnpm add react-umber @umber-style/next`, and writes `import { StyleRegistry } from '@umber-style/next'` in the root layout; the rest comes from `react-umber`, over one copy of the binding and of the engine.
+Next.js, React and React DOM are the app's own. `StyleRegistry` is in `@umber-style/next`, which depends on `@umber-style/react` at the same version (one copy of the engine) and adds the one peer, `next`; everything else is imported from `@umber-style/react`.
 
 ### Moving from `@umber-style/react/next`
 

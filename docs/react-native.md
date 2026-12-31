@@ -112,7 +112,7 @@ A `Pressable` given as `as` makes the styled component follow the press, so `pre
 
 A styled component made from a styled component is one component, as on the web: the inner styles first, then the outer ones, over the base at the end of the chain. The outer `shouldForwardProp` replaces the inner one (the inner one stays when the outer gives none), and the `mapProps` of the two are composed, the outer first. So `as` on a wrapper keeps the styles of the component it wraps, the styles of the inner component are given the props the outer one received (before any filter), and the tree has one element where it used to have two. A styled `Pressable` wrapped by another keeps its press: the `pressed` parts of the wrapper follow it as those of the inner component do. The default style's `styled`, which makes its component when it first renders, flattens in the same way.
 
-The types of a styled component accept, with a component in `as`, the props of that component with those of its own type argument, and type a handler and `ref` by it, on React Native and through `umber-style/react-hybrid`. From `packages/react-native/src/styled/asProps.types.test.tsx`:
+The types of a styled component accept, with a component in `as`, the props of that component with those of its own type argument, and type a handler and `ref` by it, on React Native and through `@umber-style/react-hybrid`. From `packages/react-native/src/styled/asProps.types.test.tsx`:
 
 ```tsx
 const Box = styled(View)({ margin: 1 })
@@ -120,7 +120,7 @@ const Box = styled(View)({ margin: 1 })
 const box = <Box as={Route} to="/box" />
 ```
 
-The props of the component it was made from stay accepted with `as`, also next to props of the new one, and an inline handler that only the original declares is typed by the original; a prop that both declare has the type of the component in `as`, and a prop that the original requires stays required. A literal that a generic call gives to a prop that only the component in `as` declares is widened to `string` and refused: give the call its type argument. A tag name in `as` type-checks, also where it throws the `TypeError` above. In the types, a component whose props are `any` adds no props, a component that declares a narrower `as` of its own keeps the form without them, and `shouldForwardProp` is not seen: the props of the component in `as` are accepted also where `as` is forwarded. On the web, `umber-style/react-hybrid` forwards `as` of `View`, `Text` or `Pressable` to it as a prop, as of any component: a `shouldForwardProp` that is false for `as` makes it replace the component there too.
+The props of the component it was made from stay accepted with `as`, also next to props of the new one, and an inline handler that only the original declares is typed by the original; a prop that both declare has the type of the component in `as`, and a prop that the original requires stays required. A literal that a generic call gives to a prop that only the component in `as` declares is widened to `string` and refused: give the call its type argument. A tag name in `as` type-checks, also where it throws the `TypeError` above. In the types, a component whose props are `any` adds no props, a component that declares a narrower `as` of its own keeps the form without them, and `shouldForwardProp` is not seen: the props of the component in `as` are accepted also where `as` is forwarded. On the web, `@umber-style/react-hybrid` forwards `as` of `View`, `Text` or `Pressable` to it as a prop, as of any component: a `shouldForwardProp` that is false for `as` makes it replace the component there too.
 
 ## Direction
 
@@ -262,7 +262,7 @@ A function given to the `theme` prop of a provider receives the theme above as i
 
 What is passed down is the number, so a child inherits a length, as on the web: a `fontSize` of `em(1.5)` inside one of `em(1.5)` under `16` is `36`, and an inherited `letterSpacing` stays what it was on the parent. A negative `em` is worked out on its absolute value and the sign put back after. It is read wherever a length is taken: the [length keys](#the-rule) (`lineHeight` and `letterSpacing` among them), `width` and `height` of `shadowOffset` and `textShadowOffset`, and the items of a `transform` list (`translateX: em(1)`).
 
-A style sheet does not take an `em`: the entries of `StyleSheet.create`, `css()` and `useStyle` (through `umber-style/react-hybrid` too) are made before any element exists. The value is left out, and in development a warning names the entry and the property. Write it in a styled component, or write a number. A step of an animation has no element either: an `em` in it is relative to the step's own `fontSize`, else `remBase`, with the warning.
+A style sheet does not take an `em`: the entries of `StyleSheet.create`, `css()` and `useStyle` (through `@umber-style/react-hybrid` too) are made before any element exists. The value is left out, and in development a warning names the entry and the property. Write it in a styled component, or write a number. A step of an animation has no element either: an `em` in it is relative to the step's own `fontSize`, else `remBase`, with the warning.
 
 With the same `font-size`, the web computes the pixels that React Native gets as points (`packages/react/src/styled/em.browser.test.tsx` and `packages/react-native/src/styled/em.test.tsx` assert the same numbers for one style).
 
@@ -272,7 +272,7 @@ With the same `font-size`, the web computes the pixels that React Native gets as
 
 ### Types
 
-What reads the theme (`useTheme()`, the `theme` of a style function, a sheet made from a function, `ThemeContext`) is typed `NativeTheme<T>`: under the default length keys, every step of a scale typed as a length literal (`` `${number}px` ``, `` `${number}rem` ``, `` `${number}` ``) or as a plain `string` is `number`, a literal that is no length (`'auto'`) and a step that is an object stay, and everything else is `T` itself. A key that takes only a number (`borderWidth`, `fontSize`) takes such a token, or a number, and in a styled component an [`em`](#em). `NativeTheme<T>` is the `SharedTheme<T>` of `@umber-style/core` under the name of this binding, which is also the theme of a style function in `umber-style/react-hybrid`. What takes a theme (`ThemeProvider`, `when`) takes `T`.
+What reads the theme (`useTheme()`, the `theme` of a style function, a sheet made from a function, `ThemeContext`) is typed `NativeTheme<T>`: under the default length keys, every step of a scale typed as a length literal (`` `${number}px` ``, `` `${number}rem` ``, `` `${number}` ``) or as a plain `string` is `number`, a literal that is no length (`'auto'`) and a step that is an object stay, and everything else is `T` itself. A key that takes only a number (`borderWidth`, `fontSize`) takes such a token, or a number, and in a styled component an [`em`](#em). `NativeTheme<T>` is the `SharedTheme<T>` of `@umber-style/core` under the name of this binding, which is also the theme of a style function in `@umber-style/react-hybrid`. What takes a theme (`ThemeProvider`, `when`) takes `T`.
 
 The styles of a styled component and its `style` prop are typed `NativeElementStyle`: `NativeStyleObject` with an [`em`](#em) (`em()`, or `'1.5em'`) also taken where it is a length, so `letterSpacing: theme.letterSpacings.tight` needs no cast, and `opacity`, `flex` or `zIndex` with an `em` is an error. `StyleSheet.create`, `css()` and `apply()` take `NativeStyleObject`.
 
@@ -455,7 +455,7 @@ Measured on 0.8.0 with `pnpm bench react-native states --rounds 3` in the sorous
 
 ## Animations
 
-The `animation*` and `transition*` keys of a style run on React Native through react-native-reanimated, from an entry of their own: `@umber-style/react-native/animated` (`umber-style/react-native/animated`). Without that entry they are dropped, as they always were, with a development warning, and the app loads nothing of it.
+The `animation*` and `transition*` keys of a style run on React Native through react-native-reanimated, from an entry of their own: `@umber-style/react-native/animated`. Without that entry they are dropped, as they always were, with a development warning, and the app loads nothing of it.
 
 The typed builders of `@umber-style/motion` (`animation()`, `transition()`, `on()`, `stagger()` and the easings, `linear()` springs included) produce these keys. What of them runs on React Native, and what is web only, is on its page: [Motion](motion.md#react-native).
 
@@ -490,18 +490,18 @@ const { styled, keyframes } = createStyle(theme, { animated })
 
 It is a value given to a call, never an import done for its side effect: a bundler drops an import whose value is not used from a package marked `"sideEffects": false`.
 
-One style module for both platforms passes it through a file the bundler picks for each platform. The shared `createStyle` and `configure` of `umber-style/react-hybrid` take `animated`, and the web accepts it and ignores it, so the module type-checks once. From the example app this was checked in (`host.native.tsx` is Metro's pick on iOS and Android, `host.tsx` on the web):
+One style module for both platforms passes it through a file the bundler picks for each platform. The shared `createStyle` and `configure` of `@umber-style/react-hybrid` take `animated`, and the web accepts it and ignores it, so the module type-checks once. From the example app this was checked in (`host.native.tsx` is Metro's pick on iOS and Android, `host.tsx` on the web):
 
 ```tsx
 // host.native.tsx
-import { animated } from 'umber-style/react-native/animated'
+import { animated } from '@umber-style/react-native/animated'
 export const styleOptions = { animated }
 
 // host.tsx
 export const styleOptions = { prefix: 'umber' }
 
 // style.ts
-import { createStyle } from 'umber-style/react-hybrid'
+import { createStyle } from '@umber-style/react-hybrid'
 import { styleOptions } from './host'
 export const { styled, ThemeProvider, keyframes } = createStyle(lightTheme, styleOptions)
 ```
@@ -720,7 +720,7 @@ A styled component whose `style` prop holds a shared value renders the animated 
 - A `Pressable` whose styles name `pressed` and that is given a shared value does not track the press: its `style` is a list for that render.
 - Without the animated entry, a shared value of the library in `style` is left as it is, with no warning and no wrapping: it is the library's own, so give the style to a component the library animates.
 - Without the animated entry, `useStyleValue` gives a plain value instead of throwing: `get()` and `.value` read it, the setter takes a value or a function of the previous one and keeps the kind (a number stays a number, a percentage a percentage, anything else is a `TypeError`), and the styled component swaps it in `style` for its number (at a top-level key, in a list or in an item of `transform`). It costs one render of the component that called the hook per set (sets of one batch render it once), where a driver animates with no render. `addListener`, `removeListener` and `modify`, which only the library has, throw the message that says how to turn the entry on, and a withTiming animation is not a value it takes. An app that never uses it pays nothing for it.
-- `umber-style/react-hybrid` has `useStyleValue` in its common form only (a number or a percentage, `{ left }`, `get()` and the setter): see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid). The extras here (`.value`, `withTiming`, `useDerivedValue`) are for `umber-style/react-native` and `@umber-style/react-native`. Through `umber-style/react-hybrid` it works with no animated entry too, as the plain value above (`packages/react-hybrid/src/sharedStyleValue.test.tsx` runs one source on both platforms).
+- `@umber-style/react-hybrid` has `useStyleValue` in its common form only (a number or a percentage, `{ left }`, `get()` and the setter): see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid). The extras here (`.value`, `withTiming`, `useDerivedValue`) are for `@umber-style/react-native`. Through `@umber-style/react-hybrid` it works with no animated entry too, as the plain value above (`packages/react-hybrid/src/sharedStyleValue.test.tsx` runs one source on both platforms).
 - Run against the library's official mock, in a test; a device did not run it.
 
 ## Triggers: toggle and enter
@@ -850,7 +850,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 
 ## One source for both platforms
 
-`umber-style/react-hybrid` is the same API, typed for both platforms, and resolves to this binding under the `react-native` export condition: see [Style sheets and the style prop](style-sheets.md).
+`@umber-style/react-hybrid` is the same API, typed for both platforms, and resolves to this binding under the `react-native` export condition: see [Style sheets and the style prop](style-sheets.md).
 
 `CacheProvider` exists so that one source compiles for both platforms: it renders its children, and its `value` is not read.
 
@@ -900,7 +900,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - That `withStyle` follows a rotation and the color scheme was checked with the stand-ins of `Dimensions` and `Appearance`, not on a device.
 - A handle inside a function `style` (a `Pressable`) is not seen. That a handle follows a rotation was checked with the stand-in of `Dimensions`, not on a device.
 - Sheets made from a function are registered once for each theme object, kept in a `WeakMap`, so they are released with the theme object. A theme object that is re-created on every render registers a new sheet every time.
-- `alpha` cannot mix a colour it cannot read as a literal (a named colour, `hsl()`): it returns that colour unchanged, so `alpha('red', 0.5)` is `'red'` and its opacity is lost. Through `umber-style/react-hybrid` the native condition gives this function and the web gives the `color-mix()` one; the shared type says `string` for both, while the web value is an object whose `toString()` is the `color-mix()` text (`packages/react-hybrid/src/hybridAlpha.test.ts` shows both). Use a hex or `rgb()` colour where the opacity must hold on both.
+- `alpha` cannot mix a colour it cannot read as a literal (a named colour, `hsl()`): it returns that colour unchanged, so `alpha('red', 0.5)` is `'red'` and its opacity is lost. Through `@umber-style/react-hybrid` the native condition gives this function and the web gives the `color-mix()` one; the shared type says `string` for both, while the web value is an object whose `toString()` is the `color-mix()` text (`packages/react-hybrid/src/hybridAlpha.test.ts` shows both). Use a hex or `rgb()` colour where the opacity must hold on both.
 - That a modal's content shows the theme of the nested provider above it was checked with a stand-in modal that renders its children in place, as React Native's does; the platform's `Modal` was not run.
 - The conversion of values with CSS units and the development warnings were checked with the same stand-ins, not on a device: that the platform lays out the converted numbers as the web lays out the lengths was not observed.
 - The viewport units are not converted, and a literal `calc(...)` is not computed: each is passed as it is, with a warning.
@@ -908,7 +908,7 @@ The package exports `add`, `subtract`, `multiply`, `divide`, `negate`, `px`, `re
 - An [`em`](#em) is read by a styled component and nowhere else: one in a style you give to a plain `View` or `Text`, also through `apply()` or from `useTheme()`, reaches the platform as text. One inside a `boxShadow`, a `transform` written as text or a `calc()` is not read, and in a sheet entry one that a value of `dir()` or `keep()` holds is not seen, so it is not left out.
 - The inherited size of an `em` is the one the [text scope](#text-inheritance) carries, with its limits: a plain `Text` or `View` of the platform passes none down, and a `fontSize` given only in the `style` prop of a component that provides no scope is not passed to its children. A `fontSize` that is not a number (a shared value) is not read.
 - An `em` is worked out from the `fontSize` of the styles. What the platform's own font scale does to the points was not observed on a device.
-- A theme is converted once for each theme object: a `theme` object re-created on every render is converted every time. A bare string with no unit is converted under the keys of `lengthKeys` only (deprecated); `NativeTheme<T>` types the default ones and every `px()`, `rem()` and `ms()` value, so with another `lengthKeys` the types of this binding do not follow (the hybrid `createStyle` of `umber-style/react-hybrid` does: `SharedTheme<T, K>`).
+- A theme is converted once for each theme object: a `theme` object re-created on every render is converted every time. A bare string with no unit is converted under the keys of `lengthKeys` only (deprecated); `NativeTheme<T>` types the default ones and every `px()`, `rem()` and `ms()` value, so with another `lengthKeys` the types of this binding do not follow (the hybrid `createStyle` of `@umber-style/react-hybrid` does: `SharedTheme<T, K>`).
 - A unitless `lineHeight` is a factor on the web and a number of points on React Native; `lineHeight: '1.5'` becomes `1.5`, which is not what the web shows. In code shared with the web write the unit, `lineHeight: px(20)` or `lineHeight: rem(1.25)`: both draw 20 points here and `20px` or `1.25rem` there, and with the strict switch a bare number in a shared style is a type error (see [Typed styles](typed-styles.md#web-and-mobile-umber-stylereact-hybrid)). Without the switch the number compiles and nothing warns, since the shared source cannot tell a factor from points at run time.
 - **The animated entry was seen on an iPhone only.** In the example app (Expo SDK 58, in Expo Go, with react-native-reanimated 4.7.1 and react-native-worklets 0.13.0), two skeleton bars with `keyframes` and an infinite `animation` pulsed; a button with `state('pressed')` and a transition on opacity faded while held and came back on release; with the system's reduced motion on, nothing animated. Android was bundled (`npx expo export`, exit code 0), not run on a device. The tests run the entry over the library's official mock (`react-native-reanimated/mock`), whose `createAnimatedComponent` returns the component itself and which runs no animation, so they check what the entry gives the library, not what the library draws.
 - The repository's tests run against react-native-reanimated 4.9.0 and react-native-worklets 0.15.0; the run against 4.7.1 and 0.13.0 was made once, by installing them in place of the newer ones. 4.7 does not animate five properties that 4.8 does (`borderCurve`, `experimental_backgroundImage`, `verticalAlign`, `writingDirection`, `objectFit`): with 4.7 they are dropped from a step by the library without a warning.

@@ -170,7 +170,7 @@ To write the static CSS of styled server and client components to files in `next
 
 This section is how the server components build works. The files of a Next.js App Router app that uses it, copied from the fixture, are in [Next.js App Router](nextjs.md).
 
-`@umber-style/react` has two builds. The package picks one by the `react-server` export condition, and so does the `umber-style/react` entry. In this repository the targets are TypeScript source, so each target is also the types of its build:
+`@umber-style/react` has two builds. The package picks one by the `react-server` export condition. In this repository the targets are TypeScript source, so each target is also the types of its build:
 
 ```json
 "exports": {
@@ -190,7 +190,7 @@ This section is how the server components build works. The files of a Next.js Ap
 }
 ```
 
-The second map is that of `react-hybrid-umber`, which `umber-style/react-hybrid` re-exports: under the `react-server` condition, the compiler and the bundler both take the server entry, and the compiler reads the server declarations. The first was traced with `tsc --traceResolution`: with `customConditions: ["react-server"]` it resolves to `index.server.ts`, without to `index.ts`. The published packages have the same shape, with the built files: the `publishConfig` of `@umber-style/react` maps the `react-server` condition to `dist/index.server.mjs` and `dist/index.server.cjs`, with their own declaration files (`index.server.d.mts`, `index.server.d.cts`), ahead of the client build, and that of `react-hybrid-umber` maps its root under `react-server` to `dist/index.server.*` with the declarations of `shared.server`.
+The second map is that of `@umber-style/react-hybrid`: under the `react-server` condition, the compiler and the bundler both take the server entry, and the compiler reads the server declarations. The first was traced with `tsc --traceResolution`: with `customConditions: ["react-server"]` it resolves to `index.server.ts`, without to `index.ts`. The published packages have the same shape, with the built files: the `publishConfig` of `@umber-style/react` maps the `react-server` condition to `dist/index.server.mjs` and `dist/index.server.cjs`, with their own declaration files (`index.server.d.mts`, `index.server.d.cts`), ahead of the client build, and that of `@umber-style/react-hybrid` maps its root under `react-server` to `dist/index.server.*` with the declarations of `shared.server`.
 
 | Build                   | `useTheme()` gives                                 | Style elements                                                             | Hooks                                         |
 | ----------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
@@ -414,7 +414,7 @@ In a Next.js App Router app, `apply()` and `.className` render no style element 
 }
 ```
 
-The condition applies to the whole program, so a project that also type-checks client components uses the condition only for the server files: a second `tsconfig` that extends the first and includes the server component files. Without the condition the types are those of the client build: `readTheme` is reported as missing, and `ThemeContext` is typed although it does not exist there. `@umber-style/react` and `umber-style/react` both follow it (the exports map of each names its own types under `react-server`): under it, `umber-style/react` types `useTheme` and `readTheme`. `readTheme` is typed in that entry only under the condition, because the React Native binding has no `readTheme` and no server build: shared code calls `useTheme`.
+The condition applies to the whole program, so a project that also type-checks client components uses the condition only for the server files: a second `tsconfig` that extends the first and includes the server component files. Without the condition the types are those of the client build: `readTheme` is reported as missing, and `ThemeContext` is typed although it does not exist there. `@umber-style/react` follows it (its exports map names its types under `react-server`): under it, the package types `useTheme` and `readTheme`. `readTheme` is typed in that entry only under the condition, because the React Native binding has no `readTheme` and no server build: shared code calls `useTheme`.
 
 ## Content security policy
 

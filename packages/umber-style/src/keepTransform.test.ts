@@ -1,7 +1,7 @@
 import { keep } from '@umber-style/rtl'
-import { styled } from 'umber-style/react'
-import type { SharedStyleObject } from 'umber-style/react-hybrid'
-import { StyleSheet } from 'umber-style/react-native'
+import { styled } from '@umber-style/react'
+import type { SharedStyleObject } from '@umber-style/react-hybrid'
+import { StyleSheet } from '@umber-style/react-native'
 
 describe('keep() of a transform list', () => {
   it('compiles in the native part of a shared style', () => {

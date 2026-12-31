@@ -161,7 +161,7 @@ export function Screen() {
 
 ```ts
 import { keep } from '@umber-style/rtl'
-import type { SharedStyleObject } from 'umber-style/react-hybrid'
+import type { SharedStyleObject } from '@umber-style/react-hybrid'
 
 export const indicator = (shift: number, scale: number) =>
   ({

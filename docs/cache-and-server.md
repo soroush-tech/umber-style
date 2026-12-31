@@ -11,7 +11,7 @@ The bindings render on a server without these two packages: see [Server renderin
 
 Both are default exports, and named ones too, the same function (`import { createCache } from '@umber-style/cache'`, `import { createInstance } from '@umber-style/server/create-instance'`): a library that ships a CommonJS build imports them by name, see [A library that ships a CommonJS build](react.md#a-library-that-ships-a-commonjs-build). Both depend on `@umber-style/core` only.
 
-`createCache` is also exported by `@umber-style/react` (both builds), `@umber-style/react-native`, `@umber-style/vue` and, as `umber-style/react`, `umber-style/react-native` and `umber-style/vue`: the same function, with its types `UmberCache` and `UmberCacheOptions`, so a library that depends on a binding alone can make the cache of a page. `@umber-style/core` exports the core's own `createCache({ prefix })`, which is another function (`packages/umber-style/src/index.test.ts`).
+`createCache` is also exported by `@umber-style/react` (both builds), `@umber-style/react-native` and `@umber-style/vue`: the same function, with its types `UmberCache` and `UmberCacheOptions`, so a library that depends on a binding alone can make the cache of a page. `@umber-style/core` exports the core's own `createCache({ prefix })`, which is another function (`packages/umber-style/src/index.test.ts`).
 
 ## `createCache`
 
@@ -271,7 +271,7 @@ export default function Providers({
 
 With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/StyleRegistry.test.tsx` renders the page of the unit test below with both and compares them.
 
-`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` has no peer on it, and its entry `@umber-style/react/next` holds no registry: rendering its `StyleRegistry` throws (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The umbrella has the same registry as `umber-style/react/next`. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
+`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` has no peer on it, and its entry `@umber-style/react/next` holds no registry: rendering its `StyleRegistry` throws (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
 
 ### A class of `apply()` and `.className`
 
@@ -606,7 +606,7 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 - A subtree under a `CacheProvider` with no `ThemeProvider` of its own has no rule that declares the variables of the cache's prefix: put one in it.
 - `ThemeScope` and `useThemeClass` under a `CacheProvider` with no `ThemeProvider` of its own repeat the wrapper of the nearest provider outside, whose classes are in the other cache.
 - In Vue `value` is read once, in `setup` (see [Vue](vue.md)). In React another `value` is used at the next render.
-- `useCache` has no counterpart on React Native or in `umber-style/react-hybrid`: React Native writes no CSS and its `CacheProvider` reads no cache, so there is nothing for it to return. A component of one source that needs the cache is a web component.
+- `useCache` has no counterpart on React Native or in `@umber-style/react-hybrid`: React Native writes no CSS and its `CacheProvider` reads no cache, so there is nothing for it to return. A component of one source that needs the cache is a web component.
 - Two engines over one cache (a style made with `createStyle(theme, { cache })`, and the engine of another style for the same cache under a provider) both give the cache the theme for keyframes written as a function of the theme, and the last one wins, as with any two engines over one cache.
 
 <!-- readme:limits-start start -->
