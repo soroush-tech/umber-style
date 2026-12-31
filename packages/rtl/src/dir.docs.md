@@ -30,7 +30,7 @@ On React Native:
 - `dir()` picks its side from the nearest `Direction` for any property and is never flipped; one side only gives that side only, and the key is left out in the other direction. Under left to right (and with no `Direction`) it is its `ltr` side. It does this with `rtl()` in `configure` and without it: with no plugin, a styled component or `useStyle` whose styles hold one reads the `Direction` for it, and one whose styles hold none reads nothing. Write each side as a native value (`2`, not `'2rem'`).
 - In the `style` prop of a styled component it picks its side too, and no plugin flips the prop. With the animated entry, a shared value on a side is followed on the UI thread, and a component given one on either side renders the animated form in both directions, so a change of direction mounts nothing. Without the entry the side is the number of the plain value.
 
-Types: `DirValues`.
+Types: `DirValues`, and `SharedStyleValue` of the core, exported again.
 
 ## Examples
 

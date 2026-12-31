@@ -3,7 +3,7 @@
 ## What it does
 
 The entry of `@umber-style/rtl`. `rtl(options?)` returns the plugin that the default style is configured
-with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type). The cache
+with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type, as `SharedStyleValue` is, which the type of `dir()` names). The cache
 gives it each declaration it writes, as a property and a value; for a declaration that differs for the other
 side, the plugin returns it twice: as it is written under `:where(:dir(ltr))`, and written for the other side under
 `:where(:dir(rtl))`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
