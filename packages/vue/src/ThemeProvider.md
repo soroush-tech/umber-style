@@ -18,7 +18,9 @@ styles in one app do not read each other's providers. `createStyle.ts` builds al
 
 ```mermaid
 flowchart TD
-  setup["ThemeProvider setup"] --> eng["engine: base engine, or its engine over the CacheProvider's cache"]
+  setup["ThemeProvider setup"] --> late["above: the theme and nested themes, held at the server's while this provider hydrates late (holdRenderedTheme)"]
+  late --> eng["engine: base engine, or its engine over the CacheProvider's cache"]
+  setup --> keep["hydrating under a switch: provideRenderedTheme keeps theme, nested and wrapper for late parts"]
   eng --> sc{"nearest provider above has this engine?"}
   sc -->|"yes"| inh["inherit its scope"]
   sc -->|"no"| none["no scope: this one is outermost for its cache"]
@@ -45,7 +47,8 @@ under the outermost provider), and the scope class (`display: contents`).
 
 ## The data
 
-`ThemeKeys<T>` is six injection keys (the sixth, `set`, is the theme set of the nearest provider that has `themes`): `theme` and `view` (a `ComputedRef<T>` each), `scope`
+`ThemeKeys<T>` is seven injection keys (the seventh, `rendered`, is what a provider that hydrated under a
+switch kept, `hydratedTheme.md`; the sixth, `set`, is the theme set of the nearest provider that has `themes`): `theme` and `view` (a `ComputedRef<T>` each), `scope`
 (`ComputedRef<ThemeScopeValue | null>`, with `{ as, className }`), `nested` (`ComputedRef<T | undefined>`:
 undefined under the outermost provider, read only from a provider of the same engine) and `engine`. `scope` is `null` under the
 outermost provider and absent with no provider at all.
@@ -73,7 +76,9 @@ flowchart TD
 ```
 
 - The server and the first client render use `current` undefined, or, with `choices`, the choice of the request
-  (`themeChoices.md`), so the markup is the server's. `stored` starts from it and `startSwitch` overwrites it
+  (`themeChoices.md`), so the markup is the server's. A part that hydrates after the provider has mounted (a
+  lazy component, an `async setup` under `Suspense`) reads the same through `useTheme`, `useThemeClass` and
+  `ThemeScope`, then the current theme once mounted (`hydratedTheme.md`). `stored` starts from it and `startSwitch` overwrites it
   with what the store holds, also with nothing, in `onMounted`, before the paint. The script sets the stored
   name on the wrapper before hydration, and `data-allow-mismatch="attribute"` (Vue 3.5) keeps that out of the warnings.
 - A switch's class has a rule for each name with every variable that is not the same in all names and in every state

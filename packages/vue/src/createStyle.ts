@@ -15,6 +15,7 @@ import {
 } from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
 import { createGlobal } from './Global'
+import { holdRenderedTheme } from './hydratedTheme'
 import { createStyled } from './styled'
 import { createThemeKeys, createThemeProvider, createThemeScope } from './ThemeProvider'
 import type { Style, StyleOptions } from './types'
@@ -30,7 +31,13 @@ export function bindEngine<T extends object>(engine: Engine<T>): Style<T> {
   /** The theme where no provider is above: the base theme given on purpose, or the empty theme; never one that a provider gave the engine. */
   const readOwnTheme = () => readThemeOrEmpty(engine.givenTheme)
 
-  const useTheme = (): ComputedRef<T> => inject(keys.theme, null) ?? computed(readOwnTheme)
+  // In a component that hydrates late, the theme that the server rendered until it has mounted.
+  const useTheme = (): ComputedRef<T> =>
+    (holdRenderedTheme(
+      inject(keys.theme, null),
+      inject(keys.rendered, undefined),
+      'theme'
+    ) as ComputedRef<T> | null) ?? computed(readOwnTheme)
 
   // The view of the theme of the nearest provider: references for tokens, real raw values. Under a cache
   // provider (`cache`), the view of the engine over its cache, whose references name its variables.
