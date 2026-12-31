@@ -1,0 +1,21 @@
+# mergeStyles() and compileRules()
+
+The rules of a merged style.
+
+```tsx live
+import { compileRules, mergeStyles } from '@umber-style/core'
+import { useState } from 'react'
+
+const base = { color: 'teal', '&:hover': { opacity: 0.5 } }
+
+export default function Demo() {
+  const [isStrong, setIsStrong] = useState(false)
+  const merged = mergeStyles([base, isStrong ? { fontWeight: 700 } : {}])
+  return (
+    <>
+      <button onClick={() => setIsStrong(!isStrong)}>change</button>
+      <pre>{compileRules('.box', merged).join('\n')}</pre>
+    </>
+  )
+}
+```

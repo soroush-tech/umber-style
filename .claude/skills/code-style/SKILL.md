@@ -159,7 +159,7 @@ the code being discussed.
 ## Reference pages
 
 A change to a public export changes its reference in the same commit: `<Name>.docs.md` and
-`<Name>.demo.mdx` beside the code, and the record in `packages/docs-registry/src/index.ts` for a new
+`<Name>.demo.mdx` beside the code, and the record in `packages/docs-registry/src/pages/` for a new
 name. The layout of the two files is in `packages/packages.md`, "Reference pages". Their examples follow
 this skill as code does: copy them from a passing test. `## API` holds the signature, each parameter and its default, what is returned and
 what throws; `## Examples` holds only examples, each after a sentence that says what it shows.

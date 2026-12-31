@@ -7,9 +7,7 @@ import { apis, pages } from './index'
 // The publishable packages that have no reference pages yet. A package leaves this list in the
 // commit that adds its pages to the registry.
 const PENDING = [
-  'core',
   'eslint-plugin',
-  'react',
   'react-hybrid',
   'react-hybrid-umber',
   'react-native',
@@ -24,8 +22,12 @@ const PENDING = [
   'vue-umber',
 ]
 
+// The entry that packages of the family share: it is not for apps, so it has no reference pages.
+const INTERNAL = './internal'
+
 const root = join(import.meta.dirname, '../../..')
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const readSource = (path: string) => (existsSync(join(root, path)) ? read(path) : undefined)
 const list = (path: string) =>
   existsSync(join(root, path))
     ? (readdirSync(join(root, path), { recursive: true }) as string[]).map((file) =>
@@ -64,9 +66,10 @@ describe('the registry', () => {
   })
 
   it.each(documented)('has every export of each entry of %s, and no other name', (folder) => {
-    const exported = Object.entries(manifest(folder).exports).flatMap(([entry, value]) => {
+    const entries = Object.entries(manifest(folder).exports).filter(([entry]) => entry !== INTERNAL)
+    const exported = entries.flatMap(([entry, value]) => {
       const names = readTargets(value).flatMap((target) =>
-        readExportNames(`packages/${folder}/${target.slice(2)}`, read)
+        readExportNames(`packages/${folder}/${target.slice(2)}`, readSource)
       )
       return [...new Set(names)].map((name) => `${entry} ${name}`)
     })

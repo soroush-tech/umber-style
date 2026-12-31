@@ -1,0 +1,24 @@
+# useStyleValue()
+
+A bar that grows with no new class.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+
+const { styled, useStyleValue } = createStyle({}, { prefix: 'demo-value' })
+const Bar = styled.p<{ width: unknown }>(({ width }) => ({
+  width: `${width}`,
+  background: 'teal',
+  color: 'white',
+}))
+
+export default function Demo() {
+  const [width, setWidth] = useStyleValue('20%')
+  return (
+    <>
+      <button onClick={() => setWidth((now) => (parseFloat(now) % 100) + 20)}>grow</button>
+      <Bar width={width}>bar</Bar>
+    </>
+  )
+}
+```

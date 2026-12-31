@@ -20,7 +20,7 @@ flowchart TD
   other -->|yes| fail["throw"]
   other -->|no| names["lists, declarations and objects taken apart, at a line start"]
   names --> star{"export * from?"}
-  star -->|neighbour| text
+  star -->|relative file or folder| text
   star -->|a package| fail
   star -->|none| bare{"export default of a name that is not among them?"}
   bare -->|yes| fail
@@ -37,4 +37,5 @@ flowchart TD
 ## Limits
 
 - It is not a parser. A declaration is read when `export` starts its line, which the formatter keeps.
-- `export * from` is followed to a `.ts` file of a relative path only.
+- `export * from` is followed for a relative path only: to its `.ts` or `.tsx` file, else to the `index` of
+  the folder. One of a package throws.

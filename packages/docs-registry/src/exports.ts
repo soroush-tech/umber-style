@@ -8,6 +8,8 @@ const DECLARATION =
 /** `export const { a, b: c } = ...`, the names of an object that is taken apart. */
 const DESTRUCTURED = /^export\s+(?:const|let|var)\s*\{([^}]*)\}/gm
 const STAR = /^export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/gm
+/** What a relative path of an `export * from` may stand for, in the order they are looked for. */
+const SOURCE_ENDINGS = ['.ts', '.tsx', '/index.ts', '/index.tsx']
 /** `export default`, which adds no name: it has to give one that is exported by name too. */
 const DEFAULT = /^export\s+default\s+(?:(?:async\s+)?(?:function\*?|class)\s+)?(\w*).*/gm
 /** A form of `export` that is none of those above. */
@@ -15,12 +17,17 @@ const OTHER = /^export\s+(?:=|\*\s+as\b|namespace\b|(?:const|let|var)\s*\[).*/m
 const COMMENT = /^[ \t]*\/\*[\s\S]*?\*\/|\/\/.*$/gm
 
 /**
- * The exported names of `file`, in order, each once. `read(path)` is the text of a file. A
- * `export * from` of a neighbour is followed; a form this cannot read throws, so that no name goes
- * missing unseen.
+ * The exported names of `file`, in order, each once. `read(path)` is the text of a file, or
+ * undefined where there is none. A `export * from` of a relative file or folder is followed; a form
+ * this cannot read throws, so that no name goes missing unseen.
  */
-export function readExportNames(file: string, read: (path: string) => string): string[] {
-  const text = read(file).replace(COMMENT, '')
+export function readExportNames(
+  file: string,
+  read: (path: string) => string | undefined
+): string[] {
+  const source = read(file)
+  if (source === undefined) throw new Error(`${file}: no such file`)
+  const text = source.replace(COMMENT, '')
   const other = OTHER.exec(text)
   if (other) throw new Error(`${file}: cannot read "${other[0]}"`)
   const names = [...text.matchAll(LIST)].flatMap(([, list]) =>
@@ -39,8 +46,12 @@ export function readExportNames(file: string, read: (path: string) => string): s
   }
   for (const [, specifier] of text.matchAll(STAR)) {
     if (!specifier!.startsWith('./')) throw new Error(`${file}: cannot follow "${specifier}"`)
-    const folder = file.slice(0, file.lastIndexOf('/'))
-    names.push(...readExportNames(`${folder}/${specifier!.slice(2)}.ts`, read))
+    const base = `${file.slice(0, file.lastIndexOf('/'))}/${specifier!.slice(2)}`
+    const target = SOURCE_ENDINGS.map((ending) => `${base}${ending}`).find(
+      (path) => read(path) !== undefined
+    )
+    if (!target) throw new Error(`${file}: cannot follow "${specifier}"`)
+    names.push(...readExportNames(target, read))
   }
   for (const [line, name] of text.matchAll(DEFAULT)) {
     if (!names.includes(name!)) throw new Error(`${file}: cannot read "${line}"`)

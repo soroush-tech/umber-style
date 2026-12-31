@@ -1,0 +1,22 @@
+# Sheet entries
+
+Two entries of one sheet as class names.
+
+```tsx live
+import { createEngine } from '@umber-style/core'
+import { useState } from 'react'
+
+const engine = createEngine({ space: [0, 4] }, { prefix: 'demo-sheet' })
+const sheet = engine.createSheet({ plain: { color: 'teal' }, strong: { color: 'crimson' } })
+
+export default function Demo() {
+  const [isStrong, setIsStrong] = useState(false)
+  const entry = isStrong ? sheet.strong : sheet.plain
+  return (
+    <>
+      <button onClick={() => setIsStrong(!isStrong)}>change</button>
+      <p className={entry.className}>{entry.className}</p>
+    </>
+  )
+}
+```

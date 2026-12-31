@@ -1,0 +1,25 @@
+# ThemeProvider and useTheme()
+
+A nested provider with a theme that changes.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const theme = { palette: { text: 'teal' } }
+const { styled, ThemeProvider } = createStyle(theme, { prefix: 'demo-provider' })
+const Text = styled.p(({ theme }) => ({ color: theme.palette.text }))
+
+export default function Demo() {
+  const [text, setText] = useState('crimson')
+  return (
+    <ThemeProvider theme={theme}>
+      <Text>outer</Text>
+      <ThemeProvider theme={{ palette: { text } }}>
+        <Text>inner</Text>
+      </ThemeProvider>
+      <button onClick={() => setText(text === 'crimson' ? 'navy' : 'crimson')}>change</button>
+    </ThemeProvider>
+  )
+}
+```

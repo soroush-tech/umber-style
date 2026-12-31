@@ -1,0 +1,22 @@
+# themeScript() and themeAttributes()
+
+The attributes for each choice.
+
+```tsx live
+import { themeAttributes } from '@umber-style/core'
+import { useState } from 'react'
+
+export default function Demo() {
+  const [name, setName] = useState('light')
+  const attributes = themeAttributes({
+    names: ['light', 'dark'],
+    choices: { 'umber-theme': name },
+  })
+  return (
+    <>
+      <button onClick={() => setName(name === 'light' ? 'dark' : 'light')}>choose</button>
+      <pre>{JSON.stringify(attributes)}</pre>
+    </>
+  )
+}
+```

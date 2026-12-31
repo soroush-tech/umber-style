@@ -1,0 +1,27 @@
+# markValue()
+
+A value that adds a family to the list of its element.
+
+```tsx live
+import { createCache, markValue } from '@umber-style/core'
+import { useState } from 'react'
+
+const cache = createCache({ prefix: 'demo-mark' })
+const fallback = markValue('fallback', { name: 'monospace' }, undefined, {
+  finish: ({ fontFamily, '--fallback': _value, ...rest }) => ({
+    ...rest,
+    fontFamily: `${String(fontFamily)}, monospace`,
+  }),
+})
+
+export default function Demo() {
+  const [isAdded, setIsAdded] = useState(false)
+  const name = cache.css({ fontFamily: 'serif' }, isAdded && { '--fallback': fallback as never })
+  return (
+    <>
+      <button onClick={() => setIsAdded(!isAdded)}>add the value</button>
+      <pre className={name}>{cache.getRules(name).join('')}</pre>
+    </>
+  )
+}
+```

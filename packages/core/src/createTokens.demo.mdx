@@ -1,0 +1,21 @@
+# createTokens() and mergeDeep()
+
+The references of a theme.
+
+```tsx live
+import { createTokens } from '@umber-style/core'
+import { useState } from 'react'
+
+const theme = { palette: { primary: 'teal' }, space: [0, 4] }
+
+export default function Demo() {
+  const [prefix, setPrefix] = useState('ds')
+  const { refs } = createTokens(theme, { prefix })
+  return (
+    <>
+      <button onClick={() => setPrefix(prefix === 'ds' ? 'app' : 'ds')}>change the prefix</button>
+      <pre>{JSON.stringify(refs)}</pre>
+    </>
+  )
+}
+```

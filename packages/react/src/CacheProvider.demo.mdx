@@ -1,0 +1,33 @@
+# CacheProvider and useCache()
+
+The prefix of the cache of a subtree.
+
+```tsx live
+import { createCache } from '@umber-style/cache'
+import { CacheProvider, createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const cache = createCache({ key: 'demo-panel' })
+const { styled, useCache } = createStyle({}, { prefix: 'demo-provided' })
+const Label = styled.p({ color: 'teal' })
+
+function Prefix() {
+  return <Label>{useCache().prefix}</Label>
+}
+
+export default function Demo() {
+  const [isProvided, setIsProvided] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsProvided(!isProvided)}>change the cache</button>
+      {isProvided ? (
+        <CacheProvider value={cache}>
+          <Prefix />
+        </CacheProvider>
+      ) : (
+        <Prefix />
+      )}
+    </>
+  )
+}
+```

@@ -1,0 +1,22 @@
+# css()
+
+Two `css` values merged.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { css, apply } = createStyle({}, { prefix: 'demo-css' })
+const base = css({ padding: 8 })
+const accent = css({ color: 'teal' })
+
+export default function Demo() {
+  const [isAccent, setIsAccent] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsAccent(!isAccent)}>accent</button>
+      <p {...apply(css(base, isAccent && accent))}>Plan</p>
+    </>
+  )
+}
+```

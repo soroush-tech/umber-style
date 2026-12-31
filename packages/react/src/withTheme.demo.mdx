@@ -1,0 +1,19 @@
+# withTheme() and withStyle()
+
+A class component that reads the theme.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { Component } from 'react'
+
+const theme = { name: 'the theme of the style' }
+const { withTheme } = createStyle(theme, { prefix: 'demo-with' })
+
+class Name extends Component<{ theme: typeof theme }> {
+  render() {
+    return <p>{this.props.theme.name}</p>
+  }
+}
+
+export default withTheme(Name)
+```

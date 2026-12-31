@@ -1,0 +1,21 @@
+# StyleSheet, useStyle() and apply()
+
+One sheet on a plain element.
+
+```tsx live
+import { createStyle } from '@umber-style/react'
+import { useState } from 'react'
+
+const { StyleSheet, apply } = createStyle({}, { prefix: 'demo-sheets' })
+const sheet = StyleSheet.create({ plain: { color: 'teal' }, strong: { color: 'crimson' } })
+
+export default function Demo() {
+  const [isStrong, setIsStrong] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsStrong(!isStrong)}>change</button>
+      <p {...apply(isStrong ? sheet.strong : sheet.plain)}>Plan</p>
+    </>
+  )
+}
+```

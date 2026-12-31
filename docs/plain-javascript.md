@@ -59,7 +59,7 @@ const title = plain.title.className // 'umber-1uho00b'
 
 An object sheet works with an engine that has no theme yet (`createLazyEngine`, before `setTheme`), because it reads none: its styles cannot use tokens (there are no references to write), only plain values and `var(--name)` strings. The entries are made when a key is first read, so `createSheet` itself computes and writes nothing. `Object.keys` and a spread list the keys; a spread reads every one, which makes the entries and still writes no rule.
 
-An entry writes its rule when it is first used, not when it is made. Using it is reading its `className`, passing it to `css`, or giving it to a styled component's `style`. `box` and `accent` above were only merged, so their own classes (`umber-qdsl9p`, `umber-n8ncc0`, which `className` would write) are not in the sheet. An entry has two classes, one for each way it is used: on its own it is in the `components` layer, and given alone to a styled component it is in the `overrides` layer; each is written only when used that way. See [Style sheets and the style prop](style-sheets.md).
+When an entry writes its rule, and its two classes, are on the reference page of [sheet entries](../packages/core/src/SheetEntry.docs.md). See also [Style sheets and the style prop](style-sheets.md).
 
 ## Getting the CSS out
 
@@ -81,7 +81,7 @@ const tag = createStyleTag(engine.cache)
 
 `createCache(options)` makes the cache an engine uses. Make one when you want to choose where the rules go, or to share it. The sheet is where rules are inserted: `createMemorySheet()` keeps them in an array, `createDomSheet(key, container?)` writes to the `<style data-style="key">` element, and any object with `insert(rule)` and `rules` is a sheet.
 
-`createDomSheet(key, container)` looks up and creates its style elements in the document of `container` (`document.head` by default), and its `document` member is that document. A cache made over it serves that document: it reads the style elements a server left there and those that arrive later as children of its `<head>` or `<body>`, compares the stamp of the options there, and in development checks that page. So a cache for an iframe is `createCache({ prefix: 'frame', sheet: createDomSheet('frame', iframe.contentDocument.head) })` (`packages/core/src/cache/cache.document.test.ts`). A sheet with no `document` (one in memory) leaves the cache with the global `document`, where there is one.
+A cache over `createDomSheet(key, container)` serves the document of its container, so a cache for an iframe writes there: see [`createDomSheet`](../packages/core/src/createDomSheet.docs.md).
 
 ```ts
 import { createCache, createEngine, createMemorySheet } from '@umber-style/core'
@@ -136,79 +136,13 @@ const class1 = engine.css({ color: engine.refs.palette.primary }) // 'umber-n8nc
 
 ## What an engine has
 
-| Member                                            | What it does                                                                                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `cache`                                           | The cache                                                                                                                          |
-| `hasTheme`, `baseTheme`                           | Whether there is a base theme, and what it is: given, or adopted from the first `themeClass` or provider                           |
-| `givenTheme`                                      | The base theme given on purpose (`createEngine(theme)`, `setTheme`), or undefined: what a binding reads where no provider is above |
-| `refs`                                            | The base theme as references. Throws before there is a theme                                                                       |
-| `setTheme(theme)`                                 | Gives the engine its base theme, on purpose                                                                                        |
-| `adoptTheme(theme)`                               | Gives the engine a base theme for its shape when it has none, not as a given one: what the first provider does                     |
-| `createThemeView(realTheme)`                      | The view of a real theme: references for tokens, real values for the rest. Made once for each theme object                         |
-| `css(...values)`                                  | One class for style objects, sheet entries and class names the cache made                                                          |
-| `themeClass(theme, colorScheme?)`                 | The theme class string: theme class, boundary marker and scheme marker                                                             |
-| `themeId(theme, colorScheme?)`                    | The theme class alone, which rules and style elements are keyed by                                                                 |
-| `findThemeIds(theme)`                             | The theme classes already made for a theme object, without making any                                                              |
-| `when(theme, colorScheme?)`, `whenScheme(scheme)` | Keys for [theme conditions](theme-conditions.md)                                                                                   |
-| `scopeClass()`                                    | The class of the `display: contents` wrapper a provider renders, made once                                                         |
-| `createSheet(styles)`                             | The entries of an object of styles, or a sheet for a function of the theme, as above                                               |
-| `createStyler(options, styles, inherited?)`       | What every web `styled` shares: the label, the style list, the base and props classes and the class memo                           |
-| `keyframes(steps, options?)`                      | Registers an animation and returns its name; the same as `keyframes` of the core, typed by the theme                               |
-| `insertKeyframes(name)`                           | Writes the `@keyframes` rule of a name now, for a use the engine cannot see in a class                                             |
-| `insertGlobal(styles, theme?)`                    | Writes global styles into the `global` layer and returns the function that releases them                                           |
-| `resolveGlobal(styles, theme?)`                   | The sets of rules of global styles, `{ id, rules, animations }`, without writing them                                              |
+Every member of an engine, and every option, is on the reference page of [`createEngine`](../packages/core/src/createEngine.docs.md#engine).
 
 ## A value that composes
 
 A helper or a plugin's package can make a value that joins with what the element already has, where a later class
-would replace it. `markValue` takes it as a fourth argument, with two optional functions:
-
-- `finish(merged)` is given the merged style that holds the value, and returns the style that is compiled in its
-  place. The merged style is what the cache keeps for the class, so a class name read back composes again.
-- `carry(earlier)` is for a class that goes over other classes of the element: a `style` or `className` given to a
-  styled component, and a style that reads props. It is given what those classes compile to, merged, and returns the
-  style to put in front of its own. The styles of one list need no `carry`: `finish` sees them all.
-
-This value adds a name to the `fontFamily` list of its element:
-
-```ts
-import { markValue, type StyleObject } from '@umber-style/core'
-
-function add(name: string): StyleObject {
-  const key = `--add-${name}`
-  const value = markValue('add', { name }, undefined, {
-    carry: ({ fontFamily }) => (fontFamily === undefined ? {} : { fontFamily }),
-    finish: ({ [key]: _value, fontFamily, ...rest }) => ({
-      ...rest,
-      fontFamily: fontFamily === undefined ? name : `${String(fontFamily)}, ${name}`,
-    }),
-  })
-  return { [key]: value as never }
-}
-```
-
-`css({ fontFamily: 'A' }, add('b'))` is written as `font-family:A, b;`, and so is `add('b')` given as `style` to a
-component whose own style has `fontFamily: 'A'`.
-
-Put the value at the top level of a style, as above. Inside a nested block (`'&:hover'`, a media query) it is not
-composed, and the development checks say so. A value that has something to write in a nested block writes it from
-`finish`, which is given the whole style.
-
-Give each value a key of its own, as above, so that two of them in one element both stay. What the two functions do
-must follow from the mark and the values of the marked value: classes are named and remembered by those. Neither
-function may change the style it is given. Each value's `finish` is called, on what the one before it gave.
-
-Only classes are composed: not global styles, `keyframes`, or the styles of React Native.
-
-The third argument of `markValue` is a handler: a plugin of the value's own, which is asked when no configured plugin
-reads the mark. A handler that does something in the browser beyond the text it returns sets `hasBrowserEffect: true`.
-A [build plugin](vite.md#what-stays-at-run-time) then leaves a base that is a function and holds the value to the
-browser.
-
-A server component runs no code in the browser, so such a handler also gives `browserEffect` under the `react-server`
-condition: a client component, which the server build of `@umber-style/react` renders after each element of a
-`styled` component whose styles hold the value, and which starts the effect there. The core only carries it, and no
-other binding reads it. `on('enter')` of [`@umber-style/motion`](motion.md#enter) gives one.
+would replace it: see [`markValue`](../packages/core/src/markValue.docs.md). `on('enter')` of
+[`@umber-style/motion`](motion.md#enter) gives one.
 
 ## Everything `@umber-style/core` exports
 
@@ -249,7 +183,7 @@ Every value the entry exports is in this table, once (`index.test.ts` of the cor
 
 `@umber-style/core/internal` is a second entry that holds what the bindings and the other packages of the family share with the engine (the parts of `styled`, of the providers, of theme conditions, of `useStyleValue` and of server rendering). It is not for apps, and it makes no promise of stability between releases.
 
-Types include `Engine`, `EngineOptions`, `BindingOptions`, `Cache`, `CacheOptions`, `Sheet`, `SheetEntry`, `Styler`, `StylerOptions`, `Theme`, `ThemeKey`, `SchemeKey`, `SchemeName`, `ColorScheme`, `TokenMode`, `TokenOptions`, `Tokens`, `DeepPartial`, `RegisteredSyntax`, `AlphaColor`, `WebStyleObject`, `WebProperties`, `WebNested`, `NestedKey`, `StyleObject`, `StyleInput`, `StyleFunction`, `StyleResult`, `SheetStyles`, `SheetInput`, `SheetEntries`, `ThemedSheet`, `ObjectSheet`, `ClassOptions`, `KeyframesInput`, `KeyframesOptions`, `KeyframesStep`, `KeyframesSteps`, `GlobalStyles`, `GlobalStylesInput`, `GlobalInput`, `GlobalStyleObject`, `GlobalStyleValue`, `AtRuleDescriptors`, `GlobalRules`, `LiveValue`, `StyleTagOptions` and `PageStyleOptions`. Every option is in [Options reference](options.md).
+The signature, options and types of each are on its reference page, beside the code in [`packages/core/src`](../packages/core/src/): start from [`createEngine`](../packages/core/src/createEngine.docs.md) and [`createCache`](../packages/core/src/createCache.docs.md).
 
 ## Limits
 

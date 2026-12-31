@@ -25,7 +25,12 @@ export function runDemos(folder: string, still: readonly string[] = []): void {
   beforeAll(() => {
     vi.stubGlobal('IntersectionObserver', Observer)
     vi.stubGlobal('ResizeObserver', Observer)
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }))
+    const ignore = () => {}
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: ignore,
+      removeEventListener: ignore,
+    }))
   })
   afterAll(() => vi.unstubAllGlobals())
 

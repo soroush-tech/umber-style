@@ -18,6 +18,12 @@ each entry of each package, so both are failures.
 exports them. `apis` is derived from it, one record for each entry and name. Names that belong
 together share a page, and one name of one entry is on one page only.
 
+A package may export a name of another one again (`alpha` of the core from `@umber-style/react`). The page
+of the package it comes from lists it in `also`, by the folder and entry of the other one, and `apis` has a
+record for both with the same files, so nothing is written twice.
+
+The entry `./internal` is for the packages of the family, not for apps: the test does not read it.
+
 The route of a page is an import path without the scope: `/<package>/<name>/` for a page of the root
 entry (`/motion/spring/`), `/<package>/<entry>/` for the page of another entry (`/motion/react/`,
 `/motion/react-hybrid/layout/`). Such a page is named after its entry (`react.docs.md`), except the

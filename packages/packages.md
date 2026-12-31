@@ -293,7 +293,9 @@ written for all platforms together. The reference of each public API lives besid
   (React Native alone, a server, types) says so and is `isLive: false` in the registry.
 - **The route is the import path:** `/motion/spring/` for a page of the root entry, `/motion/react/`
   for the page of another entry, which is named after it (`react.docs.md`).
-- **The registry:** add the page to `pages` of `packages/docs-registry/src/index.ts`. Its test fails on
+- **A name exported again** by another package (`alpha` of the core from `@umber-style/react`) has no page
+  of its own: the page of the package it comes from lists it in `also`. `./internal` entries have no pages.
+- **The registry:** add the page to the list of its package in `packages/docs-registry/src/pages/`. Its test fails on
   an export with no page, a file with no record, and an example that is in no test. A package with no
   pages yet is in its `PENDING` list.
 - **Not a sidecar:** a `.docs.md` is for the people who use the package and follows the rules of

@@ -1,0 +1,22 @@
+# extractPageStyles() and createStyleTag()
+
+The CSS that one string of markup needs.
+
+```tsx live
+import { createCache, createMemorySheet, extractPageStyles } from '@umber-style/core'
+import { useState } from 'react'
+
+const cache = createCache({ prefix: 'demo-page', sheet: createMemorySheet() })
+const used = cache.css({ color: 'teal' })
+const other = cache.css({ color: 'crimson' })
+
+export default function Demo() {
+  const [name, setName] = useState(used)
+  return (
+    <>
+      <button onClick={() => setName(name === used ? other : used)}>change the page</button>
+      <pre>{extractPageStyles(cache, `<p class="${name}"></p>`).css}</pre>
+    </>
+  )
+}
+```

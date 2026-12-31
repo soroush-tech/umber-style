@@ -1,0 +1,22 @@
+# add(), subtract(), multiply(), divide() and negate()
+
+A width computed from a token.
+
+```tsx live
+import { createEngine, multiply } from '@umber-style/core'
+import { useState } from 'react'
+
+const engine = createEngine({ sizes: { box: 40 } }, { prefix: 'demo-math' })
+const themeClass = engine.themeClass({ sizes: { box: 40 } })
+
+export default function Demo() {
+  const [factor, setFactor] = useState(2)
+  const width = multiply(engine.refs.sizes.box, factor)
+  return (
+    <div className={themeClass}>
+      <button onClick={() => setFactor(factor + 1)}>wider</button>
+      <p className={engine.css({ width, background: 'teal', color: 'white' })}>{width}</p>
+    </div>
+  )
+}
+```

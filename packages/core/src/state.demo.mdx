@@ -1,0 +1,17 @@
+# state() and at()
+
+Hover and press the button.
+
+```tsx live
+import { createCache, state } from '@umber-style/core'
+
+const cache = createCache({ prefix: 'demo-state' })
+const button = cache.css({
+  [state('hovered')]: { color: 'teal' },
+  [state('pressed')]: { opacity: 0.6 },
+})
+
+export default function Demo() {
+  return <button className={button}>press me</button>
+}
+```

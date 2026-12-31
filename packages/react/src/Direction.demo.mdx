@@ -1,0 +1,20 @@
+# Direction
+
+The same text in both directions.
+
+```tsx live
+import { Direction } from '@umber-style/react'
+import { useState } from 'react'
+
+export default function Demo() {
+  const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr')
+  return (
+    <>
+      <button onClick={() => setDir(dir === 'ltr' ? 'rtl' : 'ltr')}>turn</button>
+      <Direction dir={dir}>
+        <p>Plan.</p>
+      </Direction>
+    </>
+  )
+}
+```

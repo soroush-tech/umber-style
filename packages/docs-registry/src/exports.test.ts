@@ -32,6 +32,17 @@ describe('readExportNames', () => {
     ])
   })
 
+  it('follows an export * to a .tsx file and to the index of a folder', () => {
+    const read = reader({
+      'src/index.ts': "export * from './view'\nexport * from './folder'\nexport * from './set'",
+      'src/view.tsx': 'export const a = 1',
+      'src/folder/index.ts': "export * from './deep'",
+      'src/folder/deep.ts': 'export const b = 1',
+      'src/set/index.tsx': 'export const c = 1',
+    })
+    expect(readExportNames('src/index.ts', read)).toEqual(['a', 'b', 'c'])
+  })
+
   it('takes a default export of a name that is exported by name too', () => {
     const read = reader({
       'src/value.ts': 'export const a = 1\nexport default a',
@@ -55,10 +66,13 @@ describe('readExportNames', () => {
       'src/default.ts': 'export default 1',
       'src/named.ts': 'export default function c() {}',
       'src/star.ts': "export * from '@umber-style/core'",
+      'src/lost.ts': "export * from './nowhere'",
     })
     expect(() => readExportNames('src/default.ts', read)).toThrow('cannot read "export default 1"')
     expect(() => readExportNames('src/named.ts', read)).toThrow('cannot read "export default')
     expect(() => readExportNames('src/star.ts', read)).toThrow('cannot follow "@umber-style/core"')
+    expect(() => readExportNames('src/lost.ts', read)).toThrow('cannot follow "./nowhere"')
+    expect(() => readExportNames('src/gone.ts', read)).toThrow('src/gone.ts: no such file')
   })
 })
 

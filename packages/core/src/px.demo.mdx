@@ -1,0 +1,22 @@
+# px(), rem() and the other units
+
+A width in pixels.
+
+```tsx live
+import { createCache, px } from '@umber-style/core'
+import { useState } from 'react'
+
+const cache = createCache({ prefix: 'demo-units' })
+
+export default function Demo() {
+  const [width, setWidth] = useState(80)
+  return (
+    <>
+      <button onClick={() => setWidth(width + 40)}>wider</button>
+      <p className={cache.css({ width: px(width), background: 'teal', color: 'white' })}>
+        {px(width)}
+      </p>
+    </>
+  )
+}
+```
