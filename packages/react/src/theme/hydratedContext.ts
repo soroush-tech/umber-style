@@ -20,8 +20,10 @@ const shared = readSharedState(
 /** The context of what is kept of `Context`, made on first use. */
 function getKeptContext(Context: object): React.Context<Kept | undefined> {
   let kept = shared.get(Context)
-  if (kept === undefined)
-    shared.set(Context, (kept = React.createContext<Kept | undefined>(undefined)))
+  if (kept === undefined) {
+    kept = React.createContext<Kept | undefined>(undefined)
+    shared.set(Context, kept)
+  }
   return kept
 }
 
@@ -37,7 +39,10 @@ const readNothing = () => undefined
 function getReader<V>(value: V): () => V {
   if (value === undefined) return readNothing as () => V
   let read = readers.get(value as object)
-  if (read === undefined) readers.set(value as object, (read = () => value))
+  if (read === undefined) {
+    read = () => value
+    readers.set(value as object, read)
+  }
   return read as () => V
 }
 
