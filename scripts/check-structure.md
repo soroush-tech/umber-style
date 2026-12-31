@@ -29,7 +29,7 @@ not there ([#96](https://github.com/soroush-tech/umber-style/issues/96)). The ru
 ```mermaid
 flowchart LR
   git["git ls-files"] --> sources["files under src of the four packages"]
-  git --> pages["docs/ and sidecar Markdown"]
+  git --> pages["docs/, sidecar Markdown and reference pages"]
   base["check-structure.baseline.json"] --> rules
   sources --> rules["findStructureProblems"]
   pages --> rules

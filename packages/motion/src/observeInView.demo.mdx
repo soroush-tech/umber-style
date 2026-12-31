@@ -1,0 +1,19 @@
+# observeInView()
+
+The observer is started by hand, and stopped when the demo leaves.
+
+```tsx live
+import { animation, observeInView, on } from '@umber-style/motion'
+import { keyframes, styled } from '@umber-style/react'
+import { useEffect } from 'react'
+
+const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { label: 'fade' })
+const Card = styled('section')({
+  ...on('enter', animation({ keyframes: fade, duration: 400, fill: 'both' })),
+})
+
+export default function Demo() {
+  useEffect(() => observeInView(), [])
+  return <Card>Scroll me into view</Card>
+}
+```

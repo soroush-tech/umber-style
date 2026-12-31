@@ -1,0 +1,24 @@
+# The frame loop
+
+Counts the frames while it runs.
+
+```tsx live
+import { cancelFrame, frame } from '@umber-style/motion'
+import { useEffect, useState } from 'react'
+
+export default function Demo() {
+  const [frames, setFrames] = useState(0)
+  const [isRunning, setIsRunning] = useState(false)
+  useEffect(() => {
+    if (!isRunning) return
+    const tick = frame.update(() => setFrames((count) => count + 1), true)
+    return () => cancelFrame(tick)
+  }, [isRunning])
+  return (
+    <>
+      <button onClick={() => setIsRunning(!isRunning)}>{isRunning ? 'stop' : 'start'}</button>
+      <output>{frames}</output>
+    </>
+  )
+}
+```

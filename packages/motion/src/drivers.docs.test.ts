@@ -11,7 +11,7 @@ import {
   type ManualClock,
 } from './index'
 
-// The examples of docs/motion.md#drivers. Each region is copied into the page as it is.
+// The examples of scrub.docs.md. Each region is copied into the page as it is.
 
 let clock: ManualClock
 let count = 0

@@ -4,7 +4,7 @@ UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript
 
 **Status:** UmberStyle is at version 0.27.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
-These pages are the one set of documentation for every package below. A documentation site will be built from them later; until then they are read in this folder.
+These pages are the guides for every package below. The reference of each API is beside its code, as `<Name>.docs.md` with a page of live demos, and the guide of its topic links to it; `@umber-style/motion` has its references so far, from [Motion](motion.md). A documentation site will be built from them later; until then they are read in this folder.
 
 One page with the web scenarios of `styled` and motion, running in an app: [the showcase example](../examples/showcase/README.md). Smaller ones: [Vue](../examples/vue/README.md), [Next.js](../examples/next/README.md) and [React Native](../examples/react-native/README.md).
 

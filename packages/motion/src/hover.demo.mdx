@@ -1,0 +1,30 @@
+# Listeners
+
+Hover or press the card; the line below says what happened.
+
+```tsx live
+import { hover, press } from '@umber-style/motion'
+import { useEffect, useRef, useState } from 'react'
+
+export default function Demo() {
+  const card = useRef<HTMLButtonElement>(null)
+  const [last, setLast] = useState('nothing yet')
+  useEffect(() => {
+    const stopHover = hover(card.current!, () => {
+      setLast('hover')
+      return () => setLast('left')
+    })
+    const stopPress = press(card.current!, () => setLast('press'))
+    return () => {
+      stopHover()
+      stopPress()
+    }
+  }, [])
+  return (
+    <>
+      <button ref={card}>card</button>
+      <output>{last}</output>
+    </>
+  )
+}
+```

@@ -222,7 +222,7 @@ describe('mapValue', () => {
   })
 })
 
-describe('the example of docs/motion.md', () => {
+describe('the example of transformValue.docs.md', () => {
   it('works a value out of others, and maps one onto a range', () => {
     const cache = nextCache()
     // region: derived-value

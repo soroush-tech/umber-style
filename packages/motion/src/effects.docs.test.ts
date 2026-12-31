@@ -18,7 +18,7 @@ import {
   type ManualClock,
 } from './index'
 
-// The examples of docs/motion.md#effects-and-listeners. Each region is copied into the page as it is.
+// The examples of attrEffect.docs.md, hover.docs.md and scope.docs.md. Each region is copied into the page as it is.
 
 class FakeObserver {
   static last: FakeObserver | undefined

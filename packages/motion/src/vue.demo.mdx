@@ -1,0 +1,27 @@
+# Vue composables
+
+The same with the composables.
+
+```ts live
+import { on } from '@umber-style/motion'
+import { useMotionValue, useSpringValue, useToggle } from '@umber-style/motion/vue'
+import { styled } from '@umber-style/vue'
+import { defineComponent, h } from 'vue'
+
+const Card = styled('section')({ ...on('toggle', { opacity: 0.6 }, { duration: 200 }) })
+const Bar = styled('div')({ height: 4, transformOrigin: 'left', background: 'currentColor' })
+
+export default defineComponent({
+  setup() {
+    const [, toggle, props] = useToggle()
+    const target = useMotionValue(0)
+    const eased = useSpringValue(target, { stiffness: 220, damping: 26, mass: 1 })
+    return () =>
+      h(Card, { ...props.value }, () => [
+        h(Bar, { style: { scale: `${eased} 1` } }),
+        h('button', { onClick: () => target.set(target.get() === 0 ? 1 : 0) }, 'move'),
+        h('button', { onClick: toggle }, 'toggle'),
+      ])
+  },
+})
+```

@@ -269,7 +269,7 @@ describe('the page and the server', () => {
   })
 })
 
-describe('the example of docs/motion.md', () => {
+describe('the example of frame.docs.md', () => {
   it('reads, then updates, then renders, once per frame', () => {
     const seen: number[] = []
     // region: frame

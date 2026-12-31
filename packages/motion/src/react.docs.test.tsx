@@ -8,7 +8,7 @@ import { useInView, useMotionValue, useSpringValue, useToggle } from './react'
 import { transition } from './transition'
 import { on } from './trigger'
 
-// The examples of docs/motion.md#react-and-vue and #a-size-that-pushes-content. Each region is copied
+// The examples of react.docs.md and of docs/motion.md#a-size-that-pushes-content. Each region is copied
 // into the page as it is.
 
 let clock: ManualClock

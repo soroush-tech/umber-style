@@ -18,7 +18,7 @@ and `scrollVelocityValue` share it, so none of them knows how the page differs f
   clamped position.
 - **`readEdge`** is the distance from the viewport's top or left edge to an element's edge, which a
   caller adds to the current scroll to get a position on the page; for a container it also subtracts
-  the container's own edge. The container's border is not subtracted (a limit in `docs/motion.md`).
+  the container's own edge. The container's border is not subtracted (a limit in `packages/motion/src/scrub.docs.md`).
 
 ```mermaid
 flowchart LR

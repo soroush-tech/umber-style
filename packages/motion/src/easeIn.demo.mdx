@@ -1,0 +1,40 @@
+# Easing presets
+
+Pick a preset and move the box with it.
+
+```tsx live
+import { easeInOut, easeOutBack, expoOut, springs, transition } from '@umber-style/motion'
+import { styled } from '@umber-style/react'
+import { useState } from 'react'
+
+const presets = { easeInOut, easeOutBack, expoOut, gentle: springs.gentle }
+
+const Box = styled('div')<{ easing: string; isMoved: boolean }>(({ easing, isMoved }) => ({
+  width: 48,
+  height: 48,
+  background: 'currentColor',
+  translate: isMoved ? '200px 0px' : '0px 0px',
+  ...transition({ property: 'translate', duration: 600, easing }),
+}))
+
+export default function Demo() {
+  const [name, setName] = useState<keyof typeof presets>('easeInOut')
+  const [isMoved, setIsMoved] = useState(false)
+  return (
+    <>
+      {(Object.keys(presets) as (keyof typeof presets)[]).map((key) => (
+        <button
+          key={key}
+          onClick={() => {
+            setName(key)
+            setIsMoved(!isMoved)
+          }}
+        >
+          {key}
+        </button>
+      ))}
+      <Box easing={presets[name]} isMoved={isMoved} />
+    </>
+  )
+}
+```

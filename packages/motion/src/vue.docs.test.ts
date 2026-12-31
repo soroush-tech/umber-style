@@ -6,7 +6,7 @@ import { startManualClock, type ManualClock } from './frame'
 import { useInView, useMotionValue, useSpringValue, useToggle } from './vue'
 import { on } from './trigger'
 
-// The example of docs/motion.md#react-and-vue. The region is copied into the page as it is.
+// The example of vue.docs.md. The region is copied into the page as it is.
 
 let clock: ManualClock
 

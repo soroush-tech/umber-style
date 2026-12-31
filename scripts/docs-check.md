@@ -11,6 +11,7 @@ access. Two checks over the Markdown of the repository:
   there, or at a heading the page has no anchor for. A link that starts with `repoBase`
   (`https://github.com/<owner>/<repo>/blob/main`) is read as the repository path that follows it: that is
   how a package README links to the pages of the repository, by absolute URLs.
+- `isReferencePage(file)`: whether a file is a `.docs.md` or `.demo.mdx` page beside its code.
 - `readHeading` is exported too, for `readme-gen.mjs`, which reads the sections of a page with it.
 
 ## Why it exists

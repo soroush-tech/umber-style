@@ -1,0 +1,28 @@
+# React hooks
+
+A bar on a spring, a toggle and whether the card is in view.
+
+```tsx live
+import { on } from '@umber-style/motion'
+import { useInView, useMotionValue, useSpringValue, useToggle } from '@umber-style/motion/react'
+import { styled } from '@umber-style/react'
+import { useRef } from 'react'
+
+const Card = styled('section')({ ...on('toggle', { opacity: 0.6 }, { duration: 200 }) })
+const Bar = styled('div')({ height: 4, transformOrigin: 'left', background: 'currentColor' })
+
+export default function Demo() {
+  const ref = useRef<HTMLElement>(null)
+  const isInView = useInView(ref, { amount: 0.5 })
+  const [, toggle, props] = useToggle()
+  const target = useMotionValue(0)
+  const eased = useSpringValue(target, { stiffness: 220, damping: 26, mass: 1 })
+  return (
+    <Card ref={ref} {...props}>
+      <Bar style={{ scale: `${eased} 1` }} />
+      <button onClick={() => target.set(target.get() === 0 ? 1 : 0)}>move</button>
+      <button onClick={toggle}>{isInView ? 'in view' : 'out of view'}</button>
+    </Card>
+  )
+}
+```

@@ -1,0 +1,30 @@
+# Effects
+
+The progress bar says its value to a screen reader.
+
+```tsx live
+import { attrEffect, styleValue, type StyleValue } from '@umber-style/motion'
+import { useCache } from '@umber-style/react'
+import { useEffect, useRef, useState } from 'react'
+
+export default function Demo() {
+  const cache = useCache()
+  const bar = useRef<HTMLDivElement>(null)
+  const [percent, setPercent] = useState<StyleValue>()
+  useEffect(() => {
+    const value = styleValue(0, { cache })
+    const stop = attrEffect(bar.current!, { role: 'progressbar', ariaValuenow: value })
+    setPercent(value)
+    return () => {
+      stop()
+      value.destroy()
+    }
+  }, [cache])
+  return (
+    <>
+      <button onClick={() => percent?.set(percent.get() + 10)}>add 10</button>
+      <div ref={bar}>Progress</div>
+    </>
+  )
+}
+```

@@ -1,0 +1,42 @@
+// The names an entry of a package exports, read from its source text: values and types, which no
+// import at run time would give. See exports.md.
+
+/** `export { a, type b as c }`, with or without `type` and `from`. */
+const LIST = /^export\s+(?:type\s+)?\{([^}]*)\}/gm
+const DECLARATION =
+  /^export\s+(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|const|let|class|interface|type|enum)\s+(\w+)/gm
+const STAR = /^export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/gm
+/** A form of `export` that is none of the three above. */
+const OTHER = /^export\s+(?:default\b|=|\*\s+as\b|namespace\b).*/m
+const COMMENT = /^[ \t]*\/\*[\s\S]*?\*\/|\/\/.*$/gm
+
+/**
+ * The exported names of `file`, in order, each once. `read(path)` is the text of a file. A
+ * `export * from` of a neighbour is followed; a form this cannot read throws, so that no name goes
+ * missing unseen.
+ */
+export function readExportNames(file: string, read: (path: string) => string): string[] {
+  const text = read(file).replace(COMMENT, '')
+  const other = OTHER.exec(text)
+  if (other) throw new Error(`${file}: cannot read "${other[0]}"`)
+  const names = [...text.matchAll(LIST)].flatMap(([, list]) =>
+    list!
+      .split(',')
+      .map((item) => item.trim().replace(/^type\s+/, ''))
+      .filter(Boolean)
+      .map((item) => item.split(/\s+as\s+/).at(-1)!)
+  )
+  names.push(...[...text.matchAll(DECLARATION)].map(([, name]) => name!))
+  for (const [, specifier] of text.matchAll(STAR)) {
+    if (!specifier!.startsWith('./')) throw new Error(`${file}: cannot follow "${specifier}"`)
+    const folder = file.slice(0, file.lastIndexOf('/'))
+    names.push(...readExportNames(`${folder}/${specifier!.slice(2)}.ts`, read))
+  }
+  return [...new Set(names)]
+}
+
+/** The source files an entry of the `exports` of a `package.json` leads to, under any condition. */
+export function readTargets(entry: unknown): string[] {
+  if (typeof entry === 'string') return [entry]
+  return [...new Set(Object.values(entry as Record<string, unknown>).flatMap(readTargets))]
+}

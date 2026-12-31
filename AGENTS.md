@@ -84,6 +84,9 @@ code.**
   rewrite it, delete the sidecar rather than leave it lying.
 - **A folder of one-line re-exports** (`hooks/` of the platform packages) has one `README.md` for the
   folder instead of a sidecar for each file.
+- **Not the reference pages:** `<Name>.docs.md` and `<Name>.demo.mdx` beside the code are for the
+  people who use the packages ("Documentation" below). A sidecar stays for whoever changes the file,
+  and neither replaces the other.
 - **Exempt:** tests and specs (`*.test.ts(x)`, `*.spec.ts(x)`, `*.bench.ts`, everything under
   `e2e/`), generated output (`dist/`, `coverage/`, `*.d.ts`), and config (`tsdown.config.ts`,
   `vitest.config.ts`, `playwright.config.ts`, set-up files, stubs).
@@ -171,12 +174,12 @@ the fix turns out to move something that was being relied on.
   the pre-commit hook enforce it.
 - **Packages:** everything under `packages/` is a workspace package. `packages/packages.md` is the
   **standard** for packages - read it first, and follow it when creating or changing any package
-  (structure, exports, publishing, registration chores). Every package but `compiler` and `eslint-config` is publishable
+  (structure, exports, publishing, registration chores). Every package but `compiler`, `docs-registry` and `eslint-config` is publishable
   (`core`, `cache`, `server`, `css`, `rtl`, `motion`, `is-prop-valid`, `react`, `next`, `vite-react`, `vite-vue`, `turbopack-next`, `react-native`, `vue`, `react-hybrid`, `styled`, `eslint-plugin`, `react-umber`, `vue-umber`, `react-native-umber`, `react-hybrid-umber`, `umber-style`) and built with
   tsdown (`pnpm build`); they consume source inside the workspace and `publishConfig` swaps in `dist` only
   when a tarball is made, so release with `pnpm` through the workflow, never `npm publish`. A publishable
   package must declare a license, ship a `LICENSE` file, and have `release-notes/<version>.md`;
-  `compiler` and `eslint-config` stay `private`. A sibling in `dependencies`, `optionalDependencies` or `peerDependencies`
+  `compiler`, `docs-registry` and `eslint-config` stay `private`. A sibling in `dependencies`, `optionalDependencies` or `peerDependencies`
   (optional peers included) is `workspace:*`, published as the exact version on every channel: one copy of the core, and the family moves
   together (every `@umber-style/*` package is released and installed at one version); a `devDependency` is `workspace:*` too.
 - **Releasing:** `.github/workflows/cd-packages.yml` is dispatched by hand with a `package` and a
@@ -188,13 +191,19 @@ the fix turns out to move something that was being relied on.
   of `label-area.yml` are written by `pnpm gen:publish-options` from the folders under `packages/`.
   Run it after adding or removing a package; the pre-commit hook and CI run it with `--check`. The
   generated regions of the package READMEs are written by `pnpm gen:readmes` (see "Documentation").
-- **Documentation:** all documentation lives in `docs/` at the repository root, organised by topic and
-  written once for every platform: `docs/README.md` is the index. A feature's documentation goes
-  there, in the page for its topic. A package README is its page on npm: about 100 lines with what the
+- **Documentation:** guides live in `docs/` at the repository root, organised by topic and written once
+  for every platform: `docs/README.md` is the index. The reference of each public API lives beside its
+  code, in two files: `<Name>.docs.md` (a title, an intro, `## API`, `## Examples`, `## Limits` last)
+  and `<Name>.demo.mdx` (the same title and live demos, each a fenced block marked `live` with a
+  default export). Its route is its import path (`/motion/spring/`, `/motion/react/`), and names that
+  belong together share a page. `packages/docs-registry` lists every page, and its test compares it
+  with the disk and with the exports of each package; a new export goes into a page and the registry in
+  the same change. A guide links to a reference and does not repeat it. A package with no reference
+  pages yet (the `PENDING` list of that test) keeps its documentation in `docs/`. A package README is its page on npm: about 100 lines with what the
   package is and why, the install line, an example for each platform it supports, its API at a glance,
-  its limits and links into `docs/`. It states nothing `docs/` does not: its code is copied from
+  its limits and links into `docs/`. It states nothing `docs/` and the references do not: its code is copied from
   regions of passing tests in `packages/umber-style/readme-examples/`, and its tables and limits from
-  sections or regions of `docs/`, by `pnpm gen:readmes` between `<!-- gen:readme -->` markers (the
+  sections or regions of `docs/` or of a `.docs.md`, by `pnpm gen:readmes` between `<!-- gen:readme -->` markers (the
   pre-commit hook and CI run it with `--check`); the rest is a few hand-written lines. Its links are
   absolute GitHub URLs (a relative link breaks on npm), and `pnpm check:docs` checks them. A change to a
   README alone is not a change that needs a release. Every code example in `docs/` is verified against the code (compiled, run, or copied from a passing test), and every page
@@ -231,7 +240,8 @@ the fix turns out to move something that was being relied on.
 | Lint config      | `packages/eslint-config`                                  | Private oxlint base and React layers, shared by every package                                                                                                                                                            |
 | Package standard | `packages/packages.md`                                    | Structure, exports, publishing, 100% coverage, licensing, linting                                                                                                                                                        |
 | Releasing        | `docs/releasing.md`, `.github/workflows/cd-packages.yml`  | Channels, the order of the packages, installing a prerelease, verifying a tarball                                                                                                                                        |
-| Documentation    | `docs/`                                                   | One set of pages by topic for every platform, written once; the index is `docs/README.md`                                                                                                                                |
+| Documentation    | `docs/`, `packages/*/src/*.docs.md`, `*.demo.mdx`         | Guides by topic for every platform in `docs/` (index `docs/README.md`); the reference of each API beside its code                                                                                                        |
+| Docs registry    | `packages/docs-registry`                                  | Private: each public API with its package, entry, name, route and two files; a test holds it to the disk and the exports                                                                                                 |
 
 ## Quick checklist before pushing
 

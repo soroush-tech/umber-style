@@ -1,0 +1,32 @@
+# Easing values
+
+Two boxes make the same move, one on a spring and one that bounces.
+
+```tsx live
+import { bounce, spring, toCss, transition } from '@umber-style/motion'
+import { styled } from '@umber-style/react'
+import { useState } from 'react'
+
+const settle = spring({ stiffness: 170, damping: 26, mass: 1 })
+const drop = bounce({ bounces: 3, damping: 35, mass: 1 })
+
+const Box = styled('div')<{ easing: string; isMoved: boolean }>(({ easing, isMoved }) => ({
+  width: 48,
+  height: 48,
+  background: 'currentColor',
+  translate: isMoved ? '200px 0px' : '0px 0px',
+  ...transition({ property: 'translate', duration: 800, easing }),
+}))
+
+export default function Demo() {
+  const [isMoved, setIsMoved] = useState(false)
+  return (
+    <>
+      <button onClick={() => setIsMoved(!isMoved)}>move</button>
+      <Box easing={settle} isMoved={isMoved} />
+      <Box easing={drop} isMoved={isMoved} />
+      <code>{toCss({ kind: 'bezier', x1: 0.2, y1: 0, x2: 0, y2: 1 })}</code>
+    </>
+  )
+}
+```

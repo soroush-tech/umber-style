@@ -273,7 +273,7 @@ describe('the options of a spring value', () => {
   })
 })
 
-describe('the example of docs/motion.md', () => {
+describe('the example of springValue.docs.md', () => {
   it('follows a value with a spring that keeps its speed when the target changes', () => {
     const cache = nextCache()
     // region: spring-value

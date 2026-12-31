@@ -18,6 +18,7 @@ coverage:
           - compiler
           - core
           - css
+          - docs-registry
           - eslint-config
           - eslint-plugin
           - is-prop-valid
@@ -60,6 +61,9 @@ flag_management:
     - name: css
       paths:
         - packages/css/
+    - name: docs-registry
+      paths:
+        - packages/docs-registry/
     - name: eslint-config
       paths:
         - packages/eslint-config/
@@ -147,6 +151,10 @@ component_management:
       name: css
       paths:
         - packages/css/**
+    - component_id: docs-registry
+      name: docs-registry
+      paths:
+        - packages/docs-registry/**
     - component_id: eslint-config
       name: eslint-config
       paths:

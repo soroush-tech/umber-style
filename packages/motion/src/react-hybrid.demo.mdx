@@ -1,0 +1,25 @@
+# Web and mobile hooks
+
+The hooks of one source, run here by the web.
+
+```tsx live
+import { useAnimate, useMotionValue, useTransformValue } from '@umber-style/motion/react-hybrid'
+import { styled } from '@umber-style/react'
+
+const Bar = styled('div')({ height: 8, background: 'currentColor' })
+
+export default function Demo() {
+  const animate = useAnimate()
+  const target = useMotionValue(0)
+  const opacity = useTransformValue(() => {
+    'worklet'
+    return Math.min(target.get() + 0.25, 1)
+  })
+  return (
+    <>
+      <button onClick={() => animate(target, 1, { duration: 300 })}>play</button>
+      <Bar style={{ opacity }} />
+    </>
+  )
+}
+```
