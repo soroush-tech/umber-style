@@ -21,9 +21,12 @@ afterEach(() => {
 })
 
 describe('@umber-style/next/cookie, in server components', () => {
-  it('gives themeCookie of the server package', () => {
+  it('gives the themeCookie of this package, which has no readThemeChoices', () => {
     expect(Object.keys(entry).sort()).toEqual(['readThemeChoices', 'themeCookie'])
-    expect(entry.themeCookie).toBe(server.themeCookie)
+    const plugin = entry.themeCookie()
+    expect(plugin.name).toBe(server.themeCookie().name)
+    expect(plugin.takeThemeChoice).toBeTypeOf('function')
+    expect(plugin).not.toHaveProperty('readThemeChoices')
   })
 
   it('reads the cookies that themeCookie writes as the reader of the header does', async () => {

@@ -19,8 +19,9 @@ import type { CachePlugin } from '@umber-style/core'
 | `findBase?(request)`                     | The base class of a component as a `PluginBase` (`baseClass`, `leading`, `propsFrom?`), or undefined. `PluginBaseRequest` is `options`, `cache`, `styles`, `view`, `readBaseRefs`, `makeBase` and `makeInherited`. Experimental until 1.0 |
 | `takeServerRules?(rules, sheet)`         | Given the `components` rules a server sent, each a `PluginServerRule` (`text`, `classes`). Experimental until 1.0                                                                                                                         |
 | `takeThemeChoice?(storageKey, name)`     | Called in a browser with the choice of a theme switch                                                                                                                                                                                     |
+| `readThemeChoices?()`                    | The theme choices that the page being rendered is rendered with, or undefined                                                                                                                                                             |
 
-The plugins are asked in order. `createSheet` and `findBase` take the first answer.
+The plugins are asked in order. `createSheet`, `findBase` and `readThemeChoices` take the first answer.
 
 ## Examples
 

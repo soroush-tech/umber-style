@@ -40,12 +40,7 @@ import { createRootMarkerElement, useStyleRegistry, type StyleRegistryStore } fr
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import { useIsServerHtml } from './useIsServerHtml'
 import { useSwitchName } from './useSwitchName'
-import type {
-  ThemeSet,
-  ThemeSetProviderProps,
-  WebThemeProviderProps,
-  WebThemeSetProviderProps,
-} from '../types'
+import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
 
 /** What a provider needs to render the style of its classes, where the build does that (a server render of the client build). */
 export interface ServerStyleParts {
@@ -298,7 +293,6 @@ export function createThemeProvider<T extends object>({
     const switchKey = readSwitchKey(hasSwitch, isOutermost, set?.switchKey)
     const controlled = typeof theme === 'string' ? theme : undefined
     const choices = useProviderChoices({
-      choices: (props as ThemeSetProviderProps<T>).choices,
       key: switchKey,
       set,
       controlled,

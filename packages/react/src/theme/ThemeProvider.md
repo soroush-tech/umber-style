@@ -154,14 +154,14 @@ the scheme of each name, the default) to write its rules. A style compiled befor
 
 ## Theme choices of a request
 
-A provider with `themes` takes `choices` (`ThemeChoices` of the core). `useProviderChoices`
-(`../choices/themeChoices.md`) gives the choice of the switch it holds to `useSwitchName` as its server snapshot,
-passes the choices to the providers and hooks below, and gives `createSwitchScript` the choices, so that the
-script of a panel corrects a stale attribute.
+A provider takes no prop for them. `useProviderChoices` (`../choices/themeChoices.md`) takes them from above,
+else from the plugin of `configure`, gives the choice of the switch it holds to `useSwitchName` as its server
+snapshot, passes the choices to the providers and hooks below, and gives `createSwitchScript` the choices, so
+that the script of a panel corrects a stale attribute.
 
 ```mermaid
 flowchart LR
-  prop["choices prop, else from above"] --> use["useProviderChoices"]
+  source["from above, else the plugin of configure"] --> use["useProviderChoices"]
   use --> given["given: useSwitchName"]
   use --> context["context for what is below"]
   use --> script["themeSwitchScript({ ...set, choices })"]

@@ -16,6 +16,7 @@ export default defineConfig([
   },
   {
     entry: {
+      choices: 'src/runtime/choices.ts',
       composables: 'src/runtime/composables.ts',
       'leftOut.server': 'src/runtime/leftOut.server.ts',
       nonce: 'src/runtime/nonce.ts',

@@ -6,7 +6,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 
 | File                   | What it is for                                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `choiceListeners.ts`   | The plugins of `configure` that take theme choices, told of each one.                              |
+| `choiceListeners.ts`   | The plugins of `configure` that take theme choices, and those that give them.                      |
 | `defineTheme.ts`       | `defineTheme`: makes the token modes of a theme part of it.                                        |
 | `deviceScheme.ts`      | Whether the device prefers dark, and when that changes.                                            |
 | `documentNonce.ts`     | The nonce of a page in the browser, read from a style or a script element.                         |

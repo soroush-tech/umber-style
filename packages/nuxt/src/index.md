@@ -15,7 +15,7 @@ flowchart TD
   file -- no --> error["Error: the build stops"]
   file -- yes --> alias["alias #umber/setup"]
   alias --> streaming["experimental.ssrStreaming off, now and in modules:done"]
-  streaming --> plugins["plugins: setup, page.server, nonce; composable useThemeChoices"]
+  streaming --> plugins["plugins: setup, page.server, nonce, choices; composable useThemeChoices"]
   plugins --> theme{"themeScript?"}
   theme -- yes --> script["template umber-options.mjs, plugin theme.server"]
   theme -- no --> compile

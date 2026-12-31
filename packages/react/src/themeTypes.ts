@@ -5,7 +5,6 @@ import type {
   GlobalInput,
   Interpolation as CoreInterpolation,
   Theme as CoreTheme,
-  ThemeChoices,
   ThemeInput,
   ThemeRefs,
 } from '@umber-style/core'
@@ -107,12 +106,6 @@ export interface ThemeSetProviderProps<T, N extends string = string> {
   readonly attribute?: `data-${string}`
   /** The `localStorage` key of the stored choice. Default `umber-theme`. */
   readonly storageKey?: string
-  /**
-   * Web only. The theme choices of the request, from a server that knows them: it renders them, and the
-   * browser corrects what is stale before the paint. Give the same on both sides. A provider passes them to
-   * the providers below it; a controlled provider keeps its `theme`.
-   */
-  readonly choices?: ThemeChoices
   readonly colorScheme?: never
   readonly isRoot?: never
   /** Web only: a class of the wrapper of a nested provider. */

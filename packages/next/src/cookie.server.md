@@ -4,7 +4,8 @@ Build: `react-server`. The server components build of `@umber-style/next/cookie`
 
 ## What it does
 
-Reads the theme choices of the request with `cookies` of `next/headers`, and gives `themeCookie` too.
+Reads the theme choices of the request with `cookies` of `next/headers`, gives `themeCookie` too, and notes what it read for `StyleRegistry`
+(`requestRecord.server.md`).
 
 ## Why it exists
 
@@ -18,6 +19,7 @@ flowchart LR
   store --> header["store.toString(): a Cookie header again"]
   header --> reader["readThemeChoices of @umber-style/server/cookie"]
   reader --> choices["ThemeChoices"]
+  reader --> record["noted in the record of the request"]
 ```
 
 ## Decisions
@@ -37,5 +39,5 @@ flowchart LR
 - A value with percent escapes that decodes to a theme name counts here, and not from the raw header.
   `themeCookie` writes no escapes in a value.
 - The choices are those of the request that rendered the payload. A client navigation can show one that was
-  prefetched before the last switch: its `choices` are older than the screen, which follows the stored choice.
+  prefetched before the last switch: its choices are older than the screen, which follows the stored choice.
 - A call opts its route into rendering for each request, as every read of `cookies` does.

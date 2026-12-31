@@ -1,13 +1,13 @@
 // readme start
 import { extractPageStyles } from '@umber-style/core'
 import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
+import { withThemeCookies } from '@umber-style/server/request' // in the server's module only
 import {
   configure,
   createStyle,
   themeAttributes,
   themeScript,
   useSwitchTheme,
-  type ThemeChoices,
 } from '@umber-style/vue'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -34,15 +34,13 @@ function useToggle() {
 
 const Toggle = defineComponent({ setup: useToggle })
 
-export const createApp = (choices: ThemeChoices) =>
+export const createApp = () =>
   createSSRApp({
     render: () =>
-      h(ThemeProvider, { themes, defaultTheme: 'light', choices }, () =>
-        h(Main, null, () => h(Toggle))
-      ),
+      h(ThemeProvider, { themes, defaultTheme: 'light' }, () => h(Main, null, () => h(Toggle))),
   })
 
-// On the server, for each request: render with the choices of its Cookie header.
+// The server's own module, which the browser never loads: render each request with its Cookie header.
 export async function render(cookieHeader: string | undefined) {
   const choices = readThemeChoices(cookieHeader)
   const options = { names: Object.keys(themes), defaultTheme: 'light', choices }
@@ -50,15 +48,15 @@ export async function render(cookieHeader: string | undefined) {
     .map(([name, value]) => ` ${name}="${value}"`)
     .join('')
   const context = {}
-  const html = await renderToString(createApp(choices), context)
+  // The one line that gives the providers the cookies of this request.
+  const html = await withThemeCookies(cookieHeader, () => renderToString(createApp(), context))
   const style = extractPageStyles(cache, html, { context }).tag
-  // The browser needs the same choices. readThemeChoices lets no `<` through.
-  const script = `<script>window.themeChoices = ${JSON.stringify(choices)};${themeScript(options)}</script>`
+  const script = `<script>${themeScript(options)}</script>`
   return `<!doctype html><html${attributes}><head>${style}${script}</head><body><div id="root">${html}</div></body></html>`
 }
 
 // In the browser:
-// createApp(window.themeChoices).mount('#root')
+// createApp().mount('#root')
 // readme end
 
 // The part of the test itself.
@@ -85,16 +83,17 @@ it('renders the default theme with no cookie', async () => {
 
 it('renders the theme of the cookie, and a switch in the browser writes the cookie', async () => {
   const page = await renderOnServer('umber.umber-theme=dark')
-  expect(page).toContain('<html data-theme="dark">')
+  expect(page).toContain('<html data-theme="dark" data-umber-choices="umber-theme=dark">')
   expect(page).toContain('>dark</button>')
-  expect(page).toContain('window.themeChoices = {"umber-theme":"dark"};')
 
   const problems = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')]
   localStorage.setItem('umber-theme', 'dark')
   const host = document.body.appendChild(document.createElement('div'))
   host.id = 'root'
   host.innerHTML = /<div id="root">(.*)<\/div><\/body>/s.exec(page)![1]
-  createApp({ 'umber-theme': 'dark' }).mount('#root')
+  // `<html>` as the server sent it: the plugin reads the choices of the page there.
+  document.documentElement.setAttribute('data-umber-choices', 'umber-theme=dark')
+  createApp().mount('#root')
   await nextTick()
   expect(document.cookie).toBe('umber.umber-theme=dark')
   host.querySelector('button')!.click()

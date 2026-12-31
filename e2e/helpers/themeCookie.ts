@@ -40,6 +40,13 @@ const readTags = (html: string) => ({
   panel: /<div[^>]*data-theme="[^"]*"[^>]*>/.exec(html)?.[0] ?? '',
 })
 
+/** The test ids of the buttons of the switches that are pressed in the HTML, as `useSwitchTheme` gave them to the server. */
+const readPressed = (html: string) =>
+  [...html.matchAll(/<button[^>]*>/g)]
+    .filter(([tag]) => tag.includes('aria-pressed="true"'))
+    .map(([tag]) => /data-testid="([^"]*)"/.exec(tag)?.[1])
+    .sort()
+
 async function hydrated(page: Page): Promise<void> {
   await expect(page.getByTestId('computed-1')).not.toHaveText('')
 }
@@ -122,5 +129,38 @@ export function defineThemeCookieTests(): void {
       'true'
     )
     await expect.poll(() => themeCookies(context)).toEqual({})
+  })
+
+  test('theme cookie: the server and the hydration have the names of useSwitchTheme', async ({
+    context,
+    page,
+    fixture,
+  }) => {
+    await addChoices(context, `http://localhost:${fixture.port}`)
+    // What an earlier visit stored: the hydration renders the choices of the server, then the store's.
+    await page.addInitScript(() => {
+      localStorage.setItem('umber-theme', 'contrast')
+      localStorage.setItem('umber-theme:panel', 'light')
+    })
+    const sent = await (await page.goto(ROUTE))!.text()
+    expect(readPressed(sent)).toEqual(['page-contrast', 'panel (from inside)-light'])
+    await hydrated(page)
+    await expect(page.getByTestId('page-contrast')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('theme cookie: requests at the same time each render their own names', async ({
+    request,
+  }) => {
+    const names = Array.from({ length: 30 }, (_, index) => ['contrast', 'light', 'dark'][index % 3])
+    const sent = await Promise.all(
+      names.map(async (name) => {
+        const response = await request.get(ROUTE, {
+          headers: { cookie: `${PAGE_COOKIE}=${name}` },
+        })
+        return readPressed(await response.text())
+      })
+    )
+    // No request has a choice for the panel, so no server render has a name for it.
+    expect(sent).toEqual(names.map((name) => [`page-${name}`]))
   })
 }

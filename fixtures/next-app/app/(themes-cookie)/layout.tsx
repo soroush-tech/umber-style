@@ -1,3 +1,4 @@
+import { StyleRegistry } from '@umber-style/next'
 import { PAGE_DEFAULT, pageThemes } from '@umber-fixtures/shared/pageThemes'
 import { readThemeChoices } from '@umber-style/next/cookie'
 import { themeAttributes, ThemeScript } from '@umber-style/react'
@@ -19,7 +20,9 @@ export default async function ThemesCookieLayout({ children }: { children: React
       <head>
         <ThemeScript {...options} />
       </head>
-      <body>{children}</body>
+      <body>
+        <StyleRegistry>{children}</StyleRegistry>
+      </body>
     </html>
   )
 }

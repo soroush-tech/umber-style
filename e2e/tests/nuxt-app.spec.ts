@@ -192,6 +192,10 @@ test('two requests in parallel do not mix', async ({ request }) => {
     const css = /<style data-style="umber"[^>]*>([^]*?)<\/style>/.exec(html)?.[1] ?? ''
     expect(css.includes('.umber-aside-root')).toBe(isHome)
     expect(css.includes('.umber-local-root')).toBe(isHome)
+    // `useSwitchTheme()` on the server: the name of this request's cookie.
+    expect(/data-testid="theme-switch"[^>]*>([^<]*)</.exec(html)?.[1]).toBe(
+      isHome ? 'dark' : 'light'
+    )
   })
 })
 
@@ -215,6 +219,10 @@ test('the prerendered route: a file of the build, styled with JavaScript off, th
     'dark'
   )
 
+  // The browser has the cookie too: the file was rendered with no choice, and hydrates with none.
+  await page
+    .context()
+    .addCookies([{ name: COOKIE, value: 'dark', url: `http://localhost:${fixture.port}` }])
   await page.addInitScript(() => localStorage.setItem('umber-theme', 'dark'))
   await load(page, '/static', 'static')
   await expect(page.getByTestId('theme-switch')).toHaveText('dark')

@@ -10,5 +10,5 @@ flowchart LR
   payload --> browser["the same choices in the browser"]
 ```
 
-The browser never reads the cookie here: it has to render what the server rendered, and the providers then
+The providers get the same choices from the module (`choices.md`). The browser never reads the cookie here: it has to render what the server rendered, and the providers then
 follow the stored choice. A prerendered page was rendered with no request, so its choices are empty.

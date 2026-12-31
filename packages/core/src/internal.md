@@ -24,8 +24,9 @@ and an app never does:
   in a document (`./cache/cacheRegistry.ts`), the nonce attribute, the nonce source as read back and the page's
   nonce (`./server/extractStyles.ts`, `./server/nonceSource.ts`, `./theme/documentNonce.ts`), and the marker of a `Global`
   (`./server/scanHtml.ts`), and the root a server render records in its context (`./server/renderContext.ts`: `recordRenderedRoot`);
-- what a provider needs of the theme choices of a request: `readGivenChoice`, and `toChoiceKey`
-  (`./theme/themeChoices.ts`, #330),
+- what a provider needs of the theme choices of a request: `readGivenChoice`, `toChoiceKey`,
+  `readChoiceEntries` and `readRecordedChoices` (`./theme/themeChoices.ts`, #330), and `hasChoiceReader` and
+  `readRenderChoices` (`./theme/choiceListeners.ts`, #436),
 - what a theme switch that follows the device needs in every binding: `SYSTEM_THEME` (`./theme/themeScript.ts`),
   `readImplicitDefault` (`./theme/themeSet.ts`) and, on the web, `readDeviceDark` and `watchDeviceScheme`
   (`./theme/deviceScheme.ts`);

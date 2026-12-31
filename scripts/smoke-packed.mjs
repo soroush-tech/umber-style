@@ -237,6 +237,7 @@ const CORE_INTERNAL_EXPORTS = [
   'getBoundaryClass',
   'getSchemeClass',
   'hashString',
+  'hasChoiceReader',
   'insertGlobalSets',
   'isLivePercent',
   'isMarkedValue',
@@ -277,6 +278,9 @@ const CORE_INTERNAL_EXPORTS = [
   'readThemeSet',
   'readThemeSetDraft',
   'readThemedSource',
+  'readChoiceEntries',
+  'readRecordedChoices',
+  'readRenderChoices',
   'recordRenderedRoot',
   'rejectFunctions',
   'rejectThemedEntries',
@@ -299,6 +303,8 @@ const ENTRIES = {
   '@umber-style/cache': ['default', 'createCache'],
   '@umber-style/server/create-instance': ['default', 'createInstance'],
   '@umber-style/server/cookie': ['readThemeChoices', 'themeCookie'],
+  '@umber-style/server/internal': ['setChoiceSource'],
+  '@umber-style/server/request': ['withThemeCookies'],
   '@umber-style/next/cookie': ['readThemeChoices', 'themeCookie'],
   '@umber-style/css': [
     'css',
@@ -672,6 +678,7 @@ const ENTRIES = {
   '@umber-style/core/testing': ['resetForTests'],
   '@umber-style/react/testing': ['resetForTests'],
   '@umber-style/react/internal': [
+    'ChoicesRoot',
     'createRegistryStore',
     'getRegistryContext',
     'markRegistryRendered',
@@ -1008,6 +1015,18 @@ try {
         check(
           namesHeaders('cookie.server') && !namesHeaders('cookie'),
           `${name}: next/headers is imported by cookie.server.${format} and not by cookie.${format}`
+        )
+        // The server components build of `.` imports the client one and never bundles it, and the client
+        // one keeps its directive: without it the registry would be rendered as a server component.
+        const read = (file) => readFileSync(join(root, 'dist', `${file}.${format}`), 'utf8')
+        check(
+          read('index').startsWith("'use client'") || read('index').startsWith('"use client"'),
+          `${name}: index.${format} starts with 'use client'`
+        )
+        check(
+          read('index.server').includes(`./index.${format}`) &&
+            !read('index.server').includes('useServerInsertedHTML'),
+          `${name}: index.server.${format} imports index.${format} and holds no registry of its own`
         )
       }
     }
@@ -1480,6 +1499,28 @@ read().then(
     if (!result.isOk) console.error(result.out)
   }
   if (!nextEntry.isOk) console.error(nextEntry.out)
+  // The server components build of `.`: it renders the client registry, with its own props when no theme
+  // choice was read in the request.
+  writeFileSync(
+    join(consumer, 'next-server.cjs'),
+    `
+const path = require('node:path')
+const server = require('@umber-style/next')
+const client = require(path.join(path.dirname(require.resolve('@umber-style/next')), 'index.cjs'))
+if (!require.resolve('@umber-style/next').endsWith('index.server.cjs')) throw new Error('react-server resolves ' + require.resolve('@umber-style/next'))
+const element = server.StyleRegistry({ children: 'x' })
+if (element.type !== client.StyleRegistry) throw new Error('the server build renders another registry')
+if (element.props.children !== 'x' || 'choices' in element.props) throw new Error('props ' + Object.keys(element.props))
+`
+  )
+  const nextServer = run('node', ['--conditions=react-server', 'next-server.cjs'], {
+    cwd: consumer,
+  })
+  check(
+    nextServer.isOk,
+    '@umber-style/next: under react-server, require gives a StyleRegistry that renders the client one'
+  )
+  if (!nextServer.isOk) console.error(nextServer.out)
   const nextDevelopment = run('node', ['next.cjs'], {
     cwd: consumer,
     env: { ...process.env, NODE_ENV: 'development' },

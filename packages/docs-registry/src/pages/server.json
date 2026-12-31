@@ -19,5 +19,11 @@
     "exports": {
       "./cookie": ["themeCookie", "readThemeChoices", "CachePlugin", "ThemeChoices"]
     }
+  },
+  "request": {
+    "isLive": false,
+    "exports": {
+      "./request": ["withThemeCookies"]
+    }
   }
 }

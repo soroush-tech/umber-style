@@ -6,6 +6,11 @@ Keeps the plugins of `configure` that take theme choices (`CachePlugin.takeTheme
 what a theme switch has stored: `setChoiceTakers(plugins)` keeps them, `tellChoice(storageKey, name)` calls
 each.
 
+It also keeps the plugins that give the choices of a render (`CachePlugin.readThemeChoices`):
+`hasChoiceReader()` says whether there is one, and `readRenderChoices()` asks them in order for the choices the
+page is rendered with; the first answer counts, and what a reader throws is not caught. Their list is another
+shared entry (`core.theme-choice-reader@1`).
+
 ## Why it exists
 
 The switch store (`themeSwitch.ts`) is what knows of a choice, and `configure` (`../engine/`) is what knows of
@@ -19,6 +24,8 @@ flowchart LR
   reset["resetForTests"] --> empty["setChoiceTakers()"]
   switch["themeSwitch: set, or adopt at mount"] --> tell["tellChoice(storageKey, name)"]
   set --> list["the takers"]
+  set --> readers["the readers"]
+  ask["a provider, themeAttributes"] --> readers
   empty --> list
   tell --> each{"each taker"}
   list --> each
@@ -33,4 +40,4 @@ flowchart LR
 - With no taker a switch costs one look at an empty list.
 - **A plugin that throws is caught.** The switch is done by then, and a theme must change whatever a plugin
   does. Development warns with the name of the plugin and the error; production says nothing.
-- The core writes no cookie and knows nothing of what a taker does.
+- The core writes no cookie and knows nothing of what a taker does, nor where a reader has its choices from.

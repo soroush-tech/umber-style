@@ -3,6 +3,7 @@ import { style } from '@umber-fixtures/shared/style'
 import { extractPageStyles } from '@umber-style/core'
 import { themeAttributes, ThemeScript } from '@umber-style/react'
 import { readThemeChoices } from '@umber-style/server/cookie'
+import { withThemeCookies } from '@umber-style/server/request'
 import { StrictMode } from 'react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { dangerouslySkipEscape, escapeInject } from 'vike/server'
@@ -14,10 +15,13 @@ export const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
   const { Page } = pageContext
   const choices = readThemeChoices(pageContext.headers?.cookie)
   const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT, choices }
-  const html = renderToString(
-    <StrictMode>
-      <Page choices={choices} />
-    </StrictMode>
+  // The one line that gives the providers the cookies of this request.
+  const html = withThemeCookies(pageContext.headers?.cookie, () =>
+    renderToString(
+      <StrictMode>
+        <Page />
+      </StrictMode>
+    )
   )
   const { tag: styleTag } = extractPageStyles(style.cache, html)
   // The names and the values are checked by themeAttributes.
@@ -39,5 +43,5 @@ export const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
     <div id="root">${dangerouslySkipEscape(html)}</div>
   </body>
 </html>`
-  return { documentHtml, pageContext: { choices } }
+  return { documentHtml }
 }

@@ -64,7 +64,7 @@ It renders the card alone: the outermost provider renders no element, and declar
 | `styled`, `StyleSheet.create`, `keyframes`, `globalStyles`, `Global` | The `theme` of a function is typed `ThemeRefs<AppTheme>`, the references that it is at run time, as in React: `theme.space[1] * 2` is a type error. See [Typed styles](typed-styles.md#the-theme-of-a-style-function-themerefs)                                                                                                     |
 | `useTheme()`                                                         | Returns a computed ref of the real theme: read `.value`. Call it in `setup`. See [`ThemeProvider`](../packages/vue/src/ThemeProvider.docs.md)                                                                                                                                                                                       |
 | `useThemeClass()`                                                    | Returns a computed ref of the class string of the wrapper of the nearest nested provider, or `undefined`. Call it in `setup`                                                                                                                                                                                                        |
-| `useSwitchTheme(switchKey?)`                                         | Call it in `setup`. `name` is a ref, undefined on a server and until the component is mounted, unless the provider was given [`choices`](#the-theme-the-visitor-chose-on-a-server). See [`useSwitchTheme`](../packages/vue/src/useSwitchTheme.docs.md)                                                                              |
+| `useSwitchTheme(switchKey?)`                                         | Call it in `setup`. `name` is a ref, undefined on a server and until the component is mounted, unless the request had [a choice](#the-theme-the-visitor-chose-on-a-server). See [`useSwitchTheme`](../packages/vue/src/useSwitchTheme.docs.md)                                                                                      |
 | `useSelectTheme(switchKey?)`                                         | Call it in `setup`. `current` and `themes` are refs. See [`useSwitchTheme`](../packages/vue/src/useSwitchTheme.docs.md) and [A theme picker](root-theme.md#a-theme-picker)                                                                                                                                                          |
 | `ThemeScope`                                                         | Renders the wrapper of the nearest nested provider again around its default slot, for content that a `Teleport` puts elsewhere. See [`ThemeScope`](../packages/vue/src/ThemeScope.docs.md)                                                                                                                                          |
 | `useStyle(sheet)`                                                    | Call it in `setup`. An object sheet (`StyleSheet.create({ ... })`) needs no `useStyle`: it is its entries, and `useStyle` returns it as it is                                                                                                                                                                                       |
@@ -105,7 +105,7 @@ In a Nuxt app, the module `@umber-style/nuxt` does what this section and the nex
 
 ## The theme the visitor chose, on a server
 
-A server cannot read `localStorage`, so it renders the default theme. A cookie tells it the choice. `themeCookie()` writes the cookie, `readThemeChoices` of `@umber-style/server/cookie` reads it, and `choices` hands it to the provider. What each part does, what the cookie holds and when not to use it: [The root theme and switching](root-theme.md#the-chosen-theme-from-a-server-theme-cookies).
+A server cannot read `localStorage`, so it renders the default theme. A cookie tells it the choice. `themeCookie()` writes the cookie and gives the providers the choices of the page, `withThemeCookies` of `@umber-style/server/request` runs a server render with the cookies of its request, and `readThemeChoices` of `@umber-style/server/cookie` reads them for `<html>`. What each part does, what the cookie holds and when not to use it: [The root theme and switching](root-theme.md#the-chosen-theme-from-a-server-theme-cookies).
 
 ```sh
 pnpm add @umber-style/server
@@ -116,13 +116,13 @@ This is `packages/umber-style/readme-examples/server.cookie.vue.test.ts`, which 
 ```ts
 import { extractPageStyles } from '@umber-style/core'
 import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
+import { withThemeCookies } from '@umber-style/server/request' // in the server's module only
 import {
   configure,
   createStyle,
   themeAttributes,
   themeScript,
   useSwitchTheme,
-  type ThemeChoices,
 } from '@umber-style/vue'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -149,15 +149,13 @@ function useToggle() {
 
 const Toggle = defineComponent({ setup: useToggle })
 
-export const createApp = (choices: ThemeChoices) =>
+export const createApp = () =>
   createSSRApp({
     render: () =>
-      h(ThemeProvider, { themes, defaultTheme: 'light', choices }, () =>
-        h(Main, null, () => h(Toggle))
-      ),
+      h(ThemeProvider, { themes, defaultTheme: 'light' }, () => h(Main, null, () => h(Toggle))),
   })
 
-// On the server, for each request: render with the choices of its Cookie header.
+// The server's own module, which the browser never loads: render each request with its Cookie header.
 export async function render(cookieHeader: string | undefined) {
   const choices = readThemeChoices(cookieHeader)
   const options = { names: Object.keys(themes), defaultTheme: 'light', choices }
@@ -165,18 +163,18 @@ export async function render(cookieHeader: string | undefined) {
     .map(([name, value]) => ` ${name}="${value}"`)
     .join('')
   const context = {}
-  const html = await renderToString(createApp(choices), context)
+  // The one line that gives the providers the cookies of this request.
+  const html = await withThemeCookies(cookieHeader, () => renderToString(createApp(), context))
   const style = extractPageStyles(cache, html, { context }).tag
-  // The browser needs the same choices. readThemeChoices lets no `<` through.
-  const script = `<script>window.themeChoices = ${JSON.stringify(choices)};${themeScript(options)}</script>`
+  const script = `<script>${themeScript(options)}</script>`
   return `<!doctype html><html${attributes}><head>${style}${script}</head><body><div id="root">${html}</div></body></html>`
 }
 
 // In the browser:
-// createApp(window.themeChoices).mount('#root')
+// createApp().mount('#root')
 ```
 
-`createApp` is one function for both sides, given the same `choices`; with TypeScript, declare `themeChoices: ThemeChoices` on `Window`. In a template, `choices` is `:choices="choices"` on the provider. Send the page with `Cache-Control: private` or `Vary: Cookie`, since it differs from one visitor to the next.
+The providers take no prop for the choices. `withThemeCookies` is Node only, so it stays in the server's module. The browser hydrates with what `themeAttributes` put on `<html>` (`data-umber-choices`). Send the page with `Cache-Control: private` or `Vary: Cookie`, since it differs from one visitor to the next.
 
 ## What the binding exports
 
@@ -218,7 +216,7 @@ export async function render(cookieHeader: string | undefined) {
   Card.props = ['style']
   ```
 
-- `choices` is read once, in `setup`. A component that the browser mounts takes no name from it, which the binding tells by the context of a server render and by `vnode.el`: that is how Vue hydrates, not a documented API of it. The other limits of theme cookies are in [The root theme and switching](root-theme.md#limits).
+- The choices of a request are read once, in the `setup` of the outermost provider. A component that the browser mounts takes no name from them, which the binding tells by the context of a server render and by `vnode.el`: that is how Vue hydrates, not a documented API of it. The other limits of theme cookies are in [The root theme and switching](root-theme.md#limits).
 - The `value` of `CacheProvider` is read once, in `setup`. `apply`, `themeClass` and `when` do not see a `CacheProvider`: read a sheet with `useStyle` under it.
 - An element given a plain object in `style` gets a function ref of the binding, which counts the class. A `ref` you put on the styled component is not affected.
 - Vue merges the objects of a `style` array by key before the binding sees them, so a sheet entry that appears twice in one array counts once, at its first place: `[a, b, a]` is the same class as `[a, b]`, and `b` wins over `a`, where in React the last `a` wins. Checked with Vue 3.5.45 in jsdom.

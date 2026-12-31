@@ -52,19 +52,17 @@ import { configure } from '@umber-style/vue'
 configure({ prefix: 'app', plugins: [themeCookie(), compiled()] })
 ```
 
-**3.** Put a `ThemeProvider` in `app.vue`, with the choices of the request. `useThemeChoices` is a composable
-of the module, which Nuxt imports for you:
+**3.** Put a `ThemeProvider` in `app.vue`. It takes nothing for the theme cookies: the module gives it the
+choices of the request.
 
 ```vue
 <script setup lang="ts">
 import { ThemeProvider } from '@umber-style/vue'
 import { themes } from './themes'
-
-const choices = useThemeChoices()
 </script>
 
 <template>
-  <ThemeProvider :themes="themes" default-theme="light" :choices="choices">
+  <ThemeProvider :themes="themes" default-theme="light">
     <NuxtPage />
   </ThemeProvider>
 </template>
@@ -84,7 +82,9 @@ const choices = useThemeChoices()
   so has what a `Teleport` rendered.
 - With `themeScript`, it writes the script that puts the stored theme name on `<html>` before the first
   paint, and the attribute of `<html>` for the choice of the request. The script goes first in the head.
-- It reads the theme cookies that `themeCookie()` writes, for `useThemeChoices()`.
+- With `themeCookie()` among the plugins of the set-up file, it reads the theme cookies of the request and
+  gives them to the providers. The browser gets them in the payload, so it hydrates with what the server
+  rendered with. A prerendered page has none.
 - It turns streaming off (`experimental.ssrStreaming`, and with it the `streaming` of a route rule), and
   says so in the build log: Nuxt sends the head of a streamed page before the app renders, so such a page
   would have no styles in its first HTML.

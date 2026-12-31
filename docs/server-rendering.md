@@ -166,7 +166,7 @@ The page that uses it (`pages/config`) has a render hook of its own, as the othe
 
 ### The theme the visitor chose
 
-A server renders the default theme, since it cannot read `localStorage`. With `themeCookie()` in the app's `configure` it reads the choice from the request instead: [theme cookies](root-theme.md#the-chosen-theme-from-a-server-theme-cookies) has the model, the limits, and a whole page for any server that has the `Cookie` header. In Vike the header is `pageContext.headers?.cookie`. The page `/themes-cookie` of the Vike fixture, in `fixtures/vike-ssg/src/pages/themes-cookie` (its `configure` is in `src/setup.ts`; `+Page.tsx` passes `choices` to the `ThemeProvider` of the page). `+config.ts` renders the page for each request and hands `choices` to the browser:
+A server renders the default theme, since it cannot read `localStorage`. With `themeCookie()` in the app's `configure` it reads the choice from the request instead: [theme cookies](root-theme.md#the-chosen-theme-from-a-server-theme-cookies) has the model, the limits, and a whole page for any server that has the `Cookie` header. In Vike the header is `pageContext.headers?.cookie`. The page `/themes-cookie` of the Vike fixture is in `fixtures/vike-ssg/src/pages/themes-cookie` (its `configure` is in `src/setup.ts`). `+config.ts` renders the page for each request:
 
 ```ts
 // +config.ts
@@ -174,7 +174,6 @@ import type { Config } from 'vike/types'
 
 export default {
   prerender: false,
-  passToClient: ['choices'],
 } satisfies Config
 ```
 
@@ -185,6 +184,7 @@ import { style } from '@umber-fixtures/shared/style'
 import { extractPageStyles } from '@umber-style/core'
 import { themeAttributes, ThemeScript } from '@umber-style/react'
 import { readThemeChoices } from '@umber-style/server/cookie'
+import { withThemeCookies } from '@umber-style/server/request'
 import { StrictMode } from 'react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { dangerouslySkipEscape, escapeInject } from 'vike/server'
@@ -194,10 +194,13 @@ export const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
   const { Page } = pageContext
   const choices = readThemeChoices(pageContext.headers?.cookie)
   const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT, choices }
-  const html = renderToString(
-    <StrictMode>
-      <Page choices={choices} />
-    </StrictMode>
+  // The one line that gives the providers the cookies of this request.
+  const html = withThemeCookies(pageContext.headers?.cookie, () =>
+    renderToString(
+      <StrictMode>
+        <Page />
+      </StrictMode>
+    )
   )
   const { tag: styleTag } = extractPageStyles(style.cache, html)
   // The names and the values are checked by themeAttributes.
@@ -219,7 +222,7 @@ export const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
     <div id="root">${dangerouslySkipEscape(html)}</div>
   </body>
 </html>`
-  return { documentHtml, pageContext: { choices } }
+  return { documentHtml }
 }
 ```
 
@@ -232,10 +235,10 @@ import type { OnRenderClientSync } from 'vike/types'
 let root: Root | undefined
 
 export const onRenderClient: OnRenderClientSync = (pageContext) => {
-  const { Page, choices } = pageContext
+  const { Page } = pageContext
   const page = (
     <StrictMode>
-      <Page choices={choices} />
+      <Page />
     </StrictMode>
   )
   const container = document.getElementById('root')!
@@ -248,7 +251,7 @@ export const onRenderClient: OnRenderClientSync = (pageContext) => {
 }
 ```
 
-A Vike app that sends these pages through a shared cache sets `Cache-Control: private` or `Vary: Cookie` on the response. Declare `choices?: ThemeChoices` on `Vike.PageContext` for the types.
+The browser needs nothing handed to it: the plugin reads what the server rendered with from `<html>`. A Vike app that sends these pages through a shared cache sets `Cache-Control: private` or `Vary: Cookie` on the response.
 
 ## Server components
 

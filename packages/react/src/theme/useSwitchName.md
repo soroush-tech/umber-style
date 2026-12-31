@@ -38,7 +38,7 @@ flowchart TD
 ## What it guarantees
 
 - The first render of a hydration agrees with the HTML: the server snapshot of the store is `given`, the choice
-  of the request (`../choices/themeChoices.md`), undefined without `choices`.
+  of the request (`../choices/themeChoices.md`), undefined without one.
 - A stale `given` is replaced before the paint. The store never held it, so comparing the store before and after
   the registration does not show the change: the hook also renders again when what the first render was given is
   not what the store holds.

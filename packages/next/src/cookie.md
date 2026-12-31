@@ -4,7 +4,7 @@ Build: the default one, of everything that is not a server component. The entry 
 
 ## What it does
 
-Gives `themeCookie` of `@umber-style/server/cookie`, and a `readThemeChoices` that throws.
+Gives `themeCookie` (`themeCookie.md`), and a `readThemeChoices` that throws.
 
 ## Why it exists
 
@@ -20,7 +20,7 @@ flowchart TD
   app["import from '@umber-style/next/cookie'"] --> condition{"the react-server condition?"}
   condition -->|yes| server["cookie.server.ts"]
   condition -->|no| here["cookie.ts"]
-  here --> plugin["themeCookie: the one of @umber-style/server/cookie"]
+  here --> plugin["themeCookie.ts"]
   here --> read["readThemeChoices(): throws, call it in a server component"]
 ```
 

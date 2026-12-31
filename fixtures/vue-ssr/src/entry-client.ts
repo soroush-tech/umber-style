@@ -1,16 +1,9 @@
-import type { ThemeChoices } from '@umber-style/vue'
 import { createSSRApp } from 'vue'
 import { createApp } from './app'
 import './style'
 import { createThemesApp } from './themesApp'
 
-/** The theme choices that the server rendered /themes-cookie with. */
-declare global {
-  interface Window {
-    __themeChoices?: ThemeChoices
-  }
-}
-
-const { __themeChoices: choices } = window
-const app = choices ? createThemesApp(choices) : createApp(window.location.pathname)
+// The plugin of theme cookies reads what the server rendered /themes-cookie with from <html>.
+const { pathname } = window.location
+const app = pathname === '/themes-cookie' ? createThemesApp() : createApp(pathname)
 createSSRApp(app).mount('#root')

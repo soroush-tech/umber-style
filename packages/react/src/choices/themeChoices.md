@@ -2,9 +2,11 @@
 
 ## What it does
 
-`useProviderChoices` reads the choices of a provider (its `choices` prop, else those from above), checks the one
-for the switch it holds, and wraps what is below in the context of them. `useGivenName(key)` is what
-`useSwitchTheme` shows on a server and while hydrating.
+`useProviderChoices` reads the choices of a provider (those from above, else those of the plugin of
+`configure`, `readRenderChoices`), checks the one for the switch it holds, and wraps what is below in the
+context of them. `useGivenName(key)` is what `useSwitchTheme` shows on a server and while hydrating.
+`ChoicesRoot` puts choices that it is given above every provider: `StyleRegistry` of `@umber-style/next` uses
+it, through `@umber-style/react/internal`.
 
 ## Why it exists
 
@@ -16,11 +18,13 @@ build reaches them as client modules, so the context is here, in a folder that i
 
 ```mermaid
 flowchart TD
-  provider["a provider: choices prop"] --> own{"given?"}
-  own -->|yes| choices["its own"]
-  own -->|no| above["those of the context above"]
+  root["ChoicesRoot (Next.js): the payload"] --> context0["context: choices"]
+  provider["a provider"] --> above{"a context above?"}
+  context0 --> above
+  above -->|yes| choices["its choices"]
+  above -->|no| plugin["readRenderChoices(), at the first render"]
+  plugin --> choices
   choices --> any{"any choices?"}
-  above --> any
   any -->|no| empty["the context holds nothing"]
   any -->|yes| switch{"does the provider hold a switch?"}
   switch -->|yes| name["names[key] = controlled name, else readGivenChoice"]
@@ -34,20 +38,20 @@ flowchart TD
 
 ## What it guarantees
 
-- With no `choices` anywhere every value here is undefined.
-- **`choices` counts at the first render of a provider only** (kept in state). It says what the server rendered;
-  after that the store is the truth, so a later value (a refresh, a server action) changes no name, attribute or
-  theme. A part of the page that hydrates after the value changed still reads the first one, which its HTML was
-  made from. A provider that the browser mounts later reads the store: `useSyncExternalStore` takes the server
-  snapshot only on a server and while hydrating.
-- The context provider is always rendered, so a prop that comes or goes never remounts the subtree.
+- With no choices anywhere every value here is undefined.
+- **The choices count at the first render only** (kept in state, in `ChoicesRoot` and in the outermost
+  provider). They say what the server rendered; after that the store is the truth, so a later value (a refresh
+  with another cookie) changes no name, attribute or theme. A part of the page that hydrates later still reads
+  the first ones, which its HTML was made from. A provider that the browser mounts later reads the store:
+  `useSyncExternalStore` takes the server snapshot only on a server and while hydrating.
+- The context provider is always rendered, so choices that come or go never remount the subtree.
 - The context is made on first use; nothing here calls React when the module loads.
 - A hook outside the provider of a switch sees no name for it, on the server and in the hydration alike.
 
 ## Decisions
 
 - **The names are in a `Map`**, so a `switchKey` such as `constructor` finds no inherited member.
-- **A controlled provider gives its `theme` to the hooks** (only where choices were given), and gives its script
+- **A controlled provider gives its `theme` to the hooks** (only where there are choices), and gives its script
   no choices: a script that corrects would write the default over the controlled name.
 - **The context is shared by every copy of the binding** (`readSharedState`, `react.theme-choices@1`).
 

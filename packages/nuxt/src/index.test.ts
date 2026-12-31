@@ -46,6 +46,7 @@ it('loads the set-up file first, and adds the styles, the nonce and the composab
     ['/module/runtime/setup'],
     ['/module/runtime/page.server', { append: true }],
     ['/module/runtime/nonce', { append: true }],
+    ['/module/runtime/choices', { append: true }],
   ])
   expect(kit.addImports).toHaveBeenCalledWith({
     name: 'useThemeChoices',

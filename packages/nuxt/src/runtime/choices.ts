@@ -1,0 +1,21 @@
+import { hasChoiceReader } from '@umber-style/core/internal'
+import type { ThemeChoices } from '@umber-style/core'
+import { setChoiceSource } from '@umber-style/server/internal'
+import { defineNuxtPlugin, tryUseNuxtApp } from 'nuxt/app'
+import { useThemeChoices } from './composables'
+
+/** The app of one request, or of the browser, with the choices it renders with. */
+type AppWithChoices = { $umberChoices?: ThemeChoices }
+
+// Gives `themeCookie` the choices that the payload holds: what the server read of the request, which the
+// browser hydrates with. With no plugin that asks for them nothing is read, and the payload holds none.
+export default defineNuxtPlugin({
+  name: 'umber:choices',
+  dependsOn: ['umber:setup'],
+  setup(nuxtApp) {
+    if (!hasChoiceReader()) return
+    ;(nuxtApp as AppWithChoices).$umberChoices = useThemeChoices()
+    // The app is that of the component that asks, so requests at the same time each get their own.
+    setChoiceSource(() => (tryUseNuxtApp() as AppWithChoices | null)?.$umberChoices)
+  },
+})

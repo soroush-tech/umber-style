@@ -56,19 +56,17 @@ import { configure } from '@umber-style/vue'
 configure({ prefix: 'app', plugins: [themeCookie(), compiled()] })
 ```
 
-**3.** Put a `ThemeProvider` in `app.vue`, with the choices of the request. `useThemeChoices` is a composable
-of the module, which Nuxt imports for you:
+**3.** Put a `ThemeProvider` in `app.vue`. It takes nothing for the theme cookies: the module gives it the
+choices of the request.
 
 ```vue
 <script setup lang="ts">
 import { ThemeProvider } from '@umber-style/vue'
 import { themes } from './themes'
-
-const choices = useThemeChoices()
 </script>
 
 <template>
-  <ThemeProvider :themes="themes" default-theme="light" :choices="choices">
+  <ThemeProvider :themes="themes" default-theme="light">
     <NuxtPage />
   </ThemeProvider>
 </template>
@@ -83,7 +81,7 @@ const choices = useThemeChoices()
 | `umber.setup`       | The file that calls `configure()`                                                                    |
 | `umber.themeScript` | The options of the theme script, or `false` (the default) for no script and no attribute of `<html>` |
 | `umber.compile`     | `true` or `{ packages }`: the static base classes of styled components go to CSS files               |
-| `useThemeChoices()` | The theme choices of the request, for the `choices` of a `ThemeProvider`; Nuxt imports it            |
+| `useThemeChoices()` | The theme choices of the request; the providers get them without it. Nuxt imports it                 |
 | `umberModule`       | The module, the default export too; `ModuleOptions` is the type of its options                       |
 
 ## Limits

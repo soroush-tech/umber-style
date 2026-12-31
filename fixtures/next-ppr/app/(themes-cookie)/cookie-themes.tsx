@@ -39,7 +39,7 @@ export function CookieThemes({ choices, other }: { choices: ThemeChoices; other:
         <code data-testid="cookie-read">{read}</code>
       </p>
       <p data-testid="cookie-client">{readRefusal()}</p>
-      <ThemesPage choices={choices} />
+      <ThemesPage />
     </>
   )
 }

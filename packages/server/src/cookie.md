@@ -4,7 +4,9 @@
 
 The cookie side of server-rendered theme choices. `themeCookie()` is a plugin of `configure` that keeps the
 choice of each theme switch in a cookie; `readThemeChoices(cookieHeader)` reads the `Cookie` header of a
-request back as `ThemeChoices`, which the providers, `ThemeScript` and `themeAttributes` take as `choices`.
+request back as `ThemeChoices`, which `ThemeScript` and `themeAttributes` take as `choices`. The plugin also
+gives the providers the choices of the page (`CachePlugin.readThemeChoices`): from the source that was set
+(`choiceSource.md`), else from `<html>` in a browser.
 
 ## Why it exists
 
@@ -29,6 +31,10 @@ flowchart TD
   same -->|no| name{"a name?"}
   name -->|yes| write["write it for a year"]
   name -->|no| expire["expire it: Max-Age=0"]
+  ask["the plugin's readThemeChoices()"] --> source["the source, else readRecordedChoices of &lt;html>"]
+  source --> some{"any?"}
+  some -->|no| undef["undefined"]
+  some -->|yes| give["those"]
   header["readThemeChoices(header)"] --> split["each pair between semicolons"]
   split --> ours{"name starts with umber., key and value fit, key not read yet?"}
   ours -->|yes| take["choices[key] = value"]
@@ -37,6 +43,11 @@ flowchart TD
 
 ## Invariants and decisions
 
+- **The browser never reads the cookie for a render.** It hydrates with what the server rendered with, which
+  `<html>` records: a page built ahead of time was rendered with none, whatever the browser's cookie says.
+- **No choice at all is undefined**, so a server with an empty request and a browser with no record render the
+  same text of the inline script.
+- **This file imports no Node module**: the browser loads it. `request.ts` does.
 - **The set-up module is shared by the server and the browser**, so nothing here reads a browser global when it
   loads, and the plugin does nothing without a `document`.
 - **The header is input of a request.** A key holds only what `toChoiceKey` makes, a value only the characters

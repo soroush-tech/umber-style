@@ -114,6 +114,7 @@ const umberModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     addPlugin(`${runtime}/setup`)
     addPlugin(`${runtime}/page.server`, { append: true })
     addPlugin(`${runtime}/nonce`, { append: true })
+    addPlugin(`${runtime}/choices`, { append: true })
     addImports({ name: 'useThemeChoices', from: `${runtime}/composables` })
 
     if (themeScript) {

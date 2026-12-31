@@ -11,7 +11,7 @@ themeCookie(): CachePlugin
 readThemeChoices(cookieHeader: string | undefined | null): ThemeChoices
 ```
 
-`themeCookie` takes no options. It returns a plugin for `configure({ plugins })`. On a server it does nothing, and a document that takes no cookie is left as it is: it throws nothing.
+`themeCookie` takes no options. It returns a plugin for `configure({ plugins })`. On a server it writes nothing, and a document that takes no cookie is left as it is: it throws nothing. It also gives the providers the choices of the page they render: on a server those of [`withThemeCookies`](request.docs.md), in a browser those that `themeAttributes` put on `<html>`.
 
 `readThemeChoices` takes the `Cookie` header of a request and returns the choices by the key of each switch. With no header it returns an empty object. It throws nothing.
 

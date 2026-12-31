@@ -2,6 +2,7 @@ import { createBootScript } from '@umber-fixtures/shared/bootScript'
 import { PAGE_DEFAULT, pageThemes } from '@umber-fixtures/shared/pageThemes'
 import { extractPageStyles } from '@umber-style/core'
 import { readThemeChoices } from '@umber-style/server/cookie'
+import { withThemeCookies } from '@umber-style/server/request'
 import { themeAttributes, themeScript } from '@umber-style/vue'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -33,12 +34,14 @@ export async function renderThemes(cookie: string | undefined, nonce: string) {
   const choices = readThemeChoices(cookie)
   const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT, choices }
   const context = {}
-  const html = await renderToString(createSSRApp(createThemesApp(choices)), context)
+  // The one line that gives the providers the cookies of this request.
+  const html = await withThemeCookies(cookie, () =>
+    renderToString(createSSRApp(createThemesApp()), context)
+  )
   return {
     html,
     styleTag: extractPageStyles(style.cache, html, { context, nonce }).tag,
-    // The reader lets no character through that could close the script element.
-    boot: `window.__themeChoices=${JSON.stringify(choices)};${themeScript(options)}`,
+    boot: themeScript(options),
     htmlClass: '',
     // The names and the values are checked by themeAttributes.
     htmlAttributes: Object.entries(themeAttributes(options))

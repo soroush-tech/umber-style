@@ -1,10 +1,10 @@
 import { PAGE_DEFAULT, pageColorSchemes, pageThemes } from '@umber-fixtures/shared/pageThemes'
-import { useSwitchTheme, type ThemeChoices } from '@umber-style/vue'
+import { useSwitchTheme } from '@umber-style/vue'
 import { defineComponent, h, onMounted, ref } from 'vue'
 import { styled, ThemeProvider } from './style'
 
-// The page of /themes-cookie: a switch for the page, and a panel with a switch of its own, rendered with the
-// theme choices of the request. The test ids are those of the React page, so the two share their tests.
+// The page of /themes-cookie: a switch for the page, and a panel with a switch of its own, rendered on the server
+// with the theme cookies of the request. The test ids are those of the React page, so the two share their tests.
 
 const PANEL = 'panel'
 const panelThemes = {
@@ -51,8 +51,8 @@ const Choices = defineComponent({
   },
 })
 
-/** The app of the page for the theme choices of one request. */
-export const createThemesApp = (choices: ThemeChoices) =>
+/** The app of the page. */
+export const createThemesApp = () =>
   defineComponent({
     setup() {
       // Empty on the server: the tests read it to know that the page has hydrated.
@@ -65,7 +65,6 @@ export const createThemesApp = (choices: ThemeChoices) =>
             themes: pageThemes,
             defaultTheme: PAGE_DEFAULT,
             colorSchemes: pageColorSchemes,
-            choices,
           },
           () =>
             h(Body, { 'data-testid': 'body' }, () => [

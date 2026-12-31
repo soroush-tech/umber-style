@@ -3,11 +3,16 @@
 // React when the module loads.
 import * as React from 'react'
 import type { ThemeChoices } from '@umber-style/core'
-import { readGivenChoice, readSharedState, type ThemeSetSettings } from '@umber-style/core/internal'
+import {
+  readGivenChoice,
+  readRenderChoices,
+  readSharedState,
+  type ThemeSetSettings,
+} from '@umber-style/core/internal'
 
 /** What the providers above give of the theme choices of the request. */
 export interface GivenChoices {
-  /** The choices that a provider below with no `choices` of its own reads. */
+  /** The choices that the page is rendered with. */
   readonly choices: ThemeChoices
   /** The checked name of each switch above, by its key: what the hooks read on a server and while hydrating. */
   readonly names: ReadonlyMap<string, string | undefined>
@@ -15,8 +20,6 @@ export interface GivenChoices {
 
 /** What a provider tells `useProviderChoices` of itself. */
 export interface ChoicesProvider {
-  /** Its `choices` prop. */
-  readonly choices: ThemeChoices | undefined
   /** The key of the switch it holds, or undefined for one that holds none. */
   readonly key: string | undefined
   /** The settings of its set. */
@@ -52,21 +55,16 @@ export function useGivenName(key: string): string | undefined {
 }
 
 /**
- * The choices of a provider: its own, else those from above, which it passes on with the name of the switch
- * it holds. With no choices anywhere it passes on nothing. Its `choices` prop counts at its first render only:
- * it says what the server rendered, so a later value, older or newer than the page, changes nothing.
+ * The choices of a provider: those from above, else those of the render (the plugin of `configure` that has
+ * them), which it passes on with the name of the switch it holds. With no choices anywhere it passes on
+ * nothing. The plugin is asked at the first render only: the choices say what the server rendered.
  */
-export function useProviderChoices({
-  choices: current,
-  key,
-  set,
-  controlled,
-}: ChoicesProvider): ProviderChoices {
+export function useProviderChoices({ key, set, controlled }: ChoicesProvider): ProviderChoices {
   const Context = getChoicesContext()
   const above = React.useContext(Context)
   // What a part of the page that hydrates later must still read: the HTML was made from these.
-  const [own] = React.useState(() => current)
-  const choices = own ?? above?.choices
+  const [own] = React.useState(() => (above === undefined ? readRenderChoices() : undefined))
+  const choices = above?.choices ?? own
   const given = set === undefined || key === undefined ? undefined : readGivenChoice(set, choices)
   const name = choices && (controlled ?? given)
   const value = React.useMemo((): GivenChoices | undefined => {
@@ -81,4 +79,19 @@ export function useProviderChoices({
     // Always the same element, so that choices that come or go never remount the subtree.
     provide: (children) => React.createElement(Context.Provider, { value }, children),
   }
+}
+
+/** The choices of the request, above every provider of the page: what a registry of a server framework was sent. */
+export function ChoicesRoot({
+  choices,
+  children,
+}: {
+  readonly choices: ThemeChoices | undefined
+  readonly children?: React.ReactNode
+}): React.ReactElement {
+  // Kept from the first render: a part of the page that hydrates later must still read what the HTML was made from.
+  const [value] = React.useState(
+    (): GivenChoices | undefined => choices && { choices, names: new Map() }
+  )
+  return React.createElement(getChoicesContext().Provider, { value }, children)
 }

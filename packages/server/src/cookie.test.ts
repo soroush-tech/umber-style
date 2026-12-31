@@ -1,5 +1,6 @@
 import { themeAttributes } from '@umber-style/core'
 import { toChoiceKey } from '@umber-style/core/internal'
+import { setChoiceSource } from './choiceSource'
 import { readThemeChoices, themeCookie } from './cookie'
 
 /** A `document` whose cookies are kept by name, with the text of each write. */
@@ -155,5 +156,36 @@ describe('readThemeChoices', () => {
   it('reads a very long header', () => {
     const header = `${'x=1; '.repeat(100_000)}umber.a=dark; umber.b=${'l'.repeat(100_000)}`
     expect(readThemeChoices(header)).toEqual({ a: 'dark', b: 'l'.repeat(100_000) })
+  })
+})
+
+describe('readThemeChoices of the plugin', () => {
+  const read = () => themeCookie().readThemeChoices?.()
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setChoiceSource(undefined)
+    document.documentElement.removeAttribute('data-umber-choices')
+  })
+
+  it('gives what <html> was sent with, in a browser', () => {
+    expect(read()).toBeUndefined()
+    document.documentElement.setAttribute('data-umber-choices', 'umber-theme=dark')
+    expect(read()).toEqual({ 'umber-theme': 'dark' })
+  })
+
+  it('has none on a server with no source', () => {
+    vi.stubGlobal('document', undefined)
+    expect(read()).toBeUndefined()
+  })
+
+  it('asks the source that was set first, and <html> where it has nothing', () => {
+    document.documentElement.setAttribute('data-umber-choices', 'umber-theme=dark')
+    setChoiceSource(() => ({ 'umber-theme': 'light' }))
+    expect(read()).toEqual({ 'umber-theme': 'light' })
+    setChoiceSource(() => ({}))
+    expect(read()).toBeUndefined()
+    setChoiceSource(() => undefined)
+    expect(read()).toEqual({ 'umber-theme': 'dark' })
   })
 })

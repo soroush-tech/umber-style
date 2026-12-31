@@ -21,7 +21,7 @@ themeAttributes(options: ThemeScriptOptions & { choices?: ThemeChoices }): Recor
 
 `themeScript` returns the text of a script, with no `<script>` tag. The text depends on the options only, so a policy can allow it by hash. With `choices` it also corrects what the server wrote.
 
-`themeAttributes` returns the attributes of `<html>` for a server: the chosen name, else the default, and `{}` under a `'system'` default with nothing chosen. `ThemeChoices` is the theme name, or `'system'`, by the encoded storage key of each switch.
+`themeAttributes` returns the attributes of `<html>` for a server: the chosen name, else the default, and none for the theme under a `'system'` default with nothing chosen. Where a plugin of `configure` gives the choices of a render (`themeCookie()` of `@umber-style/server/cookie`) and `choices` holds one, `data-umber-choices` is among them, which the browser hydrates with. `ThemeChoices` is the theme name, or `'system'`, by the encoded storage key of each switch.
 
 Both throw a `TypeError` for `names` that are empty, hold `system` or another character than letters, digits, `_` and `-`, a bad `attribute` or `storageKey`, a `defaultTheme` that is not a name, or `system` names that are not in `names`.
 

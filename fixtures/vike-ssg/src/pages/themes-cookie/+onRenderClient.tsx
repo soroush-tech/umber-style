@@ -2,14 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import type { OnRenderClientSync } from 'vike/types'
 
-// As the page at /themes, with the choices that the server rendered with.
+// As the page at /themes: the plugin of theme cookies reads what the server rendered with from <html>.
 let root: Root | undefined
 
 export const onRenderClient: OnRenderClientSync = (pageContext) => {
-  const { Page, choices } = pageContext
+  const { Page } = pageContext
   const page = (
     <StrictMode>
-      <Page choices={choices} />
+      <Page />
     </StrictMode>
   )
   const container = document.getElementById('root')!

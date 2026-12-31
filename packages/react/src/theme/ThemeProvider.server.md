@@ -124,5 +124,4 @@ base theme, and hands `ProviderScope` the settings and the plain theme of each n
 by them. The base theme goes with a set that is not whole whether or not the provider is the first of its
 request: the set is one rule that lands wherever the provider turns out to be outermost.
 
-The `choices` of a provider with `themes` (the theme choices of the request) are forwarded to `ProviderScope` as
-they are, as `controlled` is: the browser part checks and passes them on (`ProviderScope.md`).
+The theme choices of a request are not the server build's to read: `ProviderScope` reads them (`ProviderScope.md`).

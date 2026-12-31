@@ -16,6 +16,7 @@ import { renderToString } from 'vue/server-renderer'
 import type { ThemeChoices } from '@umber-style/core'
 import { createStyle } from './createStyle'
 import { useSelectTheme, useSwitchTheme } from './useSwitchTheme'
+import { withChoices } from './vitest.choices'
 
 // A part of the page that hydrates after its provider has mounted: the provider holds the stored theme by
 // then. The part first renders the theme that the server rendered, so it agrees with the HTML, and then
@@ -164,14 +165,15 @@ function pageOf(
   const { ThemeProvider } = style
   return (gate: Gate) => {
     const Late = lateParts[kind](content, gate)
-    return defineComponent({
+    const page = defineComponent({
       setup: () => () =>
         h(
           ThemeProvider,
-          { themes, defaultTheme: pageDefault, system: true, choices },
+          { themes, defaultTheme: pageDefault, system: true },
           { default: () => [h(Late)] }
         ),
     })
+    return withChoices(choices, page)
   }
 }
 

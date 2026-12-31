@@ -313,7 +313,6 @@ export function createThemeProvider<T extends object>(
         givens,
         props as WebThemeSetProviderProps<T, string>
       )
-      const chosen = (props as WebThemeSetProviderProps<T>).choices
       return withNonce(readNonce(), (nonce) =>
         createElement(
           Fragment,
@@ -326,7 +325,6 @@ export function createThemeProvider<T extends object>(
               given: plain,
               theme: withThemeNonce(description, nonce),
               ...(typeof theme === 'string' && { controlled: theme }),
-              ...(chosen !== undefined && { choices: chosen }),
             },
             children
           )

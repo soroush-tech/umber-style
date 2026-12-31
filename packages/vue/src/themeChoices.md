@@ -2,7 +2,8 @@
 
 ## What it does
 
-`provideChoices` reads the choices of a provider (its `choices` prop, else those injected from above), checks
+`provideChoices` reads the choices of a provider (those injected from above, else those of the plugin of
+`configure`, `readRenderChoices`), checks
 the one for the switch it holds, and provides them to what is below. `injectGivenName(key)` is what the ref of
 `useSwitchTheme` starts from.
 
@@ -15,11 +16,11 @@ the same time never see each other's.
 
 ```mermaid
 flowchart TD
-  provider["a provider: choices prop"] --> own{"given?"}
-  own -->|yes| choices["its own"]
-  own -->|no| above["those injected"]
+  provider["a provider"] --> above{"injected from above?"}
+  above -->|yes| choices["those"]
+  above -->|no| plugin["readRenderChoices(), in setup"]
+  plugin --> choices
   choices --> any{"any choices?"}
-  above --> any
   any -->|no| nothing["nothing is provided"]
   any -->|yes| name["names[key] = controlled name, else readGivenChoice; provide choices and names"]
   name --> server{"on a server, or hydrating (the vnode has its element)?"}
@@ -30,7 +31,7 @@ flowchart TD
 
 ## What it guarantees
 
-- With no `choices` anywhere every value here is undefined.
+- With no choices anywhere every value here is undefined.
 - A composable outside the provider of a switch sees no name for it, on the server and in the hydration alike.
 
 ## Decisions
@@ -40,7 +41,7 @@ flowchart TD
   changed). Vue has no server snapshot, so this is told by the server's context (`ssrContextKey`) and by `vnode.el`, which hydration sets
   before `setup`.
 - **The names are in a `Map`**, so a `switchKey` such as `constructor` finds no inherited member.
-- **A controlled provider gives its `theme`** to the composables (only where choices were given), and its script
+- **A controlled provider gives its `theme`** to the composables (only where there are choices), and its script
   no choices: a script that corrects would write the default over the controlled name.
 - **The key is shared by every copy of the binding** (`readSharedState`, `vue.theme-choices@1`).
 

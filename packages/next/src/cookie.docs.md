@@ -11,23 +11,34 @@ themeCookie(): CachePlugin
 readThemeChoices(): Promise<ThemeChoices>
 ```
 
-`themeCookie` is the one of [`@umber-style/server/cookie`](../../server/src/cookie.docs.md).
+`themeCookie` writes the cookies as the one of [`@umber-style/server/cookie`](../../server/src/cookie.docs.md) does. It gives the providers no choices: under Next.js they get them from `StyleRegistry`.
 
-`readThemeChoices` takes nothing and resolves to the choices of the request. It is for server components: it reads `cookies` of `next/headers`, so the route that calls it is rendered for each request. In any other code it throws an `Error`, when it is called and not at build time.
+`readThemeChoices` takes nothing and resolves to the choices of the request. It is for server components: it reads `cookies` of `next/headers`, so the route that calls it is rendered for each request. A `StyleRegistry` that renders after the call, in the same request, gives the choices to the providers. Give them as `choices` to `themeAttributes` and `ThemeScript`. In any other code it throws an `Error`, when it is called and not at build time.
 
 Types: `ThemeChoices` and `CachePlugin` of the core, exported again.
 
 ## Examples
 
-The choices of the request, passed to a client component:
+The root layout reads them, and `StyleRegistry` hands them on:
 
 ```tsx
-// app/page.tsx, a server component: the same choices go to the client component.
-export async function Page() {
-  return <Themes choices={await readThemeChoices()} />
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const choices = await readThemeChoices()
+  const options = { names: ['light', 'dark'], defaultTheme: 'light', choices }
+  return (
+    <html lang="en" {...themeAttributes(options)} suppressHydrationWarning>
+      <head>
+        <ThemeScript {...options} />
+      </head>
+      <body>
+        <StyleRegistry>{children}</StyleRegistry>
+      </body>
+    </html>
+  )
 }
 ```
 
 ## Limits
 
+- With no `StyleRegistry` rendered after the call, the providers get no choices ([Limits of Next.js](../../../docs/nextjs.md#limits)). Nothing warns.
 - `readThemeChoices()` of `@umber-style/next/cookie` reads the cookie store of Next.js, which keeps the last of a name that is there twice (the reader of a `Cookie` header keeps the first) and decodes percent escapes in a value. `themeCookie()` writes one cookie of a name and no escapes in a value.

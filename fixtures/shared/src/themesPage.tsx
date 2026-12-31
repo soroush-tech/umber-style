@@ -3,7 +3,7 @@
 import { brandTheme, darkTheme, lightTheme } from './themes'
 import { PAGE_DEFAULT, pageColorSchemes, pageThemes } from './pageThemes'
 import { style } from './style'
-import { useSwitchTheme, type ThemeChoices } from '@umber-style/react'
+import { useSwitchTheme } from '@umber-style/react'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 // The four cases of theme switching (#175), on one prerendered page:
@@ -195,15 +195,9 @@ function PageSwitch() {
   )
 }
 
-/** `choices`: the theme choices of the request, where a server renders the page for each one. */
-export function ThemesPage({ choices }: { choices?: ThemeChoices }) {
+export function ThemesPage() {
   return (
-    <ThemeProvider
-      themes={pageThemes}
-      defaultTheme={PAGE_DEFAULT}
-      colorSchemes={pageColorSchemes}
-      choices={choices}
-    >
+    <ThemeProvider themes={pageThemes} defaultTheme={PAGE_DEFAULT} colorSchemes={pageColorSchemes}>
       <Body data-testid="body">
         <h1>
           Theme switching <Sun>(sun)</Sun>

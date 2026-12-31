@@ -1,7 +1,15 @@
 import { act, Suspense, use, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { themeAttributes, themeScript, type ThemeChoices } from '@umber-style/core'
+import {
+  themeAttributes,
+  themeScript,
+  type CachePlugin,
+  type ThemeChoices,
+} from '@umber-style/core'
+import { resetForTests } from '@umber-style/core/testing'
+import { ChoicesRoot } from '../choices'
+import { configure } from '..'
 import { useSelectTheme, useSwitchTheme } from '../hooks'
 import { createStyle } from '../style/createStyle'
 
@@ -30,16 +38,12 @@ afterEach(() => {
 
 interface Setup {
   readonly choices?: ThemeChoices
-  readonly panelChoices?: ThemeChoices
   readonly controlled?: 'light' | 'dark'
   readonly pageDefault?: 'light' | 'system'
 }
 
 /** A page with its switch and a panel with its own, and in each what the hooks and `useTheme()` read. */
-function createApp(
-  { choices, panelChoices, controlled, pageDefault = 'light' }: Setup,
-  children?: ReactNode
-) {
+function createApp({ choices, controlled, pageDefault = 'light' }: Setup, children?: ReactNode) {
   const { ThemeProvider, useTheme } = createStyle(light, {
     prefix: 'tc',
     hasServerStyleElements: false,
@@ -51,19 +55,15 @@ function createApp(
     return <i id={at}>{`${name}/${current}/${names.join()}/${theme.palette.text}`}</i>
   }
   return (
-    <ThemeProvider themes={themes} defaultTheme={pageDefault} system choices={choices}>
-      <Probe at="page" />
-      <ThemeProvider
-        themes={themes}
-        defaultTheme="light"
-        switchKey="panel"
-        theme={controlled}
-        choices={panelChoices}
-      >
-        <Probe at="panel" switchKey="panel" />
+    <ChoicesRoot choices={choices}>
+      <ThemeProvider themes={themes} defaultTheme={pageDefault} system>
+        <Probe at="page" />
+        <ThemeProvider themes={themes} defaultTheme="light" switchKey="panel" theme={controlled}>
+          <Probe at="panel" switchKey="panel" />
+        </ThemeProvider>
+        {children}
       </ThemeProvider>
-      {children}
-    </ThemeProvider>
+    </ChoicesRoot>
   )
 }
 
@@ -156,14 +156,6 @@ describe('a server render with choices', () => {
     expect(html).toMatch(/<div data-theme="dark"/)
   })
 
-  it('lets a panel take its own choices', () => {
-    const html = renderOnServer({
-      choices: { [PANEL]: 'light' },
-      panelChoices: { [PANEL]: 'dark' },
-    })
-    expect(html).toContain('<i id="panel">dark/dark//#eeeeee</i>')
-  })
-
   it('passes the choices through a provider with no switch', () => {
     const { ThemeProvider } = createStyle(light, { prefix: 'tc', hasServerStyleElements: false })
     function Name() {
@@ -171,13 +163,15 @@ describe('a server render with choices', () => {
       return <i>{`name:${name}`}</i>
     }
     const html = renderToString(
-      <ThemeProvider themes={themes} defaultTheme="light" choices={{ [PANEL]: 'dark' }}>
-        <ThemeProvider themes={themes}>
-          <ThemeProvider themes={themes} defaultTheme="light" switchKey="panel">
-            <Name />
+      <ChoicesRoot choices={{ [PANEL]: 'dark' }}>
+        <ThemeProvider themes={themes} defaultTheme="light">
+          <ThemeProvider themes={themes}>
+            <ThemeProvider themes={themes} defaultTheme="light" switchKey="panel">
+              <Name />
+            </ThemeProvider>
           </ThemeProvider>
         </ThemeProvider>
-      </ThemeProvider>
+      </ChoicesRoot>
     )
     expect(html).toContain('name:dark')
   })
@@ -288,7 +282,7 @@ describe('the hydration of a page with choices', () => {
   })
 })
 
-/** A page whose `choices` change and whose second panel is mounted by a navigation, with what each render showed. */
+/** A page whose choices change and whose second panel is mounted by a navigation, with what each render showed. */
 function createRouted(stream?: Promise<void> | 'sent') {
   const { ThemeProvider, useTheme } = createStyle(light, {
     prefix: 'tc',
@@ -320,7 +314,7 @@ function createRouted(stream?: Promise<void> | 'sent') {
     const [isThere, setThere] = useState(false)
     change = setChoices
     mount = () => setThere(true)
-    // The same elements while only `choices` change, so that nothing but the providers can pass that on.
+    // The same elements while only the choices change, so that nothing but the providers can pass that on.
     const page = useMemo(
       () => (
         <>
@@ -337,9 +331,11 @@ function createRouted(stream?: Promise<void> | 'sent') {
       [isThere]
     )
     return (
-      <ThemeProvider themes={themes} defaultTheme="light" choices={choices}>
-        {page}
-      </ThemeProvider>
+      <ChoicesRoot choices={choices}>
+        <ThemeProvider themes={themes} defaultTheme="light">
+          {page}
+        </ThemeProvider>
+      </ChoicesRoot>
     )
   }
   return { App, seen, change: () => change, mount: () => mount }
@@ -416,5 +412,51 @@ describe('choices after the hydration', () => {
     expect(read('late')).toBe('light/light/#111111')
     expect(routed.seen.join()).not.toContain('dark')
     expect(document.getElementById('late')?.parentElement?.getAttribute('data-theme')).toBe('light')
+  })
+})
+
+describe('the choices of a plugin of configure', () => {
+  let request: ThemeChoices | undefined
+  let asked = 0
+  const plugin: CachePlugin = {
+    name: 'test-choices',
+    declaration: () => undefined,
+    readThemeChoices: () => {
+      asked += 1
+      return request
+    },
+  }
+
+  beforeEach(() => {
+    asked = 0
+    configure({ plugins: [plugin] })
+  })
+
+  afterEach(() => resetForTests())
+
+  it('are what the server renders and what a provider below passes on', () => {
+    request = { [PAGE]: 'dark', [PANEL]: 'dark' }
+    const html = renderOnServer({})
+    expect(html).toContain('<i id="page">dark/dark//#eeeeee</i>')
+    expect(html).toContain('<i id="panel">dark/dark//#eeeeee</i>')
+  })
+
+  it('are asked once, by the outermost provider', () => {
+    request = { [PAGE]: 'dark' }
+    renderOnServer({})
+    expect(asked).toBe(1)
+  })
+
+  it('hydrate with what the plugin gives in the browser', async () => {
+    request = { [PAGE]: 'dark', [PANEL]: 'dark' }
+    const { host } = load({}, { 'umber-theme': 'dark', 'umber-theme:panel': 'dark' })
+    expect(await hydrate(host, {})).toEqual([])
+    expect(read('panel')).toBe(PANEL_DARK)
+  })
+
+  it('give way to those from above', () => {
+    request = { [PAGE]: 'light' }
+    const html = renderOnServer({ choices: { [PAGE]: 'dark' } })
+    expect(html).toContain('<i id="page">dark/dark//#eeeeee</i>')
   })
 })

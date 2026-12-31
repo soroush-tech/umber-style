@@ -1635,6 +1635,9 @@ importers:
       '@umber-style/react':
         specifier: workspace:*
         version: link:../react
+      '@umber-style/vue':
+        specifier: workspace:*
+        version: link:../vue
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
@@ -1659,6 +1662,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
+      vue:
+        specifier: ^3.5.48
+        version: 3.5.48(typescript@7.1.2)
 
   packages/styled:
     dependencies:

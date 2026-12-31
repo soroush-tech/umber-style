@@ -106,6 +106,19 @@ export function defineThemesTests(): void {
     expect(html).toMatch(/<head>[\s\S]*<script>[^<]*umber-theme[^<]*<\/script>[\s\S]*<\/head>/)
   })
 
+  test('themes: a prerendered page with a theme cookie in the browser hydrates, then shows the stored choice', async ({
+    context,
+    page,
+    fixture,
+  }) => {
+    const url = `http://localhost:${fixture.port}`
+    await context.addCookies([{ name: 'umber.umber-theme', value: 'contrast', url }])
+    await page.addInitScript(() => localStorage.setItem('umber-theme', 'contrast'))
+    // The file was written with no request: the cookie is in neither.
+    expect(await (await page.goto(ROUTE))!.text()).not.toContain('data-umber-choices')
+    await expect(page.getByTestId('page-contrast')).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('themes: with the scripts of the bundles blocked, the stored choices are applied by the inline scripts', async ({
     context,
     page,

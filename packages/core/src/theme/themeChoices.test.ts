@@ -1,4 +1,11 @@
-import { readGivenChoice, themeAttributes, toChoiceKey } from './themeChoices'
+import { setChoiceTakers } from './choiceListeners'
+import {
+  readChoiceEntries,
+  readGivenChoice,
+  readRecordedChoices,
+  themeAttributes,
+  toChoiceKey,
+} from './themeChoices'
 import { themeScript, type ThemeScriptOptions } from './themeScript'
 import { themeSwitchScript } from './themeSwitchScript'
 
@@ -196,6 +203,57 @@ describe('the script without choices', () => {
     )
     expect(themeSwitchScript({ names, defaultTheme: 'light' })).toBe(
       '(function(c){var s=null;try{s=localStorage.getItem(c.key)}catch(e){}if(c.names.indexOf(s)===-1)s=c.base;if(s)document.currentScript.parentElement.setAttribute(c.attribute,s)}({"names":["light","dark"],"key":"umber-theme","attribute":"data-theme"}))'
+    )
+  })
+})
+
+describe('the record of the choices on <html>', () => {
+  const options = { names: ['light', 'dark'], defaultTheme: 'light' }
+  const choices = { 'umber-theme': 'dark', 'umber-theme%3Apanel': 'light' }
+  const readsChoices = () =>
+    setChoiceTakers([{ name: 'reader', readThemeChoices: () => undefined }])
+  /** The element that a browser makes of the attributes. */
+  const root = (attributes: Record<string, string>) => {
+    const element = document.createElement('html')
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
+    return element
+  }
+
+  afterEach(() => setChoiceTakers())
+
+  it('is among the attributes where a plugin reads choices, and is read back', () => {
+    readsChoices()
+    const attributes = themeAttributes({ ...options, choices })
+    expect(attributes).toEqual({
+      'data-theme': 'dark',
+      'data-umber-choices': 'umber-theme=dark umber-theme%3Apanel=light',
+    })
+    expect(readRecordedChoices(root(attributes))).toEqual(choices)
+  })
+
+  it('is left out with no such plugin, with no choices and with none that has the form of one', () => {
+    expect(themeAttributes({ ...options, choices })).toEqual({ 'data-theme': 'dark' })
+    readsChoices()
+    expect(themeAttributes(options)).toEqual({ 'data-theme': 'light' })
+    expect(themeAttributes({ ...options, choices: {} })).toEqual({ 'data-theme': 'light' })
+    expect(themeAttributes({ ...options, choices: { 'a b': '"' } })).toEqual({
+      'data-theme': 'light',
+    })
+  })
+
+  it('gives nothing for an element without it, and takes the first of a key', () => {
+    expect(readRecordedChoices(root({}))).toBeUndefined()
+    expect(
+      readChoiceEntries([
+        ['a', 'x'],
+        ['a', 'y'],
+        ['__proto__', 'z'],
+      ])
+    ).toEqual(
+      Object.fromEntries([
+        ['a', 'x'],
+        ['__proto__', 'z'],
+      ])
     )
   })
 })
