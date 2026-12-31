@@ -74,6 +74,10 @@ document. A class name in any other attribute is not read.
   provider under a `CacheProvider`), whatever the prefix, for a `<meta>` and for the first word of a comment; both put their ids
   in `rendered`, which `extractPage` reads as the sets of the page and as its root. A meta with another name, or a `name` and `content` on another element, adds
   nothing.
+- Codes are read with a private `codeAt`, not the one of `../text`, which the CommonJS build reaches through
+  a getter of another chunk. With two copies of the core in one process, the second one extracted a page
+  (300 elements) in about twice the time of the first; with the private one here and in
+  `../text/variables.ts` the two are the same (#382).
 - The scanner was chosen over a pattern; the doc comment says the pass "moves forward only" and has "no
   pattern to backtrack".
 - Written for speed, with the same tokens (issue 10): a tag or attribute name is compared with the names

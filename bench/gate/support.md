@@ -12,7 +12,7 @@ What the gate files and the report files share:
 - `createGate(scenario)`: the config of a gate file. It loads two builds of the core by path, with
   `require`, when the file loads: `current` is `packages/core/dist/index.cjs` of this tree, `previous` is
   the same file under `PREVIOUS_DIR`, which `bench/bin/previous.mjs` built from the tag of the last
-  release.
+  release. It loads `previous` first.
 
 ## Why it exists
 
@@ -27,10 +27,10 @@ sides shows as a difference in speed.
 
 ```mermaid
 flowchart TD
-  gate["createGate(scenario), at file load"] --> loadCurrent["require packages/core/dist/index.cjs"]
-  gate --> loadPrevious["require PREVIOUS_DIR/packages/core/dist/index.cjs"]
-  loadCurrent --> missing{"loaded?"}
-  loadPrevious --> missing
+  gate["createGate(scenario), at file load"] --> loadPrevious["require PREVIOUS_DIR/packages/core/dist/index.cjs"]
+  loadPrevious --> loadCurrent["require packages/core/dist/index.cjs"]
+  loadPrevious --> missing{"loaded?"}
+  loadCurrent --> missing
   missing -->|no| throw["throw: what to run (pnpm build, or previous.mjs)"]
   missing -->|yes| cases["cases: current, previous"]
   cases --> callNode["a case runs with a context"]
@@ -55,6 +55,12 @@ flowchart TD
 - **Both builds are read as the source's API** (`typeof import('@umber-style/core')`), so the type check
   needs no build. A release whose API differs fails when the case runs, not when it is type-checked; the
   scenarios use only what every release since 0.1.0 has.
+- **`previous` is loaded first.** Two builds in one process are not independent: up to 0.26, the CommonJS
+  build loaded second extracted a page about twice as slowly, whichever version it was (#382). Loaded second,
+  the release would read as slower than it is and hide a slower `current`. A smaller effect remains on the
+  side loaded second (2% to 14% in `extract-page` on identical code, cause not established), which makes the
+  gate stricter, not more lenient. The keys of `cases`, and so the order the cases run in,
+  are unchanged.
 - **`require`, not `import`**: the published package's `require` condition points at `dist/index.cjs`,
   and the report's installed versions are loaded through it too.
 
