@@ -3,7 +3,8 @@
 ## What it does
 
 Types only: what a styled component of React Native accepts when a component is given to `as` (#322).
-It declares `StyledComponent<C, P>`, which `types.ts` exports for the binding. There is no run-time code.
+It declares `StyledComponent<C, P>`, which `types.ts` exports for the binding, and `OptionalTheme<P>`, the props
+with `theme` optional that `types.ts` adds a second form for (`types.md`, #294). There is no run-time code.
 
 ## Why it exists
 
