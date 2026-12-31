@@ -18,6 +18,7 @@ Tokens and what is written from a theme: a theme object turned into variable ref
 | `sameTheme.ts`         | Whether two themes have the same contents, and the memo that finds the first one seen.             |
 | `sameView.ts`          | Whether two theme views hold the same thing.                                                       |
 | `theme.ts`             | Turns the variable declarations of a theme into theme classes, root rules and names.               |
+| `themeChoices.ts`      | The theme choices of a request: their keys, their check, and the attributes of `<html>`.           |
 | `themeScript.ts`       | The text of the inline script that puts the stored theme name on `<html>` before the first paint.  |
 | `themeSet.ts`          | Reads the props of a provider with `themes`: its settings, and the name it shows.                  |
 | `themeSetBlocks.ts`    | The blocks of CSS of a theme set, at the root and for a nested provider.                           |

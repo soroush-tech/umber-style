@@ -182,6 +182,8 @@ export {
   mergeDeep,
   type RegisteredSyntax,
   type ThemeInput,
+  themeAttributes,
+  type ThemeChoices,
   themeScript,
   type SystemNames,
   type SystemOption,

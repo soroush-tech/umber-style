@@ -4,7 +4,7 @@
 // loads the server build of this package with no bundler (which would make this module a reference)
 // still loads this module. So nothing here calls React when the module loads.
 import * as React from 'react'
-import { type ColorScheme, type TokenOptions } from '@umber-style/core'
+import { type ColorScheme, type ThemeChoices, type TokenOptions } from '@umber-style/core'
 import {
   mergeTheme,
   readImplicitDefault,
@@ -16,6 +16,7 @@ import {
   type ThemeSetDraft,
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
+import { useProviderChoices } from '../choices'
 import { mergeCrossed } from './crossedTheme'
 import type { ThemeSet } from '../themeTypes'
 import { addMark, completeTheme, getMarksContext, readPrefixStyle, unbased } from './providerState'
@@ -120,6 +121,8 @@ export interface ProviderScopeProps {
   readonly given: object
   /** The name that the `theme` prop of a provider with `themes` gave: it controls the provider, which ignores the switch. */
   readonly controlled?: string
+  /** The `choices` of a provider with `themes`: the theme choices of the request, which the providers below read too. */
+  readonly choices?: ThemeChoices
   /** The rules and the wrapper; none for a provider with `isRoot`, which renders neither. */
   readonly theme?: ScopeTheme
   /** The subtree that the theme applies to. */
@@ -157,12 +160,13 @@ function createStyleElements(
 function createSwitchScript(
   settings: ThemeSetSettings | undefined,
   nonce: string | undefined,
-  isServerHtml: boolean
+  isServerHtml: boolean,
+  choices: ThemeChoices | undefined
 ) {
   if (settings?.switchKey === undefined || !isServerHtml) return undefined
   return React.createElement('script', {
     nonce,
-    dangerouslySetInnerHTML: { __html: themeSwitchScript(settings) },
+    dangerouslySetInnerHTML: { __html: themeSwitchScript({ ...settings, choices }) },
   })
 }
 
@@ -193,6 +197,7 @@ export function ProviderScope({
   prefix,
   given: sentGiven,
   controlled,
+  choices: sentChoices,
   theme,
   children,
 }: ProviderScopeProps): React.ReactElement {
@@ -229,10 +234,18 @@ export function ProviderScope({
   const hasSwitch = settings !== undefined && (!isNested || settings.switchKey !== undefined)
   const element = React.useRef<Element | null>(null)
   const isServerHtml = useIsServerHtml()
-  const [current, isDeviceDark] = useSwitchName({
-    key: readSwitchKey(hasSwitch, !isNested, settings?.switchKey),
+  const switchKey = readSwitchKey(hasSwitch, !isNested, settings?.switchKey)
+  const choices = useProviderChoices({
+    choices: sentChoices,
+    key: switchKey,
     set: settings,
     controlled,
+  })
+  const [current, isDeviceDark] = useSwitchName({
+    key: switchKey,
+    set: settings,
+    controlled,
+    given: choices.given,
     element,
   })
   // The wrapper stays the same object while its element and classes do, for the marks below.
@@ -327,7 +340,7 @@ export function ProviderScope({
     if (rootRule !== undefined) keepRootRule(prefix, rootId as string, rootRule, document)
   }, [prefix, rootId, rootRule])
 
-  const content = React.createElement(
+  const marked = React.createElement(
     MarksContext.Provider,
     { value: below },
     React.createElement(
@@ -340,7 +353,8 @@ export function ProviderScope({
       )
     )
   )
-  const script = createSwitchScript(settings, theme?.nonce, isServerHtml)
+  const content = choices.provide(marked)
+  const script = createSwitchScript(settings, theme?.nonce, isServerHtml, choices.scriptChoices)
   return React.createElement(
     React.Fragment,
     null,

@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
 import { PAGE_SWITCH_KEY, themeSwitch } from '@umber-style/core/internal'
+import { injectGivenName } from './themeChoices'
 
 /** The names of `themes`, the object that a provider was given as `themes`. */
 export type SwitchThemeName<Themes> = keyof Themes & string
@@ -32,7 +33,8 @@ function followSwitch(switchKey: string, read: () => void): void {
  * only: it limits the names; without it any string is taken, and a name that the provider does not have is a
  * warning in development and is ignored.
  *
- * The ref is undefined on a server and until the component is mounted; after it the store holds the stored
+ * The ref is undefined on a server and until the component is mounted, unless the provider of the switch
+ * above was given `choices` with one for it; after it the store holds the stored
  * choice. While nothing is chosen it is the default's name (`'system'` for a switch that follows the device
  * by default). `setTheme` stores the choice in `localStorage` (when it can) and the provider writes the
  * attribute: no styled component renders again. `setTheme('system')` removes the stored choice and the
@@ -43,7 +45,7 @@ function followSwitch(switchKey: string, read: () => void): void {
 export function useSwitchTheme<Themes extends object = Record<string, unknown>>(
   switchKey: string = PAGE_SWITCH_KEY
 ): SwitchThemeResult<Themes> {
-  const name = ref<string | undefined>(undefined)
+  const name = ref(injectGivenName(switchKey))
   followSwitch(switchKey, () => {
     name.value = themeSwitch.read(switchKey)
   })
@@ -54,7 +56,7 @@ export function useSwitchTheme<Themes extends object = Record<string, unknown>>(
 /**
  * `useSwitchTheme` for a picker: `[current, setTheme, themes]`, where `themes` is a ref of the names of the
  * switch, and `'system'` last when it can follow the device. On a server and until the component is mounted
- * `current` is undefined and `themes` is empty. Call it in `setup`.
+ * `themes` is empty, and `current` is what `useSwitchTheme` gives there. Call it in `setup`.
  */
 export function useSelectTheme<Themes extends object = Record<string, unknown>>(
   switchKey: string = PAGE_SWITCH_KEY

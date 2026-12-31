@@ -12,7 +12,8 @@ itself.
 
 A stored choice (dark, say) lives in `localStorage`, which a server cannot read. Applying it after the page
 hydrates flashes the wrong theme. A script that runs while the document is still being parsed applies it
-before the first paint. The text is made here, once, so that every binding and every hand-written page
+before the first paint. A server that was given the choices of the request (`choices`, `themeChoices.md`)
+writes the attribute itself; the script then also corrects a stale one. The text is made here, once, so that every binding and every hand-written page
 shares one script that is tested, and so that the options reach it as data, never as concatenated text.
 
 ## The logic
@@ -29,7 +30,9 @@ flowchart TD
   known -->|yes| set["set the attribute to it"]
   known -->|no| base{"a named default?"}
   base -->|yes| written["set the attribute to the default"]
-  base -->|no| nothing["no attribute: a 'system' default, which the CSS follows"]
+  base -->|no| served{"were choices given?"}
+  served -->|no| nothing["nothing is written: a 'system' default, which the CSS follows"]
+  served -->|yes| removed["remove the attribute that the server wrote"]
 ```
 
 ## What it guarantees
@@ -39,6 +42,9 @@ flowchart TD
 - **The names it writes** (`readScriptNames`) are `names`, and `'system'` where the device is followed
   (`system`) under a named default: the CSS of the marked element then picks by media query. No script resolves
   a name or reads `matchMedia`.
+- **With `choices` the script corrects the server**: with nothing valid stored it writes the default, or removes
+  the attribute under a `'system'` default. Only whether `choices` was passed changes the text, never what it
+  holds. Without it the text is what it was before there was the option.
 - **It never throws in the page.** A blocked or missing storage is nothing stored.
 - **The text depends only on the options**, so a content security policy can allow it by hash, and the
   hash is stable between builds and requests.
@@ -54,8 +60,9 @@ flowchart TD
 - **Following the device is opt-in** (#305): `system` (`true` or the two names) or `defaultTheme: 'system'`
   (`readSystemNames`); left out, `defaultTheme` is `'system'` with `system`, else the first name. A followed pair
   must be in `names`, whatever the default.
-- **The text of the body** is made by `createChoiceScript(element)`, which `themeSwitchScript` uses too, with no
-  default: the element of a provider holds it in its markup.
+- **The text of the body** is made by `createChoiceScript(element, isCorrecting)`, which `themeSwitchScript`
+  uses too, with no default unless it corrects: the element of a provider holds it in its markup.
+- **The options and their defaults are read by `readScriptOptions`**, for `themeScript` and `themeAttributes`.
 - **`system` is not a name**: it is the keyword of `defaultTheme`, so a name `system` is rejected.
 - **A name is letters, digits, underscores and hyphens** (`/^[A-Za-z0-9_-]+$/`), because a page writes it into a CSS attribute selector, `:root[data-theme="<name>"]`.
 - **The defaults, the attribute pattern, the name pattern and the `'system'` keyword are named exports of the module** (not of the package entry), for the provider to share.

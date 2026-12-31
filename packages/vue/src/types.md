@@ -7,7 +7,7 @@ Types only: the public types of the Vue binding. The main one is `Style<T>`, wha
 (`StyleOptions`, `StyledOptions`, `FilteringStyledOptions`), the `styled` types (`Styled`, `StyledFactory`,
 `StyledTags`, `StyledComponent`, `StyledStatics`, `CreateStyled`), the style props (`StyleProp`,
 `SheetStyleProp`), `CssFunction`, `Sheet`, `StyleValueRef` (what `useStyleValue` gives: a ref-shaped value, also of a percentage), and the props of
-`ThemeProvider` and `Global`. It re-exports many style types of the core, `StateName` and `StateKey` of the state keys among them.
+`ThemeProvider` and `Global`. `ThemeSet` is declared in `themeTypes.ts` and re-exported here. It re-exports many style types of the core, `StateName` and `StateKey` of the state keys among them.
 
 ## Why it exists
 

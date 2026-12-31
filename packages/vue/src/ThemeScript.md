@@ -29,6 +29,8 @@ flowchart LR
 - **The text is given as `innerHTML`**, which the server renderer writes as the content of the element and
   which the client sets as the content of a script it creates (that script is not run: only the server
   render's is). Hydration matches, but the attribute the script sets on `<html>` is not in the server's HTML.
+- **`choices`**, the choices that the server of the page was given, goes to `themeScript`, whose text then also
+  corrects what the server wrote.
 - **No other prop is read**, and the component reads no injected value.
 
 ## Limits

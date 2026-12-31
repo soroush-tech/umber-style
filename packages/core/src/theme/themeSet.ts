@@ -285,7 +285,7 @@ export function readDefaultName({ defaultTheme, system }: ThemeSetSettings): str
 
 /** `name` when it is one of the names of the set, else undefined: what a store may hold from an earlier provider. */
 export function readKnownName(
-  settings: ThemeSetSettings,
+  settings: Pick<ThemeSetSettings, 'names'>,
   name: string | undefined
 ): string | undefined {
   return name !== undefined && settings.names.includes(name) ? name : undefined
@@ -311,7 +311,7 @@ export function readShownName(
  * decides; `system` itself when that was chosen under a named default, whose CSS would else show.
  */
 export function readSwitchAttribute(
-  settings: ThemeSetSettings,
+  settings: Pick<ThemeSetSettings, 'names' | 'defaultTheme' | 'system'>,
   name: string | undefined
 ): string | undefined {
   const known = readKnownName(settings, name)

@@ -147,3 +147,18 @@ The outermost provider with a set also tells the engine the set in the render it
 before any child renders: the root rule is written in an insertion effect, which runs after the children, and a
 style with `when(name)` or `whenScheme()` that a child compiles while it renders reads the set (the attribute,
 the scheme of each name, the default) to write its rules. A style compiled before keeps its rules.
+
+## Theme choices of a request
+
+A provider with `themes` takes `choices` (`ThemeChoices` of the core). `useProviderChoices`
+(`../choices/themeChoices.md`) gives the choice of the switch it holds to `useSwitchName` as its server snapshot,
+passes the choices to the providers and hooks below, and gives `createSwitchScript` the choices, so that the
+script of a panel corrects a stale attribute.
+
+```mermaid
+flowchart LR
+  prop["choices prop, else from above"] --> use["useProviderChoices"]
+  use --> given["given: useSwitchName"]
+  use --> context["context for what is below"]
+  use --> script["themeSwitchScript({ ...set, choices })"]
+```

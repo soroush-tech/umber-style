@@ -10,7 +10,13 @@ import {
   useRef,
   type ReactElement,
 } from 'react'
-import { type Cache, type DeepPartial, type Engine, type ThemeInput } from '@umber-style/core'
+import {
+  type Cache,
+  type DeepPartial,
+  type Engine,
+  type ThemeChoices,
+  type ThemeInput,
+} from '@umber-style/core'
 import {
   createScopeClassName,
   mergeTheme,
@@ -27,12 +33,18 @@ import {
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { useProvidedCache } from '../cache'
+import { useProviderChoices } from '../choices'
 import { addMark, completeTheme, getMarksContext } from './providerState'
 import { createRootMarkerElement, useStyleRegistry, type StyleRegistryStore } from '../server'
 import { readMarkKey, type ThemeContexts } from './ThemeValue'
 import { useIsServerHtml } from './useIsServerHtml'
 import { useSwitchName } from './useSwitchName'
-import type { ThemeSet, WebThemeProviderProps, WebThemeSetProviderProps } from '../types'
+import type {
+  ThemeSet,
+  ThemeSetProviderProps,
+  WebThemeProviderProps,
+  WebThemeSetProviderProps,
+} from '../types'
 
 /** What a provider needs to render the style of its classes, where the build does that (a server render of the client build). */
 export interface ServerStyleParts {
@@ -158,12 +170,13 @@ function createSetValue<T>(
 function createSwitchScript(
   set: ThemeSetSettings | undefined,
   nonce: string | undefined,
-  isServerHtml: boolean
+  isServerHtml: boolean,
+  choices: ThemeChoices | undefined
 ): ReactElement | undefined {
   if (set?.switchKey === undefined || !isServerHtml) return undefined
   return createElement('script', {
     nonce,
-    dangerouslySetInnerHTML: { __html: themeSwitchScript(set) },
+    dangerouslySetInnerHTML: { __html: themeSwitchScript({ ...set, choices }) },
   })
 }
 
@@ -280,10 +293,19 @@ export function createThemeProvider<T extends object>({
     if (isOutermost && set !== undefined) engine.registerThemeSet(set)
     // The switch this provider holds: the page's, its own, or none (it follows the switch above).
     const hasSwitch = holdsSwitch(set, isOutermost)
-    const [current, isDeviceDark] = useSwitchName({
-      key: readSwitchKey(hasSwitch, isOutermost, set?.switchKey),
+    const switchKey = readSwitchKey(hasSwitch, isOutermost, set?.switchKey)
+    const controlled = typeof theme === 'string' ? theme : undefined
+    const choices = useProviderChoices({
+      choices: (props as ThemeSetProviderProps<T>).choices,
+      key: switchKey,
       set,
-      controlled: typeof theme === 'string' ? theme : undefined,
+      controlled,
+    })
+    const [current, isDeviceDark] = useSwitchName({
+      key: switchKey,
+      set,
+      controlled,
+      given: choices.given,
       element,
     })
     const shown = set && readShownName(set, current, isDeviceDark)
@@ -381,9 +403,10 @@ export function createThemeProvider<T extends object>({
         </ThemeContext.Provider>
       </MarksContext.Provider>
     )
+    const provided = choices.provide(content)
     // A provider with a switch has a script as its first child, which sets the stored name on the wrapper
     // before the first paint; the wrapper may differ from the server's markup in that attribute only.
-    const script = createSwitchScript(set, engine.cache.nonce, isServerHtml)
+    const script = createSwitchScript(set, engine.cache.nonce, isServerHtml, choices.scriptChoices)
     const wrapped =
       wrapper &&
       createElement(
@@ -395,9 +418,9 @@ export function createThemeProvider<T extends object>({
           ...(script && { suppressHydrationWarning: true }),
         },
         script,
-        content
+        provided
       )
-    const rendered = wrapped ?? content
+    const rendered = wrapped ?? provided
     return addStyle(rendered, {
       cache,
       engineCache: engine.cache,

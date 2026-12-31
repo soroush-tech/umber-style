@@ -169,3 +169,6 @@ only, a ref for the store to read the attribute the script set, and the inline s
 (`themeSwitchScript`, with the nonce of the theme), which is there only in a server render and in the hydration of
 one (`useIsServerHtml`): a provider mounted by a client-side navigation has none. Its class is made from every name's whole merged theme and the
 themes the provider above can show (`createNestedSetStyles`).
+
+`choices`, the `choices` prop of a server-build provider with `themes`, is read as the client provider reads its
+own (`useProviderChoices`, `../choices/themeChoices.md`): from the prop, else from above.

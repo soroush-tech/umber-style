@@ -72,7 +72,9 @@ flowchart TD
   attr -->|no| html["watch: write the chosen name on html, else the default; for 'system' remove it (system default) or write system"]
 ```
 
-- The server and the first client render use `current` undefined, so the markup is the server's; the script sets the stored
+- The server and the first client render use `current` undefined, or, with `choices`, the choice of the request
+  (`themeChoices.md`), so the markup is the server's. `stored` starts from it and `startSwitch` overwrites it
+  with what the store holds, also with nothing, in `onMounted`, before the paint. The script sets the stored
   name on the wrapper before hydration, and `data-allow-mismatch="attribute"` (Vue 3.5) keeps that out of the warnings.
 - A switch's class has a rule for each name with every variable that is not the same in all names and in every state
   of the provider above (`inherited`: the themes of the set above, or its theme).

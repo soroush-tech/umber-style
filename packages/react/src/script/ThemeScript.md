@@ -39,3 +39,6 @@ flowchart LR
 
 - It does not check where it is rendered: in the `<head>` before any content, not `async` or `defer`, is up
   to the caller.
+
+With `choices`, the choices that the server of the page was given, the text is the one that also corrects what
+the server wrote (`themeScript` of the core).

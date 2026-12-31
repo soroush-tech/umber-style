@@ -60,10 +60,12 @@ export {
 export { createCache, type UmberCache, type UmberCacheOptions } from '@umber-style/cache'
 export {
   setNonceSource,
+  themeAttributes,
   themeScript,
   type NonceSource,
   type SystemNames,
   type SystemOption,
+  type ThemeChoices,
   type ThemeScriptOptions,
 } from '@umber-style/core'
 export { CacheProvider } from './CacheProvider'

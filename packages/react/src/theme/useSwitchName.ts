@@ -21,6 +21,8 @@ export interface SwitchName {
   readonly set: ThemeSetSettings | undefined
   /** The name the `theme` prop gives: the provider is controlled, and ignores the store. */
   readonly controlled: string | undefined
+  /** The choice of the request for this switch: what a server shows, and the render of a hydration. */
+  readonly given: string | undefined
   /** The element of a nested provider, which holds its attribute; the page's is `<html>`. */
   readonly element: React.RefObject<Element | null>
 }
@@ -43,8 +45,8 @@ function useDeviceDark(isFollowing: boolean): boolean {
 /**
  * The name that the switch of a provider shows, or undefined while none is chosen (the provider shows its
  * default), `'system'` while it follows the device; and whether that device is dark. The name is the `theme` prop of a controlled provider,
- * else the name in the store: undefined in a server render and in the render of a hydration, so the markup is
- * the one the server sent.
+ * else the name in the store; in a server render and in the render of a hydration it is `given`, the choice of
+ * the request (undefined without one), so the markup is the one the server sent.
  *
  * In the layout phase of the first commit, before the first paint, it registers the switch with the store
  * and, unless controlled, takes the stored choice, else (for a switch with a named default) the name that the
@@ -52,11 +54,14 @@ function useDeviceDark(isFollowing: boolean): boolean {
  * writes on `<html>` the chosen name, else the default; while it follows the device it removes the attribute
  * (a `'system'` default) or writes `system`, which the CSS follows (a named default). A nested provider
  * renders its own.
+ *
+ * Where the request had a choice that is not what the browser holds, it renders again in the same phase.
  */
 export function useSwitchName({
   key,
   set,
   controlled,
+  given,
   element,
 }: SwitchName): readonly [name: string | undefined, isDeviceDark: boolean] {
   const subscribe = React.useCallback(
@@ -66,7 +71,7 @@ export function useSwitchName({
   const stored = React.useSyncExternalStore(
     subscribe,
     () => (key === undefined ? undefined : themeSwitch.readChosen(key)),
-    () => undefined
+    () => given
   )
   const [, rerender] = React.useReducer(tick, 0)
   const attribute = set?.attribute
@@ -75,6 +80,8 @@ export function useSwitchName({
   const defaultName = set?.defaultTheme
   const isSystem = defaultName === SYSTEM_THEME
   const canFollow = set?.system !== undefined
+  // The choice that the first render showed, where it was a hydration.
+  const hydrated = React.useRef(given)
   React.useLayoutEffect(() => {
     if (key === undefined || names === undefined) return
     // What was rendered: registering a switch that follows the device already changes it to `'system'`.
@@ -92,7 +99,10 @@ export function useSwitchName({
       themeSwitch.adopt(key, target, attribute as string)
       // `useSyncExternalStore` subscribes in a passive effect, which may run after the paint: this renders
       // the name that was just taken now, in the same commit.
-      if (themeSwitch.readChosen(key) !== before) rerender()
+      // The render of a hydration showed the choice of the request, which the store may not hold.
+      const chosen = themeSwitch.readChosen(key)
+      const shown = hydrated.current
+      if (chosen !== before || (shown !== undefined && shown !== chosen)) rerender()
     }
     return off
   }, [

@@ -21,6 +21,7 @@ import {
   type DeepPartial,
   type Engine,
   type SystemOption,
+  type ThemeChoices,
   type ThemeInput,
 } from '@umber-style/core'
 import {
@@ -45,6 +46,7 @@ import {
   type ThemeSetSettings,
 } from '@umber-style/core/internal'
 import { injectCache } from './CacheProvider'
+import { provideChoices } from './themeChoices'
 import type { ThemeProviderProps, ThemeSet, ThemeSetProviderProps } from './types'
 
 /**
@@ -273,6 +275,8 @@ export function createThemeProvider<T extends object>(
       },
       attribute: { type: String, default: undefined },
       storageKey: { type: String, default: undefined },
+      /** The theme choices of the request, from a server that knows them; given to the providers below. */
+      choices: { type: Object as PropType<ThemeChoices>, default: undefined },
     },
     setup(props, { attrs, slots }) {
       const cache = injectCache()
@@ -299,8 +303,15 @@ export function createThemeProvider<T extends object>(
       const controlled = computed(() =>
         set !== undefined && typeof props.theme === 'string' ? props.theme : undefined
       )
-      // The name in the store: undefined on a server and until the provider is mounted, so the markup is the server's.
-      const stored = ref<string | undefined>(undefined)
+      const choices = provideChoices({
+        choices: props.choices,
+        key: switchKey,
+        set,
+        controlled: controlled.value,
+      })
+      // The name in the store. On a server and until the provider is mounted it is the choice of the request
+      // (undefined without one), so the markup is the server's.
+      const stored = ref(choices.given)
       const current = computed(() => controlled.value ?? stored.value)
       const isDeviceDark = ref(false)
       const element = ref<Element | null>(null)
@@ -416,7 +427,7 @@ export function createThemeProvider<T extends object>(
           : h('script', {
               nonce: engine.cache.nonce,
               'data-allow-mismatch': 'attribute',
-              innerHTML: themeSwitchScript(set),
+              innerHTML: themeSwitchScript({ ...set, choices: choices.scriptChoices }),
             })
       return () => {
         const content = slots.default?.()
