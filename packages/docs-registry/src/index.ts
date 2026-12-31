@@ -9,11 +9,20 @@ import { isPropValidPages } from './pages/is-prop-valid'
 import { motionPages } from './pages/motion'
 import { nextPages } from './pages/next'
 import { reactPages } from './pages/react'
+import { reactNativePages } from './pages/react-native'
+import { reactHybridPages } from './pages/react-hybrid'
 import { rtlPages } from './pages/rtl'
 import { serverPages } from './pages/server'
+import { vuePages } from './pages/vue'
+import { turbopackNextPages } from './pages/turbopack-next'
+import { eslintPluginPages } from './pages/eslint-plugin'
+import { styledPages } from './pages/styled'
+import { viteReactPages } from './pages/vite-react'
+import { viteVuePages } from './pages/vite-vue'
 import type { DocsPage } from './pages/page'
 
 export type { DocsPage } from './pages/page'
+export { reexports, type DocsReexport } from './reexports'
 
 export interface DocsApi {
   package: string
@@ -34,6 +43,14 @@ export const pages: readonly DocsPage[] = [
   ...nextPages,
   ...corePages,
   ...reactPages,
+  ...reactNativePages,
+  ...reactHybridPages,
+  ...vuePages,
+  ...viteReactPages,
+  ...viteVuePages,
+  ...turbopackNextPages,
+  ...eslintPluginPages,
+  ...styledPages,
 ]
 
 /** Each public API, with the page that documents it. */

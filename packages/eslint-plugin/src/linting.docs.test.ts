@@ -5,14 +5,15 @@ import { Linter } from 'eslint'
 import plugin, { createPlugin } from './index'
 import pkg from '../package.json'
 
-// The examples of docs/linting.md. Each one is run by the rules here, and the page is checked
-// against this file: every fenced example of the page must be one of these, character for
-// character, so a snippet of the page that no rule has seen fails the run.
+// The examples of docs/linting.md and of the page of the rules, rules.docs.md. Each one is run by the
+// rules here, and the pages are checked against this file: every fenced example of them must be one of
+// these, character for character, so a snippet that no rule has seen fails the run.
 
 const page = readFileSync(
   fileURLToPath(new URL('../../../docs/linting.md', import.meta.url)),
   'utf8'
 )
+const rulesPage = readFileSync(fileURLToPath(new URL('./rules.docs.md', import.meta.url)), 'utf8')
 const readmeExamples = readFileSync(
   fileURLToPath(
     new URL('../../umber-style/readme-examples/eslint-plugin.test.ts', import.meta.url)
@@ -607,8 +608,12 @@ describe('the grid track examples of docs/motion.md', () => {
   })
 })
 
-describe('docs/linting.md', () => {
-  const fences = [...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)].map(([, language, body]) => ({
+describe('docs/linting.md and rules.docs.md', () => {
+  // The TypeScript and text fences of the page of the rules are its API: reference.docs.test.ts has its examples.
+  const fences = [
+    ...page.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm),
+    ...rulesPage.matchAll(/^```(js|jsx)\n([\s\S]*?)^```$/gm),
+  ].map(([, language, body]) => ({
     language: language!,
     body: body!.trim(),
   }))

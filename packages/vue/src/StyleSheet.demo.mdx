@@ -1,0 +1,23 @@
+# StyleSheet, useStyle() and apply()
+
+A sheet of the theme and an object sheet.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { defineComponent, h } from 'vue'
+
+const { styled, StyleSheet, useStyle, apply } = createStyle(
+  { space: [0, 4, 8] },
+  { prefix: 'demo-sheet' }
+)
+const sheet = StyleSheet.create((theme) => ({ card: { padding: theme.space[2] } }))
+const plain = StyleSheet.create({ title: { fontSize: 18 } })
+const Box = styled.div({ borderRadius: 8 })
+
+export default defineComponent({
+  setup() {
+    const styles = useStyle(sheet)
+    return () => h(Box, { style: styles.card }, () => h('h3', apply(plain.title), 'Plan'))
+  },
+})
+```

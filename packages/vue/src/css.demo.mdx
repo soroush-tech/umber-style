@@ -1,0 +1,14 @@
+# css()
+
+One style given to a styled component.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { h } from 'vue'
+
+const { styled, css } = createStyle({}, { prefix: 'demo-css' })
+const rounded = css({ borderRadius: 8, border: '1px solid teal' }, { padding: 16 })
+const Panel = styled.div({ margin: 0 })
+
+export default () => h(Panel, { style: rounded }, () => 'Plan')
+```

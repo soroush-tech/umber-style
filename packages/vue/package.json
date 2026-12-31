@@ -85,6 +85,7 @@
   "devDependencies": {
     "@soroush.tech/bench": "^2.4.0",
     "@types/node": "^26.6.12",
+    "@umber-style/docs-registry": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/is-prop-valid": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",

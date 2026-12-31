@@ -1,0 +1,21 @@
+# useStyleValue()
+
+A width that grows at each click.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { defineComponent, h } from 'vue'
+
+const { styled, useStyleValue } = createStyle({}, { prefix: 'demo-value' })
+const Bar = styled.button(({ width }) => ({ width: `${width}` }))
+
+export default defineComponent({
+  setup() {
+    const width = useStyleValue('10%')
+    const grow = () => {
+      width.value = parseFloat(String(width.value)) + 10
+    }
+    return () => h(Bar, { width, onClick: grow }, () => 'grow')
+  },
+})
+```

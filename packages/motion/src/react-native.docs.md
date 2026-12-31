@@ -45,7 +45,7 @@ Types: `Cache`, `LivePercent`, `LiveValue`, `ToggleProps`, `NativeAmount`, `Nati
 
 ## Examples
 
-From `packages/react-native/src/motionTriggers.docs.test.tsx`, a toggle (the transition runs through the binding's driver):
+A toggle (the transition runs through the binding's driver):
 
 ```tsx
 const Card = styled(View, { name: 'Card' })({

@@ -1,0 +1,16 @@
+# when() and whenScheme()
+
+A key for a named theme and one for the dark scheme.
+
+```ts live
+import { at, createStyle } from '@umber-style/vue'
+import { h } from 'vue'
+
+const { styled, when, whenScheme } = createStyle({}, { prefix: 'demo-when' })
+const Card = styled.div({
+  ...at(when('contrast'), { border: '2px solid' }),
+  ...at(whenScheme('dark'), { boxShadow: 'none' }),
+})
+
+export default () => h(Card, null, () => 'Plan')
+```

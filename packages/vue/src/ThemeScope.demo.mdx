@@ -1,0 +1,19 @@
+# ThemeScope and useThemeClass()
+
+The wrapper of a nested provider again.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { h } from 'vue'
+
+const theme = { palette: { text: 'teal' } }
+const { styled, ThemeProvider, ThemeScope } = createStyle(theme, { prefix: 'demo-scope' })
+const Text = styled.p(({ theme }) => ({ color: theme.palette.text }))
+
+export default () =>
+  h(ThemeProvider, { theme }, () =>
+    h(ThemeProvider, { theme: { palette: { text: 'crimson' } } }, () =>
+      h(ThemeScope, null, () => h(Text, null, () => 'in the scope'))
+    )
+  )
+```

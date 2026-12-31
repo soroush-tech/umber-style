@@ -51,13 +51,13 @@ Among the members of the core's cache is `setStyleMemo(boolean)`, which turns [t
 
 ### In the browser
 
-A cache made where there is a `document` reads the page at once (the document of its sheet: see [Another document](../../../docs/cache-and-server.md#another-document)): the style elements of its key, `data-umber="<key> ..."` and `data-umber="<key>-global ..."`, as well as the engine's own (`data-style`, `data-precedence`). It learns their rules as it learns those of any server page, and writes none of them again: classes, global rules, `@keyframes` rules, theme variables. The names in each `data-umber` go into `inserted` as `true`. An element that arrives later as a child of `<head>` or `<body>` (a registry streams them into the body after the cache started) is read when it arrives, and its rules are not written again (`packages/core/src/cache/cache.document.test.ts`); its names are not added to `inserted`, which holds the elements of start-up.
+A cache made where there is a `document` reads the page at once (the document of its sheet: see [Another document](../../../docs/cache-and-server.md#another-document)): the style elements of its key, `data-umber="<key> ..."` and `data-umber="<key>-global ..."`, as well as the engine's own (`data-style`, `data-precedence`). It learns their rules as it learns those of any server page, and writes none of them again: classes, global rules, `@keyframes` rules, theme variables. The names in each `data-umber` go into `inserted` as `true`. An element that arrives later as a child of `<head>` or `<body>` (a registry streams them into the body after the cache started) is read when it arrives, and its rules are not written again; its names are not added to `inserted`, which holds the elements of start-up.
 
 Types: `UmberCache`, `UmberCacheOptions`, `CacheOptions` of the core, `SerializedRule` (`{ name, styles }`) and `UmberSheet`. `UmberCache`, `SerializedRule` and `UmberSheet` are declared in `@umber-style/core`, with the other types apps import, and exported again here, by `@umber-style/react`, `@umber-style/vue` and `@umber-style/css`: one type, whichever package a file imports it from.
 
 ## Examples
 
-Replace `insert` with a function that calls the one it replaces, and it sees each new group of rules once. From the tests of the package (`index.test.ts`, `renderPage` and `wrapInsert`):
+Replace `insert` with a function that calls the one it replaces, and it sees each new group of rules once. For example:
 
 ```ts
 import createCache from '@umber-style/cache'
@@ -119,7 +119,7 @@ const { inserted } = cache
 // { 'soroush-layers': true, 'soroush-global-1xngop0': true, '@keyframes:keyframes-1acbpvw': true, 'soroush-hero-root-76d9i0': true, 'soroush-root-49xedb-1ql2sy9': true }
 ```
 
-The second element is the cache's own (`data-style="soroush"`). Rendering the same page over that cache gives the same markup and calls `insert` for nothing (`registry.test.tsx`); the same holds for a page written with `constructStyleTagsFromChunks`, whose two elements come first in `sheet.tags` (`hydration.test.ts`), and for a cache over that page in `index.test.ts`, whose own style element stays empty.
+The second element is the cache's own (`data-style="soroush"`). Rendering the same page over that cache gives the same markup and calls `insert` for nothing; the same holds for a page written with `constructStyleTagsFromChunks`, whose two elements come first in `sheet.tags`, and for a cache over a page that `renderPage` above wrote, whose own style element stays empty.
 
 ## Limits
 

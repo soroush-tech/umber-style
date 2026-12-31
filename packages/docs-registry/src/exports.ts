@@ -64,3 +64,32 @@ export function readTargets(entry: unknown): string[] {
   if (typeof entry === 'string') return [entry]
   return [...new Set(Object.values(entry as Record<string, unknown>).flatMap(readTargets))]
 }
+
+/** A statement `export ... from`: the path, and the names it takes from it, `*` for all. */
+export interface Reexport {
+  from: string
+  names: '*' | string[]
+}
+
+/** `export * from`, or `export { a, b as c } from`, either of them with `type`. */
+const FROM = /^export\s+(?:type\s+)?(?:\*|\{([^}]*)\})\s+from\s+'([^']+)';?/gm
+
+/**
+ * The statements of a source that only exports other modules again, or undefined for any other source.
+ * A name that is renamed is given by the one it has where it comes from.
+ */
+export function readReexports(source: string): Reexport[] | undefined {
+  const text = source.replace(COMMENT, '')
+  if (text.replace(FROM, '').trim() !== '') return undefined
+  return [...text.matchAll(FROM)].map(([, list, from]) => ({
+    from: from!,
+    names:
+      list === undefined
+        ? '*'
+        : list
+            .split(',')
+            .map((item) => item.trim().replace(/^type\s+/, ''))
+            .filter(Boolean)
+            .map((item) => item.split(/\s+as\s+/)[0]!),
+  }))
+}

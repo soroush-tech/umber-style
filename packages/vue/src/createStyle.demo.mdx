@@ -1,0 +1,13 @@
+# createStyle() and bindEngine()
+
+A style of its own.
+
+```ts live
+import { createStyle } from '@umber-style/vue'
+import { h } from 'vue'
+
+const { styled } = createStyle({ palette: { text: 'teal' } }, { prefix: 'demo-create' })
+const Title = styled.h3(({ theme }) => ({ color: theme.palette.text }))
+
+export default () => h(Title, null, () => 'Plan')
+```

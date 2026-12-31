@@ -39,3 +39,8 @@ flowchart TD
 - It is not a parser. A declaration is read when `export` starts its line, which the formatter keeps.
 - `export * from` is followed for a relative path only: to its `.ts` or `.tsx` file, else to the `index` of
   the folder. One of a package throws.
+- Where an entry of a package has a `types` condition, the test reads that file in place of the
+  `default` one beside it, as the compiler does.
+
+`readReexports` is for a source that only exports other modules again: it gives each statement with its
+path and names, and undefined for a source with anything else (see `reexports.md`).

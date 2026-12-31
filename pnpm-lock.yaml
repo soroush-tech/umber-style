@@ -1954,6 +1954,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@umber-style/docs-registry':
+        specifier: workspace:*
+        version: link:../docs-registry
       '@umber-style/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config

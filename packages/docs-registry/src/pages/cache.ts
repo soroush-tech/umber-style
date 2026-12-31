@@ -14,6 +14,13 @@ export const cachePages: readonly DocsPage[] = [
         'UmberSheet',
       ],
     },
-    { also: { react: { '.': ['createCache', 'UmberCache', 'UmberCacheOptions'] } } }
+    {
+      also: {
+        react: { '.': ['createCache', 'UmberCache', 'UmberCacheOptions'] },
+        vue: { '.': ['createCache', 'UmberCacheOptions', 'UmberCache'] },
+        'react-native': { '.': ['createCache', 'UmberCacheOptions', 'UmberCache'] },
+        'react-hybrid': { '.': ['UmberCache', 'UmberCacheOptions'] },
+      },
+    }
   ),
 ]

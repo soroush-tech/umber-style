@@ -48,7 +48,7 @@ Types: `Cache`, `LivePercent`, `LiveValue`, `ToggleProps`, `SharedPercent`, `Sha
 
 ## Examples
 
-One source for both, from `packages/react-hybrid/src/motionHybrid.test.tsx`, which renders it on the web binding and on the React Native binding (the example leaves out its imports: the hooks come from `@umber-style/motion/react-hybrid`, and `Pane` and `Bar` are styled components of `@umber-style/react-hybrid`):
+One source for the web binding and the React Native binding (the example leaves out its imports: the hooks come from `@umber-style/motion/react-hybrid`, and `Pane` and `Bar` are styled components of `@umber-style/react-hybrid`):
 
 ```tsx
 const {
@@ -82,4 +82,4 @@ function Meter() {
 ## Limits
 
 - The web half of `@umber-style/motion/react-hybrid` is checked from the packed tarballs under a strict install (pnpm, no hoisting); its React Native half only with hoisting, over stand-ins of `react-native` and Reanimated.
-- `@umber-style/motion/react-hybrid` was checked in jsdom on the web (React 19, with a stand-in for `IntersectionObserver`), in Chromium for the scroll of the web (`packages/motion/src/hybridScroll.browser.test.tsx`), and on the React Native side with the animation library's mock and stand-ins for its hooks; it was not run on a device. Its types compile under both export conditions. It takes only what both platforms do: the web's options of `useMotionValue` (`unit`, `cache`), `useSpringValue` (`restDelta`, `restSpeed`) and `useInView` (a CSS `margin`, a `root` element) and the element form of `animate` are not in it, and a `margin` is pixels. The web's scroll hooks run in JavaScript, on the main thread, one write for each frame; the directive `'worklet'` is checked by a lint rule and a development warning, not by the types, and the warning reads the text of the function, so a build that rewrites it away (a minifier that drops directives) loses it. `useInView` waits for the container of `scroll` to render before it listens.
+- `@umber-style/motion/react-hybrid` was checked in jsdom on the web (React 19, with a stand-in for `IntersectionObserver`), in Chromium for the scroll of the web, and on the React Native side with the animation library's mock and stand-ins for its hooks; it was not run on a device. Its types compile under both export conditions. It takes only what both platforms do: the web's options of `useMotionValue` (`unit`, `cache`), `useSpringValue` (`restDelta`, `restSpeed`) and `useInView` (a CSS `margin`, a `root` element) and the element form of `animate` are not in it, and a `margin` is pixels. The web's scroll hooks run in JavaScript, on the main thread, one write for each frame; the directive `'worklet'` is checked by a lint rule and a development warning, not by the types, and the warning reads the text of the function, so a build that rewrites it away (a minifier that drops directives) loses it. `useInView` waits for the container of `scroll` to render before it listens.

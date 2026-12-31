@@ -29,7 +29,7 @@ The options of the three functions that read HTML, none with a default:
 - `themes`: theme classes that no element of the HTML has.
 - `context`: the context object of the server render of the page (Vue's `renderToString(app, context)`), so that the page holds the root themes that render declared.
 
-The CSS is decided as `extractPageStyles` decides it (`createInstance` is a thin layer over `extractPageStyleParts` of `@umber-style/core`): the global rules of the page (each set that `engine.insertGlobal` wrote for the app, as in the examples, and each set of a `Global` that the HTML carries or names in its marker), the `@keyframes` rules the page uses, the theme classes with the variables in use. A set of a `Global` that another page rendered is not in the chunks of this one, whichever page was rendered first (`pageGlobal.test.tsx`). See "What the scan reads" in [Server rendering](../../../docs/server-rendering.md). The cache is not changed, so one cache can serve pages rendered at once, and the same page gets the same CSS.
+The CSS is decided as `extractPageStyles` decides it (`createInstance` is a thin layer over `extractPageStyleParts` of `@umber-style/core`): the global rules of the page (each set that `engine.insertGlobal` wrote for the app, as in the examples, and each set of a `Global` that the HTML carries or names in its marker), the `@keyframes` rules the page uses, the theme classes with the variables in use. A set of a `Global` that another page rendered is not in the chunks of this one, whichever page was rendered first. See "What the scan reads" in [Server rendering](../../../docs/server-rendering.md). The cache is not changed, so one cache can serve pages rendered at once, and the same page gets the same CSS.
 
 Types: `ServerInstance`, `CriticalOptions`, `CriticalStyles`, `CriticalChunks`, `StyleChunk`, and `Cache` of the core, exported again.
 
@@ -102,7 +102,7 @@ renderStylesToString(page)
 // <!DOCTYPE html><html><head lang="en"><style data-umber="app-global ...">...</style><style data-umber="app app-5jg77">...</style><title>t</title></head>...
 ```
 
-A cache made for one request can hold the nonce of that request, and every tag of its instance carries it, escaped. From `packages/server/src/createInstance.test.ts`:
+A cache made for one request can hold the nonce of that request, and every tag of its instance carries it, escaped:
 
 ```ts
 const cache = createCache({ key: 'app', nonce: 'req"1' })

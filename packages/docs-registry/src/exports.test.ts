@@ -1,4 +1,4 @@
-import { readExportNames, readTargets } from './exports'
+import { readExportNames, readReexports, readTargets } from './exports'
 
 const reader = (files: Record<string, string>) => (path: string) => files[path]!
 
@@ -82,5 +82,26 @@ describe('readTargets', () => {
     expect(
       readTargets({ types: './src/a.ts', 'react-native': './src/b.ts', default: './src/a.ts' })
     ).toEqual(['./src/a.ts', './src/b.ts'])
+  })
+})
+
+describe('readReexports', () => {
+  it('gives the statements of a source that only exports again, with the names at their origin', () => {
+    const source = [
+      '// A comment.',
+      "export * from 'a'",
+      "export { b as default, c } from 'd/e';",
+      "export type {\n  F,\n  G,\n} from 'h'",
+    ].join('\n')
+    expect(readReexports(source)).toEqual([
+      { from: 'a', names: '*' },
+      { from: 'd/e', names: ['b', 'c'] },
+      { from: 'h', names: ['F', 'G'] },
+    ])
+  })
+
+  it('is undefined for a source with anything else', () => {
+    expect(readReexports("export * from 'a'\nexport const b = 1")).toBeUndefined()
+    expect(readReexports("import { a } from 'b'\nexport { a }")).toBeUndefined()
   })
 })

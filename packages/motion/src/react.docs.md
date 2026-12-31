@@ -32,7 +32,7 @@ Types: `Cache`, `LivePercent`, `LiveValue`, `ToggleProps`.
 
 ## Examples
 
-A bar that a button moves with a spring, in a card that knows it is in view and can be toggled, from `packages/motion/src/react.docs.test.tsx`:
+A bar that a button moves with a spring, in a card that knows it is in view and can be toggled:
 
 ```tsx
 const Card = styled('section', { name: 'Card' })({

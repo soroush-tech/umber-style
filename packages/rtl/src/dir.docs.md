@@ -10,18 +10,19 @@ dir<T extends string | number>(values: DirValues<T>): T
 
 `values.ltr` and `values.rtl` are both optional, with no default. It returns a marked value, typed as the values it is given, so it goes wherever they go. It throws nothing.
 
-- **`dir({ ltr, rtl })`** gives a property a value of its own for each direction, written as it is given and never flipped. A side left out writes nothing for that direction: `marginLeft: dir({ rtl: 2 })` writes `margin-left: 2px` in right to left only. It works with `rtl()` in `configure` and without it (see [Without the plugin](dir.docs.md)), so a library can use it not knowing how the app is configured (`packages/rtl/src/dir.test.ts`).
+It gives a property a value of its own for each direction, written as it is given and never flipped. A side left out writes nothing for that direction: `marginLeft: dir({ rtl: 2 })` writes `margin-left: 2px` in right to left only. It works with `rtl()` in `configure` and without it, so a library can use it not knowing how the app is configured.
 
-Without the plugin:
+On the web:
 
-- **`dir({ ltr, rtl })`** is written for each direction under `:where(:dir(ltr))` and `:where(:dir(rtl))`, with the same `@supports not selector(:dir(ltr))` fallback that `rtl()` writes. One side only writes that side only (and its fallback, when it is the left-to-right one). When both sides are the same value, one plain declaration is written; with `rtl()` each side is written under its direction also then. With the plugin or without it, a later declaration that may override a `dir()` value is written in the rules of its directions too, after it.
+- Each side is written under `:where(:dir(ltr))` or `:where(:dir(rtl))`, with the same `@supports not selector(:dir(ltr))` fallback that `rtl()` writes; a fallback only for the left-to-right side. A later declaration that may override a `dir()` value is written in the rules of its directions too, after it.
+- Without `rtl()`, two sides that are the same value are one plain declaration; with it each side is written under its direction also then.
 - Nothing else is written for a declaration that has a side: `marginLeft: 8` stays `margin-left: 8px` in both directions. Only `rtl()` flips.
 - Neither is reported in development.
 - A step of an animation holds declarations only, so `dir()` and `keep()` cannot be given there, with the plugin or without it.
 
 On React Native:
 
-- **`dir({ ltr, rtl })`** picks its side from the nearest `Direction` for any property and is never flipped; one side only gives that side only, and the key is left out in the other direction. Under left to right (and with no `Direction`) it is its `ltr` side. It does this with `rtl()` in `configure` and without it: with no plugin, a styled component or `useStyle` whose styles hold one reads the `Direction` for it, and one whose styles hold none reads nothing (`packages/react-native/src/rtl.test.tsx`). Write each side as a native value (`2`, not `'2rem'`).
+- `dir()` picks its side from the nearest `Direction` for any property and is never flipped; one side only gives that side only, and the key is left out in the other direction. Under left to right (and with no `Direction`) it is its `ltr` side. It does this with `rtl()` in `configure` and without it: with no plugin, a styled component or `useStyle` whose styles hold one reads the `Direction` for it, and one whose styles hold none reads nothing. Write each side as a native value (`2`, not `'2rem'`).
 
 Types: `DirValues`.
 

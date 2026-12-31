@@ -10,8 +10,6 @@ pnpm add -D @umber-style/vite-react
 
 It needs Vite 8 and `@umber-style/react`. `vite` is an optional peer: only the plugin loads it, so a component library can depend on the package for its `/runtime` entry and not bring Vite into its apps.
 
-The files of the React example below are built by `packages/vite-react/src/docs.test.ts`, which compares the CSS file with the one on this page.
-
 ## Set-up
 
 Add the plugin. It needs no options:
@@ -134,7 +132,7 @@ Install the plugin of Vue instead:
 pnpm add -D @umber-style/vite-vue
 ```
 
-It needs Vite 8 and `@umber-style/vue`. Everything on this page holds with `vue` where it says `react`. The files below are built by `packages/vite-vue/src/docs.test.ts`, which compares the CSS file with the one in [What the build writes](#what-the-build-writes): it is the same.
+It needs Vite 8 and `@umber-style/vue`. Everything on this page holds with `vue` where it says `react`. The CSS file is the one in [What the build writes](#what-the-build-writes).
 
 ```ts
 // vite.config.ts
@@ -253,10 +251,8 @@ if (import.meta.env.PROD) {
 ```
 
 - **Name only the files that every page links.** A component has no static style on a page that does not link its file, until the script has run, and never with scripts off. The file of a lazy chunk is not one of them: Vite links it from the script, so its styles have to stay in the HTML.
-- The names are those of the manifest: `assets/index-C5dYwqkH.css`, with no slash in front. A name that `umber.json` does not have changes nothing.
 - Call it in the code that the build of the server bundles, as above. A script beside that bundle may load another copy of the `/runtime` entry, which knows nothing of the cache of the app; export `leaveOut` from the entry for such a script, as `fixtures/ssr-compiled` does.
 - What stays in the HTML: the classes made from props, the theme classes with every variable that the files read, and each base that is in none of the files.
-- It leaves styles out of the default style only, not out of the cache of a `CacheProvider`.
 
 On the pages of the fixtures (2026-12-26) the HTML went from 8,759 to 6,526 bytes for the prerendered page of React (gzip: 1,827 to 1,576), from 11,289 to 9,056 for the streamed one (2,971 to 2,725), and from 6,153 to 4,784 for the prerendered page of Vue (1,742 to 1,530).
 
@@ -330,7 +326,7 @@ The same happens in the browser, with no message, under a nested theme that chan
 
 <!-- readme:vite-api end -->
 
-The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime`, the one of the package the app installs.
+The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-vue/runtime`, the one of the package the app installs. The signatures and options: [`umber()`](../packages/vite-react/src/umber.docs.md) and [the `/runtime` entry](../packages/vite-react/src/runtime.docs.md).
 
 ## Errors of the build
 

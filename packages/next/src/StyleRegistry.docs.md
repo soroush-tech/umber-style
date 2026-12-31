@@ -39,4 +39,4 @@ function Providers({ children }: { children: ReactNode }) {
 
 - `StyleRegistry` runs on Next.js 16.3.8 and 16.4.6 (Turbopack, production build and development server), in Chromium only, and on 16.4.6 also on the edge runtime and under partial prerendering (see the Limits of [Server rendering](../../../docs/server-rendering.md#limits)). It needs `useServerInsertedHTML`: elsewhere nothing writes what it collects.
 - The elements of `StyleRegistry` for the later pieces of a stream stay at the top of the body after hydration; they are not moved into the head.
-- A cache key other than the style's prefix was run at the unit tier only (`cacheKey.test.tsx`); the fixture's key is the prefix of its style.
+- A cache key other than the style's prefix was run at the unit tier only; the fixture's key is the prefix of its style.

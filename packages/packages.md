@@ -296,8 +296,11 @@ written for all platforms together. The reference of each public API lives besid
 - **A name exported again** by another package (`alpha` of the core from `@umber-style/react`) has no page
   of its own: the page of the package it comes from lists it in `also`. `./internal` entries have no pages.
 - **The registry:** add the page to the list of its package in `packages/docs-registry/src/pages/`. Its test fails on
-  an export with no page, a file with no record, and an example that is in no test. A package with no
-  pages yet is in its `PENDING` list.
+  an export with no page, a file with no record, an example that is in no test, and a page that names a
+  test file or links to itself.
+- **A package that only exports others again** (the platform packages, `umber-style`) has no pages: each of
+  its entries is a record in `packages/docs-registry/src/reexports.ts`, and its source is only
+  `export ... from` statements of documented entries, which the test checks.
 - **Not a sidecar:** a `.docs.md` is for the people who use the package and follows the rules of
   `docs/`; the sidecar `<Name>.md` of a source file stays for whoever changes it.
 - **Not published:** `files` of a package is `dist` and `release-notes`.

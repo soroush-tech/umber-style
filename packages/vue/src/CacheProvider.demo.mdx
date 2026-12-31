@@ -1,0 +1,14 @@
+# CacheProvider and useCache()
+
+A subtree with a cache of its own.
+
+```ts live
+import { CacheProvider, createCache, createStyle } from '@umber-style/vue'
+import { h } from 'vue'
+
+const cache = createCache({ key: 'demo-panel' })
+const { styled } = createStyle({}, { prefix: 'demo-cache' })
+const Label = styled.span({ fontWeight: 700 })
+
+export default () => h(CacheProvider, { value: cache }, () => h(Label, null, () => 'Plan'))
+```

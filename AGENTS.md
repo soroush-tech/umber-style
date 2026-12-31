@@ -198,8 +198,8 @@ the fix turns out to move something that was being relied on.
   default export). Its route is its import path (`/motion/spring/`, `/motion/react/`), and names that
   belong together share a page. `packages/docs-registry` lists every page, and its test compares it
   with the disk and with the exports of each package; a new export goes into a page and the registry in
-  the same change. A guide links to a reference and does not repeat it. A package with no reference
-  pages yet (the `PENDING` list of that test) keeps its documentation in `docs/`. A package README is its page on npm: about 100 lines with what the
+  the same change. A guide links to a reference and does not repeat it. A package that only exports others
+  again has no pages: its entries are records in `src/reexports.ts` of the registry. A package README is its page on npm: about 100 lines with what the
   package is and why, the install line, an example for each platform it supports, its API at a glance,
   its limits and links into `docs/`. It states nothing `docs/` and the references do not: its code is copied from
   regions of passing tests in `packages/umber-style/readme-examples/`, and its tables and limits from

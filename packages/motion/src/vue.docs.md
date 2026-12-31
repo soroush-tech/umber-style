@@ -23,7 +23,7 @@ Types: `Cache`, `LivePercent`, `LiveValue`, `ToggleProps`.
 
 ## Examples
 
-The same meter as in React, with refs, from `packages/motion/src/vue.docs.test.ts`:
+The same meter as in React, with refs:
 
 ```ts
 const Card = styled('section', { name: 'Card' })({
