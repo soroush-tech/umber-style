@@ -35,6 +35,9 @@ A start marker written without the note is accepted and rewritten with it. The k
 | `docs <page>#<anchor>`      | The body of that section of `docs/<page>`, down to the next heading of its level or above                                                                                                           |
 | `docs <page>#region:<name>` | The lines of `docs/<page>` between `<!-- readme:<name> start -->` and `<!-- readme:<name> end -->`                                                                                                  |
 
+A `<page>` that starts with `packages/` is a reference page beside its code (`.docs.md`), named from the
+root of the repository.
+
 ## The logic
 
 ```mermaid

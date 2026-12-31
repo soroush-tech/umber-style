@@ -1,0 +1,30 @@
+# createInstance()
+
+An instance of its own, emptied by a button.
+
+```tsx live
+import createInstance from '@umber-style/css/create-instance'
+import { useState } from 'react'
+
+const { css, sheet, flush } = createInstance({ key: 'demo' })
+
+export default function Demo() {
+  const [count, setCount] = useState(0)
+  const name = css({ padding: 8 })
+  return (
+    <>
+      <button
+        onClick={() => {
+          flush()
+          setCount(count + 1)
+        }}
+      >
+        flush
+      </button>
+      <p className={name}>
+        {name}: {sheet.rules.length} rules
+      </p>
+    </>
+  )
+}
+```

@@ -1,0 +1,21 @@
+# Counter
+
+A button that counts, in React, and that observes as a demo of motion may.
+
+```tsx live
+import { useEffect, useState } from 'react'
+
+export default function Demo() {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {})
+    observer.observe(document.body)
+    matchMedia('(prefers-reduced-motion)').addEventListener('change', () => {})
+    return () => {
+      observer.unobserve(document.body)
+      observer.disconnect()
+    }
+  }, [])
+  return <button onClick={() => setCount(count + 1)}>{count}</button>
+}
+```

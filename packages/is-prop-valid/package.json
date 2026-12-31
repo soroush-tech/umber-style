@@ -81,9 +81,12 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
+    "@umber-style/docs-registry": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
     "oxlint": "^1.100.0",
+    "react": "^19.3.1",
     "react-native": "^0.89.1",
     "tsdown": "^0.23.13",
     "typescript": "~7.1.2",

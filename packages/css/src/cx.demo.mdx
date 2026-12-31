@@ -1,0 +1,22 @@
+# cx()
+
+Class names of this cache are merged, others pass through.
+
+```tsx live
+import { css, cx } from '@umber-style/css'
+import { useState } from 'react'
+
+const base = css({ padding: 8 })
+const active = css({ textDecoration: 'underline' })
+
+export default function Demo() {
+  const [isActive, setActive] = useState(false)
+  const name = cx('app', base, { [active]: isActive })
+  return (
+    <>
+      <button onClick={() => setActive(!isActive)}>toggle</button>
+      <p className={name}>{name}</p>
+    </>
+  )
+}
+```

@@ -554,7 +554,7 @@ export default async function Page() {
 (The same code runs in `packages/next/readme-examples/next.cookie.react.test.tsx`, in one module, with the request stood in for. The fixtures run the same set-up as apps, with a larger page: `app/(themes-cookie)` of `fixtures/next-app` and of `fixtures/next-ppr`.)
 
 - **`configure`.** An app has one. If it is in a set-up module already ([The default style configured at the top](#the-default-style-configured-at-the-top)), add `themeCookie()` to its `plugins`. It must run in the browser before a switch mounts: a client file that imports the set-up module does that. With [`withUmber()`](turbopack.md), a set-up module with a `setup()` function calls it itself, at its top level.
-- **`readThemeChoices()`** is for server components: it reads `cookies` of `next/headers`. In any other code it throws, when it is called and not at build time. Pass what it returns to client components as a prop.
+- **[`readThemeChoices()`](../packages/next/src/cookie.docs.md)** is for server components. Pass what it returns to client components as a prop.
 - **`suppressHydrationWarning` on `<html>`, always**, also where `themeAttributes` gives no attribute: the script may change the attribute before React reads the page.
 - **The script gets `choices` too**, so that it corrects a stale cookie.
 
@@ -751,7 +751,7 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 
 - Everything on this page ran in Chromium only. Firefox and WebKit were not run.
 - Theme cookies: the end-to-end tests run on Next.js 16.3, 16.4 and 16.5 with Turbopack. webpack was tried once in a throwaway app (build and development server), not in a fixture. A page that reads them under a nonce policy, on the edge runtime, behind a `proxy.ts` that changes cookies, or in the Pages Router was not run.
-- `readThemeChoices()` of `@umber-style/next/cookie` reads the cookie store of Next.js, which keeps the last of a name that is there twice (the reader of a `Cookie` header keeps the first) and decodes percent escapes in a value. `themeCookie()` writes one cookie of a name and no escapes in a value. The other limits are in [The root theme and switching](root-theme.md#limits).
+- What `readThemeChoices()` does otherwise than the reader of a `Cookie` header is in [the Limits of its reference](../packages/next/src/cookie.docs.md#limits). The other limits are in [The root theme and switching](root-theme.md#limits).
 - The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/next` from the tarballs in Node, with a stand-in for `next`.
 - `apply()` and `.className` with an entry of a sheet give a plain element a class whose rule `StyleRegistry` does not send: in a client component it is there only once the browser's script has run. Give the entry to a styled component in `style`, or use an entry of `useStyle` under a registry with a cache for each request ([A class of `apply()` and `.className`](cache-and-server.md#a-class-of-apply-and-classname)).
 - The fixtures run the React that Next.js bundles. What the React an app installs would do on the App Router is not observed, on any row.

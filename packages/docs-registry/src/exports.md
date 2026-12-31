@@ -16,17 +16,21 @@ platform of the entry (React Native) and gives the names of one condition. The t
 flowchart TD
   entry["an entry of exports"] --> targets["readTargets: the files of every condition"]
   targets --> text["the source without block comments at a line start and line comments"]
-  text --> other{"export default, =, * as, namespace?"}
+  text --> other{"=, * as, namespace, a list taken apart?"}
   other -->|yes| fail["throw"]
-  other -->|no| names["lists and declarations at a line start"]
+  other -->|no| names["lists, declarations and objects taken apart, at a line start"]
   names --> star{"export * from?"}
   star -->|neighbour| text
   star -->|a package| fail
-  star -->|none| out["the names, each once"]
+  star -->|none| bare{"export default of a name that is not among them?"}
+  bare -->|yes| fail
+  bare -->|no| out["the names, each once"]
 ```
 
 ## Decisions
 
+- `export default` adds no name. An entry may have one only when it exports the same value by name,
+  as `packages/packages.md` asks of a one-function entry.
 - A form it does not read throws, so that no name goes missing unseen. A package that needs one adds
   it here.
 

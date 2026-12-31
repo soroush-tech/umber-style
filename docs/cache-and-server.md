@@ -25,84 +25,9 @@ const box = cache.css({ color: 'red' })
 
 `box` is `'app-bkhmwp'`, and `cache.inserted` is `{ 'app-layers': true, 'app-bkhmwp': true }` (`index.node.test.ts`).
 
-`createCache` returns the cache of `@umber-style/core` (`css`, `extract()`, `getRules` and the rest), with `key` as its prefix and these members added:
-
-<!-- readme:cache-api start -->
-
-| Member                                             | What it is                                                                                                                                                                        |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`                                              | The key it was made with. It is the prefix: the first part of every class name and variable, and the first word of `data-umber`                                                   |
-| `compat`                                           | `false` by default. Set it to `true` and `inserted` holds the CSS text of each group of rules instead of `true`                                                                   |
-| `inserted`                                         | Each group of rules written since the cache was made, by name: its CSS text with `compat`, else `true`. The names of the `data-umber` elements on the page at start-up are `true` |
-| `insert(selector, serialized, sheet, shouldCache)` | Called by the cache after it writes a group of rules: `selector` is `''`, `serialized` is `{ name, styles }`, `shouldCache` is `true`. It records the group in `inserted`         |
-| `registered`                                       | The style object of each class the cache made, a `Map`: `registered.get(className)`. Read by class name, `registered[className]` is `true`                                        |
-| `sheet.tags`                                       | The style elements that hold the rules of the cache, in document order: its own and those on the page with its key. `[]` without a document                                       |
-
-<!-- readme:cache-api end -->
-
-Among the members of the core's cache is `setStyleMemo(boolean)`, which turns [the memo](style-memo.md) of an existing cache on or off: a library that makes its cache when its module loads calls it with the choice of its app, `cache.setStyleMemo(true)`. The classes and rules are the same either way (see [`hasStyleMemo`](options.md#hasstylememo)).
-
-The types are exported: `UmberCache` (the cache), `UmberCacheOptions`, `SerializedRule` (`{ name, styles }`) and `UmberSheet`. `UmberCache`, `SerializedRule` and `UmberSheet` are declared in `@umber-style/core`, with the other types apps import, and re-exported here, by `@umber-style/react`, `@umber-style/vue` and `@umber-style/css`: one type, whichever package a file imports it from.
-
-The options are those of the core's `createCache` (see [Options reference](options.md)), with `key` for `prefix` and without `onInsert`, which the package uses itself. `speedy` is the option of the core, with the meaning that an app moving from the styling library it used already gives it: `speedy: true` writes the rules with `insertRule`, `speedy: false` writes each rule as the text of a style element of its own, readable through `textContent` (see [`speedy`](options.md#speedy)). Without it, the rules are text outside production and go in with `insertRule` in production. `nonce` is the nonce of a content security policy: the cache's own style element in the browser carries it, it is `cache.nonce`, and the tags of `createInstance` below carry it (see [Content security policy](server-rendering.md#content-security-policy)). A key is lowercase letters, digits and hyphens, starting with a letter; another throws:
-
-```text
-Error: Invalid cache prefix "Bad Key": use lowercase letters, digits and hyphens.
-```
+Its options, the members it adds, what `insert` sees and what it reads in the browser are in [the reference of `createCache`](../packages/cache/src/createCache.docs.md).
 
 Give the cache to a subtree with `CacheProvider` (below), to an engine with `createEngine(theme, { cache })`, or to a binding with `createStyle(theme, { cache })`.
-
-### What `insert` sees
-
-Replace `insert` with a function that calls the one it replaces, and it sees each new group of rules once. From the tests of the package (`index.test.ts`, `renderPage` and `wrapInsert`):
-
-```ts
-import createCache from '@umber-style/cache'
-import { createEngine } from '@umber-style/core'
-
-const theme = { palette: { primary: '#0000ff', accent: '#ff0000' }, space: [0, 4, 8] }
-
-const cache = createCache({ key: 'app' })
-cache.compat = true
-const prevInsert = cache.insert
-cache.insert = (...args) => {
-  const serialized = args[1]
-  // serialized.name, serialized.styles
-  return prevInsert(...args)
-}
-
-const engine = createEngine(theme, { cache })
-const themeClass = engine.themeClass(theme, 'light')
-const fade = engine.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
-const box = engine.css({ color: engine.refs.palette.primary, animation: `${fade} 1s` })
-engine.insertGlobal({ body: { margin: engine.refs.space[1] } })
-```
-
-`cache.inserted` is then, in the order the groups were written:
-
-```json
-{
-  "app-layers": "@layer app-theme,app-global,app-components,app-overrides;",
-  "app-theme-1u39y9v": "@layer app-theme{.app-theme-1u39y9v{color-scheme:light;}}",
-  "@keyframes:keyframes-1acbpvw": "@keyframes keyframes-1acbpvw{0%{opacity:0;}100%{opacity:1;}}",
-  "app-5jg77": "@layer app-components{.app-5jg77{color:var(--app-palette-primary);animation:keyframes-1acbpvw 1s;}}",
-  "app-theme-1u39y9v-beaiho": "@layer app-theme{.app-theme-1u39y9v{--app-palette-primary:#0000ff;}}",
-  "app-global-1pbfzrw": "@layer app-global{body{margin:var(--app-space-1);}}",
-  "app-theme-1u39y9v-4f4vee": "@layer app-theme{.app-theme-1u39y9v{--app-space-1:4px;}}"
-}
-```
-
-| Name                          | The group                                                                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `<key>-layers`                | The layer order statement, once                                                                                   |
-| A class                       | The rules of that class                                                                                           |
-| A theme class                 | Its rule the first time; each time variables are added to it (pruning), what is added, under `<class>-<hash>`     |
-| `<key>-root-<hash>-<hash>`    | The rule of the root theme on `:root`: its id and a hash of its text, so each time it is written anew, a new name |
-| `<key>-global-<hash>`         | A set of global rules                                                                                             |
-| `@keyframes:<name>`           | A `@keyframes` rule                                                                                               |
-| `@property:<variable>:<hash>` | A `@property` rule                                                                                                |
-
-Each group is reported once: a second `css` of the same style writes nothing and calls nothing. A rule that the page already has is not written, so it is not reported either. A call with `shouldCache` `false` records nothing. Two caches keep their rules apart.
 
 ## `CacheProvider`: a cache for a subtree
 
@@ -211,12 +136,7 @@ In headless Chromium the framed text has the class `frame-text-root-<hash>` and 
 
 In the App Router the styles of a request are written into the stream with `useServerInsertedHTML`, which the framework calls each time it sends a piece of the page. `@umber-style/next` has a registry that does it: add `StyleRegistry` once, around the page, in the root layout. The root layout of the server components routes of the App Router fixture, `fixtures/next-app/app/(csp-server)/layout.tsx`, is copied in [The root layout](nextjs.md#the-root-layout) of the Next.js page, with the style module, the server and client components and the nonce source it goes with; the end-to-end suite runs it on Next.js 16.3.8 and 16.4.6, production build and development server.
 
-`StyleRegistry` is a client component; a server layout renders it as any other. It makes a registry for each request, and in the server render of the first HTML it collects:
-
-- The styles of the server components, in a request that has a nonce (from `setNonceSource` or the cache, see [Server components: a nonce for each request](server-rendering.md#server-components-a-nonce-for-each-request)): with the registry nothing is in place among the elements of the page. In a request with no nonce React hoists their `<style href precedence>` elements, the same with the registry as without it.
-- The styles of the client components: the classes, the root theme and the global rules each style writes, from the engine's own cache (with no `cache` prop), or, given a `cache`, every rule that cache writes, which `StyleRegistry` then gives to the client components below with a `CacheProvider`, as the registry below does.
-
-Each flush writes what the request rendered since the flush before, each rule once in the request: `<style nonce data-umber="<prefix> <name>..." data-umber-registry>`, one element for each prefix and nonce. The framework puts the first one in the head and each later one at the top of the body, before the piece of the stream it styles, so a rule always comes before the first element that uses it. Each text carries the nonce it came with: the request's, from a source or the cache; there is no nonce prop. A text that came with none (a client component of a style with no nonce of its own) gets the nonce of the request when another text of the request came with one. In the browser the engine's cache reads these elements as rules of the page and writes none of them again; hydration leaves them where they are, and React prints no warning.
+`StyleRegistry` is a client component. What it takes, what it collects in a request and what each flush writes are in [its reference](../packages/next/src/StyleRegistry.docs.md).
 
 On the fixture's streaming page under the policy, with three `Suspense` boundaries (one nested), the HTML as sent holds four elements of the registry, the first in the head and three at the top of the body: each class has its rule before its first element, in one element only, and no style element is inside an element of the page. The class of a tag first shown in a fallback is in the element of the first piece, so it is styled when the content replaces the fallback; with the styles in place (no registry), the same page showed it with no rule for one frame when the content replaced the fallback (seen on the fixture with the watch of scenario (t) of `e2e/helpers/cspServer.ts`; 22 to 30 ms on the prototype of the registry). A client-side navigation sends no HTML: the browser writes the rules of the new page with the nonce of the document after the last style element of the engine in document order, so a props class comes after the base class that a later piece put at the top of the body.
 
@@ -271,8 +191,6 @@ export default function Providers({
 ```
 
 With a cache, the output is the output of the registry an app writes by hand (below), with `data-umber-registry` on the element: `packages/next/src/StyleRegistry.test.tsx` renders the page of the unit test below with both and compares them.
-
-`next` is a peer dependency of `@umber-style/next` (`^16.3.0`: the Next.js 16 releases from 16.3, which CI runs the fixture on, see [Testing](testing.md#on-the-nextjs-16-minors)); `@umber-style/react` has no peer on it, and its entry `@umber-style/react/next` holds no registry: rendering its `StyleRegistry` throws (see [Next.js App Router](nextjs.md#moving-from-umber-stylereactnext)). The package depends on `@umber-style/react` at the same version, so the app has one copy of the engine. The registry also runs on the edge runtime and under partial prerendering; what does not work there is in the Limits of [Server rendering](server-rendering.md#limits).
 
 ### A class of `apply()` and `.className`
 
@@ -474,122 +392,27 @@ On the server the page is `<section class="soroush-hero-root-76d9i0">Hello</sect
 
 ## A static or server page: `createInstance`
 
-For a page that is rendered to a string, `@umber-style/server/create-instance` decides the CSS of the page from the class names in its HTML. From `createInstance.test.ts`:
+For a page that is rendered to a string, `@umber-style/server/create-instance` decides the CSS of the page from the class names in its HTML:
 
 ```ts
-import createCache from '@umber-style/cache'
-import { createEngine } from '@umber-style/core'
 import createInstance from '@umber-style/server/create-instance'
 
-const theme = { palette: { primary: '#0000ff', accent: '#ff0000' }, space: [0, 4, 8] }
-
-const cache = createCache({ key: 'app' })
-const engine = createEngine(theme, { cache })
-const themeClass = engine.themeClass(theme, 'light')
-const fade = engine.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
-const box = engine.css({ color: engine.refs.palette.primary, animation: `${fade} 1s` })
-const unused = engine.css({ color: engine.refs.palette.accent })
-engine.insertGlobal({ body: { margin: 0 } })
-const html = `<div class="${themeClass}"><p class="${box}">x</p></div>`
-
-const { extractCriticalToChunks, constructStyleTagsFromChunks } = createInstance(cache)
-const chunks = extractCriticalToChunks(html)
-const styleTags = constructStyleTagsFromChunks(chunks)
+const { renderStylesToString } = createInstance(cache)
 ```
 
-`chunks.styles` is two chunks, in this order:
-
-```json
-[
-  {
-    "key": "app-global",
-    "css": "@layer app-theme,app-global,app-components,app-overrides;@keyframes keyframes-1acbpvw{0%{opacity:0;}100%{opacity:1;}}@layer app-theme{.app-theme-1u39y9v{--app-palette-primary:#0000ff;color-scheme:light;}}@layer app-global{body{margin:0;}}",
-    "ids": ["app-theme-1u39y9v", "app-global-83groy"]
-  },
-  {
-    "key": "app",
-    "css": "@layer app-components{.app-5jg77{color:var(--app-palette-primary);animation:keyframes-1acbpvw 1s;}}",
-    "ids": ["app-5jg77"]
-  }
-]
-```
-
-and `styleTags` is one element for each chunk that has CSS:
-
-```text
-<style data-umber="app-global app-theme-1u39y9v app-global-83groy">@layer app-theme,app-global,app-components,app-overrides;@keyframes keyframes-1acbpvw{0%{opacity:0;}100%{opacity:1;}}@layer app-theme{.app-theme-1u39y9v{--app-palette-primary:#0000ff;color-scheme:light;}}@layer app-global{body{margin:0;}}</style><style data-umber="app app-5jg77">@layer app-components{.app-5jg77{color:var(--app-palette-primary);animation:keyframes-1acbpvw 1s;}}</style>
-```
-
-The class `unused` and the variable `--app-palette-accent` are in neither: no element of the page has that class.
-
-### A theme that no element has
-
-The three functions that read the HTML take a second argument, `{ themes }`: the theme classes that no element of the HTML has, such as the one on `<html>` or a theme the page offers for switching. A value is a whole `themeClass(...)` result or its first class, as in `extractPageStyles` (see [The root theme and switching](root-theme.md)). The global chunk then holds the rule of that class, trimmed to the variables the page uses, and its id is among the ids of the chunk. From `createInstance.test.ts`:
-
-```ts
-const dark = engine.themeClass(theme, 'dark')
-const { extractCriticalToChunks, extractCritical, renderStylesToString } = createInstance(cache)
-const [global] = extractCriticalToChunks(html, { themes: [dark] }).styles
-// global.ids: [themeId, darkId, 'app-global-...']; global.css has .<darkId>{--app-palette-primary:#0000ff;color-scheme:dark;}
-extractCritical(html, { themes: [dark] })
-renderStylesToString(html, { themes: [dark] })
-```
-
-Without `themes`, or with an empty list, the output is the same as without the argument.
-
-<!-- readme:server-api start -->
-
-| Function                                  | Returns                                                                                                                                                                                                                                               |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extractCriticalToChunks(html, options?)` | `{ html, styles }`: the chunk `<key>-global` (the layer order, the `@property` and `@keyframes` rules, the theme classes and the global rules; its ids are the theme classes and the global ids), then `<key>` (the rules of the classes of the page) |
-| `constructStyleTagsFromChunks(chunks)`    | One `<style data-umber="<chunk key> <ids>">` for each chunk that has CSS, in order, as text, with ` nonce="..."` (escaped) when the cache has a nonce. A page with no class of the engine gets the global element only                                |
-| `extractCritical(html, options?)`         | `{ html, css, ids }`: the chunks joined, in the same order                                                                                                                                                                                            |
-| `renderStylesToString(html, options?)`    | `html` with the elements of its chunks right after its `<head>` when it has one, else at its start. `options` is `{ themes }`, the theme classes no element of the HTML has                                                                           |
-
-<!-- readme:server-api end -->
-
-```ts
-const page = `<!DOCTYPE html><html><head lang="en"><title>t</title></head><body>${html}</body></html>`
-renderStylesToString(page)
-// <!DOCTYPE html><html><head lang="en"><style data-umber="app-global ...">...</style><style data-umber="app app-5jg77">...</style><title>t</title></head>...
-```
-
-The CSS is decided as `extractPageStyles` decides it (`createInstance` is a thin layer over `extractPageStyleParts` of `@umber-style/core`): the global rules of the page (each set that `engine.insertGlobal` wrote for the app, as in the example, and each set of a `Global` that the HTML carries or names in its marker), the `@keyframes` rules the page uses, the theme classes with the variables in use. A set of a `Global` that another page rendered is not in the chunks of this one, whichever page was rendered first (`pageGlobal.test.tsx`). See "What the scan reads" in [Server rendering](server-rendering.md). The cache is not changed, so one cache can serve pages rendered at once, and the same page gets the same CSS.
+The functions, their options and what the CSS holds are in [the reference of `createInstance`](../packages/server/src/createInstance.docs.md).
 
 With the React binding, render the page under `<CacheProvider value={cache}>` (no `<style href precedence>` element is rendered under it), with `renderToStaticMarkup` or `renderToString`, and pass the markup to these functions. A class of `@umber-style/css` made over the same cache is in the same style element and is extracted with the rest, in the cache's layers: a cache of `createCache({ key })` is given to the `createInstance` of `@umber-style/css/create-instance` as it is (`{ cache }`, no `sheet`, no cast), and a cache of the core with the sheet it writes to (`{ cache, sheet }`) (`packages/server/src/sharedCache.test.tsx`). The packed-tarball test does that with the built packages (`scripts/smoke-packed.mjs`, see [Releasing](releasing.md)). The Vike fixture renders its page `/chunks` this way at build time, with a cache made for the page in its `+onRenderHtml` and another made in the browser in its `+onRenderClient` (`fixtures/vike-ssg/src/pages/chunks`): the end-to-end suite finds the page styled with no script, the two chunks in the head, no rule for a class that the page does not have, and a hydration with no warning that writes no rule of the page again (`e2e/tests/chunks.spec.ts`).
 
 ### A nonce for each request
 
-A cache made for one request can hold the nonce of that request, and every tag of its instance carries it, escaped. From `packages/server/src/createInstance.test.ts`:
-
-```ts
-const cache = createCache({ key: 'app', nonce: 'req"1' })
-const engine = createEngine(theme, { cache })
-const box = engine.css({ color: engine.refs.palette.primary })
-engine.insertGlobal({ body: { margin: 0 } })
-const { extractCriticalToChunks, constructStyleTagsFromChunks } = createInstance(cache)
-constructStyleTagsFromChunks(extractCriticalToChunks(`<p class="${box}">x</p>`))
-// <style data-umber="app-global ..." nonce="req&quot;1">...</style><style data-umber="app app-..." nonce="req&quot;1">...</style>
-```
-
-The CSS of the chunks is the same with a nonce or without. A registry of your own writes its `<style data-umber>` elements itself: give them `nonce={cache.nonce}`, and give React's render the same nonce as its style nonce (see [Content security policy](server-rendering.md#content-security-policy)).
+A cache made for one request can hold the nonce of that request (`createCache({ key, nonce })`), and every tag of its instance carries it, escaped. A registry of your own writes its `<style data-umber>` elements itself: give them `nonce={cache.nonce}`, and give React's render the same nonce as its style nonce (see [Content security policy](server-rendering.md#content-security-policy)).
 
 A strict nonce policy on a page rendered on a server needs React 19.2 or later: before 19.2 React writes no nonce on the style elements it hoists, and the browser refuses them. That touches the `<style href precedence>` elements of a styled component that renders outside a `CacheProvider`, not the tags of `createInstance`, which are text that carries `cache.nonce`. On 19.0.9 and 19.1.10 React's render sent the merged element with no `nonce` and logged nothing (see [Content security policy](server-rendering.md#content-security-policy)). The registry of the App Router runs the React that Next.js bundles, whatever version the app installs.
 
 ## In the browser
 
-A cache made where there is a `document` reads the page at once (the document of its sheet: see "Another document" above): the style elements of its key, `data-umber="<key> ..."` and `data-umber="<key>-global ..."`, as well as the engine's own (`data-style`, `data-precedence`). It learns their rules as it learns those of any server page, and writes none of them again: classes, global rules, `@keyframes` rules, theme variables. The names in each `data-umber` go into `inserted` as `true`. An element that arrives later as a child of `<head>` or `<body>` (a registry streams them into the body after the cache started) is read when it arrives, and its rules are not written again (`packages/core/src/cache/cache.document.test.ts`); its names are not added to `inserted`, which holds the elements of start-up.
-
-On the page that the registry above wrote, `createCache({ key: 'soroush' })` in the browser gives:
-
-```ts
-cache.sheet.tags.map((tag) => tag.getAttribute('data-umber'))
-// ['soroush soroush-layers soroush-global-1xngop0 @keyframes:keyframes-1acbpvw soroush-hero-root-76d9i0 soroush-root-49xedb-1ql2sy9', null]
-cache.inserted
-// { 'soroush-layers': true, 'soroush-global-1xngop0': true, '@keyframes:keyframes-1acbpvw': true, 'soroush-hero-root-76d9i0': true, 'soroush-root-49xedb-1ql2sy9': true }
-```
-
-The second element is the cache's own (`data-style="soroush"`). Rendering the same page over that cache gives the same markup and calls `insert` for nothing (`registry.test.tsx`); the same holds for a page written with `constructStyleTagsFromChunks`, whose two elements come first in `sheet.tags` (`hydration.test.ts`), and for a cache over that page in `index.test.ts`, whose own style element stays empty.
+A cache made where there is a `document` reads the style elements that a server wrote, and writes none of their rules again: see [In the browser](../packages/cache/src/createCache.docs.md#in-the-browser).
 
 ## Limits
 
@@ -598,9 +421,6 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 
 - The root theme is written anew each time a rule uses a variable it had not declared, and a registry that sends every new group sends each of those rules whole: the first flush of the fixture's stream page holds six `:where(:root)` rules, each one the last with more variables. Only the last one is needed.
 - A page that renders a styled component from a server component as well as from a client component, under `StyleRegistry` in a request with no nonce, has the rule of the class twice in its first HTML, and keeps both after hydration: once in the `<style href precedence>` element React hoists for the server components build, once in the registry for the client component. Under `StyleRegistry` in a request with a nonce both go to the registry, which writes the text of an `href` once (scenarios (y1) and (y2) of the App Router fixture). Under a registry written by hand it was not run. After a client-side navigation the rule is in the page once either way: the engine's cache in the browser deletes, from an element that arrives before its own, a rule it wrote itself for a class it does not hold (y3, y4).
-- `StyleRegistry` runs on Next.js 16.3.8 and 16.4.6 (Turbopack, production build and development server), in Chromium only, and on 16.4.6 also on the edge runtime and under partial prerendering (see the Limits of [Server rendering](server-rendering.md#limits)). It needs `useServerInsertedHTML`: elsewhere nothing writes what it collects.
-- The elements of `StyleRegistry` for the later pieces of a stream stay at the top of the body after hydration; they are not moved into the head.
-- A cache key other than the style's prefix was run at the unit tier only (`cacheKey.test.tsx`); the fixture's key is the prefix of its style.
 - `apply`, `themeClass`, `when` and `whenScheme` are plain functions, not hooks, so they cannot see a `CacheProvider`. `apply` writes an entry into the cache that made it: read the sheet with `useStyle` under the provider. `themeClass` and `when` name theme classes of the engine of their style. A class name string of another cache (`className="..."`) passes through as it is, and its rule is not written into the provider's cache.
 - A class that `apply()` or `.className` puts on a plain element is not sent by `StyleRegistry` unless its entry is one of `useStyle` under the `cache` of the request: see [A class of `apply()` and `.className`](#a-class-of-apply-and-classname).
 - A styled component used as a selector (`${Button}:hover &`) stands for the class of the engine of its style, read when the template is read; under a provider of another prefix that class is not in the provider's cache. Give the component a `target` for that.
@@ -610,23 +430,10 @@ The second element is the cache's own (`data-style="soroush"`). Rendering the sa
 - `useCache` has no counterpart on React Native or in `@umber-style/react-hybrid`: React Native writes no CSS and its `CacheProvider` reads no cache, so there is nothing for it to return. A component of one source that needs the cache is a web component.
 - Two engines over one cache (a style made with `createStyle(theme, { cache })`, and the engine of another style for the same cache under a provider) both give the cache the theme for keyframes written as a function of the theme, and the last one wins, as with any two engines over one cache.
 
-<!-- readme:limits-start start -->
-
-- A style element is read when the cache is made, and later when it is added as a child of the `<head>` or the `<body>` of the cache's document (the cache watches the children of both, and the root element until there is a body). One added deeper, inside another element, is not read. The body was checked in jsdom, and in Chromium with the stream of the App Router fixture.
-- `registered[className]` is `true`, not the style text. The style object is `registered.get(className)`.
-- The global rules of a `Global` reach the chunks of a page through the marker in its HTML. HTML that leaves out the markup of a `Global` (a part extracted apart from the rest) leaves its rules out too. A registry does not read markers: it sends each rule once in the request that writes it.
-
-<!-- readme:limits-start end -->
+The limits of one cache are in [createCache](../packages/cache/src/createCache.docs.md#limits), of the CSS of a page in [createInstance](../packages/server/src/createInstance.docs.md#limits), and of the registry in [StyleRegistry](../packages/next/src/StyleRegistry.docs.md#limits).
 
 - The registry with a nonce runs in the App Router fixture under a strict policy, in Chromium only, on Next.js 16.3.8 and 16.4.6. On the development server the framework's own development tools write style elements with no nonce (in the head and in the shadow root of `<nextjs-portal>`), which the policy refuses: the suite tells their violations apart by their script (`next-devtools`) and checks the engine's elements and the page's styles. A strict policy on the development server therefore reports violations that are the framework's. The nonce of the tags of `createInstance` is tested at the unit tier only.
 - A strict nonce policy on a page rendered on a server needs React 19.2 or later for the style elements React hoists (above). The HTML React writes on 19.0.9 and 19.1.10 was observed, in Node; a browser refusing it was not watched: it follows from the policy. The App Router fixture runs the React that Next.js bundles, so its policy tests say nothing about the React an app installs.
 - A style that the components are made with, and that writes rules into its own cache in the browser (`themeClass` at the top of a module), needs the page's nonce there (above): its element is made at its first rule, with the page's nonce when nothing gives one and the page has one by then (read once, then), and the browser's cache of a registry writes with `insertRule` into the element of its key that it finds, which keeps the nonce it was made with. A style whose element is refused under a strict policy loses its rules and those of the registry; with the development checks its cache warns once, that no nonce was found on the page, that the nonce given to it is not the page's, or that the nonce it took is a script's (a page may give its scripts and its styles different nonces; give the style nonce with `createCache({ nonce })`; the messages are in the content security policy section of `server-rendering.md`). A style that writes none into its own cache makes no element. A cache that has a nonce does not yet refuse an element of its key that has another one.
 - A policy that allows styles by hash (`style-src 'sha256-...'`) cannot allow a style made at run time, whose text is not known when the page is sent: under a strict policy the classes the browser makes need a nonce (or `'unsafe-inline'`).
 - A cache that stores the HTML of a page apart from its policy header (a CDN, a service worker) serves an old nonce under a new policy, and every element with that nonce is refused, scripts included. Cache the HTML and its policy header together, or inject a fresh nonce on every response.
-
-<!-- readme:limits-end start -->
-
-- There is no `container` option of the cache: give it `createDomSheet(key, container, { nonce })` as its sheet. The `nonce` of the cache is not read when a `sheet` is given.
-- With pruning (the default), the rule of a theme class or of the root theme grows as rules use more of its variables. Each addition is reported to `insert` again, under a new name (for example `app-theme-1u39y9v-beaiho`). Code that collects names must take each one as a new group, as the registry does.
-
-<!-- readme:limits-end end -->

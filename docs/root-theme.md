@@ -594,17 +594,7 @@ What the server renders with them, and the browser while it hydrates:
 
 ### What the cookie holds
 
-One cookie for each switch:
-
-| Part       | Value                                                                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name       | `umber.` and the storage key, encoded: `umber.umber-theme` for the page, `umber.umber-theme%3Apanel` for a provider with `switchKey="panel"` |
-| Value      | The theme name, or `system`                                                                                                                  |
-| Attributes | `Path=/; SameSite=Lax; Max-Age=31536000` (a year), and `Secure` on https. No `Domain`. There are no options                                  |
-
-The plugin writes it at `setTheme` and at each mount of a switch, and only when it differs, so a page that only loads sets no cookie again. Where nothing is stored (also after `setTheme('system')` under a `'system'` default) it expires the cookie. An app that adds the plugin gets cookies for choices that are already stored at the next page load.
-
-`readThemeChoices` takes only cookies with the prefix, a key and a value of the form the plugin writes; of a name that is there twice, the first counts. The header is input of a request: a name that a switch does not have is ignored, and no character that could end a script element gets through.
+One cookie for each switch. Its name, value and attributes, when it is written and what `readThemeChoices` takes are in [the reference](../packages/server/src/cookie.docs.md#the-cookie).
 
 **Which wins: the browser's stored choice.** The cookie only tells the server what to render. Where they differ, say after `localStorage` was cleared, the script corrects the attribute before the first paint, the provider shows the stored choice (else the default) once it has mounted, and the cookie is written or expired.
 

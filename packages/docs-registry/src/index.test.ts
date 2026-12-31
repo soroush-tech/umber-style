@@ -7,20 +7,14 @@ import { apis, pages } from './index'
 // The publishable packages that have no reference pages yet. A package leaves this list in the
 // commit that adds its pages to the registry.
 const PENDING = [
-  'cache',
   'core',
-  'css',
   'eslint-plugin',
-  'is-prop-valid',
-  'next',
   'react',
   'react-hybrid',
   'react-hybrid-umber',
   'react-native',
   'react-native-umber',
   'react-umber',
-  'rtl',
-  'server',
   'styled',
   'turbopack-next',
   'umber-style',

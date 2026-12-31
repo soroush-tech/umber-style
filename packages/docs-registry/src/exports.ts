@@ -5,9 +5,13 @@
 const LIST = /^export\s+(?:type\s+)?\{([^}]*)\}/gm
 const DECLARATION =
   /^export\s+(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|const|let|class|interface|type|enum)\s+(\w+)/gm
+/** `export const { a, b: c } = ...`, the names of an object that is taken apart. */
+const DESTRUCTURED = /^export\s+(?:const|let|var)\s*\{([^}]*)\}/gm
 const STAR = /^export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/gm
-/** A form of `export` that is none of the three above. */
-const OTHER = /^export\s+(?:default\b|=|\*\s+as\b|namespace\b).*/m
+/** `export default`, which adds no name: it has to give one that is exported by name too. */
+const DEFAULT = /^export\s+default\s+(?:(?:async\s+)?(?:function\*?|class)\s+)?(\w*).*/gm
+/** A form of `export` that is none of those above. */
+const OTHER = /^export\s+(?:=|\*\s+as\b|namespace\b|(?:const|let|var)\s*\[).*/m
 const COMMENT = /^[ \t]*\/\*[\s\S]*?\*\/|\/\/.*$/gm
 
 /**
@@ -27,10 +31,19 @@ export function readExportNames(file: string, read: (path: string) => string): s
       .map((item) => item.split(/\s+as\s+/).at(-1)!)
   )
   names.push(...[...text.matchAll(DECLARATION)].map(([, name]) => name!))
+  for (const [, members] of text.matchAll(DESTRUCTURED)) {
+    const bound = members!
+      .split(',')
+      .map((member) => member.split(':').at(-1)!.split('=')[0]!.trim())
+    names.push(...bound.filter(Boolean))
+  }
   for (const [, specifier] of text.matchAll(STAR)) {
     if (!specifier!.startsWith('./')) throw new Error(`${file}: cannot follow "${specifier}"`)
     const folder = file.slice(0, file.lastIndexOf('/'))
     names.push(...readExportNames(`${folder}/${specifier!.slice(2)}.ts`, read))
+  }
+  for (const [line, name] of text.matchAll(DEFAULT)) {
+    if (!names.includes(name!)) throw new Error(`${file}: cannot read "${line}"`)
   }
   return [...new Set(names)]
 }

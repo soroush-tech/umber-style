@@ -208,6 +208,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@umber-style/docs-registry": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/react": "workspace:*",
     "@umber-style/vue": "workspace:*",

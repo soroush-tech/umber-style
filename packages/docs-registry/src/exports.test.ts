@@ -32,12 +32,32 @@ describe('readExportNames', () => {
     ])
   })
 
+  it('takes a default export of a name that is exported by name too', () => {
+    const read = reader({
+      'src/value.ts': 'export const a = 1\nexport default a',
+      'src/function.ts': 'export default function b() {}\nexport { b }',
+    })
+    expect(readExportNames('src/value.ts', read)).toEqual(['a'])
+    expect(readExportNames('src/function.ts', read)).toEqual(['b'])
+  })
+
+  it('reads the names of an object that is taken apart', () => {
+    const read = reader({
+      'src/index.ts': 'export const {\n  a,\n  b: c,\n  d = 1,\n} = make()',
+      'src/list.ts': 'export const [e] = make()',
+    })
+    expect(readExportNames('src/index.ts', read)).toEqual(['a', 'c', 'd'])
+    expect(() => readExportNames('src/list.ts', read)).toThrow('cannot read "export const [e]')
+  })
+
   it('throws for what it cannot read', () => {
     const read = reader({
       'src/default.ts': 'export default 1',
+      'src/named.ts': 'export default function c() {}',
       'src/star.ts': "export * from '@umber-style/core'",
     })
     expect(() => readExportNames('src/default.ts', read)).toThrow('cannot read "export default 1"')
+    expect(() => readExportNames('src/named.ts', read)).toThrow('cannot read "export default')
     expect(() => readExportNames('src/star.ts', read)).toThrow('cannot follow "@umber-style/core"')
   })
 })

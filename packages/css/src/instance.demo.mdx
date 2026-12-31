@@ -1,0 +1,21 @@
+# The default instance: cache, sheet, flush(), hydrate(), getRegisteredStyles() and merge()
+
+Two classes of a string merged into one.
+
+```tsx live
+import { css, merge } from '@umber-style/css'
+import { useState } from 'react'
+
+const first = css({ padding: 8 })
+const second = css({ fontStyle: 'italic' })
+
+export default function Demo() {
+  const [name, setName] = useState(`${first} app ${second}`)
+  return (
+    <>
+      <button onClick={() => setName(merge(name))}>merge</button>
+      <p className={name}>{name}</p>
+    </>
+  )
+}
+```

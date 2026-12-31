@@ -1,0 +1,21 @@
+# css()
+
+Two classes merged into one, the last winning.
+
+```tsx live
+import { css } from '@umber-style/css'
+import { useState } from 'react'
+
+const card = css({ padding: 8, border: '1px solid' })
+const bold = css({ fontWeight: 'bold', padding: 16 })
+
+export default function Demo() {
+  const [isBold, setBold] = useState(false)
+  return (
+    <>
+      <button onClick={() => setBold(!isBold)}>bold</button>
+      <p className={css(card, isBold && bold)}>{css(card, isBold && bold)}</p>
+    </>
+  )
+}
+```

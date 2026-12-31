@@ -121,7 +121,7 @@ the fix turns out to move something that was being relied on.
   platform), has no `dependencies`, and declares the four as optional peers, which an app installs beside it. `@umber-style/css`, `@umber-style/cache`, `@umber-style/server`, `@umber-style/rtl` and `@umber-style/motion`
   are built on core and know no framework: class names with no theme, the cache that
   server-rendering set-ups read, the CSS of one page as `data-umber` chunks and the theme choices in a cookie, and the plugin of
-  `configure` that writes both directions of a class under `:dir()` (the plugin and `dir()` only: `Direction`,
+  `configure` that writes both directions of a class under `:dir()` (the plugin, `dir()` and `keep()` only: `Direction`,
   the component of an area in one direction, is in each binding, with the same name, and `rtl` has no peer), and the values and builders of animation (`motion`).
   `@umber-style/next` holds `StyleRegistry` and `/cookie` (`readThemeChoices` for server components, over `@umber-style/server/cookie`): the two files that import `next`. The registry is over `@umber-style/react` (the store of the
   registry comes through its `./internal` entry, for sibling packages only) and takes `next` as a peer.

@@ -1,0 +1,16 @@
+# keep()
+
+The rule that a kept value is written as.
+
+```tsx live
+import { createCache, createEngine, createMemorySheet } from '@umber-style/core'
+import { keep } from '@umber-style/rtl'
+
+const sheet = createMemorySheet()
+const engine = createEngine({}, { cache: createCache({ prefix: 'keep-demo', sheet }) })
+engine.css({ marginLeft: keep(8) })
+
+export default function Demo() {
+  return <pre>{sheet.rules.join('\n')}</pre>
+}
+```

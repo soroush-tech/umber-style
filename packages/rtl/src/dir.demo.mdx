@@ -1,0 +1,16 @@
+# dir()
+
+The rules that a value of each direction is written as.
+
+```tsx live
+import { createCache, createEngine, createMemorySheet } from '@umber-style/core'
+import { dir } from '@umber-style/rtl'
+
+const sheet = createMemorySheet()
+const engine = createEngine({}, { cache: createCache({ prefix: 'dir-demo', sheet }) })
+engine.css({ marginTop: dir({ ltr: 2, rtl: 4 }) })
+
+export default function Demo() {
+  return <pre>{sheet.rules.join('\n')}</pre>
+}
+```
