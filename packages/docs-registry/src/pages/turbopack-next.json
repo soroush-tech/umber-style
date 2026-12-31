@@ -1,0 +1,20 @@
+{
+  "withUmber": {
+    "isLive": false,
+    "exports": {
+      ".": ["withUmber", "UmberOptions", "ConfigFunction"]
+    }
+  },
+  "runtime": {
+    "isLive": false,
+    "exports": {
+      "./runtime": ["compiled", "registerLinked", "withPlan"]
+    }
+  },
+  "loader": {
+    "isLive": false,
+    "exports": {
+      "./loader": ["default"]
+    }
+  }
+}

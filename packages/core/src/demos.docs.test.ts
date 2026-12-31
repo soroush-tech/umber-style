@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
-import { runDemos } from '@umber-style/docs-registry/run-demos'
+import { readDemoPages, runDemo } from '@umber-style/docs-registry/run-demos'
 
-// Every live demo of a .demo.mdx page runs. The others have nothing to run in a web page.
-runDemos(import.meta.dirname, [
-  'BindingOptions.demo.mdx',
-  'setNonceSource.demo.mdx',
-  'CachePlugin.demo.mdx',
-  'WebStyleObject.demo.mdx',
-  'SharedStyleObject.demo.mdx',
-  'Theme.demo.mdx',
-  'isLiveValue.demo.mdx',
-  'testing.demo.mdx',
-])
+const { live, still } = readDemoPages(import.meta.dirname)
+
+describe('the live demos', () => {
+  it('are on every demo page but those with nothing to run in a web page', () => {
+    expect(still).toEqual([
+      'BindingOptions.demo.mdx',
+      'CachePlugin.demo.mdx',
+      'isLiveValue.demo.mdx',
+      'setNonceSource.demo.mdx',
+      'SharedStyleObject.demo.mdx',
+      'testing.demo.mdx',
+      'Theme.demo.mdx',
+      'WebStyleObject.demo.mdx',
+    ])
+  })
+
+  it.each(live)('%s runs', async (page) => {
+    expect(await runDemo(import.meta.dirname, page)).toEqual([])
+  })
+})

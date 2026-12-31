@@ -1,0 +1,14 @@
+{
+  "umber": {
+    "isLive": false,
+    "exports": {
+      ".": ["umber", "UmberOptions"]
+    }
+  },
+  "runtime": {
+    "isLive": false,
+    "exports": {
+      "./runtime": ["compiled", "leaveOut", "CompiledStyles", "registerCompiled", "withPlan"]
+    }
+  }
+}

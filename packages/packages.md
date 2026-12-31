@@ -288,7 +288,7 @@ written for all platforms together. The reference of each public API lives besid
   a sentence that says what it shows.
 - **`<Name>.demo.mdx`:** the same title and the live demos: a fenced block marked `live`
   (` ```tsx live `), with its imports and a default export (a React or a Vue component). The tests of
-  the package run each one: `src/demos.docs.test.ts` calls `runDemos` of `@umber-style/docs-registry`, and
+  the package run each one: `src/demos.docs.test.ts` calls `readDemoPages` and `runDemo` of `@umber-style/docs-registry/run-demos`, and
   `vitest.config.ts` has the `liveDemos` plugin of that package. A page with nothing to run in a web page
   (React Native alone, a server, types) says so and is `isLive: false` in the registry.
 - **The route is the import path:** `/motion/spring/` for a page of the root entry, `/motion/react/`

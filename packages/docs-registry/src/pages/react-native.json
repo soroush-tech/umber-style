@@ -1,0 +1,193 @@
+{
+  "configure": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "configure",
+        "createDefaultStyle",
+        "DefaultStyleOptions",
+        "Theme",
+        "NativePlugin",
+        "NativePluginContext",
+        "NativeDirection"
+      ]
+    }
+  },
+  "createStyle": {
+    "isLive": false,
+    "exports": {
+      ".": ["createStyle", "StyleOptions", "NativeStyle"]
+    }
+  },
+  "styled": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "styled",
+        "Styled",
+        "StyledComponent",
+        "StyledOptions",
+        "StateProps",
+        "StyleProp",
+        "SheetStyleProp",
+        "NativeLiveStyleObject",
+        "NativeElementStyle",
+        "NativeStyleObject",
+        "NativeMotionStyle",
+        "NativeStyleFunction",
+        "NativeStyleResult",
+        "NativeStyleInput",
+        "NativeTheme",
+        "NativeLength"
+      ]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["StateProps", "NativeStyleObject"]
+      }
+    }
+  },
+  "StyleSheet": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "StyleSheet",
+        "useStyle",
+        "apply",
+        "SheetDefinition",
+        "NativeStyleSheet",
+        "NativeObjectSheet",
+        "NativeSheetInput",
+        "NativeSheetStyles",
+        "NativeSheetEntry",
+        "NativeSheetMark"
+      ]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["NativeSheetEntry"]
+      }
+    }
+  },
+  "withTheme": {
+    "isLive": false,
+    "exports": {
+      ".": ["withTheme", "withStyle", "WrappedComponent", "StyleWrapper"]
+    }
+  },
+  "css": {
+    "isLive": false,
+    "exports": {
+      ".": ["css", "NativeCssArgument", "NativeCssFunction"]
+    }
+  },
+  "ThemeProvider": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "ThemeProvider",
+        "useTheme",
+        "ThemeContext",
+        "themeClass",
+        "ThemeProviderProps",
+        "ThemeSetProviderProps",
+        "ThemeSet"
+      ]
+    }
+  },
+  "useSwitchTheme": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "useSwitchTheme",
+        "useSelectTheme",
+        "SwitchThemeName",
+        "SwitchThemeResult",
+        "SelectThemeResult"
+      ]
+    }
+  },
+  "ThemeScope": {
+    "isLive": false,
+    "exports": {
+      ".": ["ThemeScope", "useThemeClass", "ThemeScopeProps"]
+    }
+  },
+  "when": {
+    "isLive": false,
+    "exports": {
+      ".": ["when", "whenScheme"]
+    }
+  },
+  "at": {
+    "isLive": false,
+    "exports": {
+      ".": ["at"]
+    }
+  },
+  "Global": {
+    "isLive": false,
+    "exports": {
+      ".": ["Global", "GlobalProps", "keyframes", "globalStyles"]
+    }
+  },
+  "Direction": {
+    "isLive": false,
+    "exports": {
+      ".": ["Direction", "DirectionProps"]
+    }
+  },
+  "useMediaQuery": {
+    "isLive": false,
+    "exports": {
+      ".": ["useMediaQuery", "MediaQueryOptions"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["MediaQueryOptions"]
+      }
+    }
+  },
+  "useStyleValue": {
+    "isLive": false,
+    "exports": {
+      ".": ["useStyleValue", "UseStyleValue", "NativeStyleValue"]
+    }
+  },
+  "CacheProvider": {
+    "isLive": false,
+    "exports": {
+      ".": ["CacheProvider", "CacheProviderProps"]
+    }
+  },
+  "add": {
+    "isLive": false,
+    "exports": {
+      ".": ["add", "subtract", "multiply", "divide", "negate", "Operand", "Percent"]
+    }
+  },
+  "alpha": {
+    "isLive": false,
+    "exports": {
+      ".": ["alpha"]
+    }
+  },
+  "px": {
+    "isLive": false,
+    "exports": {
+      ".": ["px", "rem", "em", "ms", "s", "deg", "turn"]
+    }
+  },
+  "animated": {
+    "isLive": false,
+    "exports": {
+      "./animated": ["animated", "AnimatedDriver"],
+      ".": ["AnimatedDriver", "Motion", "MotionContext", "LayoutDriver", "LayoutTransitionTiming"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["AnimatedDriver"]
+      }
+    }
+  }
+}

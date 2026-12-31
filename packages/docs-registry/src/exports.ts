@@ -14,7 +14,20 @@ const SOURCE_ENDINGS = ['.ts', '.tsx', '/index.ts', '/index.tsx']
 const DEFAULT = /^export\s+default\s+(?:(?:async\s+)?(?:function\*?|class)\s+)?(\w*).*/gm
 /** A form of `export` that is none of those above. */
 const OTHER = /^export\s+(?:=|\*\s+as\b|namespace\b|(?:const|let|var)\s*\[).*/m
-const COMMENT = /^[ \t]*\/\*[\s\S]*?\*\/|\/\/.*$/gm
+
+/** `source` with no comment: a block that starts a line, and what follows `//`. */
+function dropComments(source: string): string {
+  let isInBlock = false
+  const kept: string[] = []
+  for (const line of source.split('\n')) {
+    isInBlock ||= line.trimStart().startsWith('/*')
+    const end = isInBlock ? line.indexOf('*/') : -2
+    if (end === -1) continue
+    isInBlock = false
+    kept.push(line.slice(end + 2).split('//', 1)[0]!)
+  }
+  return kept.join('\n')
+}
 
 /**
  * The exported names of `file`, in order, each once. `read(path)` is the text of a file, or
@@ -27,7 +40,7 @@ export function readExportNames(
 ): string[] {
   const source = read(file)
   if (source === undefined) throw new Error(`${file}: no such file`)
-  const text = source.replace(COMMENT, '')
+  const text = dropComments(source)
   const other = OTHER.exec(text)
   if (other) throw new Error(`${file}: cannot read "${other[0]}"`)
   const names = [...text.matchAll(LIST)].flatMap(([, list]) =>
@@ -35,7 +48,7 @@ export function readExportNames(
       .split(',')
       .map((item) => item.trim().replace(/^type\s+/, ''))
       .filter(Boolean)
-      .map((item) => item.split(/\s+as\s+/).at(-1)!)
+      .map((item) => item.split(' as ').at(-1)!)
   )
   names.push(...[...text.matchAll(DECLARATION)].map(([, name]) => name!))
   for (const [, members] of text.matchAll(DESTRUCTURED)) {
@@ -79,7 +92,7 @@ const FROM = /^export\s+(?:type\s+)?(?:\*|\{([^}]*)\})\s+from\s+'([^']+)';?/gm
  * A name that is renamed is given by the one it has where it comes from.
  */
 export function readReexports(source: string): Reexport[] | undefined {
-  const text = source.replace(COMMENT, '')
+  const text = dropComments(source)
   if (text.replace(FROM, '').trim() !== '') return undefined
   return [...text.matchAll(FROM)].map(([, list, from]) => ({
     from: from!,
@@ -90,6 +103,6 @@ export function readReexports(source: string): Reexport[] | undefined {
             .split(',')
             .map((item) => item.trim().replace(/^type\s+/, ''))
             .filter(Boolean)
-            .map((item) => item.split(/\s+as\s+/)[0]!),
+            .map((item) => item.split(' as ')[0]!),
   }))
 }

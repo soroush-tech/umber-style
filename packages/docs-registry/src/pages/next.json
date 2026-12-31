@@ -1,0 +1,14 @@
+{
+  "StyleRegistry": {
+    "isLive": false,
+    "exports": {
+      ".": ["StyleRegistry", "StyleRegistryProps", "UmberCache"]
+    }
+  },
+  "cookie": {
+    "isLive": false,
+    "exports": {
+      "./cookie": ["themeCookie", "readThemeChoices", "CachePlugin", "ThemeChoices"]
+    }
+  }
+}

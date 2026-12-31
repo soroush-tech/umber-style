@@ -1,0 +1,206 @@
+{
+  "configure": {
+    "isLive": false,
+    "exports": {
+      ".": ["configure", "getEngine", "createDefaultStyle", "DefaultStyleOptions"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["DefaultStyleOptions"]
+      }
+    }
+  },
+  "createStyle": {
+    "exports": {
+      ".": [
+        "createStyle",
+        "bindEngine",
+        "StyleOptions",
+        "ServerStyleOptions",
+        "Style",
+        "WebStyle",
+        "ServerStyle",
+        "Theme"
+      ]
+    },
+    "also": {
+      "styled": {
+        ".": ["Theme"]
+      },
+      "react-hybrid": {
+        ".": ["StyleOptions", "Theme"]
+      }
+    }
+  },
+  "styled": {
+    "exports": {
+      ".": [
+        "styled",
+        "Styled",
+        "StyledCall",
+        "StyledTags",
+        "StyledFactory",
+        "CreateStyled",
+        "CreateStyledComponent",
+        "StyledComponent",
+        "StyledStatics",
+        "StyledOptions",
+        "FilteringStyledOptions",
+        "PropsOf",
+        "StyleProp",
+        "SheetStyleProp",
+        "Interpolation"
+      ]
+    },
+    "also": {
+      "styled": {
+        ".": [
+          "Interpolation",
+          "Styled",
+          "StyledTags",
+          "StyledFactory",
+          "CreateStyled",
+          "CreateStyledComponent",
+          "StyledComponent",
+          "StyledStatics",
+          "StyledOptions",
+          "FilteringStyledOptions",
+          "PropsOf",
+          "StyleProp"
+        ]
+      },
+      "react-hybrid": {
+        ".": ["StyledOptions"]
+      }
+    }
+  },
+  "StyleSheet": {
+    "exports": {
+      ".": ["StyleSheet", "useStyle", "apply", "SheetDefinition"]
+    }
+  },
+  "withTheme": {
+    "exports": {
+      ".": ["withTheme", "withStyle", "WrappedComponent", "StyleWrapper"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["StyleWrapper", "WrappedComponent"]
+      }
+    }
+  },
+  "css": {
+    "exports": {
+      ".": ["css", "CssFunction"]
+    }
+  },
+  "ThemeProvider": {
+    "exports": {
+      ".": [
+        "ThemeProvider",
+        "useTheme",
+        "readTheme",
+        "ThemeContext",
+        "themeClass",
+        "ThemeProviderProps",
+        "WebThemeProviderProps",
+        "ThemeSetProviderProps",
+        "WebThemeSetProviderProps",
+        "ThemeSet"
+      ]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["ThemeProviderProps", "ThemeSetProviderProps"]
+      }
+    }
+  },
+  "useSwitchTheme": {
+    "exports": {
+      ".": [
+        "useSwitchTheme",
+        "useSelectTheme",
+        "SwitchThemeName",
+        "SwitchThemeResult",
+        "SelectThemeResult"
+      ]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["SelectThemeResult", "SwitchThemeResult", "SwitchThemeName"]
+      }
+    }
+  },
+  "ThemeScope": {
+    "exports": {
+      ".": ["ThemeScope", "useThemeClass", "ThemeScopeProps"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["ThemeScopeProps"]
+      }
+    }
+  },
+  "ThemeScript": {
+    "isLive": false,
+    "exports": {
+      ".": ["ThemeScript", "ThemeScriptProps"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["ThemeScriptProps"]
+      }
+    }
+  },
+  "when": {
+    "exports": {
+      ".": ["when", "whenScheme"]
+    }
+  },
+  "Global": {
+    "exports": {
+      ".": ["Global", "GlobalProps"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["GlobalProps"]
+      }
+    }
+  },
+  "Direction": {
+    "exports": {
+      ".": ["Direction", "DirectionProps"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["DirectionProps"]
+      }
+    }
+  },
+  "useMediaQuery": {
+    "exports": {
+      ".": ["useMediaQuery", "MediaQueryOptions"]
+    }
+  },
+  "useStyleValue": {
+    "exports": {
+      ".": ["useStyleValue", "StyleValueHook", "StyleValueSetter"]
+    }
+  },
+  "CacheProvider": {
+    "exports": {
+      ".": ["CacheProvider", "useCache", "CacheProviderProps"]
+    },
+    "also": {
+      "react-hybrid": {
+        ".": ["CacheProviderProps"]
+      }
+    }
+  },
+  "next": {
+    "isLive": false,
+    "exports": {
+      "./next": ["StyleRegistry", "StyleRegistryProps", "UmberCache"]
+    }
+  }
+}

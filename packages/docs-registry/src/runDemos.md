@@ -2,25 +2,28 @@
 
 ## What it does
 
-Declares the tests of the live demos of one folder: each demo renders (React, or Vue for a block
-that imports from `vue`), takes a click on each button and leaves, with nothing logged.
+`readDemoPages` tells the pages of a folder with a live demo from those with none. `runDemo` runs one: it
+renders (React, or Vue for a block that imports from `vue`), takes a click on each button and leaves. It
+returns what is wrong with it, an empty list for a good demo.
 
 ## Why it exists
 
-A demo that does not run is found by the package that owns it, with the same checks everywhere.
+A demo that does not run is found by the package that owns it, with the same checks everywhere. The tests
+are written in `src/demos.docs.test.ts` of each package, which says by name which pages have no demo; this
+file declares no test, so that a test file never looks empty.
 
 ## The logic
 
 ```mermaid
 flowchart TD
-  folder["the .demo.mdx pages"] --> live{"has a live block?"}
-  live -->|no| named{"named as still?"}
-  named -->|no| fail["the run fails"]
-  live -->|yes| kind{"imports from vue?"}
+  folder["readDemoPages: the .demo.mdx pages"] --> live{"has a live block?"}
+  live -->|no| still["still: compared with the names in the test"]
+  live -->|yes| kind{"runDemo: imports from vue?"}
   kind -->|yes| vue["mount an app"]
   kind -->|no| react["render"]
-  vue --> press["click each button, unmount, nothing logged"]
+  vue --> press["click each button, unmount"]
   react --> press
+  press --> problems["the problems: logged, nothing rendered, a style attribute"]
 ```
 
 ## Limits

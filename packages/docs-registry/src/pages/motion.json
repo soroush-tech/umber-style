@@ -1,0 +1,418 @@
+{
+  "spring": {
+    "exports": {
+      ".": [
+        "cubicBezier",
+        "steps",
+        "linear",
+        "hold",
+        "spring",
+        "bounce",
+        "wiggle",
+        "overshoot",
+        "toCss",
+        "fromCss",
+        "BezierEasing",
+        "BounceEasing",
+        "Easing",
+        "HoldEasing",
+        "LinearEasing",
+        "LinearPoint",
+        "LinearStopInput",
+        "OvershootEasing",
+        "PhysicsEasing",
+        "SpringEasing",
+        "StepPosition",
+        "StepsEasing",
+        "WiggleEasing"
+      ]
+    }
+  },
+  "easeIn": {
+    "exports": {
+      ".": [
+        "easeIn",
+        "easeOut",
+        "easeInOut",
+        "easeInBack",
+        "easeOutBack",
+        "easeInOutBack",
+        "sineIn",
+        "sineOut",
+        "sineInOut",
+        "sineOutIn",
+        "quadIn",
+        "quadOut",
+        "quadInOut",
+        "quadOutIn",
+        "cubicIn",
+        "cubicOut",
+        "cubicInOut",
+        "cubicOutIn",
+        "quartIn",
+        "quartOut",
+        "quartInOut",
+        "quartOutIn",
+        "quintIn",
+        "quintOut",
+        "quintInOut",
+        "quintOutIn",
+        "expoIn",
+        "expoOut",
+        "expoInOut",
+        "expoOutIn",
+        "circIn",
+        "circOut",
+        "circInOut",
+        "circOutIn",
+        "springs",
+        "bounces",
+        "wiggles",
+        "overshoots"
+      ]
+    }
+  },
+  "reverseEasing": {
+    "exports": {
+      ".": ["reverseEasing", "mirrorEasing", "anticipate"]
+    }
+  },
+  "animation": {
+    "exports": {
+      ".": [
+        "animation",
+        "animations",
+        "AnimationComposition",
+        "AnimationDirection",
+        "AnimationFill",
+        "AnimationOptions",
+        "AnimationStyle",
+        "ReducedAnimationStyle",
+        "ReduceMotion",
+        "MotionTime",
+        "WebNested",
+        "WebProperties",
+        "WebStyleObject"
+      ]
+    }
+  },
+  "transition": {
+    "exports": {
+      ".": ["transition", "transitions", "TransitionOptions", "TransitionStyle"]
+    }
+  },
+  "scroll": {
+    "exports": {
+      ".": [
+        "scroll",
+        "view",
+        "viewTimeline",
+        "scrollTimeline",
+        "timelineScope",
+        "AnimationRange",
+        "AnimationTimeline",
+        "RangeName",
+        "RangeValue",
+        "ScrollSource",
+        "ScrollTimelineStyle",
+        "TimelineAxis",
+        "TimelineName",
+        "TimelineScopeStyle",
+        "ViewTimelineStyle"
+      ]
+    }
+  },
+  "on": {
+    "exports": {
+      ".": [
+        "on",
+        "toggle",
+        "EnterOnStyle",
+        "EnterOptions",
+        "KeepItem",
+        "KeepOptions",
+        "KeptOnStyle",
+        "KeptToggleOnStyle",
+        "OnOptions",
+        "OnValues",
+        "StateKey",
+        "StateOnStyle",
+        "StateTrigger",
+        "ToggleOnStyle"
+      ]
+    }
+  },
+  "observeInView": {
+    "exports": {
+      ".": ["observeInView"]
+    }
+  },
+  "stagger": {
+    "exports": {
+      ".": ["stagger", "StaggerDelay", "StaggerFrom", "StaggerOptions"]
+    }
+  },
+  "evaluate": {
+    "exports": {
+      ".": [
+        "evaluate",
+        "progressAt",
+        "mix",
+        "interpolate",
+        "clamp",
+        "progress",
+        "wrap",
+        "FillMode",
+        "InterpolateOptions",
+        "IterationProgress",
+        "PlayDirection",
+        "Timing"
+      ]
+    }
+  },
+  "frame": {
+    "exports": {
+      ".": [
+        "frame",
+        "cancelFrame",
+        "frameData",
+        "time",
+        "startManualClock",
+        "FrameData",
+        "FrameFunction",
+        "ManualClock"
+      ]
+    }
+  },
+  "styleValue": {
+    "exports": {
+      ".": [
+        "styleValue",
+        "Cache",
+        "LivePercent",
+        "LiveValue",
+        "StyleValue",
+        "StyleValueCacheOption",
+        "StyleValueEvent",
+        "StyleValueInput",
+        "StyleValueOptions"
+      ]
+    }
+  },
+  "transformValue": {
+    "exports": {
+      ".": ["transformValue", "mapValue", "AnyStyleValue", "MapTextOptions", "MapValueOptions"]
+    }
+  },
+  "springValue": {
+    "exports": {
+      ".": ["springValue", "followValue", "FollowValueOptions", "SpringValueOptions"]
+    }
+  },
+  "animate": {
+    "exports": {
+      ".": [
+        "animate",
+        "AnimatableValue",
+        "AnimateControls",
+        "AnimateElementKeyframes",
+        "AnimateOptions",
+        "AnimateValueOptions",
+        "AnimateValueTarget",
+        "SequenceAt",
+        "SequenceOptions",
+        "SequenceSegment",
+        "SequenceSegmentOptions"
+      ]
+    }
+  },
+  "scrub": {
+    "exports": {
+      ".": [
+        "scrub",
+        "pointerValue",
+        "scrollVelocityValue",
+        "scrollTo",
+        "smoothScroll",
+        "DriverAxis",
+        "PointerValueOptions",
+        "ScrollTarget",
+        "ScrollToMotionOptions",
+        "ScrollVelocityValueOptions",
+        "ScrubStyle",
+        "SmoothScrollOptions"
+      ]
+    }
+  },
+  "attrEffect": {
+    "exports": {
+      ".": [
+        "attrEffect",
+        "propEffect",
+        "createEffect",
+        "Effect",
+        "EffectInput",
+        "EffectSource",
+        "EffectWriter"
+      ]
+    }
+  },
+  "hover": {
+    "exports": {
+      ".": [
+        "hover",
+        "press",
+        "inView",
+        "scrollInfo",
+        "resize",
+        "HoverEnd",
+        "HoverStart",
+        "InViewAmount",
+        "InViewEnter",
+        "InViewLeave",
+        "InViewOptions",
+        "PressEnd",
+        "PressEndInfo",
+        "PressEvent",
+        "PressOptions",
+        "PressStart",
+        "ResizeInfo",
+        "ScrollAxisInfo",
+        "ScrollInfo",
+        "ScrollInfoOptions"
+      ]
+    }
+  },
+  "scope": {
+    "exports": {
+      ".": ["scope", "delay", "pipe", "snap"]
+    }
+  },
+  "react": {
+    "exports": {
+      "./react": [
+        "Cache",
+        "LivePercent",
+        "LiveValue",
+        "ToggleProps",
+        "useMotionValue",
+        "useSpringValue",
+        "useTransformValue",
+        "useInView",
+        "useToggle",
+        "useAnimate"
+      ]
+    }
+  },
+  "vue": {
+    "exports": {
+      "./vue": [
+        "Cache",
+        "LivePercent",
+        "LiveValue",
+        "ToggleProps",
+        "useMotionValue",
+        "useSpringValue",
+        "useTransformValue",
+        "useInView",
+        "useToggle",
+        "useAnimate"
+      ]
+    }
+  },
+  "react-native": {
+    "isLive": false,
+    "exports": {
+      "./react-native": [
+        "Cache",
+        "LivePercent",
+        "LiveValue",
+        "ToggleProps",
+        "useAnimate",
+        "useMotionValue",
+        "useSpringValue",
+        "useTransformValue",
+        "NativeAnimate",
+        "NativeAnimateControls",
+        "NativeAnimateOptions",
+        "NativeSpringOptions",
+        "useInView",
+        "useScrollProgress",
+        "useTimelineProgress",
+        "InViewProps",
+        "MeasuredProps",
+        "NativeInView",
+        "NativeInViewOptions",
+        "NativeRef",
+        "ScrollProgress",
+        "ScrollProgressOptions",
+        "TimelineProgress",
+        "NativeAmount",
+        "NativeLayoutTransitionOptions",
+        "NativeLayoutTransitionProps",
+        "useLayoutTransition",
+        "useToggle"
+      ]
+    }
+  },
+  "react-hybrid": {
+    "exports": {
+      "./react-hybrid": [
+        "Cache",
+        "LivePercent",
+        "LiveValue",
+        "SharedPercent",
+        "SharedStyleValue",
+        "ToggleProps",
+        "HybridLayoutTransition",
+        "HybridLayoutTransitionOptions",
+        "HybridLayoutTransitionProps",
+        "HybridPercent",
+        "HybridValue",
+        "HybridReadonlyValue",
+        "HybridSpringOptions",
+        "HybridAnimateOptions",
+        "HybridAnimateControls",
+        "HybridAnimate",
+        "HybridRef",
+        "HybridScrollHandler",
+        "HybridScrollOptions",
+        "HybridScroll",
+        "HybridMeasuredProps",
+        "HybridInViewProps",
+        "HybridInViewOptions",
+        "HybridInView",
+        "HybridTimelineProgress",
+        "useMotionValue",
+        "useSpringValue",
+        "useTransformValue",
+        "useAnimate",
+        "useToggle",
+        "useInView",
+        "useScrollProgress",
+        "useTimelineProgress",
+        "useLayoutTransition"
+      ]
+    }
+  },
+  "useLayoutTransition": {
+    "entry": "react-hybrid/layout",
+    "exports": {
+      "./react-hybrid/layout": [
+        "HybridLayoutTransitionOptions",
+        "HybridLayoutTransition",
+        "HybridLayoutTransitionProps",
+        "useLayoutTransition",
+        "NativeLayoutTransitionOptions",
+        "NativeLayoutTransition",
+        "NativeLayoutTransitionProps"
+      ],
+      "./react-native/layout": [
+        "NativeLayoutTransitionOptions",
+        "NativeLayoutTransition",
+        "NativeLayoutTransitionProps",
+        "useLayoutTransition"
+      ]
+    }
+  }
+}

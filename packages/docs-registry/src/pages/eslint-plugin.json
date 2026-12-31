@@ -1,0 +1,14 @@
+{
+  "plugin": {
+    "isLive": false,
+    "exports": {
+      ".": ["plugin", "createPlugin", "PluginOptions", "UmberPlugin"]
+    }
+  },
+  "rules": {
+    "isLive": false,
+    "exports": {
+      ".": ["createRule", "RuleDefinition", "isUmberSource"]
+    }
+  }
+}

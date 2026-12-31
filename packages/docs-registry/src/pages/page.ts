@@ -1,4 +1,4 @@
-// The record of a reference page, and what makes one from the folder of its package. See README.md.
+// The record of a reference page, and what makes it from the data file of its package. See README.md.
 
 export interface DocsPage {
   /** The package name on npm. */
@@ -22,26 +22,31 @@ export interface DocsPage {
   also: Record<string, DocsPage['exports']>
 }
 
-/** A page of a package: `entry` is given for a page whose route is an entry of its own. */
-export function page(
-  folder: string,
-  name: string,
-  exports: DocsPage['exports'],
-  {
-    entry = name,
-    isLive = true,
-    also = {},
-  }: { entry?: string; isLive?: boolean; also?: DocsPage['also'] } = {}
-): DocsPage {
-  const file = `packages/${folder}/src/${name}`
-  return {
-    package: `@umber-style/${folder}`,
-    name,
-    route: `/${folder}/${entry}/`,
-    docs: `${file}.docs.md`,
-    demo: `${file}.demo.mdx`,
-    isLive,
-    exports,
-    also,
-  }
+/** A page as the data file of its package has it, under its name. */
+export interface PageRecord {
+  /** The entry the route ends in, for a page whose route is an entry of its own; the name otherwise. */
+  entry?: string
+  /** Default true. */
+  isLive?: boolean
+  exports: DocsPage['exports']
+  also?: DocsPage['also']
+}
+
+/** The pages of the package in `folder`, from its data file. */
+export function pagesOf(folder: string, records: Record<string, PageRecord>): DocsPage[] {
+  return Object.entries(records).map(
+    ([name, { entry = name, isLive = true, exports, also = {} }]) => {
+      const file = `packages/${folder}/src/${name}`
+      return {
+        package: `@umber-style/${folder}`,
+        name,
+        route: `/${folder}/${entry}/`,
+        docs: `${file}.docs.md`,
+        demo: `${file}.demo.mdx`,
+        isLive,
+        exports,
+        also,
+      }
+    }
+  )
 }

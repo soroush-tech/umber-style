@@ -1,0 +1,92 @@
+{
+  "createStyle": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "createStyle",
+        "createDefaultStyle",
+        "configure",
+        "SharedStyle",
+        "SharedServerStyle",
+        "SharedStyleBase",
+        "MotionOptions",
+        "readTheme",
+        "ThemeContext",
+        "styled",
+        "StyleSheet",
+        "useStyle",
+        "apply",
+        "css",
+        "withTheme",
+        "withStyle",
+        "ThemeProvider",
+        "useTheme",
+        "themeClass",
+        "ThemeScope",
+        "useThemeClass",
+        "useSwitchTheme",
+        "useSelectTheme",
+        "when",
+        "whenScheme",
+        "keyframes",
+        "globalStyles",
+        "Global",
+        "Direction",
+        "useMediaQuery",
+        "useStyleValue",
+        "CacheProvider",
+        "createCache",
+        "ThemeScript",
+        "setNonceSource",
+        "variable",
+        "fallback",
+        "val",
+        "asIs",
+        "defineTheme"
+      ]
+    }
+  },
+  "styled": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "SharedStyled",
+        "SharedStyledComponent",
+        "SharedPublicComponent",
+        "SharedStyleProp",
+        "SheetStyleProp",
+        "SharedEntry",
+        "SharedStyleSheet",
+        "SharedSheetDefinition",
+        "SharedApply",
+        "SharedApplied",
+        "SharedCss",
+        "SharedCssArgument",
+        "SharedUseStyleValue",
+        "SharedStyleValueSetter"
+      ]
+    }
+  },
+  "add": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "negate",
+        "alpha",
+        "px",
+        "rem",
+        "em",
+        "ms",
+        "s",
+        "deg",
+        "turn",
+        "at",
+        "state"
+      ]
+    }
+  }
+}

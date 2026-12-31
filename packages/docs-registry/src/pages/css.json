@@ -1,0 +1,72 @@
+{
+  "css": {
+    "exports": {
+      ".": ["css", "CssFunction", "CssInput"],
+      "./create-instance": ["CssFunction", "CssInput"]
+    }
+  },
+  "cx": {
+    "exports": {
+      ".": ["cx", "ClassNamesInput"],
+      "./create-instance": ["ClassNamesInput"]
+    }
+  },
+  "keyframes": {
+    "exports": {
+      ".": ["keyframes", "KeyframesFunction"],
+      "./create-instance": ["KeyframesFunction"]
+    }
+  },
+  "injectGlobal": {
+    "exports": {
+      ".": ["injectGlobal", "InjectGlobalFunction", "InjectGlobalInput"],
+      "./create-instance": ["InjectGlobalFunction", "InjectGlobalInput"]
+    }
+  },
+  "instance": {
+    "exports": {
+      ".": ["cache", "sheet", "flush", "hydrate", "getRegisteredStyles", "merge"]
+    }
+  },
+  "createInstance": {
+    "entry": "create-instance",
+    "exports": {
+      ".": ["CssInstance", "InstanceOptions", "SharedCache"],
+      "./create-instance": ["createInstance", "CssInstance", "InstanceOptions", "SharedCache"]
+    }
+  },
+  "types": {
+    "isLive": false,
+    "exports": {
+      ".": [
+        "Cache",
+        "CacheOptions",
+        "CSSObject",
+        "GlobalStyleObject",
+        "Interpolation",
+        "Keyframes",
+        "KeyframesSteps",
+        "Register",
+        "SerializedStyles",
+        "Sheet",
+        "StyleObject",
+        "StyleTypeOptions",
+        "Theme",
+        "UmberCache",
+        "UmberSheet",
+        "WebStyleObject"
+      ],
+      "./create-instance": [
+        "Cache",
+        "CacheOptions",
+        "GlobalStyleObject",
+        "KeyframesSteps",
+        "Sheet",
+        "StyleObject",
+        "UmberCache",
+        "UmberSheet",
+        "WebStyleObject"
+      ]
+    }
+  }
+}

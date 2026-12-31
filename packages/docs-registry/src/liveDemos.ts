@@ -1,6 +1,6 @@
 // The vitest plugin of the live demos: `<Name>.demo.mdx?live` as a module. See liveDemos.md.
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 
 /**
  * A vite plugin: `<Name>.demo.mdx?live` is the fenced block marked `live` of the demo page
@@ -11,8 +11,9 @@ export function liveDemos(folder: string) {
     name: 'umber-live-demos',
     enforce: 'pre' as const,
     resolveId(id: string) {
-      const name = /([\w-]+\.demo\.mdx)\?live$/.exec(id)?.[1]
-      return name ? resolve(folder, `${name}.tsx`) : null
+      const [path, query] = id.split('?')
+      const isDemo = query === 'live' && path!.endsWith('.demo.mdx')
+      return isDemo ? resolve(folder, `${basename(path!)}.tsx`) : null
     },
     load(id: string) {
       if (!id.endsWith('.demo.mdx.tsx')) return null
