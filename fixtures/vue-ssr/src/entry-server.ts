@@ -1,9 +1,13 @@
 import { createBootScript } from '@umber-fixtures/shared/bootScript'
+import { PAGE_DEFAULT, pageThemes } from '@umber-fixtures/shared/pageThemes'
 import { extractPageStyles } from '@umber-style/core'
+import { readThemeChoices } from '@umber-style/server/cookie'
+import { themeAttributes, themeScript } from '@umber-style/vue'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createApp } from './app'
 import { darkClass, lightClass, style } from './style'
+import { createThemesApp } from './themesApp'
 
 // The approach of docs/server-rendering.md for Vue: render, then ask the cache for the CSS of this page.
 /** Renders the page at `url`: its HTML, the style element of its CSS (with the nonce of the request), the boot script and the class of `<html>`. */
@@ -21,5 +25,24 @@ export async function render(url: string, nonce: string) {
     }).tag,
     boot: createBootScript(lightClass, darkClass),
     htmlClass: lightClass,
+  }
+}
+
+/** Renders /themes-cookie with the theme choices of the `Cookie` header of the request, and the attributes of `<html>` for them. */
+export async function renderThemes(cookie: string | undefined, nonce: string) {
+  const choices = readThemeChoices(cookie)
+  const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT, choices }
+  const context = {}
+  const html = await renderToString(createSSRApp(createThemesApp(choices)), context)
+  return {
+    html,
+    styleTag: extractPageStyles(style.cache, html, { context, nonce }).tag,
+    // The reader lets no character through that could close the script element.
+    boot: `window.__themeChoices=${JSON.stringify(choices)};${themeScript(options)}`,
+    htmlClass: '',
+    // The names and the values are checked by themeAttributes.
+    htmlAttributes: Object.entries(themeAttributes(options))
+      .map(([name, value]) => ` ${name}="${value}"`)
+      .join(''),
   }
 }

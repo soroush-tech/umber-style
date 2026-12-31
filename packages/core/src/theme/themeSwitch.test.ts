@@ -1,3 +1,4 @@
+import { setChoiceTakers } from './choiceListeners'
 import { createThemeSwitchStore, PAGE_SWITCH_KEY, readSwitchKey, themeSwitch } from './themeSwitch'
 
 const registration = { names: ['light', 'dark'], storageKey: 'umber-theme:panel' }
@@ -450,5 +451,131 @@ describe('readSwitchKey', () => {
     expect(readSwitchKey(true, true, undefined)).toBe(PAGE_SWITCH_KEY)
     expect(readSwitchKey(true, false, 'panel')).toBe('panel')
     expect(readSwitchKey(false, true, 'panel')).toBeUndefined()
+  })
+})
+
+describe('the choice told to plugins', () => {
+  const take = vi.fn()
+  const holds = (name: string | null) => ({ getAttribute: () => name })
+  const named = { ...registration, defaultName: 'light' }
+  const system = { ...registration, isSystem: true, defaultName: 'system' }
+
+  beforeEach(() => {
+    setChoiceTakers([{ name: 'taker', takeThemeChoice: take }])
+  })
+
+  afterEach(() => {
+    setChoiceTakers()
+    take.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('tells the name that set stored', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.set('panel', 'dark')
+    expect(take.mock.calls).toEqual([['umber-theme:panel', 'dark']])
+  })
+
+  it('tells the name of a storage that is blocked', () => {
+    stubStorage(true)
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.set('panel', 'dark')
+    expect(take.mock.calls).toEqual([['umber-theme:panel', 'dark']])
+  })
+
+  it("tells 'system' under a named default, and no name under a system default", () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', { ...named, canFollow: true })
+    store.set('panel', 'system')
+    store.register('page', { ...system, storageKey: 'umber-theme' })
+    store.set('page', 'system')
+    expect(take.mock.calls).toEqual([
+      ['umber-theme:panel', 'system'],
+      ['umber-theme', undefined],
+    ])
+  })
+
+  it('tells nothing for a name or a key that set ignores', () => {
+    stubStorage()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.set('panel', 'blue')
+    store.set('other', 'dark')
+    expect(take).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('tells the stored choice at adopt, also when it is taken already', () => {
+    stubStorage().set('umber-theme:panel', 'dark')
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.adopt('panel', null, 'data-theme')
+    store.adopt('panel', null, 'data-theme')
+    expect(take.mock.calls).toEqual([
+      ['umber-theme:panel', 'dark'],
+      ['umber-theme:panel', 'dark'],
+    ])
+  })
+
+  it('tells at adopt that there is none, with nothing stored or an attribute that is no choice', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.adopt('panel', holds(null), 'data-theme')
+    store.adopt('panel', holds('light'), 'data-theme')
+    store.adopt('panel', holds('blue'), 'data-theme')
+    expect(take.mock.calls).toEqual(Array(3).fill(['umber-theme:panel', undefined]))
+    expect(store.readChosen('panel')).toBeUndefined()
+  })
+
+  it('tells the choice that adopt takes from the attribute', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    store.adopt('panel', holds('dark'), 'data-theme')
+    expect(take.mock.calls).toEqual([['umber-theme:panel', 'dark']])
+  })
+
+  it("tells at adopt the stored 'system' of a named default, and none under a system default", () => {
+    const saved = stubStorage()
+    saved.set('umber-theme:panel', 'system')
+    saved.set('umber-theme', 'system')
+    const store = createThemeSwitchStore()
+    store.register('panel', { ...named, canFollow: true })
+    store.adopt('panel', null, 'data-theme')
+    store.register('page', { ...system, storageKey: 'umber-theme' })
+    store.adopt('page', holds('dark'), 'data-theme')
+    expect(take.mock.calls).toEqual([
+      ['umber-theme:panel', 'system'],
+      ['umber-theme', undefined],
+    ])
+  })
+
+  it('tells nothing of a controlled switch, at set or at adopt', () => {
+    stubStorage()
+    const store = createThemeSwitchStore()
+    store.register('panel', { ...named, controlled: 'dark' })
+    store.adopt('panel', null, 'data-theme')
+    store.set('panel', 'light')
+    expect(take).not.toHaveBeenCalled()
+  })
+
+  it('switches all the same when a plugin throws', () => {
+    stubStorage()
+    take.mockImplementation(() => {
+      throw new Error('broken')
+    })
+    const store = createThemeSwitchStore()
+    store.register('panel', named)
+    const listener = vi.fn()
+    store.subscribe('panel', listener)
+    expect(() => store.set('panel', 'dark')).not.toThrow()
+    expect(listener).toHaveBeenCalled()
+    expect(store.read('panel')).toBe('dark')
   })
 })

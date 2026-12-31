@@ -12,6 +12,7 @@
   "dependencies": {
     "@umber-fixtures/shared": "workspace:*",
     "@umber-style/core": "workspace:*",
+    "@umber-style/server": "workspace:*",
     "@umber-style/vue": "workspace:*",
     "vue": "^3.5.48"
   },

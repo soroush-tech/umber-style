@@ -1,5 +1,6 @@
 import { isDevelopment } from '../dev'
 import { readSharedState } from '../state'
+import { setChoiceTakers, type ThemeChoiceTaker } from '../theme'
 
 /** `process` where there is one, as `../dev/devChecks.ts` declares it. */
 declare const process: { env: { NODE_ENV?: string } }
@@ -248,6 +249,7 @@ export function createConfiguration<O extends object>(hooks: ConfigurationHooks)
       }
       shared.options = next
       shared.isConfigured = true
+      setChoiceTakers((next as { plugins?: readonly ThemeChoiceTaker[] }).plugins)
       keepOwn(next)
     },
   }
@@ -262,6 +264,7 @@ export function resetConfiguration(): void {
   shared.options = {}
   shared.isConfigured = false
   shared.use = {}
+  setChoiceTakers()
   for (const style of shared.styles) style.replace()
 }
 

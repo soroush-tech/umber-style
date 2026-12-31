@@ -1,3 +1,4 @@
+export { setChoiceTakers, type ThemeChoiceTaker } from './choiceListeners'
 export * from './defineTheme'
 export { findPageNonce, readPageNonce } from './documentNonce'
 export {

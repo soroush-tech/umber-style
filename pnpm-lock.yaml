@@ -569,6 +569,9 @@ importers:
       '@umber-style/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@umber-style/server':
+        specifier: workspace:*
+        version: link:../../packages/server
       '@umber-style/vue':
         specifier: workspace:*
         version: link:../../packages/vue

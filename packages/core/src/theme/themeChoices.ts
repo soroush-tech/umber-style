@@ -15,7 +15,7 @@ export type ThemeChoices = Readonly<Record<string, string>>
 export function toChoiceKey(storageKey: string): string {
   return encodeURIComponent(storageKey).replace(
     /[!'()*]/g,
-    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+    (character) => `%${(character.codePointAt(0) as number).toString(16).toUpperCase()}`
   )
 }
 

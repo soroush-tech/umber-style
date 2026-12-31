@@ -1,5 +1,6 @@
 import { isDevelopment } from '../dev'
 import { readSharedState } from '../state'
+import { tellChoice } from './choiceListeners'
 import { SYSTEM_THEME } from './themeScript'
 
 /** The key of the switch of the page: the outermost provider that has `themes`, whose attribute is on `<html>`. */
@@ -116,6 +117,18 @@ function storeSystem({ isSystem, storageKey }: SwitchRegistration): void {
   // Under a system default it is what nothing stored means; under a named one it has to be kept.
   if (isSystem) removeStorage(storageKey)
   else writeStorage(storageKey, SYSTEM_THEME)
+}
+
+/**
+ * Tells the plugins what the switch of `registration` has stored: `name`, or none, which is also what
+ * `'system'` under a system default is. A controlled provider shows no choice, so nothing is told of it.
+ */
+function tellStored(
+  { controlled, isSystem, storageKey }: SwitchRegistration,
+  name: string | undefined
+): void {
+  if (controlled !== undefined) return
+  tellChoice(storageKey, isSystem && name === SYSTEM_THEME ? undefined : name)
 }
 
 /** Says in development that `name` was chosen for a switch that no provider holds. */
@@ -238,6 +251,7 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
         return
       }
       assign(key, name)
+      tellStored(registration, name)
     },
     adopt(key, element, attribute) {
       const registration = registrations.get(key)
@@ -252,8 +266,9 @@ export function createThemeSwitchStore(): ThemeSwitchStore {
       // A default in the attribute was written, not chosen: `read` gives the default of now by itself.
       if (written != null && defaults.get(key)?.has(written)) written = undefined
       const name = stored !== null && offered.includes(stored) ? stored : written
-      if (name == null || chosen.get(key) === name) return
-      if (offered.includes(name)) assign(key, name)
+      const choice = name != null && offered.includes(name) ? name : undefined
+      tellStored(registration, choice)
+      if (choice !== undefined && chosen.get(key) !== choice) assign(key, choice)
     },
     clear() {
       registrations.clear()

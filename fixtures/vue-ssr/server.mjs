@@ -8,7 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const client = join(root, 'dist', 'client')
 const template = readFileSync(join(client, 'index.html'), 'utf8')
-const { render } = await import(pathToFileURL(join(root, 'dist', 'server', 'entry-server.js')).href)
+const { render, renderThemes } = await import(
+  pathToFileURL(join(root, 'dist', 'server', 'entry-server.js')).href
+)
 
 const CONTENT_TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }
 const ROUTES = new Set(['/', '/catalog', '/settings', '/promo'])
@@ -17,12 +19,20 @@ createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost')
   const path = url.pathname
   try {
-    if (ROUTES.has(path)) {
+    const isThemes = path === '/themes-cookie'
+    if (isThemes || ROUTES.has(path)) {
       // A nonce for each request; with ?csp the page is sent under a policy that allows style
       // elements and inline scripts by that nonce only (e2e/tests/vue-ssr.csp.spec.ts).
       const nonce = randomBytes(16).toString('base64')
-      const { html, styleTag, boot, htmlClass } = await render(path, nonce)
+      const {
+        html,
+        styleTag,
+        boot,
+        htmlClass,
+        htmlAttributes = '',
+      } = isThemes ? await renderThemes(request.headers.cookie, nonce) : await render(path, nonce)
       const page = template
+        .replace('<html', () => `<html${htmlAttributes}`)
         .replace('<!--html-class-->', htmlClass)
         .replace('<!--ssr-style-->', () => styleTag)
         .replace('<!--ssr-boot-->', () => boot)

@@ -293,6 +293,7 @@ const ENTRIES = {
   '@umber-style/core/internal': CORE_INTERNAL_EXPORTS,
   '@umber-style/cache': ['default', 'createCache'],
   '@umber-style/server/create-instance': ['default', 'createInstance'],
+  '@umber-style/server/cookie': ['readThemeChoices', 'themeCookie'],
   '@umber-style/css': [
     'css',
     'cx',
@@ -1347,6 +1348,10 @@ const page = createStyle(theme, { cache: umberCache, hasServerStyleElements: fal
 const Card = page.styled('div', { name: 'Card' })({ margin: 2 })
 const cardHtml = renderToStaticMarkup(React.createElement(Card, null, 'x'))
 const tags = mods['@umber-style/server/create-instance'].default(umberCache).renderStylesToString(cardHtml)
+const { readThemeChoices, themeCookie } = mods['@umber-style/server/cookie']
+// The cookie entry in Node: the plugin does nothing with no document, and the reader reads a header.
+themeCookie().takeThemeChoice('umber-theme', 'dark')
+if (readThemeChoices('umber.umber-theme=dark')['umber-theme'] !== 'dark') throw new Error('readThemeChoices read no choice')
 if (!/^<style data-umber="smoke-global">@layer [^<]+<\\/style><style data-umber="smoke smoke-card-root-\\w+">@layer smoke-components/.test(tags)) throw new Error('no data-umber tags in ' + tags)
 ${format === 'esm' ? "const { writeFileSync } = await import('node:fs')" : "const { writeFileSync } = require('node:fs')"}
 writeFileSync('keys-${format}.json', JSON.stringify(results, null, 2))
@@ -1853,6 +1858,7 @@ import type { DirectionProps as UmbrellaVueDirectionProps } from 'umber-style/vu
 import createCache from '@umber-style/cache'
 import type { UmberCache } from '@umber-style/cache'
 import createInstance from '@umber-style/server/create-instance'
+import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
 import { dir, rtl } from '@umber-style/rtl'
 import type { CachePlugin, RtlOptions } from '@umber-style/rtl'
 import { compiled } from '@umber-style/vite-react/runtime'
@@ -1944,6 +1950,8 @@ export const noCachePlugins = createCache({ key: 'smoke-x', plugins: [plugin] })
 export const tags: string = createInstance(umberCache).constructStyleTagsFromChunks(
   createInstance(umberCache).extractCriticalToChunks('<p></p>')
 )
+export const cookiePlugin: CachePlugin = themeCookie()
+export const choices: Record<string, string> = { ...readThemeChoices(undefined) }
 export const base: Theme | undefined = undefined
 export const plainClass: string = cx(css({ padding: 4 }), false, { open: true })
 export const ownClass: string = createCssInstance({ key: 'typed' }).css\`color: red;\`
