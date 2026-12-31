@@ -78,7 +78,9 @@ function turnStreamingOff(nuxt: Nuxt): void {
 function turnInlineStylesOff(nuxt: Nuxt): void {
   if (nuxt.options.features.inlineStyles === false) return
   nuxt.options.features.inlineStyles = false
-  useLogger(NAME).info('features.inlineStyles is turned off: umber.compile does not build with it.')
+  useLogger(NAME).info(
+    'features.inlineStyles is turned off: the static CSS files (the option compile) do not build with it.'
+  )
 }
 
 /** Adds `umber()`, and what gives the server the data that `leaveOut` takes. */

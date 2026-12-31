@@ -24,7 +24,6 @@ interface Side {
 // All only grow: a module may register, and a server may call `leaveOut`, before the cache is made or after it.
 // A process may have both sides, as a test has: what a page has loaded is no reason for a server to leave it out.
 const page: Side = { tellers: [], modules: [] }
-const server: Side = { tellers: [], modules: [] }
 const sheets: AdoptedSheet[] = []
 // Every class of the modules of the page.
 const compiledClasses = new Set<string>()
@@ -50,16 +49,20 @@ function addTeller(side: Side, tell: (module: CompiledModule) => void): void {
   for (const module of side.modules) tell(module)
 }
 
+/** The side of a server whose modules import their own CSS files (`registerLinked`). */
 const LINKED_KEY = Symbol.for('umber-style.linked')
 
+/** The side of a server that was told which CSS files every page links (`leaveOut`). */
+const LEFT_OUT_KEY = Symbol.for('umber-style.left-out')
+
 /**
- * The side of a server whose modules import their own CSS files (`registerLinked`). On `globalThis`: the server
- * and the client components of an app load a copy of this file each, and share the engine that one of them configured.
+ * The side of a server under `key`. On `globalThis`: a server may load two copies of this file over one engine, as
+ * the server and the client components of an app do, or a bundled module beside a library that stays outside the bundle.
  */
-function readLinked(): Side {
+function readShared(key: symbol): Side {
   const holder = globalThis as unknown as Record<symbol, Side | undefined>
-  holder[LINKED_KEY] ??= { tellers: [], modules: [] }
-  return holder[LINKED_KEY]
+  holder[key] ??= { tellers: [], modules: [] }
+  return holder[key]
 }
 
 /**
@@ -98,8 +101,8 @@ export function compiled(): CachePlugin {
         addTeller(page, mark)
         return
       }
-      addTeller(server, mark)
-      addTeller(readLinked(), ({ classes, variables }) => {
+      addTeller(readShared(LEFT_OUT_KEY), mark)
+      addTeller(readShared(LINKED_KEY), ({ classes, variables }) => {
         bases.link(cache, classes)
         cache.markUsed(variables)
       })
@@ -137,7 +140,8 @@ export function registerLinked(
   keyframes: readonly string[],
   variables: readonly string[]
 ): void {
-  if (typeof document === 'undefined') addModule(readLinked(), { classes, keyframes, variables })
+  if (typeof document === 'undefined')
+    addModule(readShared(LINKED_KEY), { classes, keyframes, variables })
   else registerCompiled(classes, keyframes, variables)
 }
 
@@ -151,7 +155,7 @@ export function leaveOut(styles: CompiledStyles, files: readonly string[]): void
   if (typeof document !== 'undefined') return
   for (const file of files) {
     const module = styles[file]
-    if (module !== undefined) addModule(server, module)
+    if (module !== undefined) addModule(readShared(LEFT_OUT_KEY), module)
   }
 }
 

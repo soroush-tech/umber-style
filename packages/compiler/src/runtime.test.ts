@@ -25,13 +25,19 @@ function setup(compiled: typeof Compiled) {
 
 const STYLE = { color: 'var(--app-palette-primary)' }
 
+/** Empties the sides that are on `globalThis`, which outlive a load of the run time. */
+function resetShared() {
+  const holder = globalThis as unknown as Record<symbol, unknown>
+  delete holder[Symbol.for('umber-style.linked')]
+  delete holder[Symbol.for('umber-style.left-out')]
+}
+
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'production')
 })
 
 afterEach(() => {
-  // The side of the modules that link their CSS files is on `globalThis`, and outlives a load of the run time.
-  delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('umber-style.linked')]
+  resetShared()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   document.adoptedStyleSheets = []
@@ -188,6 +194,7 @@ describe('leaveOut', () => {
   it('leaves the styles of the files named out of what a server writes, called before the cache is made or after', async () => {
     vi.stubGlobal('document', undefined)
     for (const isBefore of [true, false]) {
+      resetShared()
       const { compiled, leaveOut } = await load()
       const names = createConfiguredEngine({ prefix: 'app' })
       const [held, other] = [names.css(THEMED), names.css({ margin: 1 })]
@@ -208,6 +215,23 @@ describe('leaveOut', () => {
       expect(text, 'the theme has the variables that the file reads').toContain(
         '--app-palette-primary:red;'
       )
+    }
+  })
+
+  it('reaches the cache of another copy of the run time, called before the cache is made or after', async () => {
+    vi.stubGlobal('document', undefined)
+    for (const isBefore of [true, false]) {
+      resetShared()
+      const configured = await load()
+      const other = await load()
+      expect(other.leaveOut).not.toBe(configured.leaveOut)
+      const className = createConfiguredEngine({ prefix: 'app' }).css(STYLE)
+      const styles = { 'a.css': { classes: [className], keyframes: [], variables: [] } }
+      if (isBefore) other.leaveOut(styles, ['a.css'])
+      const { cache, css } = setup(configured.compiled)
+      if (!isBefore) other.leaveOut(styles, ['a.css'])
+      expect(css(STYLE)).toBe(className)
+      expect(cache.getRules(className), `called before: ${isBefore}`).toEqual([])
     }
   })
 
