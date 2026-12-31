@@ -1,7 +1,7 @@
 {
   "name": "@umber-style/server",
   "version": "0.27.0",
-  "description": "Server rendering over an UmberStyle cache: the CSS of one page as chunks and as style tags.",
+  "description": "Server rendering with UmberStyle: the CSS of one page as chunks and as style tags, and the theme that the visitor chose, read from a cookie.",
   "keywords": [
     "styling",
     "ssr",

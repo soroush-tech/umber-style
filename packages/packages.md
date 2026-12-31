@@ -7,7 +7,7 @@ Conventions for everything under `packages/` - the workspace's code. UmberStyle 
 (class names with no theme), `cache` (the cache that server-rendering set-ups read and wrap),
 `server` (the CSS of one page as chunks) and `rtl` (the plugin of `configure` that writes both directions of a
 class under `:dir()`) and `motion` (easing values and the builders of animations, transitions, timelines and triggers). `is-prop-valid` depends on nothing: one prop filter for each
-platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`: its home (`turbopack-next` also has `next` as a peer) (`@umber-style/react/next` holds a component that throws and names it; no platform package and not `umber-style` holds anything of Next.js). `styled` is a legacy entry for React that gives the
+platform, which the React binding uses as its default. `next` is `StyleRegistry` of the Next.js App Router, over `react`, and `/cookie`, the theme cookies of a request over `server`: its home (`turbopack-next` also has `next` as a peer) (`@umber-style/react/next` holds a component that throws and names it; no platform package and not `umber-style` holds anything of Next.js). `styled` is a legacy entry for React that gives the
 `styled` of `react` as a default export. `vite-react` and `vite-vue` are the Vite plugins that write the static classes of styled components to CSS files, and `turbopack-next` does the same for `next build` with Turbopack, all built on `compiler`, the private package that holds what knows no framework. `eslint-plugin` is the published lint plugin for apps that use UmberStyle (ESLint and oxlint). `eslint-config` is the private lint config they share. Each
 folder is its own pnpm package, globbed by `packages/*` in `pnpm-workspace.yaml` and consumed by the
 other packages via `workspace:*`.
@@ -118,7 +118,7 @@ fails the check until the entry is removed, so the list only shrinks.
   package and ships a CommonJS build reaches our CommonJS file through Node's interop, where the default
   is the whole `module.exports`, so it imports by name. `scripts/smoke-packed.mjs` lists these entries in
   `NAMED_DEFAULTS`. A package with no root entry exports only its subpaths
-  (`server` has `./create-instance` and no `.`; `is-prop-valid` has `./react`, `./vue` and
+  (`server` has `./create-instance` and `./cookie` and no `.`; `is-prop-valid` has `./react`, `./vue` and
   `./react-native`, and no `main`, `module` or `types` either, so that its bare name does not resolve).
 - A binding that has a server build adds the `react-server` condition ahead of `default`. Each platform
   package re-exports its binding at its root and `motion`, `rtl`, `is-prop-valid` and the testing entry as

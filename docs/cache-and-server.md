@@ -4,12 +4,13 @@ After this page you can make a cache with `@umber-style/cache` and know each of 
 
 The bindings render on a server without these two packages: see [Server rendering](server-rendering.md). Use them when your set-up collects the rules itself, keyed by a cache: a registry that writes a `<style data-umber>` element as the stream goes, or a server that sends the CSS of a page in chunks.
 
-| Package                               | What it is                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `@umber-style/cache`                  | `createCache({ key })`: the engine's cache, keyed by `key`, with the members a set-up reads and wraps               |
-| `@umber-style/server/create-instance` | `createInstance(cache)`: the CSS that one page needs, as chunks, as `<style data-umber>` tags, or put into the HTML |
+| Package                               | What it is                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `@umber-style/cache`                  | `createCache({ key })`: the engine's cache, keyed by `key`, with the members a set-up reads and wraps                           |
+| `@umber-style/server/create-instance` | `createInstance(cache)`: the CSS that one page needs, as chunks, as `<style data-umber>` tags, or put into the HTML             |
+| `@umber-style/server/cookie`          | `themeCookie()` and `readThemeChoices(header)`: see [theme cookies](root-theme.md#the-chosen-theme-from-a-server-theme-cookies) |
 
-Both are default exports, and named ones too, the same function (`import { createCache } from '@umber-style/cache'`, `import { createInstance } from '@umber-style/server/create-instance'`): a library that ships a CommonJS build imports them by name, see [A library that ships a CommonJS build](react.md#a-library-that-ships-a-commonjs-build). Both depend on `@umber-style/core` only.
+`createCache` and `createInstance` are default exports, and named ones too, the same function (`import { createCache } from '@umber-style/cache'`, `import { createInstance } from '@umber-style/server/create-instance'`): a library that ships a CommonJS build imports them by name, see [A library that ships a CommonJS build](react.md#a-library-that-ships-a-commonjs-build). Both packages depend on `@umber-style/core` only.
 
 `createCache` is also exported by `@umber-style/react` (both builds), `@umber-style/react-native` and `@umber-style/vue`: the same function, with its types `UmberCache` and `UmberCacheOptions`, so a library that depends on a binding alone can make the cache of a page. `@umber-style/core` exports the core's own `createCache({ prefix })`, which is another function (`packages/umber-style/src/index.test.ts`).
 

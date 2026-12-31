@@ -145,24 +145,25 @@ The bundler compiles an import for the CommonJS build as Node's interop does, wh
 
 <!-- readme:react-api start -->
 
-| Name                                                       | What it is                                                                             |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `createStyle(theme, options?)`                             | A new style for one theme: returns everything below, plus `engine` and `cache`         |
-| `bindEngine(engine)`                                       | The same over an engine you made yourself                                              |
-| `createDefaultStyle()`                                     | Makes one default style; the direct imports are made with it                           |
-| `configure(options)`                                       | Options and `serverTheme` of the default style, once for the program, before first use |
-| `getEngine()`                                              | The engine of the default style                                                        |
-| `styled`, `StyleSheet`, `useStyle`, `apply`                | Styling, sheets (an object sheet needs no `useStyle`), and putting entries on elements |
-| `css`                                                      | One style made once and passed around: see [Style sheets](style-sheets.md)             |
-| `keyframes`, `globalStyles`, `Global`                      | [Animations and global styles](animations-and-global-styles.md)                        |
-| `ThemeProvider`, `useTheme`, `themeClass`                  | The theme                                                                              |
-| `withTheme`, `withStyle`                                   | `useTheme()` and `useStyle(sheet)` as props, for a class component                     |
-| `ThemeScope`, `useThemeClass`                              | The wrapper of the nearest nested provider, again, for portal content                  |
-| `Direction`                                                | An area in one direction: see [`Direction`](#direction)                                |
-| `ThemeContext`                                             | The React context of the real theme, for `useContext` or a consumer                    |
-| `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)    |
-| `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                       |
-| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | The helpers of [Tokens](tokens.md)                                                     |
+| Name                                                       | What it is                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `createStyle(theme, options?)`                             | A new style for one theme: returns everything below, plus `engine` and `cache`                   |
+| `bindEngine(engine)`                                       | The same over an engine you made yourself                                                        |
+| `createDefaultStyle()`                                     | Makes one default style; the direct imports are made with it                                     |
+| `configure(options)`                                       | Options and `serverTheme` of the default style, once for the program, before first use           |
+| `getEngine()`                                              | The engine of the default style                                                                  |
+| `styled`, `StyleSheet`, `useStyle`, `apply`                | Styling, sheets (an object sheet needs no `useStyle`), and putting entries on elements           |
+| `css`                                                      | One style made once and passed around: see [Style sheets](style-sheets.md)                       |
+| `keyframes`, `globalStyles`, `Global`                      | [Animations and global styles](animations-and-global-styles.md)                                  |
+| `ThemeProvider`, `useTheme`, `themeClass`                  | The theme                                                                                        |
+| `withTheme`, `withStyle`                                   | `useTheme()` and `useStyle(sheet)` as props, for a class component                               |
+| `themeScript`, `ThemeScript`, `themeAttributes`            | The stored or chosen theme at the first paint: see [The root theme and switching](root-theme.md) |
+| `ThemeScope`, `useThemeClass`                              | The wrapper of the nearest nested provider, again, for portal content                            |
+| `Direction`                                                | An area in one direction: see [`Direction`](#direction)                                          |
+| `ThemeContext`                                             | The React context of the real theme, for `useContext` or a consumer                              |
+| `CacheProvider`                                            | Gives a subtree its cache: see [The cache and server packages](cache-and-server.md)              |
+| `when`, `whenScheme`                                       | Keys for [theme conditions](theme-conditions.md)                                                 |
+| `add`, `alpha`, `divide`, `multiply`, `negate`, `subtract` | The helpers of [Tokens](tokens.md)                                                               |
 
 <!-- readme:react-api end -->
 
@@ -183,7 +184,7 @@ Types: `StyleOptions`, `DefaultStyleOptions`, `WrappedComponent`, `StyleWrapper`
 
 Give `themes` and `defaultTheme` instead of `theme` for several named themes (the outermost provider may leave `defaultTheme` out: `'system'` when `system` is given, else the first name; it is required on a provider with a `switchKey`; a nested provider that follows the switch above takes that switch's default when it has none), switched by an attribute on `<html>` with no render (with `colorSchemes`, `system`, `attribute`, `storageKey`, `theme` as the name to show, and `switchKey` on a nested provider that has a switch of its own): see [The root theme and switching](root-theme.md#several-themes-themes). `ThemeProvider` has two call signatures, one for `theme` and one for `themes`, which keeps the names of `themes` for `defaultTheme`, `theme` and `colorSchemes`.
 
-`useSwitchTheme(switchKey?)` returns `[name, setTheme]` for the switch of a set: the page's with no key, a nested provider's with its `switchKey`. `name` is `undefined` in a server render and in the render of a hydration, `'system'` while the switch follows the system, and the default's name while nothing is chosen under a named default; `setTheme` stores the choice and writes the attribute, and no styled component renders again; Where the provider follows the device (`system`, or `defaultTheme="system"`), `setTheme('system')` returns to the system's scheme ([Following the device](root-theme.md#following-the-device-system)). `useSelectTheme(switchKey?)` returns `[current, setTheme, themes]`, what a picker needs. `useSwitchTheme<typeof themes>(key)` limits the names in the types. They are hooks: the server components build exports them as client references. See [Switching: `useSwitchTheme` and `useSelectTheme`](root-theme.md#switching-useswitchtheme-and-useselecttheme).
+`useSwitchTheme(switchKey?)` returns `[name, setTheme]` for the switch of a set: the page's with no key, a nested provider's with its `switchKey`. `name` is `undefined` in a server render and in the render of a hydration (unless the provider was given [`choices`](root-theme.md#the-chosen-theme-from-a-server-theme-cookies)), `'system'` while the switch follows the system, and the default's name while nothing is chosen under a named default; `setTheme` stores the choice and writes the attribute, and no styled component renders again; Where the provider follows the device (`system`, or `defaultTheme="system"`), `setTheme('system')` returns to the system's scheme ([Following the device](root-theme.md#following-the-device-system)). `useSelectTheme(switchKey?)` returns `[current, setTheme, themes]`, what a picker needs. `useSwitchTheme<typeof themes>(key)` limits the names in the types. They are hooks: the server components build exports them as client references. See [Switching: `useSwitchTheme` and `useSelectTheme`](root-theme.md#switching-useswitchtheme-and-useselecttheme).
 
 The outermost provider (no provider of its engine above it in the page, of either build: a provider that a server component renders counts) renders no element: its theme is declared on `:root`. A nested provider renders a wrapper with `display: contents` and its theme classes. See [Themes](themes.md), which also shows `ThemeScope` and `useThemeClass` for portal content.
 
