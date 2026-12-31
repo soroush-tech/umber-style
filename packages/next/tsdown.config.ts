@@ -1,10 +1,15 @@
 import { defineConfig } from 'tsdown'
 
-// One entry, a `'use client'` module, the package's files bundled into it. `@umber-style/react` and
+// `index` is a `'use client'` module, the files of the registry bundled into it. `@umber-style/react` and
 // `@umber-style/core` are dependencies, never bundled: the context of the registry has to be the one the
-// binding's components read.
+// binding's components read. `cookie` and `cookie.server` are the two builds of `./cookie`, which the
+// `react-server` export condition picks between.
 export default defineConfig({
-  entry: { index: 'src/index.tsx' },
+  entry: {
+    index: 'src/index.tsx',
+    cookie: 'src/cookie.ts',
+    'cookie.server': 'src/cookie.server.ts',
+  },
   format: ['esm', 'cjs'],
   dts: true,
   clean: true,

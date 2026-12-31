@@ -6,6 +6,7 @@ const config: NextConfig = {
     '@umber-fixtures/shared',
     '@umber-style/react',
     '@umber-style/next',
+    '@umber-style/server',
     '@umber-style/core',
     '@umber-style/motion',
     'react-umber',

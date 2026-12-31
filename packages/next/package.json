@@ -30,7 +30,11 @@
     "release-notes"
   ],
   "exports": {
-    ".": "./src/index.tsx"
+    ".": "./src/index.tsx",
+    "./cookie": {
+      "react-server": "./src/cookie.server.ts",
+      "default": "./src/cookie.ts"
+    }
   },
   "publishConfig": {
     "access": "public",
@@ -43,6 +47,26 @@
         "require": {
           "types": "./dist/index.d.cts",
           "default": "./dist/index.cjs"
+        }
+      },
+      "./cookie": {
+        "react-server": {
+          "import": {
+            "types": "./dist/cookie.server.d.mts",
+            "default": "./dist/cookie.server.mjs"
+          },
+          "require": {
+            "types": "./dist/cookie.server.d.cts",
+            "default": "./dist/cookie.server.cjs"
+          }
+        },
+        "import": {
+          "types": "./dist/cookie.d.mts",
+          "default": "./dist/cookie.mjs"
+        },
+        "require": {
+          "types": "./dist/cookie.d.cts",
+          "default": "./dist/cookie.cjs"
         }
       }
     },
@@ -62,7 +86,8 @@
   },
   "dependencies": {
     "@umber-style/core": "workspace:*",
-    "@umber-style/react": "workspace:*"
+    "@umber-style/react": "workspace:*",
+    "@umber-style/server": "workspace:*"
   },
   "peerDependencies": {
     "next": "^16.3.0",

@@ -900,6 +900,9 @@ importers:
       '@umber-style/react':
         specifier: workspace:*
         version: link:../react
+      '@umber-style/server':
+        specifier: workspace:*
+        version: link:../server
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
