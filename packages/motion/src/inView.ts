@@ -122,17 +122,24 @@ function repeats(element: Element): boolean {
   return [...registered].some(([selector, repeat]) => repeat && element.matches(selector))
 }
 
+/** Sets the CSS animations of an element back to their first keyframe. A transition has no animation name and is left. */
+function rewind(element: Element): void {
+  element.getAnimations?.().forEach((item) => {
+    if ('animationName' in item) item.currentTime = 0
+  })
+}
+
 function onIntersect(entries: readonly IntersectionObserverEntry[]): void {
   for (const { target, isIntersecting } of entries) {
     if (isIntersecting) {
       target.setAttribute(IN_VIEW_ATTRIBUTE, '')
       if (!repeats(target)) intersection?.unobserve(target)
     } else if (target.hasAttribute(IN_VIEW_ATTRIBUTE)) {
+      // Back to the first keyframe, so that the next entry plays from the start: the paused animation holds its
+      // progress. Before the pause too: Safari 18.2 does not rewind an animation that is finished and paused.
+      rewind(target)
       target.removeAttribute(IN_VIEW_ATTRIBUTE)
-      // Back to the first keyframe, so that the next entry plays from the start: the paused animation holds its progress.
-      target.getAnimations?.().forEach((item) => {
-        if ('animationName' in item) item.currentTime = 0
-      })
+      rewind(target)
     }
   }
 }

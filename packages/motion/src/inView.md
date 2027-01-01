@@ -62,7 +62,9 @@ enters the viewport, which is what starts the paused animation of the fallback (
   `animation-trigger` would be dropped), and the scan reads it. Not repeated: the element is let go
   after its first entry (the attribute stays). Repeated: the attribute is removed when it leaves, and
   its CSS animations are set back to the start (`currentTime = 0`), because an animation that is
-  paused again holds its progress, and the next entry would resume instead of play. A transition on the
+  paused again holds its progress, and the next entry would resume instead of play. They are set back
+  twice, before the attribute is removed and after: Safari 18.2 ignores it on an animation that is
+  finished and then paused, and after only the first one the animation runs on until the pause. A transition on the
   same element has no animation name and is left alone. This is the fallback's behaviour: the native
   trigger plays backwards on exit and the fallback restarts, which `docs` lists as a limit.
 - **In view means any part.** The `IntersectionObserver` has the default threshold (0), so an element

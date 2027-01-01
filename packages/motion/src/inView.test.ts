@@ -387,6 +387,24 @@ describe('the observer', () => {
     expect(element.animations.map((item) => item.currentTime)).toEqual([0, 90])
   })
 
+  it('rewinds an animation before it is paused too, for a browser that ignores it once it is', () => {
+    const element = new FakeElement('a')
+    let time = 400
+    element.animations.push({
+      animationName: 'k',
+      get currentTime() {
+        return time
+      },
+      set currentTime(next: number) {
+        if (element.hasAttribute(IN_VIEW_ATTRIBUTE)) time = next
+      },
+    })
+    const { observer } = observed(true, element)
+    observer.emit(element, true)
+    observer.emit(element, false)
+    expect(time).toBe(0)
+  })
+
   it('ignores leaving an element that was never in view, and works where there is no getAnimations', () => {
     const element = new FakeElement('a')
     ;(element as { getAnimations?: unknown }).getAnimations = undefined
