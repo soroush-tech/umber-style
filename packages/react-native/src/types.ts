@@ -84,9 +84,9 @@ export interface Motion {
   wrap(component: ElementType): ElementType
   /**
    * `style` with each step of its animations through `turn` (the other side of a layout), made once for each rule, and a rule it
-   * made before as it is; `style` itself when none changes.
+   * made before as it is; `style` itself when none changes. Without it the steps stay as they are written.
    */
-  turnSteps(
+  turnSteps?(
     style: NativeStyleObject,
     turn: (step: NativeStyleObject) => NativeStyleObject
   ): NativeStyleObject

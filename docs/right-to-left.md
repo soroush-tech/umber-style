@@ -144,7 +144,7 @@ By itself, inside an area with its own direction, React Native leaves the styles
 - The plugin gives a side as the start or the end that is on the other one: `marginLeft: 8` is `marginStart: 8`. The platform swaps no start or end, so nothing is mirrored twice in an app that is right to left as a whole.
 - `keep()` and `dir()` stay on the side that is written: `marginLeft: keep(8)` is `marginEnd: 8` there. A position that is measured or counted from the left of the screen (an indicator, a popover) needs `keep()`.
 - The `style` prop has its sides mirrored too. Its transforms and shadows are not flipped.
-- The steps of an animation are flipped as the styles are, transforms and shadows too, also when the `style` prop names the animation.
+- The steps of an animation are flipped as the styles are, transforms and shadows too, also when the `style` prop names the animation. An animation driver of your own does it in `turnSteps` of its `Motion`; without that member the steps stay as they are written.
 
 ### An app that is right to left as a whole
 

@@ -9,6 +9,7 @@ import { animated } from './animated'
 import { createStyle } from './style'
 import { createDefaultStyle } from './style'
 import { Direction, toNativeStyle } from './styled'
+import type { AnimatedDriver } from './types'
 
 // The library's official mock (`react-native-reanimated/mock`, see vitest.config.ts), with a spy on the one
 // function whose calls the tests count. The mock's `createAnimatedComponent` returns the component itself.
@@ -856,9 +857,9 @@ describe('the sides of an animation under rtl()', () => {
   const moving = { animationDuration: '1s', animationFillMode: 'forwards' }
 
   /** The last style of a component with `styles` in a right-to-left area, its items merged, and what renders it again. */
-  function show(styles: object, prop?: object) {
+  function show(styles: object, prop?: object, driver = animated) {
     const native = createDefaultStyle()
-    native.configure({ animated, plugins: [rtl()] })
+    native.configure({ animated: driver, plugins: [rtl()] })
     const { View, calls } = createStandIn()
     const Box = native.styled(View)(styles)
     const tree = () => (
@@ -946,5 +947,25 @@ describe('the sides of an animation under rtl()', () => {
       ...((calls.at(-1) as Props).style as object[]).flat(Infinity)
     ) as Props
     expect((animationName as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+  })
+
+  it('leaves the steps as they are written with a driver that has no turnSteps', () => {
+    const driver: AnimatedDriver = {
+      ...animated,
+      bind: (context) => {
+        const { turnSteps: _turnSteps, ...motion } = animated.bind(context)
+        return motion
+      },
+    }
+    const { start, animationName } = show(
+      { left: 0, animationName: slide, ...moving },
+      undefined,
+      driver
+    ).last()
+    expect(start).toBe(0)
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual({
+      '0%': { marginLeft: 0, opacity: 0 },
+      '100%': { marginLeft: 8, opacity: 1 },
+    })
   })
 })

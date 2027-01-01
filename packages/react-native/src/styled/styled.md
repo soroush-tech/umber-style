@@ -31,7 +31,7 @@ the `style` prop does not change the tree.
 
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
 (`nativePlugins.ts`) and then renders as it would have; every style it resolves and, under `rtl`, each step of its
-animations (`Motion.turnSteps`) goes through their `native`, and the `style` prop through their `nativeSides`. A press is resolved after the render, so each
+animations (`Motion.turnSteps`; with a driver that has none the steps stay as written) goes through their `native`, and the `style` prop through their `nativeSides`. A press is resolved after the render, so each
 instance puts back its own direction first: another one may have rendered since. With none, the component is the one it was, unless an object style of it holds a
 value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
 style that returns one makes that render read it (`use`).

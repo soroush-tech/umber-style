@@ -231,8 +231,8 @@ export function createStyled<T>(
         const covered = dropCovered(given)
         const list =
           isMoving && direction === 'rtl'
-            ? covered.map((entry) =>
-                (motion as Motion).turnSteps(entry as NativeStyleObject, turnStep)
+            ? covered.map(
+                (entry) => motion?.turnSteps?.(entry as NativeStyleObject, turnStep) ?? entry
               )
             : covered
         return isMoving && readReducedMotion()
