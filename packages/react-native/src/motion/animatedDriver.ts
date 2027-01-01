@@ -331,6 +331,43 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         }
       }
 
+      // The rule each rule is under `turnSteps`: itself when no step of it changes, and when `turnSteps` made it.
+      const turnedRules = new WeakMap<object, object>()
+
+      /** The rule of the steps of `rule` through `turn`, made once; what is not a rule of this styling (`'none'`) is itself. */
+      const turnRule = (rule: unknown, turn: (step: NativeStyleObject) => NativeStyleObject) => {
+        const steps = stepsByRule.get(rule as object)
+        if (steps === undefined) return rule
+        let turned = turnedRules.get(rule as object)
+        if (turned === undefined) {
+          const entries = Object.entries(steps).map(
+            ([offset, step]) => [offset, turn(step as NativeStyleObject)] as const
+          )
+          turned = rule as object
+          if (entries.some(([offset, step]) => step !== steps[offset])) {
+            const made = Object.fromEntries(entries) as LibrarySteps
+            turned = library.keyframes(made)
+            stepsByRule.set(turned, made)
+            // A component may pass its style on as the `style` prop of another: the steps are turned once.
+            turnedRules.set(turned, turned)
+          }
+          turnedRules.set(rule as object, turned)
+        }
+        return turned
+      }
+
+      const turnSteps: Motion['turnSteps'] = (style, turn) => {
+        const name = (style as Record<string, unknown> | null | undefined)?.animationName
+        if (name === undefined) return style
+        const names = Array.isArray(name) ? name : [name]
+        const turned = names.map((rule) => turnRule(rule, turn))
+        if (turned.every((rule, index) => rule === names[index])) return style
+        return {
+          ...style,
+          animationName: Array.isArray(name) ? turned : turned[0],
+        } as NativeStyleObject
+      }
+
       const reduce = (style: NativeStyleObject): NativeStyleObject => {
         if (typeof style !== 'object' || style === null) return style
         const found = reduced.get(style)
@@ -349,6 +386,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
       return {
         translate,
         reduce,
+        turnSteps,
         wrap,
         isAnimated: (component) => library.animatedComponents.includes(component),
         useValue: library.useSharedValue,

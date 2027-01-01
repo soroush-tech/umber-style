@@ -22,12 +22,20 @@ import {
   markEms,
   type NativeStyleInput,
   type NativeStyleObject,
+  platformInput,
   platformPressable,
 } from '../native'
 import { collectKeys, NO_KEYS, type NativeSettings, type StyleKeys } from './toNativeStyle'
 import { hasThemedEntry, replaceHandles } from '../theme'
-import type { Motion, NativeDirection, NativePlugin, Styled, StyledOptions } from '../types'
-import { applyPlugins, holdsHandledValue, resolveDirected, useDirection } from './nativePlugins'
+import type { NativeDirection, NativePlugin } from '../pluginTypes'
+import type { Motion, Styled, StyledOptions } from '../types'
+import {
+  applyPlugins,
+  holdsHandledValue,
+  resolveDirected,
+  turnProp,
+  useDirection,
+} from './nativePlugins'
 import { chooseForm, resolvePlainValues } from './liveStyle'
 import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
@@ -177,21 +185,37 @@ export function createStyled<T>(
 
       // The direction of the render in progress: set by the component just before its render, which reads it at once.
       let direction: NativeDirection | undefined
+      // Whether the platform mirrors the `textAlign` of the element of that render (`as` may replace it): set as `direction` is.
+      let isAlignMirrored = true
 
       /** `style` through the plugins, for the direction of the render. */
       const directed = (style: NativeStyleObject) => {
-        const result = applyPlugins(style, plugins, direction)
+        const result = applyPlugins(style, plugins, direction, isAlignMirrored)
         // What a plugin made may hold an em that the style it was given did not.
         if (result !== style) markEms(result)
         return result
       }
 
+      /** The `style` prop, or what a function given as it returned, with the sides it names mirrored by the plugins. */
+      const turnedProp = (style: unknown) =>
+        direction === undefined
+          ? style
+          : turnProp(style, plugins, motion?.isValue, { dir: direction, isAlignMirrored })
+
+      /** A step of an animation under `rtl`: made as the styles it runs over are. */
+      const turnStep = (step: NativeStyleObject) => applyPlugins(step, plugins, 'rtl')
+
       /**
        * What the `style` prop resolved to, with each `dir()` value the side of the nearest `Direction`, which
-       * is read only then. A side may be a plain value of `useStyleValue`, which is swapped after.
+       * is read only then. A side may be a plain value of `useStyleValue`, which is swapped after. The plugins
+       * mirror the sides it names first, as they do those of the styles it comes after.
        */
       const directedProp = (style: unknown) => {
-        const made = resolveDirected(style, motion?.isValue, () => use(DirectionContext))
+        const turned = turnedProp(style)
+        const made = resolveDirected(turned, motion?.isValue, () => ({
+          dir: use(DirectionContext),
+          isAlignMirrored,
+        }))
         return made === style ? style : resolvePlainValues(made, motion)
       }
 
@@ -204,7 +228,13 @@ export function createStyled<T>(
       /** `list` as the component is given it: for reduced motion when the render animates and the system asks for less. */
       const finishList = (given: unknown[], isMoving: boolean) => {
         // An entry that has a key that a later one covers (`marginLeft` before `margin`) is copied without it.
-        const list = dropCovered(given)
+        const covered = dropCovered(given)
+        const list =
+          isMoving && direction === 'rtl'
+            ? covered.map(
+                (entry) => motion?.turnSteps?.(entry as NativeStyleObject, turnStep) ?? entry
+              )
+            : covered
         return isMoving && readReducedMotion()
           ? list.map((entry) => (motion as Motion).reduce(entry as NativeStyleObject))
           : (list as unknown[])
@@ -221,10 +251,14 @@ export function createStyled<T>(
           parts
         const base = readInteraction(props, held.states, tested)
         const own = props.style
+        // A press is resolved after this render, when another instance may have set the two.
+        const ownTurn = { direction, isAlignMirrored }
         const entriesOf = (interaction: InteractionState, press: PressState) => {
+          direction = ownTurn.direction
+          isAlignMirrored = ownTurn.isAlignMirrored
           const given =
             typeof own === 'function'
-              ? (own as OwnStyle)(press)
+              ? resolvePlainValues(turnedProp((own as OwnStyle)(press)), motion)
               : directedProp(propStyleOf(interaction))
           markEms(given)
           return sized(toEntries([...styleOf(interaction), given]), parent)
@@ -306,6 +340,7 @@ export function createStyled<T>(
           isForwarded(name, hasStates, tested, replaces, shouldForward)
         )
         const own = replaces ? (props.as as ElementType) : tag
+        isAlignMirrored = own !== platformInput
         // The animated form too for a shared value in `style`, and for good after a `layout` or motion in it.
         const form = chooseForm(own, memory, props, forwarded, motion)
         const { isMoving, component } = form

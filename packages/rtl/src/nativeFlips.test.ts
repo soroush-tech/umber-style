@@ -50,14 +50,13 @@ describe('transformNativeStyle', () => {
     expect(Object.is((flipped.shadowOffset as { width: number }).width, 0)).toBe(true)
   })
 
-  it('never touches layout, and leaves other alignments and shapes as they are', () => {
+  it('leaves keys that name no side, other alignments and shapes as they are', () => {
     const style = {
-      marginLeft: 4,
-      paddingRight: 2,
-      left: 1,
-      right: 3,
-      borderLeftWidth: 1,
-      borderTopLeftRadius: 4,
+      marginStart: 4,
+      paddingHorizontal: 2,
+      top: 1,
+      borderWidth: 1,
+      borderRadius: 4,
       flexDirection: 'row',
       textAlign: 'center',
       transform: [{ scale: 2 }],
@@ -72,9 +71,9 @@ describe('transformNativeStyle', () => {
   })
 
   it('gives the same object back when nothing changes, and flips nothing under ltr', () => {
-    const style = { marginLeft: 4, transform: [{ scale: 2 }] }
+    const style = { marginTop: 4, transform: [{ scale: 2 }] }
     expect(transformNativeStyle(style, 'rtl', ON)).toBe(style)
-    const flippable = { textAlign: 'left', transform: [{ translateX: 8 }] }
+    const flippable = { marginLeft: 4, textAlign: 'left', transform: [{ translateX: 8 }] }
     expect(transformNativeStyle(flippable, 'ltr', ON)).toBe(flippable)
   })
 
@@ -120,7 +119,7 @@ describe('transformNativeStyle', () => {
   it('writes each side of dir() for its direction, on any property, and never flips it', () => {
     const style = { marginTop: dir({ ltr: 2, rtl: 4 }), marginLeft: dir({ rtl: 6 }), top: 1 }
     expect(transformNativeStyle(style, 'ltr', ON)).toEqual({ marginTop: 2, top: 1 })
-    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({ marginTop: 4, marginLeft: 6, top: 1 })
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({ marginTop: 4, marginEnd: 6, top: 1 })
     const given = { textAlign: dir({ ltr: 'left', rtl: 'left' }), shadowOffset: dir({ rtl: 1 }) }
     expect(transformNativeStyle(given, 'rtl', ON)).toEqual({ textAlign: 'left', shadowOffset: 1 })
   })
@@ -158,6 +157,24 @@ describe('transformNativeStyle', () => {
         textAlign: 'left',
       })
     }
+  })
+
+  it('leaves a plain textAlign that the platform swaps itself, and swaps a side of dir() or keep() for it', () => {
+    const plain = { textAlign: 'left' }
+    expect(transformNativeStyle(plain, 'rtl', ON, true)).toBe(plain)
+    const sides = [keep('left'), keep('right'), dir({ rtl: 'right' }), keep('center')]
+    expect(sides.map((textAlign) => transformNativeStyle({ textAlign }, 'rtl', ON, true))).toEqual([
+      { textAlign: 'right' },
+      { textAlign: 'left' },
+      { textAlign: 'left' },
+      { textAlign: 'center' },
+    ])
+    expect(transformNativeStyle({ textAlign: dir({ ltr: 'left' }) }, 'rtl', ON, true)).toEqual({})
+    expect(transformNativeStyle({ textAlign: keep('left') }, 'ltr', ON, true)).toEqual(plain)
+    const shadow = { shadowOffset: { width: 3, height: 1 } }
+    expect(transformNativeStyle(shadow, 'rtl', ON, true)).toEqual({
+      shadowOffset: { width: -3, height: 1 },
+    })
   })
 
   it('resolves dir() and keep() and flips nothing with no switches', () => {
@@ -236,5 +253,132 @@ describe('transformNativeStyle', () => {
     const style = { transform: [{ translateX: 8 }, { translate: [1, 2] }, null, 'x'] }
     expect(transformNativeStyle(style, 'ltr', ON)).toBe(style)
     expect(transformNativeStyle(style, 'rtl')).toBe(style)
+  })
+})
+
+describe('transformNativeStyle on the keys that name a side', () => {
+  it('puts each on the other side under rtl, by the start or the end of the layout', () => {
+    const style = {
+      marginLeft: 1,
+      marginRight: 2,
+      paddingLeft: 3,
+      paddingRight: 4,
+      left: 5,
+      right: 6,
+      borderLeftWidth: 7,
+      borderRightWidth: 8,
+      borderLeftColor: 'red',
+      borderRightColor: 'blue',
+      borderTopLeftRadius: 9,
+      borderTopRightRadius: 10,
+      borderBottomLeftRadius: 11,
+      borderBottomRightRadius: 12,
+    }
+    expect(transformNativeStyle(style, 'rtl', ON)).toStrictEqual({
+      marginStart: 1,
+      marginEnd: 2,
+      paddingStart: 3,
+      paddingEnd: 4,
+      start: 5,
+      end: 6,
+      borderStartWidth: 7,
+      borderEndWidth: 8,
+      borderStartColor: 'red',
+      borderEndColor: 'blue',
+      borderTopStartRadius: 9,
+      borderTopEndRadius: 10,
+      borderBottomStartRadius: 11,
+      borderBottomEndRadius: 12,
+    })
+    expect(transformNativeStyle(style, 'ltr', ON)).toBe(style)
+  })
+
+  it('keeps what dir() and keep() give on the side that is written', () => {
+    const style = { borderLeftWidth: keep(30), right: dir({ ltr: 1, rtl: 2 }) }
+    expect(transformNativeStyle(style, 'rtl', ON)).toEqual({ borderEndWidth: 30, start: 2 })
+    expect(transformNativeStyle(style, 'ltr', ON)).toEqual({ borderLeftWidth: 30, right: 1 })
+  })
+
+  it('has a switch for each kind, which dir() and keep() follow too', () => {
+    const style = {
+      marginLeft: 1,
+      paddingLeft: 1,
+      left: keep(1),
+      borderLeftWidth: 1,
+      borderTopLeftRadius: 1,
+    }
+    const off = { margin: false, padding: false, inset: false, border: false, borderRadius: false }
+    expect(transformNativeStyle(style, 'rtl', readSwitches(off))).toEqual({ ...style, left: 1 })
+    expect(transformNativeStyle(style, 'rtl', readSwitches({ ...off, border: true }))).toEqual({
+      marginLeft: 1,
+      paddingLeft: 1,
+      left: 1,
+      borderStartWidth: 1,
+      borderTopLeftRadius: 1,
+    })
+  })
+
+  it('takes the later of two keys that come to one, and keeps the order of the others', () => {
+    const made = transformNativeStyle({ marginStart: 1, top: 2, marginLeft: 3 }, 'rtl', ON)
+    expect(Object.entries(made)).toEqual([
+      ['top', 2],
+      ['marginStart', 3],
+    ])
+    const other = transformNativeStyle({ marginLeft: 3, margin: 0, marginStart: 1 }, 'rtl', ON)
+    expect(Object.entries(other)).toEqual([
+      ['margin', 0],
+      ['marginStart', 1],
+    ])
+  })
+
+  it('names the key that transitions as the style is given it', () => {
+    const turn = (style: object) => transformNativeStyle(style, 'rtl', ON)
+    expect(turn({ transitionProperty: 'marginLeft' })).toEqual({
+      transitionProperty: 'marginStart',
+    })
+    expect(turn({ left: keep(1), transitionProperty: ['left', 'opacity', 7] })).toEqual({
+      end: 1,
+      transitionProperty: ['end', 'opacity', 7],
+    })
+    const still = { transitionProperty: ['opacity', 'width'] }
+    expect(turn(still)).toBe(still)
+    const plain = { transitionProperty: 'marginLeft' }
+    expect(transformNativeStyle(plain, 'ltr', ON)).toBe(plain)
+    expect(transformNativeStyle(plain, 'rtl')).toBe(plain)
+  })
+
+  it('mirrors only the keys with isSidesOnly, so that a style made before stays as it is', () => {
+    const style = {
+      left: 1,
+      right: keep(2),
+      textAlign: 'left',
+      boxShadow: '3px 0 0 red',
+      transform: [{ translateX: 8 }, { translateY: keep(2) }],
+    }
+    const once = transformNativeStyle(style, 'rtl', ON, false, true)
+    expect(once).toEqual({
+      start: 2,
+      textAlign: 'left',
+      boxShadow: '3px 0 0 red',
+      transform: [{ translateX: 8 }, { translateY: 2 }],
+    })
+    expect(transformNativeStyle(once, 'rtl', ON, false, true)).toBe(once)
+  })
+})
+
+describe('transformNativeStyle on boxShadow', () => {
+  it('flips the horizontal offset of each shadow, as text and as a list', () => {
+    const turn = (boxShadow: unknown) => transformNativeStyle({ boxShadow }, 'rtl', ON).boxShadow
+    expect(turn('10px 5px 2px red, inset -4px 0 blue')).toBe('-10px 5px 2px red, inset 4px 0 blue')
+    expect(turn([{ offsetX: 10, offsetY: 5 }, { offsetX: '-4px', offsetY: 0 }, {}, null])).toEqual([
+      { offsetX: -10, offsetY: 5 },
+      { offsetX: '4px', offsetY: 0 },
+      {},
+      null,
+    ])
+    expect(turn(7)).toBe(7)
+    const off = readSwitches({ boxShadow: false })
+    const style = { boxShadow: '10px 0 red' }
+    expect(transformNativeStyle(style, 'rtl', off)).toBe(style)
   })
 })

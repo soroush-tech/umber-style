@@ -31,7 +31,9 @@ flowchart LR
 - The declaration is plain: no direction pair, no fallback, and `rtl()` never sees it again, so it is not flipped.
   The output is the same with `rtl()` and without it.
 - No development error.
-- On React Native the handler's `native` gives the value as it is given, for either direction (`nativeFlips.ts`).
+- On React Native the handler's `native` gives the value as it is given, for either direction. With `rtl()` its key becomes the start or
+  the end on the side it names (`nativeSides.ts`). Only `left` and `right` of a
+  `textAlign` that the platform swaps are given swapped (`nativeFlips.ts`).
   That holds for a transform list too: the key is a marked value, so `transformNativeStyle` resolves it and never
   runs the flip of `transform` over it (#275). A `dir()` or `keep()` value inside the list is still resolved.
 

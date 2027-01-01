@@ -82,6 +82,14 @@ export interface Motion {
   reduce(style: NativeStyleObject): NativeStyleObject
   /** The animated form of `component` that the library makes, made once for each component. */
   wrap(component: ElementType): ElementType
+  /**
+   * `style` with each step of its animations through `turn` (the other side of a layout), made once for each rule, and a rule it
+   * made before as it is; `style` itself when none changes. Without it the steps stay as they are written.
+   */
+  turnSteps?(
+    style: NativeStyleObject,
+    turn: (step: NativeStyleObject) => NativeStyleObject
+  ): NativeStyleObject
   /** Whether `component` is one of the library's own animated components, such as `Animated.View`. */
   isAnimated(component: ElementType): boolean
   /** The library's hook of a shared value: `initial` is its first number, and the value is made once for the component. */
@@ -474,25 +482,4 @@ export interface NativeStyle<T> {
 export interface UseStyleValue {
   (initial: number): [NativeStyleValue<number>, NativeStyleValue<number>['set']]
   (initial: Percent): [NativeStyleValue<Percent>, NativeStyleValue<Percent>['set']]
-}
-
-/** The direction of a layout: what `DirectionContext` holds. */
-export type NativeDirection = 'ltr' | 'rtl'
-
-/** What a plugin is told about the render it works for. */
-export interface NativePluginContext {
-  /** The direction of the nearest `Direction` above the component; left to right where there is none. */
-  readonly dir: NativeDirection
-}
-
-/**
- * The binding's view of a plugin of the default style (`configure({ plugins })`): a plugin that has `native`
- * is run over each native style a styled component or `useStyle` resolves, and the binding knows nothing of
- * what it does. A plugin of the web (a `CachePlugin`) may carry it too, so that one object serves both.
- */
-export interface NativePlugin {
-  /** The name of the plugin: part of the stamp of the options that `configure` compares when it is called again. */
-  readonly name: string
-  /** The style for the context: the same object when it changes nothing. A plain function, run for each distinct style and direction. */
-  native?(style: NativeStyleObject, context: NativePluginContext): NativeStyleObject
 }

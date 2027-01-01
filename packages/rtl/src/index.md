@@ -6,7 +6,7 @@ The entry of `@umber-style/rtl`. `rtl(options?)` returns the plugin that the def
 with (`configure({ plugins: [rtl()] })`, `CachePlugin` of the core, re-exported here as a type, as `SharedStyleValue` is, which the type of `dir()` names). The cache
 gives it each declaration it writes, as a property and a value; for a declaration that differs for the other
 side, the plugin returns it twice: as it is written under `:where(:dir(ltr))`, and written for the other side under
-`:where(:dir(rtl))`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir })`,
+`:where(:dir(rtl))`. `rtl()` returns one object for every platform: besides `declaration` for the web it has `native(style, { dir, isAlignMirrored })` and `nativeSides`, the same for the sides only,
 which the React Native binding calls (`nativeFlips.ts`), so the package knows no framework and has no peer: it depends on the core alone.
 `dir()` (`dir.ts`) is re-exported here, with its type `DirValues`, and `keep()` (`keep.ts`). `RtlOptions` (`switches.ts`, with the
 reading of the switches and the name of a plugin, which the React Native plugin shares) holds one boolean

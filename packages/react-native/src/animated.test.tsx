@@ -3,11 +3,13 @@ import { createElement, useState } from 'react'
 import { Pressable } from 'react-native'
 import * as library from 'react-native-reanimated'
 import { at, keyframes, state } from '@umber-style/core'
+import { rtl } from '@umber-style/rtl'
 import { platform } from '../vitest.react-native'
 import { animated } from './animated'
 import { createStyle } from './style'
 import { createDefaultStyle } from './style'
-import { toNativeStyle } from './styled'
+import { Direction, toNativeStyle } from './styled'
+import type { AnimatedDriver } from './types'
 
 // The library's official mock (`react-native-reanimated/mock`, see vitest.config.ts), with a spy on the one
 // function whose calls the tests count. The mock's `createAnimatedComponent` returns the component itself.
@@ -844,5 +846,126 @@ describe('without the entry', () => {
       `Still: "transitionDuration" is dropped: ${MOTION_OFF}`,
     ])
     expect(createAnimatedComponent).not.toHaveBeenCalled()
+  })
+})
+
+describe('the sides of an animation under rtl()', () => {
+  const slide = keyframes(
+    { from: { marginLeft: 0, opacity: 0 }, to: { marginLeft: 8, opacity: 1 } },
+    { label: 'slide' }
+  )
+  const moving = { animationDuration: '1s', animationFillMode: 'forwards' }
+
+  /** The last style of a component with `styles` in a right-to-left area, its items merged, and what renders it again. */
+  function show(styles: object, prop?: object, driver = animated) {
+    const native = createDefaultStyle()
+    native.configure({ animated: driver, plugins: [rtl()] })
+    const { View, calls } = createStandIn()
+    const Box = native.styled(View)(styles)
+    const tree = () => (
+      <Direction dir="rtl">
+        <Box style={prop as never} />
+      </Direction>
+    )
+    const { rerender } = render(tree())
+    const last = () => Object.assign({}, ...(calls.at(-1)?.style as object[])) as Props
+    return { last, again: () => rerender(tree()) }
+  }
+
+  it('names the sides of the steps as the styles are, in one rule for every render', () => {
+    const { last, again } = show({ marginLeft: 8, animationName: slide, ...moving })
+    const { animationName, marginStart } = last()
+    expect(marginStart).toBe(8)
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual({
+      '0%': { marginStart: 0, opacity: 0 },
+      '100%': { marginStart: 8, opacity: 1 },
+    })
+    again()
+    expect(last().animationName).toBe(animationName)
+  })
+
+  it('does it in the style prop and in a list, and leaves a rule that names no side', () => {
+    const plain = show({ animationName: pulse, ...moving }).last().animationName
+    expect((plain as library.CSSKeyframesRule).cssRules).toEqual(PULSE_STEPS)
+    const { last } = show({ opacity: 1 }, { animationName: `${slide}, ${pulse}`, ...moving })
+    const [first, second] = last().animationName as object[]
+    expect(JSON.stringify(first)).toContain('marginStart')
+    expect(JSON.stringify(second)).not.toContain('marginStart')
+    expect(show({ marginLeft: 1, transition: 'margin-left 1s' }).last()).toMatchObject({
+      marginStart: 1,
+      transitionProperty: 'marginStart',
+    })
+    expect(show({ animationName: 'none' }).last().animationName).toBe('none')
+  })
+
+  it('leaves the end of the mirrored steps where motion is reduced', async () => {
+    const { last } = show({ marginLeft: 2, animationName: slide, ...moving })
+    await act(async () => {})
+    act(() => platform.setReducedMotion(true))
+    expect(last()).toEqual({ marginStart: 8, opacity: 1 })
+  })
+
+  const sweep = keyframes(
+    { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(200%)' } },
+    { label: 'sweep' }
+  )
+  const SWEPT_STEPS = {
+    '0%': { transform: 'translateX(100%)' },
+    '100%': { transform: 'translateX(-200%)' },
+  }
+
+  it('flips the transforms and shadows of the steps, in the styles and in the style prop', () => {
+    const { start, animationName } = show({
+      left: 0,
+      animationName: sweep,
+      ...moving,
+    }).last()
+    expect(start).toBe(0)
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+    const prop = show({}, { animationName: sweep, ...moving }).last().animationName
+    expect((prop as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+    const glow = keyframes({ to: { boxShadow: '8px 0px 0px black' } }, { label: 'glow-side' })
+    const shadow = show({ animationName: glow, ...moving }).last().animationName
+    expect(JSON.stringify(shadow)).toContain('-8')
+  })
+
+  it('flips the steps once when a component passes its style on to another', () => {
+    const native = createDefaultStyle()
+    native.configure({ animated, plugins: [rtl()] })
+    const { View, calls } = createStandIn()
+    const Inner = native.styled(View)({ animationDuration: '1s' })
+    const Outer = native.styled((props: { style?: unknown }) => (
+      <Inner style={props.style as never} />
+    ))({ animationName: sweep, ...moving })
+    render(
+      <Direction dir="rtl">
+        <Outer />
+      </Direction>
+    )
+    const { animationName } = Object.assign(
+      {},
+      ...((calls.at(-1) as Props).style as object[]).flat(Infinity)
+    ) as Props
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+  })
+
+  it('leaves the steps as they are written with a driver that has no turnSteps', () => {
+    const driver: AnimatedDriver = {
+      ...animated,
+      bind: (context) => {
+        const { turnSteps: _turnSteps, ...motion } = animated.bind(context)
+        return motion
+      },
+    }
+    const { start, animationName } = show(
+      { left: 0, animationName: slide, ...moving },
+      undefined,
+      driver
+    ).last()
+    expect(start).toBe(0)
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual({
+      '0%': { marginLeft: 0, opacity: 0 },
+      '100%': { marginLeft: 8, opacity: 1 },
+    })
   })
 })

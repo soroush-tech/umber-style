@@ -11,7 +11,7 @@ import { flipTranslate, flipTranslateProperty } from './translate'
 import { flipUrls } from './urls'
 
 export type { CachePlugin, SharedStyleValue } from '@umber-style/core'
-import { transformNativeStyle, type NativeDirectionName } from './nativeFlips'
+import { transformNativeStyle, type NativeContext } from './nativeFlips'
 import { createName, readSwitches, type RtlOptions } from './switches'
 
 export { dir, type DirValues } from './dir'
@@ -56,11 +56,16 @@ function warnAboutDirection(selector: string, warned: Set<string>): void {
  */
 export interface RtlPlugin extends CachePlugin {
   /**
-   * The native style `style` for the direction of `context`: under `rtl`, what the platform does not mirror
-   * (the `translateX` of `transform`, `shadowOffset.width`, `textShadowOffset.width`, `textAlign`) is
-   * flipped; a `dir()` value is its side of the direction. The same object when nothing changes.
+   * The native style `style` for the direction of `context`: under `rtl`, a key that names a side is the start
+   * or the end that is on the other one (`marginLeft` is `marginStart`), and what else the platform does not mirror
+   * (the `translateX` of `transform`, `boxShadow`, `shadowOffset.width`, `textShadowOffset.width`, the `textAlign` of a
+   * `TextInput`) is flipped; a `dir()` value is its side of the direction. The same object when nothing changes.
    */
-  native<S extends object>(style: S, context: { readonly dir: NativeDirectionName }): S
+  native<S extends object>(style: S, context: NativeContext): S
+  /**
+   * The same for the `style` prop of a component: only the keys that name a side are mirrored, and no value is flipped, so a style that went through the plugin before stays as it is.
+   */
+  nativeSides<S extends object>(style: S, context: NativeContext): S
 }
 
 /** What a rule makes of a declaration: the property and the value to write. */
@@ -135,7 +140,10 @@ export function rtl(options: RtlOptions = {}): RtlPlugin {
   const switches = readSwitches(options)
   return {
     name: createName('rtl', switches),
-    native: (style, { dir }) => transformNativeStyle(style, dir, switches),
+    native: (style, { dir, isAlignMirrored }) =>
+      transformNativeStyle(style, dir, switches, isAlignMirrored),
+    nativeSides: (style, { dir, isAlignMirrored }) =>
+      transformNativeStyle(style, dir, switches, isAlignMirrored, true),
     conditions: [LTR, RTL],
     fallback: `@supports not selector(${SUPPORTS_DIR})`,
     declaration(property, value, selector) {

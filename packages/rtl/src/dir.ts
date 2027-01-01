@@ -5,7 +5,7 @@ import {
   type PluginDeclaration,
   type SharedStyleValue,
 } from '@umber-style/core'
-import { transformNativeStyle } from './nativeFlips'
+import { transformNativeStyle, type NativeContext } from './nativeFlips'
 
 /** The condition of a declaration as it is written, for left to right: under `:where()`, which adds no specificity. */
 export const LTR = ':where(:dir(ltr))'
@@ -20,7 +20,7 @@ export const SUPPORTS_DIR = ':dir(ltr)'
  */
 export interface DirectionHandler extends CachePlugin {
   /** The style with each `dir()` and `keep()` value in it resolved for the direction, and nothing else changed. */
-  native<S extends object>(style: S, context: { readonly dir: 'ltr' | 'rtl' }): S
+  native<S extends object>(style: S, context: NativeContext): S
 }
 
 /** The value of a property for each direction: either side may be left out. */
@@ -60,7 +60,8 @@ const DIR_HANDLER: DirectionHandler = {
     const { ltr, rtl } = sides.values
     return ltr !== undefined && ltr === rtl ? [property, ltr] : toSides(property, sides)
   },
-  native: (style, { dir }) => transformNativeStyle(style, dir),
+  native: (style, { dir, isAlignMirrored }) =>
+    transformNativeStyle(style, dir, undefined, isAlignMirrored),
 }
 
 /**

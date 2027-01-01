@@ -16,6 +16,15 @@ export {
  */
 export const platformText: unknown = platform.Text
 
+/** The platform's `TextInput`, the one component whose `textAlign` the platform does not mirror; read as `platformText` is. */
+export const platformInput: unknown = platform.TextInput
+
+/** Of `I18nManager`, what a platform or a stand-in of it may not have. */
+const { I18nManager: manager } = platform as { I18nManager?: { readonly isRTL?: boolean } }
+
+/** Whether the whole app is right to left. Read once: the platform changes it with a restart of the app. False where it does not say. */
+export const isAppRtl = manager?.isRTL === true
+
 /**
  * The built-in components of the platform, the ones whose props `@umber-style/is-prop-valid/react-native`
  * covers, but `SafeAreaView`, whose getter React Native deprecates with a warning; read on call, so that

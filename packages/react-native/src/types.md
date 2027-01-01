@@ -8,9 +8,7 @@ props of the components (`ThemeProviderProps`, `CacheProviderProps`, `ThemeScope
 `styled` and `css` types, `NativeStyleSheet`, and the wrappers of `withTheme` and `withStyle`
 (`WrappedComponent` and `StyleWrapper`, the same types as in the React binding, and `PropsTaking`,
 re-exported from the core). It also holds the contract between the binding and its
-animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`; the shared value that `useStyleValue` returns, `NativeStyleValue<V>` (a structural copy of Reanimated 4's `SharedValue`, so the types need no import of the library), with `UseStyleValue` (its two overloads, a number and a percentage) and the `style` prop's types, which take a shared value in place of a value at a top-level key and in the items of `transform` (`NativeLiveStyleObject`, behind `StyleProp`); and the contract with a native plugin,
-`NativePlugin` (`name` and an optional plain `native(style, { dir })`), `NativePluginContext` and
-`NativeDirection`, which `configure({ plugins })` takes. There is no run-time
+animated entry: `AnimatedDriver` (the value `animated`), `MotionContext` and `Motion`; the shared value that `useStyleValue` returns, `NativeStyleValue<V>` (a structural copy of Reanimated 4's `SharedValue`, so the types need no import of the library), with `UseStyleValue` (its two overloads, a number and a percentage) and the `style` prop's types, which take a shared value in place of a value at a top-level key and in the items of `transform` (`NativeLiveStyleObject`, behind `StyleProp`); the contract with a plugin is in `pluginTypes.ts`. There is no run-time
 code.
 
 ## Why it exists
@@ -47,7 +45,7 @@ flowchart TD
   Only `remBase`, `lengthKeys` and `animated` are used; any other option is ignored with a development
   warning.
 - `AnimatedDriver` is `{ bind(context), layoutTransition(timing) }` (`LayoutTransitionTiming` is `{ duration, easing, delay }`, the easing a worklet) and is merged into the core's `NativeStyleTypes` as `driver`, so the core's `AnimatedDriver`, which the shared declarations of `umber-style` name, is this one in a program that loads the binding (#278, #290); `MotionContext` is `{ remBase, readTheme }`; `Motion` is
-  `{ translate(style, name), reduce(style), wrap(component), isAnimated(component), useValue(initial), isValue(value) }`. The binding calls them; an app only passes
+  `{ translate(style, name), reduce(style), turnSteps?(style, turn), wrap(component), isAnimated(component), useValue(initial), isValue(value) }`. `turnSteps` is optional (#451): a driver written before it keeps working, with its steps as they are written. The binding calls them; an app only passes
   `animated` along.
 - `StyledOptions` extends `StylerOptions` with `shouldForwardProp` (default: every prop but `as`, `theme`,
   `style`).

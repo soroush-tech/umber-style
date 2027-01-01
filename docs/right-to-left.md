@@ -89,7 +89,7 @@ A property of one side becomes the same property of the other side, never a logi
 
 ## React Native
 
-React Native has no CSS, so no `:dir()`: the platform mirrors layout itself under the `direction` style of a `View`. The same `rtl()` of the root, given to `configure` of `@umber-style/react-native`, flips what the platform does not mirror; `Direction` of `@umber-style/react-native` only sets the direction (see [React Native](react-native.md#direction)).
+React Native has no CSS, so no `:dir()`: the platform mirrors layout itself under the `direction` style of a `View`. The same `rtl()` of the root, given to `configure` of `@umber-style/react-native`, mirrors what the platform does not, such as `marginLeft`; `Direction` of `@umber-style/react-native` only sets the direction (see [React Native](react-native.md#direction)).
 
 ```tsx
 import { configure, Direction, styled } from '@umber-style/react-native'
@@ -118,17 +118,41 @@ export function Screen() {
 }
 ```
 
-`Label` in the right-to-left area gets `{ marginLeft: 4, textAlign: 'right', transform: [{ translateX: -8 }], shadowOffset: { width: -3, height: 1 }, marginTop: 4 }`; in the area inside it, the style as it is written, with `marginTop: 2` (`packages/react-native/src/rtl.test.tsx`). The one object that `rtl()` returns is accepted by `configure` of the web binding and of React Native (`packages/react-hybrid/src/rtl.test.tsx`).
+`Label` in the right-to-left area gets `{ marginStart: 4, textAlign: 'left', transform: [{ translateX: -8 }], shadowOffset: { width: -3, height: 1 }, marginTop: 4 }`; in the area inside it, the style as it is written, with `marginTop: 2` (`packages/react-native/src/rtl.test.tsx`). `marginLeft` is the `marginStart` there, so the space is on the right. `textAlign` is passed on as it is written, because React Native itself puts a `Text` with `left` on the right there. The one object that `rtl()` returns is accepted by `configure` of the web binding and of React Native (`packages/react-hybrid/src/rtl.test.tsx`).
 
-- **`Direction`** renders a `View` whose style is `{ direction }`: the platform mirrors the layout of that subtree at once (margins, padding, `left` and `right`, border edges, `row` layouts). It also gives the direction to the styled components and `useStyle` of the binding below it, which read it only when a configured plugin has `native`; the context that carries it is the binding's own and is not exported. A `Direction` inside another sets its own subtree. Changing `dir` is a render below it: no reload, no `I18nManager`.
+- **`Direction`** renders a `View` whose style is `{ direction }`: the platform mirrors the layout of that subtree at once: `row` layouts, `flex-start` and `flex-end`, and the start and end forms (`marginStart`, `paddingEnd`, `start`, `borderStartWidth`). It does not mirror the styles that name `left` or `right`; `rtl()` does ([below](#what-direction-mirrors)). It also gives the direction to the styled components and `useStyle` of the binding below it, which read it only when a configured plugin has `native`; the context that carries it is the binding's own and is not exported. A `Direction` inside another sets its own subtree. Changing `dir` is a render below it: no reload, no `I18nManager`.
   What the plugin flips there is in [`rtl()`](../packages/rtl/src/rtl.docs.md#native-for-react-native); what [`dir()`](../packages/rtl/src/dir.docs.md) and [`keep()`](../packages/rtl/src/keep.docs.md) give there is in their references.
 
 ### What `Direction` does without the plugin
 
-| Platform     | Without `rtl()` in `configure`                                                                                                                                                                              | With it                                                                                                                        |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Web          | The `dir` attribute: text direction and logical properties follow it; physical properties (`margin-left`, `left`, `text-align: left`) do not flip; `dir()` is written for each direction, `keep()` as given | Each declaration that differs for the other side is written for both directions under `:dir()`; `dir()` and `keep()` as before |
-| React Native | The platform mirrors layout (margins, padding, `left` and `right`, borders, `row`); `dir()` takes the side of the `Direction`, `keep()` is the value as given                                               | The plugin also flips transforms, shadow offsets and `textAlign`                                                               |
+| Platform     | Without `rtl()` in `configure`                                                                                                                                                                              | With it                                                                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Web          | The `dir` attribute: text direction and logical properties follow it; physical properties (`margin-left`, `left`, `text-align: left`) do not flip; `dir()` is written for each direction, `keep()` as given | Each declaration that differs for the other side is written for both directions under `:dir()`; `dir()` and `keep()` as before     |
+| React Native | The platform mirrors `row`, alignment, the start and end forms and the `textAlign` of a `Text`; `dir()` takes the side of the `Direction`, `keep()` is the value as given                                   | The plugin also mirrors the styles that name `left` or `right`, and flips transforms, shadows and the `textAlign` of a `TextInput` |
+
+### What `Direction` mirrors
+
+By itself, inside an area with its own direction, React Native leaves the styles that name a side as they are written. With `rtl()` in `configure` they are mirrored there, as on the web ([#441](https://github.com/soroush-tech/umber-style/issues/441)):
+
+| Style under a right-to-left `Direction`                                                                      | React Native by itself                                                                          | With `rtl()`                                                                  |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `marginLeft`, `paddingLeft`, `left` and those of the right                                                   | As written                                                                                      | The other side                                                                |
+| `borderLeftWidth`, `borderLeftColor`, the corners of one side (`borderTopLeftRadius`) and those of the right | As written on iOS; Android draws them on the other side and keeps the space where it is written | The other side, drawn and spaced                                              |
+| `boxShadow`                                                                                                  | As written                                                                                      | The horizontal offset of each shadow is negated, in the styles of a component |
+| `marginStart`, `paddingEnd`, `start`, `borderStartWidth`, rows and alignment                                 | Mirrored                                                                                        | Left to the platform                                                          |
+
+- The plugin gives a side as the start or the end that is on the other one: `marginLeft: 8` is `marginStart: 8`. The platform swaps no start or end, so nothing is mirrored twice in an app that is right to left as a whole.
+- `keep()` and `dir()` stay on the side that is written: `marginLeft: keep(8)` is `marginEnd: 8` there. A position that is measured or counted from the left of the screen (an indicator, a popover) needs `keep()`.
+- The `style` prop has its sides mirrored too. Its transforms and shadows are not flipped.
+- The steps of an animation are flipped as the styles are, transforms and shadows too, also when the `style` prop names the animation. An animation driver of your own does it in `turnSteps` of its `Motion`; without that member the steps stay as they are written.
+
+### An app that is right to left as a whole
+
+React Native lays the whole app out from right to left when the language of the phone is one and the app allows it, or after `I18nManager.forceRTL(true)` and a restart. Then no `Direction` is needed: where there is none, `rtl()`, `dir()` and `keep()` take the direction of the app (`I18nManager.isRTL` of `react-native`, read once at the start). A `Direction` inside it wins for its area.
+
+- Without `rtl()` in `configure`, the platform is alone: it swaps the styles that name `left` or `right`, those of `keep()` and `dir()` too, and it does not mirror a `translateX`.
+- Where nothing sets a direction, it is left to right.
+- After `I18nManager.swapLeftAndRightInRTL(false)` the platform swaps no sides, and `rtl()` still mirrors them: write `keep()` for one that must stay.
 
 ## Server rendering
 
@@ -152,5 +176,5 @@ Nothing changes: one class holds both directions, so a server render, prerendere
 
 The limits of the plugin are in [the reference of `rtl()`](../packages/rtl/src/rtl.docs.md#limits), and of `dir()` in [its reference](../packages/rtl/src/dir.docs.md#limits). Of the platforms:
 
-- On React Native, what the platform mirrors comes from React Native's documentation of the `direction` style: it was not run on a device in this repository, and the tests use a stand-in for the platform. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
+- On React Native, what the platform mirrors was measured by hand on one iPhone and one Android phone (2027-01-01, React Native 0.88.2); the tests here use a stand-in for the platform. Inside a `Direction` and with none, the same was done in an app that is right to left as a whole, on both, started that way by the app that runs projects in development; a built app was not run. Other versions were not run. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
 - `plugins` is typed in `configure` of the React and Vue bindings; the configuration is one for the program. The Vue binding has not been run with it in a browser or an app.

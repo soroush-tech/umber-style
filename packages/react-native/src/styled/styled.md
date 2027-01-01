@@ -9,7 +9,7 @@ With `motion` (the `animated` option, `../types.ts`), a component whose styles h
 renders the animated form of its component (`motion.wrap`) with a `style` array that keeps those keys,
 translated by `toNativeStyle`.
 
-A `dir()` value in the `style` prop, at a top-level key or in an item of `transform` (not in what a function `style` returns) is replaced by the side of the nearest `Direction` after the prop is resolved (`resolveDirected`), and a plain value on that side by its number.
+A `dir()` value in the `style` prop, at a top-level key or in an item of `transform` (in what a function `style` returns with a plugin only) is replaced by the side of the nearest `Direction` after the prop is resolved (`resolveDirected`), and a plain value on that side by its number. Before that the plugins mirror the keys of the prop that name a side (`turnProp`), what a function `style` returns included.
 
 A render whose `style` prop holds a shared value (`useStyleValue`, `useDerivedValue`, on either side of a `dir()`) renders the animated form too, for that render (`liveStyle.ts`): the walk is per render, not per component, a `Pressable` of such a render gets a list style and not a function of its press (as one that animates does), and the component of a render without a shared value is the one of today. Without `motion` the check is one `undefined` test.
 
@@ -30,8 +30,9 @@ Function children are wrapped to follow the press only for the states of the com
 the `style` prop does not change the tree.
 
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
-(`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
-the `style` prop does not. With none, the component is the one it was, unless an object style of it holds a
+(`nativePlugins.ts`) and then renders as it would have; every style it resolves and, under `rtl`, each step of its
+animations (`Motion.turnSteps`; with a driver that has none the steps stay as written) goes through their `native`, and the `style` prop through their `nativeSides`. A press is resolved after the render, so each
+instance puts back its own direction first: another one may have rendered since. With none, the component is the one it was, unless an object style of it holds a
 value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
 style that returns one makes that render read it (`use`).
 

@@ -65,7 +65,7 @@ afterEach(() => {
 
 describe('dir() in the style prop', () => {
   it.each([false, true])(
-    'takes the side of the Direction, and the prop is not flipped (rtl(): %s)',
+    'takes the side of the Direction, and no value of the prop is flipped (rtl(): %s)',
     (plugin) => {
       const { styled } = setup({ plugin })
       const { View, calls } = createStandIn()
@@ -77,7 +77,9 @@ describe('dir() in the style prop', () => {
       const turn = renderIn(() => <Box style={style} />)
       expect(last(calls)).toEqual({ marginLeft: 2, transform: [{ translateX: 8 }] })
       turn('rtl')
-      expect(last(calls)).toEqual({ marginLeft: 4, marginTop: 6, transform: [{ translateX: 8 }] })
+      const rest = { marginTop: 6, transform: [{ translateX: 8 }] }
+      // With the plugin the key is the one that is on the left under rtl.
+      expect(last(calls)).toEqual(plugin ? { marginEnd: 4, ...rest } : { marginLeft: 4, ...rest })
     }
   )
 
@@ -144,7 +146,8 @@ describe('a live value on a side of dir()', () => {
       expect((last(calls).left as typeof first).get()).toBe(30)
       expect(calls).toHaveLength(renders)
       turn('rtl')
-      expect(last(calls)).toEqual({ left: 0, right: first, top: second, width: second })
+      const sides = plugin ? { end: 0, start: first } : { left: 0, right: first }
+      expect(last(calls)).toEqual({ ...sides, top: second, width: second })
       turn('ltr')
       expect(last(calls)).toEqual({ left: first, right: 0, top: first })
       expect(mounts).toHaveBeenCalledTimes(1)
@@ -207,7 +210,7 @@ describe('a live value on a side of dir()', () => {
       act(() => set(30))
       expect(last(calls)).toEqual({ left: 30 })
       turn('rtl')
-      expect(last(calls)).toEqual({ left: 0 })
+      expect(last(calls)).toEqual(plugin ? { end: 0 } : { left: 0 })
     }
   )
 

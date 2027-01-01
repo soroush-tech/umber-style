@@ -24,7 +24,7 @@ flowchart LR
   cp["./style/CacheProvider.ts"] --> out["package entry"]
   cs["./style/createStyle.ts"] --> out
   calc["./native/calc.ts, ./native/alpha.ts"] --> out
-  types["types.ts, ./native/nativeStyle.ts, ./style/defaultStyle.ts types"] --> out
+  types["types.ts, pluginTypes.ts, ./native/nativeStyle.ts, ./style/defaultStyle.ts types"] --> out
   members --> out
   marks --> out
   nativeAt["./style/at.ts"] --> out
