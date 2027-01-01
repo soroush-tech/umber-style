@@ -134,6 +134,11 @@ export function View({ style, children }: { style?: unknown; children?: ReactNod
   return createElement('view', { 'data-style': JSON.stringify(style) }, children)
 }
 
+/** The stand-in of `TextInput`: an `input` element with its style written as JSON in `data-style`, for a test to read. */
+export function TextInput({ style, testID }: { style?: unknown; testID?: string }) {
+  return createElement('input', { 'data-style': JSON.stringify(style), 'data-testid': testID })
+}
+
 /** The stand-in of `Text`: a `text` element with its style written as JSON in `data-style`, for a test to read. */
 export function Text({
   style,

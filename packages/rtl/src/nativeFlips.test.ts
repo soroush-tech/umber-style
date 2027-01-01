@@ -160,6 +160,24 @@ describe('transformNativeStyle', () => {
     }
   })
 
+  it('leaves a plain textAlign that the platform swaps itself, and swaps a side of dir() or keep() for it', () => {
+    const plain = { textAlign: 'left' }
+    expect(transformNativeStyle(plain, 'rtl', ON, true)).toBe(plain)
+    const sides = [keep('left'), keep('right'), dir({ rtl: 'right' }), keep('center')]
+    expect(sides.map((textAlign) => transformNativeStyle({ textAlign }, 'rtl', ON, true))).toEqual([
+      { textAlign: 'right' },
+      { textAlign: 'left' },
+      { textAlign: 'left' },
+      { textAlign: 'center' },
+    ])
+    expect(transformNativeStyle({ textAlign: dir({ ltr: 'left' }) }, 'rtl', ON, true)).toEqual({})
+    expect(transformNativeStyle({ textAlign: keep('left') }, 'ltr', ON, true)).toEqual(plain)
+    const shadow = { shadowOffset: { width: 3, height: 1 } }
+    expect(transformNativeStyle(shadow, 'rtl', ON, true)).toEqual({
+      shadowOffset: { width: -3, height: 1 },
+    })
+  })
+
   it('resolves dir() and keep() and flips nothing with no switches', () => {
     const style = { marginTop: dir({ rtl: 4 }), left: keep(0), textAlign: 'left' }
     expect(transformNativeStyle(style, 'rtl')).toEqual({ marginTop: 4, left: 0, textAlign: 'left' })

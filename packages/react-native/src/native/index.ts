@@ -15,6 +15,7 @@ export {
   platformDimensions,
   platformPressable,
   platformStyleSheet,
+  platformInput,
   platformText,
   platformView,
   readPlatformElements,

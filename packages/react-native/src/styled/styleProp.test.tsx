@@ -296,7 +296,7 @@ describe('the entry of a sheet', () => {
     native.configure({ plugins: [rtl()] })
     const { styled, StyleSheet, useStyle } = native
     const sheet = StyleSheet.create({
-      card: { ...at(state('pressed'), { textAlign: 'left' }) },
+      card: { ...at(state('pressed'), { shadowOffset: { width: 3, height: 1 } }) },
       side: { marginLeft: dir({ ltr: 1, rtl: 2 }), ...PRESSED },
     })
     const { Host, style } = createHost()
@@ -310,7 +310,11 @@ describe('the entry of a sheet', () => {
         <Screen />
       </Direction>
     )
-    expect(merged(style())).toEqual({ textAlign: 'right', marginLeft: 2, opacity: 0.6 })
+    expect(merged(style())).toEqual({
+      shadowOffset: { width: -3, height: 1 },
+      marginLeft: 2,
+      opacity: 0.6,
+    })
   })
 })
 

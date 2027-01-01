@@ -22,7 +22,7 @@ export function Screen() {
   )
 }
 
-// In the right-to-left area the translation is flipped; the platform mirrors the margin itself.
+// In the right-to-left area the translation is flipped; marginLeft stays on the left (marginStart follows the direction).
 const expected = [
   { marginLeft: 4, transform: [{ translateX: -8 }], marginTop: 4 },
   { marginLeft: 4, transform: [{ translateX: 8 }], marginTop: 2 },

@@ -4,6 +4,14 @@ import { flipTranslate } from './translate'
 /** The direction a style is made for. */
 export type NativeDirectionName = 'ltr' | 'rtl'
 
+/** What the React Native binding tells `native` about the render. */
+export interface NativeContext {
+  /** The direction of the nearest `Direction`. */
+  readonly dir: NativeDirectionName
+  /** Whether the platform swaps `left` and `right` of `textAlign` itself (every component but a `TextInput`); it does not when left out. */
+  readonly isAlignMirrored?: boolean
+}
+
 type Style = Record<string, unknown>
 
 /** The switches of the flips that the platform does not do: all of them given, as `readSwitches` makes them. */
@@ -60,7 +68,7 @@ function flipAlign(value: unknown): unknown {
   return value === 'right' ? 'left' : value
 }
 
-/** The flip of each key the platform does not mirror, with the switch that turns it on. */
+/** The flip of each key the platform does not mirror (`textAlign`: of a `TextInput` only), with the switch that turns it on. */
 const FLIPS = new Map<string, readonly [keyof RtlOptions, (value: unknown) => unknown]>([
   ['transform', ['translateX', flipTransform]],
   ['shadowOffset', ['boxShadow', flipOffset]],
@@ -115,20 +123,27 @@ function readTransform(value: unknown, direction: NativeDirectionName): unknown 
  * platform does not mirror are flipped (never a value that `dir()` or `keep()` gave). The values in the
  * items of a `transform` list are resolved in the same way. Every other key stays, and the same object
  * comes back when nothing changed.
+ *
+ * With `isAlignMirrored` the platform swaps `left` and `right` of `textAlign` itself under `rtl` (a `Text`): then
+ * a plain one stays as it is, and a side that `dir()` or `keep()` gave is swapped, so that it ends where it is written.
  */
 export function transformNativeStyle<S extends object>(
   given: S,
   direction: NativeDirectionName,
-  switches?: NativeSwitches
+  switches?: NativeSwitches,
+  isAlignMirrored = false
 ): S {
   const style = given as Style
   let result: Style | undefined
   for (const key of Object.keys(style)) {
     const value = style[key]
+    const isMirrored = isAlignMirrored && direction === 'rtl' && key === 'textAlign'
     // A flip leaves a marked value as it is, so those of a transform list are replaced after it.
-    let next = isDirected(value)
-      ? readSide(value, direction)
-      : flipValue(key, value, direction, switches)
+    let next: unknown
+    if (isDirected(value)) {
+      const side = readSide(value, direction)
+      next = isMirrored ? flipAlign(side) : side
+    } else next = isMirrored ? value : flipValue(key, value, direction, switches)
     if (key === 'transform') next = readTransform(next, direction)
     if (next === value) continue
     result ??= { ...style }

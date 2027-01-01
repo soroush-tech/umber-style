@@ -29,13 +29,13 @@ describe('the one rtl() object of the root of @umber-style/rtl', () => {
       calls.push(props)
       return createElement('view', null, props.children as ReactNode)
     }
-    const Box = native.styled(View)({ textAlign: 'left' } as const)
+    const Box = native.styled(View)({ transform: [{ translateX: 8 }] })
     render(
       <Direction dir="rtl">
         <Box />
       </Direction>
     )
-    expect(calls.map((call) => call.style)).toEqual([[{ textAlign: 'right' }]])
+    expect(calls.map((call) => call.style)).toEqual([[{ transform: [{ translateX: -8 }] }]])
   })
 })
 

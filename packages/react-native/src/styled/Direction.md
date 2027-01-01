@@ -10,8 +10,8 @@ mirror.
 
 ## Why it exists
 
-React Native has no CSS, so there is no `:dir()`. The platform mirrors layout itself (margins, padding,
-`left`/`right`, borders, `row`) under the `direction` style of a `View`, and an area of another direction is
+React Native has no CSS, so there is no `:dir()`. The platform mirrors layout itself (rows,
+alignment, the start and end forms; not `marginLeft` and the other styles that name a side) under the `direction` style of a `View`, and an area of another direction is
 a `View` with it. The direction of the whole app is the platform's (`I18nManager`, which needs a reload to
 change); `Direction` changes with a render. One name, `Direction`, in every binding, and only it sets the
 direction: the plugin is the same everywhere. The component is the binding's because the context it provides
@@ -24,7 +24,7 @@ flowchart LR
   styles["DIRECTIONS: the style of each direction"] --> component["Direction({ dir, children })"]
   component --> provider["DirectionContext.Provider value=dir"]
   provider --> view["platformView with the style of dir, around the children"]
-  provider -.-> plugin["the binding tells native(style, { dir }) of the plugins the direction"]
+  provider -.-> plugin["the binding tells native(style, { dir, isAlignMirrored }) of the plugins the direction"]
 ```
 
 ## What it guarantees
@@ -36,8 +36,8 @@ flowchart LR
 
 ## Limits
 
-- Without `rtl()` in `configure` only the layout follows the direction: transforms, shadows and `textAlign`
-  are not flipped, and a `dir()` value is left out of the style, with a `console.error` in development (`toNativeStyle.ts`).
+- Without `rtl()` in `configure` only the layout follows the direction: transforms, shadows and the `textAlign` of a
+  `TextInput` are not flipped, and a `dir()` value is left out of the style, with a `console.error` in development (`toNativeStyle.ts`).
 - Native parts that follow only the app-wide setting (text input direction, the starting edge of a
   horizontal `ScrollView`, native navigation transitions, system dialogs) do not follow it.
 - Run against a stand-in of the platform (`vitest.react-native.ts`), not on a device.

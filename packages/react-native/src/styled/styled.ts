@@ -22,6 +22,7 @@ import {
   markEms,
   type NativeStyleInput,
   type NativeStyleObject,
+  platformInput,
   platformPressable,
 } from '../native'
 import { collectKeys, NO_KEYS, type NativeSettings, type StyleKeys } from './toNativeStyle'
@@ -177,10 +178,12 @@ export function createStyled<T>(
 
       // The direction of the render in progress: set by the component just before its render, which reads it at once.
       let direction: NativeDirection | undefined
+      // Whether the platform mirrors the `textAlign` of the element of that render (`as` may replace it): set as `direction` is.
+      let isAlignMirrored = true
 
       /** `style` through the plugins, for the direction of the render. */
       const directed = (style: NativeStyleObject) => {
-        const result = applyPlugins(style, plugins, direction)
+        const result = applyPlugins(style, plugins, direction, isAlignMirrored)
         // What a plugin made may hold an em that the style it was given did not.
         if (result !== style) markEms(result)
         return result
@@ -191,7 +194,10 @@ export function createStyled<T>(
        * is read only then. A side may be a plain value of `useStyleValue`, which is swapped after.
        */
       const directedProp = (style: unknown) => {
-        const made = resolveDirected(style, motion?.isValue, () => use(DirectionContext))
+        const made = resolveDirected(style, motion?.isValue, () => ({
+          dir: use(DirectionContext),
+          isAlignMirrored,
+        }))
         return made === style ? style : resolvePlainValues(made, motion)
       }
 
@@ -306,6 +312,7 @@ export function createStyled<T>(
           isForwarded(name, hasStates, tested, replaces, shouldForward)
         )
         const own = replaces ? (props.as as ElementType) : tag
+        isAlignMirrored = own !== platformInput
         // The animated form too for a shared value in `style`, and for good after a `layout` or motion in it.
         const form = chooseForm(own, memory, props, forwarded, motion)
         const { isMoving, component } = form

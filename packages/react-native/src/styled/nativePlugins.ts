@@ -1,7 +1,7 @@
 import { use, useContext } from 'react'
 import { isMarkedValue } from '@umber-style/core/internal'
 import type { NativeStyleObject } from '../native'
-import type { NativeDirection, NativePlugin } from '../types'
+import type { NativeDirection, NativePlugin, NativePluginContext } from '../types'
 import { DirectionContext } from './DirectionContext'
 import { keepEntryParts } from './entryParts'
 
@@ -58,13 +58,13 @@ export function holdsHandledValue(style: object): boolean {
   return false
 }
 
-/** `style` with each marked value that its handler resolves resolved for `dir`, the same object when none is. */
-function resolveHandled(style: NativeStyleObject, dir: NativeDirection): NativeStyleObject {
+/** `style` with each marked value that its handler resolves resolved for `context`, the same object when none is. */
+function resolveHandled(style: NativeStyleObject, context: NativePluginContext): NativeStyleObject {
   let result = style
   for (const key in style) {
     const handler = findHandler(key, (style as Record<string, unknown>)[key])
     if (handler !== undefined)
-      result = (handler.native as NonNullable<NativePlugin['native']>)(result, { dir })
+      result = (handler.native as NonNullable<NativePlugin['native']>)(result, context)
   }
   return result
 }
@@ -79,16 +79,14 @@ function resolveHandled(style: NativeStyleObject, dir: NativeDirection): NativeS
 export function resolveDirected(
   style: unknown,
   isValue: ((value: unknown) => boolean) | undefined,
-  readDirection: () => NativeDirection
+  readContext: () => NativePluginContext
 ): unknown {
   if (Array.isArray(style)) {
-    const items = style.map((item) => resolveDirected(item, isValue, readDirection))
+    const items = style.map((item) => resolveDirected(item, isValue, readContext))
     return items.every((item, index) => item === style[index]) ? style : items
   }
   if (typeof style !== 'object' || style === null || isValue?.(style)) return style
-  return hasHandledValue(style)
-    ? resolveHandled(style as NativeStyleObject, readDirection())
-    : style
+  return hasHandledValue(style) ? resolveHandled(style as NativeStyleObject, readContext()) : style
 }
 
 /** The direction of the nearest provider. */
@@ -119,17 +117,21 @@ export function useHandledDirection(
   return isHandled ? use(DirectionContext) : undefined
 }
 
-/** What the plugins made of each style, by the plugin list, the style (held weakly) and the direction. */
+/** What the plugins made of each style, by the plugin list, the style (held weakly) and the context. */
 const made = new WeakMap<
   readonly NativePlugin[],
-  WeakMap<object, Partial<Record<NativeDirection, NativeStyleObject>>>
+  WeakMap<object, Record<string, NativeStyleObject | undefined>>
 >()
 
-/** `style` through each plugin in turn for `dir`; the same result for the same list, style and direction. With no `dir` the style as it is. */
+/**
+ * `style` through each plugin in turn for `dir`; the same result for the same list, style and context. With
+ * no `dir` the style as it is. `isAlignMirrored` is false for a `TextInput` only (`NativePluginContext`).
+ */
 export function applyPlugins(
   style: NativeStyleObject,
   natives: readonly NativePlugin[],
-  dir: NativeDirection | undefined
+  dir: NativeDirection | undefined,
+  isAlignMirrored = true
 ): NativeStyleObject {
   if (dir === undefined || (natives.length === 0 && !hasHandledValue(style))) return style
   let byStyle = made.get(natives)
@@ -137,19 +139,21 @@ export function applyPlugins(
     byStyle = new WeakMap()
     made.set(natives, byStyle)
   }
-  let byDir = byStyle.get(style)
-  if (byDir === undefined) {
-    byDir = {}
-    byStyle.set(style, byDir)
+  let byContext = byStyle.get(style)
+  if (byContext === undefined) {
+    byContext = {}
+    byStyle.set(style, byContext)
   }
-  let result = byDir[dir]
+  const key = `${dir} ${isAlignMirrored}`
+  let result = byContext[key]
   if (result === undefined) {
+    const context = { dir, isAlignMirrored }
     result = style
     for (const plugin of natives) {
-      result = (plugin.native as NonNullable<NativePlugin['native']>)(result, { dir })
+      result = (plugin.native as NonNullable<NativePlugin['native']>)(result, context)
     }
-    result = resolveHandled(result, dir)
-    byDir[dir] = result
+    result = resolveHandled(result, context)
+    byContext[key] = result
   }
   return result
 }
@@ -160,7 +164,7 @@ const entriesMade = new WeakMap<
   { readonly dir: NativeDirection; readonly result: Record<string, NativeStyleObject> }
 >()
 
-/** `entries` with each entry through the plugins; the same object again for the same entries and direction. */
+/** `entries` with each entry through the plugins; the same object again for the same entries and direction. A sheet does not know its element, so its entries are made for a `Text`. */
 export function applyPluginsToEntries<E extends Record<string, NativeStyleObject>>(
   entries: E,
   natives: readonly NativePlugin[],

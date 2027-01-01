@@ -7,7 +7,8 @@ const KEEP_HANDLER: DirectionHandler = {
   name: 'rtl-keep',
   // It is asked for a `keep()` value alone: the core gives a handler the marked value it belongs to.
   declaration: (property, value) => [property, (value as MarkedValue<string>).values.value],
-  native: (style, { dir }) => transformNativeStyle(style, dir),
+  native: (style, { dir, isAlignMirrored }) =>
+    transformNativeStyle(style, dir, undefined, isAlignMirrored),
 }
 
 /**

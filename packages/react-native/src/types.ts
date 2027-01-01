@@ -483,6 +483,8 @@ export type NativeDirection = 'ltr' | 'rtl'
 export interface NativePluginContext {
   /** The direction of the nearest `Direction` above the component; left to right where there is none. */
   readonly dir: NativeDirection
+  /** Whether the platform swaps `left` and `right` of `textAlign` itself under rtl, as for a `Text`; false for a `TextInput` only. */
+  readonly isAlignMirrored: boolean
 }
 
 /**
@@ -493,6 +495,6 @@ export interface NativePluginContext {
 export interface NativePlugin {
   /** The name of the plugin: part of the stamp of the options that `configure` compares when it is called again. */
   readonly name: string
-  /** The style for the context: the same object when it changes nothing. A plain function, run for each distinct style and direction. */
+  /** The style for the context: the same object when it changes nothing. A plain function, run for each distinct style and context. */
   native?(style: NativeStyleObject, context: NativePluginContext): NativeStyleObject
 }

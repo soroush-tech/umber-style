@@ -16,6 +16,9 @@ export {
  */
 export const platformText: unknown = platform.Text
 
+/** The platform's `TextInput`, the one component whose `textAlign` the platform does not mirror; read as `platformText` is. */
+export const platformInput: unknown = platform.TextInput
+
 /**
  * The built-in components of the platform, the ones whose props `@umber-style/is-prop-valid/react-native`
  * covers, but `SafeAreaView`, whose getter React Native deprecates with a warning; read on call, so that

@@ -10,7 +10,7 @@ item of a `transform` list and its `translate` (the handler resolves both places
 (`holdsHandledValue`), in the result of a function style, in the styles an object sheet was made from
 (`rememberHandled`, so that reading the sheet registers nothing) or in the entries of a sheet made from a function
 (`useHandledDirection`, which reads the context with `use`). `applyPlugins` passes
-one style through `native(style, { dir })` of each plugin and then of the handler of each marked value left in it; `applyPluginsToEntries` does it for each entry of a sheet
+one style through `native(style, { dir, isAlignMirrored })` of each plugin and then of the handler of each marked value left in it; `applyPluginsToEntries` does it for each entry of a sheet
 that `useStyle` returns.
 
 `resolveDirected` is for the `style` prop: it resolves only the marked values that have a handler, in a list at
@@ -24,6 +24,12 @@ direction, pick a side of a value) is the plugin's own knowledge, so the binding
 the context (the direction, a style input like the theme) and takes what it returns. `native` is a plain
 function, so a plugin of the web can carry it and one object serves every platform.
 
+The context also says whether the platform mirrors `textAlign` (`isAlignMirrored`). It swaps `left` and `right` for
+a `Text` under a right-to-left layout and uses them as written for a `TextInput`, and only the binding knows the
+element. It is true for every other component: a `View` names `textAlign` only for the `Text` in it
+(`textScope.md`). `styled.ts` decides it in each render, since `as` may give another element; the entries of a sheet
+have no element, so they are made for a `Text`.
+
 ## The logic
 
 ```mermaid
@@ -34,9 +40,9 @@ flowchart TD
   each --> parts{"an entry with parts (useStyle)?"}
   parts -->|yes| keep["its parts are resolved through the plugins too (entryParts.ts)"]
   read --> each["each resolved style"]
-  each --> memo{"made before for this plugin list, style and direction?"}
+  each --> memo{"made before for this plugin list, style and context?"}
   memo -->|yes| same["the same result object"]
-  memo -->|no| invoke["native(style, { dir }) of each plugin in order, remembered"]
+  memo -->|no| invoke["native(style, context) of each plugin in order, remembered"]
 ```
 
 ## What it guarantees
@@ -47,7 +53,7 @@ flowchart TD
   reads it in the renders where they do.
 - The list is fixed when the style is made, so a component calls the hook in every render or in none: the
   rules of hooks hold.
-- A result is kept for a (plugin list, style, direction), the style held weakly: a registered style is not
+- A result is kept for a (plugin list, style, context), the style held weakly: a registered style is not
   made again in each render.
 
 ## Limits
@@ -56,4 +62,4 @@ flowchart TD
   the component and the entries `useStyle` returns (their state, media and condition parts too). `css()` and `apply()` run no render, so no plugin
   runs there.
 - The result of a plugin is not checked: `native` must return a native style.
-- A plugin must be pure: it is called once for a style and a direction, and its result is reused.
+- A plugin must be pure: it is called once for a style and a context, and its result is reused.

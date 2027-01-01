@@ -118,9 +118,9 @@ export function Screen() {
 }
 ```
 
-`Label` in the right-to-left area gets `{ marginLeft: 4, textAlign: 'right', transform: [{ translateX: -8 }], shadowOffset: { width: -3, height: 1 }, marginTop: 4 }`; in the area inside it, the style as it is written, with `marginTop: 2` (`packages/react-native/src/rtl.test.tsx`). The one object that `rtl()` returns is accepted by `configure` of the web binding and of React Native (`packages/react-hybrid/src/rtl.test.tsx`).
+`Label` in the right-to-left area gets `{ marginLeft: 4, textAlign: 'left', transform: [{ translateX: -8 }], shadowOffset: { width: -3, height: 1 }, marginTop: 4 }`; in the area inside it, the style as it is written, with `marginTop: 2` (`packages/react-native/src/rtl.test.tsx`). `textAlign` is passed on as it is written, because React Native itself puts a `Text` with `left` on the right there. The one object that `rtl()` returns is accepted by `configure` of the web binding and of React Native (`packages/react-hybrid/src/rtl.test.tsx`).
 
-- **`Direction`** renders a `View` whose style is `{ direction }`: the platform mirrors the layout of that subtree at once (margins, padding, `left` and `right`, border edges, `row` layouts). It also gives the direction to the styled components and `useStyle` of the binding below it, which read it only when a configured plugin has `native`; the context that carries it is the binding's own and is not exported. A `Direction` inside another sets its own subtree. Changing `dir` is a render below it: no reload, no `I18nManager`.
+- **`Direction`** renders a `View` whose style is `{ direction }`: the platform mirrors the layout of that subtree at once: `row` layouts, `flex-start` and `flex-end`, and the start and end forms (`marginStart`, `paddingEnd`, `start`, `borderStartWidth`). It does not mirror the styles that name `left` or `right` ([below](#what-direction-does-not-mirror)). It also gives the direction to the styled components and `useStyle` of the binding below it, which read it only when a configured plugin has `native`; the context that carries it is the binding's own and is not exported. A `Direction` inside another sets its own subtree. Changing `dir` is a render below it: no reload, no `I18nManager`.
   What the plugin flips there is in [`rtl()`](../packages/rtl/src/rtl.docs.md#native-for-react-native); what [`dir()`](../packages/rtl/src/dir.docs.md) and [`keep()`](../packages/rtl/src/keep.docs.md) give there is in their references.
 
 ### What `Direction` does without the plugin
@@ -128,7 +128,16 @@ export function Screen() {
 | Platform     | Without `rtl()` in `configure`                                                                                                                                                                              | With it                                                                                                                        |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Web          | The `dir` attribute: text direction and logical properties follow it; physical properties (`margin-left`, `left`, `text-align: left`) do not flip; `dir()` is written for each direction, `keep()` as given | Each declaration that differs for the other side is written for both directions under `:dir()`; `dir()` and `keep()` as before |
-| React Native | The platform mirrors layout (margins, padding, `left` and `right`, borders, `row`); `dir()` takes the side of the `Direction`, `keep()` is the value as given                                               | The plugin also flips transforms, shadow offsets and `textAlign`                                                               |
+| React Native | The platform mirrors `row`, alignment, the start and end forms and the `textAlign` of a `Text`; `dir()` takes the side of the `Direction`, `keep()` is the value as given                                   | The plugin also flips transforms, shadow offsets and the `textAlign` of a `TextInput`                                          |
+
+### What `Direction` does not mirror
+
+Inside an area with its own direction, React Native leaves these as they are written, and so does `rtl()` ([#441](https://github.com/soroush-tech/umber-style/issues/441)):
+
+- `marginLeft`, `marginRight`, `paddingLeft`, `paddingRight`, `left`, `right`, and `boxShadow`, on iOS and Android.
+- `borderLeftWidth`, `borderRightWidth` and their colours, and the corners of one side (`borderTopLeftRadius`). On iOS they stay. Android draws them on the other side, while the space of the border stays where it is written, also in `keep()` and `dir()`.
+
+Write the start and end forms for a layout that follows the direction: `marginStart`, `paddingStart`, `start`, `borderStartWidth`, `borderTopStartRadius`. Where the whole app is right to left (`I18nManager`), the platform swaps the sides itself.
 
 ## Server rendering
 
@@ -152,5 +161,5 @@ Nothing changes: one class holds both directions, so a server render, prerendere
 
 The limits of the plugin are in [the reference of `rtl()`](../packages/rtl/src/rtl.docs.md#limits), and of `dir()` in [its reference](../packages/rtl/src/dir.docs.md#limits). Of the platforms:
 
-- On React Native, what the platform mirrors comes from React Native's documentation of the `direction` style: it was not run on a device in this repository, and the tests use a stand-in for the platform. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
+- On React Native, what the platform mirrors was measured by hand on one iPhone and one Android phone (2027-01-01, React Native 0.88.2, in an app that is left to right); the tests here use a stand-in for the platform. Other versions, and an app that is right to left as a whole, were not run. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
 - `plugins` is typed in `configure` of the React and Vue bindings; the configuration is one for the program. The Vue binding has not been run with it in a browser or an app.

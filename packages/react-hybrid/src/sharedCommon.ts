@@ -461,8 +461,8 @@ export declare const withTheme: SharedStyleBase<Theme>['withTheme']
 export declare const ThemeProvider: SharedStyleBase<Theme>['ThemeProvider']
 /**
  * Lays out what it holds in one direction, `ltr` or `rtl`: a wrapper with the `dir` attribute on the web, a
- * `View` with the `direction` style on React Native. With `rtl()` of `@umber-style/rtl` in `configure`, what
- * the browser or the platform does not mirror is flipped too.
+ * `View` with the `direction` style on React Native. With `rtl()` of `@umber-style/rtl` in `configure`, the
+ * styles that plugin lists for the web or for React Native are flipped too.
  */
 export declare const Direction: (props: DirectionProps) => ReactElement
 /**
