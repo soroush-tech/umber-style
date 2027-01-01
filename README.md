@@ -26,6 +26,8 @@ Open one in StackBlitz, to run and edit it in the browser:
 - [Next.js](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/next?file=app/page.tsx): server and client components, the registry, a theme switch and two routes
 - [React Native](https://stackblitz.com/github/soroush-tech/umber-style/tree/main/examples/react-native?file=App.tsx): native components, variants, a pressed state, a sheet and a theme switch
 
+To run on a phone: [right to left on React Native](https://github.com/soroush-tech/umber-style/tree/main/examples/react-native-direction), every style that has a side, with a ring where it must be.
+
 ## Community
 
 For help, a bug, or a feature idea:
