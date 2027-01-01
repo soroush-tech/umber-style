@@ -979,6 +979,15 @@ describe('the sides of an animation under rtl()', () => {
       }
     }
 
+    it('keeps a side of keep() on the side it names, beside the same steps without it', () => {
+      const plain = keyframes({ to: { left: 9 } }, { label: 'side' })
+      const kept = keyframes({ to: { left: keep(9) } }, { label: 'side' })
+      expect(setup([rtl()])(`${plain}, ${kept}`, 'rtl')).toEqual([
+        { '100%': { start: 9 } },
+        { '100%': { end: 9 } },
+      ])
+    })
+
     describe.each([
       ['with rtl()', () => [rtl()], RIGHT, { start: 4 }],
       ['without it', () => [], LEFT, { left: 4 }],

@@ -194,6 +194,32 @@ describe('dir() and keep() in a step of an animation', () => {
     )
   })
 
+  it('names steps with keep() or dir() apart from the same plain steps, and by the property of a side left out', () => {
+    const { keyframes } = createConfiguredEngine({ theme: {}, prefix: 'r' })
+    const names = [0, keep(0), dir({ ltr: 0, rtl: 0 }), dir({ rtl: 0 })].flatMap((value) => [
+      keyframes({ to: { left: value } }),
+      keyframes({ to: { right: value } }),
+      keyframes(() => ({ to: { left: value } })),
+    ])
+    expect(new Set(names).size).toBe(names.length)
+  })
+
+  it('mirrors plain steps beside the same steps of keep(), whichever was made first', () => {
+    const engine = createConfiguredEngine({
+      prefix: 'r',
+      plugins: [rtl()],
+      hasLayers: false,
+      hasDevChecks: false,
+    })
+    const plain = engine.keyframes({ to: { left: 7 } }, { label: 'same' })
+    const kept = engine.keyframes({ to: { left: keep(7) } }, { label: 'same' })
+    engine.css({ animation: `${plain} 1s, ${kept} 1s` })
+    const css = engine.cache.extract().css
+    expect(css).toMatch(new RegExp(`@keyframes ${plain}-\\w+\\{100%\\{right:7px;\\}\\}`))
+    expect(css).toContain(`@keyframes ${kept}{100%{left:7px;}}`)
+    expect(css).not.toContain(`@keyframes ${kept}-`)
+  })
+
   it('names two animations apart by either side, and leaves one without them under its name', () => {
     const engine = createConfiguredEngine({ prefix: 'r', hasLayers: false, hasDevChecks: false })
     const name = (right: number) => engine.keyframes({ to: { left: dir({ ltr: 1, rtl: right }) } })

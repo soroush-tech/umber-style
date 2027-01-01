@@ -182,15 +182,21 @@ function compileSteps(steps: KeyframesContent, context: CompileContext): string 
     .join('')
 }
 
-/** The handlers of the marked values in `steps`, each once. */
-function collectHandlers(steps: KeyframesContent): readonly CachePlugin[] {
-  const found = new Set<CachePlugin>()
-  for (const step of Object.values(steps)) {
-    for (const value of Object.values(step).flat()) {
-      if (isMarkedValue(value) && value.handler !== undefined) found.add(value.handler)
+/** The handlers of the marked values in `steps`, each once, and the marked values as text, which is empty when there are none. */
+function readMarks(steps: KeyframesContent): { handlers: readonly CachePlugin[]; text: string } {
+  const handlers = new Set<CachePlugin>()
+  let text = ''
+  for (const [step, style] of Object.entries(steps)) {
+    for (const [key, given] of Object.entries(style)) {
+      for (const value of [given].flat()) {
+        if (!isMarkedValue(value)) continue
+        if (value.handler !== undefined) handlers.add(value.handler)
+        const values = Object.entries(value.values).map(([variant, each]) => `${variant}=${each}`)
+        text += `;${step}/${key}:${value.mark}(${values.join()})`
+      }
     }
   }
-  return [...found]
+  return { handlers: [...handlers], text }
 }
 
 /** How the name of an animation is made from its steps: the defaults, the same for every engine. */
@@ -205,7 +211,8 @@ const NAMING_CONTEXT: CompileContext = {
  * class that names it in `animation` or `animation-name` is inserted. The hash is made from the steps
  * alone, so it does not depend on the theme, the prefix or the token options; a function of the theme is
  * called for it with a stand-in theme whose every token is its own path as text. Equal steps give the same
- * name. An array is the blocks form (`KeyframesBlock`): blocks of one offset are written as blocks of their
+ * name; a marked value is part of it by its mark and all its values, since one that is written as its plain value
+ * is (`keep(0)`) is read otherwise by a plugin. An array is the blocks form (`KeyframesBlock`): blocks of one offset are written as blocks of their
  * own, in the order given, and not merged. As a tag, the template is read as steps (`parseKeyframesTemplate`), and gives the name of the
  * equal object. Throws a `TypeError` for a step that is not one, a nested style in a step, or a label
  * that is not an identifier.
@@ -234,11 +241,12 @@ export function keyframes<T = never>(
   }
   const isThemed = typeof steps === 'function'
   const resolved = isThemed ? steps(createStandIn('') as T) : steps
-  const name = `${label}-${hashString((isThemed ? 'theme:' : '') + compileSteps(resolved, NAMING_CONTEXT))}`
+  const compiled = compileSteps(resolved, NAMING_CONTEXT)
+  const marks = readMarks(resolved)
+  const name = `${label}-${hashString((isThemed ? 'theme:' : '') + compiled + marks.text)}`
   if (!registry.has(name)) {
     registry.set(name, steps as KeyframesInput<never>)
-    const handlers = collectHandlers(resolved)
-    if (handlers.length > 0) handlersByName.set(name, handlers)
+    if (marks.handlers.length > 0) handlersByName.set(name, marks.handlers)
   }
   return name
 }

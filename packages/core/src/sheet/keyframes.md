@@ -55,6 +55,9 @@ class or that runs code in the browser: a step has neither. The handlers of the 
 beside its steps, in the shared state too (`readKeyframesHandlers`), because without a plugin they are what
 writes those values, and their conditions count as those of a plugin do.
 
+The name holds the mark and the values of each of them: `keep(0)` writes the text of `0`, and with one name for
+both the steps registered first would stand for the other.
+
 With plugins, or with such a handler, a step cannot hold a rule of a condition (`0%:dir(rtl)` is no selector), so the steps are
 compiled once for each condition of the plugins and the handlers (`readPluginConditions`), keeping the declarations of no
 condition and those of that one (`CompileContext.condition`). The rule of the name holds those of the default
