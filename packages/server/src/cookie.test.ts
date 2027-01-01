@@ -1,5 +1,5 @@
 import { themeAttributes } from '@umber-style/core'
-import { toChoiceKey } from '@umber-style/core/internal'
+import { toChoiceKey, setPageChoiceSource } from '@umber-style/core/internal'
 import { setChoiceSource } from './choiceSource'
 import { readThemeChoices, themeCookie } from './cookie'
 
@@ -101,9 +101,11 @@ describe('themeCookie', () => {
       [toChoiceKey('umber-theme:panel')]: 'light',
     })
     expect(read().split('; ')).toHaveLength(2)
-    expect(themeAttributes({ names: ['light', 'dark'], storageKey, choices })).toEqual({
+    setPageChoiceSource(() => choices)
+    expect(themeAttributes({ names: ['light', 'dark'], storageKey })).toEqual({
       'data-theme': 'dark',
     })
+    setPageChoiceSource(undefined)
   })
 })
 

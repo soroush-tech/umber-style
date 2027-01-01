@@ -105,7 +105,7 @@ In a Nuxt app, the module `@umber-style/nuxt` does what this section and the nex
 
 ## The theme the visitor chose, on a server
 
-A server cannot read `localStorage`, so it renders the default theme. A cookie tells it the choice. `themeCookie()` writes the cookie and gives the providers the choices of the page, `withThemeCookies` of `@umber-style/server/request` runs a server render with the cookies of its request, and `readThemeChoices` of `@umber-style/server/cookie` reads them for `<html>`. What each part does, what the cookie holds and when not to use it: [The root theme and switching](root-theme.md#the-chosen-theme-from-a-server-theme-cookies).
+A server cannot read `localStorage`, so it renders the default theme. A cookie tells it the choice. `themeCookie()` writes the cookie and gives the providers the choices of the page, `withThemeCookies` of `@umber-style/server/request` runs a server render with the cookies of its request: the providers, `themeAttributes` and `themeScript` that are called inside it read them. What each part does, what the cookie holds and when not to use it: [The root theme and switching](root-theme.md#the-chosen-theme-from-a-server-theme-cookies).
 
 ```sh
 pnpm add @umber-style/server
@@ -115,7 +115,7 @@ This is `packages/umber-style/readme-examples/server.cookie.vue.test.ts`, which 
 
 ```ts
 import { extractPageStyles } from '@umber-style/core'
-import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
+import { themeCookie } from '@umber-style/server/cookie'
 import { withThemeCookies } from '@umber-style/server/request' // in the server's module only
 import {
   configure,
@@ -156,25 +156,27 @@ export const createApp = () =>
   })
 
 // The server's own module, which the browser never loads: render each request with its Cookie header.
-export async function render(cookieHeader: string | undefined) {
-  const choices = readThemeChoices(cookieHeader)
-  const options = { names: Object.keys(themes), defaultTheme: 'light', choices }
-  const attributes = Object.entries(themeAttributes(options))
-    .map(([name, value]) => ` ${name}="${value}"`)
-    .join('')
-  const context = {}
-  // The one line that gives the providers the cookies of this request.
-  const html = await withThemeCookies(cookieHeader, () => renderToString(createApp(), context))
-  const style = extractPageStyles(cache, html, { context }).tag
-  const script = `<script>${themeScript(options)}</script>`
-  return `<!doctype html><html${attributes}><head>${style}${script}</head><body><div id="root">${html}</div></body></html>`
+export function render(cookieHeader: string | undefined) {
+  const options = { names: Object.keys(themes), defaultTheme: 'light' }
+  // What renders with the cookies of this request is called inside: the providers, `themeAttributes` and
+  // `themeScript` read them there.
+  return withThemeCookies(cookieHeader, async () => {
+    const context = {}
+    const html = await renderToString(createApp(), context)
+    const attributes = Object.entries(themeAttributes(options))
+      .map(([name, value]) => ` ${name}="${value}"`)
+      .join('')
+    const style = extractPageStyles(cache, html, { context }).tag
+    const script = `<script>${themeScript(options)}</script>`
+    return `<!doctype html><html${attributes}><head>${style}${script}</head><body><div id="root">${html}</div></body></html>`
+  })
 }
 
 // In the browser:
 // createApp().mount('#root')
 ```
 
-The providers take no prop for the choices. `withThemeCookies` is Node only, so it stays in the server's module. The browser hydrates with what `themeAttributes` put on `<html>` (`data-umber-choices`). Send the page with `Cache-Control: private` or `Vary: Cookie`, since it differs from one visitor to the next.
+Nothing takes the choices as a prop or an option. `withThemeCookies` is Node only, so it stays in the server's module. The browser hydrates with what `themeAttributes` put on `<html>` (`data-umber-choices`). Send the page with `Cache-Control: private` or `Vary: Cookie`, since it differs from one visitor to the next.
 
 ## What the binding exports
 

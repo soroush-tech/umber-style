@@ -1,7 +1,6 @@
 import { createBootScript } from '@umber-fixtures/shared/bootScript'
 import { PAGE_DEFAULT, pageThemes } from '@umber-fixtures/shared/pageThemes'
 import { extractPageStyles } from '@umber-style/core'
-import { readThemeChoices } from '@umber-style/server/cookie'
 import { withThemeCookies } from '@umber-style/server/request'
 import { themeAttributes, themeScript } from '@umber-style/vue'
 import { createSSRApp } from 'vue'
@@ -31,21 +30,21 @@ export async function render(url: string, nonce: string) {
 
 /** Renders /themes-cookie with the theme choices of the `Cookie` header of the request, and the attributes of `<html>` for them. */
 export async function renderThemes(cookie: string | undefined, nonce: string) {
-  const choices = readThemeChoices(cookie)
-  const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT, choices }
+  const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT }
   const context = {}
-  // The one line that gives the providers the cookies of this request.
-  const html = await withThemeCookies(cookie, () =>
-    renderToString(createSSRApp(createThemesApp()), context)
-  )
-  return {
-    html,
-    styleTag: extractPageStyles(style.cache, html, { context, nonce }).tag,
-    boot: themeScript(options),
-    htmlClass: '',
-    // The names and the values are checked by themeAttributes.
-    htmlAttributes: Object.entries(themeAttributes(options))
-      .map(([name, value]) => ` ${name}="${value}"`)
-      .join(''),
-  }
+  // What renders with the cookies of this request is called inside: the providers, `themeScript` and
+  // `themeAttributes` read them there.
+  return withThemeCookies(cookie, async () => {
+    const html = await renderToString(createSSRApp(createThemesApp()), context)
+    return {
+      html,
+      styleTag: extractPageStyles(style.cache, html, { context, nonce }).tag,
+      boot: themeScript(options),
+      htmlClass: '',
+      // The names and the values are checked by themeAttributes.
+      htmlAttributes: Object.entries(themeAttributes(options))
+        .map(([name, value]) => ` ${name}="${value}"`)
+        .join(''),
+    }
+  })
 }

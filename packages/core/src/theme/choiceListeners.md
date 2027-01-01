@@ -11,6 +11,13 @@ It also keeps the plugins that give the choices of a render (`CachePlugin.readTh
 page is rendered with; the first answer counts, and what a reader throws is not caught. Their list is another
 shared entry (`core.theme-choice-reader@1`).
 
+Apart from them is the page source (`setPageChoiceSource`, `core.page-choice-source@1`), which
+`@umber-style/next/cookie` sets in server components. `readPageChoices()` gives its value, else
+`readRenderChoices()`, and only `themeAttributes` and `themeScript` call it. The providers never do: under
+Next.js the server components and the server render share `globalThis`, so a provider that read the source
+could render, on the server, a choice that the browser does not hydrate with (a `StyleRegistry` above the
+layout that reads).
+
 ## Why it exists
 
 The switch store (`themeSwitch.ts`) is what knows of a choice, and `configure` (`../engine/`) is what knows of
@@ -25,7 +32,10 @@ flowchart LR
   switch["themeSwitch: set, or adopt at mount"] --> tell["tellChoice(storageKey, name)"]
   set --> list["the takers"]
   set --> readers["the readers"]
-  ask["a provider, themeAttributes"] --> readers
+  ask["a provider, themeAttributes (data-umber-choices)"] --> readers
+  html["themeAttributes, themeScript"] --> page{"the page source has a value?"}
+  page -->|yes| value["that, {} included"]
+  page -->|no| readers
   empty --> list
   tell --> each{"each taker"}
   list --> each

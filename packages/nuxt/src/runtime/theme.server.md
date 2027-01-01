@@ -1,14 +1,14 @@
 # theme.server.ts
 
 The server plugin of `themeScript`: the script of the theme and the attribute of `<html>`, with the choices of
-the request. Its options are those of the app, in the template `#build/umber-options.mjs`.
+the request. It runs after `umber:choices`, whose source `themeAttributes` and
+`themeScript` read. Its options are those of the app, in the template `#build/umber-options.mjs`.
 
 ```mermaid
 flowchart LR
-  options["themeScript of the config"] --> settings
-  choices["useThemeChoices"] --> settings["settings"]
-  settings --> attributes["htmlAttrs: themeAttributes"]
-  settings --> script["script: themeScript, nonce, first in the head"]
+  choices["umber:choices: setChoiceSource"] --> attributes
+  options["themeScript of the config"] --> attributes["htmlAttrs: themeAttributes"]
+  options --> script["script: themeScript, nonce, first in the head"]
 ```
 
 - **Server only.** A head entry in the browser would write the attribute again, over the stored choice that

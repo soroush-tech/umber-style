@@ -7,6 +7,7 @@ import {
   type CachePlugin,
   type ThemeChoices,
 } from '@umber-style/core'
+import { setPageChoiceSource } from '@umber-style/core/internal'
 import { resetForTests } from '@umber-style/core/testing'
 import { ChoicesRoot } from '../choices'
 import { configure } from '..'
@@ -92,13 +93,15 @@ function load(setup: Setup, stored: Record<string, string>): { host: Element; ht
     names: ['light', 'dark'],
     defaultTheme: setup.pageDefault ?? 'light',
     system: true,
-    choices: setup.choices,
   }
+  // What a server component has after `readThemeChoices`, for the attributes and the script.
+  setPageChoiceSource(() => setup.choices)
   for (const [name, value] of Object.entries(themeAttributes(options))) {
     document.documentElement.setAttribute(name, value)
   }
   for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value)
   new Function(themeScript(options))()
+  setPageChoiceSource(undefined)
   const host = document.body.appendChild(document.createElement('div'))
   host.innerHTML = html
   for (const script of host.querySelectorAll('script')) {

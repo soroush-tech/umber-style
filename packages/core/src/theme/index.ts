@@ -2,6 +2,7 @@ export {
   hasChoiceReader,
   readRenderChoices,
   setChoiceTakers,
+  setPageChoiceSource,
   type ThemeChoiceTaker,
 } from './choiceListeners'
 export * from './defineTheme'

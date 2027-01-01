@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { readFixtureDir } from '../helpers/config'
 import { expect, test } from '../helpers/test'
 import { defineNextThemeCookieTests } from '../helpers/nextThemeCookie'
 import { defineThemeCookieTests } from '../helpers/themeCookie'
@@ -26,3 +29,23 @@ for (const [route, reason] of [
     await expect(page.getByTestId('page-contrast')).toHaveAttribute('aria-pressed', 'true')
   })
 }
+
+// `/themes` renders `ThemeScript` in a layout that reads no cookie (#438).
+test('theme cookie: a static route that reads no cookies stays static, with the script it had', async ({
+  request,
+  fixture,
+}) => {
+  // After a request that read them, so that the server has run that code.
+  await request.get('/themes-cookie', { headers: { cookie: 'umber.umber-theme=contrast' } })
+  const manifest = readFileSync(
+    join(readFixtureDir(fixture.name), '.next/prerender-manifest.json'),
+    'utf8'
+  )
+  expect(Object.keys(JSON.parse(manifest).routes)).toContain('/themes')
+  const response = await request.get('/themes', {
+    headers: { cookie: 'umber.umber-theme=contrast' },
+  })
+  const html = await response.text()
+  expect(html).toContain('"key":"umber-theme"')
+  expect(html).not.toContain('removeAttribute')
+})

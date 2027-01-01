@@ -321,7 +321,7 @@ describe('the examples of the reference pages of the core', () => {
     const options = { names: ['light', 'dark'], system: true }
 
     const script = themeScript(options) // put it in a <script> in the <head>
-    const attributes = themeAttributes({ ...options, choices: { 'umber-theme': 'dark' } })
+    const attributes = themeAttributes({ ...options, defaultTheme: 'dark' })
     // { 'data-theme': 'dark' }
     // #endregion
     expect(script).toContain('localStorage.getItem')

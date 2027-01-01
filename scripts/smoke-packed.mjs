@@ -286,6 +286,7 @@ const CORE_INTERNAL_EXPORTS = [
   'rejectThemedEntries',
   'resolveThemeInput',
   'rootLiveNames',
+  'setPageChoiceSource',
   'splitLeading',
   'themeSwitch',
   'themeSwitchScript',
@@ -1804,11 +1805,10 @@ export const Box = styled('div', { name: 'Box' })({ color: 'teal' })
 import { ThemeProvider } from '@umber-style/vue'
 import { Box } from './box'
 const themes = { light: {}, dark: {} }
-const choices = useThemeChoices()
 </script>
 
 <template>
-  <ThemeProvider :themes="themes" default-theme="light" :choices="choices">
+  <ThemeProvider :themes="themes" default-theme="light">
     <Box>x</Box>
   </ThemeProvider>
 </template>

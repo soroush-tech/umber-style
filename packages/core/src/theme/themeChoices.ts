@@ -1,11 +1,11 @@
-import { hasChoiceReader } from './choiceListeners'
+import { readPageChoices, readRenderChoices } from './choiceListeners'
 import { readKnownName, readSwitchAttribute, type ThemeSetSettings } from './themeSet'
 import { readScriptOptions, SYSTEM_THEME, type ThemeScriptOptions } from './themeScript'
 
 /**
  * The choices of one request, as plain data: the encoded storage key of each switch (`toChoiceKey`) and the
- * theme name, or `'system'`, that was chosen for it. A provider, `ThemeScript` and `themeAttributes` take
- * them, so that a server renders what the browser will show.
+ * theme name, or `'system'`, that was chosen for it. The providers, `ThemeScript` and `themeAttributes` read
+ * those of the render, so that a server renders what the browser will show.
  */
 export type ThemeChoices = Readonly<Record<string, string>>
 
@@ -75,24 +75,21 @@ export function readGivenChoice(
 }
 
 /**
- * The attributes of `<html>` for a server that knows the choices of the request: the chosen name, else the
- * default of `options` (which `themeScript` takes), and none under a `'system'` default with no name chosen,
- * which the CSS follows. Spread them on `<html>`. Throws a `TypeError` for options that `themeScript` refuses.
+ * The attributes of `<html>` for a server that renders with the theme cookies of the request: the chosen
+ * name, else the default of `options` (which `themeScript` takes), and none under a `'system'` default with no
+ * name chosen, which the CSS follows. Spread them on `<html>`. Throws a `TypeError` for options that
+ * `themeScript` refuses.
  *
- * Where a plugin of `configure` gives the choices of a render (`readThemeChoices`) and `choices` holds one,
- * they are among the attributes too (`data-umber-choices`), so that the browser hydrates with what the server
- * rendered with.
+ * The choices are those of the render: inside `withThemeCookies`, or under Next.js after `readThemeChoices`.
+ * With none it gives the default. Where a plugin of `configure` gives them (`themeCookie()`), they are among
+ * the attributes too (`data-umber-choices`), so that the browser hydrates with what the server rendered with.
  */
-export function themeAttributes({
-  choices,
-  ...options
-}: ThemeScriptOptions & { readonly choices?: ThemeChoices }): Record<string, string> {
+export function themeAttributes(options: ThemeScriptOptions): Record<string, string> {
   const set = readScriptOptions('themeAttributes', options)
-  const value = readSwitchAttribute(set, readGivenChoice(set, choices))
+  const value = readSwitchAttribute(set, readGivenChoice(set, readPageChoices()))
   const attributes: Record<string, string> = value === undefined ? {} : { [set.attribute]: value }
-  if (choices !== undefined && hasChoiceReader()) {
-    const given = readChoiceEntries(Object.entries(choices))
-    if (given !== undefined) attributes[RECORD_ATTRIBUTE] = writeRecord(given)
-  }
+  const rendered = readRenderChoices()
+  const given = rendered && readChoiceEntries(Object.entries(rendered))
+  if (given !== undefined) attributes[RECORD_ATTRIBUTE] = writeRecord(given)
   return attributes
 }

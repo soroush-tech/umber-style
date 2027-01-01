@@ -40,6 +40,14 @@ const readTags = (html: string) => ({
   panel: /<div[^>]*data-theme="[^"]*"[^>]*>/.exec(html)?.[0] ?? '',
 })
 
+const readAttribute = (tag: string) => /data-theme="([^"]*)"/.exec(tag)?.[1]
+
+/** The text of the theme script in the `<head>` of the HTML: the one that is given the storage key of the page. */
+const readScript = (html: string) =>
+  [...html.split('</head>')[0].matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(([, text]) => text)
+    .find((text) => text.includes('"key":"umber-theme"'))
+
 /** The test ids of the buttons of the switches that are pressed in the HTML, as `useSwitchTheme` gave them to the server. */
 const readPressed = (html: string) =>
   [...html.matchAll(/<button[^>]*>/g)]
@@ -157,10 +165,22 @@ export function defineThemeCookieTests(): void {
         const response = await request.get(ROUTE, {
           headers: { cookie: `${PAGE_COOKIE}=${name}` },
         })
-        return readPressed(await response.text())
+        const html = await response.text()
+        return { html: readAttribute(readTags(html).root), pressed: readPressed(html) }
       })
     )
     // No request has a choice for the panel, so no server render has a name for it.
-    expect(sent).toEqual(names.map((name) => [`page-${name}`]))
+    expect(sent).toEqual(names.map((name) => ({ html: name, pressed: [`page-${name}`] })))
+  })
+
+  test('theme cookie: the theme script is the same with and without a cookie, and corrects', async ({
+    request,
+  }) => {
+    const read = async (cookie: string) =>
+      readScript(await (await request.get(ROUTE, { headers: { cookie } })).text())
+    const plain = await read('')
+    // Only the correcting script removes the attribute that a server wrote.
+    expect(plain).toContain('removeAttribute')
+    expect(await read(`${PAGE_COOKIE}=contrast; ${PANEL_COOKIE}=light`)).toBe(plain)
   })
 }

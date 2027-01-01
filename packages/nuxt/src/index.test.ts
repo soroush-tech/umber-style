@@ -34,7 +34,7 @@ it('is the default export, with the key umber and nothing on by default', () => 
   expect(defaults).toEqual({ themeScript: false, compile: false })
 })
 
-it('loads the set-up file first, and adds the styles, the nonce and the composable', async () => {
+it('loads the set-up file first, and adds the styles, the nonce and the choices', async () => {
   const nuxt = createNuxt()
   await setup({ setup: '~/umber.ts', ...defaults }, nuxt)
 
@@ -48,10 +48,6 @@ it('loads the set-up file first, and adds the styles, the nonce and the composab
     ['/module/runtime/nonce', { append: true }],
     ['/module/runtime/choices', { append: true }],
   ])
-  expect(kit.addImports).toHaveBeenCalledWith({
-    name: 'useThemeChoices',
-    from: '/module/runtime/composables',
-  })
   expect(kit.addTemplate).not.toHaveBeenCalled()
   expect(kit.addVitePlugin).not.toHaveBeenCalled()
   expect(nuxt.options.features.inlineStyles).toBe(true)

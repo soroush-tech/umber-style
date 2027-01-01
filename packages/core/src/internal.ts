@@ -40,6 +40,7 @@ export {
   readRecordedChoices,
   readRenderChoices,
   readGivenChoice,
+  setPageChoiceSource,
   toChoiceKey,
   type ThemeSetDraft,
   type ThemeSetProps,

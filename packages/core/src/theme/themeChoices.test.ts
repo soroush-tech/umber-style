@@ -1,10 +1,11 @@
-import { setChoiceTakers } from './choiceListeners'
+import { setChoiceTakers, setPageChoiceSource } from './choiceListeners'
 import {
   readChoiceEntries,
   readGivenChoice,
   readRecordedChoices,
   themeAttributes,
   toChoiceKey,
+  type ThemeChoices,
 } from './themeChoices'
 import { themeScript, type ThemeScriptOptions } from './themeScript'
 import { themeSwitchScript } from './themeSwitchScript'
@@ -15,7 +16,23 @@ const named: ThemeScriptOptions = { names, defaultTheme: 'light' }
 const followed: ThemeScriptOptions = { names, defaultTheme: 'light', system: true }
 const system: ThemeScriptOptions = { names, defaultTheme: 'system' }
 
+/** `options` rendered with `choices`, as after `readThemeChoices` of a server component. */
+function withPage<T>(choices: ThemeChoices | undefined, render: () => T): T {
+  setPageChoiceSource(() => choices)
+  try {
+    return render()
+  } finally {
+    setPageChoiceSource(undefined)
+  }
+}
+const attributesFor = (options: ThemeScriptOptions, choices?: ThemeChoices) =>
+  withPage(choices, () => themeAttributes(options))
+const scriptFor = (options: ThemeScriptOptions, choices?: ThemeChoices) =>
+  withPage(choices, () => themeScript(options))
+
 afterEach(() => {
+  setPageChoiceSource(undefined)
+  setChoiceTakers()
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
   vi.restoreAllMocks()
@@ -71,47 +88,47 @@ describe('readGivenChoice', () => {
 
 describe('themeAttributes', () => {
   it('gives the chosen name, under the attribute', () => {
-    expect(themeAttributes({ ...named, choices: { [KEY]: 'dark' } })).toEqual({
+    expect(attributesFor(named, { [KEY]: 'dark' })).toEqual({
       'data-theme': 'dark',
     })
-    expect(
-      themeAttributes({ ...named, attribute: 'data-mode', choices: { [KEY]: 'dark' } })
-    ).toEqual({ 'data-mode': 'dark' })
+    expect(attributesFor({ ...named, attribute: 'data-mode' }, { [KEY]: 'dark' })).toEqual({
+      'data-mode': 'dark',
+    })
   })
 
   it('gives the default with no choices, none, or an unknown one', () => {
     expect(themeAttributes(named)).toEqual({ 'data-theme': 'light' })
-    expect(themeAttributes({ ...named, choices: {} })).toEqual({ 'data-theme': 'light' })
-    expect(themeAttributes({ ...named, choices: { [KEY]: 'sepia' } })).toEqual({
+    expect(attributesFor(named, {})).toEqual({ 'data-theme': 'light' })
+    expect(attributesFor(named, { [KEY]: 'sepia' })).toEqual({
       'data-theme': 'light',
     })
     expect(themeAttributes({ names: ['pink', 'blue'] })).toEqual({ 'data-theme': 'pink' })
   })
 
   it("gives 'system' under a named default that follows the device, and the default where it does not", () => {
-    expect(themeAttributes({ ...followed, choices: { [KEY]: 'system' } })).toEqual({
+    expect(attributesFor(followed, { [KEY]: 'system' })).toEqual({
       'data-theme': 'system',
     })
-    expect(themeAttributes({ ...named, choices: { [KEY]: 'system' } })).toEqual({
+    expect(attributesFor(named, { [KEY]: 'system' })).toEqual({
       'data-theme': 'light',
     })
   })
 
   it('gives no attribute under a system default with no name chosen', () => {
     expect(themeAttributes(system)).toEqual({})
-    expect(themeAttributes({ ...system, choices: { [KEY]: 'system' } })).toEqual({})
+    expect(attributesFor(system, { [KEY]: 'system' })).toEqual({})
     expect(themeAttributes({ names, system: true })).toEqual({})
-    expect(themeAttributes({ ...system, choices: { [KEY]: 'dark' } })).toEqual({
+    expect(attributesFor(system, { [KEY]: 'dark' })).toEqual({
       'data-theme': 'dark',
     })
   })
 
   it('reads the choice of a custom storage key', () => {
     const options = { ...named, storageKey: 'app (theme)' }
-    expect(themeAttributes({ ...options, choices: { 'app%20%28theme%29': 'dark' } })).toEqual({
+    expect(attributesFor(options, { 'app%20%28theme%29': 'dark' })).toEqual({
       'data-theme': 'dark',
     })
-    expect(themeAttributes({ ...options, choices: { [KEY]: 'dark' } })).toEqual({
+    expect(attributesFor(options, { [KEY]: 'dark' })).toEqual({
       'data-theme': 'light',
     })
   })
@@ -135,7 +152,7 @@ describe('the script with choices, in a page', () => {
     else root.setAttribute('data-theme', before)
     localStorage.clear()
     if (stored !== null) localStorage.setItem(KEY, stored)
-    new Function(themeScript({ ...options, choices: {} }))()
+    new Function(scriptFor(options, {}))()
     return root.getAttribute('data-theme')
   }
 
@@ -167,10 +184,20 @@ describe('the script with choices, in a page', () => {
   })
 
   it('has a text that does not depend on what the choices hold, and holds no <', () => {
-    const text = themeScript({ ...named, choices: {} })
-    expect(themeScript({ ...named, choices: { [KEY]: 'dark', x: '</script>' } })).toBe(text)
+    const text = scriptFor(named, {})
+    expect(scriptFor(named, { [KEY]: 'dark', x: '</script>' })).toBe(text)
     expect(text).not.toContain('<')
-    expect(themeScript({ ...named, choices: undefined })).toBe(themeScript(named))
+    expect(text).not.toBe(themeScript(named))
+    expect(scriptFor(named, undefined)).toBe(themeScript(named))
+  })
+
+  it('is the same with a plugin that gives choices, whatever it gives', () => {
+    const text = scriptFor(named, {})
+    const answers: (ThemeChoices | undefined)[] = [undefined, {}, { [KEY]: 'dark' }]
+    for (const given of answers) {
+      setChoiceTakers([{ name: 'reader', readThemeChoices: () => given }])
+      expect(themeScript(named)).toBe(text)
+    }
   })
 
   /** Runs the text of the script of a panel inside an element that a server gave `before`. */
@@ -210,8 +237,8 @@ describe('the script without choices', () => {
 describe('the record of the choices on <html>', () => {
   const options = { names: ['light', 'dark'], defaultTheme: 'light' }
   const choices = { 'umber-theme': 'dark', 'umber-theme%3Apanel': 'light' }
-  const readsChoices = () =>
-    setChoiceTakers([{ name: 'reader', readThemeChoices: () => undefined }])
+  const gives = (given: ThemeChoices | undefined) =>
+    setChoiceTakers([{ name: 'reader', readThemeChoices: () => given }])
   /** The element that a browser makes of the attributes. */
   const root = (attributes: Record<string, string>) => {
     const element = document.createElement('html')
@@ -219,11 +246,9 @@ describe('the record of the choices on <html>', () => {
     return element
   }
 
-  afterEach(() => setChoiceTakers())
-
-  it('is among the attributes where a plugin reads choices, and is read back', () => {
-    readsChoices()
-    const attributes = themeAttributes({ ...options, choices })
+  it('is among the attributes where a plugin gives the choices, and is read back', () => {
+    gives(choices)
+    const attributes = themeAttributes(options)
     expect(attributes).toEqual({
       'data-theme': 'dark',
       'data-umber-choices': 'umber-theme=dark umber-theme%3Apanel=light',
@@ -231,14 +256,27 @@ describe('the record of the choices on <html>', () => {
     expect(readRecordedChoices(root(attributes))).toEqual(choices)
   })
 
-  it('is left out with no such plugin, with no choices and with none that has the form of one', () => {
-    expect(themeAttributes({ ...options, choices })).toEqual({ 'data-theme': 'dark' })
-    readsChoices()
-    expect(themeAttributes(options)).toEqual({ 'data-theme': 'light' })
-    expect(themeAttributes({ ...options, choices: {} })).toEqual({ 'data-theme': 'light' })
-    expect(themeAttributes({ ...options, choices: { 'a b': '"' } })).toEqual({
+  it('is left out with choices of the page source alone, which no provider has', () => {
+    expect(attributesFor(options, choices)).toEqual({ 'data-theme': 'dark' })
+    gives(undefined)
+    expect(attributesFor(options, choices)).toEqual({ 'data-theme': 'dark' })
+  })
+
+  it('is left out with none that has the form of a choice', () => {
+    const answers: ThemeChoices[] = [{}, { 'a b': '"' }]
+    for (const given of answers) {
+      gives(given)
+      expect(themeAttributes(options)).toEqual({ 'data-theme': 'light' })
+    }
+  })
+
+  it('takes the choices of the page source before those of a plugin, an empty one too', () => {
+    gives(choices)
+    expect(attributesFor(options, {})).toEqual({
       'data-theme': 'light',
+      'data-umber-choices': 'umber-theme=dark umber-theme%3Apanel=light',
     })
+    expect(attributesFor(options, undefined)['data-theme']).toBe('dark')
   })
 
   it('gives nothing for an element without it, and takes the first of a key', () => {

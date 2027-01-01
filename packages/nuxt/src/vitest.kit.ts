@@ -3,7 +3,6 @@ import type { ModuleOptions } from './index'
 // Stands for `@nuxt/kit`, and for the parts of a Nuxt that the set-up of the module reads and writes.
 
 export const kit = {
-  addImports: vi.fn(),
   addPlugin: vi.fn(),
   addTemplate: vi.fn<(template: { filename: string; getContents: () => string }) => void>(),
   addVitePlugin: vi.fn<(plugin: { name: string }) => void>(),

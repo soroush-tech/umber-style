@@ -1,4 +1,4 @@
-import type { ThemeChoices } from './themeChoices'
+import { hasChoiceReader, readPageChoices } from './choiceListeners'
 
 /** What `themeScript` is given. */
 export interface ThemeScriptOptions {
@@ -191,19 +191,18 @@ export function readScriptOptions(label: string, options: ThemeScriptOptions) {
  * `<script>` tag and depends only on the options, so a content security policy can allow it by hash. Throws a
  * `TypeError` for options it cannot embed safely.
  *
- * With `choices` (a server that rendered the choices of the request) the script also corrects what the server
- * wrote: with nothing valid stored it writes the default, or removes the attribute under a `'system'` default.
- * What the choices hold does not change the text.
+ * Where a plugin of `configure` gives the choices of a render (`themeCookie()`), or under Next.js after
+ * `readThemeChoices`, the script also corrects what the server wrote: with nothing valid stored it writes the
+ * default, or removes the attribute under a `'system'` default. The choices of a request do not change the text.
  */
-export function themeScript(
-  options: ThemeScriptOptions & { readonly choices?: ThemeChoices }
-): string {
+export function themeScript(options: ThemeScriptOptions): string {
   const { names, attribute, storageKey, defaultTheme, system } = readScriptOptions(
     'themeScript',
     options
   )
-  // What the choices hold does not reach the text: only that a server was given some.
-  const body = options.choices === undefined ? BODY : CORRECTING_BODY
+  // No choice reaches the text: only that a server may have rendered one.
+  const isCorrecting = hasChoiceReader() || readPageChoices() !== undefined
+  const body = isCorrecting ? CORRECTING_BODY : BODY
   return embedScriptSettings(body, {
     names: readScriptNames(names, system, defaultTheme),
     base: defaultTheme === SYSTEM_THEME ? null : defaultTheme,

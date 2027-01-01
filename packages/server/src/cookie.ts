@@ -11,8 +11,8 @@ const PREFIX = 'umber.'
 const MAX_AGE = 31_536_000
 
 /**
- * The theme choices that the `Cookie` header of a request holds, as `themeCookie` wrote them: give them as
- * `choices` to the providers, `ThemeScript` or `themeAttributes`. The header is input of a request: a cookie
+ * The theme choices that the `Cookie` header of a request holds, as `themeCookie` wrote them. To render with
+ * them use `withThemeCookies` (`@umber-style/server/request`). The header is input of a request: a cookie
  * of another name, or with a key or a value that `themeCookie` does not write, is left out. Of a name that
  * is there twice the first counts.
  */

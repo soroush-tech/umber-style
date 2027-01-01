@@ -1,10 +1,10 @@
 import { defineComponent, h, type PropType } from 'vue'
-import { themeScript, type ThemeChoices, type ThemeScriptOptions } from '@umber-style/core'
+import { themeScript, type ThemeScriptOptions } from '@umber-style/core'
 
 /**
  * Renders the inline script that puts the stored theme name on `<html>` before the first paint (see
  * `themeScript` of the core). Render it in the `<head>` of a server render. Its props are the options of
- * `themeScript` (`choices` included), and `nonce`, the nonce of the page's content security policy.
+ * `themeScript`, and `nonce`, the nonce of the page's content security policy.
  */
 export const ThemeScript = defineComponent({
   name: 'ThemeScript',
@@ -22,8 +22,6 @@ export const ThemeScript = defineComponent({
       type: [Boolean, Object] as PropType<ThemeScriptOptions['system']>,
       default: undefined,
     },
-    /** The theme choices that the server was given: the script then corrects a stale one. */
-    choices: { type: Object as PropType<ThemeChoices>, default: undefined },
     /** The nonce of the request, when the policy allows scripts by nonce. */
     nonce: { type: String, default: undefined },
   },

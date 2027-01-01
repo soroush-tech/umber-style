@@ -11,8 +11,6 @@ modules: ['@umber-style/nuxt']
 umber: ModuleOptions
 
 import umberModule, { umberModule, type ModuleOptions, type ThemeScriptOptions } from '@umber-style/nuxt'
-
-useThemeChoices(): ThemeChoices
 ```
 
 The options, under the key `umber` of the config:
@@ -33,9 +31,6 @@ The build stops with an `Error` when `setup` is missing or names no file, and wh
 With `themeCookie()` among the plugins of the set-up file, the module gives the providers the choices of the
 theme cookies of the request. The server reads them and the browser gets them in the payload, so both render
 the same names; a prerendered page has none. A `ThemeProvider` takes nothing for them.
-
-`useThemeChoices` is imported by Nuxt for you. It takes nothing and returns those choices, for code of the
-app that needs them. Call it in the set-up of a component or of a plugin.
 
 The nonce of a request is read from `event.context.nonce`.
 

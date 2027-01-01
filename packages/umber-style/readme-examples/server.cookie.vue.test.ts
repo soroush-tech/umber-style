@@ -1,6 +1,6 @@
 // readme start
 import { extractPageStyles } from '@umber-style/core'
-import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
+import { themeCookie } from '@umber-style/server/cookie'
 import { withThemeCookies } from '@umber-style/server/request' // in the server's module only
 import {
   configure,
@@ -41,18 +41,20 @@ export const createApp = () =>
   })
 
 // The server's own module, which the browser never loads: render each request with its Cookie header.
-export async function render(cookieHeader: string | undefined) {
-  const choices = readThemeChoices(cookieHeader)
-  const options = { names: Object.keys(themes), defaultTheme: 'light', choices }
-  const attributes = Object.entries(themeAttributes(options))
-    .map(([name, value]) => ` ${name}="${value}"`)
-    .join('')
-  const context = {}
-  // The one line that gives the providers the cookies of this request.
-  const html = await withThemeCookies(cookieHeader, () => renderToString(createApp(), context))
-  const style = extractPageStyles(cache, html, { context }).tag
-  const script = `<script>${themeScript(options)}</script>`
-  return `<!doctype html><html${attributes}><head>${style}${script}</head><body><div id="root">${html}</div></body></html>`
+export function render(cookieHeader: string | undefined) {
+  const options = { names: Object.keys(themes), defaultTheme: 'light' }
+  // What renders with the cookies of this request is called inside: the providers, `themeAttributes` and
+  // `themeScript` read them there.
+  return withThemeCookies(cookieHeader, async () => {
+    const context = {}
+    const html = await renderToString(createApp(), context)
+    const attributes = Object.entries(themeAttributes(options))
+      .map(([name, value]) => ` ${name}="${value}"`)
+      .join('')
+    const style = extractPageStyles(cache, html, { context }).tag
+    const script = `<script>${themeScript(options)}</script>`
+    return `<!doctype html><html${attributes}><head>${style}${script}</head><body><div id="root">${html}</div></body></html>`
+  })
 }
 
 // In the browser:

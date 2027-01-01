@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { themeScript } from '@umber-style/core'
+import { configure } from '..'
 import { ThemeScript } from './ThemeScript'
 
 const options = { names: ['light', 'dark'], defaultTheme: 'system' }
@@ -36,10 +37,19 @@ describe('ThemeScript', () => {
     )
   })
 
-  it('renders the text that corrects a server, with choices', () => {
-    const chosen = { ...options, choices: { 'umber-theme': 'dark' } }
-    const html = renderToStaticMarkup(<ThemeScript {...chosen} />)
-    expect(html).toBe(`<script>${themeScript(chosen)}</script>`)
-    expect(html).not.toBe(`<script>${themeScript(options)}</script>`)
+  it('renders the text that corrects a server, with a plugin that gives choices', () => {
+    const plain = themeScript(options)
+    configure({
+      plugins: [
+        {
+          name: 'reader',
+          declaration: () => undefined,
+          readThemeChoices: () => ({ 'umber-theme': 'dark' }),
+        },
+      ],
+    })
+    const html = renderToStaticMarkup(<ThemeScript {...options} />)
+    expect(html).toBe(`<script>${themeScript(options)}</script>`)
+    expect(html).not.toBe(`<script>${plain}</script>`)
   })
 })

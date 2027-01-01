@@ -44,8 +44,9 @@ export function Themes() {
 // app/layout.tsx, a server component: the choices of this request, on <html> and in the script.
 // `StyleRegistry` gives them to every provider below.
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const choices = await readThemeChoices()
-  const options = { names: ['light', 'dark'], defaultTheme: 'light', choices }
+  // `themeAttributes`, `ThemeScript` and `StyleRegistry` read what this call has read.
+  await readThemeChoices()
+  const options = { names: ['light', 'dark'], defaultTheme: 'light' }
   return (
     <html lang="en" {...themeAttributes(options)} suppressHydrationWarning>
       <head>

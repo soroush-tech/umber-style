@@ -11,7 +11,8 @@ the pairs that have the form of a choice, and `readRecordedChoices` reads the re
 ## Why it exists
 
 A server cannot read `localStorage`. An app that learns the choices another way (a request carries them) can
-render them, so the HTML already is what the browser will show. The bindings and `themeAttributes` read the data
+render them, so the HTML already is what the browser will show. `themeAttributes` takes none as an option: it
+reads those of the render (`readPageChoices`, `choiceListeners.md`). The bindings and `themeAttributes` read the data
 through one function, so that all of them accept the same values. No provider renders `<html>`, so the app
 spreads `themeAttributes(...)` on it.
 
@@ -19,7 +20,7 @@ spreads `themeAttributes(...)` on it.
 
 ```mermaid
 flowchart TD
-  data["choices"] --> given{"choices given?"}
+  data["readPageChoices: the page source, else a plugin"] --> given{"any choices?"}
   given -->|no| none["no choice"]
   given -->|yes| key["value = choices[toChoiceKey(storageKey)]"]
   key --> system{"'system'?"}
@@ -43,7 +44,7 @@ theme script may have changed on the theme's attribute. `themeAttributes` theref
 
 ```mermaid
 flowchart TD
-  attributes["themeAttributes with choices"] --> reader{"a plugin of configure gives choices of a render?"}
+  attributes["themeAttributes"] --> reader{"readRenderChoices: a plugin gives choices of this render?"}
   reader -->|no| none["no record: the attributes as ever"]
   reader -->|yes| any{"a pair of the form of a choice?"}
   any -->|no| none
@@ -51,7 +52,8 @@ flowchart TD
   record --> browser["readRecordedChoices: the plugin, at hydration"]
 ```
 
-Only with such a plugin, so an app that has none gets the HTML it had. The record holds all the choices, not
+Only from what a plugin gives (`readRenderChoices`), so an app that has none gets the HTML it had, and under
+Next.js, whose choices come from the page source and reach the browser in the payload, there is none. The record holds all the choices, not
 only that of the switch `themeAttributes` was asked about, so that nested switches have theirs. It was chosen
 over a line in the theme script, whose text depends on the options only, so that a policy can allow it by hash.
 
@@ -67,6 +69,9 @@ over a line in the theme script, whose text depends on the options only, so that
 
 ## Decisions
 
+- **No option for the choices.** Whoever has the request says so once (`withThemeCookies`,
+  `readThemeChoices` of Next.js, the Nuxt module), and `themeAttributes` and `themeScript` read it, so the
+  attribute, the script and the providers of one render cannot be given different ones.
 - **The data is keyed by the storage key**, the one thing a provider, `ThemeScript` and `themeAttributes` share.
 - **`themeAttributes` reads the default as the provider does** (`readScriptOptions`, `readSwitchAttribute`).
 

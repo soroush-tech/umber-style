@@ -108,6 +108,7 @@ describe('the internal entry', () => {
       'rejectThemedEntries',
       'resolveThemeInput',
       'rootLiveNames',
+      'setPageChoiceSource',
       'splitLeading',
       'themeSwitch',
       'themeSwitchScript',

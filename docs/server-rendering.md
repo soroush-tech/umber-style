@@ -183,7 +183,6 @@ import { PAGE_DEFAULT, pageThemes } from '@umber-fixtures/shared/pageThemes'
 import { style } from '@umber-fixtures/shared/style'
 import { extractPageStyles } from '@umber-style/core'
 import { themeAttributes, ThemeScript } from '@umber-style/react'
-import { readThemeChoices } from '@umber-style/server/cookie'
 import { withThemeCookies } from '@umber-style/server/request'
 import { StrictMode } from 'react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
@@ -192,22 +191,22 @@ import type { OnRenderHtmlAsync } from 'vike/types'
 
 export const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
   const { Page } = pageContext
-  const choices = readThemeChoices(pageContext.headers?.cookie)
-  const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT, choices }
-  // The one line that gives the providers the cookies of this request.
-  const html = withThemeCookies(pageContext.headers?.cookie, () =>
-    renderToString(
+  const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT }
+  // What renders with the cookies of this request is called inside: the providers, `themeAttributes` and
+  // `ThemeScript` read them there.
+  const { html, attributes, script } = withThemeCookies(pageContext.headers?.cookie, () => ({
+    html: renderToString(
       <StrictMode>
         <Page />
       </StrictMode>
-    )
-  )
+    ),
+    // The names and the values are checked by themeAttributes.
+    attributes: Object.entries(themeAttributes(options))
+      .map(([name, value]) => ` ${name}="${value}"`)
+      .join(''),
+    script: renderToStaticMarkup(<ThemeScript {...options} />),
+  }))
   const { tag: styleTag } = extractPageStyles(style.cache, html)
-  // The names and the values are checked by themeAttributes.
-  const attributes = Object.entries(themeAttributes(options))
-    .map(([name, value]) => ` ${name}="${value}"`)
-    .join('')
-  const script = renderToStaticMarkup(<ThemeScript {...options} />)
   const documentHtml = escapeInject`<!doctype html>
 <html lang="en"${dangerouslySkipEscape(attributes)}>
   <head>

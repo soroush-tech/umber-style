@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { Writable } from 'node:stream'
+import { themeAttributes, themeScript } from '@umber-style/core'
 import { configure, createStyle, useSwitchTheme } from '@umber-style/react'
 import {
   createStyle as createVueStyle,
@@ -79,6 +80,24 @@ describe('withThemeCookies', () => {
 
   it('gives none to a render outside it', () => {
     expect(renderToString(<ReactPage />)).toContain('name:undefined')
+  })
+
+  it('gives themeAttributes and themeScript the choices of the request, and outside it the default', () => {
+    const options = { names: ['light', 'dark'], defaultTheme: 'light' }
+    const read = () => ({ attributes: themeAttributes(options), script: themeScript(options) })
+    const outside = read()
+    const chosen = withThemeCookies('umber.umber-theme=dark', read)
+    const none = withThemeCookies(undefined, read)
+    expect(outside.attributes).toEqual({ 'data-theme': 'light' })
+    expect(none.attributes).toEqual({ 'data-theme': 'light' })
+    expect(chosen.attributes).toEqual({
+      'data-theme': 'dark',
+      'data-umber-choices': 'umber-theme=dark',
+    })
+    // The text depends on no cookie, so a policy can allow it by hash; with the plugin it corrects.
+    expect(chosen.script).toBe(none.script)
+    expect(chosen.script).toBe(outside.script)
+    expect(chosen.script).toContain('removeAttribute')
   })
 
   it('keeps each request its own, while one streams and another renders', async () => {

@@ -108,7 +108,7 @@ import {
   ThemeScript,
   useSwitchTheme,
 } from '@umber-style/react'
-import { readThemeChoices, themeCookie } from '@umber-style/server/cookie'
+import { themeCookie } from '@umber-style/server/cookie'
 import { withThemeCookies } from '@umber-style/server/request' // in the server's module only
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 
@@ -143,15 +143,17 @@ export const App = () => (
 
 // The server's own module, which the browser never loads: render each request with its Cookie header.
 export function render(cookieHeader: string | undefined) {
-  const choices = readThemeChoices(cookieHeader)
-  const options = { names: Object.keys(themes), defaultTheme: 'light', choices }
-  const attributes = Object.entries(themeAttributes(options))
-    .map(([name, value]) => ` ${name}="${value}"`)
-    .join('')
-  const script = renderToStaticMarkup(<ThemeScript {...options} />)
-  // The one line that gives the providers the cookies of this request.
-  const html = withThemeCookies(cookieHeader, () => renderToString(<App />))
-  return `<!doctype html><html${attributes}><head>${script}</head><body><div id="root">${html}</div></body></html>`
+  const options = { names: Object.keys(themes), defaultTheme: 'light' }
+  // What renders with the cookies of this request is called inside: `themeAttributes`, `ThemeScript` and
+  // the providers read them there.
+  return withThemeCookies(cookieHeader, () => {
+    const attributes = Object.entries(themeAttributes(options))
+      .map(([name, value]) => ` ${name}="${value}"`)
+      .join('')
+    const script = renderToStaticMarkup(<ThemeScript {...options} />)
+    const html = renderToString(<App />)
+    return `<!doctype html><html${attributes}><head>${script}</head><body><div id="root">${html}</div></body></html>`
+  })
 }
 
 // In the browser:

@@ -81,7 +81,6 @@ import { themes } from './themes'
 | `umber.setup`       | The file that calls `configure()`                                                                    |
 | `umber.themeScript` | The options of the theme script, or `false` (the default) for no script and no attribute of `<html>` |
 | `umber.compile`     | `true` or `{ packages }`: the static base classes of styled components go to CSS files               |
-| `useThemeChoices()` | The theme choices of the request; the providers get them without it. Nuxt imports it                 |
 | `umberModule`       | The module, the default export too; `ModuleOptions` is the type of its options                       |
 
 ## Limits

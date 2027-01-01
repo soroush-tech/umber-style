@@ -1,6 +1,7 @@
 import { createApp, createSSRApp, defineComponent, h, nextTick, shallowRef, type VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { themeAttributes, themeScript, type ThemeChoices } from '@umber-style/core'
+import { setPageChoiceSource } from '@umber-style/core/internal'
 import { createStyle } from './createStyle'
 import { useSelectTheme, useSwitchTheme } from './useSwitchTheme'
 import { setRequest, withChoices } from './vitest.choices'
@@ -106,13 +107,15 @@ async function load(setup: Setup, kept: Record<string, string>): Promise<Element
     names: ['light', 'dark'],
     defaultTheme: setup.pageDefault ?? 'light',
     system: true,
-    choices: setup.choices,
   }
+  // What a server has inside `withThemeCookies`, for the attributes and the script.
+  setPageChoiceSource(() => setup.choices)
   for (const [name, value] of Object.entries(themeAttributes(options))) {
     document.documentElement.setAttribute(name, value)
   }
   for (const [key, value] of Object.entries(kept)) stored.set(key, value)
   new Function(themeScript(options))()
+  setPageChoiceSource(undefined)
   const host = document.body.appendChild(document.createElement('div'))
   host.innerHTML = html
   for (const script of host.querySelectorAll('script')) {

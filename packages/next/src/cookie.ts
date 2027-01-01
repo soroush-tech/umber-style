@@ -4,9 +4,9 @@ export type { CachePlugin, ThemeChoices } from '@umber-style/server/cookie'
 export { themeCookie } from './themeCookie'
 
 /**
- * The theme choices of the request, as the cookies of `themeCookie` hold them: give them as `choices` to
- * `ThemeScript` and `themeAttributes`. Only a server component has a request to read: this is the
- * build that everything else loads, and here it throws an `Error` that says so.
+ * Reads the theme choices of the request, as the cookies of `themeCookie` hold them. Only a server component
+ * has a request to read: this is the build that everything else loads, and here it throws an `Error` that
+ * says so.
  */
 export function readThemeChoices(): Promise<ThemeChoices> {
   throw new Error(

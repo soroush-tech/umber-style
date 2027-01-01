@@ -4,7 +4,7 @@
 
 The cookie side of server-rendered theme choices. `themeCookie()` is a plugin of `configure` that keeps the
 choice of each theme switch in a cookie; `readThemeChoices(cookieHeader)` reads the `Cookie` header of a
-request back as `ThemeChoices`, which `ThemeScript` and `themeAttributes` take as `choices`. The plugin also
+request back as `ThemeChoices`, which `withThemeCookies` gives a render. The plugin also
 gives the providers the choices of the page (`CachePlugin.readThemeChoices`): from the source that was set
 (`choiceSource.md`), else from `<html>` in a browser.
 
