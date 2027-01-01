@@ -3,7 +3,7 @@ import { createElement, useState } from 'react'
 import { Pressable } from 'react-native'
 import * as library from 'react-native-reanimated'
 import { at, keyframes, state } from '@umber-style/core'
-import { rtl } from '@umber-style/rtl'
+import { dir, keep, rtl } from '@umber-style/rtl'
 import { platform } from '../vitest.react-native'
 import { animated } from './animated'
 import { createStyle } from './style'
@@ -947,6 +947,79 @@ describe('the sides of an animation under rtl()', () => {
       ...((calls.at(-1) as Props).style as object[]).flat(Infinity)
     ) as Props
     expect((animationName as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+  })
+
+  describe('with dir() and keep() in the steps', () => {
+    const LEFT = 'translateX(-100%)'
+    const RIGHT = 'translateX(100%)'
+    const wave = keyframes(
+      { from: { transform: dir({ ltr: LEFT, rtl: RIGHT }), left: 4 }, to: { opacity: 1 } },
+      { label: 'wave' }
+    )
+    const held = keyframes(
+      { from: { transform: keep(LEFT) }, to: { transform: LEFT } },
+      { label: 'held' }
+    )
+    const fade = keyframes({ to: { opacity: 1 } }, { label: 'fade-beside' })
+
+    /** What gives the steps an element runs under a direction, with the plugin or without it. */
+    function setup(plugins: readonly ReturnType<typeof rtl>[]) {
+      const native = createDefaultStyle()
+      native.configure({ animated, plugins })
+      return (name: string, direction?: 'ltr' | 'rtl', given = 'style') => {
+        const { View, calls } = createStandIn()
+        const style = { animationName: name, ...moving } as never
+        const own = given === 'function' ? () => style : style
+        const Box = native.styled(View)(given === 'prop' ? {} : own)
+        const box = <Box style={given === 'prop' ? style : undefined} />
+        render(direction === undefined ? box : <Direction dir={direction}>{box}</Direction>)
+        const list = [(calls.at(-1) as Props).style].flat(Infinity) as object[]
+        const { animationName } = Object.assign({}, ...list) as Props
+        return ([animationName].flat() as library.CSSKeyframesRule[]).map((rule) => rule.cssRules)
+      }
+    }
+
+    describe.each([
+      ['with rtl()', () => [rtl()], RIGHT, { start: 4 }],
+      ['without it', () => [], LEFT, { left: 4 }],
+    ] as const)('%s', (_name, plugins, mirrored, side) => {
+      it('gives each direction its own steps, and mirrors what is beside them with the plugin only', () => {
+        const read = setup(plugins())
+        const ltr = [{ '0%': { transform: LEFT, left: 4 }, '100%': { opacity: 1 } }]
+        expect(read(wave, 'ltr')).toEqual(ltr)
+        expect(read(wave)).toEqual(ltr)
+        expect(read(wave, 'rtl')).toEqual([
+          { '0%': { transform: RIGHT, ...side }, '100%': { opacity: 1 } },
+        ])
+      })
+
+      it('leaves a step of keep() as it is written', () => {
+        const read = setup(plugins())
+        const steps = (to: string) => [{ '0%': { transform: LEFT }, '100%': { transform: to } }]
+        expect(read(held, 'rtl')).toEqual(steps(mirrored))
+        expect(read(held, 'ltr')).toEqual(steps(LEFT))
+      })
+
+      it('does so in the style prop, in a function style and in a list of animations', () => {
+        const read = setup(plugins())
+        expect(read(wave, 'rtl', 'prop')[0]['0%']).toMatchObject({ transform: RIGHT })
+        expect(read(wave, 'rtl', 'function')[0]['0%']).toMatchObject({ transform: RIGHT })
+        const list = read(`${fade}, ${wave}`, 'rtl')
+        expect(list).toHaveLength(2)
+        expect(list[1]['0%']).toMatchObject({ transform: RIGHT })
+      })
+
+      it('leaves a side out, and makes each side native as a step is', () => {
+        const read = setup(plugins())
+        const one = keyframes({ to: { opacity: 1, marginTop: dir({ rtl: '8px' }) } })
+        expect(read(one, 'rtl')).toEqual([{ '100%': { opacity: 1, marginTop: 8 } }])
+        expect(read(one, 'ltr')).toEqual([{ '100%': { opacity: 1 } }])
+        const bad = keyframes({
+          to: { opacity: 1, transform: dir({ ltr: 'nonsense', rtl: RIGHT }) },
+        })
+        expect(read(bad, 'ltr')).toEqual([{ '100%': { opacity: 1 } }])
+      })
+    })
   })
 
   it('leaves the steps as they are written with a driver that has no turnSteps', () => {

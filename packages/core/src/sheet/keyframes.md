@@ -50,8 +50,13 @@ result is sorted. A stand-in value is turned into its path, and a nested style i
 the cache's own context, reading the real theme only for a function: `readTheme(name)`, so that the engine
 can give the function its theme under the name of the animation (guarded, in development).
 
-With plugins, a step cannot hold a rule of a condition (`0%:dir(rtl)` is no selector), so the steps are
-compiled once for each condition of the plugins (`readPluginConditions`), keeping the declarations of no
+A step takes a marked value (`markValue`) as a style does, but not one that composes with the styles under a
+class or that runs code in the browser: a step has neither. The handlers of the marked values of a name are kept
+beside its steps, in the shared state too (`readKeyframesHandlers`), because without a plugin they are what
+writes those values, and their conditions count as those of a plugin do.
+
+With plugins, or with such a handler, a step cannot hold a rule of a condition (`0%:dir(rtl)` is no selector), so the steps are
+compiled once for each condition of the plugins and the handlers (`readPluginConditions`), keeping the declarations of no
 condition and those of that one (`CompileContext.condition`). The rule of the name holds those of the default
 condition, the first; each other condition whose steps are written otherwise gets a rule of its own, under
 `<name>-<hash of the condition>`. `names` maps each condition to the name of the animation there, and is
@@ -61,9 +66,9 @@ each registered name of the value as a whole identifier.
 
 ```mermaid
 flowchart TD
-  rules["createKeyframesRules(name, readTheme, context)"] --> plug{"plugins?"}
+  rules["createKeyframesRules(name, readTheme, context)"] --> plug{"plugins, or a handler of a marked value in the steps?"}
   plug -->|no| one["one rule: @keyframes name{steps}"]
-  plug -->|yes| conds["the conditions of the plugins, the default first"]
+  plug -->|yes| conds["their conditions, the default first"]
   conds --> base["the steps under the default: the rule of the name"]
   conds --> other["the steps under each other condition"]
   other --> same{"the same text as the default?"}

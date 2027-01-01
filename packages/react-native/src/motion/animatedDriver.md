@@ -74,9 +74,14 @@ of the longhands, once the parts are merged (the library takes a list with `'non
 all, `src/css/utils/props.ts`, 106-112). A rule or an easing object of the library given as it is (a native style written for the library)
 is passed as it is.
 
+Steps that hold a marked value with a handler (`dir()`, `keep()`) make a rule for each direction (`makeRule`).
+The name is then a marked value of the two (`RULES_HANDLER`), so the component resolves it where it resolves
+`dir()`, in every place it does and with no plugin too. The steps kept for the right-to-left rule still hold
+their marked values: `turnSteps` gives them to the plugins, which flip what is beside a marked value and leave it.
+
 ## The data
 
-- One `Map` from a name to its rule for each `bind`, and for steps that are a function of the theme one such
+- One `Map` from a name to its rule (or its two) for each `bind`, and for steps that are a function of the theme one such
   map for each theme object (`WeakMap`): the rule is made at the first use of the name.
 - For each `bind`, for each base theme, a `Map` from a component, a key and a value written as text or a
   number to what that key sets (`readKeyOnce`): a function style gives the same text on every render, and

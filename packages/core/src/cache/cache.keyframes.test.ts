@@ -1,7 +1,8 @@
-import { createCache } from './cache'
+import { createCache, createPluginCache } from './cache'
 import { createMemorySheet } from './sheets'
 import { createStyleTag, extractPageStyles } from '../server'
 import { keyframes } from '../sheet/keyframes'
+import { markValue } from '../style'
 import { createThemeClass } from '../theme/theme'
 
 afterEach(() => {
@@ -214,5 +215,50 @@ describe('keyframes in the css of one page', () => {
     expect(extractPageStyles(cache, `<p class="${plain}"></p>`, { animations: [spin] }).css).toBe(
       `${spinRule}.${plain}{color:red;}`
     )
+  })
+})
+
+describe('a marked value in a step', () => {
+  const sides = { conditions: [':is(.a)', ':is(.b)'], fallback: '@supports not selector(:is(.a))' }
+  const handler = {
+    ...sides,
+    name: 'pair',
+    declaration: (property: string, value: unknown) => {
+      const { a, b } = (value as { values: Record<'a' | 'b', string> }).values
+      return [
+        [property, a, ':is(.a)'],
+        [property, b, ':is(.b)'],
+      ] as const
+    },
+  }
+  const move = keyframes(
+    { to: { left: markValue('pair', { a: 1, b: 2 }, handler) as never } },
+    { label: 'move' }
+  )
+  const rules = (className: string, other: string) => [
+    `@keyframes ${move}{100%{left:1px;}}`,
+    `@keyframes ${other}{100%{left:2px;}}`,
+    `.${className}:is(.a){animation-name:${move};}`,
+    `.${className}:is(.b){animation-name:${other};}`,
+    `@supports not selector(:is(.a)){.${className}{animation-name:${move};}}`,
+  ]
+
+  it('gives the animation a rule for each condition of its handler, with no plugin', () => {
+    const { cache, sheet } = setup({ hasLayers: false })
+    const className = cache.css({ animationName: move })
+    const [, second] = keyframesRules(sheet.rules)
+    expect(sheet.rules).toEqual(rules(className, second.slice(11, second.indexOf('{'))))
+    // An animation without one is written as before.
+    const plain = cache.css({ animationName: spin })
+    expect(sheet.rules.slice(5)).toEqual([spinRule, `.${plain}{animation-name:${spin};}`])
+  })
+
+  it('writes the fallback once beside a plugin that has the same and does not read the value', () => {
+    const sheet = createMemorySheet()
+    const plugin = { ...sides, name: 'other', declaration: () => undefined }
+    const cache = createPluginCache({ prefix: 'u', sheet, hasLayers: false }, [plugin])
+    const className = cache.css({ animationName: move })
+    const [, second] = keyframesRules(sheet.rules)
+    expect(sheet.rules).toEqual(rules(className, second.slice(11, second.indexOf('{'))))
   })
 })

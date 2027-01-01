@@ -23,11 +23,12 @@ On the web:
 - Without `rtl()`, two sides that are the same value are one plain declaration; with it each side is written under its direction also then.
 - Nothing else is written for a declaration that has a side: `marginLeft: 8` stays `margin-left: 8px` in both directions. Only `rtl()` flips.
 - Neither is reported in development.
-- A step of an animation holds declarations only, so `dir()` and `keep()` cannot be given there, with the plugin or without it.
+- In a step of an animation, the animation is written once for each direction, and a class that names it runs the one of its direction.
 
 On React Native:
 
 - `dir()` picks its side from the nearest `Direction` for any property and is never flipped; one side only gives that side only, and the key is left out in the other direction. With no `Direction` the direction is that of the app: its `rtl` side when `I18nManager.isRTL` is true, else its `ltr` side. It does this with `rtl()` in `configure` and without it: with no plugin, a styled component or `useStyle` whose styles hold one reads the `Direction` for it, and one whose styles hold none reads nothing. Write each side as a native value (`2`, not `'2rem'`).
+- In a step of an animation it picks its side as in a style, also in an app that is right to left as a whole. Each side is written as the step alone would be (`'8px'`, `'translateX(8px)'`).
 - In the `style` prop of a styled component it picks its side too; `rtl()` mirrors the sides the prop names and flips none of its values. With the animated entry, a shared value on a side is followed on the UI thread, and a component given one on either side renders the animated form in both directions, so a change of direction mounts nothing. Without the entry the side is the number of the plain value.
 - `dir()` and `keep()` are resolved as the value of a key in an item of a `transform` list too, and in its `translate` list, in the styles of a component, in the entries of `useStyle` and in the `style` prop. A side left out removes the key from the item, an item left with no key is removed (React Native takes no empty one), and a list left with no item removes `transform`. In `translate`, which is read by place, a side left out is `0`.
 - `rtl()` does not negate a live value: a live `translateX` stays as it is in both directions, with no warning. To mirror one, give `dir()` the value and a derived value of it.
@@ -47,6 +48,15 @@ const Item = styled('li', { name: 'Item' })({
 })
 ```
 
+An animation that runs the other way in right to left, on every platform and with `rtl()` or without it:
+
+```ts
+const sweep = keyframes({
+  from: { transform: dir({ ltr: 'translateX(-100%)', rtl: 'translateX(100%)' }) },
+  to: { transform: dir({ ltr: 'translateX(100%)', rtl: 'translateX(-100%)' }) },
+})
+```
+
 A live `translateX` that moves the other way in right to left, on React Native:
 
 ```tsx
@@ -61,6 +71,7 @@ function Progress() {
 
 ## Limits
 
+- On React Native a step takes a side that is text or a number, not a live value. An animation driver of your own resolves `dir()` and `keep()` in the steps itself.
 - On React Native a live value is followed only from the `style` prop, as without `dir()`. In the styles of a component and in a sheet entry the side is picked, but the element is not the animated one for it. An entry of `useStyle` given to `style` holds only the side picked, so a change of direction to a side with a plain value mounts the element again.
 - On React Native `dir()` is read at a top-level key and, in a `transform` list, as the value of a key or in `translate`; not inside another value (`matrix`, `transformOrigin`, `shadowOffset`), which the types accept and the element gets as an object. In what a function `style` returns it is read with `rtl()` in `configure` only.
 - On React Native without `rtl()`, a side of a key that names `left` or `right` is passed on under that key: Android draws such a border on the other side under a right-to-left `Direction`.

@@ -58,6 +58,7 @@ export {
   parseKeyframesTemplate,
   parseStyleTemplate,
   readEntrySource,
+  readKeyframesHandlers,
   readKeyframesSteps,
   readThemedSource,
   rejectThemedEntries,

@@ -24,6 +24,7 @@ export {
   type KeyframesRules,
   type KeyframesStep,
   type KeyframesSteps,
+  readKeyframesHandlers,
   readKeyframesSteps,
   toAnimationValues,
 } from './keyframes'

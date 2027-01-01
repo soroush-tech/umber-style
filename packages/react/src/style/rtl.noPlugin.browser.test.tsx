@@ -2,7 +2,7 @@ import { type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { dir, keep } from '@umber-style/rtl'
-import { configure, Direction, styled } from '../index'
+import { configure, Direction, keyframes, styled } from '../index'
 
 // The default style of the program, configured as an app that never configures rtl().
 configure({ prefix: 'plain' })
@@ -78,6 +78,35 @@ describe('keep() and dir() with no plugin, in a real browser', () => {
     )
     expect(getComputedStyle(page.find('ltr')).marginRight).toBe('0px')
     expect(getComputedStyle(page.find('rtl')).marginRight).toBe('9px')
+  })
+})
+
+const wave = keyframes({
+  from: { transform: dir({ ltr: 'translateX(-20px)', rtl: 'translateX(20px)' }) },
+  to: { transform: dir({ ltr: 'translateX(-20px)', rtl: 'translateX(20px)' }) },
+})
+
+/** An element held in the middle of an animation with steps for each direction. */
+const Wave = styled('div', { name: 'Wave' })({
+  animation: `${wave} 10s linear paused`,
+  animationDelay: '-5s',
+})
+
+describe('dir() in a step of an animation with no plugin, in a real browser', () => {
+  it('runs the steps of the direction of the element', () => {
+    const page = renderInPage(
+      <>
+        <Direction dir="ltr">
+          <Wave data-testid="ltr" />
+        </Direction>
+        <Direction dir="rtl">
+          <Wave data-testid="rtl" />
+        </Direction>
+      </>
+    )
+    const read = (id: string) => getComputedStyle(page.find(id)).transform
+    expect(read('ltr')).toBe('matrix(1, 0, 0, 1, -20, 0)')
+    expect(read('rtl')).toBe('matrix(1, 0, 0, 1, 20, 0)')
   })
 })
 

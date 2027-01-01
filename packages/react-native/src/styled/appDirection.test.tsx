@@ -2,7 +2,9 @@
 import { render, renderHook } from '@testing-library/react'
 import { createElement } from 'react'
 import { TextInput } from 'react-native'
+import { keyframes } from '@umber-style/core'
 import { dir, keep, rtl } from '@umber-style/rtl'
+import { animated } from '../animated'
 import { createDefaultStyle } from '../style'
 import { Direction } from './Direction'
 
@@ -15,7 +17,7 @@ type Style = Record<string, unknown>
 
 function setup(hasPlugin: boolean) {
   const native = createDefaultStyle()
-  native.configure(hasPlugin ? { plugins: [rtl()] } : {})
+  native.configure(hasPlugin ? { animated, plugins: [rtl()] } : { animated })
   /** What the platform is given for `style`, in the styles of a component. */
   const read = (style: Style, direction?: 'ltr' | 'rtl') => {
     let given: unknown[] = []
@@ -47,6 +49,21 @@ describe('an app that is right to left, with no Direction', () => {
       transform: [{ translateX: -30 }],
     })
   })
+
+  it.each([true, false])(
+    'runs steps of dir() and keep() as they are written (rtl(): %s)',
+    (has) => {
+      const wave = keyframes({
+        from: { transform: dir({ ltr: 'translateX(-9px)', rtl: 'translateX(9px)' }) },
+        to: { transform: keep('translateX(5px)') },
+      })
+      const { animationName } = setup(has).read({ animationName: wave, animationDuration: '1s' })
+      expect((animationName as { cssRules: object }).cssRules).toEqual({
+        '0%': { transform: 'translateX(9px)' },
+        '100%': { transform: 'translateX(5px)' },
+      })
+    }
+  )
 
   it('gives the same as inside a right-to-left Direction', () => {
     const { read } = setup(true)

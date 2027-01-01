@@ -3,6 +3,9 @@ import {
   createStandIn,
   DEFAULT_SCOPING,
   isAlphaColor,
+  isMarkedValue,
+  readComposedKey,
+  type CachePlugin,
   readStandIn,
   type WebProperties,
   compileStyleRules,
@@ -16,7 +19,7 @@ import { readSharedState } from '../state'
 import type { TemplateValue } from './styleTypes'
 import { isTemplateStrings, parseKeyframesTemplate } from './templateStyle'
 
-/** One step of an animation: properties and custom properties, written as in a style. It holds no nested style. */
+/** One step of an animation: properties and custom properties, written as in a style. It holds no nested style; a value for plugins (`markValue`) is taken as in a style. */
 export type KeyframesStep = WebProperties & {
   [key: `--${string}`]: string | number | AlphaColor | null | undefined | false
 }
@@ -70,11 +73,26 @@ const NONE: readonly string[] = []
 // does the engine of another copy of the core, which reads the same registry.
 const registry = readSharedState('core.keyframes@1', () => new Map<string, KeyframesInput<never>>())
 
+// What writes the marked values in the steps of a name where no plugin reads them (`MarkedValue.handler`), for
+// the names whose steps hold one.
+const handlersByName = readSharedState(
+  'core.keyframesHandlers@1',
+  () => new Map<string, readonly CachePlugin[]>()
+)
+const NO_HANDLERS: readonly CachePlugin[] = []
+
+/** Whether a step takes `value`: a marked value that is written from its own text, and not one that composes with other styles or runs code in the browser. */
+function isStepMark(value: unknown): boolean {
+  if (!isMarkedValue(value)) return false
+  return readComposedKey(value) === undefined && !value.handler?.hasBrowserEffect
+}
+
 /** The value of `key` in a step, with a stand-in (alone or in a list) turned into its path; a nested style is a `TypeError`. */
 function readStepValue(offset: string, key: string, value: unknown): unknown {
   if (Array.isArray(value)) return value.map((item) => readStandIn(item))
   const read = readStandIn(value)
-  if (typeof read !== 'object' || read === null || isAlphaColor(read)) return read
+  if (typeof read !== 'object' || read === null || isAlphaColor(read) || isStepMark(read))
+    return read
   throw new TypeError(
     `keyframes(): the step "${offset}" holds "${key}", a nested style (a selector or an at-rule). A step is flat: it holds declarations only.`
   )
@@ -164,6 +182,17 @@ function compileSteps(steps: KeyframesContent, context: CompileContext): string 
     .join('')
 }
 
+/** The handlers of the marked values in `steps`, each once. */
+function collectHandlers(steps: KeyframesContent): readonly CachePlugin[] {
+  const found = new Set<CachePlugin>()
+  for (const step of Object.values(steps)) {
+    for (const value of Object.values(step).flat()) {
+      if (isMarkedValue(value) && value.handler !== undefined) found.add(value.handler)
+    }
+  }
+  return [...found]
+}
+
 /** How the name of an animation is made from its steps: the defaults, the same for every engine. */
 const NAMING_CONTEXT: CompileContext = {
   hasColorFallbacks: true,
@@ -206,7 +235,11 @@ export function keyframes<T = never>(
   const isThemed = typeof steps === 'function'
   const resolved = isThemed ? steps(createStandIn('') as T) : steps
   const name = `${label}-${hashString((isThemed ? 'theme:' : '') + compileSteps(resolved, NAMING_CONTEXT))}`
-  if (!registry.has(name)) registry.set(name, steps as KeyframesInput<never>)
+  if (!registry.has(name)) {
+    registry.set(name, steps as KeyframesInput<never>)
+    const handlers = collectHandlers(resolved)
+    if (handlers.length > 0) handlersByName.set(name, handlers)
+  }
   return name
 }
 
@@ -224,6 +257,18 @@ export function readKeyframesSteps(name: string): KeyframesInput<unknown> | unde
   return registry.get(name) as KeyframesInput<unknown> | undefined
 }
 
+/**
+ * The handlers of the marked values in the steps of each animation that `value` names (one name, or the
+ * value of an `animation`), each once; an empty list, always the same, when the steps hold none.
+ */
+export function readKeyframesHandlers(value: string): readonly CachePlugin[] {
+  if (handlersByName.size === 0) return NO_HANDLERS
+  const names: string[] = []
+  addRegistered(value, names)
+  const found = new Set(names.flatMap((name) => handlersByName.get(name) ?? NO_HANDLERS))
+  return found.size === 0 ? NO_HANDLERS : [...found]
+}
+
 /** The `@keyframes` rules of an animation, and its name under each condition of the plugins. */
 export interface KeyframesRules {
   /** The rule of the name, then a rule for each condition under which the steps are written otherwise. */
@@ -239,7 +284,8 @@ function toConditionName(name: string, condition: string): string {
 
 /**
  * The `@keyframes` rules of the registered `name`, written as `context` says: steps given as a function are
- * resolved against the theme that `readTheme` gives for `name`, which is read only then. With plugins, a
+ * resolved against the theme that `readTheme` gives for `name`, which is read only then. With plugins, or a
+ * marked value in the steps that its handler writes, a
  * step keeps its declarations of no condition and those of one condition: the rule of `name` has those of
  * the default condition (the first of the plugins'), and each other condition under which the steps are
  * written otherwise gets a rule of its own, under another name.
@@ -251,10 +297,11 @@ export function createKeyframesRules(
 ): KeyframesRules {
   const steps = registry.get(name) as KeyframesInput<unknown>
   const resolved = typeof steps === 'function' ? steps(readTheme(name)) : steps
-  if (context.plugins === undefined) {
+  const handlers = readKeyframesHandlers(name)
+  if (context.plugins === undefined && handlers.length === 0) {
     return { rules: [`@keyframes ${name}{${compileSteps(resolved, context)}}`], names: undefined }
   }
-  const [first = '', ...others] = readPluginConditions(context.plugins)
+  const [first = '', ...others] = readPluginConditions([...(context.plugins ?? []), ...handlers])
   const base = compileSteps(resolved, { ...context, condition: first })
   const rules = [`@keyframes ${name}{${base}}`]
   const names: Record<string, string> = { [first]: name }

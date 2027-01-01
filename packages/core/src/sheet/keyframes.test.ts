@@ -1,4 +1,4 @@
-import { alpha, DEFAULT_SCOPING } from '../style'
+import { alpha, DEFAULT_SCOPING, markValue } from '../style'
 import { multiply } from '../style/calc'
 import {
   createKeyframesRules,
@@ -135,6 +135,21 @@ describe('keyframes', () => {
     expect(() =>
       keyframes({ '50%': { '@media (min-width: 1px)': { opacity: 1 } } as never })
     ).toThrow(/the step "50%" holds "@media \(min-width: 1px\)"/)
+  })
+
+  it('takes a marked value, but not one that composes with other styles or runs code in the browser', () => {
+    const handler = { name: 'x', declaration: () => undefined }
+    expect(keyframes({ to: { left: markValue('x', { a: 1 }) as never } })).toMatch(/^keyframes-/)
+    expect(keyframes({ to: { left: markValue('x', { a: 1 }, handler) as never } })).toMatch(
+      /^keyframes-/
+    )
+    const composing = markValue('x', { a: 1 }, undefined, { finish: (merged) => merged })
+    const running = markValue('x', { a: 1 }, { ...handler, hasBrowserEffect: true })
+    for (const value of [composing, running]) {
+      expect(() => keyframes({ to: { left: value as never } })).toThrow(
+        'holds "left", a nested style'
+      )
+    }
   })
 
   it('throws a TypeError for a key that is not a step, and for steps that are not objects', () => {

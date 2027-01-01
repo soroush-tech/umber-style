@@ -85,7 +85,7 @@ In Chromium, Firefox and WebKit, an element under `dir="rtl"` has the mirrored b
 
 A property of one side becomes the same property of the other side, never a logical property, so the CSS runs in every browser it ran in before. The switches, and what never flips, are in the reference of [`rtl()`](../packages/rtl/src/rtl.docs.md#the-switches).
 
-**Animations.** An animation whose steps hold a declaration that flips is written twice: as it is, under its name, and flipped, under another name. A class that names it writes its `animation` under each `:where(:dir())` with the name of that direction.
+**Animations.** An animation whose steps hold a declaration that flips is written twice: as it is, under its name, and flipped, under another name. A class that names it writes its `animation` under each `:where(:dir())` with the name of that direction. A step takes `dir()` and `keep()` too, with `rtl()` and without it.
 
 ## React Native
 
@@ -144,7 +144,7 @@ By itself, inside an area with its own direction, React Native leaves the styles
 - The plugin gives a side as the start or the end that is on the other one: `marginLeft: 8` is `marginStart: 8`. The platform swaps no start or end, so nothing is mirrored twice in an app that is right to left as a whole.
 - `keep()` and `dir()` stay on the side that is written: `marginLeft: keep(8)` is `marginEnd: 8` there. A position that is measured or counted from the left of the screen (an indicator, a popover) needs `keep()`.
 - The `style` prop has its sides mirrored too. Its transforms and shadows are not flipped.
-- The steps of an animation are flipped as the styles are, transforms and shadows too, also when the `style` prop names the animation. An animation driver of your own does it in `turnSteps` of its `Motion`; without that member the steps stay as they are written.
+- The steps of an animation are flipped as the styles are, transforms and shadows too, also when the `style` prop names the animation. An animation driver of your own does it in `turnSteps` of its `Motion`; without that member the steps stay as they are written. A component that mirrors its steps itself writes them with `dir()` or `keep()`, which are never flipped.
 
 ### An app that is right to left as a whole
 

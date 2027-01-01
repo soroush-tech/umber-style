@@ -198,7 +198,7 @@ function compileNested(
 /**
  * The rules of the declarations that plugins put under conditions: one rule for each condition, its
  * selector with the condition (`.a:dir(rtl)`), then, for each plugin with a fallback, the declarations of
- * its default condition in the rule of `selector` itself, inside the fallback's at-rule.
+ * its default condition in the rule of `selector` itself, inside the fallback's at-rule, once for each text.
  */
 function toConditionalRules(
   selector: string,
@@ -212,7 +212,9 @@ function toConditionalRules(
   }
   for (const { conditions, fallback } of [...plugins, ...handlers]) {
     const declarations = conditions && fallback ? byCondition.get(conditions[0]) : undefined
-    if (declarations !== undefined) rules.push(`${fallback}{${selector}{${declarations}}}`)
+    if (declarations === undefined) continue
+    const rule = `${fallback}{${selector}{${declarations}}}`
+    if (!rules.includes(rule)) rules.push(rule)
   }
   return rules
 }

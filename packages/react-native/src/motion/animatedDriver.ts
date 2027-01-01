@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { type KeyframesContent } from '@umber-style/core'
+import { type KeyframesContent, markValue, type MarkedValue } from '@umber-style/core'
 import { readKeyframesSteps } from '@umber-style/core/internal'
 import { guardTheme, warnAboutMotion } from '../window'
 import type { NativeStyleObject, Percent } from '../native'
@@ -22,7 +22,8 @@ import {
   type EasingReading,
   type LinearStop,
 } from './motionText'
-import { isMotionKey } from '../styled'
+import type { NativeDirection, NativePlugin } from '../pluginTypes'
+import { applyPlugins, hasHandledValue, isMotionKey } from '../styled'
 import type { AnimatedDriver, Motion, MotionContext, NativeStyleValue } from '../types'
 
 /** A position of `steps()`, as the animation library names it. */
@@ -64,6 +65,23 @@ const NO_TIMELINE: ReadonlySet<string> = new Set(['auto', 'normal'])
 
 /** How many keys and values one styling remembers what they set before it forgets them all. */
 const MAX_READ_KEYS = 1000
+
+/** The rule of an animation in each direction: one object for both, unless its steps hold a marked value (`dir()`, `keep()`). */
+type SidedRule = Readonly<Record<NativeDirection, object | 'none'>>
+
+const NO_RULE: SidedRule = { ltr: 'none', rtl: 'none' }
+
+/** Gives a style the animations of the direction, when they have rules for each (`readNames`). */
+const RULES_HANDLER: NativePlugin = {
+  name: 'animation-rules',
+  native: (style, { dir }) => {
+    const { animationName } = style as { animationName?: unknown }
+    return {
+      ...style,
+      animationName: (animationName as MarkedValue<never>).values[dir],
+    } as NativeStyleObject
+  },
+}
 
 /** An item of a longhand read: its value as the library takes it, or `undefined` when it is not valid. */
 type ReadItem = (item: unknown) => unknown
@@ -161,12 +179,34 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
     bind({ remBase, readTheme }: MotionContext): Motion {
       // One rule for each name, so that the library meets the same rule each time a style names it; the
       // rules of steps that are a function of the theme are kept for each theme object.
-      const rules = new Map<string, object>()
-      const themedRules = new WeakMap<object, Map<string, object>>()
+      const rules = new Map<string, SidedRule>()
+      const themedRules = new WeakMap<object, Map<string, SidedRule>>()
       const reduced = new WeakMap<object, NativeStyleObject>()
 
+      /** The rule of `steps`, or one for each direction when they hold a marked value. */
+      const makeRule = (steps: LibrarySteps): SidedRule => {
+        if (!Object.values(steps).some(hasHandledValue)) {
+          const rule = library.keyframes(steps)
+          stepsByRule.set(rule, steps)
+          return { ltr: rule, rtl: rule }
+        }
+        const resolve = (dir: NativeDirection) =>
+          Object.fromEntries(
+            Object.entries(steps).map(([offset, step]) => [
+              offset,
+              applyPlugins(step as NativeStyleObject, [], dir),
+            ])
+          ) as LibrarySteps
+        const left = resolve('ltr')
+        const sided = { ltr: library.keyframes(left), rtl: library.keyframes(resolve('rtl')) }
+        stepsByRule.set(sided.ltr, left)
+        // The steps with their marked values: `turnSteps` flips what is beside them, and resolves them itself.
+        stepsByRule.set(sided.rtl, steps)
+        return sided
+      }
+
       /** The rule of the registered `name`, made once (for each base theme when its steps are a function of it). */
-      const readRule = (name: string, styleName: string | undefined): object => {
+      const readRule = (name: string, styleName: string | undefined): SidedRule => {
         const input = readKeyframesSteps(name)
         const isThemed = typeof input === 'function'
         const theme = isThemed ? readTheme() : undefined
@@ -179,9 +219,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         if (rule === undefined) {
           const steps = isThemed ? input(guardTheme(theme as object, `keyframes ${name}`)) : input
           const settings = { remBase, name: styleName, readEasing: readEasingItem }
-          const translated = translateSteps(steps as KeyframesContent, settings)
-          rule = library.keyframes(translated)
-          stepsByRule.set(rule, translated)
+          rule = makeRule(translateSteps(steps as KeyframesContent, settings))
           byName.set(name, rule)
         }
         return rule
@@ -190,24 +228,35 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
       /**
        * The names of `value`: each a rule of the library, or `'none'`, which also stands for a name that
        * is not one, so that each stays at its place (`toNativeStyle` takes it out); `'none'` alone when no
-       * rule is left.
+       * rule is left. When a rule is another one in each direction, a marked value of the names for each, which
+       * the component resolves as it does `dir()`.
        */
       const readNames = (value: unknown, styleName: string | undefined): unknown => {
         const items = readItems(value)
         const isItem = (item: unknown) =>
           typeof item === 'string' || (typeof item === 'object' && !!item)
         if (!items.every(isItem)) return undefined
-        const found = items.map((item) => {
-          if (typeof item !== 'string' || item === 'none') return item
+        const found = items.map((item): SidedRule => {
+          if (typeof item !== 'string' || item === 'none')
+            return { ltr: item as object, rtl: item as object }
           if (readKeyframesSteps(item) !== undefined) return readRule(item, styleName)
           warnAboutMotion(
             `"animationName: ${item}" is not a name that keyframes returned, so no animation runs for it. Give the name keyframes returns.`,
             styleName
           )
-          return 'none'
+          return NO_RULE
         })
-        if (found.every((name) => name === 'none')) return 'none'
-        return found.length === 1 ? found[0] : found
+        if (found.every(({ ltr }) => ltr === NO_RULE.ltr)) return 'none'
+        const pick = (dir: NativeDirection) => {
+          const names = found.map((rule) => rule[dir])
+          return names.length === 1 ? names[0] : names
+        }
+        if (found.every(({ ltr, rtl }) => ltr === rtl)) return pick('ltr')
+        return markValue(
+          'animation-rules',
+          { ltr: pick('ltr'), rtl: pick('rtl') } as never,
+          RULES_HANDLER as MarkedValue['handler']
+        )
       }
 
       /** The readers of the longhands; `animationName` is read by `readNames`. */
