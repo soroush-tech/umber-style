@@ -16,6 +16,7 @@
     }
   },
   "dependencies": {
+    "@umber-style/motion": "0.29.0",
     "@umber-style/react-native": "0.29.0",
     "@umber-style/rtl": "0.29.0",
     "expo": "~58.1.5",
