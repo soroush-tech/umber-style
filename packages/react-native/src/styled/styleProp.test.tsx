@@ -312,7 +312,7 @@ describe('the entry of a sheet', () => {
     )
     expect(merged(style())).toEqual({
       shadowOffset: { width: -3, height: 1 },
-      marginLeft: 2,
+      marginEnd: 2,
       opacity: 0.6,
     })
   })

@@ -1,6 +1,6 @@
 import { createElement, type ReactElement, type ReactNode } from 'react'
 import { platformView } from '../native'
-import type { NativeDirection } from '../types'
+import type { NativeDirection } from '../pluginTypes'
 import { DirectionContext } from './DirectionContext'
 
 /** The props of `Direction` on React Native. */

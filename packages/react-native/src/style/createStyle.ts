@@ -22,11 +22,10 @@ import {
   warnAboutIgnoredOptions,
 } from '../window'
 import { createThemeValue, type ThemeHolder, type ThemeValueProviderProps } from '../theme'
+import type { NativeDirection, NativePlugin } from '../pluginTypes'
 import type {
   GlobalProps,
-  NativeDirection,
   NativeStyle,
-  NativePlugin,
   SheetDefinition,
   StyleOptions,
   ThemeProviderProps,

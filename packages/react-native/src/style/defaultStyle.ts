@@ -17,7 +17,8 @@ import {
 } from '../native'
 import { assertNativeTag, flattenStyled, registerStyled } from '../styled'
 import type { Theme } from '../themeTypes'
-import type { NativePlugin, NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
+import type { NativePlugin } from '../pluginTypes'
+import type { NativeStyle, Styled, StyledOptions, StyleOptions } from '../types'
 import { useMediaMatch, warnAboutDeprecatedOptions, type MediaQueryOptions } from '../window'
 
 /** The options of `configure()`: those of `createStyle` for the default style, and its base theme. */

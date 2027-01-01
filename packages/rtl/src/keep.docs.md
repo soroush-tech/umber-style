@@ -15,7 +15,7 @@ The value, or a value of an item of the list, may be a live value of `useStyleVa
 
 On the web, `left: keep(0)` writes one plain declaration, as it is given, for both directions, with `rtl()` and without it. Without `keep`, `rtl()` writes a pair under `:dir()` for `left`. It goes in any declaration, at any nesting. A live value is written as its reference (`var(...)`), and its setter writes no rule.
 
-On React Native the value stays as it is given in both directions too. There it also takes a transform list, for a translation that the platform has already mirrored (a shift measured from a layout, which React Native has laid out from the right): `transform: keep([{ translateX: shift }, { scaleX: scale }])` stays as written under `rtl()`, where `transform: [{ translateX: shift }]` is flipped. A list goes in a style of `@umber-style/react-native` and in the `native` part of a shared style. A web style and the top of a shared style reject it, since a web `transform` is text.
+On React Native the value stays on the side that is written too: under a right-to-left `Direction`, `rtl()` gives `marginLeft: keep(8)` as `marginEnd: 8`, which is on the left there. There it also takes a transform list, for a translation that the platform has already mirrored (a shift measured from a layout, which React Native has laid out from the right): `transform: keep([{ translateX: shift }, { scaleX: scale }])` stays as written under `rtl()`, where `transform: [{ translateX: shift }]` is flipped. A list goes in a style of `@umber-style/react-native` and in the `native` part of a shared style. A web style and the top of a shared style reject it, since a web `transform` is text.
 
 There `keep()` is also a value of a key in an item of a list (`transform: [{ translateX: keep(shift) }, { translateX: 8 }]`), and `rtl()` flips the other items only.
 
@@ -48,6 +48,7 @@ function TabIndicator() {
 
 ## Limits
 
+- On React Native without `rtl()`, the key is passed on as it is written: Android draws a border of `keep()` on the other side under a right-to-left `Direction`.
 - On React Native a live value is followed only from the `style` prop. In the styles of a component and in a sheet entry the value is kept, but the element is not the animated one for it.
 - The `native` part of a shared style takes no live value, in a list of `keep()` or outside one: its type is the style of a component, which has none. Give the list to the `style` prop of a component of `@umber-style/react-native`.
 - A live value in the `translate` list of an item is not followed, and a list of `keep()` does not take `translate` in its type.

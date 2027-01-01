@@ -5,8 +5,8 @@
 `Direction` and its props type `DirectionProps`: `<Direction dir="rtl">...</Direction>` renders its children
 in a `View` whose style is `{ direction: 'rtl' }` (or `'ltr'`), inside the provider of `DirectionContext` with
 the same value. The platform lays that subtree out in the direction at once; the plugin `rtl()` of
-`@umber-style/rtl`, in `configure`, is told the direction by the binding and flips what the platform does not
-mirror.
+`@umber-style/rtl`, in `configure`, is told the direction by the binding and mirrors what the platform does not:
+the styles that name a side, transforms, shadows and the `textAlign` of a `TextInput`.
 
 ## Why it exists
 
@@ -36,8 +36,7 @@ flowchart LR
 
 ## Limits
 
-- Without `rtl()` in `configure` only the layout follows the direction: transforms, shadows and the `textAlign` of a
-  `TextInput` are not flipped, and a `dir()` value is left out of the style, with a `console.error` in development (`toNativeStyle.ts`).
+- Without `rtl()` in `configure` only what the platform mirrors follows the direction, and a `dir()` value, which takes its side.
 - Native parts that follow only the app-wide setting (text input direction, the starting edge of a
   horizontal `ScrollView`, native navigation transitions, system dialogs) do not follow it.
-- Run against a stand-in of the platform (`vitest.react-native.ts`), not on a device.
+- The tests run against a stand-in of the platform (`vitest.react-native.ts`). Places were measured by hand on two phones, 2027-01-01.

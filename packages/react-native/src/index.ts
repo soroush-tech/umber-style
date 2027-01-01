@@ -100,5 +100,6 @@ export {
   type SwitchThemeResult,
 } from './theme'
 export type * from './themeTypes'
+export * from './pluginTypes'
 export * from './types'
 export type { MediaQueryOptions } from './window'

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
-import { Text, TextInput, View } from 'react-native'
-import { markValue } from '@umber-style/core'
+import { Pressable, Text, TextInput, View } from 'react-native'
+import { markValue, state } from '@umber-style/core'
 import { dir, keep, rtl } from '@umber-style/rtl'
+import { platform } from '../vitest.react-native'
 import { createDefaultStyle } from './style/defaultStyle'
 import { Direction } from './styled'
 
@@ -27,7 +28,7 @@ const style = {
 } as const
 
 const flipped = {
-  marginLeft: 4,
+  marginStart: 4,
   transform: [{ translateX: -8 }],
   shadowOffset: { width: -3, height: 1 },
   textShadowOffset: { width: -2, height: 1 },
@@ -57,7 +58,7 @@ describe('rtl() on React Native', () => {
     expect(calls[0].style).toEqual([style])
   })
 
-  it('flips only what the platform does not mirror under rtl, and leaves the layout alone', () => {
+  it('mirrors the sides and flips what the platform does not mirror under rtl', () => {
     const { styled, View, calls } = setup()
     const Box = styled(View)(style)
     render(
@@ -82,7 +83,7 @@ describe('rtl() on React Native', () => {
       </Direction>
     )
     expect(calls.map((call) => call.style)).toEqual([
-      [{ transform: [{ translateX: 8 }, { scaleX: 2 }], marginLeft: 4 }],
+      [{ transform: [{ translateX: 8 }, { scaleX: 2 }], marginStart: 4 }],
       [{ transform: [{ translateX: -8 }] }],
     ])
   })
@@ -145,12 +146,13 @@ describe('rtl() on React Native', () => {
     )
     expect(calls.map((call) => call.style)).toEqual([
       [{ marginTop: 2 }],
-      [{ marginTop: 4, marginLeft: 6 }],
+      [{ marginTop: 4, marginEnd: 6 }],
     ])
   })
 
   it('turns each kind off with its switch', () => {
     const { styled, View, calls } = setup({
+      margin: false,
       translateX: false,
       boxShadow: false,
       textShadow: false,
@@ -202,7 +204,7 @@ describe('rtl() on React Native', () => {
     expect(calls.map((call) => call.style)).toEqual([
       [
         {
-          marginLeft: 4,
+          marginStart: 4,
           textAlign: 'left',
           transform: [{ translateX: -8 }],
           shadowOffset: { width: -3, height: 1 },
@@ -219,6 +221,58 @@ describe('rtl() on React Native', () => {
         },
       ],
     ])
+  })
+
+  it('mirrors the sides of the style prop, so that it wins over the styles of the component', () => {
+    const { styled, View, calls } = setup()
+    const Box = styled(View)({ marginLeft: 4, left: keep(1) })
+    render(
+      <Direction dir="rtl">
+        <Box style={[{ marginLeft: 8 }, [{ left: keep(2), ...SHIFTED, boxShadow: '3px 0 red' }]]} />
+      </Direction>
+    )
+    expect(Object.assign({}, ...(calls[0].style as object[]))).toEqual({
+      marginStart: 8,
+      end: 2,
+      transform: [{ translateX: 8 }],
+      boxShadow: '3px 0 red',
+    })
+  })
+
+  it('flips a style once where a component of the app gives it to a styled one', () => {
+    const { styled, View, calls } = setup()
+    const Inner = styled(View)({})
+    const Card = ({ style: given }: { style?: object }) => <Inner style={given} />
+    const Outer = styled(Card)({ marginLeft: 4, boxShadow: '3px 0 red', ...SHIFTED })
+    render(
+      <Direction dir="rtl">
+        <Outer />
+      </Direction>
+    )
+    expect(Object.assign({}, ...(calls[0].style as object[]).flat())).toEqual({
+      marginStart: 4,
+      boxShadow: '-3px 0 red',
+      transform: [{ translateX: -8 }],
+    })
+  })
+
+  it('mirrors what a function given as style returns, and keeps the direction of each instance on a press', () => {
+    const { styled } = setup()
+    const Button = styled(Pressable)({ marginLeft: 1, [state('pressed')]: { left: 2 } })
+    render(
+      <>
+        <Direction dir="rtl">
+          <Button testID="rtl" style={(() => ({ marginLeft: 3 })) as never} />
+        </Direction>
+        <Button testID="ltr" />
+      </>
+    )
+    act(() => platform.pressable('rtl').pressIn())
+    act(() => platform.pressable('ltr').pressIn())
+    const read = (id: string) =>
+      Object.assign({}, ...(platform.pressable(id).style as object[])) as object
+    expect(read('rtl')).toEqual({ marginStart: 3, start: 2 })
+    expect(read('ltr')).toEqual({ marginLeft: 1, left: 2 })
   })
 
   it('keeps its name, with the switches that differ', () => {
@@ -460,7 +514,7 @@ describe('dir() and keep() on React Native with no plugin', () => {
     )
     expect(read.calls.map((call) => call.style)).toEqual([
       [{ marginTop: 2, left: 0 }],
-      [{ marginTop: 4, left: 0 }],
+      [{ marginTop: 4, end: 0 }],
     ])
     expect(error).not.toHaveBeenCalled()
   })

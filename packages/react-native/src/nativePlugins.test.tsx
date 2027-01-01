@@ -3,7 +3,7 @@ import { createElement, type ReactNode } from 'react'
 import { Direction } from './styled'
 import { createDefaultStyle } from './style/defaultStyle'
 import { createStyle } from './style/createStyle'
-import type { NativeDirection, NativePlugin } from './types'
+import type { NativeDirection, NativePlugin } from './pluginTypes'
 
 type Props = Record<string, unknown>
 

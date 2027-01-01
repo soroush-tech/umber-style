@@ -351,6 +351,15 @@ describe('rtl in a rule whose selector names a direction', () => {
   const message = (selector: string) =>
     `[rtl] The rule "${selector}" names a direction, and with rtl() it is flipped too, so its value is flipped twice. Use dir({ ltr, rtl }) for a value per direction instead.`
 
+  it('has a member for the style prop and the steps of an animation, which mirrors the sides only', () => {
+    const style = { marginLeft: 4, transform: [{ translateX: 8 }] }
+    expect(rtl().nativeSides(style, { dir: 'rtl' })).toEqual({
+      marginStart: 4,
+      transform: [{ translateX: 8 }],
+    })
+    expect(rtl({ margin: false }).nativeSides(style, { dir: 'rtl' })).toBe(style)
+  })
+
   it('flips such a rule like any other, as in 0.10.0', () => {
     const engine = makeEngine()
     const className = engine.css({

@@ -1,3 +1,5 @@
+import { turnKey } from './nativeSides'
+import { flipShadow } from './shadows'
 import type { RtlOptions } from './switches'
 import { flipTranslate } from './translate'
 
@@ -62,6 +64,17 @@ function flipOffset(value: unknown): unknown {
   return { ...value, width: negate(value.width) }
 }
 
+/** `boxShadow`, text or a list of `{ offsetX, ... }`, for the other side: each horizontal offset takes the other sign. */
+function flipBoxShadow(value: unknown): unknown {
+  if (typeof value === 'string') return flipShadow(value)
+  if (!Array.isArray(value)) return value
+  return value.map((shadow: unknown) =>
+    typeof shadow === 'object' && shadow !== null && 'offsetX' in shadow
+      ? { ...shadow, offsetX: negate(shadow.offsetX) }
+      : shadow
+  )
+}
+
 /** `left` and `right` swapped; any other alignment stays. */
 function flipAlign(value: unknown): unknown {
   if (value === 'left') return 'right'
@@ -72,6 +85,7 @@ function flipAlign(value: unknown): unknown {
 const FLIPS = new Map<string, readonly [keyof RtlOptions, (value: unknown) => unknown]>([
   ['transform', ['translateX', flipTransform]],
   ['shadowOffset', ['boxShadow', flipOffset]],
+  ['boxShadow', ['boxShadow', flipBoxShadow]],
   ['textShadowOffset', ['textShadow', flipOffset]],
   ['textAlign', ['textAlign', flipAlign]],
 ])
@@ -117,40 +131,85 @@ function readTransform(value: unknown, direction: NativeDirectionName): unknown 
   return items.length > 0 ? items : undefined
 }
 
+/** `value`, the key or the keys that transition, with each that names a side as the key `style` is given it under. */
+function turnTransition(value: unknown, style: Style, switches: NativeSwitches): unknown {
+  const turn = (name: unknown) =>
+    typeof name === 'string' ? turnKey(name, isDirected(style[name]), switches) : name
+  if (!Array.isArray(value)) return turn(value)
+  const names = value.map(turn)
+  return names.every((name, index) => name === value[index]) ? value : names
+}
+
+/** What `transformNativeStyle` makes a style for. */
+interface Target {
+  readonly direction: NativeDirectionName
+  readonly switches: NativeSwitches | undefined
+  readonly isAlignMirrored: boolean
+  readonly isSidesOnly: boolean
+}
+
+/** The value of `key` for `target`; undefined for a side of `dir()` that is left out. */
+function readValue(key: string, value: unknown, style: Style, target: Target): unknown {
+  const { direction, switches, isAlignMirrored, isSidesOnly } = target
+  const isMirrored = isAlignMirrored && direction === 'rtl' && key === 'textAlign'
+  if (isDirected(value)) {
+    const side = readSide(value, direction)
+    const placed = isMirrored ? flipAlign(side) : side
+    return key === 'transform' ? readTransform(placed, direction) : placed
+  }
+  if (key === 'transitionProperty' && direction === 'rtl' && switches !== undefined)
+    return turnTransition(value, style, switches)
+  // A flip leaves a marked value as it is, so those of a transform list are replaced after it.
+  const flipped = isMirrored || isSidesOnly ? value : flipValue(key, value, direction, switches)
+  return key === 'transform' ? readTransform(flipped, direction) : flipped
+}
+
+/** The entries of `style` before `end`, in a new object. */
+function copyBefore(style: Style, end: string): Style {
+  const copy: Style = {}
+  for (const key of Object.keys(style)) {
+    if (key === end) break
+    copy[key] = style[key]
+  }
+  return copy
+}
+
 /**
- * `style` for `direction`: a `dir()` value is replaced by its side of `direction` (a side that is left out
- * removes the key), a `keep()` value by the value it holds, and, with `switches`, under `rtl` the keys the
- * platform does not mirror are flipped (never a value that `dir()` or `keep()` gave). The values in the
- * items of a `transform` list are resolved in the same way. Every other key stays, and the same object
- * comes back when nothing changed.
+ * `style` for `direction`: a `dir()` value is replaced by its side of the direction (a side that
+ * is left out removes the key), a `keep()` value by the value it holds, and, with `switches`, under `rtl` a key
+ * that names a side becomes the start or the end that is on the other one, and the values the platform does not
+ * mirror are flipped. What `dir()` or `keep()` gave is never flipped, and its key becomes the one that is on
+ * the side it names. The values in the items of a `transform` list are resolved in the same way. Every other
+ * key stays, of two that come to one key the later wins, and the same object comes back when nothing changed.
  *
- * With `isAlignMirrored` the platform swaps `left` and `right` of `textAlign` itself under `rtl` (a `Text`): then
- * a plain one stays as it is, and a side that `dir()` or `keep()` gave is swapped, so that it ends where it is written.
+ * With `isAlignMirrored` a plain `textAlign` stays as it is, and a side that `dir()` or `keep()` gave is swapped,
+ * so that it ends where it is written. With `isSidesOnly` only the keys that name a side are mirrored, and no value is flipped.
  */
 export function transformNativeStyle<S extends object>(
   given: S,
   direction: NativeDirectionName,
   switches?: NativeSwitches,
-  isAlignMirrored = false
+  isAlignMirrored = false,
+  isSidesOnly = false
 ): S {
   const style = given as Style
-  let result: Style | undefined
+  const target = { direction, switches, isAlignMirrored, isSidesOnly }
+  let made: Style | undefined
   for (const key of Object.keys(style)) {
     const value = style[key]
-    const isMirrored = isAlignMirrored && direction === 'rtl' && key === 'textAlign'
-    // A flip leaves a marked value as it is, so those of a transform list are replaced after it.
-    let next: unknown
-    if (isDirected(value)) {
-      const side = readSide(value, direction)
-      next = isMirrored ? flipAlign(side) : side
-    } else next = isMirrored ? value : flipValue(key, value, direction, switches)
-    if (key === 'transform') next = readTransform(next, direction)
-    if (next === value) continue
-    result ??= { ...style }
-    if (next === undefined) delete result[key]
-    else result[key] = next
+    const next = readValue(key, value, style, target)
+    const isTurned = direction === 'rtl' && switches !== undefined
+    const name = isTurned ? turnKey(key, isDirected(value), switches) : key
+    if (made === undefined) {
+      if (next === value && name === key) continue
+      made = copyBefore(style, key)
+    }
+    if (next === undefined && value !== undefined) continue
+    // Written again at the end, so that the later of two keys is the one that is last.
+    delete made[name]
+    made[name] = next
   }
-  return (result ?? given) as S
+  return (made ?? given) as S
 }
 
 /** What a `dir()` value gives for `direction`, or what a `keep()` value holds; `undefined` for a side left out. */

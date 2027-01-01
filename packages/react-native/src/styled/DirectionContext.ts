@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { NativeDirection } from '../types'
+import type { NativeDirection } from '../pluginTypes'
 
 /**
  * The direction of the nearest `Direction` of the binding, left to right by default: a

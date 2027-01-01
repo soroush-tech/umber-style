@@ -22,9 +22,9 @@ export function Screen() {
   )
 }
 
-// In the right-to-left area the translation is flipped; marginLeft stays on the left (marginStart follows the direction).
+// In the right-to-left area the translation is flipped; the margin is on the right, where the start is.
 const expected = [
-  { marginLeft: 4, transform: [{ translateX: -8 }], marginTop: 4 },
+  { marginStart: 4, transform: [{ translateX: -8 }], marginTop: 4 },
   { marginLeft: 4, transform: [{ translateX: 8 }], marginTop: 2 },
 ]
 // readme end

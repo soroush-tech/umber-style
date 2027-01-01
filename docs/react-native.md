@@ -681,7 +681,7 @@ const Button = styled(Pressable)({ opacity: 1 })
 const Screen = () => <Button testID="card" style={sheet.card} />
 ```
 
-It holds for an object, a list, an entry of `StyleSheet.create` or `useStyle`, and a [handle](#handles-of-a-sheet-of-the-theme). The `style` prop comes after the styles of the component, so it wins over them, their states included. A `dir()` value in it takes the side of the nearest `Direction`, and a shared value on a side is followed (see [`dir()`](../packages/rtl/src/dir.docs.md)); no plugin flips the prop.
+It holds for an object, a list, an entry of `StyleSheet.create` or `useStyle`, and a [handle](#handles-of-a-sheet-of-the-theme). The `style` prop comes after the styles of the component, so it wins over them, their states included. A `dir()` value in it takes the side of the nearest `Direction`, and a shared value on a side is followed (see [`dir()`](../packages/rtl/src/dir.docs.md)). With `rtl()`, the sides it names (`marginLeft`) are mirrored under a right-to-left `Direction`; its transforms and shadows are not.
 
 Inside the `style` prop, a list is one style, ordered as the web orders the class it writes for it, not item by item. Where two declarations of one key both apply:
 

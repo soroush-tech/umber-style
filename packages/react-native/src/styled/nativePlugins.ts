@@ -1,7 +1,7 @@
 import { use, useContext } from 'react'
 import { isMarkedValue } from '@umber-style/core/internal'
 import type { NativeStyleObject } from '../native'
-import type { NativeDirection, NativePlugin, NativePluginContext } from '../types'
+import type { NativeDirection, NativePlugin, NativePluginContext } from '../pluginTypes'
 import { DirectionContext } from './DirectionContext'
 import { keepEntryParts } from './entryParts'
 
@@ -87,6 +87,33 @@ export function resolveDirected(
   }
   if (typeof style !== 'object' || style === null || isValue?.(style)) return style
   return hasHandledValue(style) ? resolveHandled(style as NativeStyleObject, readContext()) : style
+}
+
+/** `style`, one object, through the `nativeSides` of each plugin in turn. */
+export function turnSides(
+  style: NativeStyleObject,
+  plugins: readonly NativePlugin[],
+  context: NativePluginContext
+): NativeStyleObject {
+  return plugins.reduce((made, plugin) => plugin.nativeSides?.(made, context) ?? made, style)
+}
+
+/**
+ * `style`, a `style` prop, with each object of it, in a list at any depth, through `turnSides`; the same value
+ * when none changes. A shared value given as the whole style (`isValue`) is not walked.
+ */
+export function turnProp(
+  style: unknown,
+  plugins: readonly NativePlugin[],
+  isValue: ((value: unknown) => boolean) | undefined,
+  context: NativePluginContext
+): unknown {
+  if (Array.isArray(style)) {
+    const items = style.map((item) => turnProp(item, plugins, isValue, context))
+    return items.every((item, index) => item === style[index]) ? style : items
+  }
+  if (typeof style !== 'object' || style === null || isValue?.(style)) return style
+  return turnSides(style as NativeStyleObject, plugins, context)
 }
 
 /** The direction of the nearest provider. */

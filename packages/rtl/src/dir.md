@@ -58,7 +58,7 @@ value itself to the element.
   and `fallback`), except that equal sides are one plain declaration: nothing is flipped there, so a pair would
   say what one declaration says.
 - The handler has `native` too: on React Native the binding calls it, when no plugin has one, to pick the side of
-  the nearest `Direction` (`nativeFlips.ts`).
+  the nearest `Direction` (`nativeFlips.ts`). It renames no key: that is `rtl()` alone (`nativeSides.ts`).
 - The result is a value, never a nested style: the core reads it as the marked value it is. No development
   error, with the plugin or without it.
 

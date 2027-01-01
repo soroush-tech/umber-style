@@ -8,13 +8,14 @@ The driver has `bind` and `layoutTransition({ duration, easing, delay })`: the l
 `LinearTransition.duration(duration).easing(easing)`, with `.delay(delay)` above 0, for
 `useLayoutTransition` of `@umber-style/motion`. It needs no styling, so it is on the driver and not on a
 `Motion`: `configure` binds its styling on first use, which can be after the hook runs.
-`bind({ remBase, readTheme })` makes the `Motion` of one styling, with six members:
+`bind({ remBase, readTheme })` makes the `Motion` of one styling, with these members:
 
 - `translate(style, name)` turns, in place, the animation and transition keys of one level of a style into
   what the library takes: the shorthands expanded (`motionShorthand.ts`), a name of `keyframes` turned into a
   rule of the library, times into milliseconds, easings into names or easing objects, keywords checked, and
   the properties of a transition named as the platform names them;
 - `reduce(style)` gives the style for a user who asked for less motion;
+- `turnSteps(style, turn)` gives the style with each step of its animations through `turn`, which `styled.ts` uses to mirror the sides of a step under `rtl`;
 - `wrap(component)` gives the animated form of a component, made once;
 - `isAnimated(component)` says whether `component` is one of the library's animated components, which take a
   `layout` prop as they are;
@@ -83,6 +84,8 @@ is passed as it is.
   shorthand before, about 2 us after, in Node on the built file). It holds at most 1000 and is then emptied
   at once. The name of the component is part of the key, so each component still gets its own warning.
 - A `WeakMap` from each rule to the steps it was made from, for `reduce`.
+- A `WeakMap` from each rule to the rule of its turned steps (the rule itself when no step changes), for `turnSteps`. The turned rule has its steps in the map above, so `reduce` after it
+  ends on the mirrored side.
 - A `WeakMap` from each style to its reduced form, for each `bind`.
 - A `WeakMap` from each component to its animated form, for the driver.
 
