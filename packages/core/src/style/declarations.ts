@@ -133,7 +133,9 @@ function toMarkedDeclarations(
   const { plugins } = context
   const values: Record<string, string> = {}
   for (const [variant, each] of Object.entries(item.values)) {
-    values[variant] = toValue(key, name, each, selector, context)
+    // A live value is its reference here too: it is no number, so it gets no unit.
+    const given = isLiveValue(each) ? String(each) : each
+    values[variant] = toValue(key, name, given, selector, context)
   }
   const { reportUnread } = context
   const unread =

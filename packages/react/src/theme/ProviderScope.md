@@ -174,5 +174,5 @@ only, a ref for the store to read the attribute the script set, and the inline s
 one (`useIsServerHtml`): a provider mounted by a client-side navigation has none. Its class is made from every name's whole merged theme and the
 themes the provider above can show (`createNestedSetStyles`).
 
-`choices`, the `choices` prop of a server-build provider with `themes`, is read as the client provider reads its
-own (`useProviderChoices`, `../choices/themeChoices.md`): from the prop, else from above.
+The theme choices of a request are read as the client provider reads them (`useProviderChoices`,
+`../choices/themeChoices.md`): from above (`StyleRegistry` of Next.js), else from the plugin of `configure`.

@@ -1,10 +1,15 @@
 import { getCurrentInstance, inject, provide, ssrContextKey, type InjectionKey } from 'vue'
 import type { ThemeChoices } from '@umber-style/core'
-import { readGivenChoice, readSharedState, type ThemeSetSettings } from '@umber-style/core/internal'
+import {
+  readGivenChoice,
+  readRenderChoices,
+  readSharedState,
+  type ThemeSetSettings,
+} from '@umber-style/core/internal'
 
 /** What the providers above give of the theme choices of the request. */
 export interface GivenChoices {
-  /** The choices that a provider below with no `choices` of its own reads. */
+  /** The choices that the page is rendered with. */
   readonly choices: ThemeChoices
   /** The checked name of each switch above, by its key: what the composables start from. */
   readonly names: ReadonlyMap<string, string | undefined>
@@ -12,8 +17,6 @@ export interface GivenChoices {
 
 /** What a provider tells `provideChoices` of itself. */
 export interface ChoicesProvider {
-  /** Its `choices` prop. */
-  readonly choices: ThemeChoices | undefined
   /** The key of the switch it holds, or undefined for one that holds none. */
   readonly key: string | undefined
   /** The settings of its set. */
@@ -55,18 +58,14 @@ export function injectGivenName(key: string): string | undefined {
 }
 
 /**
- * The choices of a provider: its own, else those from above, which it passes on with the name of the switch
- * it holds. With no choices anywhere it passes on nothing. They are read once, in `setup`: they are what the
- * server was told, which a render after it does not change.
+ * The choices of a provider: those from above, else those of the render (the plugin of `configure` that has
+ * them), which it passes on with the name of the switch it holds. With no choices anywhere it passes on
+ * nothing. They are read once, in `setup`: they are what the server was told, which a render after it does
+ * not change.
  */
-export function provideChoices({
-  choices: own,
-  key,
-  set,
-  controlled,
-}: ChoicesProvider): ProviderChoices {
+export function provideChoices({ key, set, controlled }: ChoicesProvider): ProviderChoices {
   const above = inject(CHOICES, undefined)
-  const choices = own ?? above?.choices
+  const choices = above?.choices ?? readRenderChoices()
   const given = set === undefined || key === undefined ? undefined : readGivenChoice(set, choices)
   if (choices !== undefined) {
     const names = new Map(above?.names)

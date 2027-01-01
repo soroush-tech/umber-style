@@ -251,7 +251,7 @@ if (import.meta.env.PROD) {
 ```
 
 - **Name only the files that every page links.** A component has no static style on a page that does not link its file, until the script has run, and never with scripts off. The file of a lazy chunk is not one of them: Vite links it from the script, so its styles have to stay in the HTML.
-- Call it in the code that the build of the server bundles, as above. A script beside that bundle may load another copy of the `/runtime` entry, which knows nothing of the cache of the app; export `leaveOut` from the entry for such a script, as `fixtures/ssr-compiled` does.
+- Call it in the process that renders the pages. A script beside the bundle of the server may call it too: another copy of the `/runtime` entry reaches the cache of the app.
 - What stays in the HTML: the classes made from props, the theme classes with every variable that the files read, and each base that is in none of the files.
 
 On the pages of the fixtures (2026-12-26) the HTML went from 8,759 to 6,526 bytes for the prerendered page of React (gzip: 1,827 to 1,576), from 11,289 to 9,056 for the streamed one (2,971 to 2,725), and from 6,153 to 4,784 for the prerendered page of Vue (1,742 to 1,530).

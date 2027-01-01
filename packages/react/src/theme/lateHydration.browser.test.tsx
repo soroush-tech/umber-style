@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import type { ThemeChoices } from '@umber-style/core'
+import { ChoicesRoot } from '../choices'
 import { createStyle } from '../style/createStyle'
 
 // What a boundary that hydrates late shows in a real browser, from the HTML of the server to the end.
@@ -27,11 +28,13 @@ async function readTexts(choices: ThemeChoices | undefined) {
   })
   const Name = () => <p>{(useTheme() as typeof themes.light).name}</p>
   const app = (
-    <ThemeProvider themes={themes} defaultTheme="light" choices={choices}>
-      <Suspense fallback="wait">
-        <Name />
-      </Suspense>
-    </ThemeProvider>
+    <ChoicesRoot choices={choices}>
+      <ThemeProvider themes={themes} defaultTheme="light">
+        <Suspense fallback="wait">
+          <Name />
+        </Suspense>
+      </ThemeProvider>
+    </ChoicesRoot>
   )
   const host = document.body.appendChild(document.createElement('div'))
   host.innerHTML = renderToString(app)

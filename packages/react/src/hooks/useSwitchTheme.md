@@ -35,7 +35,7 @@ flowchart TD
 ## What it guarantees
 
 - `name` is undefined in a server render and in a hydration render, unless the provider of the switch above was
-  given `choices` with one for it (`../choices/themeChoices.md`); then the stored choice, or `'system'` while
+  given a choice of the request for it (`../choices/themeChoices.md`); then the stored choice, or `'system'` while
   the switch follows the device; with a named default and nothing chosen it is the default's name (`store.read`).
 - `themes` is empty in a server render and in a hydration render (the names are the mounted provider's), and
   is the same array until the provider registers again.

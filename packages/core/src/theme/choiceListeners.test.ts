@@ -1,4 +1,4 @@
-import { setChoiceTakers, tellChoice } from './choiceListeners'
+import { hasChoiceReader, readRenderChoices, setChoiceTakers, tellChoice } from './choiceListeners'
 
 describe('the takers of theme choices', () => {
   afterEach(() => {
@@ -77,5 +77,27 @@ describe('the takers of theme choices', () => {
     const copy = await import('./choiceListeners')
     copy.tellChoice('key', 'dark')
     expect(take).toHaveBeenCalledWith('key', 'dark')
+  })
+})
+
+describe('the readers of theme choices', () => {
+  afterEach(() => setChoiceTakers())
+
+  it('there are none without a plugin that gives choices', () => {
+    setChoiceTakers([{ name: 'other', takeThemeChoice: () => undefined }])
+    expect(hasChoiceReader()).toBe(false)
+    expect(readRenderChoices()).toBeUndefined()
+  })
+
+  it('are asked in order, and the first answer counts', () => {
+    const later = vi.fn(() => ({ 'umber-theme': 'light' }))
+    setChoiceTakers([
+      { name: 'none', readThemeChoices: () => undefined },
+      { name: 'first', readThemeChoices: () => ({ 'umber-theme': 'dark' }) },
+      { name: 'later', readThemeChoices: later },
+    ])
+    expect(hasChoiceReader()).toBe(true)
+    expect(readRenderChoices()).toEqual({ 'umber-theme': 'dark' })
+    expect(later).not.toHaveBeenCalled()
   })
 })

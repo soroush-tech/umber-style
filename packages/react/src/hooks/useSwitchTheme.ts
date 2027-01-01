@@ -20,7 +20,8 @@ const readNoNames = () => noNames
  * warning in development and is ignored.
  *
  * The name is undefined in a server render and in the render of a hydration, unless the provider of the
- * switch above was given `choices` with one for it; after it the store holds the
+ * switch above has a choice of the request for it (a plugin such as `themeCookie()`, or
+ * `readThemeChoices()` under Next.js); after it the store holds the
  * stored choice, and every reader gets it. While nothing is chosen the name is the default's (`'system'` for
  * a switch that follows the device by default). `setTheme` stores the choice in `localStorage` (when it can)
  * and writes the attribute: no styled component renders again, only what reads the name (and `useTheme()`

@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/next",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "UmberStyle for the Next.js App Router: StyleRegistry writes the styles of a request into the stream of the first HTML, and theme cookies let a server component render the theme that the visitor chose.",
   "keywords": [
     "styling",
@@ -30,7 +30,10 @@
     "release-notes"
   ],
   "exports": {
-    ".": "./src/index.tsx",
+    ".": {
+      "react-server": "./src/index.server.tsx",
+      "default": "./src/index.tsx"
+    },
     "./cookie": {
       "react-server": "./src/cookie.server.ts",
       "default": "./src/cookie.ts"
@@ -40,6 +43,16 @@
     "access": "public",
     "exports": {
       ".": {
+        "react-server": {
+          "import": {
+            "types": "./dist/index.server.d.mts",
+            "default": "./dist/index.server.mjs"
+          },
+          "require": {
+            "types": "./dist/index.server.d.cts",
+            "default": "./dist/index.server.cjs"
+          }
+        },
         "import": {
           "types": "./dist/index.d.mts",
           "default": "./dist/index.mjs"

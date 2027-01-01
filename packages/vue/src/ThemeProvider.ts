@@ -21,7 +21,6 @@ import {
   type DeepPartial,
   type Engine,
   type SystemOption,
-  type ThemeChoices,
   type ThemeInput,
 } from '@umber-style/core'
 import {
@@ -279,8 +278,6 @@ export function createThemeProvider<T extends object>(
       },
       attribute: { type: String, default: undefined },
       storageKey: { type: String, default: undefined },
-      /** The theme choices of the request, from a server that knows them; given to the providers below. */
-      choices: { type: Object as PropType<ThemeChoices>, default: undefined },
     },
     setup(props, { attrs, slots }) {
       const cache = injectCache()
@@ -312,7 +309,6 @@ export function createThemeProvider<T extends object>(
         set !== undefined && typeof props.theme === 'string' ? props.theme : undefined
       )
       const choices = provideChoices({
-        choices: props.choices,
         key: switchKey,
         set,
         controlled: controlled.value,

@@ -5,12 +5,17 @@
 Runs the plugins that have `native` (`NativePlugin`, `../types.ts`) over resolved native styles.
 `readNativePlugins` keeps those plugins out of the `plugins` of `configure`. `useDirection` is the hook that reads `DirectionContext` (`DirectionContext.ts`); the callers use it when there
 are plugins, and without them only for a style that holds a marked value with a handler of its own (`readHandler`: a
-handler that has `native`, as `dir()` and `keep()` of `@umber-style/rtl` carry), found in the object styles of a component
+handler that has `native`, as `dir()` and `keep()` of `@umber-style/rtl` carry), at a top-level key or in an
+item of a `transform` list and its `translate` (the handler resolves both places), found in the object styles of a component
 (`holdsHandledValue`), in the result of a function style, in the styles an object sheet was made from
 (`rememberHandled`, so that reading the sheet registers nothing) or in the entries of a sheet made from a function
 (`useHandledDirection`, which reads the context with `use`). `applyPlugins` passes
 one style through `native(style, { dir })` of each plugin and then of the handler of each marked value left in it; `applyPluginsToEntries` does it for each entry of a sheet
 that `useStyle` returns.
+
+`resolveDirected` is for the `style` prop: it resolves only the marked values that have a handler, in a list at
+any depth, at the top level of each object and in the items of its `transform`, and reads the direction (with `use`) only when there is one. No
+plugin runs over the prop. A live value on the side picked goes through as it is.
 
 ## Why it exists
 
@@ -47,7 +52,7 @@ flowchart TD
 
 ## Limits
 
-- A style given in the `style` prop of a component is not transformed: the plugins run over the styles of
+- A style given in the `style` prop of a component is not transformed by plugins (its `dir()` and `keep()` values are resolved): the plugins run over the styles of
   the component and the entries `useStyle` returns (their state, media and condition parts too). `css()` and `apply()` run no render, so no plugin
   runs there.
 - The result of a plugin is not checked: `native` must return a native style.

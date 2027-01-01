@@ -668,6 +668,9 @@
           "SystemOption",
           "SystemNames"
         ]
+      },
+      "nuxt": {
+        ".": ["ThemeScriptOptions"]
       }
     }
   },

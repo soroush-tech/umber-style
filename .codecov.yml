@@ -24,6 +24,7 @@ coverage:
           - is-prop-valid
           - motion
           - next
+          - nuxt
           - react
           - react-hybrid
           - react-hybrid-umber
@@ -79,6 +80,9 @@ flag_management:
     - name: next
       paths:
         - packages/next/
+    - name: nuxt
+      paths:
+        - packages/nuxt/
     - name: react
       paths:
         - packages/react/
@@ -175,6 +179,10 @@ component_management:
       name: next
       paths:
         - packages/next/**
+    - component_id: nuxt
+      name: nuxt
+      paths:
+        - packages/nuxt/**
     - component_id: react
       name: react
       paths:

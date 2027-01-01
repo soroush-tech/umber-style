@@ -3,6 +3,7 @@ import { Suspense, use } from 'react'
 // The Web Streams build: the Node entry of `react-dom/server` has `renderToReadableStream` from React
 // 19.2 on only.
 import { renderToReadableStream } from 'react-dom/server.browser'
+import { ChoicesRoot } from '../choices'
 import { useSwitchTheme } from '../hooks'
 import { createStyle } from '../style/createStyle'
 
@@ -29,15 +30,13 @@ describe('two server renders at the same time', () => {
       let open = () => {}
       const wait = new Promise<void>((resolve) => (open = resolve))
       const html = renderToReadableStream(
-        <ThemeProvider
-          themes={themes}
-          defaultTheme="light"
-          choices={{ 'umber-theme%3Apanel': choice }}
-        >
-          <Suspense fallback={null}>
-            <Gate wait={wait} />
-          </Suspense>
-        </ThemeProvider>
+        <ChoicesRoot choices={{ 'umber-theme%3Apanel': choice }}>
+          <ThemeProvider themes={themes} defaultTheme="light">
+            <Suspense fallback={null}>
+              <Gate wait={wait} />
+            </Suspense>
+          </ThemeProvider>
+        </ChoicesRoot>
       ).then(async (stream) => {
         await stream.allReady
         return new Response(stream).text()

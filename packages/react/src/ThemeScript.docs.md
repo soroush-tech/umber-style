@@ -10,7 +10,7 @@ import { ThemeScript } from '@umber-style/react'
 <ThemeScript names={names} />
 ```
 
-`ThemeScriptProps` is the [options of `themeScript`](../../core/src/themeScript.docs.md) with their defaults, `choices` included, and `nonce` (default none) for a policy that allows scripts by nonce. It throws what `themeScript` throws. Render it in the `<head>` of a server render; it has no hook, so a server component can render it.
+`ThemeScriptProps` is the [options of `themeScript`](../../core/src/themeScript.docs.md) with their defaults, and `nonce` (default none) for a policy that allows scripts by nonce. It throws what `themeScript` throws. Render it in the `<head>` of a server render; it has no hook, so a server component can render it.
 
 ## Examples
 

@@ -10,7 +10,7 @@ import { flipShadow } from './shadows'
 import { flipTranslate, flipTranslateProperty } from './translate'
 import { flipUrls } from './urls'
 
-export type { CachePlugin } from '@umber-style/core'
+export type { CachePlugin, SharedStyleValue } from '@umber-style/core'
 import { transformNativeStyle, type NativeDirectionName } from './nativeFlips'
 import { createName, readSwitches, type RtlOptions } from './switches'
 

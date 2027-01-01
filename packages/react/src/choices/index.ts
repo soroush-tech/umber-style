@@ -1,1 +1,1 @@
-export { useGivenName, useProviderChoices } from './themeChoices'
+export { ChoicesRoot, useGivenName, useProviderChoices } from './themeChoices'

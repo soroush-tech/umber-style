@@ -75,7 +75,7 @@ flowchart TD
   attr -->|no| html["watch: write the chosen name on html, else the default; for 'system' remove it (system default) or write system"]
 ```
 
-- The server and the first client render use `current` undefined, or, with `choices`, the choice of the request
+- The server and the first client render use `current` undefined, or, where the request had one, its choice
   (`themeChoices.md`), so the markup is the server's. A part that hydrates after the provider has mounted (a
   lazy component, an `async setup` under `Suspense`) reads the same through `useTheme`, `useThemeClass` and
   `ThemeScope`, then the current theme once mounted (`hydratedTheme.md`). `stored` starts from it and `startSwitch` overwrites it

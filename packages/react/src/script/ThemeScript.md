@@ -29,6 +29,8 @@ flowchart LR
 
 - **The text is the core's**, so it is the same for every binding and a hash of it is stable. Invalid
   options throw during the render, with the message of `themeScript`.
+- **No choices are a prop.** `themeScript` reads those of the render, and writes the text that also corrects
+  what the server wrote where there may be one (`themeScript.md` of the core).
 - **A server render runs it; a client render does not.** The browser runs a script of the HTML it parses,
   and does not run one that a script inserts. A tree that only mounts on the client has to put the text in
   `index.html` itself (`themeScript` gives it). On hydration the markup matches, but the attribute the script
@@ -39,6 +41,3 @@ flowchart LR
 
 - It does not check where it is rendered: in the `<head>` before any content, not `async` or `defer`, is up
   to the caller.
-
-With `choices`, the choices that the server of the page was given, the text is the one that also corrects what
-the server wrote (`themeScript` of the core).

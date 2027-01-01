@@ -34,7 +34,8 @@ function followSwitch(switchKey: string, read: () => void): void {
  * warning in development and is ignored.
  *
  * The ref is undefined on a server and until the component is mounted, unless the provider of the switch
- * above was given `choices` with one for it; after it the store holds the stored
+ * above has a choice of the request for it (a plugin
+ * such as `themeCookie()`); after it the store holds the stored
  * choice. While nothing is chosen it is the default's name (`'system'` for a switch that follows the device
  * by default). `setTheme` stores the choice in `localStorage` (when it can) and the provider writes the
  * attribute: no styled component renders again. `setTheme('system')` removes the stored choice and the

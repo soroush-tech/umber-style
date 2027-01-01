@@ -3,6 +3,7 @@ import { createSSRApp, defineComponent, h, Suspense } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createStyle } from './createStyle'
 import { useSwitchTheme } from './useSwitchTheme'
+import { withChoices } from './vitest.choices'
 
 const light = { palette: { text: '#111111' } }
 const themes = { light, dark: { palette: { text: '#eeeeee' } } }
@@ -35,11 +36,12 @@ describe('two server renders at the same time', () => {
         setup: () => () =>
           h(
             ThemeProvider,
-            { themes, defaultTheme: 'light', choices: { 'umber-theme%3Apanel': choice } },
+            { themes, defaultTheme: 'light' },
             { default: () => h(Suspense, null, { default: () => h(Gate) }) }
           ),
       })
-      return { open, html: renderToString(createSSRApp(Page)) }
+      const page = withChoices({ 'umber-theme%3Apanel': choice }, Page)
+      return { open, html: renderToString(createSSRApp(page)) }
     }
     const first = request('dark')
     const second = request('light')

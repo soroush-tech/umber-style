@@ -1,0 +1,8 @@
+{
+  "module": {
+    "isLive": false,
+    "exports": {
+      ".": ["umberModule", "ModuleOptions"]
+    }
+  }
+}

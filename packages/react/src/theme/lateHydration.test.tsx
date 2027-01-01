@@ -12,6 +12,7 @@ import {
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { createEngine, type ThemeChoices } from '@umber-style/core'
+import { ChoicesRoot } from '../choices'
 import { useSwitchTheme } from '../hooks'
 import { bindEngine as bindServer } from '../style/createStyle.server'
 import { bindEngine as bindClient, createStyle } from '../style/createStyle'
@@ -125,9 +126,11 @@ describe('a boundary that hydrates after the rest of the page', () => {
   ])('keeps the HTML of useTheme() with %s', async (_case, choices, stored, shown) => {
     const { ThemeProvider, Name } = setup()
     const app = (
-      <ThemeProvider themes={themes} defaultTheme="light" choices={choices}>
-        {boundary({}, <Name />)}
-      </ThemeProvider>
+      <ChoicesRoot choices={choices}>
+        <ThemeProvider themes={themes} defaultTheme="light">
+          {boundary({}, <Name />)}
+        </ThemeProvider>
+      </ChoicesRoot>
     )
     const { node, problems } = await hydrate(app, stored)
     expect(problems).toEqual([])

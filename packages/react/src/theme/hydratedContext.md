@@ -51,7 +51,7 @@ A new one at each render would make React add an effect to every component that 
 ## Decisions
 
 - **The first value of the provider is what the server rendered**, kept in state, not computed again from the
-  default or the `choices`: a provider reads what is above it through the same hooks, so its first render in a
+  default or the choices of the request: a provider reads what is above it through the same hooks, so its first render in a
   hydration is the server's, whatever it is made of (the switch, a function theme, a nested provider).
 - **The value is told by identity.** An app can give `ThemeContext.Provider` a value of its own below a
   provider of the binding: what is kept there is of another value, and is not read.

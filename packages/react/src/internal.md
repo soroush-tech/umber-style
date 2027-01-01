@@ -5,7 +5,8 @@
 The entry `@umber-style/react/internal`. It re-exports what a sibling package of the family needs from
 the binding and an app never does. Today that is the store of the style registry (`./server`):
 `createRegistryStore`, `getRegistryContext`, `markRegistryRendered`, `registerTexts` and the type
-`StyleRegistryStore`, which `StyleRegistry` of `@umber-style/next` is made of.
+`StyleRegistryStore`, which `StyleRegistry` of `@umber-style/next` is made of, and `ChoicesRoot` (`./choices`),
+with which it gives the providers the theme choices of a request.
 
 Same status and wording as `@umber-style/core/internal`: nothing between releases, a name here may change
 shape or go in any version, a patch included. The umbrella `umber-style` does not re-export it, and

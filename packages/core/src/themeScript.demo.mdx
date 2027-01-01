@@ -1,6 +1,6 @@
 # themeScript() and themeAttributes()
 
-The attributes for each choice.
+The attributes for each default, with no choice of a request.
 
 ```tsx live
 import { themeAttributes } from '@umber-style/core'
@@ -10,11 +10,11 @@ export default function Demo() {
   const [name, setName] = useState('light')
   const attributes = themeAttributes({
     names: ['light', 'dark'],
-    choices: { 'umber-theme': name },
+    defaultTheme: name,
   })
   return (
     <>
-      <button onClick={() => setName(name === 'light' ? 'dark' : 'light')}>choose</button>
+      <button onClick={() => setName(name === 'light' ? 'dark' : 'light')}>default</button>
       <pre>{JSON.stringify(attributes)}</pre>
     </>
   )

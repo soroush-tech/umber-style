@@ -8,6 +8,7 @@ import css from './pages/css.json'
 import isPropValid from './pages/is-prop-valid.json'
 import motion from './pages/motion.json'
 import next from './pages/next.json'
+import nuxt from './pages/nuxt.json'
 import react from './pages/react.json'
 import reactNative from './pages/react-native.json'
 import reactHybrid from './pages/react-hybrid.json'
@@ -46,6 +47,7 @@ export const pages: readonly DocsPage[] = [
   ...pagesOf('react-native', reactNative),
   ...pagesOf('react-hybrid', reactHybrid),
   ...pagesOf('vue', vue),
+  ...pagesOf('nuxt', nuxt),
   ...pagesOf('vite-react', viteReact),
   ...pagesOf('vite-vue', viteVue),
   ...pagesOf('turbopack-next', turbopackNext),

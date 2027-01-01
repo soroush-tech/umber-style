@@ -127,4 +127,22 @@ export function defineNextThemeCookieTests(): void {
     expect(holding('server', NEXT_COOKIES_ERROR)).toBeGreaterThan(0)
     expect(holding('static', NEXT_COOKIES_ERROR)).toBe(0)
   })
+
+  test('theme cookie: a streamed response and another at the same time each have their own theme and names', async ({
+    request,
+  }) => {
+    const read = async (route: string, name: string) => {
+      const html = await (
+        await request.get(route, { headers: { cookie: `${PAGE_KEY}=${name}` } })
+      ).text()
+      const pressed = new RegExp('aria-pressed="true" data-testid="page-([a-z]+)"').exec(html)?.[1]
+      return [/<html[^>]*data-theme="([^"]*)"/.exec(html)?.[1], pressed]
+    }
+    const [streamed, other] = await Promise.all([
+      read(`${ROUTE}/stream`, 'contrast'),
+      read(ROUTE, 'light'),
+    ])
+    expect(streamed).toEqual(['contrast', 'contrast'])
+    expect(other).toEqual(['light', 'light'])
+  })
 }

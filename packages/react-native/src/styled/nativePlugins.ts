@@ -17,32 +17,78 @@ export function readHandler(value: unknown): NativePlugin | undefined {
   return handler?.native === undefined ? undefined : handler
 }
 
-/** Whether `style` has a marked value at its top level that its own handler resolves. */
+/** The handler of the first marked value in `item`, one of a `transform` list: a value of a key, or in its `translate`. */
+function findInItem(item: unknown): NativePlugin | undefined {
+  if (typeof item !== 'object' || item === null) return undefined
+  for (const key in item) {
+    const value = (item as Record<string, unknown>)[key]
+    const isList = key === 'translate' && Array.isArray(value)
+    const handler = readHandler(isList ? value.find(readHandler) : value)
+    if (handler !== undefined) return handler
+  }
+  return undefined
+}
+
+/** The handler that resolves `value`, the value of `key`: its own, or under `transform` that of a marked value in an item of the list. */
+function findHandler(key: string, value: unknown): NativePlugin | undefined {
+  if (key !== 'transform' || !Array.isArray(value)) return readHandler(value)
+  for (const item of value) {
+    const handler = findInItem(item)
+    if (handler !== undefined) return handler
+  }
+  return undefined
+}
+
+/** Whether `style` has a marked value, at its top level or in an item of `transform`, that its own handler resolves. */
 export function hasHandledValue(style: object): boolean {
-  return Object.values(style).some((value) => readHandler(value) !== undefined)
+  for (const key in style) {
+    if (findHandler(key, (style as Record<string, unknown>)[key]) !== undefined) return true
+  }
+  return false
 }
 
 /** Whether `style`, or a part of it (a condition, media, state or `native` part), has a marked value that its handler resolves. */
 export function holdsHandledValue(style: object): boolean {
-  return Object.values(style).some(
-    (value) =>
-      readHandler(value) !== undefined ||
-      (typeof value === 'object' &&
-        value !== null &&
-        !Array.isArray(value) &&
-        holdsHandledValue(value))
-  )
+  for (const key in style) {
+    const value = (style as Record<string, unknown>)[key]
+    if (findHandler(key, value) !== undefined) return true
+    const isPart = typeof value === 'object' && value !== null && !Array.isArray(value)
+    if (isPart && holdsHandledValue(value)) return true
+  }
+  return false
 }
 
 /** `style` with each marked value that its handler resolves resolved for `dir`, the same object when none is. */
 function resolveHandled(style: NativeStyleObject, dir: NativeDirection): NativeStyleObject {
   let result = style
-  for (const value of Object.values(style)) {
-    const handler = readHandler(value)
+  for (const key in style) {
+    const handler = findHandler(key, (style as Record<string, unknown>)[key])
     if (handler !== undefined)
       result = (handler.native as NonNullable<NativePlugin['native']>)(result, { dir })
   }
   return result
+}
+
+/**
+ * `style`, a `style` prop, or a copy of it where each marked value that its handler resolves (`dir()`) is
+ * resolved for the direction, in a list at any depth, at the top level of an object and in the items of its
+ * `transform`; the same value when
+ * it holds none, and then the direction is not read. No plugin runs: the prop is not flipped. A shared
+ * value given as the whole style (`isValue`) is not walked.
+ */
+export function resolveDirected(
+  style: unknown,
+  isValue: ((value: unknown) => boolean) | undefined,
+  readDirection: () => NativeDirection
+): unknown {
+  if (Array.isArray(style)) {
+    const items = style.map((item) => resolveDirected(item, isValue, readDirection))
+    return items.every((item, index) => item === style[index]) ? style : items
+  }
+  if (typeof style !== 'object' || style === null || isValue?.(style)) return style
+  return hasHandledValue(style)
+    ? resolveHandled(style as NativeStyleObject, readDirection())
+    : style
 }
 
 /** The direction of the nearest provider. */

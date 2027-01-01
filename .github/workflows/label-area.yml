@@ -30,6 +30,7 @@ jobs:
             is-prop-valid
             motion
             next
+            nuxt
             react
             react-hybrid
             react-hybrid-umber

@@ -75,3 +75,15 @@ flowchart TD
   written by the browser (`NonceStyles`, the engine's cache).
 - The tests of the server components build and of one style rendered by both builds import
   `createStyle.server` of the binding by its path: no public entry gives `bindEngine` with a request cache of a test.
+
+## Theme choices
+
+The server components build (`index.server.md`) gives a `choices` prop that the public type does not have.
+`ChoicesRoot` of the binding puts it above every provider of the page, on the server render and in the
+hydration, and keeps the first value.
+
+```mermaid
+flowchart LR
+  prop["choices from the server components build"] --> root["ChoicesRoot"]
+  root --> providers["every ThemeProvider below"]
+```

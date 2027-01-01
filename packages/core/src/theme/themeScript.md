@@ -12,7 +12,7 @@ itself.
 
 A stored choice (dark, say) lives in `localStorage`, which a server cannot read. Applying it after the page
 hydrates flashes the wrong theme. A script that runs while the document is still being parsed applies it
-before the first paint. A server that was given the choices of the request (`choices`, `themeChoices.md`)
+before the first paint. A server that renders with the choices of the request (`themeChoices.md`)
 writes the attribute itself; the script then also corrects a stale one. The text is made here, once, so that every binding and every hand-written page
 shares one script that is tested, and so that the options reach it as data, never as concatenated text.
 
@@ -30,7 +30,7 @@ flowchart TD
   known -->|yes| set["set the attribute to it"]
   known -->|no| base{"a named default?"}
   base -->|yes| written["set the attribute to the default"]
-  base -->|no| served{"were choices given?"}
+  base -->|no| served{"a plugin gives choices, or the page source has a value?"}
   served -->|no| nothing["nothing is written: a 'system' default, which the CSS follows"]
   served -->|yes| removed["remove the attribute that the server wrote"]
 ```
@@ -42,9 +42,11 @@ flowchart TD
 - **The names it writes** (`readScriptNames`) are `names`, and `'system'` where the device is followed
   (`system`) under a named default: the CSS of the marked element then picks by media query. No script resolves
   a name or reads `matchMedia`.
-- **With `choices` the script corrects the server**: with nothing valid stored it writes the default, or removes
-  the attribute under a `'system'` default. Only whether `choices` was passed changes the text, never what it
-  holds. Without it the text is what it was before there was the option.
+- **Where a server may have rendered a choice the script corrects it**: with nothing valid stored it writes
+  the default, or removes the attribute under a `'system'` default. That is where a plugin of `configure` gives
+  the choices of a render (`hasChoiceReader`) or the page source has a value, `{}` included
+  (`choiceListeners.md`). Neither depends on the cookies of a visitor, so a request with none has the same text
+  as one with some, and a policy's hash holds. Elsewhere the text is what it always was.
 - **It never throws in the page.** A blocked or missing storage is nothing stored.
 - **The text depends only on the options**, so a content security policy can allow it by hash, and the
   hash is stable between builds and requests.

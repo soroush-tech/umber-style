@@ -9,6 +9,7 @@ The bindings render on a server without these two packages: see [Server renderin
 | `@umber-style/cache`                  | `createCache({ key })`: the engine's cache, keyed by `key`, with the members a set-up reads and wraps                           |
 | `@umber-style/server/create-instance` | `createInstance(cache)`: the CSS that one page needs, as chunks, as `<style data-umber>` tags, or put into the HTML             |
 | `@umber-style/server/cookie`          | `themeCookie()` and `readThemeChoices(header)`: see [theme cookies](root-theme.md#the-chosen-theme-from-a-server-theme-cookies) |
+| `@umber-style/server/request`         | `withThemeCookies(header, render)`: a Node render with the theme cookies of one request                                         |
 
 `createCache` and `createInstance` are default exports, and named ones too, the same function (`import { createCache } from '@umber-style/cache'`, `import { createInstance } from '@umber-style/server/create-instance'`): a library that ships a CommonJS build imports them by name, see [A library that ships a CommonJS build](react.md#a-library-that-ships-a-commonjs-build). Both packages depend on `@umber-style/core` only.
 
@@ -416,7 +417,7 @@ A cache made where there is a `document` reads the style elements that a server 
 
 ## Limits
 
-- `CacheProvider` was checked in jsdom with React and Vue, in headless Chromium for the iframe, and in two fixture apps: the registry above in the App Router fixture (Next.js 16.3.8 and 16.4.6 with Turbopack, production build and development server), and `createInstance` on the prerendered page `/chunks` of the Vike fixture. Vue was not run with either package in a fixture.
+- `CacheProvider` was checked in jsdom with React and Vue, in headless Chromium for the iframe, and in two fixture apps: the registry above in the App Router fixture (Next.js 16.3.8 and 16.4.6 with Turbopack, production build and development server), and `createInstance` on the prerendered page `/chunks` of the Vike fixture. In a fixture Vue was run with the cookies of `@umber-style/server` only, not with its chunks or with `@umber-style/cache`.
 - The root rules of a style element are removed by their place in the element's sheet, which the cache knows only when the browser kept every rule of the text. Where it dropped one (a rule it does not know), the root rules of that element stay, whether the element was there at the start or arrived later (`packages/core/src/cache/cache.root.test.ts`).
 
 - The root theme is written anew each time a rule uses a variable it had not declared, and a registry that sends every new group sends each of those rules whole: the first flush of the fixture's stream page holds six `:where(:root)` rules, each one the last with more variables. Only the last one is needed.

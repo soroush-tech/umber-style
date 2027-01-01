@@ -39,7 +39,7 @@ flowchart TD
 ## Decisions
 
 - **The first value of the provider is what the server rendered**, so nothing is computed a second time from
-  the default or the `choices`: a provider that hydrates late reads above it what was kept, so its first value
+  the default or the choices of the request: a provider that hydrates late reads above it what was kept, so its first value
   is the server's too.
 - **Every hydrating component under a switch is held**, also one that hydrates before its provider mounts: in
   `setup` an async component cannot be told from one that renders at once.

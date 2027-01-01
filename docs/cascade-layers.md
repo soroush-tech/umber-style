@@ -90,7 +90,7 @@ Without layers an element that is given something from outside has one merged cl
 
 ## Limits
 
-- Layers need a browser that supports `@layer`; one that does not drops every rule. The versions are to be confirmed: see [Browser and platform support](browser-support.md).
+- Layers need a browser that supports `@layer`; one that does not drops every rule. The first versions are Chrome 99, Edge 99, Firefox 97 and Safari 15.4: see [Browser and platform support](browser-support.md).
 - With `hasLayers: false`, global rules are written outside every layer in the order they are inserted, so a global rule written after a class beats it at equal specificity. That follows from the order of the rules; it was not run in a browser.
 - That a reset placed before the engine's `<style>` ends up under the engine's layers follows the specification's rule for layer order. It was not tried in a browser.
 - Whether a rule beats another in a real browser is the browser's cascade; the tests check the rule text, the layer each rule is in, and the classes on the element. The cases of "The base and the props class in one layer" were also checked in a real browser, with the rules the engine writes put in a page by hand (in one layer, in separate `<style>` elements as the server build sends them, and with a props class shared by two bases to see what the salt prevents), with `:focus` standing in for `:hover` (same specificity). The engine was not run in that browser, and the server build was not rendered by React there.

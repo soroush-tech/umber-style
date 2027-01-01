@@ -1,4 +1,5 @@
 // readme start
+import { StyleRegistry } from '@umber-style/next'
 import { readThemeChoices, themeCookie } from '@umber-style/next/cookie'
 import {
   configure,
@@ -6,7 +7,6 @@ import {
   themeAttributes,
   ThemeScript,
   useSwitchTheme,
-  type ThemeChoices,
 } from '@umber-style/react'
 import type { ReactNode } from 'react'
 
@@ -31,9 +31,9 @@ function Toggle() {
   )
 }
 
-export function Themes({ choices }: { choices: ThemeChoices }) {
+export function Themes() {
   return (
-    <ThemeProvider themes={themes} defaultTheme="light" choices={choices}>
+    <ThemeProvider themes={themes} defaultTheme="light">
       <Main>
         <Toggle />
       </Main>
@@ -42,36 +42,45 @@ export function Themes({ choices }: { choices: ThemeChoices }) {
 }
 
 // app/layout.tsx, a server component: the choices of this request, on <html> and in the script.
+// `StyleRegistry` gives them to every provider below.
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const choices = await readThemeChoices()
-  const options = { names: ['light', 'dark'], defaultTheme: 'light', choices }
+  // `themeAttributes`, `ThemeScript` and `StyleRegistry` read what this call has read.
+  await readThemeChoices()
+  const options = { names: ['light', 'dark'], defaultTheme: 'light' }
   return (
     <html lang="en" {...themeAttributes(options)} suppressHydrationWarning>
       <head>
         <ThemeScript {...options} />
       </head>
-      <body>{children}</body>
+      <body>
+        <StyleRegistry>{children}</StyleRegistry>
+      </body>
     </html>
   )
 }
 
-// app/page.tsx, a server component: the same choices go to the client component.
-export async function Page() {
-  return <Themes choices={await readThemeChoices()} />
+// app/page.tsx: the client component takes no choice of the request.
+export function Page() {
+  return <Themes />
 }
 // readme end
 
-// The part of the test itself. A test loads the build of `./cookie` that a client component gets, so the
-// build of the server components stands in for it, with a request whose cookie says dark.
+// The part of the test itself. A test loads the builds that a client component gets, so those of the
+// server components stand in for them, with a request whose cookie says dark and its record.
 import { renderToString } from 'react-dom/server'
 
+vi.mock('@umber-style/next', () => import('../src/index.server'))
 vi.mock('@umber-style/next/cookie', () => import('../src/cookie.server'))
+vi.mock('../src/requestRecord.server', () => {
+  const record = {}
+  return { readRequestRecord: () => record }
+})
 vi.mock('next/headers', () => ({
   cookies: () => Promise.resolve({ toString: () => 'umber.umber-theme=dark' }),
 }))
 
 it('renders the theme of the cookie on <html>, in the script and in the page', async () => {
-  const html = renderToString(await RootLayout({ children: await Page() }))
+  const html = renderToString(await RootLayout({ children: <Page /> }))
   expect(html).toContain('<html lang="en" data-theme="dark">')
   expect(html).toContain('<head><script>')
   expect(html).toContain('>dark</button>')

@@ -68,11 +68,53 @@ const FLIPS = new Map<string, readonly [keyof RtlOptions, (value: unknown) => un
   ['textAlign', ['textAlign', flipAlign]],
 ])
 
+/** Whether `item`, one of a `transform` list, has a marked value as a value of a key or in its `translate`. */
+function holdsDirected(item: unknown): boolean {
+  if (typeof item !== 'object' || item === null) return false
+  for (const key in item) {
+    const value = (item as Style)[key]
+    if (isDirected(value)) return true
+    if (key === 'translate' && Array.isArray(value) && value.some(isDirected)) return true
+  }
+  return false
+}
+
+/**
+ * A copy of `item` with each marked value replaced; a key with no side is left out, and undefined comes
+ * back when no key is left. A side left out in `translate`, which is read by place, is 0.
+ */
+function readItem(item: Style, direction: NativeDirectionName): Style | undefined {
+  const made: Style = {}
+  for (const [key, value] of Object.entries(item)) {
+    let next = value
+    if (isDirected(value)) next = readSide(value, direction)
+    else if (key === 'translate' && Array.isArray(value))
+      next = value.map((part) => (isDirected(part) ? (readSide(part, direction) ?? 0) : part))
+    if (next !== undefined) made[key] = next
+  }
+  return Object.keys(made).length > 0 ? made : undefined
+}
+
+/**
+ * `transform` with the marked values in the items of its list replaced, without the items left with no key,
+ * which the platform rejects; undefined when no item is left. The same value when the list holds none.
+ */
+function readTransform(value: unknown, direction: NativeDirectionName): unknown {
+  if (!Array.isArray(value) || !value.some(holdsDirected)) return value
+  const items = value.flatMap((item) => {
+    if (!holdsDirected(item)) return [item]
+    const made = readItem(item as Style, direction)
+    return made === undefined ? [] : [made]
+  })
+  return items.length > 0 ? items : undefined
+}
+
 /**
  * `style` for `direction`: a `dir()` value is replaced by its side of `direction` (a side that is left out
  * removes the key), a `keep()` value by the value it holds, and, with `switches`, under `rtl` the keys the
- * platform does not mirror are flipped (never a key that `dir()` or `keep()` gave). Every other key stays,
- * and the same object comes back when nothing changed.
+ * platform does not mirror are flipped (never a value that `dir()` or `keep()` gave). The values in the
+ * items of a `transform` list are resolved in the same way. Every other key stays, and the same object
+ * comes back when nothing changed.
  */
 export function transformNativeStyle<S extends object>(
   given: S,
@@ -83,17 +125,15 @@ export function transformNativeStyle<S extends object>(
   let result: Style | undefined
   for (const key of Object.keys(style)) {
     const value = style[key]
-    if (isDirected(value)) {
-      result ??= { ...style }
-      const side = readSide(value, direction)
-      if (side === undefined) delete result[key]
-      else result[key] = side
-      continue
-    }
-    const flipped = flipValue(key, value, direction, switches)
-    if (flipped === value) continue
+    // A flip leaves a marked value as it is, so those of a transform list are replaced after it.
+    let next = isDirected(value)
+      ? readSide(value, direction)
+      : flipValue(key, value, direction, switches)
+    if (key === 'transform') next = readTransform(next, direction)
+    if (next === value) continue
     result ??= { ...style }
-    result[key] = flipped
+    if (next === undefined) delete result[key]
+    else result[key] = next
   }
   return (result ?? given) as S
 }

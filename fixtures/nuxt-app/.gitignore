@@ -1,2 +1,4 @@
 .nuxt
 .output
+.nuxt-plain
+.output-plain

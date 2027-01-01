@@ -480,14 +480,14 @@ export default function Page() {
 
 ## Theme cookies
 
-A server cannot read `localStorage`, so the first HTML has the default theme until a script runs. `@umber-style/next/cookie` keeps the choice in a cookie and reads it on the server. What each part does, what the cookie holds and which wins is in [The root theme and switching](root-theme.md#the-chosen-theme-from-a-server-theme-cookies); this is the App Router set-up.
+A server cannot read `localStorage`, so the first HTML has the default theme until a script runs. `@umber-style/next/cookie` keeps the choice in a cookie and reads it on the server: the root layout reads it, and `StyleRegistry` gives it to every provider below. Providers and pages write nothing. What each part does, what the cookie holds and which wins is in [The root theme and switching](root-theme.md#the-chosen-theme-from-a-server-theme-cookies); this is the App Router set-up.
 
 ```tsx
 // app/themes.tsx
 'use client'
 
 import { themeCookie } from '@umber-style/next/cookie'
-import { configure, createStyle, useSwitchTheme, type ThemeChoices } from '@umber-style/react'
+import { configure, createStyle, useSwitchTheme } from '@umber-style/react'
 
 // The plugin, in the one `configure` of the app, keeps each choice in a cookie.
 configure({ plugins: [themeCookie()] })
@@ -510,9 +510,9 @@ function Toggle() {
   )
 }
 
-export function Themes({ choices }: { choices: ThemeChoices }) {
+export function Themes() {
   return (
-    <ThemeProvider themes={themes} defaultTheme="light" choices={choices}>
+    <ThemeProvider themes={themes} defaultTheme="light">
       <Main>
         <Toggle />
       </Main>
@@ -523,19 +523,23 @@ export function Themes({ choices }: { choices: ThemeChoices }) {
 
 ```tsx
 // app/layout.tsx
+import { StyleRegistry } from '@umber-style/next'
 import { readThemeChoices } from '@umber-style/next/cookie'
 import { themeAttributes, ThemeScript } from '@umber-style/react'
 import type { ReactNode } from 'react'
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const choices = await readThemeChoices()
-  const options = { names: ['light', 'dark'], defaultTheme: 'light', choices }
+  // `themeAttributes`, `ThemeScript` and `StyleRegistry` read what this call has read.
+  await readThemeChoices()
+  const options = { names: ['light', 'dark'], defaultTheme: 'light' }
   return (
     <html lang="en" {...themeAttributes(options)} suppressHydrationWarning>
       <head>
         <ThemeScript {...options} />
       </head>
-      <body>{children}</body>
+      <body>
+        <StyleRegistry>{children}</StyleRegistry>
+      </body>
     </html>
   )
 }
@@ -543,24 +547,24 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
 ```tsx
 // app/page.tsx
-import { readThemeChoices } from '@umber-style/next/cookie'
 import { Themes } from './themes'
 
-export default async function Page() {
-  return <Themes choices={await readThemeChoices()} />
+export default function Page() {
+  return <Themes />
 }
 ```
 
 (The same code runs in `packages/next/readme-examples/next.cookie.react.test.tsx`, in one module, with the request stood in for. The fixtures run the same set-up as apps, with a larger page: `app/(themes-cookie)` of `fixtures/next-app` and of `fixtures/next-ppr`.)
 
 - **`configure`.** An app has one. If it is in a set-up module already ([The default style configured at the top](#the-default-style-configured-at-the-top)), add `themeCookie()` to its `plugins`. It must run in the browser before a switch mounts: a client file that imports the set-up module does that. With [`withUmber()`](turbopack.md), a set-up module with a `setup()` function calls it itself, at its top level.
-- **[`readThemeChoices()`](../packages/next/src/cookie.docs.md)** is for server components. Pass what it returns to client components as a prop.
+- **[`readThemeChoices()`](../packages/next/src/cookie.docs.md)** in the root layout is what opts in. It reads the cookies and notes what it read for this request. Write it as a statement: nothing takes what it returns.
+- **`StyleRegistry` in that layout, or below it.** Its server components build hands what was read to its client half, which gives it to every provider, on the server and in the hydration. It renders after the `await`; a `StyleRegistry` in a layout above the one that reads renders before it, and gets nothing ([Limits](#limits)).
 - **`suppressHydrationWarning` on `<html>`, always**, also where `themeAttributes` gives no attribute: the script may change the attribute before React reads the page.
-- **The script gets `choices` too**, so that it corrects a stale cookie.
+- **`themeAttributes` and `ThemeScript` after the `await`, in a server component.** They read what this request has read, so the attribute of `<html>` is that of the cookie and the script corrects a stale one. The text of the script is the same with and without a cookie, so a policy can allow it by hash. In a client component, or before the call, they get no choices: the default, and a script that corrects nothing.
 
 ### What renders for each request
 
-A layout or page that reads a cookie is rendered for each request. In the root layout that is every route under it, also one that shows no theme. A route group with a root layout of its own stays static, and so can keep `ThemeScript` with no `choices`.
+A layout or page that reads a cookie is rendered for each request. In the root layout that is every route under it, also one that shows no theme. A route group with a root layout of its own stays static, and so keeps `ThemeScript` as it is: a route that never calls `readThemeChoices()` stays static and its script is unchanged.
 
 With `cacheComponents`, such a root layout fails the build unless it says that it blocks:
 
@@ -573,7 +577,7 @@ A read inside a `Suspense` boundary above `<html>` builds too, and makes every r
 
 ### After a client-side navigation and a refresh
 
-A client-side navigation does not render the root layout again, and a page that was fetched before the last switch holds the older choice. So a `choices` prop can be older than the screen. The provider reads it at its first render only, and the screen follows the stored choice. To know the current name, call `useSwitchTheme`, not `choices`.
+A client-side navigation does not render the root layout again, and a refresh renders it with the cookies of now. The providers keep the choices they were first given, and the screen follows the stored choice. To know the current name, call `useSwitchTheme`.
 
 A refresh (`router.refresh()`) renders the layout with the cookies of now, and React writes the attribute of `<html>` when it differs from what it rendered before. After a switch the cookie holds the choice, so the page keeps it. If something else removed or changed the cookie, the attribute of `<html>`, and with it the theme of the page, changes to what the server read.
 
@@ -751,6 +755,8 @@ An app can merge the chunk whatever the size of the binding: `experimental.turbo
 
 - Everything on this page ran in Chromium only. Firefox and WebKit were not run.
 - Theme cookies: the end-to-end tests run on Next.js 16.3, 16.4 and 16.5 with Turbopack. webpack was tried once in a throwaway app (build and development server), not in a fixture. A page that reads them under a nonce policy, on the edge runtime, behind a `proxy.ts` that changes cookies, or in the Pages Router was not run.
+- `themeAttributes` and `ThemeScript` have the choices only in a server component that renders after `await readThemeChoices()` in the same request. Elsewhere they give the default, and nothing warns.
+- The providers get the choices from a `StyleRegistry` that renders after `readThemeChoices()` in the same request. With no `StyleRegistry`, or with one in a layout above the one that reads, `<html>` still has the chosen theme and the script still runs, but the providers render their defaults on the server and in the hydration, and show the stored choice once they have mounted, with no hydration warning (`e2e/tests/next-app.theme-cookie.spec.ts`). Nothing warns about either set-up.
 - What `readThemeChoices()` does otherwise than the reader of a `Cookie` header is in [the Limits of its reference](../packages/next/src/cookie.docs.md#limits). The other limits are in [The root theme and switching](root-theme.md#limits).
 - The fixtures consume the workspace source, through `transpilePackages`. A Next.js app built with the packages installed from npm was not run in this repository: `pnpm smoke:packed` loads `@umber-style/next` from the tarballs in Node, with a stand-in for `next`.
 - `apply()` and `.className` with an entry of a sheet give a plain element a class whose rule `StyleRegistry` does not send: in a client component it is there only once the browser's script has run. Give the entry to a styled component in `style`, or use an entry of `useStyle` under a registry with a cache for each request ([A class of `apply()` and `.className`](cache-and-server.md#a-class-of-apply-and-classname)).

@@ -6,7 +6,7 @@ The half of a compiler that is in the app: `compiled()`, which goes in `configur
 
 A cache writes the rules of an id once. `cache.insertOnce(id, [])` marks an id as written with no rule, so a class that a CSS file holds is never written again, and `getClassName` still gives its name. A class is marked with `mark` of `knownBases.ts`, which also notes that a CSS file holds it: only then may a component use the plan of the build. So a registration is class names, animations (`@keyframes:<name>`) and the CSS variables their rules read. The variables count because a theme class declares only the variables that some rule reads: without `markUsed`, a color that only a compiled class uses would be missing from every theme. A registered component that is never rendered has its variables declared too.
 
-The two halves meet in either order. A module of components may run before `configure` makes the cache, and a lazy chunk registers long after. So both are kept, in lists that only grow: `tellers`, one for each cache, which marks it, and `modules`, with all the classes of a page in `compiledClasses`, beside the `sheets` made for the caches. A page and a server have a side each (`page`, `server`): in a process that has both, as a test is, what the page has loaded says nothing of the HTML of the server.
+The two halves meet in either order. A module of components may run before `configure` makes the cache, and a lazy chunk registers long after. So both are kept, in lists that only grow: `tellers`, one for each cache, which marks it, and `modules`, with all the classes of a page in `compiledClasses`, beside the `sheets` made for the caches. A page and a server have a side each (`page`, and the one of `leaveOut`): in a process that has both, as a test is, what the page has loaded says nothing of the HTML of the server.
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
   dom3 -->|no| shared["kept in the linked side on globalThis"] --> link["linked in every server cache, not marked; variables used"]
   leave["leaveOut(styles, files) (a server, once)"] --> dom2{"a document?"}
   dom2 -->|yes| ignored["nothing: a browser is told by registerCompiled"]
-  dom2 -->|no| keepFile["what each named file holds, kept in the modules of the server"] --> mark
+  dom2 -->|no| keepFile["what each named file holds, kept in the left-out side on globalThis"] --> mark
 ```
 
 ## A server
@@ -39,7 +39,7 @@ A build whose server runs the generated code too, and links the CSS file of a mo
 
 This differs from `leaveOut`, which marks, because there the app promises that every page links those files.
 
-The linked side is on `globalThis` (`Symbol.for('umber-style.linked')`), and not in a list of the module like the others: server components and client components of Next.js load a copy of this file each, over one engine that one of them configured. So a module of one copy reaches the cache of the other. `PLAN` is `Symbol.for` for the same reason.
+Both sides of a server are on `globalThis` (`Symbol.for('umber-style.linked')` and `Symbol.for('umber-style.left-out')`), and not in a list of the module like that of a page: a server may hold two copies of this file over one engine. The server components and the client components of Next.js load one each. In a Nuxt build the module of `packages/nuxt`, which calls `leaveOut`, is bundled, while a library that gives the app `compiled` may stay outside the bundle (#437). So a call of one copy reaches the cache of the other. A page has one copy, and its list stays in the module. `PLAN` is `Symbol.for` for the same reason.
 
 ## The plan
 

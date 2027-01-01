@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/server",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Server rendering with UmberStyle: the CSS of one page as chunks and as style tags, and the theme that the visitor chose, read from a cookie.",
   "keywords": [
     "styling",
@@ -28,7 +28,9 @@
   ],
   "exports": {
     "./cookie": "./src/cookie.ts",
-    "./create-instance": "./src/createInstance.ts"
+    "./create-instance": "./src/createInstance.ts",
+    "./internal": "./src/internal.ts",
+    "./request": "./src/request.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -51,6 +53,26 @@
         "require": {
           "types": "./dist/createInstance.d.cts",
           "default": "./dist/createInstance.cjs"
+        }
+      },
+      "./internal": {
+        "import": {
+          "types": "./dist/internal.d.mts",
+          "default": "./dist/internal.mjs"
+        },
+        "require": {
+          "types": "./dist/internal.d.cts",
+          "default": "./dist/internal.cjs"
+        }
+      },
+      "./request": {
+        "import": {
+          "types": "./dist/request.d.mts",
+          "default": "./dist/request.mjs"
+        },
+        "require": {
+          "types": "./dist/request.d.cts",
+          "default": "./dist/request.cjs"
         }
       }
     },
@@ -79,6 +101,7 @@
     "@umber-style/css": "workspace:*",
     "@umber-style/eslint-config": "workspace:*",
     "@umber-style/react": "workspace:*",
+    "@umber-style/vue": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
     "oxlint": "^1.100.0",
@@ -86,6 +109,7 @@
     "react-dom": "^19.3.1",
     "tsdown": "^0.23.13",
     "typescript": "~7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
   }
 }

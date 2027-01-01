@@ -48,7 +48,7 @@ flowchart TD
   pre -->|no| out["the declarations"]
   pf --> out
   item --> marked{"a marked value?"}
-  marked -->|yes| mv["each value as text, given to the plugins, then to its handler; nothing when none reads it, and with the development checks that is reported"]
+  marked -->|yes| mv["each value as text (a live value its reference, with no unit added), given to the plugins, then to its handler; nothing when none reads it, and with the development checks that is reported"]
   item --> anim{"readAnimation, and animation or animation-name?"}
   anim -->|"another name under a condition"| per["one declaration for each condition, through the plugins"]
   val --> one["toDeclaration"]

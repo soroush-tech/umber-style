@@ -129,8 +129,6 @@ export interface ProviderScopeProps {
   readonly given: object
   /** The name that the `theme` prop of a provider with `themes` gave: it controls the provider, which ignores the switch. */
   readonly controlled?: string
-  /** The `choices` of a provider with `themes`: the theme choices of the request, which the providers below read too. */
-  readonly choices?: ThemeChoices
   /** The rules and the wrapper; none for a provider with `isRoot`, which renders neither. */
   readonly theme?: ScopeTheme
   /** The subtree that the theme applies to. */
@@ -205,7 +203,6 @@ export function ProviderScope({
   prefix,
   given: sentGiven,
   controlled,
-  choices: sentChoices,
   theme,
   children,
 }: ProviderScopeProps): React.ReactElement {
@@ -245,7 +242,6 @@ export function ProviderScope({
   const isServerHtml = useIsServerHtml()
   const switchKey = readSwitchKey(hasSwitch, !isNested, settings?.switchKey)
   const choices = useProviderChoices({
-    choices: sentChoices,
     key: switchKey,
     set: settings,
     controlled,

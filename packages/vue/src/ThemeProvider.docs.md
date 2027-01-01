@@ -31,12 +31,11 @@ The outermost provider renders no element and declares its theme on `:root`. A n
 | `colorSchemes`: a color scheme for each name                 | `light` and `dark`, and the names of `system`, have their own                                                             |
 | `system`: `true`, or `{ light, dark }`, to follow the device | off, unless `defaultTheme="system"`                                                                                       |
 | `attribute`, `storageKey`                                    | `'data-theme'`, `'umber-theme'`                                                                                           |
-| `choices`: the theme choices of the request                  | none                                                                                                                      |
 | `as`                                                         | `'div'`                                                                                                                   |
 
 A provider with `themes` throws a `TypeError` for props that cannot make a set: no themes, a name or `defaultTheme` that is not allowed, `isRoot` or `colorScheme`, a bad `attribute` or `switchKey`, or a `switchKey` on the outermost provider. Vue components are not generic, so a name that is not one of `themes` is this error, not a type error.
 
-Whether a provider is the outermost one, `isRoot` and `choices` are read once, in `setup`.
+Whether a provider is the outermost one, and `isRoot`, are read once, in `setup`.
 
 `useTheme`, called in `setup`, returns a computed ref of the real values: of the nearest provider, else the base theme (`serverTheme` or the theme of `createStyle`), else an empty object. Do not change what it holds. There is no theme context to import.
 

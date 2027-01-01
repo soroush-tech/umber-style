@@ -50,7 +50,9 @@ function show(demo: unknown, isVue: boolean): { container: Element; leave: () =>
  */
 export async function runDemo(folder: string, page: string): Promise<string[]> {
   const problems: string[] = []
-  const log = (...parts: unknown[]) => void problems.push(`logged: ${parts.join(' ')}`)
+  const log = (...parts: unknown[]) => {
+    problems.push(`logged: ${parts.join(' ')}`)
+  }
   vi.spyOn(console, 'error').mockImplementation(log)
   vi.spyOn(console, 'warn').mockImplementation(log)
   vi.stubGlobal('IntersectionObserver', Observer)

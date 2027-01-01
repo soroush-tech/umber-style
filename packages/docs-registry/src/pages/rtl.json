@@ -6,7 +6,7 @@
   },
   "dir": {
     "exports": {
-      ".": ["dir", "DirValues"]
+      ".": ["dir", "DirValues", "SharedStyleValue"]
     }
   },
   "keep": {

@@ -8,9 +8,12 @@ import { expect, test } from '../helpers/test'
 
 // The Nuxt fixture: the CSS of each page in its head after the CSS files of the build, the set-up file
 // before any component, the theme script, theme cookies and `umber()`, on a production build.
-// The app connects the Vue binding by hand (`fixtures/nuxt-app`).
+// The app connects the Vue binding with the module `@umber-style/nuxt` (`fixtures/nuxt-app`). It is built
+// twice: the second build has `compile` and `themeScript` off.
 
 const fixtureDir = fileURLToPath(new URL('../../fixtures/nuxt-app', import.meta.url))
+/** The port of the build without `compile` and without the theme script. */
+const PLAIN_PORT = 4121
 const COOKIE = 'umber.umber-theme'
 
 const LIGHT = { primary: 'rgb(138, 75, 42)', accent: 'rgb(179, 38, 30)' }
@@ -189,6 +192,10 @@ test('two requests in parallel do not mix', async ({ request }) => {
     const css = /<style data-style="umber"[^>]*>([^]*?)<\/style>/.exec(html)?.[1] ?? ''
     expect(css.includes('.umber-aside-root')).toBe(isHome)
     expect(css.includes('.umber-local-root')).toBe(isHome)
+    // `useSwitchTheme()` on the server: the name of this request's cookie.
+    expect(/data-testid="theme-switch"[^>]*>([^<]*)</.exec(html)?.[1]).toBe(
+      isHome ? 'dark' : 'light'
+    )
   })
 })
 
@@ -212,6 +219,10 @@ test('the prerendered route: a file of the build, styled with JavaScript off, th
     'dark'
   )
 
+  // The browser has the cookie too: the file was rendered with no choice, and hydrates with none.
+  await page
+    .context()
+    .addCookies([{ name: COOKIE, value: 'dark', url: `http://localhost:${fixture.port}` }])
   await page.addInitScript(() => localStorage.setItem('umber-theme', 'dark'))
   await load(page, '/static', 'static')
   await expect(page.getByTestId('theme-switch')).toHaveText('dark')
@@ -285,17 +296,71 @@ test('under the policy a server island has its styles too', async ({ page }) => 
   await expect.poll(() => styleOf(page, 'island', 'padding-left')).toBe('24px')
 })
 
-test('a streamed page is styled once it has hydrated', async ({ page }) => {
-  await load(page, '/streamed', 'streamed')
-  await expect.poll(() => styleOf(page, 'title', 'color')).toBe(LIGHT.primary)
-  expect(await styleOf(page, 'wide-card', 'padding-left')).toBe('24px')
-})
-
-test('a streamed page is styled in its first HTML', async ({ browser, fixture }) => {
-  const known = fixture.known.streamed
-  test.fail(known !== undefined, known)
+test('a page that asks for streaming is not streamed, and is styled in its first HTML', async ({
+  browser,
+  request,
+  fixture,
+}) => {
+  const response = await request.get('/streamed')
+  // A streamed page is sent in chunks, with no length.
+  expect(response.headers()['content-length']).toBeDefined()
+  expect(response.headers()['transfer-encoding']).toBeUndefined()
   await withoutScript(browser, fixture.port, async (page) => {
     await page.goto('/streamed')
+    expect(await styleOf(page, 'title', 'color')).toBe(LIGHT.primary)
     expect(await styleOf(page, 'wide-card', 'padding-left')).toBe('24px')
   })
+})
+
+test('CSS that holds the end tag of a style element stays in the style element', async ({
+  page,
+}) => {
+  await load(page, '/escape', 'escape')
+  const content = await page
+    .getByTestId('title')
+    .evaluate((element) => getComputedStyle(element, '::after').content)
+  expect(content).toContain('</style><script>')
+  expect(await page.evaluate(() => '__escaped' in window)).toBe(false)
+})
+
+test('without compile and the theme script, the page is styled by its style element alone', async ({
+  browser,
+}) => {
+  await withoutScript(
+    browser,
+    PLAIN_PORT,
+    async (page) => {
+      const response = await page.goto('/')
+      const sent = await response!.text()
+      // Neither the script nor the attribute of <html>: the app has the module write neither.
+      expect(await themeOfPage(page)).toBeNull()
+      expect(sent).not.toContain('localStorage')
+      await expectStyledHome(page)
+      // Nothing is left out: no CSS file holds a base.
+      const css = await page.locator('style[data-style="umber"]').textContent()
+      expect(css).toContain('.umber-title-root')
+      // The cookie still reaches the providers.
+      await expect(page.getByTestId('theme-switch')).toHaveText('dark')
+      await page.goto('/island')
+      expect(await styleOf(page, 'island', 'padding-left')).toBe('24px')
+      await page.goto('/streamed')
+      expect(await styleOf(page, 'wide-card', 'padding-left')).toBe('24px')
+    },
+    'dark'
+  )
+})
+
+test('without compile and the theme script, the page hydrates and switches its theme', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ baseURL: `http://localhost:${PLAIN_PORT}` })
+  const page = await context.newPage()
+  const messages: string[] = []
+  page.on('console', (message) => messages.push(`${message.type()}: ${message.text()}`))
+  await load(page, '/', 'home')
+  await expectStyledHome(page)
+  await page.getByTestId('theme-switch').click()
+  await expect.poll(() => styleOf(page, 'title', 'color')).toBe(DARK.primary)
+  expect(messages).toEqual([])
+  await context.close()
 })

@@ -13,7 +13,7 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
       // The demos of the .demo.mdx pages are not source files.
-      exclude: [...coverageConfigDefaults.exclude, '**/*.demo.mdx.tsx'],
+      exclude: [...coverageConfigDefaults.exclude, '**/*.demo.mdx.tsx', '**/vitest.choices.ts'],
       thresholds: { 100: true },
     },
   },

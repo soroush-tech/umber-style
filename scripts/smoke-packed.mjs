@@ -38,7 +38,11 @@
 //     `withUmber`, which compiles it once `vite` is there (#417);
 //   - `next build` of a small app with the packed `@umber-style/turbopack-next`, over the real `next`, writes
 //     the class of a component to a CSS file and leaves its rule out of the HTML, and the CommonJS build of
-//     the package compiles that app and its loader gives the compiled code (#368).
+//     the package compiles that app and its loader gives the compiled code (#368);
+//   - `nuxt build` of a small app with the packed `@umber-style/nuxt`, over the real `nuxt`, with no
+//     `@umber-style/vite-vue` installed: with `compile` off the built server sends a styled page with the theme
+//     script, with `compile` on it stops and says what to add, and once it is there the class of a component is
+//     in a CSS file and the config of the module is type-checked (#412).
 // `react-native` cannot be loaded by Node, so a stand-in package with the values the binding
 // imports takes its place; the real types of `react-native` are covered by the workspace typecheck.
 // `react-native-reanimated`, which the animated entry imports, cannot be either (it needs its native
@@ -111,6 +115,7 @@ const PACKAGES = [
   { dir: 'styled', name: '@umber-style/styled' },
   { dir: 'react-native', name: '@umber-style/react-native' },
   { dir: 'vue', name: '@umber-style/vue' },
+  { dir: 'nuxt', name: '@umber-style/nuxt' },
   { dir: 'react-hybrid', name: '@umber-style/react-hybrid' },
   // The package of each platform: after the bindings, before the umbrella that re-exports them.
   { dir: 'react-umber', name: 'react-umber' },
@@ -232,6 +237,7 @@ const CORE_INTERNAL_EXPORTS = [
   'getBoundaryClass',
   'getSchemeClass',
   'hashString',
+  'hasChoiceReader',
   'insertGlobalSets',
   'isLivePercent',
   'isMarkedValue',
@@ -272,11 +278,15 @@ const CORE_INTERNAL_EXPORTS = [
   'readThemeSet',
   'readThemeSetDraft',
   'readThemedSource',
+  'readChoiceEntries',
+  'readRecordedChoices',
+  'readRenderChoices',
   'recordRenderedRoot',
   'rejectFunctions',
   'rejectThemedEntries',
   'resolveThemeInput',
   'rootLiveNames',
+  'setPageChoiceSource',
   'splitLeading',
   'themeSwitch',
   'themeSwitchScript',
@@ -294,6 +304,8 @@ const ENTRIES = {
   '@umber-style/cache': ['default', 'createCache'],
   '@umber-style/server/create-instance': ['default', 'createInstance'],
   '@umber-style/server/cookie': ['readThemeChoices', 'themeCookie'],
+  '@umber-style/server/internal': ['setChoiceSource'],
+  '@umber-style/server/request': ['withThemeCookies'],
   '@umber-style/next/cookie': ['readThemeChoices', 'themeCookie'],
   '@umber-style/css': [
     'css',
@@ -312,6 +324,8 @@ const ENTRIES = {
   '@umber-style/vite-react': ['umber'],
   '@umber-style/vite-react/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
   '@umber-style/vite-vue': ['umber'],
+  // A module of Nuxt: what it does is checked in the build of a Nuxt app below.
+  '@umber-style/nuxt': ['default', 'umberModule'],
   '@umber-style/vite-vue/runtime': ['compiled', 'leaveOut', 'registerCompiled', 'withPlan'],
   '@umber-style/turbopack-next': ['withUmber'],
   '@umber-style/turbopack-next/runtime': ['compiled', 'registerLinked', 'withPlan'],
@@ -665,6 +679,7 @@ const ENTRIES = {
   '@umber-style/core/testing': ['resetForTests'],
   '@umber-style/react/testing': ['resetForTests'],
   '@umber-style/react/internal': [
+    'ChoicesRoot',
     'createRegistryStore',
     'getRegistryContext',
     'markRegistryRendered',
@@ -766,6 +781,7 @@ for (const { specifier, hook } of HOOK_ENTRIES) ENTRIES[specifier] = [hook]
 // default.
 const NAMED_DEFAULTS = {
   '@umber-style/styled': 'styled',
+  '@umber-style/nuxt': 'umberModule',
   '@umber-style/cache': 'createCache',
   '@umber-style/server/create-instance': 'createInstance',
   '@umber-style/css/create-instance': 'createInstance',
@@ -1000,6 +1016,18 @@ try {
         check(
           namesHeaders('cookie.server') && !namesHeaders('cookie'),
           `${name}: next/headers is imported by cookie.server.${format} and not by cookie.${format}`
+        )
+        // The server components build of `.` imports the client one and never bundles it, and the client
+        // one keeps its directive: without it the registry would be rendered as a server component.
+        const read = (file) => readFileSync(join(root, 'dist', `${file}.${format}`), 'utf8')
+        check(
+          read('index').startsWith("'use client'") || read('index').startsWith('"use client"'),
+          `${name}: index.${format} starts with 'use client'`
+        )
+        check(
+          read('index.server').includes(`./index.${format}`) &&
+            !read('index.server').includes('useServerInsertedHTML'),
+          `${name}: index.server.${format} imports index.${format} and holds no registry of its own`
         )
       }
     }
@@ -1472,6 +1500,28 @@ read().then(
     if (!result.isOk) console.error(result.out)
   }
   if (!nextEntry.isOk) console.error(nextEntry.out)
+  // The server components build of `.`: it renders the client registry, with its own props when no theme
+  // choice was read in the request.
+  writeFileSync(
+    join(consumer, 'next-server.cjs'),
+    `
+const path = require('node:path')
+const server = require('@umber-style/next')
+const client = require(path.join(path.dirname(require.resolve('@umber-style/next')), 'index.cjs'))
+if (!require.resolve('@umber-style/next').endsWith('index.server.cjs')) throw new Error('react-server resolves ' + require.resolve('@umber-style/next'))
+const element = server.StyleRegistry({ children: 'x' })
+if (element.type !== client.StyleRegistry) throw new Error('the server build renders another registry')
+if (element.props.children !== 'x' || 'choices' in element.props) throw new Error('props ' + Object.keys(element.props))
+`
+  )
+  const nextServer = run('node', ['--conditions=react-server', 'next-server.cjs'], {
+    cwd: consumer,
+  })
+  check(
+    nextServer.isOk,
+    '@umber-style/next: under react-server, require gives a StyleRegistry that renders the client one'
+  )
+  if (!nextServer.isOk) console.error(nextServer.out)
   const nextDevelopment = run('node', ['next.cjs'], {
     cwd: consumer,
     env: { ...process.env, NODE_ENV: 'development' },
@@ -1698,6 +1748,180 @@ check().catch((error) => {
   )
   if (!nextCompile.isOk) console.error(nextCompile.out)
 
+  // 3a5. The build of a Nuxt app with the packed module, in a folder of its own with the real `nuxt`: the module
+  // gives Nuxt the files of its `runtime` folder, which the build of the app bundles.
+  const nuxtApp = join(realpathSync.native(work), 'nuxt-app')
+  mkdirSync(join(nuxtApp, 'app'), { recursive: true })
+  const nuxtPackages = ['core', 'cache', 'server', 'vue', 'nuxt'].map(
+    (dir) => PACKAGES.find((entry) => entry.dir === dir).name
+  )
+  const tarballOf = (name) => `file:../tarballs/${files[name]}`
+  const writeNuxt = (name, text) => writeFileSync(join(nuxtApp, name), text)
+  const nuxtManifest = {
+    name: 'umber-smoke-nuxt',
+    private: true,
+    type: 'module',
+    dependencies: {
+      ...Object.fromEntries(nuxtPackages.map((name) => [name, tarballOf(name)])),
+      nuxt: readVersion('nuxt', 'devDependencies', 'nuxt'),
+      vue: readVersion('vue', 'devDependencies', 'vue'),
+      typescript: readVersion('nuxt', 'devDependencies', 'typescript'),
+    },
+    overrides: Object.fromEntries(nuxtPackages.map((name) => [name, `$${name}`])),
+  }
+  writeNuxt('package.json', JSON.stringify(nuxtManifest))
+  writeNuxt(
+    'nuxt.config.ts',
+    `export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
+  telemetry: false,
+  modules: ['@umber-style/nuxt'],
+  umber: {
+    setup: '~/umber.ts',
+    themeScript: { names: ['light', 'dark'], defaultTheme: 'light' },
+    compile: process.env.UMBER_COMPILE !== undefined,
+  },
+})
+`
+  )
+  const writeSetup = (imports, plugins) =>
+    writeNuxt(
+      'app/umber.ts',
+      `${imports}import { themeCookie } from '@umber-style/server/cookie'
+import { configure } from '@umber-style/vue'
+configure({ prefix: 'smoke', plugins: [themeCookie()${plugins}] })
+`
+    )
+  writeSetup('', '')
+  writeNuxt(
+    'app/box.ts',
+    `import { styled } from '@umber-style/vue'
+export const Box = styled('div', { name: 'Box' })({ color: 'teal' })
+`
+  )
+  writeNuxt(
+    'app/app.vue',
+    `<script setup lang="ts">
+import { ThemeProvider } from '@umber-style/vue'
+import { Box } from './box'
+const themes = { light: {}, dark: {} }
+</script>
+
+<template>
+  <ThemeProvider :themes="themes" default-theme="light">
+    <Box>x</Box>
+  </ThemeProvider>
+</template>
+`
+  )
+  // Starts the built server, prints one page of it, and stops that server.
+  writeNuxt(
+    'render.mjs',
+    `import { spawn } from 'node:child_process'
+const port = 4190 + Math.floor(Math.random() * 500)
+const server = spawn(process.execPath, ['.output/server/index.mjs'], {
+  env: { ...process.env, PORT: String(port) },
+  stdio: 'ignore',
+})
+let html = ''
+for (let attempt = 0; attempt < 100 && !html; attempt += 1) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  html = await fetch('http://localhost:' + port + '/').then((response) => response.text(), () => '')
+}
+server.kill()
+process.stdout.write(html)
+`
+  )
+  const installNuxt = () =>
+    readOutput(
+      run('npm', ['install', '--no-audit', '--no-fund'], { cwd: nuxtApp }),
+      'npm install in the Nuxt app'
+    )
+  const runNuxt = (command, env) =>
+    run('node', ['node_modules/nuxt/bin/nuxt.mjs', command], {
+      cwd: nuxtApp,
+      env: { ...process.env, NUXT_TELEMETRY_DISABLED: '1', ...env },
+    })
+  const renderNuxt = () =>
+    readOutput(run('node', ['render.mjs'], { cwd: nuxtApp }), 'the Nuxt server')
+  const readClass = (text) => /smoke-box-root-\w+/.exec(text)?.[0]
+  installNuxt()
+  const plainBuild = runNuxt('build', {})
+  const plainHtml = plainBuild.isOk ? renderNuxt() : ''
+  check(
+    !existsSync(join(nuxtApp, 'node_modules', '@umber-style', 'vite-vue')) &&
+      plainHtml.includes(`.${readClass(plainHtml)}{color:teal;}`) &&
+      plainHtml.includes('data-theme="light"') &&
+      plainHtml.includes('localStorage'),
+    '@umber-style/nuxt: with no vite-vue, nuxt build passes with compile off, and the server sends a styled page with the theme script'
+  )
+  if (!plainBuild.isOk) console.error(plainBuild.out)
+  const refused = runNuxt('build', { UMBER_COMPILE: '1' })
+  check(
+    !refused.isOk && refused.out.includes('needs the packages @umber-style/vite-vue and vite'),
+    '@umber-style/nuxt: compile without @umber-style/vite-vue stops the build and says what to add'
+  )
+  const compileName = '@umber-style/vite-vue'
+  nuxtManifest.dependencies[compileName] = tarballOf(compileName)
+  nuxtManifest.dependencies.vite = readVersion('nuxt', 'devDependencies', 'vite')
+  nuxtManifest.overrides[compileName] = `$${compileName}`
+  writeNuxt('package.json', JSON.stringify(nuxtManifest))
+  installNuxt()
+  writeSetup("import { compiled } from '@umber-style/vite-vue/runtime'\n", ', compiled()')
+  const compiledBuild = runNuxt('build', { UMBER_COMPILE: '1' })
+  let compiledHtml = ''
+  let compiledCss = ''
+  if (compiledBuild.isOk) {
+    compiledHtml = renderNuxt()
+    const assets = join(nuxtApp, '.output', 'public', '_nuxt')
+    compiledCss = readdirSync(assets)
+      .filter((file) => file.endsWith('.css'))
+      .map((file) => readFileSync(join(assets, file), 'utf8'))
+      .join('')
+  }
+  const compiledClass = readClass(compiledCss)
+  check(
+    compiledClass !== undefined &&
+      compiledHtml.includes(`class="${compiledClass}`) &&
+      !compiledHtml.includes(`.${compiledClass}{`),
+    '@umber-style/nuxt: with compile, the class of a component is in a CSS file and its rule is not in the HTML'
+  )
+  if (!compiledBuild.isOk) console.error(compiledBuild.out)
+  // The types of the key `umber`, which Nuxt generates from the declarations of the module.
+  readOutput(runNuxt('prepare', {}), 'nuxt prepare')
+  writeNuxt(
+    'types.ts',
+    `import type { NuxtConfig } from 'nuxt/config'
+const good: NuxtConfig['umber'] = { setup: '~/umber.ts', compile: { packages: [] } }
+// @ts-expect-error setup is a path
+const bad: NuxtConfig['umber'] = { setup: 1 }
+export { good, bad }
+`
+  )
+  writeNuxt(
+    'tsconfig.types.json',
+    JSON.stringify({
+      compilerOptions: {
+        module: 'ESNext',
+        moduleResolution: 'bundler',
+        target: 'ES2022',
+        strict: true,
+        skipLibCheck: true,
+        noEmit: true,
+        types: [],
+      },
+      files: ['.nuxt/types/modules.d.ts', 'types.ts'],
+    })
+  )
+  const nuxtTypes = run('node', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.types.json'], {
+    cwd: nuxtApp,
+  })
+  check(
+    nuxtTypes.isOk,
+    '@umber-style/nuxt: the key umber of the config has the types of the options'
+  )
+  if (!nuxtTypes.isOk) console.error(nuxtTypes.out)
+
   // 3b. The CommonJS build of a library that is `"type": "module"` and imports an entry of ours:
   // its bundler compiles the import as Node's interop does, `__toESM(require(id), 1)`, where the
   // default is the whole `module.exports`, whatever `__esModule` says. Our CommonJS files export
@@ -1726,6 +1950,7 @@ if (typeof value !== 'function') throw new Error(specifier + ': no function name
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const calls = {
+  '@umber-style/nuxt': (umberModule) => typeof umberModule.getMeta === 'function',
   '@umber-style/styled': (styled) => /class="[^"]+"/.test(renderToStaticMarkup(React.createElement(styled.div({ padding: 4 }), null, 'x'))),
   '@umber-style/cache': (createCache) => createCache({ key: 'interop' }).key === 'interop',
   '@umber-style/server/create-instance': (createInstance) => {

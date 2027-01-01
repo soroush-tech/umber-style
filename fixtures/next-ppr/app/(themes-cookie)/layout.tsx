@@ -1,3 +1,4 @@
+import { StyleRegistry } from '@umber-style/next'
 import { PAGE_DEFAULT, pageThemes } from '@umber-fixtures/shared/pageThemes'
 import { readThemeChoices } from '@umber-style/next/cookie'
 import { themeAttributes, ThemeScript } from '@umber-style/react'
@@ -11,17 +12,16 @@ export const instant = false
 // layout that reads them above <html> builds only as one that blocks (`instant = false`), so its two routes
 // are rendered for each request. No other route of the app changes.
 export default async function ThemesCookieLayout({ children }: { children: ReactNode }) {
-  const options = {
-    names: Object.keys(pageThemes),
-    defaultTheme: PAGE_DEFAULT,
-    choices: await readThemeChoices(),
-  }
+  await readThemeChoices()
+  const options = { names: Object.keys(pageThemes), defaultTheme: PAGE_DEFAULT }
   return (
     <html lang="en" {...themeAttributes(options)} suppressHydrationWarning>
       <head>
         <ThemeScript {...options} />
       </head>
-      <body>{children}</body>
+      <body>
+        <StyleRegistry>{children}</StyleRegistry>
+      </body>
     </html>
   )
 }

@@ -4,6 +4,7 @@ import * as main from './index'
 describe('the internal entry', () => {
   it('holds what the sibling packages need and shares no name with the main entry', () => {
     expect(Object.keys(internal).sort()).toEqual([
+      'ChoicesRoot',
       'createRegistryStore',
       'getRegistryContext',
       'markRegistryRendered',

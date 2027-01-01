@@ -128,6 +128,15 @@ export interface CachePlugin {
    * caught, with a warning in development.
    */
   takeThemeChoice?(storageKey: string, name: string | undefined): void
+  /**
+   * The theme choices that the page being rendered is rendered with: on a server those of its request, in a
+   * browser those its server rendered with. By the encoded storage key of each switch (`toChoiceKey`), the
+   * name chosen. Undefined where there are none. The providers ask it once, at their first render, for the
+   * names they start from; `themeAttributes` of a configuration with such a plugin also puts its `choices` on
+   * `<html>`, for the browser. Asked of the plugins of `configure` only: the first answer counts. What it
+   * throws is not caught.
+   */
+  readThemeChoices?(): Readonly<Record<string, string>> | undefined
 }
 
 /**

@@ -5,7 +5,8 @@ App Router. `next` is a peer dependency of this package.
 
 ## What it does
 
-Exports `StyleRegistry`, `StyleRegistryProps` and `UmberCache` from `./StyleRegistry`, and adds nothing.
+Exports `StyleRegistry`, `StyleRegistryProps` and `UmberCache` from `./StyleRegistry`, and adds nothing. A server
+component gets `index.server.tsx` instead.
 
 ## Why it exists
 

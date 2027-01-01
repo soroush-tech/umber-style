@@ -2,7 +2,7 @@
 
 UmberStyle is a styling engine for React, React Native, Vue and plain JavaScript. Every theme token becomes a CSS variable, so a style is the same for every theme and is computed once. A theme is a class on an element: switching it re-renders nothing. React Native has no CSS, so there the same API hands your styles the real values.
 
-**Status:** UmberStyle is at version 0.27.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
+**Status:** UmberStyle is at version 0.28.0 and the API can still change. How the packages reach npm, and how to try a prerelease, is in [Releasing](releasing.md).
 
 These pages are the guides for every package below. The reference of each API is beside its code, as `<Name>.docs.md` with a page of live demos, and the guide of its topic links to it; `@umber-style/motion` has its references so far, from [Motion](motion.md). A documentation site will be built from them later; until then they are read in this folder.
 
@@ -29,6 +29,7 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | [Next.js App Router](nextjs.md)                                 | Set up an App Router app file by file, with server and client components, a strict nonce policy, partial prerendering and the edge runtime                                         |
 | [React](react.md)                                               | Use what is specific to the React binding                                                                                                                                          |
 | [Vue](vue.md)                                                   | Use what is specific to the Vue binding                                                                                                                                            |
+| [Nuxt](nuxt.md)                                                 | Set up a Nuxt app with `@umber-style/nuxt`: styles in the first HTML, the theme script and cookies, a nonce, CSS files from the build                                              |
 | [React Native](react-native.md)                                 | Use what is specific to the React Native binding                                                                                                                                   |
 | [Plain JavaScript](plain-javascript.md)                         | Use the engine with no framework                                                                                                                                                   |
 | [Class names without a theme](css.md)                           | Make class names from styles with `@umber-style/css`: no framework, no theme, no provider                                                                                          |
@@ -67,6 +68,7 @@ One page with the web scenarios of `styled` and motion, running in an app: [the 
 | `@umber-style/rtl`            | `rtl()`: the plugin of `configure` that writes both directions of a class under `:where(:dir())`; `dir()` for a value per direction; `Direction` is in the bindings |
 | `@umber-style/motion`         | Typed animation: easings as CSS strings, `animation()`, `transition()`, timelines, triggers, `stagger()`, and the calculation behind them                           |
 | `@umber-style/is-prop-valid`  | `/react`, `/vue`, `/react-native`: whether a prop is one that an element of that platform takes (no root entry)                                                     |
+| `@umber-style/nuxt`           | The Nuxt module of the Vue binding, set under the key `umber` of the config                                                                                         |
 | `@umber-style/vite-react`     | The Vite plugin for React: `umber()` writes the static base classes to CSS files in `vite build`; `compiled()` of `/runtime` goes in `configure`                    |
 | `@umber-style/vite-vue`       | The Vite plugin for Vue: `umber()` writes the static base classes to CSS files in `vite build`; `compiled()` of `/runtime` goes in `configure`                      |
 | `@umber-style/turbopack-next` | For `next build` with Turbopack: `withUmber()` in `next.config` writes the static base classes to CSS files; `compiled()` of `/runtime` goes in `configure`         |

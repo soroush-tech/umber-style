@@ -1,4 +1,10 @@
-export { setChoiceTakers, type ThemeChoiceTaker } from './choiceListeners'
+export {
+  hasChoiceReader,
+  readRenderChoices,
+  setChoiceTakers,
+  setPageChoiceSource,
+  type ThemeChoiceTaker,
+} from './choiceListeners'
 export * from './defineTheme'
 export { findPageNonce, readPageNonce } from './documentNonce'
 export {
@@ -32,7 +38,14 @@ export * from './theme'
 export * from './themeInput'
 export { type ThemeRefs } from './themeRefs'
 export { readDeviceDark, watchDeviceScheme } from './deviceScheme'
-export { readGivenChoice, themeAttributes, type ThemeChoices, toChoiceKey } from './themeChoices'
+export {
+  readChoiceEntries,
+  readGivenChoice,
+  readRecordedChoices,
+  themeAttributes,
+  type ThemeChoices,
+  toChoiceKey,
+} from './themeChoices'
 export {
   DEFAULT_THEME_ATTRIBUTE,
   DEFAULT_THEME_STORAGE_KEY,
