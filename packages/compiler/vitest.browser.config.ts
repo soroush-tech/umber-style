@@ -1,7 +1,7 @@
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 
-// Real-browser tier: only *.browser.test.* files, run in headless Chromium. It is a config of its own,
+// Real-browser tier: only *.browser.test.* files, run headless in each engine: Chromium, Firefox and WebKit. It is a config of its own,
 // so `pnpm test` and `pnpm test:coverage` stay jsdom-only and need no browser download.
 export default defineConfig({
   // As a build of an app writes it: the adopted style sheet is for production only.
@@ -16,7 +16,7 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
-      instances: [{ browser: 'chromium' }],
+      instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
     },
   },
 })

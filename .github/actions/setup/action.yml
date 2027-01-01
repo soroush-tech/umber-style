@@ -32,6 +32,10 @@ inputs:
     description: A Next.js 16 minor (`16.0`) or version (`16.0.11`) to pin across the workspace before the install (scripts/use-next.mjs), in this checkout only - ci.yml's Next.js axis passes it on the rows of the App Router fixture; every other job leaves it empty and installs the lockfile's Next.js.
     required: false
     default: ''
+  playwright:
+    description: A Playwright version (`1.50.1`) to pin across the workspace before the install (scripts/use-playwright.mjs), in this checkout only - ci.yml's browser job passes it on the rows of older browsers; every other job leaves it empty and installs the lockfile's Playwright.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -64,10 +68,18 @@ runs:
         NEXT: ${{ inputs.next }}
       run: node scripts/use-next.mjs "$NEXT"
 
+    # The same for Playwright, which brings the browsers of its version.
+    - name: Pin Playwright
+      if: inputs.playwright != ''
+      shell: bash
+      env:
+        PLAYWRIGHT: ${{ inputs.playwright }}
+      run: node scripts/use-playwright.mjs "$PLAYWRIGHT"
+
     # The inputs reach the shell through env and a fixed dispatch, never spliced into
     # the run body - zizmor: template-injection. `$COMMAND` is deliberately unquoted: it
     # is a flag list ("install --frozen-lockfile --ignore-scripts"), not a single word.
-    # With React or Next.js pinned the lockfile no longer matches, so that install may update it.
+    # With React, Next.js or Playwright pinned the lockfile no longer matches, so that install may update it.
     - name: Install dependencies
       shell: bash
       env:
@@ -76,8 +88,9 @@ runs:
         COMMAND: ${{ inputs.command }}
         REACT: ${{ inputs.react }}
         NEXT: ${{ inputs.next }}
+        PLAYWRIGHT: ${{ inputs.playwright }}
       run: |
-        if [ -n "$REACT$NEXT" ]; then COMMAND="${COMMAND/--frozen-lockfile/--no-frozen-lockfile}"; fi
+        if [ -n "$REACT$NEXT$PLAYWRIGHT" ]; then COMMAND="${COMMAND/--frozen-lockfile/--no-frozen-lockfile}"; fi
         case "$MANAGER" in
           pnpm|yarn|npm) "$MANAGER" $COMMAND ;;
           *) echo "Unsupported package manager: $MANAGER" >&2; exit 1 ;;

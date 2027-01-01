@@ -169,7 +169,7 @@ describe('the order of the CSS files and the adopted style sheet', () => {
           wrap(`.${base}:where(div):not(.off){${HOVERED}}`),
           propsText,
           wrap(`@media (min-width: 1px){@supports (display: grid){.${props}{margin:3px;}}}`),
-          wrap(`@container (min-width: 1px){.${props}{outline-width:7px;}}`),
+          wrap(`@container (min-width: 1px){.${props}{outline-offset:7px;}}`),
         ].join('')
       )
       addFile('.box{container-type:inline-size;}')
@@ -177,9 +177,9 @@ describe('the order of the CSS files and the adopted style sheet', () => {
       const element = addElement(className)
       outer.append(element)
       start()
-      addFile(`${baseText}${wrap(`.${base}{margin:9px;outline-width:9px;}`)}`)
-      const { color, marginTop, outlineWidth } = getComputedStyle(element)
-      expect([color, marginTop, outlineWidth]).toEqual(['rgb(0, 0, 255)', '3px', '7px'])
+      addFile(`${baseText}${wrap(`.${base}{margin:9px;outline-offset:9px;}`)}`)
+      const { color, marginTop, outlineOffset } = getComputedStyle(element)
+      expect([color, marginTop, outlineOffset]).toEqual(['rgb(0, 0, 255)', '3px', '7px'])
     })
 
     it('leaves the rules of the other layers where the server put them', () => {

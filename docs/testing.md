@@ -4,11 +4,11 @@ After this page you can tell which of three kinds of test a check belongs in, ru
 
 ## The three tiers
 
-| Tier                    | Where                                                                           | What runs it                           | What it is for                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1. Unit and integration | `packages/*/src/*.test.ts(x)`                                                   | vitest, in jsdom (or Node)             | Rule text, class names, what is inserted where. Fast, and held to 100% coverage                  |
-| 2. Real browser         | `packages/core`, `packages/motion` and `packages/react`, `*.browser.test.ts(x)` | vitest browser mode, headless Chromium | What only a browser's cascade and layout decide: which rule wins, a computed value, a transition |
-| 3. End to end           | `e2e/` against the apps in `fixtures/`                                          | Playwright Test, headless Chromium     | A whole page from a real build: hydration, extraction, navigation, no-script, size               |
+| Tier                    | Where                                                                           | What runs it                                               | What it is for                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1. Unit and integration | `packages/*/src/*.test.ts(x)`                                                   | vitest, in jsdom (or Node)                                 | Rule text, class names, what is inserted where. Fast, and held to 100% coverage                  |
+| 2. Real browser         | `packages/core`, `packages/motion` and `packages/react`, `*.browser.test.ts(x)` | vitest browser mode, headless Chromium, Firefox and WebKit | What only a browser's cascade and layout decide: which rule wins, a computed value, a transition |
+| 3. End to end           | `e2e/` against the apps in `fixtures/`                                          | Playwright Test, headless Chromium                         | A whole page from a real build: hydration, extraction, navigation, no-script, size               |
 
 Put a check in the lowest tier that can see the thing. A claim about the text of a rule is tier 1. A claim that one rule beats another, or that a variable resolves to a value, is tier 2. A claim about what a framework does with the engine (what the first HTML holds, whether the page looks the same however you arrive at it) is tier 3.
 
@@ -27,7 +27,7 @@ pnpm typecheck            # the type tests of every package, and the budget of t
 
 The examples of the package READMEs are tier 1 tests too: `packages/umber-style/readme-examples/<package>.<platform>.test.ts(x)`, one example in each file, the code at the top level between `// readme start` and `// readme end`, the assertions after it. They run with the tests of `umber-style`, outside its coverage, and `pnpm gen:readmes` copies the region into the README of the package, so a README shows code that a passing test ran.
 
-Tiers 2 and 3 need Chromium, which Playwright installs once: `pnpm --filter @umber-style/core exec playwright install chromium`. The version of `playwright` in the packages and of `@playwright/test` in `e2e` is the same exact version, so one download serves both. Tier 2 has its own `vitest.browser.config.ts`: `pnpm test` and `pnpm test:coverage` never open a browser. In CI the `browser` job runs tier 2 for `compiler`, `core`, `motion` and `react`, and the `e2e` job runs one matrix row for each folder of `fixtures/`; a new fixture appears in the matrix with no change to the workflow.
+Tier 2 needs Chromium, Firefox and WebKit, and tier 3 Chromium. Playwright installs them once: `pnpm --filter @umber-style/core exec playwright install chromium firefox webkit`. One engine alone: `pnpm --filter @umber-style/core test:browser --browser.name=firefox`. To run tier 2 on older browsers, pin an older Playwright first (`scripts/use-playwright.md`); CI does it on each push to `main` ([Versions that were run](browser-support.md#versions-that-were-run)). The version of `playwright` in the packages and of `@playwright/test` in `e2e` is the same exact version, so one download serves both. Tier 2 has its own `vitest.browser.config.ts`: `pnpm test` and `pnpm test:coverage` never open a browser. In CI the `browser` job runs tier 2 for `compiler`, `core`, `motion` and `react`, and the `e2e` job runs one matrix row for each folder of `fixtures/`; a new fixture appears in the matrix with no change to the workflow.
 
 ### On each React 19 minor
 
@@ -74,7 +74,7 @@ The tests build their CSS with the engine and read `getComputedStyle`. They cove
 - Registered tokens: `@property` is accepted, a registered colour resolves, and a theme class change under a `transition` runs through values between both ends.
 - `alpha()`: both declarations are written and the browser computes the `color-mix()` result.
 - Nested themes: three levels each resolve their own values, and `display: contents` wrappers leave the layout of a flex parent's children as it was.
-- The development checker and the browser's `CSS.supports`: a property that Chromium does not have (`elevation: 2`, written `elevation:2px`) is dropped from the inserted rule and warned about once, with its class; `-moz-osx-font-smoothing` and `width: '-moz-available'`, which Chromium does not have either, are not; neither is `-moz-box`, the first item of `display: ['-moz-box', 'flex']`, while a last item that Chromium rejects is; and for `elevation: 'var(--anything)'` the warning comes from the property, not the value.
+- The development checker and the browser's `CSS.supports`: a property that no browser has (`elevation: 2`, written `elevation:2px`) is dropped from the inserted rule and warned about once, with its class; `-ms-overflow-style` and `display: '-ms-grid'`, which no engine has either, are not; neither is `-moz-box`, the first item of `display: ['-moz-box', 'flex']`, while a last item that the browser rejects is; and for `elevation: 'var(--anything)'` the warning comes from the property, not the value.
 
 ### What a registered token does in a transition
 
@@ -269,7 +269,8 @@ The tests change `fixtures/shared/src/components.tsx`, `fixtures/shared/src/page
 ## What is not covered
 
 - React Native on a device or a simulator. The binding is tested in unit tests with a stand-in for the platform import; its `Pressable` has the contract of the platform's `Pressable.js` (a state of its own, set on a press only when `style` or `children` is a function, which it calls with `{ pressed }`), not Pressability's timing.
-- Browsers without cascade layers, `@scope`, `@property` or `color-mix()`. Only Chromium runs; the fallbacks are tested as text.
+- Browsers without cascade layers, `@property` or `color-mix()`: each browser that runs has them, and the fallbacks are tested as text. In a Firefox without `@scope` the tests that need it are left out.
+- Tier 3 in Firefox and WebKit: it runs in Chromium only.
 - Firefox and WebKit. Playwright can drive them, no project does.
 - A bundler other than Vite and Turbopack. Next.js was built with the default bundler of its current major.
 - Lighthouse in CI is a generous guard (score above 0.5, blocking time under a second, transfer under a megabyte). It is not a performance budget.
@@ -283,6 +284,5 @@ The tests change `fixtures/shared/src/components.tsx`, `fixtures/shared/src/page
 - The text of a rule that a browser cache inserted after load is not seen by the rule usage tracking: scenario E does not apply to a client-only app.
 - The class on `<html>` is switched by script. A page with scripting disabled stays in the scheme that the server chose.
 - The development page check, after its first run, looks only at what changed: a problem that a later change brings to an element that did not change (a rule for a tag or an attribute, with no class of the engine, that matches an old element and uses a variable it lacks; a theme class removed from an ancestor is covered, since what is under a changed element is looked at) is not seen until that element changes. Where there is no `MutationObserver` every run looks at the whole page, still throttled and in slices. A problem is told up to a few seconds after it happens, and on a page that is never idle, a slice still runs after at most a second.
-- The development checker's question to `CSS.supports` is tested in Chromium only: what Firefox or WebKit would reject is not observed.
 - The check of values that no property takes reads the styles of classes and of global styles. The steps of a `keyframes` and what a style function hands on inside a nested object are checked only as part of the class they make.
 - In a test run the DOM sheet writes its rules as text, as in development: each rule in a `<style data-style="<prefix>">` element of its own, so a test that reads the CSS joins the text, or the `sheet.cssRules`, of every element of the prefix, in document order. What jsdom parsed is what it parsed from that text. A test that needs the way of production gives `speedy: true`, as does a large suite that never reads the CSS text. The unit tests of the core run the tests of what a cache writes to a document twice, once in each way (the `text` and `insertRule` projects of `packages/core/vitest.config.ts`).

@@ -1,5 +1,5 @@
 import { createEngine, type WebStyleObject } from '@umber-style/core'
-import { cdp, userEvent } from 'vitest/browser'
+import { commands, userEvent } from 'vitest/browser'
 import { animation } from './animation'
 import { IN_VIEW_ATTRIBUTE, enterTrigger, observeInView, resetInView } from './inView'
 import { on, toggle } from './trigger'
@@ -273,14 +273,14 @@ describe('the fallback of enter, run in any browser', () => {
   })
 })
 
-/** The part of the Chrome DevTools session this file uses: the types of the session do not list its commands. */
-type Session = { send(command: string, params: object): Promise<unknown> }
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    emulateMotion(value: 'reduce' | 'no-preference'): Promise<void>
+  }
+}
 
 /** Asks the page for less motion, as the setting of the system does. */
-const reduceMotion = (value: 'reduce' | 'no-preference') =>
-  (cdp() as unknown as Session).send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value }],
-  })
+const reduceMotion = (value: 'reduce' | 'no-preference') => commands.emulateMotion(value)
 
 describe('reduced motion in a real browser', () => {
   afterEach(() => reduceMotion('no-preference'))
