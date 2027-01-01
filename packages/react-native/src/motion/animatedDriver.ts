@@ -331,7 +331,7 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
         }
       }
 
-      // The rule each rule is under `turnSteps`: itself when no step of it changes.
+      // The rule each rule is under `turnSteps`: itself when no step of it changes, and when `turnSteps` made it.
       const turnedRules = new WeakMap<object, object>()
 
       /** The rule of the steps of `rule` through `turn`, made once; what is not a rule of this styling (`'none'`) is itself. */
@@ -348,6 +348,8 @@ export function createAnimatedDriver(library: AnimationLibrary): AnimatedDriver 
             const made = Object.fromEntries(entries) as LibrarySteps
             turned = library.keyframes(made)
             stepsByRule.set(turned, made)
+            // A component may pass its style on as the `style` prop of another: the steps are turned once.
+            turnedRules.set(turned, turned)
           }
           turnedRules.set(rule as object, turned)
         }

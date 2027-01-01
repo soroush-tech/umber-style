@@ -90,7 +90,7 @@ export function resolveDirected(
 }
 
 /** `style`, one object, through the `nativeSides` of each plugin in turn. */
-export function turnSides(
+function turnSides(
   style: NativeStyleObject,
   plugins: readonly NativePlugin[],
   context: NativePluginContext

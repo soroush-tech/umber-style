@@ -34,7 +34,6 @@ import {
   holdsHandledValue,
   resolveDirected,
   turnProp,
-  turnSides,
   useDirection,
 } from './nativePlugins'
 import { chooseForm, resolvePlainValues } from './liveStyle'
@@ -203,9 +202,8 @@ export function createStyled<T>(
           ? style
           : turnProp(style, plugins, motion?.isValue, { dir: direction, isAlignMirrored })
 
-      /** A step of an animation under `rtl`: its sides are those of the styles it runs over. */
-      const turnStep = (step: NativeStyleObject) =>
-        turnSides(step, plugins, { dir: 'rtl', isAlignMirrored: true })
+      /** A step of an animation under `rtl`: made as the styles it runs over are. */
+      const turnStep = (step: NativeStyleObject) => applyPlugins(step, plugins, 'rtl')
 
       /**
        * What the `style` prop resolved to, with each `dir()` value the side of the nearest `Direction`, which

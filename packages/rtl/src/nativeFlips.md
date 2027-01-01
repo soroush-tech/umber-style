@@ -14,7 +14,7 @@ With `isAlignMirrored`, which the binding gives for every other component, the p
 `textAlign` under `rtl` itself. Then a plain one is left as it is, and a side that `dir()` or `keep()` gave is swapped, so
 that the platform puts it where it is written.
 
-With `isSidesOnly`, for the `style` prop and the steps of an animation (`nativeSides` of the plugin), only the keys
+With `isSidesOnly`, for the `style` prop (`nativeSides` of the plugin), only the keys
 are changed and the marked values read: no value is flipped.
 
 ## Why it exists

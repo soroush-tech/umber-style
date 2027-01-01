@@ -15,8 +15,8 @@ These types are all that the two share. `types.ts` was at the limit of lines, an
 
 ```mermaid
 flowchart LR
-  styles["the styles of a component, the entries of useStyle"] --> native["native(style, context)"]
-  prop["an object of the style prop, a step of an animation"] --> sides["nativeSides(style, context)"]
+  styles["the styles of a component, the entries of useStyle, a step of an animation"] --> native["native(style, context)"]
+  prop["an object of the style prop"] --> sides["nativeSides(style, context)"]
   native --> out["the style for the direction"]
   sides --> out
 ```

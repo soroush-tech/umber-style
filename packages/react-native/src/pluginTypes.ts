@@ -22,7 +22,7 @@ export interface NativePlugin {
   /** The style for the context: the same object when it changes nothing. A plain function, run for each distinct style and context. */
   native?(style: NativeStyleObject, context: NativePluginContext): NativeStyleObject
   /**
-   * The same for an object of the `style` prop and for a step of an animation, which `native` is not given: what
+   * The same for an object of the `style` prop, which `native` is not given: what
    * it changes is a key or a `dir()` value, and a style it made before, which comes back here through a component of an app, stays as it is.
    */
   nativeSides?(style: NativeStyleObject, context: NativePluginContext): NativeStyleObject

@@ -15,7 +15,7 @@ The driver has `bind` and `layoutTransition({ duration, easing, delay })`: the l
   rule of the library, times into milliseconds, easings into names or easing objects, keywords checked, and
   the properties of a transition named as the platform names them;
 - `reduce(style)` gives the style for a user who asked for less motion;
-- `turnSteps(style, turn)` gives the style with each step of its animations through `turn`, which `styled.ts` uses to mirror the sides of a step under `rtl`;
+- `turnSteps(style, turn)` gives the style with each step of its animations through `turn`, which `styled.ts` uses to flip a step under `rtl` as it does the styles;
 - `wrap(component)` gives the animated form of a component, made once;
 - `isAnimated(component)` says whether `component` is one of the library's animated components, which take a
   `layout` prop as they are;
@@ -84,7 +84,8 @@ is passed as it is.
   shorthand before, about 2 us after, in Node on the built file). It holds at most 1000 and is then emptied
   at once. The name of the component is part of the key, so each component still gets its own warning.
 - A `WeakMap` from each rule to the steps it was made from, for `reduce`.
-- A `WeakMap` from each rule to the rule of its turned steps (the rule itself when no step changes), for `turnSteps`. The turned rule has its steps in the map above, so `reduce` after it
+- A `WeakMap` from each rule to the rule of its turned steps (the rule itself when no step changes), for `turnSteps`. A turned rule is there as itself: a component may pass its style on as the `style` prop of
+  another, and a second turn would flip a `translateX` back (#450). The turned rule has its steps in the map above, so `reduce` after it
   ends on the mirrored side.
 - A `WeakMap` from each style to its reduced form, for each `bind`.
 - A `WeakMap` from each component to its animated form, for the driver.

@@ -63,8 +63,7 @@ export interface RtlPlugin extends CachePlugin {
    */
   native<S extends object>(style: S, context: NativeContext): S
   /**
-   * The same for the `style` prop of a component and the steps of an animation: only the keys that name a
-   * side are mirrored, and no value is flipped, so a style that went through the plugin before stays as it is.
+   * The same for the `style` prop of a component: only the keys that name a side are mirrored, and no value is flipped, so a style that went through the plugin before stays as it is.
    */
   nativeSides<S extends object>(style: S, context: NativeContext): S
 }

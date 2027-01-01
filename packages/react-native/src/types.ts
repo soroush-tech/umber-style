@@ -82,7 +82,10 @@ export interface Motion {
   reduce(style: NativeStyleObject): NativeStyleObject
   /** The animated form of `component` that the library makes, made once for each component. */
   wrap(component: ElementType): ElementType
-  /** `style` with each step of its animations through `turn` (the other side of a layout), made once for each rule; `style` itself when none changes. */
+  /**
+   * `style` with each step of its animations through `turn` (the other side of a layout), made once for each rule, and a rule it
+   * made before as it is; `style` itself when none changes.
+   */
   turnSteps(
     style: NativeStyleObject,
     turn: (step: NativeStyleObject) => NativeStyleObject

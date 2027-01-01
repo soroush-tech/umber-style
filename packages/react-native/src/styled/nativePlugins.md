@@ -14,7 +14,8 @@ one style through `native(style, { dir, isAlignMirrored })` of each plugin and t
 that `useStyle` returns.
 
 `turnProp` is for the `style` prop: it gives each object of it, in a list at any depth, to `nativeSides` of each plugin (`turnSides`), which
-mirrors the keys that name a side. `styled.ts` gives the steps of an animation to `turnSides` too, under `rtl`.
+mirrors the keys that name a side. `styled.ts` gives each step of an animation to `applyPlugins`, under `rtl`: a step is flipped as the styles are, wherever its
+animation is named, and the driver sees that it is done once (`../motion/animatedDriver.md`).
 
 `resolveDirected` comes after it: it resolves only the marked values that have a handler, in a list at
 any depth, at the top level of each object and in the items of its `transform`, and reads the direction (with `use`) only when there is one. `native` never runs over the prop. A live value on the side picked goes through as it is.

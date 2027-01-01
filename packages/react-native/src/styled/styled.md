@@ -30,8 +30,8 @@ Function children are wrapped to follow the press only for the states of the com
 the `style` prop does not change the tree.
 
 With `plugins` (those that have `native`), each component is wrapped in one that reads `DirectionContext` first
-(`nativePlugins.ts`) and then renders as it would have; every style it resolves goes through their `native`, and
-the `style` prop and, under `rtl`, the steps of its animations (`Motion.turnSteps`) through their `nativeSides`. A press is resolved after the render, so each
+(`nativePlugins.ts`) and then renders as it would have; every style it resolves and, under `rtl`, each step of its
+animations (`Motion.turnSteps`) goes through their `native`, and the `style` prop through their `nativeSides`. A press is resolved after the render, so each
 instance puts back its own direction first: another one may have rendered since. With none, the component is the one it was, unless an object style of it holds a
 value that its handler resolves (`dir()`, `keep()`): then it is wrapped the same way and reads the direction, and a function
 style that returns one makes that render read it (`use`).

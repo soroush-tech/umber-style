@@ -903,4 +903,48 @@ describe('the sides of an animation under rtl()', () => {
     act(() => platform.setReducedMotion(true))
     expect(last()).toEqual({ marginStart: 8, opacity: 1 })
   })
+
+  const sweep = keyframes(
+    { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(200%)' } },
+    { label: 'sweep' }
+  )
+  const SWEPT_STEPS = {
+    '0%': { transform: 'translateX(100%)' },
+    '100%': { transform: 'translateX(-200%)' },
+  }
+
+  it('flips the transforms and shadows of the steps, in the styles and in the style prop', () => {
+    const { start, animationName } = show({
+      left: 0,
+      animationName: sweep,
+      ...moving,
+    }).last()
+    expect(start).toBe(0)
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+    const prop = show({}, { animationName: sweep, ...moving }).last().animationName
+    expect((prop as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+    const glow = keyframes({ to: { boxShadow: '8px 0px 0px black' } }, { label: 'glow-side' })
+    const shadow = show({ animationName: glow, ...moving }).last().animationName
+    expect(JSON.stringify(shadow)).toContain('-8')
+  })
+
+  it('flips the steps once when a component passes its style on to another', () => {
+    const native = createDefaultStyle()
+    native.configure({ animated, plugins: [rtl()] })
+    const { View, calls } = createStandIn()
+    const Inner = native.styled(View)({ animationDuration: '1s' })
+    const Outer = native.styled((props: { style?: unknown }) => (
+      <Inner style={props.style as never} />
+    ))({ animationName: sweep, ...moving })
+    render(
+      <Direction dir="rtl">
+        <Outer />
+      </Direction>
+    )
+    const { animationName } = Object.assign(
+      {},
+      ...((calls.at(-1) as Props).style as object[]).flat(Infinity)
+    ) as Props
+    expect((animationName as library.CSSKeyframesRule).cssRules).toEqual(SWEPT_STEPS)
+  })
 })
