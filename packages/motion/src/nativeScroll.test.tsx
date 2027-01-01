@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
+import type { ComponentRef, Ref } from 'react'
+import type { ScrollView, Text, View } from 'react-native'
+import type { NativeRef } from './nativeScroll'
 import { scroll as scrollTimeline, view as viewTimeline } from './timeline'
 import { useInView, useScrollProgress, useTimelineProgress } from './nativeScroll'
 
@@ -232,5 +235,13 @@ describe('useTimelineProgress', () => {
         TypeError
       )
     }
+  })
+})
+
+describe('the ref of a measured view', () => {
+  it('is one that a scroll view, a view and a text take', () => {
+    expectTypeOf<NativeRef>().toExtend<Ref<ComponentRef<typeof ScrollView>>>()
+    expectTypeOf<NativeRef>().toExtend<Ref<ComponentRef<typeof View>>>()
+    expectTypeOf<NativeRef>().toExtend<Ref<ComponentRef<typeof Text>>>()
   })
 })
