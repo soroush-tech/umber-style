@@ -1,6 +1,6 @@
 {
   "name": "vue-umber",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "UmberStyle for Vue in one install: the Vue binding, motion, right to left and the prop filter, with no React or React Native.",
   "keywords": [
     "styling",

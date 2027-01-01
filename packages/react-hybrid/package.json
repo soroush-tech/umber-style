@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/react-hybrid",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "UmberStyle for one source on the web and React Native: the React binding or the React Native binding, picked by the bundler, behind one set of types.",
   "keywords": [
     "styling",

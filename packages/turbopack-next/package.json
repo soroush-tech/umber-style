@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/turbopack-next",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "UmberStyle for next build with Turbopack: writes the static base class of each exported styled component of a Next.js app to a CSS file, and neither the server nor the browser writes it again.",
   "keywords": [
     "styling",

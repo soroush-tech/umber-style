@@ -1,6 +1,6 @@
 {
   "name": "@umber-style/nuxt",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "The Nuxt module of UmberStyle: each page is styled in its first HTML, with the theme script, theme cookies, the nonce of the request and, when asked for, static styles in CSS files.",
   "keywords": [
     "styling",
