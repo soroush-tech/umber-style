@@ -145,6 +145,14 @@ By itself, inside an area with its own direction, React Native leaves the styles
 - `keep()` and `dir()` stay on the side that is written: `marginLeft: keep(8)` is `marginEnd: 8` there. A position that is measured or counted from the left of the screen (an indicator, a popover) needs `keep()`.
 - The `style` prop, and the steps of an animation, have their sides mirrored too. Their transforms and shadows are not flipped.
 
+### An app that is right to left as a whole
+
+React Native lays the whole app out from right to left when the language of the phone is one and the app allows it, or after `I18nManager.forceRTL(true)` and a restart. Then no `Direction` is needed: where there is none, `rtl()`, `dir()` and `keep()` take the direction of the app (`I18nManager.isRTL` of `react-native`, read once at the start). A `Direction` inside it wins for its area.
+
+- Without `rtl()` in `configure`, the platform is alone: it swaps the styles that name `left` or `right`, those of `keep()` and `dir()` too, and it does not mirror a `translateX`.
+- Where nothing sets a direction, it is left to right.
+- After `I18nManager.swapLeftAndRightInRTL(false)` the platform swaps no sides, and `rtl()` still mirrors them: write `keep()` for one that must stay.
+
 ## Server rendering
 
 Nothing changes: one class holds both directions, so a server render, prerendered or not, sends the same CSS for a right-to-left page as for a left-to-right one, and the hydration finds the same classes. Server components write through the default style, so they follow `configure({ plugins })` as client components do. `configure` is once for the program and its plugins are the default style's alone: `createCache`, `createStyle` and `createEngine` take none. The names of the plugins are part of the stamp of the options of the default style's cache, so a browser with other plugins than the server throws an error that names them.
@@ -167,5 +175,5 @@ Nothing changes: one class holds both directions, so a server render, prerendere
 
 The limits of the plugin are in [the reference of `rtl()`](../packages/rtl/src/rtl.docs.md#limits), and of `dir()` in [its reference](../packages/rtl/src/dir.docs.md#limits). Of the platforms:
 
-- On React Native, what the platform mirrors was measured by hand on one iPhone and one Android phone (2027-01-01, React Native 0.88.2); the tests here use a stand-in for the platform. Inside a `Direction` the places of boxes were also measured in an app that is right to left as a whole, on both. Other versions were not run. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
+- On React Native, what the platform mirrors was measured by hand on one iPhone and one Android phone (2027-01-01, React Native 0.88.2); the tests here use a stand-in for the platform. Inside a `Direction` and with none, the same was done in an app that is right to left as a whole, on both, started that way by the app that runs projects in development; a built app was not run. Other versions were not run. Parts that follow only the app-wide setting (`I18nManager`, which needs a reload of the app to change) do not follow `Direction`: the direction of a text input, the starting edge of a horizontal `ScrollView`, native navigation transitions and system dialogs.
 - `plugins` is typed in `configure` of the React and Vue bindings; the configuration is one for the program. The Vue binding has not been run with it in a browser or an app.

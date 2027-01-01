@@ -5,7 +5,7 @@ export type NativeDirection = 'ltr' | 'rtl'
 
 /** What a plugin is told about the render it works for. */
 export interface NativePluginContext {
-  /** The direction of the nearest `Direction` above the component; left to right where there is none. */
+  /** The direction of the nearest `Direction` above the component; that of the app where there is none. */
   readonly dir: NativeDirection
   /** Whether the platform swaps `left` and `right` of `textAlign` itself under rtl, as for a `Text`; false for a `TextInput` only. */
   readonly isAlignMirrored: boolean

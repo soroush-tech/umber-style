@@ -13,7 +13,7 @@ the styles that name a side, transforms, shadows and the `textAlign` of a `TextI
 React Native has no CSS, so there is no `:dir()`. The platform mirrors layout itself (rows,
 alignment, the start and end forms; not `marginLeft` and the other styles that name a side) under the `direction` style of a `View`, and an area of another direction is
 a `View` with it. The direction of the whole app is the platform's (`I18nManager`, which needs a reload to
-change); `Direction` changes with a render. One name, `Direction`, in every binding, and only it sets the
+change), and it is what the plugin is told where there is no `Direction` (`DirectionContext.md`); `Direction` changes with a render. One name, `Direction`, in every binding, and only it sets the
 direction: the plugin is the same everywhere. The component is the binding's because the context it provides
 is the binding's own (`DirectionContext.ts`, not exported).
 

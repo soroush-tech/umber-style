@@ -19,7 +19,7 @@ const DIRECTIONS = { ltr: { direction: 'ltr' }, rtl: { direction: 'rtl' } } as c
  * applies to the layout of that subtree at once, and the context of the binding, which tells `rtl()` of
  * `configure` the direction to flip what the platform does not mirror (and to resolve `dir()`). A
  * `Direction` inside another sets its own subtree. The direction of the whole app is the platform's
- * (`I18nManager`).
+ * (`I18nManager`), and holds where there is no `Direction`.
  */
 export function Direction({ dir, children }: DirectionProps): ReactElement {
   return createElement(

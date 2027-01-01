@@ -6,6 +6,8 @@ Re-exports six objects of the `react-native` package under the names `platformAc
 `platformAppearance`, `platformDimensions`, `platformPressable`, `platformStyleSheet` and `platformView`, and
 `platformText` and `platformInput` (`Text` and `TextInput`, read from the namespace).
 
+`isAppRtl` says whether the whole app is right to left (`I18nManager.isRTL`): `DirectionContext` takes it where there is no `Direction`.
+
 It also has `readPlatformElements()`, the list of the built-in components of the platform but the deprecated `SafeAreaView`, whose getter warns (the set that
 `@umber-style/is-prop-valid/react-native` covers: `View`, `Text`, `Pressable`, `Image`, `ScrollView`, ...). It
 imports them from `react-native` and reads them only when called, so that a module that imports this one does
@@ -30,6 +32,8 @@ flowchart LR
   rn --> d["StyleSheet"]
   rn --> e["Pressable"]
   rn --> v["View"]
+  rn --> i["I18nManager.isRTL"]
+  i --> pi["isAppRtl, false where the platform does not say"]
   v --> pv["platformView"]
   e --> pe["platformPressable"]
   a --> pa["platformAccessibility"]
@@ -40,11 +44,13 @@ flowchart LR
 
 ## What it guarantees
 
-- It holds no logic and no state; it only renames, and lists the built-in components when asked.
+- It holds no state; it only renames, reads whether the app is right to left, and lists the built-in components when asked.
 - It is the one value import of `react-native` in `src`, apart from the type imports in `nativeStyle.ts`.
 
 ## Decisions
 
+- `isAppRtl` is read once, when the module loads: the platform gives it as a constant, which changes with a restart of the app. The web
+  stand-in of the platform has an `I18nManager` with no `isRTL`, and a test may have none: both are false. The binding never changes the direction of the app.
 - `platformText` is read only to compare, from the namespace so that a stand-in with no `Text` gives `undefined`: `../styled/styled.ts` makes a component whose base is this object read the text scope (`../styled/textScope.md`).
 - `platformInput` (`TextInput`) is read only to compare, as `platformText` is: the platform mirrors the `textAlign` of every other component, which `../styled/styled.ts` tells the plugins.
 - `platformPressable` is read only to compare: `../styled/styled.ts` gives a function `style` to a component that is
