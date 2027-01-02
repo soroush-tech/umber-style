@@ -2,7 +2,7 @@
 
 After this page you can tell which browser features the engine's output needs, what happens in a browser that lacks one, and which versions of the tools the packages were built against.
 
-The versions are the first of each browser with full support, from the browser compatibility data of MDN (`@mdn/browser-compat-data` 8.1.14, read on 2026-12-31). They are that data, not a run in those versions: the tests of the repository run in one Chromium, the one of the installed Playwright. Safari on iOS has each feature from the same major version, but for `prefers-color-scheme` (12.1 on the desktop, 13 on iOS).
+The versions are the first of each browser with full support, from the browser compatibility data of MDN (`@mdn/browser-compat-data` 8.1.14, read on 2026-12-31). They are that data. The versions that were run are in [Versions that were run](#versions-that-were-run). Safari on iOS has each feature from the same major version, but for `prefers-color-scheme` (12.1 on the desktop, 13 on iOS).
 
 ## What the output needs
 
@@ -21,6 +21,18 @@ The versions are the first of each browser with full support, from the browser c
 | Media query range syntax (`width >= 600px`)    | The output of `@soroush.tech/styled-system` responsive props                                                          | Only with that package                                                     | The media rule is dropped. This is that package's output, not the engine's                   | Chrome 104, Edge 104, Firefox 102, Safari 16.4 |
 
 A rule that a browser rejects is skipped when it is inserted (`createDomSheet` catches the error), and the rest of the sheet still loads. For a page rendered on the server, the rules are text in a `<style>` element, and the browser parses them, ignoring what it does not know.
+
+## Versions that were run
+
+The browser tests of the packages (`*.browser.test.ts(x)`, [Testing](testing.md#tier-2-real-browser-tests)) run on the engines that Playwright builds. A pull request runs the newest of each; a push to `main`, where a release comes from, runs the older ones too. The list of the older ones is `OLDER_PLAYWRIGHT` in `.github/workflows/ci.yml`.
+
+| Playwright | Chromium | Firefox | WebKit (Safari) | When                                      |
+| ---------- | -------- | ------- | --------------- | ----------------------------------------- |
+| 1.66       | 161      | 162     | 27.2            | Each pull request and each push to `main` |
+| 1.55       | 140      | 141     | 26.0            | Each push to `main`                       |
+| 1.50       | 133      | 134     | 18.2            | Each push to `main`                       |
+
+In the older ones these tests are left out, because the browser lacks the feature: in Firefox 134 and 141, the conditions `when()` and `whenScheme()` and a nested provider that follows the page (`@scope`); in Firefox 134 and 141 and WebKit 18.2, an animation on a view timeline. Every other version in the first table was read and not run.
 
 ## Vendor-prefixed declarations
 
@@ -94,8 +106,9 @@ What the engine does:
 
 ## Limits
 
-- The table of prefixed forms rests on the support data cited above, read on 2026-11-22: no Safari, Firefox or Edge was run. The browser tier (`packages/core/src/style/vendorPrefixes.browser.test.ts`) runs Chromium only, where `-webkit-user-select`, `-webkit-print-color-adjust` and `-webkit-box-decoration-break` compute to the value that was set, and `width: stretch` written after its prefixed values computes to the width of its container. A table is as current as the day it was checked: a form that browsers stop needing stays written, harmless, until the table is checked again.
+- The table of prefixed forms rests on the support data cited above, read on 2026-11-22: no Edge and no Safari of Apple was run. In the versions that were run (`packages/core/src/style/vendorPrefixes.browser.test.ts`), each form of `user-select`, `print-color-adjust` and `box-decoration-break` that the browser knows computes to the value that was set, and `width: stretch` written after its prefixed values computes to the width of its container. A table is as current as the day it was checked: a form that browsers stop needing stays written, harmless, until the table is checked again.
 - With the forms of `stretch`, the development checker asks about the last declaration of the property, `stretch`: in a Chrome before 138 it reports `width:stretch` although `-webkit-fill-available` before it applies.
 - Two engines over one cache with different `hasVendorPrefixes` write the same class name for the same style; the rule of the one that writes it first is the one in the sheet.
 
-- What a browser without a feature does (the fourth column of the first table) follows from how CSS drops what it does not know. No old browser was run.
+- What a browser without a feature does (the fourth column of the first table) follows from how CSS drops what it does not know. Of the browsers that were run, Firefox 134 and 141 lack `@scope`; none lacks another feature of the table.
+- WebKit of Playwright is not Safari: the engine is the same, the system around it is not. No iPhone was run.

@@ -21,6 +21,7 @@ import {
   createKeyframesRules,
   type GlobalStyleObject,
   type SheetEntry,
+  readKeyframesHandlers,
   toAnimationValues,
 } from '../sheet'
 import {
@@ -235,25 +236,31 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
     : undefined
   const reportUnread = hasDevChecks ? createUnreadReporter(prefix) : undefined
   /**
-   * With plugins that put declarations under more than one condition, what tells the value of an
-   * `animation` under each condition: the names of each animation, made once (forgotten with the values
-   * of the tokens when they are repaired).
+   * What tells the value of an `animation` under each condition: the names of each animation, made once
+   * (forgotten with the values of the tokens when they are repaired). Without plugins that put declarations
+   * under more than one condition (`isConditional`), only an animation whose steps hold a marked value with a
+   * handler can have more than one name.
    */
   const addAnimationReader = (
     plain: CompileContext,
     readWritten: () => WrittenAs,
-    hasValueRepair: boolean
+    hasValueRepair: boolean,
+    isConditional: boolean
   ): void => {
     const names = new Map<string, Readonly<Record<string, string>> | undefined>()
     if (hasValueRepair) repairingMemos.push(names)
     const readNames = (name: string) => {
+      if (!isConditional && readKeyframesHandlers(name).length === 0) return undefined
       if (!names.has(name)) {
         const { reported } = readWritten()
         names.set(name, createKeyframesRules(name, state.readKeyframesTheme, reported).names)
       }
       return names.get(name)
     }
-    plain.readAnimation = (value) => toAnimationValues(value, readNames)
+    plain.readAnimation = (value) => {
+      const values = toAnimationValues(value, readNames)
+      return values && { values, handlers: readKeyframesHandlers(value) }
+    }
   }
   /** A memo of contents for the style options of `written`, emptied with another theme set, and with the declared values when its compile reads them. */
   const makeContents = ({ hasValueRepair }: Required<StyleOptions>) => {
@@ -268,12 +275,9 @@ export function createPluginCache(options: CacheOptions, plugins: readonly Cache
   ): WrittenAs => {
     const plain: CompileContext = { ...styleOptions, scoping, readValue, repairMemo }
     // With none, the declarations are written as they always were: the context has no plugins.
-    if (withPlugins.length > 0) {
-      plain.plugins = withPlugins
-      if (readPluginConditions(withPlugins).length > 1) {
-        addAnimationReader(plain, () => written, styleOptions.hasValueRepair)
-      }
-    }
+    if (withPlugins.length > 0) plain.plugins = withPlugins
+    const isConditional = readPluginConditions(withPlugins).length > 1
+    addAnimationReader(plain, () => written, styleOptions.hasValueRepair, isConditional)
     // Made here when the memo is on already, else at the first call after `setStyleMemo(true)`.
     const contents = isStyleMemo && !warnValue ? makeContents(styleOptions) : undefined
     const merges = new Map<string, MergeMemo>()

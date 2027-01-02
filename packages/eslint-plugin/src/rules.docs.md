@@ -47,7 +47,7 @@ In `recommended`.
 
 **Catches** arithmetic on a theme token in a style function: `theme.space[1] * 2`, `theme.radii.md / 2`, `theme.space[1] - 2`, `theme.space[1] % 2`, `theme.space[1] + 2` and `-theme.space[2]`. The functions it reads are the ones an UmberStyle call takes: the function of a `styled` component, of `StyleSheet.create`, of `keyframes` and of `globalStyles`.
 
-**Suggestion.** Each report has a suggestion, not a fix, that writes the call and adds the import: `T * n` is `multiply(T, n)`, `T / n` is `divide(T, n)`, `a - b` is `subtract(a, b)`, `T + n` is `add(T, n)` and `-T` is `negate(T)`. There is none for `%` (no helper is a remainder), nor where a helper cannot take the operands (`T * T`, `n / T`).
+**Suggestion.** Each report has a suggestion, not a fix, that writes the call and adds the import: `T * n` is `multiply(T, n)`, `T / n` is `divide(T, n)`, `a - b` is `subtract(a, b)`, `T + n` is `add(T, n)` and `-T` is `negate(T)`. There is none for `%` (no helper is a remainder), nor where a helper cannot take the operands (`T * T`, `n / T`). A helper gives a length with its unit, so a template that is the calculation and `px` alone is replaced whole, and there is no suggestion where other text of a template touches the calculation.
 
 ### `no-em-in-native-sheet`
 

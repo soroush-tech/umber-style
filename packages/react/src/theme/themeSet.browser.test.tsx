@@ -53,6 +53,9 @@ const BLUE = 'rgb(0, 0, 255)'
 const GREEN = 'rgb(0, 255, 0)'
 const YELLOW = 'rgb(255, 255, 0)'
 
+/** Firefox before 146 has no `@scope`: the rules are dropped there, as docs/browser-support.md says. */
+const hasScope = 'CSSScopeRule' in window
+
 describe('the outermost provider with themes in a real browser', () => {
   it('shows the default with no attribute, and switches every element, and color-scheme, with the attribute alone', () => {
     const { ThemeProvider, render, Text, read, counter } = setup()
@@ -120,51 +123,57 @@ describe('the outermost provider with themes in a real browser', () => {
 })
 
 describe('nested providers with themes in a real browser', () => {
-  it('follows the page when it has no switchKey, and follows the panel inside one that has', () => {
-    const { ThemeProvider, render, Text } = setup()
-    render(
-      <ThemeProvider themes={{ light, dark }} defaultTheme="light">
-        <div data-testid="follower">
-          <ThemeProvider themes={{ light, dark: brandDark }} defaultTheme="light" as="section">
+  it.skipIf(!hasScope)(
+    'follows the page when it has no switchKey, and follows the panel inside one that has',
+    () => {
+      const { ThemeProvider, render, Text } = setup()
+      render(
+        <ThemeProvider themes={{ light, dark }} defaultTheme="light">
+          <div data-testid="follower">
+            <ThemeProvider themes={{ light, dark: brandDark }} defaultTheme="light" as="section">
+              <Text>follow</Text>
+            </ThemeProvider>
+          </div>
+          <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" switchKey="panel">
+            <ThemeProvider themes={{ light, dark: brandDark }} defaultTheme="light">
+              <Text>fixed</Text>
+            </ThemeProvider>
+          </ThemeProvider>
+        </ThemeProvider>
+      )
+      const [follow, fixed] = [...document.querySelectorAll('p')]
+      expect(getComputedStyle(follow).color).toBe(RED)
+      expect(getComputedStyle(fixed).color).toBe(YELLOW)
+      document.documentElement.setAttribute('data-theme', 'dark')
+      expect(getComputedStyle(follow).color).toBe(YELLOW)
+      // Inside the panel, the follower sees the attribute of the panel (dark, its default) before the page's.
+      expect(getComputedStyle(fixed).color).toBe(YELLOW)
+      document.documentElement.setAttribute('data-theme', 'light')
+      expect(getComputedStyle(follow).color).toBe(RED)
+      expect(getComputedStyle(fixed).color).toBe(YELLOW)
+    }
+  )
+
+  it.skipIf(!hasScope)(
+    'follows the emulated scheme of a system page with no defaultTheme of its own, before any attribute is set',
+    async () => {
+      const { ThemeProvider, render, Text } = setup()
+      render(
+        <ThemeProvider themes={{ light, dark }} defaultTheme="system">
+          <ThemeProvider themes={{ light, dark: brandDark }}>
             <Text>follow</Text>
           </ThemeProvider>
-        </div>
-        <ThemeProvider themes={{ dark: brandDark }} defaultTheme="dark" switchKey="panel">
-          <ThemeProvider themes={{ light, dark: brandDark }} defaultTheme="light">
-            <Text>fixed</Text>
-          </ThemeProvider>
         </ThemeProvider>
-      </ThemeProvider>
-    )
-    const [follow, fixed] = [...document.querySelectorAll('p')]
-    expect(getComputedStyle(follow).color).toBe(RED)
-    expect(getComputedStyle(fixed).color).toBe(YELLOW)
-    document.documentElement.setAttribute('data-theme', 'dark')
-    expect(getComputedStyle(follow).color).toBe(YELLOW)
-    // Inside the panel, the follower sees the attribute of the panel (dark, its default) before the page's.
-    expect(getComputedStyle(fixed).color).toBe(YELLOW)
-    document.documentElement.setAttribute('data-theme', 'light')
-    expect(getComputedStyle(follow).color).toBe(RED)
-    expect(getComputedStyle(fixed).color).toBe(YELLOW)
-  })
-
-  it('follows the emulated scheme of a system page with no defaultTheme of its own, before any attribute is set', async () => {
-    const { ThemeProvider, render, Text } = setup()
-    render(
-      <ThemeProvider themes={{ light, dark }} defaultTheme="system">
-        <ThemeProvider themes={{ light, dark: brandDark }}>
-          <Text>follow</Text>
-        </ThemeProvider>
-      </ThemeProvider>
-    )
-    const follow = document.querySelector('p') as HTMLElement
-    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
-    expect(getComputedStyle(follow).color).toBe(RED)
-    await commands.emulateScheme('dark')
-    expect(getComputedStyle(follow).color).toBe(YELLOW)
-    document.documentElement.setAttribute('data-theme', 'light')
-    expect(getComputedStyle(follow).color).toBe(RED)
-  })
+      )
+      const follow = document.querySelector('p') as HTMLElement
+      expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+      expect(getComputedStyle(follow).color).toBe(RED)
+      await commands.emulateScheme('dark')
+      expect(getComputedStyle(follow).color).toBe(YELLOW)
+      document.documentElement.setAttribute('data-theme', 'light')
+      expect(getComputedStyle(follow).color).toBe(RED)
+    }
+  )
 
   it('has a panel that is the theme of its own name whatever the page shows, with its scheme', () => {
     const { ThemeProvider, render, Text } = setup()

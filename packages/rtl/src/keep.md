@@ -54,6 +54,6 @@ gives the value itself to the element, and looks for one inside the list of a `k
 
 ## Limits
 
-- The same as `dir()`: not in a step of an animation, and `css()` and `apply()` of React Native leave it an object.
+- The same as `dir()`: `css()` and `apply()` of React Native leave it an object.
 - The `native` part of a shared style takes no live value: a list of `keep()` that holds one is a type error there,
   as a list written by hand is.

@@ -19,18 +19,24 @@ function render(style: WebStyleObject, hasVendorPrefixes = true): Element {
 const readComputed = (element: Element, property: string) =>
   getComputedStyle(element).getPropertyValue(property)
 
-describe('the prefixed forms in Chromium', () => {
-  it('computes each prefixed property that Chromium knows to the value that was set', () => {
+describe('the prefixed forms in a real browser', () => {
+  it('computes each prefixed property that the browser knows to the value that was set', () => {
     const element = render({
       userSelect: 'none',
       printColorAdjust: 'exact',
       boxDecorationBreak: 'clone',
       textDecoration: 'underline dotted',
     })
-    expect(readComputed(element, '-webkit-user-select')).toBe('none')
-    expect(readComputed(element, 'user-select')).toBe('none')
-    expect(readComputed(element, '-webkit-print-color-adjust')).toBe('exact')
-    expect(readComputed(element, '-webkit-box-decoration-break')).toBe('clone')
+    const values = {
+      'user-select': 'none',
+      'print-color-adjust': 'exact',
+      'box-decoration-break': 'clone',
+    }
+    for (const [property, value] of Object.entries(values)) {
+      const known = [property, `-webkit-${property}`].filter((name) => CSS.supports(name, value))
+      expect(known, property).not.toEqual([])
+      for (const name of known) expect(readComputed(element, name), name).toBe(value)
+    }
     expect(readComputed(element, 'text-decoration-style')).toBe('dotted')
   })
 
@@ -46,9 +52,12 @@ describe('the prefixed forms in Chromium', () => {
     expect(readComputed(element, 'width')).toBe('280px')
   })
 
-  it('computes the same values without the option, where Chromium needs no prefixed form', () => {
+  it('computes the same values without the option, where the browser needs no prefixed form', () => {
     const element = render({ userSelect: 'none', printColorAdjust: 'exact' }, false)
-    expect(readComputed(element, 'user-select')).toBe('none')
-    expect(readComputed(element, 'print-color-adjust')).toBe('exact')
+    const values = { 'user-select': 'none', 'print-color-adjust': 'exact' }
+    // Chromium 133 has no `print-color-adjust`, and WebKit 18.2 no `user-select`.
+    const known = Object.entries(values).filter(([name, value]) => CSS.supports(name, value))
+    expect(known).not.toEqual([])
+    for (const [name, value] of known) expect(readComputed(element, name), name).toBe(value)
   })
 })

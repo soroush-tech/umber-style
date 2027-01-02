@@ -127,7 +127,7 @@ Limits of this pattern:
 
 - It still lays out and paints every frame, inside the grid. What can be done with a `transform` is cheaper.
 - A `padding` or a `border` on the clipped child stays visible at `0fr`: put them on an element inside it.
-- It was run in Chromium only (`packages/react/src/style/gridTracks.browser.test.tsx`). [Browser and platform support](browser-support.md) states no version for a transition of grid tracks.
+- It was run in Chromium, Firefox and WebKit (`packages/react/src/style/gridTracks.browser.test.tsx`). [Browser and platform support](browser-support.md) states no version for a transition of grid tracks.
 
 ### One source for the web and React Native
 

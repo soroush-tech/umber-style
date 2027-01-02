@@ -54,8 +54,8 @@ keeps the property and passes the value through one of the modules:
 
 | Switch               | Properties                                                                                                           | Module        |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `margin`             | `margin-left`, `margin-right`; `margin`                                                                              | edges, four   |
-| `padding`            | `padding-left`, `padding-right`; `padding`                                                                           | edges, four   |
+| `margin`             | `margin-left`, `margin-right`; `margin`; the same of `scroll-margin`                                                 | edges, four   |
+| `padding`            | `padding-left`, `padding-right`; `padding`; the same of `scroll-padding`                                             | edges, four   |
 | `inset`              | `left`, `right`; `inset`                                                                                             | edges, four   |
 | `border`             | `border-left`, `border-right` and their `-width`, `-color`, `-style`; `border-width`, `border-color`, `border-style` | edges, four   |
 | `borderRadius`       | the four `border-*-*-radius` corners; `border-radius`                                                                | edges, radius |
@@ -125,7 +125,6 @@ The property is the one the cache writes: kebab-case, as `packages/core/src/styl
   once for each selector for each `rtl()` call, whatever the property, at the first declaration the plugin changes. A step of an animation has the offset as its selector (`50%`) and a step is flat, so it never names a
   direction.
 
-- Only the properties of the table are read: not the `background` shorthand, `rotate()`, `skewX()`,
-  `scroll-margin-*` or `scroll-padding-*`.
+- Only the properties of the table are read: not the `background` shorthand, `rotate()` or `skewX()`.
 - A value held in a token (`var(--shadow)`) is not seen: the plugin is given the reference.
 - The rules of two classes have the same specificity, so the class written later wins, as without the plugin.

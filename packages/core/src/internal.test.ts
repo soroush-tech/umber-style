@@ -83,6 +83,7 @@ describe('the internal entry', () => {
       'readEntrySource',
       'readGivenChoice',
       'readImplicitDefault',
+      'readKeyframesHandlers',
       'readKeyframesSteps',
       'readKnownName',
       'readLiveNames',

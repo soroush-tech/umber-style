@@ -61,11 +61,11 @@ describe('the development checker asks the browser about each declaration, in a 
   })
 
   it('says nothing about a property or a value with a vendor prefix that this browser does not have', async () => {
-    expect(CSS.supports('-moz-osx-font-smoothing', 'grayscale')).toBe(false)
+    expect(CSS.supports('-ms-overflow-style', 'none')).toBe(false)
     const { warn, cache } = startCache()
-    cache.css({ MozOsxFontSmoothing: 'grayscale', WebkitFontSmoothing: 'antialiased' })
-    expect(CSS.supports('width', '-moz-available')).toBe(false)
-    cache.css(untyped({ width: '-moz-available' }))
+    cache.css(untyped({ msOverflowStyle: 'none', WebkitFontSmoothing: 'antialiased' }))
+    expect(CSS.supports('display', '-ms-grid')).toBe(false)
+    cache.css(untyped({ display: '-ms-grid' }))
     await settle()
     expect(warn).not.toHaveBeenCalled()
   })

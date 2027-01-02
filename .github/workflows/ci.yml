@@ -32,6 +32,11 @@ jobs:
       # setup action). A pull request runs the newest only; a push to main runs every minor. When Next.js
       # releases a new minor, replace the last; when the range is raised, replace the first.
       NEXT_MINORS: '["16.3", "16.4", "16.5"]'
+      # The older browsers that the browser job runs on, as the Playwright versions that carry them: 1.50.1 has
+      # Chromium 133, Firefox 134 and WebKit 18.2, and 1.55.1 has Chromium 140, Firefox 141 and WebKit 26.0. A
+      # push to main, where rc and stable are published from, runs them; a pull request runs the newest
+      # browsers only. docs/browser-support.md names them.
+      OLDER_PLAYWRIGHT: '["1.50.1", "1.55.1"]'
     outputs:
       node_version: ${{ steps.node-version.outputs.version }}
       manager: ${{ steps.detect-package-manager.outputs.manager }}
@@ -121,12 +126,14 @@ jobs:
           MINORS: ${{ steps.react.outputs.minors }}
           NEWEST: ${{ steps.react.outputs.newest }}
           NEXT_MINORS: ${{ steps.next.outputs.minors }}
+          EVENT: ${{ github.event_name }}
         run: |
           node <<'EOF'
           const { readdirSync, readFileSync, existsSync, appendFileSync } = require("node:fs")
           const minors = JSON.parse(process.env.MINORS)
           const newest = process.env.NEWEST
           const nextMinors = JSON.parse(process.env.NEXT_MINORS)
+          const older = process.env.EVENT === "pull_request" ? [] : JSON.parse(process.env.OLDER_PLAYWRIGHT)
           const read = (file) => JSON.parse(readFileSync(file, "utf8"))
           const usesReact = (pkg) =>
             ["dependencies", "peerDependencies", "devDependencies"].some((field) => pkg[field]?.react)
@@ -163,7 +170,10 @@ jobs:
             packages: packages.flatMap(({ dir, pkg }) => rowsOf({ dir, filter: pkg.name, flag: dir }, pkg)),
             browser: packages
               .filter(({ pkg }) => pkg.scripts?.["test:browser"])
-              .flatMap(({ pkg }) => rowsOf({ filter: pkg.name }, pkg)),
+              .flatMap(({ pkg }) => [
+                ...rowsOf({ filter: pkg.name }, pkg),
+                ...older.map((playwright) => ({ filter: pkg.name, react: "", playwright, label: `, browsers of playwright ${playwright}` })),
+              ]),
             fixtures: fixtures.flatMap(fixtureRows),
             fixtures_dev: fixtures.filter((fixture) => devFixtures.includes(fixture)).flatMap(fixtureRows),
           }
@@ -174,7 +184,7 @@ jobs:
 
       # The Playwright cache key needs the version; whichever package declares playwright is the
       # one whose browser tier runs it. The e2e package declares @playwright/test, pinned to the
-      # same version, so one browser download serves both tiers.
+      # same version.
       - name: Read Playwright version from packages
         id: detect-playwright
         run: |
@@ -357,12 +367,14 @@ jobs:
       - name: Smoke-test the packed packages
         run: node scripts/smoke-packed.mjs
 
-  # Tier 2 of docs/testing.md: the engine's own output in real headless Chromium, in the packages that
-  # have a `test:browser` script. The default test and coverage runs above need no browser.
+  # Tier 2 of docs/testing.md: the engine's own output in real browsers (Chromium, Firefox and WebKit,
+  # headless), in the packages that have a `test:browser` script. A push to main runs it on older browsers
+  # too. The default test and coverage runs above need no browser.
   browser:
     name: browser (${{ matrix.filter }}${{ matrix.label }})
     needs: [prepare, lint]
-    runs-on: ubuntu-latest
+    # An older Playwright knows the systems of its time: 24.04 is the newest that 1.50 installs WebKit on.
+    runs-on: ${{ matrix.playwright && 'ubuntu-24.04' || 'ubuntu-latest' }}
     permissions:
       contents: read
     timeout-minutes: 20
@@ -371,6 +383,9 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.browser) }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/ms-playwright
+      # The installer of an older Playwright does not run on Node 26 (scripts/use-playwright.md).
+      PLAYWRIGHT_CLI: ${{ matrix.playwright && 'npx -y node@22 node_modules/playwright/cli.js' || 'playwright' }}
+      FILTER: ${{ matrix.filter }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -384,34 +399,33 @@ jobs:
           manager: ${{ needs.prepare.outputs.manager }}
           command: ${{ needs.prepare.outputs.command }}
           react: ${{ matrix.react }}
+          playwright: ${{ matrix.playwright }}
 
-      # After the install, which touches nothing on this path.
+      # After the install, which touches nothing on this path. A key of its own: the e2e jobs keep Chromium only.
       - name: Restore cache - Playwright binaries
         uses: actions/cache/restore@v6
         id: playwright-cache
         with:
           path: ${{ github.workspace }}/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ needs.prepare.outputs.playwright_version }}
+          key: ${{ runner.os }}-playwright-all-${{ matrix.playwright || needs.prepare.outputs.playwright_version }}
 
-      # Only Chromium is needed - the browser tier runs headless Chromium.
+      # $PLAYWRIGHT_CLI is unquoted on purpose: it is a command with its arguments.
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter ${{ matrix.filter }} exec playwright install --with-deps chromium
+        run: pnpm --filter "$FILTER" exec $PLAYWRIGHT_CLI install --with-deps chromium firefox webkit
 
       # On a cache hit the binaries are restored, but Linux system libs live outside the cache.
       # A stalled package mirror once held this step for ten minutes and failed the job: each
-      # attempt stops after three minutes, and the third failure fails the step. timeout stops
+      # attempt stops after five minutes, and the third failure fails the step. timeout stops
       # pnpm, not the apt-get it started as root, which keeps apt's lock and failed every attempt
       # after the first: a failed attempt stops it too, lets dpkg finish what it began, and the next
       # apt waits for a lock still held rather than failing at once.
       - name: Install Playwright system deps
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        env:
-          FILTER: ${{ matrix.filter }}
         run: |
           echo 'DPkg::Lock::Timeout "120";' | sudo tee /etc/apt/apt.conf.d/90-lock-timeout > /dev/null
           for attempt in 1 2 3; do
-            timeout 180 pnpm --filter "$FILTER" exec playwright install-deps chromium && exit 0
+            timeout 300 pnpm --filter "$FILTER" exec $PLAYWRIGHT_CLI install-deps chromium firefox webkit && exit 0
             echo "::warning::Playwright system deps, attempt $attempt of 3 failed"
             sudo pkill -x apt-get || true
             sudo dpkg --configure -a || true
@@ -423,10 +437,16 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ needs.prepare.outputs.playwright_version }}
+          key: ${{ runner.os }}-playwright-all-${{ matrix.playwright || needs.prepare.outputs.playwright_version }}
 
       - name: Run real-browser tests
+        if: ${{ !matrix.playwright }}
         run: ${{ needs.prepare.outputs.runner }} --filter ${{ matrix.filter }} test:browser
+
+      # One file at a time: an older Firefox loses the hover of a page when several are open.
+      - name: Run real-browser tests on older browsers
+        if: ${{ matrix.playwright }}
+        run: pnpm --filter "$FILTER" test:browser --no-file-parallelism
 
   # Tier 3 of docs/testing.md: one row per fixture app. Each is built, served as in production, and
   # driven by Playwright Test. A test marked as a known failure is an expected failure: it does not
@@ -462,7 +482,7 @@ jobs:
           react: ${{ matrix.react }}
           next: ${{ matrix.next }}
 
-      # Same pinned browser location and key as the browser job, so both tiers share one download.
+      # Chromium only, in a cache that the e2e and e2e-dev jobs share.
       - name: Restore cache - Playwright binaries
         uses: actions/cache/restore@v6
         id: playwright-cache
@@ -533,7 +553,7 @@ jobs:
           react: ${{ matrix.react }}
           next: ${{ matrix.next }}
 
-      # Same pinned browser location and key as the browser job, so both tiers share one download.
+      # Chromium only, in a cache that the e2e and e2e-dev jobs share.
       - name: Restore cache - Playwright binaries
         uses: actions/cache/restore@v6
         id: playwright-cache

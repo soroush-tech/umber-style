@@ -85,7 +85,8 @@ describe('a style value in a real browser', () => {
     }
     const speedBefore = (positions[9] - positions[8]) / 0.016
     expect(speedBefore).toBeGreaterThan(0)
-    expect(readLeft()).toBeCloseTo(x.get(), 3)
+    // Firefox gives a length in steps of 1/60 px.
+    expect(readLeft()).toBeCloseTo(x.get(), 1)
 
     x.set(-100)
     const after: number[] = [positions[9]]

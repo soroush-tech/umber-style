@@ -94,11 +94,21 @@ export interface CompileContext {
   /** With plugins, only the declarations of this condition are written, in the rule itself (the steps of an animation); the other conditions are left out. */
   condition?: string
   /**
-   * With plugins, the value of an `animation` or `animation-name` declaration for each condition, when an
-   * animation it names has another name under a condition; undefined when none has.
+   * The value of an `animation` or `animation-name` declaration for each condition, when an animation it
+   * names has another name under a condition; undefined when none has.
    */
-  readAnimation?: (value: string) => Readonly<Record<string, string>> | undefined
+  readAnimation?: (value: string) => AnimationValues | undefined
 }
+
+/** An `animation` whose steps are written otherwise under a condition: its value for each, and what wrote the steps beside the plugins. */
+export interface AnimationValues {
+  /** The value under each condition, by the condition. */
+  readonly values: Readonly<Record<string, string>>
+  /** The handlers of the marked values in the steps (`MarkedValue.handler`): their fallback is written for the declaration too. */
+  readonly handlers: readonly CachePlugin[]
+}
+
+const NO_PLUGINS: readonly CachePlugin[] = []
 
 /** The text of one declaration, after the plugins of `context` when it has some; one under `condition` goes to `conditional`. */
 function toDeclaration(
@@ -110,16 +120,14 @@ function toDeclaration(
   condition = ''
 ): string {
   const { plugins } = context
-  if (plugins === undefined) return `${property}:${value};`
+  if (plugins === undefined && condition === '') return `${property}:${value};`
   return applyPlugins(property, value, condition, {
-    plugins,
+    plugins: plugins ?? NO_PLUGINS,
     selector,
     condition: context.condition,
     conditional,
   })
 }
-
-const NO_PLUGINS: readonly CachePlugin[] = []
 
 /** The declarations that the plugins make of a marked value, each of its values written as the text of `name`; when no plugin reads it, those of its handler, and with none nothing, which `context.reportUnread` is told. */
 function toMarkedDeclarations(
@@ -159,10 +167,11 @@ function toAnimationDeclarations(
   context: CompileContext,
   conditional: ConditionalDeclarations | undefined
 ): string {
-  const values = (context.readAnimation as NonNullable<CompileContext['readAnimation']>)(value)
-  if (values === undefined) return toDeclaration(name, value, selector, context, conditional)
+  const read = (context.readAnimation as NonNullable<CompileContext['readAnimation']>)(value)
+  if (read === undefined) return toDeclaration(name, value, selector, context, conditional)
+  conditional?.handlers.push(...read.handlers)
   let text = ''
-  for (const [condition, each] of Object.entries(values)) {
+  for (const [condition, each] of Object.entries(read.values)) {
     text += toDeclaration(name, each, selector, context, conditional, condition)
   }
   return text

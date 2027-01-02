@@ -67,7 +67,6 @@ value itself to the element.
 
 ## Limits
 
-- Inside a step of an animation a marked value is not accepted (`keyframes` rejects it), with or without `rtl()`.
 - The type is a cast: TypeScript sees the values given, not the marked object, so a function of the theme
   that reads it back sees an object.
 - On React Native `css()` and `apply()` leave it an object, as they do with the plugin: it is resolved for a styled

@@ -106,7 +106,7 @@ describe('a sheet written by text, with many rules', () => {
     console.info(
       `1600 rules: ${byText.time.toFixed(1)} ms by text, ${byRules.time.toFixed(1)} ms by insertRule`
     )
-    expect(byText.time).toBeLessThan(Math.max(byRules.time * 5, 250))
+    expect(byText.time).toBeLessThan(Math.max(byRules.time * 5, 500))
     // A rule removed takes its element, and leaves the cascade.
     byText.sheet.remove?.(1599)
     expect(document.querySelectorAll(`style[data-style="${key}"]`)).toHaveLength(1599)

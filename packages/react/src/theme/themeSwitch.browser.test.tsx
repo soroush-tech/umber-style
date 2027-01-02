@@ -85,6 +85,9 @@ function mountServerHtml(html: string): HTMLElement {
   return host
 }
 
+/** Firefox before 146 has no `@scope`: the rules are dropped there, as docs/browser-support.md says. */
+const hasScope = 'CSSScopeRule' in window
+
 describe('the switches in a real browser', () => {
   it('has the stored name on the panel before React runs, and shows it after hydration', async () => {
     localStorage.setItem('umber-theme:panel', 'dark')
@@ -124,23 +127,26 @@ describe('the switches in a real browser', () => {
     expect(localStorage.getItem('umber-theme:panel')).toBe('dark')
   })
 
-  it('keeps the page and the panel apart, and a follower inside the panel follows the panel', () => {
-    const { App, handles } = setup()
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    roots.push(root)
-    flushSync(() => root.render(<App />))
-    // The follower changes nothing for light: it shows the panel's value.
-    expect(color('follower')).toBe(YELLOW)
-    flushSync(() => handles.page('dark'))
-    expect(color('follower')).toBe(YELLOW)
-    expect(color('page')).toBe(BLUE)
-    flushSync(() => handles.panel('dark'))
-    // The follower has a theme of its own for dark: it follows the nearest attribute, the panel's.
-    expect(color('follower')).toBe(CYAN)
-    flushSync(() => handles.panel('light'))
-    expect(color('follower')).toBe(YELLOW)
-    expect(color('page')).toBe(BLUE)
-  })
+  it.skipIf(!hasScope)(
+    'keeps the page and the panel apart, and a follower inside the panel follows the panel',
+    () => {
+      const { App, handles } = setup()
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const root = createRoot(container)
+      roots.push(root)
+      flushSync(() => root.render(<App />))
+      // The follower changes nothing for light: it shows the panel's value.
+      expect(color('follower')).toBe(YELLOW)
+      flushSync(() => handles.page('dark'))
+      expect(color('follower')).toBe(YELLOW)
+      expect(color('page')).toBe(BLUE)
+      flushSync(() => handles.panel('dark'))
+      // The follower has a theme of its own for dark: it follows the nearest attribute, the panel's.
+      expect(color('follower')).toBe(CYAN)
+      flushSync(() => handles.panel('light'))
+      expect(color('follower')).toBe(YELLOW)
+      expect(color('page')).toBe(BLUE)
+    }
+  )
 })

@@ -245,6 +245,54 @@ tester.run('no-token-arithmetic', noTokenArithmetic, {
       ],
     },
     {
+      name: 'a template of the calculation and px alone: the whole template is replaced',
+      code: style('`${theme.space[1] * 2}px`'),
+      errors: [
+        {
+          message: nan('theme.space[1]', '*', 'multiply'),
+          suggestions: [
+            {
+              ...call('multiply(theme.space[1], 2)'),
+              output: style('multiply(theme.space[1], 2)').replace(
+                '{ styled }',
+                '{ styled, multiply }'
+              ),
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'a template whose text does not touch the calculation: the call in its place',
+      code: style('`0 ${-theme.space[1]} 1px`'),
+      errors: [
+        {
+          message: nan('theme.space[1]', '-', 'negate'),
+          suggestions: [
+            {
+              ...call('negate(theme.space[1])'),
+              output: style('`0 ${negate(theme.space[1])} 1px`').replace(
+                '{ styled }',
+                '{ styled, negate }'
+              ),
+            },
+          ],
+        },
+      ],
+    },
+    ...[
+      style('`0 ${theme.space[1] * 2}px`'),
+      style('`${theme.space[1] * 2}rem`'),
+      style('`-${theme.space[1] * 2}`'),
+      style('`${tone ? theme.space[1] * 2 : 4}px`'),
+      `${only}styled('div')\`padding: \${({ theme }) => theme.space[1] * 2}px;\``,
+      `${only}styled('div')\`\${({ theme }) => theme.space[1] * 2}px\``,
+    ].map((code) => ({
+      name: `text that touches the calculation: no suggestion (${code.slice(only.length)})`,
+      code,
+      errors: [{ message: nan('theme.space[1]', '*', 'multiply'), suggestions: [] }],
+    })),
+    {
       name: 'a remainder: no helper does it, so no suggestion',
       code: style('theme.space[1] % 2'),
       errors: [
@@ -299,7 +347,7 @@ tester.run('no-token-arithmetic', noTokenArithmetic, {
       code: `${only}styled('div')(function ({ theme }) { return { a: theme.space[1] * 2 } })\nstyled.div\`padding: \${({ theme }) => theme.space[1] * 2}px;\``,
       errors: [
         { message: nan('theme.space[1]', '*', 'multiply'), line: 2, suggestions: 1 },
-        { message: nan('theme.space[1]', '*', 'multiply'), line: 3, suggestions: 1 },
+        { message: nan('theme.space[1]', '*', 'multiply'), line: 3, suggestions: [] },
       ],
     },
     {
@@ -315,7 +363,7 @@ tester.run('no-token-arithmetic', noTokenArithmetic, {
     {
       name: 'a styled component made on another, with a template',
       code: `${only}styled(Box)\`width: \${({ theme }) => theme.sizes.md / 2}px;\``,
-      errors: [{ message: nan('theme.sizes.md', '/', 'divide'), suggestions: 1 }],
+      errors: [{ message: nan('theme.sizes.md', '/', 'divide'), suggestions: [] }],
     },
     {
       name: 'the function of a sheet: the theme, a destructured part, a default, the rest',

@@ -260,6 +260,7 @@ const CORE_INTERNAL_EXPORTS = [
   'readGivenChoice',
   'readEntrySource',
   'readImplicitDefault',
+  'readKeyframesHandlers',
   'readKeyframesSteps',
   'readKnownName',
   'readLiveNames',

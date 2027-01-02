@@ -86,7 +86,9 @@ export function useSpringValue(
       'useSpringValue(): stiffness and mass must be above 0 and damping 0 or more.'
     )
   }
-  const value = useSharedValue(source.get())
+  // The first render alone: a shared value that is read in a later one is a warning of the library.
+  const [initial] = useState(() => source.get())
+  const value = useSharedValue(initial)
   useAnimatedReaction(
     () => source.value,
     (target) => {

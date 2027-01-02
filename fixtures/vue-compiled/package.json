@@ -13,7 +13,7 @@
     "@umber-style/core": "workspace:*",
     "@umber-style/vite-vue": "workspace:*",
     "@umber-style/vue": "workspace:*",
-    "vue": "^3.5.48"
+    "vue": "^3.5.49"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
 import { I18nManager, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
+import { Animations } from './Animations'
 import type { AreaSide } from './Area'
 import { EveryStyle } from './EveryStyle'
 import { LiveTests } from './LiveTests'
@@ -52,6 +53,7 @@ export default function App() {
   const [target, setTarget] = useState(0)
   const [result, setResult] = useState<CheckResult>()
   const [x, setX] = useStyleValue(0)
+  const [page, setPage] = useState<'styles' | 'animations'>('styles')
 
   const go = (isAnimated: boolean) => {
     const next = target === 0 ? FAR : 0
@@ -70,19 +72,31 @@ export default function App() {
       </Text>
       <Result result={result} />
       <View style={plain.actions}>
-        <Action label="Move" onPress={() => go(true)} />
-        <Action label="Jump" onPress={() => go(false)} />
+        {page === 'styles' && (
+          <>
+            <Action label="Move" onPress={() => go(true)} />
+            <Action label="Jump" onPress={() => go(false)} />
+          </>
+        )}
         <Action label="Direction" onPress={() => setSide(NEXT[side])} />
+        <Action
+          label={page === 'styles' ? 'Animations' : 'Styles'}
+          onPress={() => setPage(page === 'styles' ? 'animations' : 'styles')}
+        />
       </View>
       <Action
         label={I18nManager.isRTL ? 'Force app to left to right' : 'Force app to right to left'}
         onPress={openOtherDirection}
       />
-      <ScrollView contentContainerStyle={plain.list}>
-        <LiveTests side={side} x={x} target={target} />
-        <EveryStyle side={side} />
-        <Looks />
-      </ScrollView>
+      {page === 'animations' ? (
+        <Animations side={side} />
+      ) : (
+        <ScrollView contentContainerStyle={plain.list}>
+          <LiveTests side={side} x={x} target={target} />
+          <EveryStyle side={side} />
+          <Looks />
+        </ScrollView>
+      )}
     </View>
   )
 }

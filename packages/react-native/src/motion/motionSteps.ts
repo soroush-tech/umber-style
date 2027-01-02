@@ -1,4 +1,11 @@
-import type { KeyframesBlock, KeyframesContent, KeyframesSteps } from '@umber-style/core'
+import {
+  markValue,
+  type KeyframesBlock,
+  type KeyframesContent,
+  type KeyframesSteps,
+  type MarkedValue,
+} from '@umber-style/core'
+import { isMarkedValue } from '@umber-style/core/internal'
 import { readTransform } from './motionText'
 import { isEmStyle, resolveEms } from '../native'
 import { isMotionKey, toNativeStyle } from '../styled'
@@ -210,7 +217,22 @@ function checkTransform(native: Record<string, unknown>, offset: string, name: s
   delete native.transform
 }
 
-/** One step as the library takes it: a native style of the keys it animates, and the easing of the step. */
+/** A marked value of a step (`dir()`, `keep()`) with each of its values native, as the same value alone in the step would be. */
+function translateMarked(
+  key: string,
+  value: MarkedValue,
+  offset: string,
+  settings: StepSettings
+): MarkedValue {
+  const values: Record<string, unknown> = {}
+  for (const [variant, each] of Object.entries(value.values)) {
+    const native = translateStep({ [key]: each }, offset, settings)[key]
+    if (native !== undefined) values[variant] = native
+  }
+  return markValue(value.mark, values as MarkedValue['values'], value.handler)
+}
+
+/** One step as the library takes it: a native style of the keys it animates, and the easing of the step. A marked value is still one: it is resolved for a direction after. */
 function translateStep(
   step: Record<string, unknown>,
   offset: string,
@@ -218,8 +240,10 @@ function translateStep(
 ): Record<string, unknown> {
   const { remBase, name, readEasing } = settings
   const own: Record<string, unknown> = {}
+  const marked: [string, MarkedValue][] = []
   for (const [key, value] of Object.entries(step)) {
-    if (!isMotionKey(key)) own[key] = value
+    if (isMarkedValue(value)) marked.push([key, value])
+    else if (!isMotionKey(key)) own[key] = value
     else if (key === 'animationComposition') {
       warnAboutMotion(
         `"animationComposition" in the step "${offset}" is ignored: the animation library does not compose the steps of an animation, so it runs them as replace.`,
@@ -247,6 +271,7 @@ function translateStep(
     delete native[key]
   }
   checkTransform(native, offset, name)
+  for (const [key, value] of marked) native[key] = translateMarked(key, value, offset, settings)
   const easing = step.animationTimingFunction
   if (easing === undefined) return native
   const read = readEasing(easing)

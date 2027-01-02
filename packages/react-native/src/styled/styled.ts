@@ -41,6 +41,7 @@ import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
+import { dropReplacedSides } from './writtenSides'
 import { createOwnStyles } from './ownStyles'
 import { keepsOwnPress, listOwnHeld, noteInstanceForm } from './instanceForm'
 import { useStyleProp } from './styleProp'
@@ -51,6 +52,7 @@ import {
   provideScope,
   TextScopeContext,
   withScope,
+  type TextScope,
 } from './textScope'
 
 import {
@@ -219,8 +221,25 @@ export function createStyled<T>(
         return made === style ? style : resolvePlainValues(made, motion)
       }
 
+      /** The style of the content of a `ScrollView` or a list, given beside `style`: made as the `style` prop is. */
+      const turnContent = (forwarded: Record<string, unknown>) => {
+        const given = forwarded.contentContainerStyle
+        if (!given) return
+        const turned = directedProp(given)
+        forwarded.contentContainerStyle =
+          direction === 'rtl' && Array.isArray(turned)
+            ? dropReplacedSides(toEntries(turned))
+            : turned
+      }
+
       /** The entries of a render with their ems as points: the last step of the styles. */
-      const sized = createElementEms(remBase, settings.name, isProvider)
+      const readEms = createElementEms(remBase, settings.name, isProvider)
+      const sized = (entries: unknown[], parent: TextScope) => {
+        // Two styles that write one side may have it under two keys now, and the later one replaces the other.
+        const list = direction === 'rtl' ? dropReplacedSides(entries) : entries
+        if (list !== entries) markEms(list)
+        return readEms(list, parent)
+      }
 
       /** The styles of a render, in the order the element is given them. */
       const resolve = createOwnStyles({ styles, kinds, queries, settings, directed })
@@ -341,6 +360,7 @@ export function createStyled<T>(
         )
         const own = replaces ? (props.as as ElementType) : tag
         isAlignMirrored = own !== platformInput
+        turnContent(forwarded)
         // The animated form too for a shared value in `style`, and for good after a `layout` or motion in it.
         const form = chooseForm(own, memory, props, forwarded, motion)
         const { isMoving, component } = form

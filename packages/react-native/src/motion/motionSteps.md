@@ -55,6 +55,8 @@ them, so TypeScript does not offer them in a native style; the widths are length
 
 ## What it guarantees
 
+- A marked value stays one, with each of its values made native as a step with that value alone would be
+  (`translateMarked`); `animatedDriver.ts` resolves it for a direction.
 - A step is turned into a native style as a style is (`toNativeStyle`, with no condition and no motion):
   `'8px'` is `8`, `'1rem'` is `remBase`, a selector or a custom property is dropped with its warning.
 - A key the library does not animate is dropped from the step with a development warning that names it; the

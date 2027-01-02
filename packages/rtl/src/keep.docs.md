@@ -13,13 +13,15 @@ It takes one value, with no options. It returns a marked value, typed as the val
 
 The value, or a value of an item of the list, may be a live value of `useStyleValue` (or, on React Native, of `useDerivedValue`), as a side of `dir()` may.
 
-On the web, `left: keep(0)` writes one plain declaration, as it is given, for both directions, with `rtl()` and without it. Without `keep`, `rtl()` writes a pair under `:dir()` for `left`. It goes in any declaration, at any nesting. A live value is written as its reference (`var(...)`), and its setter writes no rule.
+On the web, `left: keep(0)` writes one plain declaration, as it is given, for both directions, with `rtl()` and without it. Without `keep`, `rtl()` writes a pair under `:dir()` for `left`. It goes in any declaration, at any nesting, and in a step of an animation. A live value is written as its reference (`var(...)`), and its setter writes no rule.
 
 On React Native the value stays on the side that is written too: under a right-to-left `Direction`, `rtl()` gives `marginLeft: keep(8)` as `marginEnd: 8`, which is on the left there. There it also takes a transform list, for a translation that the platform has already mirrored (a shift measured from a layout, which React Native has laid out from the right): `transform: keep([{ translateX: shift }, { scaleX: scale }])` stays as written under `rtl()`, where `transform: [{ translateX: shift }]` is flipped. A list goes in a style of `@umber-style/react-native` and in the `native` part of a shared style. A web style and the top of a shared style reject it, since a web `transform` is text.
 
 There `keep()` is also a value of a key in an item of a list (`transform: [{ translateX: keep(shift) }, { translateX: 8 }]`), and `rtl()` flips the other items only.
 
 In the `style` prop of a styled component of React Native a live value is followed, as `keep(shift)` and inside a list, also on a side of a `dir()` in that list. It is not flipped, and the element stays the same after a change of `Direction`. With the animated entry it is followed on the UI thread and the component renders the animated form; without the entry it is the number of the plain value.
+
+A step of an animation that holds `keep()` stays as it is written on React Native too, in a `Direction` and in an app that is right to left as a whole: write it where the component has mirrored its steps itself.
 
 ## Examples
 

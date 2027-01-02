@@ -62,7 +62,7 @@ flowchart LR
   The core knows nothing of what a handler means: `dir()` and `keep()` of `@umber-style/rtl` carry theirs, so they
   work with no `rtl()` (#129).
 - A handler is asked for a value of the marked value it belongs to, only; it is not run over the plugins' result
-  again. What it writes under a condition needs a rule: in a step of an animation, which holds no condition, it
-  is left out (a step holds no marked value, `keyframes` rejects it).
+  again. In a step of an animation, which holds no condition, what it writes under each condition goes into a
+  `@keyframes` rule of its own (`../sheet/keyframes.md`).
 - React Native reads no plugin of the core: its binding resolves a marked value whose handler has `native`, and
   removes any other when no plugin has `native` (`packages/react-native/src/styled/toNativeStyle.md`), and reports it.

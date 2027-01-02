@@ -1,8 +1,8 @@
 /** Which kinds of declaration `rtl` flips: each switch is on by default, except `urls`. */
 export interface RtlOptions {
-  /** `margin-left` and `margin-right`, and the second and fourth of four values of `margin`. Default true. */
+  /** `margin-left` and `margin-right`, and the second and fourth of four values of `margin`, and the same of `scroll-margin`. Default true. */
   margin?: boolean
-  /** `padding-left` and `padding-right`, and the second and fourth of four values of `padding`. Default true. */
+  /** `padding-left` and `padding-right`, and the second and fourth of four values of `padding`, and the same of `scroll-padding`. Default true. */
   padding?: boolean
   /** The properties `left` and `right`, and the second and fourth of four values of `inset`. Default true. */
   inset?: boolean

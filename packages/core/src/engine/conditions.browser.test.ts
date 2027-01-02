@@ -1,9 +1,12 @@
-import { cdp } from 'vitest/browser'
+import { commands } from 'vitest/browser'
 import { at } from '../style'
 import { createEngine } from './createEngine'
 
-// The Chrome DevTools Protocol session of the test page (the Playwright provider's).
-const session = cdp() as unknown as { send(method: string, params?: object): Promise<unknown> }
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    emulateScheme(scheme: 'light' | 'dark' | null): Promise<void>
+  }
+}
 
 let count = 0
 const nextPrefix = () => `cn${++count}`
@@ -14,7 +17,7 @@ const themeB = { palette: { primary: '#0000ff' } }
 afterEach(async () => {
   document.head.innerHTML = ''
   document.body.innerHTML = ''
-  await session.send('Emulation.setEmulatedMedia', { features: [] })
+  await commands.emulateScheme(null)
 })
 
 const GREEN = 'rgb(0, 128, 0)'
@@ -35,23 +38,29 @@ const leaf = (parent: Element, className: string) => {
 }
 const color = (element: Element) => getComputedStyle(element).color
 
-describe('scoped theme conditions in a real browser', () => {
-  it('when(A) is applied under A, not under a B inside it, and again under an A inside that B', () => {
-    const engine = createEngine(themeA, { prefix: nextPrefix() })
-    const style = engine.cache.css({
-      color: 'rgb(0, 0, 0)',
-      ...at(engine.when(themeA, 'light'), { color: GREEN }),
-    })
-    const outer = wrap(document.body, engine.themeClass(themeA, 'light'))
-    const first = leaf(outer, style)
-    const inner = wrap(outer, engine.themeClass(themeB, 'light'))
-    const second = leaf(inner, style)
-    const innermost = wrap(inner, engine.themeClass(themeA, 'light'))
-    const third = leaf(innermost, style)
-    expect([color(first), color(second), color(third)]).toEqual([GREEN, BLACK, GREEN])
-  })
+/** Firefox before 146 has no `@scope`: the rules are dropped there, as docs/browser-support.md says. */
+const hasScope = 'CSSScopeRule' in window
 
-  it('whenScheme follows an explicit scheme of the nearest theme', () => {
+describe('scoped theme conditions in a real browser', () => {
+  it.skipIf(!hasScope)(
+    'when(A) is applied under A, not under a B inside it, and again under an A inside that B',
+    () => {
+      const engine = createEngine(themeA, { prefix: nextPrefix() })
+      const style = engine.cache.css({
+        color: 'rgb(0, 0, 0)',
+        ...at(engine.when(themeA, 'light'), { color: GREEN }),
+      })
+      const outer = wrap(document.body, engine.themeClass(themeA, 'light'))
+      const first = leaf(outer, style)
+      const inner = wrap(outer, engine.themeClass(themeB, 'light'))
+      const second = leaf(inner, style)
+      const innermost = wrap(inner, engine.themeClass(themeA, 'light'))
+      const third = leaf(innermost, style)
+      expect([color(first), color(second), color(third)]).toEqual([GREEN, BLACK, GREEN])
+    }
+  )
+
+  it.skipIf(!hasScope)('whenScheme follows an explicit scheme of the nearest theme', () => {
     const engine = createEngine(themeA, { prefix: nextPrefix() })
     const style = engine.cache.css({
       color: 'rgb(0, 0, 0)',
@@ -75,10 +84,9 @@ describe('scoped theme conditions in a real browser', () => {
     })
     const bare = leaf(document.body, style)
     const explicitLight = leaf(wrap(document.body, engine.themeClass(themeA, 'light')), style)
+    await commands.emulateScheme('light')
     expect(color(bare)).toBe(BLACK)
-    await session.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-color-scheme', value: 'dark' }],
-    })
+    await commands.emulateScheme('dark')
     expect(matchMedia('(prefers-color-scheme: dark)').matches).toBe(true)
     expect(color(bare)).toBe(GREEN)
     // An explicit scheme above takes the decision from the system.

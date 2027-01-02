@@ -28,7 +28,7 @@ import {
   markEms,
 } from '../native'
 import type { Motion } from '../types'
-import { readHandler } from './nativePlugins'
+import { readHandler } from './readHandler'
 import { TEXT_KEYS } from './textScope'
 
 /** What turning a style into a native style needs besides the style. */

@@ -53,7 +53,7 @@ Put a check in the lowest tier that can see the thing.
 | `node scripts/use-react.mjs 19.0`, then `pnpm install --no-frozen-lockfile` | the workspace on another React 19 (CI's React axis); `--check` after the install    |
 | `pnpm test:scripts`                                                         | the unit tests of `scripts/` (Node's test runner), at 100%                          |
 
-Tiers 2 and 3 need Chromium once: `pnpm --filter @umber-style/core exec playwright install chromium`.
+Tier 2 needs Chromium, Firefox and WebKit, tier 3 Chromium, once: `pnpm --filter @umber-style/core exec playwright install chromium firefox webkit`.
 `pnpm test` and `pnpm test:coverage` never open a browser. The development tier edits files of
 `fixtures/shared` and `fixtures/next-app` for a moment; if a run is killed, `git checkout` them.
 
