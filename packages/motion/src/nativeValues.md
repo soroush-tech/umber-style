@@ -37,5 +37,6 @@ flowchart TD
     finish --> resolved["finished resolves, controls forgotten"]
     unmount["unmount"] --> stop["cancelAnimation each running one"]
   end
+  spring["useSpringValue(source, physics)"] -->|first render| initial["the value of source: where it starts"]
   spring["useSpringValue(source, physics)"] --> react["reaction on source.value"] --> withSpring["withSpring(target, physics)"]
 ```

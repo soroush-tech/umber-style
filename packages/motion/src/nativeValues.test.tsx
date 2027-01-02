@@ -71,6 +71,18 @@ describe('useSpringValue', () => {
     })
   })
 
+  it('reads its source in the first render only', () => {
+    const source = renderHook(() => useMotionValue(0.5)).result.current
+    const get = vi.spyOn(source, 'get')
+    const { result, rerender } = renderHook(() =>
+      useSpringValue(source, { stiffness: 220, damping: 26, mass: 1 })
+    )
+    const first = result.current
+    rerender()
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(result.current).toBe(first)
+  })
+
   it('throws a RangeError for physics that do not make a spring, before it calls a hook', () => {
     const source = renderHook(() => useMotionValue(0)).result.current
     const bad = [
