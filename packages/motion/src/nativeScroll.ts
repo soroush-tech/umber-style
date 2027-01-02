@@ -28,14 +28,11 @@ import {
 import type { AnimationRange, TimelineAxis } from './timeline'
 
 /**
- * The instance of whatever view a ref is put on: a hook does not know which, and a scroll view and a plain
- * view each take a ref of their own instance only.
+ * The animated ref of a view, as the animation library makes it. Its instance is `any`: a hook does not know
+ * which view it is put on, and a scroll view and a plain view each take a ref of their own instance only.
  */
 // oxlint-disable-next-line typescript/no-explicit-any
-type AnyView = any
-
-/** The animated ref of a view, as the animation library makes it. */
-export type NativeRef = ReturnType<typeof useAnimatedRef<AnyView>>
+export type NativeRef = ReturnType<typeof useAnimatedRef<any>>
 
 /** What a scroll view tells: its place, as shared values, and what to give the scroll view so that it does. */
 export interface ScrollProgress {
@@ -64,7 +61,7 @@ export interface ScrollProgressOptions {
  */
 export function useScrollProgress(options: ScrollProgressOptions = {}): ScrollProgress {
   const axis = readNativeAxis(options.axis)
-  const ref = useAnimatedRef<AnyView>()
+  const ref: NativeRef = useAnimatedRef()
   const offset = useSharedValue(0)
   const viewport = useSharedValue(0)
   const content = useSharedValue(0)
@@ -129,7 +126,7 @@ const NOT_MEASURED: AxisEdges = { start: 0, size: 0, viewport: 0 }
  * scroll view the window is the scrollport and the element is measured at each layout only.
  */
 function useSubject(scroll: ScrollProgress | undefined): Subject {
-  const ref = useAnimatedRef<AnyView>()
+  const ref: NativeRef = useAnimatedRef()
   const { width, height } = useWindowDimensions()
   const windowSize = useSharedValue({ width, height })
   const layouts = useSharedValue(0)
