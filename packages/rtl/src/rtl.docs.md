@@ -26,8 +26,8 @@ A property of one side becomes the same property of the other side, never a logi
 
 | Switch               | What flips                                                                                                                                                                  |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `margin`             | `margin-left` and `margin-right`; of four values of `margin`, the second and the fourth                                                                                     |
-| `padding`            | `padding-left` and `padding-right`; of four values of `padding`, the second and the fourth                                                                                  |
+| `margin`             | `margin-left` and `margin-right`; of four values of `margin`, the second and the fourth; the same of `scroll-margin`                                                        |
+| `padding`            | `padding-left` and `padding-right`; of four values of `padding`, the second and the fourth; the same of `scroll-padding`                                                    |
 | `inset`              | the properties `left` and `right`; of four values of `inset`, the second and the fourth                                                                                     |
 | `border`             | `border-left` and `border-right` with their `-width`, `-color` and `-style`; of four values of `border-width`, `border-color` and `border-style`, the second and the fourth |
 | `borderRadius`       | the corners `border-top-left-radius` and the like; the corners of `border-radius`, on both axes of the `a / b` form (`8px 0 0 8px` is `0 8px 8px 0`)                        |
@@ -81,7 +81,7 @@ configure({ plugins: [rtl({ cursor: false, urls: true })] })
 - The escapes for one declaration are `dir()` and `keep()`; for a whole area, `Direction dir="ltr"`.
 - A value held in a theme token is not seen: the plugin is given `var(--shadow)`, not the shadow. Use `dir()` for a value that differs by direction, or `keep()` for one that must not flip.
 - Where a shadow has no colour written, a `var()` that is its offset can be [taken for the colour](#the-switches): `var(--x) 0 0` is not flipped. Write the colour, or the offset as `calc(var(--x))`.
-- Not flipped: the `background` shorthand, `rotate()`, `skewX()`, `scroll-margin-*` and `scroll-padding-*`, a value that holds four sides in one `var()`, and words in another case than lowercase (`url(Left.png)`).
+- Not flipped: the `background` shorthand, `rotate()`, `skewX()`, a value that holds four sides in one `var()`, and words in another case than lowercase (`url(Left.png)`).
 - The native plugin runs over the styles of styled components and the entries `useStyle` returns. `css()` and `apply()` run no render, so no plugin runs there, and a `dir()` or `keep()` value in them stays an object. In the `style` prop of a component the sides are mirrored and a `dir()` or `keep()` value is resolved; `transform`, `boxShadow`, `shadowOffset`, `textShadowOffset` and the `textAlign` of a `TextInput` are not flipped. A prop of another name that takes a style (`contentContainerStyle`) goes through no plugin.
 - On React Native a style resolved under one `Direction` and given to an element under another keeps the sides of the first.
 - On React Native only the platform's own `TextInput` is known as an input. In a component of yours that renders one, and in what `useStyle` returns (a sheet does not know its element), `textAlign` is made for a `Text`: under `rtl`, `left` and `right` end on the other side in an input. Style the `TextInput` itself.
