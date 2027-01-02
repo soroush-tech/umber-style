@@ -1,20 +1,15 @@
 import { use, useContext } from 'react'
-import { isMarkedValue, readKeyframesHandlers } from '@umber-style/core/internal'
+import { readKeyframesHandlers } from '@umber-style/core/internal'
 import type { NativeStyleObject } from '../native'
 import type { NativeDirection, NativePlugin, NativePluginContext } from '../pluginTypes'
 import { DirectionContext } from './DirectionContext'
 import { keepEntryParts } from './entryParts'
+import { readHandler } from './readHandler'
+import { rememberOrigin } from './writtenSides'
 
 /** The plugins that have `native`: the only ones the binding runs. */
 export function readNativePlugins(plugins: readonly NativePlugin[]): readonly NativePlugin[] {
   return plugins.filter((plugin) => plugin.native !== undefined)
-}
-
-/** The handler of a marked value that resolves it for a direction (it has `native`), when no plugin does; undefined for a value with none. */
-export function readHandler(value: unknown): NativePlugin | undefined {
-  if (!isMarkedValue(value)) return undefined
-  const handler = value.handler as NativePlugin | undefined
-  return handler?.native === undefined ? undefined : handler
 }
 
 /** The handler of the first marked value in `item`, one of a `transform` list: a value of a key, or in its `translate`. */
@@ -103,7 +98,11 @@ function turnSides(
   plugins: readonly NativePlugin[],
   context: NativePluginContext
 ): NativeStyleObject {
-  return plugins.reduce((made, plugin) => plugin.nativeSides?.(made, context) ?? made, style)
+  const turn = (given: NativeStyleObject) =>
+    plugins.reduce((made, plugin) => plugin.nativeSides?.(made, context) ?? made, given)
+  const made = turn(style)
+  rememberOrigin(made, style, turn)
+  return made
 }
 
 /**
@@ -189,6 +188,7 @@ export function applyPlugins(
     }
     result = resolveHandled(result, context)
     byContext[key] = result
+    rememberOrigin(result, style, (given) => applyPlugins(given, natives, dir, isAlignMirrored))
   }
   return result
 }

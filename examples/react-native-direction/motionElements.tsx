@@ -98,14 +98,16 @@ const keptSweep = keyframes({
 })
 const Band = styled(View)({
   position: 'absolute',
+  left: 0,
   width: '50%',
   height: 28,
   backgroundColor: '#2563eb',
   animationDuration: '2s',
   animationIterationCount: 'infinite',
 })
-export const Sweep = styled(Band)({ left: 0, animationName: sweep })
-export const DirSweep = styled(Band)({ left: 0, animationName: dirSweep })
+export const Sweep = styled(Band)({ animationName: sweep })
+export const DirSweep = styled(Band)({ animationName: dirSweep })
+// Its own left replaces the one of the band, in both directions.
 export const KeptSweep = styled(Band)({ left: keep(0), animationName: keptSweep })
 
 // Transitions: a style that changes moves to its new value.

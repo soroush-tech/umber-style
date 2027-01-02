@@ -41,6 +41,7 @@ import { DirectionContext } from './DirectionContext'
 import { assertNativeAs, flattenStyled, isReplaced, registerStyled } from './flatStyled'
 import { createFunctionStyles } from './styleMemo'
 import { createElementEms } from './elementEms'
+import { dropReplacedSides } from './writtenSides'
 import { createOwnStyles } from './ownStyles'
 import { keepsOwnPress, listOwnHeld, noteInstanceForm } from './instanceForm'
 import { useStyleProp } from './styleProp'
@@ -51,6 +52,7 @@ import {
   provideScope,
   TextScopeContext,
   withScope,
+  type TextScope,
 } from './textScope'
 
 import {
@@ -220,7 +222,13 @@ export function createStyled<T>(
       }
 
       /** The entries of a render with their ems as points: the last step of the styles. */
-      const sized = createElementEms(remBase, settings.name, isProvider)
+      const readEms = createElementEms(remBase, settings.name, isProvider)
+      const sized = (entries: unknown[], parent: TextScope) => {
+        // Two styles that write one side may have it under two keys now, and the later one replaces the other.
+        const list = direction === 'rtl' ? dropReplacedSides(entries) : entries
+        if (list !== entries) markEms(list)
+        return readEms(list, parent)
+      }
 
       /** The styles of a render, in the order the element is given them. */
       const resolve = createOwnStyles({ styles, kinds, queries, settings, directed })
