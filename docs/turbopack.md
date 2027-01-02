@@ -182,11 +182,13 @@ The signatures and options: [`withUmber()`](../packages/turbopack-next/src/withU
 
 ## Measurements
 
-Measured with a prototype of the package (2026-12-26, Next.js 16.5.3, Chromium, one machine, median of 22 loads), on a generated page of 300 components:
+Measured with the packed packages of 0.29.0 (2027-01-02, Next.js 16.5.3, Chromium 161, one machine, median of 30 loads of each build in turn), on generated pages of 300 components, each with 12 declarations of its own and a `:hover` rule. "With a prop" has one more style, which reads a prop:
 
-| 300 components    | HTML              | HTML, gzip      | CSS files, gzip | Script          |
-| ----------------- | ----------------- | --------------- | --------------- | --------------- |
-| Client components | 173.2 to 75.1 kB  | 21.3 to 12.3 kB | 5.7 kB          | 54.2 to 47.7 ms |
-| Server components | 447.1 to 210.1 kB | 41.7 to 26.1 kB | 5.7 kB          | 36.7 to 32.5 ms |
+| 300 components                 | HTML              | HTML, gzip      | CSS files, gzip | Script          |
+| ------------------------------ | ----------------- | --------------- | --------------- | --------------- |
+| Client components              | 159.7 to 23.0 kB  | 17.4 to 5.6 kB  | 9.2 kB          | 28.4 to 20.2 ms |
+| Client components, with a prop | 218.6 to 81.9 kB  | 24.9 to 12.3 kB | 9.2 kB          | 32.3 to 27.2 ms |
+| Server components              | 382.2 to 55.4 kB  | 35.6 to 11.0 kB | 9.2 kB          | 20.5 to 13.7 ms |
+| Server components, with a prop | 541.0 to 225.6 kB | 50.1 to 26.0 kB | 9.2 kB          | 23.6 to 19.7 ms |
 
-Style calculation took 3 to 4 ms longer on both. The gain is in the size of the HTML and a little time of script, on pages with many components. A small page gains nothing: it gets a CSS file to load and saves a few rules.
+Style calculation took up to 2 ms longer, and layout up to 1.4 ms less. The computed styles of the two builds were the same. The gain is in the size of the HTML and a little time of script, on pages with many components. A small page gains nothing: it gets a CSS file to load and saves a few rules.

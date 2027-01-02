@@ -96,6 +96,8 @@ Before publishing, I built a new page with the packages of version 0.29. It has 
 | Only fixed styles            | 20.9 ms |           11.3 ms |
 | Fixed styles and one prop    | 23.8 ms |           16.3 ms |
 
+The milliseconds belong to that desktop and that hour. Later the same day the same pages took almost twice as long, and the compiler still saved about a third on the second one.
+
 The HTML shrinks more. This is the page with fixed styles and one prop, gzipped:
 
 | HTML from the server       | Without | With the compiler |

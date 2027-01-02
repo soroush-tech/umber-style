@@ -254,7 +254,7 @@ if (import.meta.env.PROD) {
 - Call it in the process that renders the pages. A script beside the bundle of the server may call it too: another copy of the `/runtime` entry reaches the cache of the app.
 - What stays in the HTML: the classes made from props, the theme classes with every variable that the files read, and each base that is in none of the files.
 
-On the pages of the fixtures (2026-12-26) the HTML went from 8,759 to 6,526 bytes for the prerendered page of React (gzip: 1,827 to 1,576), from 11,289 to 9,056 for the streamed one (2,971 to 2,725), and from 6,153 to 4,784 for the prerendered page of Vue (1,742 to 1,530).
+On the pages of the fixtures (2026-12-26) the HTML went from 8,759 to 6,526 bytes for the prerendered page of React (gzip: 1,827 to 1,576), from 11,289 to 9,056 for the streamed one (2,971 to 2,725), and from 6,153 to 4,784 for the prerendered page of Vue (1,742 to 1,530). On the page of 300 components with a base and a function of props (2027-01-02, [Limits](#limits)) it went from 212.6 to 75.1 kB (gzip: 23.0 to 10.1 kB).
 
 ### Vike
 
@@ -370,13 +370,13 @@ The `/runtime` entry is `@umber-style/vite-react/runtime` or `@umber-style/vite-
 - With an entry that is not an HTML file, link the CSS files of the build yourself, as with any CSS that Vite writes.
 - `speedy` has no effect on the adopted style sheet: the rules are always inserted, not text in the page.
 - Checked with Vite 8.0.0 and 8.4.5, in Chromium only. The fixture `fixtures/spa-compiled` is built with the plugin and without it, and so is `fixtures/ssr-compiled`, for a prerendered and a streamed page, and `fixtures/vue-compiled`, for a browser-only, a prerendered and a server-rendered page; end-to-end tests compare the classes and the computed styles (see [Testing](testing.md#tier-3-the-fixture-apps)).
-- A small app gains little. Measured once on one machine (2026-12-23, Chromium, a local server, production builds, median of 30 loads of each build in turn), a generated page of 300 components, each with 12 declarations and its own class, under one `ThemeProvider`:
+- A small app gains little. Measured on one machine (2027-01-02, the packed packages of 0.29.0, Vite 8.4.6, React 19.3.1, Chromium 161, a local server, production builds, median of 30 loads of each build in turn), a generated page of 300 components, each with 12 declarations of its own and a `:hover` rule, under one `ThemeProvider`:
 
   | 300 components                 | Build              | First render | Render again, same props | Render again, new props | JavaScript, gzip | CSS, gzip |
   | ------------------------------ | ------------------ | ------------ | ------------------------ | ----------------------- | ---------------- | --------- |
-  | Static                         | without the plugin | 23.5 ms      | 1.2 ms                   | 0.8 ms                  | 128.6 kB         | none      |
-  | Static                         | with the plugin    | 7.2 ms       | 1.0 ms                   | 0.6 ms                  | 132.7 kB         | 11.4 kB   |
-  | A base and a function of props | without the plugin | 28.4 ms      | 3.6 ms                   | 6.1 ms                  | 128.7 kB         | none      |
-  | A base and a function of props | with the plugin    | 14.0 ms      | 3.5 ms                   | 5.8 ms                  | 132.8 kB         | 11.4 kB   |
+  | Static                         | without the plugin | 20.9 ms      | 2.3 ms                   | 0.9 ms                  | 127.2 kB         | none      |
+  | Static                         | with the plugin    | 11.3 ms      | 2.4 ms                   | 0.9 ms                  | 133.8 kB         | 9.1 kB    |
+  | A base and a function of props | without the plugin | 23.8 ms      | 3.0 ms                   | 3.1 ms                  | 127.4 kB         | none      |
+  | A base and a function of props | with the plugin    | 16.3 ms      | 3.5 ms                   | 3.5 ms                  | 134.0 kB         | 9.1 kB    |
 
-  The JavaScript is that of the whole page, React included. The plugin makes the first render faster and changes a later one little: a render with the same props runs the functions of props again. [`hasInputMemo`](options.md) is the option for that: with it, that render of the second page took 1.7 ms.
+  The first render is the time of the render itself; the style calculation and the layout after it took 12 to 13 ms more with and without the plugin. The JavaScript is that of the whole page, React included. The times follow the machine: later the same day every one was about 1.8 times as long, and the plugin still took a third off the first render of the second page. The plugin makes the first render faster and a later one no faster: a render with the same props runs the functions of props again. [`hasInputMemo`](options.md) is the option for that: with it, that render of the second page took about a quarter less time, and one with new props about a sixth more.
