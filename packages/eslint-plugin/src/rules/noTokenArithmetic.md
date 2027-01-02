@@ -22,7 +22,15 @@ and adds the import (`unitHelpers.ts`):
 | `T % n`                  | none: no helper is a remainder |
 
 No suggestion either where the helper cannot take the operands (`T * T` and `T / T`, `n / T`: the factor and
-the divisor are numbers), and where the name of the helper is another binding of the file.
+the divisor are numbers), where the text of a template touches the calculation, and where the name of the helper is another binding of the file.
+
+**In a template** a helper gives a length with its unit, so a unit after the call would break it (#458):
+
+| Written                                                      | Suggested                                        |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| `` `${T * n}px` ``                                           | `multiply(T, n)`, in place of the whole template |
+| `` `0 ${T * n}` ``                                           | `` `0 ${multiply(T, n)}` ``                      |
+| `` `0 ${T * n}px` ``, `` `${T * n}rem` ``, `` `-${T * n}` `` | none: the text that touches it is the author's   |
 
 ## Where the theme is
 

@@ -28,6 +28,8 @@ interface Loose {
   quasi?: Loose
   callee?: Loose
   arguments?: Loose[]
+  quasis?: Loose[]
+  expressions?: Loose[]
 }
 
 /**
@@ -60,6 +62,16 @@ const PASSING = new Set([
   'TSSatisfiesExpression',
   'TSNonNullExpression',
   'ParenthesizedExpression',
+])
+
+/** The nodes that give the value of a calculation in them as their own, on its way to a template. */
+const GIVING = new Set([
+  'ArrowFunctionExpression',
+  'ConditionalExpression',
+  'LogicalExpression',
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
 ])
 
 /** The helper of a binary operator (`%` has none). */
@@ -105,6 +117,29 @@ function keyOf(member: Loose): string | null {
 /** Whether `node` is a number written in the file: `2`, `0.5`. */
 function isNumber(node: Loose): boolean {
   return node.type === 'Literal' && typeof node.value === 'number'
+}
+
+/**
+ * What a suggestion replaces for the calculation `node`. A helper gives a length with its unit, so a template
+ * of the calculation and `px` alone is replaced whole, and where other text of a template touches it
+ * (`-${...}`, `${...}rem`) there is nothing to replace: `null`.
+ */
+function findReplaced(node: Node): Node | null {
+  let child = node as unknown as Loose
+  let parent = child.parent as Loose
+  while (GIVING.has(parent.type)) {
+    child = parent
+    parent = child.parent as Loose
+  }
+  if (parent.type !== 'TemplateLiteral') return node
+  const index = (parent.expressions as Loose[]).indexOf(child)
+  const texts = (parent.quasis as Loose[]).map((quasi) => (quasi.value as { raw: string }).raw)
+  const isWhole = texts.length === 2 && texts[0] === '' && texts[1] === 'px'
+  const isTagged = parent.parent?.type === 'TaggedTemplateExpression'
+  if (isWhole && !isTagged && child === (node as unknown as Loose)) return parent as unknown as Node
+  const isTouched =
+    /[\w.+-]$/.test(texts[index] as string) || /^[\w%.]/.test(texts[index + 1] as string)
+  return isTouched ? null : node
 }
 
 /**
@@ -200,10 +235,11 @@ export const noTokenArithmetic = createRule({
       return `${text(a)}, ${text(b)}`
     }
 
-    /** The suggestion that writes `helper(args)`, none without arguments or where the name of the helper is another binding. */
+    /** The suggestion that writes `helper(args)`: none without arguments, in a template whose text touches the call, or where the name of the helper is another binding. */
     const suggestion = (node: Node, call: Node, helper: CalcHelper, args: string | null) => {
-      if (args === null) return []
-      const fix = createCallFix(context, callImport(context, call), node, helper, args)
+      const replaced = findReplaced(node)
+      if (args === null || replaced === null) return []
+      const fix = createCallFix(context, callImport(context, call), replaced, helper, args)
       return fix ? [{ messageId: 'useHelper', data: { call: `${helper}(${args})` }, fix }] : []
     }
 
