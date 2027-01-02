@@ -238,6 +238,34 @@ describe('useTimelineProgress', () => {
   })
 })
 
+describe('what the worklets hold of the scroll view', () => {
+  it('is not the object with its handler, which cannot be copied to the UI thread: nothing of it is read after the render', () => {
+    const made = renderHook(() => useScrollProgress()).result.current
+    const reads: string[] = []
+    const scroll = new Proxy(made, {
+      get(target, key) {
+        reads.push(String(key))
+        return target[key as keyof typeof made]
+      },
+    })
+    const inView = renderHook(() => useInView({ scroll })).result.current
+    const along = renderHook(() => useTimelineProgress(scrollTimeline(), scroll)).result.current
+    const through = renderHook(() => useTimelineProgress(viewTimeline(), scroll)).result.current
+    fake.measure.mockReturnValue(box(0, 500, 300, 100))
+    let held: string[] = []
+    act(() => {
+      reads.length = 0
+      inView.props.onLayout()
+      through.props.onLayout()
+      for (const { prepare, react } of [...fake.reactions]) react(prepare() as never, null as never)
+      // Before the render that the new state makes, which reads it again.
+      expect([along.progress.value, through.progress.value]).toEqual([0, expect.any(Number)])
+      held = [...reads]
+    })
+    expect(held).toEqual([])
+  })
+})
+
 describe('the ref of a measured view', () => {
   it('is one that a scroll view, a view and a text take', () => {
     expectTypeOf<NativeRef>().toExtend<Ref<ComponentRef<typeof ScrollView>>>()

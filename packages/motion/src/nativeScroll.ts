@@ -135,6 +135,9 @@ function useSubject(scroll: ScrollProgress | undefined): Subject {
   const layouts = useSharedValue(0)
   const edges = useSharedValue(NOT_MEASURED)
   const axis = scroll?.axis ?? 'vertical'
+  // A worklet holds each variable it names as a whole, and the scroll handler cannot be copied to the UI thread.
+  const scrollRef = scroll?.ref
+  const offset = scroll?.offset
   useEffect(() => {
     windowSize.value = { width, height }
   }, [windowSize, width, height])
@@ -146,12 +149,12 @@ function useSubject(scroll: ScrollProgress | undefined): Subject {
     (count) => {
       const subject = count === 0 ? null : measure(ref)
       if (subject === null) return
-      const scroller = scroll === undefined ? null : measure(scroll.ref)
+      const scroller = scrollRef === undefined ? null : measure(scrollRef)
       const measured = readAxisEdges(subject, scroller ?? undefined, windowSize.value, axis)
-      edges.value = { ...measured, start: measured.start + (scroll?.offset.value ?? 0) }
+      edges.value = { ...measured, start: measured.start + (offset?.value ?? 0) }
     }
   )
-  const start = useDerivedValue(() => edges.value.start - (scroll?.offset.value ?? 0))
+  const start = useDerivedValue(() => edges.value.start - (offset?.value ?? 0))
   return { props: { ref, onLayout }, edges, start }
 }
 
@@ -214,11 +217,13 @@ export function useTimelineProgress(
     )
   }
   const { kind } = read
+  // Out of `scroll`, whose handler a worklet cannot hold (`useSubject`).
+  const { progress: share } = scroll
   const subject = useSubject(scroll)
   const { start = 'normal', end = 'normal' } = range ?? {}
   const native = useMemo(() => readNativeRange({ start, end }), [start, end])
   const progress = useDerivedValue(() => {
-    if (kind === 'scroll') return readScrollProgress(scroll.progress.value, native)
+    if (kind === 'scroll') return readScrollProgress(share.value, native)
     const { size, viewport } = subject.edges.value
     return viewport === 0 ? 0 : readViewProgress(subject.start.value, size, viewport, native)
   })

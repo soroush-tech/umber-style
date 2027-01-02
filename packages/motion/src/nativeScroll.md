@@ -18,6 +18,9 @@ The scroll hooks of `@umber-style/motion/react-native`: `useScrollProgress` (wha
   offset at that moment). After that the place in the scrollport is `content place - offset`, a derived
   value, so a scroll frame reads two numbers and measures nothing. The cost of that: an element that moves
   with no layout (a transform, an ancestor moved by animation) is told wrong until its next layout.
+- **A worklet names `ref`, `offset` or `progress`, never `scroll`.** It holds each variable it names as a whole,
+  and `scroll` has the handler in it, which cannot be copied to the UI thread: the library warned in development
+  (#462). The hooks take what they need out of it in the render.
 - **`useInView` makes state, because a style on React Native is a render.** The in-view reaction runs on
   the UI thread and, when the answer changes, calls `scheduleOnRN` to set state. `props` has
   `data-umber-in-view` while the element is in view, or, without `repeat`, from the first time it was:
