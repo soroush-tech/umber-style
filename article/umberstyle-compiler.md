@@ -20,19 +20,15 @@ export const Button = styled('button', { name: 'Button' })<{ size: number }>(
 
 It has three styles, and only the last one needs a prop. So there is a natural line through the component, just above `size`. Everything over the line can be written when the app is built, and everything under it has to wait for the browser.
 
-That is all the compiler does. For this button it writes the following, with `HASH` in place of a short hash:
+That is all the compiler does. For this button it writes the following, with the names shortened:
 
 ```css
-@layer app-components {
-  .app-button-root-HASH {
-    color: var(--app-palette-primary);
-    border: 0;
-  }
+.button {
+  color: var(--palette-primary);
+  border: 0;
 }
-@layer app-components {
-  .app-button-root-HASH:hover {
-    opacity: 0.8;
-  }
+.button:hover {
+  opacity: 0.8;
 }
 ```
 
@@ -143,7 +139,7 @@ In both cases the engine has to know that some classes are already written:
 import { configure } from '@umber-style/react'
 import { compiled } from '@umber-style/vite-react/runtime' // '@umber-style/turbopack-next/runtime' for Next.js
 
-configure({ prefix: 'app', plugins: [compiled()] })
+configure({ plugins: [compiled()] })
 ```
 
 An app with a theme gives it here as `serverTheme`. The file is imported first in the entry, and on Next.js in the modules that call `styled`, so that it runs on the server as well. Nuxt needs less: the UmberStyle module has a `compile` option that adds the plugin.
