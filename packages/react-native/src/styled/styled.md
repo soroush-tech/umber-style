@@ -186,6 +186,8 @@ entry leaves with its theme object, and a component has at most 16 for each them
 
 ## What it guarantees
 
+- `contentContainerStyle` is made as the `style` prop is, for its sides and its `dir()` and `keep()` values only: no state,
+  media key or handle is read in it. Nothing else beside `style` is touched.
 - The fixed styles are resolved once, when the component is made, and registered then unless
   `registerStyles.md` keeps one out.
 - A handle of a sheet made from a function of the theme among the styles of `styled` throws a `TypeError`

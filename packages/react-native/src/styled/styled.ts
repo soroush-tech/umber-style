@@ -221,6 +221,17 @@ export function createStyled<T>(
         return made === style ? style : resolvePlainValues(made, motion)
       }
 
+      /** The style of the content of a `ScrollView` or a list, given beside `style`: made as the `style` prop is. */
+      const turnContent = (forwarded: Record<string, unknown>) => {
+        const given = forwarded.contentContainerStyle
+        if (!given) return
+        const turned = directedProp(given)
+        forwarded.contentContainerStyle =
+          direction === 'rtl' && Array.isArray(turned)
+            ? dropReplacedSides(toEntries(turned))
+            : turned
+      }
+
       /** The entries of a render with their ems as points: the last step of the styles. */
       const readEms = createElementEms(remBase, settings.name, isProvider)
       const sized = (entries: unknown[], parent: TextScope) => {
@@ -349,6 +360,7 @@ export function createStyled<T>(
         )
         const own = replaces ? (props.as as ElementType) : tag
         isAlignMirrored = own !== platformInput
+        turnContent(forwarded)
         // The animated form too for a shared value in `style`, and for good after a `layout` or motion in it.
         const form = chooseForm(own, memory, props, forwarded, motion)
         const { isMoving, component } = form
